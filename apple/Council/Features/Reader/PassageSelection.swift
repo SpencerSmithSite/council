@@ -263,4 +263,15 @@ extension HighlightColour {
         let rgba = resolve(dark: dark)
         return PlatformColor(red: rgba.red, green: rgba.green, blue: rgba.blue, alpha: rgba.alpha)
     }
+
+    #if os(iOS)
+    /// The swatch for the palette picker: a filled circle as an image that
+    /// keeps its colour (not a template the menu recolours), as the context
+    /// menu's are.
+    func swatch(dark: Bool) -> Image {
+        let image = UIImage(systemName: "circle.fill")?
+            .withTintColor(platformColor(dark: dark), renderingMode: .alwaysOriginal) ?? UIImage()
+        return Image(uiImage: image)
+    }
+    #endif
 }

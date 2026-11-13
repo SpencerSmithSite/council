@@ -81,10 +81,23 @@ private struct PassageActionButtons: View {
         Menu {
             Picker("Highlight Colour", selection: colourChoice) {
                 ForEach(HighlightColour.allCases) { colour in
+                    #if os(iOS)
+                    // On iOS the swatch is an image already in its colour: a
+                    // template symbol coloured by `.tint`, as the palette
+                    // style suggests, came out with a thin square outline
+                    // round each colour.
+                    Label {
+                        Text(colour.label)
+                    } icon: {
+                        colour.swatch(dark: colorScheme == .dark)
+                    }
+                    .tag(Optional(colour))
+                    #else
                     // A palette picker colours each swatch with its tint.
                     Label(colour.label, systemImage: "circle.fill")
                         .tint(colour.color(dark: colorScheme == .dark))
                         .tag(Optional(colour))
+                    #endif
                 }
             }
             .pickerStyle(.palette)

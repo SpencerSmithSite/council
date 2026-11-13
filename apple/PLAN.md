@@ -261,7 +261,12 @@ native reader scrolls through the whole work.
       - VoiceOver run for real on a device; on the Mac the per-segment
         accessibility frames are about 59pt off.
       - Mac context menu: item icons and the palette swatches don't show.
-      - iOS palette picker draws a thin square outline round each colour.
+        Not fixed (2026-11-13): the Mac's screen was locked, so the menu
+        couldn't be opened or seen and no change was made blind.
+      - Fixed 2026-11-13: the iOS palette picker's thin square outline round
+        each colour. The swatches are images already in their colour
+        (`HighlightColour.swatch`), not `circle.fill` tinted; checked on the
+        iPhone 17 simulator in Light and Dark.
       - Scrolling upward through sections that load late can shift the page
         (jumps are corrected, slow scrolling isn't).
       - Prose and sentence segments not seen on screen (the seed corpus is
