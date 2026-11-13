@@ -19,7 +19,8 @@ import SwiftUI
 ///   (`show_citations`), which the Ask tab reads to hide the sources under
 ///   each answer.
 /// - **Updates**: `UpdateSettingsSection`, owned by the updates feature.
-/// - **About**: the version.
+/// - **About**: the version and how much the library holds (Flutter's
+///   footer under the last group).
 /// - **Show Onboarding** (`OnboardingGate.replay`) and **Reset All
 ///   Settings**, confirmed as Flutter confirms it.
 struct SettingsView: View {
@@ -33,6 +34,8 @@ struct SettingsView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var confirmingReset = false
+    /// The library's size for About; nil until counted.
+    @State private var stats: LibraryStats?
 
     var body: some View {
         Form {
@@ -40,10 +43,7 @@ struct SettingsView: View {
             librarySection
             aiSection
             UpdateSettingsSection()
-            Section("About") {
-                LabeledContent("Version", value: Self.version)
-            }
-            .councilListRow()
+            aboutSection
             resetSection
         }
         .formStyle(.grouped)
@@ -139,6 +139,42 @@ struct SettingsView: View {
             Text("Citations name the source behind each answer, with its tradition and provenance.")
         }
         .councilListRow()
+    }
+
+    // MARK: - About
+
+    /// Flutter's `_AboutFooter`: what the app is, and how much of the
+    /// library is installed, counted again whenever a pack changes it.
+    private var aboutSection: some View {
+        Section {
+            LabeledContent("Version", value: Self.version)
+            if let stats {
+                LabeledContent("Library", value: Self.describe(stats))
+            }
+        } header: {
+            Text("About")
+        } footer: {
+            Text("Council, for Christian theology research.")
+        }
+        .councilListRow()
+        .task(id: StatsKey(ready: model.library != nil, revision: model.contentRevision)) {
+            guard let library = model.library else { return }
+            stats = try? await library.stats()
+        }
+    }
+
+    /// "112 sources · 108,623 passages".
+    private static func describe(_ stats: LibraryStats) -> String {
+        let sources = stats.sources == 1 ? String(localized: "1 source")
+            : String(localized: "\(stats.sources.formatted()) sources")
+        let passages = stats.passages == 1 ? String(localized: "1 passage")
+            : String(localized: "\(stats.passages.formatted()) passages")
+        return "\(sources) · \(passages)"
+    }
+
+    private struct StatsKey: Hashable {
+        let ready: Bool
+        let revision: Int
     }
 
     // MARK: - Reset
