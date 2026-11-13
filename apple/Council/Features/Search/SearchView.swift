@@ -240,8 +240,11 @@ private struct SearchResults: Sendable {
             // The search joins `sources`, so every row has one; -1 keeps a
             // row the schema let through without one rather than dropping it.
             let sourceID = row.sourceId ?? -1
+            // FTS searches titles too, so a section can be found by its
+            // title alone; the title's marks are then the only ones.
             let result = SearchResult(
                 id: row.id, title: row.title ?? "Untitled",
+                titleHits: hits.ranges(in: row.title ?? ""),
                 snippet: SearchSnippet(content: row.content, passage: SegmentedPassage(row.content),
                                        hits: hits.ranges(in: row.content), maxLength: snippetLength))
             if groups[sourceID] == nil {
@@ -268,6 +271,8 @@ private struct SearchGroup: Sendable, Identifiable {
 private struct SearchResult: Sendable, Identifiable {
     let id: Int
     let title: String
+    /// The search's words in `title`, as UTF-16 ranges.
+    let titleHits: [Range<Int>]
     let snippet: SearchSnippet
 }
 
@@ -302,10 +307,14 @@ private struct SearchGroupHeader: View {
 private struct SearchResultRow: View {
     let result: SearchResult
     @Environment(\.councilPalette) private var palette
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(result.title)
+            // Words found in the title carry the reader's find mark rather
+            // than bold, which a headline already is. A section found by its
+            // title alone shows its opening below, nothing in it marked.
+            Text(FindMarks.attributed(result.title, marks: result.titleHits, dark: colorScheme == .dark))
                 .font(.headline)
                 .foregroundStyle(palette.text)
             Text(snippet)

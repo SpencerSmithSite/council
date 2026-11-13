@@ -421,7 +421,12 @@ class _ContentsSheetState extends State<_ContentsSheet> {
   /// Inside "Genesis" a chip should read "12", not "Genesis 12".
   String _labelFor(int index, String stem) {
     final title = widget.sections[index]['title'] as String? ?? '';
-    final short = title.substring(stem.length).trim();
+    // The stem comes from the trimmed title, so it is cut from that one: cut
+    // from the title as stored, "  Genesis 12" lost "  Genes" and read "is 12".
+    final trimmed = title.trim();
+    final short = trimmed.startsWith(stem)
+        ? trimmed.substring(stem.length).trim()
+        : '';
     return short.isEmpty ? title : short;
   }
 }

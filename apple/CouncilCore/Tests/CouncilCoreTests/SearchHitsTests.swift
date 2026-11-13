@@ -57,6 +57,23 @@ struct SearchHitsTests {
         #expect(!snippet.leadingEllipsis && !snippet.trailingEllipsis)
     }
 
+    /// FTS indexes titles as well as text, so "genesis" finds every chapter
+    /// of Genesis whose text never says it. The marks are in the title; the
+    /// snippet is the opening, with none.
+    @Test("A unit found by its title alone is marked in the title")
+    func titleOnly() {
+        let title = "Genesis 1"
+        let content = "1. In the beginning God created the heaven and the earth.\n2. And the earth was without form."
+        let hits = SearchHits(mode: .prefixes(QueryShaping.ftsTerms("genesis")))
+        #expect(hits.ranges(in: content).isEmpty)
+        #expect(marked(title, hits) == ["Genesis"])
+        let snippet = SearchSnippet(content: content, passage: SegmentedPassage(content),
+                                    hits: hits.ranges(in: content))
+        #expect(snippet.number == 1)
+        #expect(snippet.text == "In the beginning God created the heaven and the earth.")
+        #expect(snippet.hits.isEmpty)
+    }
+
     @Test("A long segment is cut around the hit at word boundaries")
     func longSnippet() {
         let filler = Array(repeating: "word", count: 120).joined(separator: " ")
@@ -83,9 +100,11 @@ struct SearchHitsTests {
 
 @Suite("Recent searches")
 struct RecentSearchesTests {
+    /// A fresh suite per test: Swift Testing makes a new instance for each.
+    private let scratch = ScratchDefaults()
+
     private func store() -> RecentSearches {
-        let suite = "RecentSearchesTests-\(UUID().uuidString)"
-        return RecentSearches(defaults: UserDefaults(suiteName: suite)!)
+        RecentSearches(defaults: scratch.defaults)
     }
 
     @Test("Newest first, deduplicated without regard to case, capped")

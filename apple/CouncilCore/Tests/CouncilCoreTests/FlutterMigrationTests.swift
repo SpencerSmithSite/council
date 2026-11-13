@@ -13,8 +13,8 @@ import Testing
     /// The Flutter app's, as on the Mac: somewhere else.
     let flutterSupport: URL
     let models: URL
-    let defaults: UserDefaults
-    let suiteName = "council-migration-\(UUID().uuidString)"
+    let scratch = ScratchDefaults()
+    var defaults: UserDefaults { scratch.defaults }
 
     init() throws {
         root = FileManager.default.temporaryDirectory
@@ -25,11 +25,9 @@ import Testing
         for directory in [support, flutterSupport, models] {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         }
-        defaults = UserDefaults(suiteName: suiteName)!
     }
 
     deinit {
-        defaults.removePersistentDomain(forName: suiteName)
         try? FileManager.default.removeItem(at: root)
     }
 

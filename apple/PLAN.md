@@ -261,19 +261,29 @@ native reader scrolls through the whole work.
       - VoiceOver run for real on a device; on the Mac the per-segment
         accessibility frames are about 59pt off.
       - Mac context menu: item icons and the palette swatches don't show.
-      - iOS palette picker draws a thin square outline round each colour.
+        Not fixed (2026-11-13): the Mac's screen was locked, so the menu
+        couldn't be opened or seen and no change was made blind.
+      - Fixed 2026-11-13: the iOS palette picker's thin square outline round
+        each colour. The swatches are images already in their colour
+        (`HighlightColour.swatch`), not `circle.fill` tinted; checked on the
+        iPhone 17 simulator in Light and Dark.
       - Scrolling upward through sections that load late can shift the page
         (jumps are corrected, slow scrolling isn't).
       - Prose and sentence segments not seen on screen (the seed corpus is
         KJV only); check with packs installed.
-      - The reader doesn't reload on `contentRevision` (pack changes).
+      - Fixed 2026-11-13: the reader reloads on `contentRevision`
+        (`SourceReaderModel.reload`). It stays on its section if that's still
+        in the work, says "Work Removed" if the work went, and comes back
+        when it returns. Checked on the iPad Pro simulator by removing and
+        reinstalling the World English Bible under an open reader. The shelf
+        already reloaded on it.
       - iPad: the Aa popover and the shelf with interaction.
-- Found in the Dart segmenter while building the fixture, recorded as is so
-  both apps agree (fix both together, regenerating the fixture):
-  `St. Paul` and `Mr. Smith` split as sentences, contrary to the comment on
-  `_sentenceEnd`; a closing curly quote (`”`) never ends a sentence; CRLF
-  blank lines aren't paragraph breaks; text above verse 1 is never split
-  however long; `_labelFor` cuts the stem from the untrimmed title.
+- Fixed 2026-11-13 in both apps, fixture regenerated (now 92 cases): the
+  Dart segmenter quirks found while building it. `St. Paul`, `Mr. Smith`
+  and initials no longer split as sentences (`_abbreviationBefore`); `”` and
+  `’` close a sentence and `‘` opens one; CRLF blank lines are paragraph
+  breaks; text over 700 units above verse 1 is segmented as prose;
+  `_labelFor` cuts the stem from the trimmed title.
 
 ### Phase 4 — Search (done 2026-11-03)
 - [x] The Search tab: the Read tab's query (`lexicalSearch`, limit 40,
@@ -295,8 +305,11 @@ native reader scrolls through the whole work.
       this tab bar (seen in Phase 2 too) and no field appears, so the field
       is pinned under the title instead (`.navigationBarDrawer(.always)`).
       Worth another look once the tab set is final.
-- [ ] Open: a unit FTS matched only on its title shows its opening and marks
-      nothing.
+- [x] Fixed 2026-11-13: a unit FTS matched only on its title showed its
+      opening and marked nothing. The search's words are now marked in the
+      title, in the reader's find yellow (`FindMarks`), in the result row and
+      in the section title when the reader opens. The opening stays as the
+      snippet. The shared query is untouched.
 
 ### Phase 5 — AI (done 2026-11-04, checks open)
 Started 2026-11-03.

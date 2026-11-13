@@ -110,7 +110,7 @@ private func segmentationDifference(_ actual: SegmentedPassage,
 struct SegmentsGoldenTests {
     @Test func fixtureIsPresent() {
         let cases = GoldenSegments.cases
-        #expect(cases.count == 87)
+        #expect(cases.count == 92)
         #expect(Set(cases.map(\.id)).count == cases.count)
         // The fixture must exercise every kind, or a port that never splits
         // sentences (say) could pass it.

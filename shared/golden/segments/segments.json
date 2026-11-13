@@ -3281,42 +3281,43 @@
     },
     {
       "id": "prose-long-sentences",
-      "why": "A paragraph over 700 units: every sentence-boundary rule, abbreviations (St. Paul splits, Gen. 1 does not), quotes, brackets, Unicode spaces.",
+      "why": "A paragraph over 700 units: every sentence-boundary rule, abbreviations and initials (St. Paul, Mr. Smith, C. S. Lewis and Gen. 1 don't split), straight and curly quotes, brackets, Unicode spaces.",
       "unitTitle": "  Of Sentences  ",
-      "content": "St. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness. Mr. Smith disagreed. He said, \"The text is plain.\" Then he sat down. The church replied (as it always had.) Next came the vote. The clerk wrote [sic.] Later the minutes were read. Was it carried? Yes! It was carried by a large margin.  Two spaces preceded this sentence.\u00a0A no-break space preceded this one. “Curly quotes open this sentence.” And a curly close quote does not end one in the lookbehind. 'Single quotes do not start one.' lower case does not start one either. Rom. 8:28 is quoted next. The end of a sentence before a digit. 3 men followed. The end of a sentence before a tab.\tTabs are whitespace. The end before a line separator.\u2028Line separators are whitespace. The end before a next-line character.\u0085Next-line is not whitespace to a Dart RegExp. The end before an em space.\u2003Em spaces are. The end before a byte-order mark.\ufeffZero-width no-break spaces are too. Greek capitals do not count. Αλφα begins this one. Neither do accented capitals. Émile begins this one. The last sentence ends here.",
+      "content": "St. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness. Mr. Smith and Dr. Watts disagreed, as C. S. Lewis notes. He said, \"The text is plain.\" Then he sat down. The church replied (as it always had.) Next came the vote. The clerk wrote [sic.] Later the minutes were read. Was it carried? Yes! It was carried by a large margin.  Two spaces preceded this sentence.\u00a0A no-break space preceded this one. “Curly quotes open this sentence.” A curly close quote ends one too. ‘Single curly quotes open one.’ And close one. 'Straight single quotes do not start one.' lower case does not start one either. Rom. 8:28 is quoted next. The end of a sentence before a digit. 3 men followed. The end of a sentence before a tab.\tTabs are whitespace. The end before a line separator.\u2028Line separators are whitespace. The end before a next-line character.\u0085Next-line is not whitespace to a Dart RegExp. The end before an em space.\u2003Em spaces are. The end before a byte-order mark.\ufeffZero-width no-break spaces are too. Greek capitals do not count. Αλφα begins this one. Neither do accented capitals. Émile begins this one. The last sentence ends here.",
       "kind": "sentence",
       "nouns": ["sentences", "sentence", "sentences"],
       "segments": [
-        [0, 0, 3, "St.", null],
-        [1, 4, 127, "Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.", null],
-        [2, 128, 131, "Mr.", null],
-        [3, 132, 148, "Smith disagreed.", null],
-        [4, 149, 178, "He said, \"The text is plain.\"", null],
-        [5, 179, 196, "Then he sat down.", null],
-        [6, 197, 235, "The church replied (as it always had.)", null],
-        [7, 236, 255, "Next came the vote.", null],
-        [8, 256, 278, "The clerk wrote [sic.]", null],
-        [9, 279, 307, "Later the minutes were read.", null],
-        [10, 308, 323, "Was it carried?", null],
-        [11, 324, 328, "Yes!", null],
-        [12, 329, 362, "It was carried by a large margin.", null],
-        [13, 364, 398, "Two spaces preceded this sentence.", null],
-        [14, 399, 434, "A no-break space preceded this one.", null],
-        [15, 435, 601, "“Curly quotes open this sentence.” And a curly close quote does not end one in the lookbehind. 'Single quotes do not start one.' lower case does not start one either.", null],
-        [16, 602, 627, "Rom. 8:28 is quoted next.", null],
-        [17, 628, 681, "The end of a sentence before a digit. 3 men followed.", null],
-        [18, 682, 717, "The end of a sentence before a tab.", null],
-        [19, 718, 738, "Tabs are whitespace.", null],
-        [20, 739, 771, "The end before a line separator.", null],
-        [21, 772, 803, "Line separators are whitespace.", null],
-        [22, 804, 887, "The end before a next-line character.\u0085Next-line is not whitespace to a Dart RegExp.", null],
-        [23, 888, 915, "The end before an em space.", null],
-        [24, 916, 930, "Em spaces are.", null],
-        [25, 931, 964, "The end before a byte-order mark.", null],
-        [26, 965, 1000, "Zero-width no-break spaces are too.", null],
-        [27, 1001, 1051, "Greek capitals do not count. Αλφα begins this one.", null],
-        [28, 1052, 1104, "Neither do accented capitals. Émile begins this one.", null],
-        [29, 1105, 1133, "The last sentence ends here.", null]
+        [0, 0, 127, "St. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.", null],
+        [1, 128, 184, "Mr. Smith and Dr. Watts disagreed, as C. S. Lewis notes.", null],
+        [2, 185, 214, "He said, \"The text is plain.\"", null],
+        [3, 215, 232, "Then he sat down.", null],
+        [4, 233, 271, "The church replied (as it always had.)", null],
+        [5, 272, 291, "Next came the vote.", null],
+        [6, 292, 314, "The clerk wrote [sic.]", null],
+        [7, 315, 343, "Later the minutes were read.", null],
+        [8, 344, 359, "Was it carried?", null],
+        [9, 360, 364, "Yes!", null],
+        [10, 365, 398, "It was carried by a large margin.", null],
+        [11, 400, 434, "Two spaces preceded this sentence.", null],
+        [12, 435, 470, "A no-break space preceded this one.", null],
+        [13, 471, 505, "“Curly quotes open this sentence.”", null],
+        [14, 506, 539, "A curly close quote ends one too.", null],
+        [15, 540, 571, "‘Single curly quotes open one.’", null],
+        [16, 572, 667, "And close one. 'Straight single quotes do not start one.' lower case does not start one either.", null],
+        [17, 668, 693, "Rom. 8:28 is quoted next.", null],
+        [18, 694, 747, "The end of a sentence before a digit. 3 men followed.", null],
+        [19, 748, 783, "The end of a sentence before a tab.", null],
+        [20, 784, 804, "Tabs are whitespace.", null],
+        [21, 805, 837, "The end before a line separator.", null],
+        [22, 838, 869, "Line separators are whitespace.", null],
+        [23, 870, 953, "The end before a next-line character.\u0085Next-line is not whitespace to a Dart RegExp.", null],
+        [24, 954, 981, "The end before an em space.", null],
+        [25, 982, 996, "Em spaces are.", null],
+        [26, 997, 1030, "The end before a byte-order mark.", null],
+        [27, 1031, 1066, "Zero-width no-break spaces are too.", null],
+        [28, 1067, 1117, "Greek capitals do not count. Αλφα begins this one.", null],
+        [29, 1118, 1170, "Neither do accented capitals. Émile begins this one.", null],
+        [30, 1171, 1199, "The last sentence ends here.", null]
       ],
       "selections": [
         {
@@ -3327,57 +3328,157 @@
         {
           "selected": [0],
           "reference": "Of Sentences",
-          "quote": "St."
+          "quote": "St. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness."
         },
         {
-          "selected": [29],
+          "selected": [30],
           "reference": "Of Sentences",
           "quote": "The last sentence ends here."
         },
         {
           "selected": [0, 1],
           "reference": "Of Sentences",
-          "quote": "St.\n\nPaul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness."
+          "quote": "St. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.\n\nMr. Smith and Dr. Watts disagreed, as C. S. Lewis notes."
         },
         {
           "selected": [1, 0],
           "reference": "Of Sentences",
-          "quote": "St.\n\nPaul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness."
+          "quote": "St. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.\n\nMr. Smith and Dr. Watts disagreed, as C. S. Lewis notes."
         },
         {
           "selected": [0, 1, 2],
           "reference": "Of Sentences",
-          "quote": "St.\n\nPaul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.\n\nMr."
+          "quote": "St. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.\n\nMr. Smith and Dr. Watts disagreed, as C. S. Lewis notes.\n\nHe said, \"The text is plain.\""
         },
         {
           "selected": [0, 2],
           "reference": "Of Sentences",
-          "quote": "St.\n\n… Mr."
+          "quote": "St. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.\n\n… He said, \"The text is plain.\""
         },
         {
           "selected": [0, 2, 3, 5],
           "reference": "Of Sentences",
-          "quote": "St.\n\n… Mr.\n\nSmith disagreed.\n\n… Then he sat down."
+          "quote": "St. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.\n\n… He said, \"The text is plain.\"\n\nThen he sat down.\n\n… Next came the vote."
         },
         {
-          "selected": [28, 29],
+          "selected": [29, 30],
           "reference": "Of Sentences",
           "quote": "Neither do accented capitals. Émile begins this one.\n\nThe last sentence ends here."
         },
         {
           "selected": [1, 1],
           "reference": "Of Sentences",
-          "quote": "Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.\n\n… Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness."
+          "quote": "Mr. Smith and Dr. Watts disagreed, as C. S. Lewis notes.\n\n… Mr. Smith and Dr. Watts disagreed, as C. S. Lewis notes."
         },
         {
-          "selected": [0, 29],
+          "selected": [0, 30],
           "reference": "Of Sentences",
-          "quote": "St.\n\n… The last sentence ends here."
+          "quote": "St. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.\n\n… The last sentence ends here."
         },
         {
           "selected": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
           "reference": "Of Sentences",
-          "quote": "St.\n\nPaul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.\n\nMr.\n\nSmith disagreed.\n\nHe said, \"The text is plain.\"\n\nThen he sat down.\n\nThe church replied (as it always had.)\n\nNext came the vote.\n\nThe clerk wrote [sic.]\n\nLater the minutes were read."
+          "quote": "St. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.\n\nMr. Smith and Dr. Watts disagreed, as C. S. Lewis notes.\n\nHe said, \"The text is plain.\"\n\nThen he sat down.\n\nThe church replied (as it always had.)\n\nNext came the vote.\n\nThe clerk wrote [sic.]\n\nLater the minutes were read.\n\nWas it carried?\n\nYes!"
+        }
+      ]
+    },
+    {
+      "id": "prose-abbreviations",
+      "why": "The abbreviation rule's edges: case is ignored, inner stops count (e.g., i.e.), a stop after a closing quote is a sentence end, and an abbreviation that isn't listed (U.S., etc.) splits.",
+      "unitTitle": "Hand-written",
+      "content": "ST. PAUL and Sts. Peter and John, i.e. Christ's own, viz. The Twelve. He said \"Mr.\" Then he stopped. The U.S. Then a list, etc. Then more. Revd. Baxter and Fr. Faber and Prof. Smith. A lone capital J. Calvin is an initial, cf. Beza. The end. More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then m",
+      "kind": "sentence",
+      "nouns": ["sentences", "sentence", "sentences"],
+      "segments": [
+        [0, 0, 69, "ST. PAUL and Sts. Peter and John, i.e. Christ's own, viz. The Twelve.", null],
+        [1, 70, 83, "He said \"Mr.\"", null],
+        [2, 84, 100, "Then he stopped.", null],
+        [3, 101, 109, "The U.S.", null],
+        [4, 110, 127, "Then a list, etc.", null],
+        [5, 128, 138, "Then more.", null],
+        [6, 139, 182, "Revd. Baxter and Fr. Faber and Prof. Smith.", null],
+        [7, 183, 232, "A lone capital J. Calvin is an initial, cf. Beza.", null],
+        [8, 233, 241, "The end.", null],
+        [9, 242, 260, "More words follow.", null],
+        [10, 261, 289, "Then more More words follow.", null],
+        [11, 290, 318, "Then more More words follow.", null],
+        [12, 319, 347, "Then more More words follow.", null],
+        [13, 348, 376, "Then more More words follow.", null],
+        [14, 377, 405, "Then more More words follow.", null],
+        [15, 406, 434, "Then more More words follow.", null],
+        [16, 435, 463, "Then more More words follow.", null],
+        [17, 464, 492, "Then more More words follow.", null],
+        [18, 493, 521, "Then more More words follow.", null],
+        [19, 522, 550, "Then more More words follow.", null],
+        [20, 551, 579, "Then more More words follow.", null],
+        [21, 580, 608, "Then more More words follow.", null],
+        [22, 609, 637, "Then more More words follow.", null],
+        [23, 638, 666, "Then more More words follow.", null],
+        [24, 667, 695, "Then more More words follow.", null],
+        [25, 696, 724, "Then more More words follow.", null],
+        [26, 725, 753, "Then more More words follow.", null],
+        [27, 754, 760, "Then m", null]
+      ],
+      "selections": [
+        {
+          "selected": [],
+          "reference": "Hand-written",
+          "quote": ""
+        },
+        {
+          "selected": [0],
+          "reference": "Hand-written",
+          "quote": "ST. PAUL and Sts. Peter and John, i.e. Christ's own, viz. The Twelve."
+        },
+        {
+          "selected": [27],
+          "reference": "Hand-written",
+          "quote": "Then m"
+        },
+        {
+          "selected": [0, 1],
+          "reference": "Hand-written",
+          "quote": "ST. PAUL and Sts. Peter and John, i.e. Christ's own, viz. The Twelve.\n\nHe said \"Mr.\""
+        },
+        {
+          "selected": [1, 0],
+          "reference": "Hand-written",
+          "quote": "ST. PAUL and Sts. Peter and John, i.e. Christ's own, viz. The Twelve.\n\nHe said \"Mr.\""
+        },
+        {
+          "selected": [0, 1, 2],
+          "reference": "Hand-written",
+          "quote": "ST. PAUL and Sts. Peter and John, i.e. Christ's own, viz. The Twelve.\n\nHe said \"Mr.\"\n\nThen he stopped."
+        },
+        {
+          "selected": [0, 2],
+          "reference": "Hand-written",
+          "quote": "ST. PAUL and Sts. Peter and John, i.e. Christ's own, viz. The Twelve.\n\n… Then he stopped."
+        },
+        {
+          "selected": [0, 2, 3, 5],
+          "reference": "Hand-written",
+          "quote": "ST. PAUL and Sts. Peter and John, i.e. Christ's own, viz. The Twelve.\n\n… Then he stopped.\n\nThe U.S.\n\n… Then more."
+        },
+        {
+          "selected": [26, 27],
+          "reference": "Hand-written",
+          "quote": "Then more More words follow.\n\nThen m"
+        },
+        {
+          "selected": [1, 1],
+          "reference": "Hand-written",
+          "quote": "He said \"Mr.\"\n\n… He said \"Mr.\""
+        },
+        {
+          "selected": [0, 27],
+          "reference": "Hand-written",
+          "quote": "ST. PAUL and Sts. Peter and John, i.e. Christ's own, viz. The Twelve.\n\n… Then m"
+        },
+        {
+          "selected": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+          "reference": "Hand-written",
+          "quote": "ST. PAUL and Sts. Peter and John, i.e. Christ's own, viz. The Twelve.\n\nHe said \"Mr.\"\n\nThen he stopped.\n\nThe U.S.\n\nThen a list, etc.\n\nThen more.\n\nRevd. Baxter and Fr. Faber and Prof. Smith.\n\nA lone capital J. Calvin is an initial, cf. Beza.\n\nThe end.\n\nMore words follow."
         }
       ]
     },
@@ -3385,42 +3486,43 @@
       "id": "prose-long-wrapped-among-short",
       "why": "A long hard-wrapped paragraph between short ones: \\s+ crosses the line breaks inside it, and only it is split.",
       "unitTitle": "Hand-written",
-      "content": "A short opening paragraph.\n\nSt. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness. Mr. Smith disagreed. He said, \"The text is plain.\" Then he sat down.\nThe church replied (as it always had.) Next came the vote.\nThe clerk wrote [sic.] Later the minutes were read. Was it carried? Yes! It was carried by a large margin.  Two spaces preceded this sentence.\u00a0A no-break space preceded this one. “Curly quotes open this sentence.” And a curly close quote does not end one in the lookbehind. 'Single quotes do not start one.' lower case does not start one either. Rom. 8:28 is quoted next.\nThe end of a sentence before a digit. 3 men followed.\nThe end of a sentence before a tab.\tTabs are whitespace.\nThe end before a line separator.\u2028Line separators are whitespace.\nThe end before a next-line character.\u0085Next-line is not whitespace to a Dart RegExp.\nThe end before an em space.\u2003Em spaces are.\nThe end before a byte-order mark.\ufeffZero-width no-break spaces are too. Greek capitals do not count. Αλφα begins this one. Neither do accented capitals. Émile begins this one.\nThe last sentence ends here.\n\nA short closing paragraph. With two sentences.",
+      "content": "A short opening paragraph.\n\nSt. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness. Mr. Smith and Dr. Watts disagreed, as C. S. Lewis notes. He said, \"The text is plain.\" Then he sat down.\nThe church replied (as it always had.) Next came the vote.\nThe clerk wrote [sic.] Later the minutes were read. Was it carried? Yes! It was carried by a large margin.  Two spaces preceded this sentence.\u00a0A no-break space preceded this one. “Curly quotes open this sentence.” A curly close quote ends one too. ‘Single curly quotes open one.’ And close one. 'Straight single quotes do not start one.' lower case does not start one either. Rom. 8:28 is quoted next.\nThe end of a sentence before a digit. 3 men followed.\nThe end of a sentence before a tab.\tTabs are whitespace.\nThe end before a line separator.\u2028Line separators are whitespace.\nThe end before a next-line character.\u0085Next-line is not whitespace to a Dart RegExp.\nThe end before an em space.\u2003Em spaces are.\nThe end before a byte-order mark.\ufeffZero-width no-break spaces are too. Greek capitals do not count. Αλφα begins this one. Neither do accented capitals. Émile begins this one.\nThe last sentence ends here.\n\nA short closing paragraph. With two sentences.",
       "kind": "sentence",
       "nouns": ["sentences", "sentence", "sentences"],
       "segments": [
         [0, 0, 26, "A short opening paragraph.", null],
-        [1, 28, 31, "St.", null],
-        [2, 32, 155, "Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.", null],
-        [3, 156, 159, "Mr.", null],
-        [4, 160, 176, "Smith disagreed.", null],
-        [5, 177, 206, "He said, \"The text is plain.\"", null],
-        [6, 207, 224, "Then he sat down.", null],
-        [7, 225, 263, "The church replied (as it always had.)", null],
-        [8, 264, 283, "Next came the vote.", null],
-        [9, 284, 306, "The clerk wrote [sic.]", null],
-        [10, 307, 335, "Later the minutes were read.", null],
-        [11, 336, 351, "Was it carried?", null],
-        [12, 352, 356, "Yes!", null],
-        [13, 357, 390, "It was carried by a large margin.", null],
-        [14, 392, 426, "Two spaces preceded this sentence.", null],
-        [15, 427, 462, "A no-break space preceded this one.", null],
-        [16, 463, 629, "“Curly quotes open this sentence.” And a curly close quote does not end one in the lookbehind. 'Single quotes do not start one.' lower case does not start one either.", null],
-        [17, 630, 655, "Rom. 8:28 is quoted next.", null],
-        [18, 656, 709, "The end of a sentence before a digit. 3 men followed.", null],
-        [19, 710, 745, "The end of a sentence before a tab.", null],
-        [20, 746, 766, "Tabs are whitespace.", null],
-        [21, 767, 799, "The end before a line separator.", null],
-        [22, 800, 831, "Line separators are whitespace.", null],
-        [23, 832, 915, "The end before a next-line character.\u0085Next-line is not whitespace to a Dart RegExp.", null],
-        [24, 916, 943, "The end before an em space.", null],
-        [25, 944, 958, "Em spaces are.", null],
-        [26, 959, 992, "The end before a byte-order mark.", null],
-        [27, 993, 1028, "Zero-width no-break spaces are too.", null],
-        [28, 1029, 1079, "Greek capitals do not count. Αλφα begins this one.", null],
-        [29, 1080, 1132, "Neither do accented capitals. Émile begins this one.", null],
-        [30, 1133, 1161, "The last sentence ends here.", null],
-        [31, 1163, 1209, "A short closing paragraph. With two sentences.", null]
+        [1, 28, 155, "St. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.", null],
+        [2, 156, 212, "Mr. Smith and Dr. Watts disagreed, as C. S. Lewis notes.", null],
+        [3, 213, 242, "He said, \"The text is plain.\"", null],
+        [4, 243, 260, "Then he sat down.", null],
+        [5, 261, 299, "The church replied (as it always had.)", null],
+        [6, 300, 319, "Next came the vote.", null],
+        [7, 320, 342, "The clerk wrote [sic.]", null],
+        [8, 343, 371, "Later the minutes were read.", null],
+        [9, 372, 387, "Was it carried?", null],
+        [10, 388, 392, "Yes!", null],
+        [11, 393, 426, "It was carried by a large margin.", null],
+        [12, 428, 462, "Two spaces preceded this sentence.", null],
+        [13, 463, 498, "A no-break space preceded this one.", null],
+        [14, 499, 533, "“Curly quotes open this sentence.”", null],
+        [15, 534, 567, "A curly close quote ends one too.", null],
+        [16, 568, 599, "‘Single curly quotes open one.’", null],
+        [17, 600, 695, "And close one. 'Straight single quotes do not start one.' lower case does not start one either.", null],
+        [18, 696, 721, "Rom. 8:28 is quoted next.", null],
+        [19, 722, 775, "The end of a sentence before a digit. 3 men followed.", null],
+        [20, 776, 811, "The end of a sentence before a tab.", null],
+        [21, 812, 832, "Tabs are whitespace.", null],
+        [22, 833, 865, "The end before a line separator.", null],
+        [23, 866, 897, "Line separators are whitespace.", null],
+        [24, 898, 981, "The end before a next-line character.\u0085Next-line is not whitespace to a Dart RegExp.", null],
+        [25, 982, 1009, "The end before an em space.", null],
+        [26, 1010, 1024, "Em spaces are.", null],
+        [27, 1025, 1058, "The end before a byte-order mark.", null],
+        [28, 1059, 1094, "Zero-width no-break spaces are too.", null],
+        [29, 1095, 1145, "Greek capitals do not count. Αλφα begins this one.", null],
+        [30, 1146, 1198, "Neither do accented capitals. Émile begins this one.", null],
+        [31, 1199, 1227, "The last sentence ends here.", null],
+        [32, 1229, 1275, "A short closing paragraph. With two sentences.", null]
       ],
       "selections": [
         {
@@ -3434,54 +3536,54 @@
           "quote": "A short opening paragraph."
         },
         {
-          "selected": [31],
+          "selected": [32],
           "reference": "Hand-written",
           "quote": "A short closing paragraph. With two sentences."
         },
         {
           "selected": [0, 1],
           "reference": "Hand-written",
-          "quote": "A short opening paragraph.\n\nSt."
+          "quote": "A short opening paragraph.\n\nSt. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness."
         },
         {
           "selected": [1, 0],
           "reference": "Hand-written",
-          "quote": "A short opening paragraph.\n\nSt."
+          "quote": "A short opening paragraph.\n\nSt. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness."
         },
         {
           "selected": [0, 1, 2],
           "reference": "Hand-written",
-          "quote": "A short opening paragraph.\n\nSt.\n\nPaul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness."
+          "quote": "A short opening paragraph.\n\nSt. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.\n\nMr. Smith and Dr. Watts disagreed, as C. S. Lewis notes."
         },
         {
           "selected": [0, 2],
           "reference": "Hand-written",
-          "quote": "A short opening paragraph.\n\n… Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness."
+          "quote": "A short opening paragraph.\n\n… Mr. Smith and Dr. Watts disagreed, as C. S. Lewis notes."
         },
         {
           "selected": [0, 2, 3, 5],
           "reference": "Hand-written",
-          "quote": "A short opening paragraph.\n\n… Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.\n\nMr.\n\n… He said, \"The text is plain.\""
+          "quote": "A short opening paragraph.\n\n… Mr. Smith and Dr. Watts disagreed, as C. S. Lewis notes.\n\nHe said, \"The text is plain.\"\n\n… The church replied (as it always had.)"
         },
         {
-          "selected": [30, 31],
+          "selected": [31, 32],
           "reference": "Hand-written",
           "quote": "The last sentence ends here.\n\nA short closing paragraph. With two sentences."
         },
         {
           "selected": [1, 1],
           "reference": "Hand-written",
-          "quote": "St.\n\n… St."
+          "quote": "St. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.\n\n… St. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness."
         },
         {
-          "selected": [0, 31],
+          "selected": [0, 32],
           "reference": "Hand-written",
           "quote": "A short opening paragraph.\n\n… A short closing paragraph. With two sentences."
         },
         {
           "selected": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
           "reference": "Hand-written",
-          "quote": "A short opening paragraph.\n\nSt.\n\nPaul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.\n\nMr.\n\nSmith disagreed.\n\nHe said, \"The text is plain.\"\n\nThen he sat down.\n\nThe church replied (as it always had.)\n\nNext came the vote.\n\nThe clerk wrote [sic.]"
+          "quote": "A short opening paragraph.\n\nSt. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the argument; e.g. the creation itself is called to witness.\n\nMr. Smith and Dr. Watts disagreed, as C. S. Lewis notes.\n\nHe said, \"The text is plain.\"\n\nThen he sat down.\n\nThe church replied (as it always had.)\n\nNext came the vote.\n\nThe clerk wrote [sic.]\n\nLater the minutes were read.\n\nWas it carried?"
         }
       ]
     },
@@ -3927,15 +4029,14 @@
     },
     {
       "id": "prose-crlf",
-      "why": "CRLF line endings: the blank-line separator only knows \\n, so every line becomes a paragraph and the \\r is trimmed off.",
+      "why": "CRLF line endings: a blank line may hold \\r, so \\r\\n\\r\\n separates paragraphs, a wrapped paragraph keeps its inner \\r\\n, and the \\r is trimmed off each.",
       "unitTitle": "Hand-written",
       "content": "First paragraph line one\r\nline two.\r\n\r\nSecond paragraph.\r\n",
       "kind": "paragraph",
       "nouns": ["paragraphs", "paragraph", "paragraphs"],
       "segments": [
-        [0, 0, 24, "First paragraph line one", null],
-        [1, 26, 35, "line two.", null],
-        [2, 39, 56, "Second paragraph.", null]
+        [0, 0, 35, "First paragraph line one\r\nline two.", null],
+        [1, 39, 56, "Second paragraph.", null]
       ],
       "selections": [
         {
@@ -3946,42 +4047,147 @@
         {
           "selected": [0],
           "reference": "Hand-written",
-          "quote": "First paragraph line one"
+          "quote": "First paragraph line one\r\nline two."
         },
         {
-          "selected": [2],
+          "selected": [1],
           "reference": "Hand-written",
           "quote": "Second paragraph."
         },
         {
           "selected": [0, 1],
           "reference": "Hand-written",
-          "quote": "First paragraph line one\n\nline two."
+          "quote": "First paragraph line one\r\nline two.\n\nSecond paragraph."
         },
         {
           "selected": [1, 0],
           "reference": "Hand-written",
-          "quote": "First paragraph line one\n\nline two."
-        },
-        {
-          "selected": [0, 1, 2],
-          "reference": "Hand-written",
-          "quote": "First paragraph line one\n\nline two.\n\nSecond paragraph."
-        },
-        {
-          "selected": [0, 2],
-          "reference": "Hand-written",
-          "quote": "First paragraph line one\n\n… Second paragraph."
-        },
-        {
-          "selected": [1, 2],
-          "reference": "Hand-written",
-          "quote": "line two.\n\nSecond paragraph."
+          "quote": "First paragraph line one\r\nline two.\n\nSecond paragraph."
         },
         {
           "selected": [1, 1],
           "reference": "Hand-written",
-          "quote": "line two.\n\n… line two."
+          "quote": "Second paragraph.\n\n… Second paragraph."
+        }
+      ]
+    },
+    {
+      "id": "prose-crlf-single-lines",
+      "why": "CRLF with no blank line: one paragraph per line, the \\r trimmed off each.",
+      "unitTitle": "Hand-written",
+      "content": "Line one.\r\nLine two.\r\nLine three.\r\n",
+      "kind": "paragraph",
+      "nouns": ["paragraphs", "paragraph", "paragraphs"],
+      "segments": [
+        [0, 0, 9, "Line one.", null],
+        [1, 11, 20, "Line two.", null],
+        [2, 22, 33, "Line three.", null]
+      ],
+      "selections": [
+        {
+          "selected": [],
+          "reference": "Hand-written",
+          "quote": ""
+        },
+        {
+          "selected": [0],
+          "reference": "Hand-written",
+          "quote": "Line one."
+        },
+        {
+          "selected": [2],
+          "reference": "Hand-written",
+          "quote": "Line three."
+        },
+        {
+          "selected": [0, 1],
+          "reference": "Hand-written",
+          "quote": "Line one.\n\nLine two."
+        },
+        {
+          "selected": [1, 0],
+          "reference": "Hand-written",
+          "quote": "Line one.\n\nLine two."
+        },
+        {
+          "selected": [0, 1, 2],
+          "reference": "Hand-written",
+          "quote": "Line one.\n\nLine two.\n\nLine three."
+        },
+        {
+          "selected": [0, 2],
+          "reference": "Hand-written",
+          "quote": "Line one.\n\n… Line three."
+        },
+        {
+          "selected": [1, 2],
+          "reference": "Hand-written",
+          "quote": "Line two.\n\nLine three."
+        },
+        {
+          "selected": [1, 1],
+          "reference": "Hand-written",
+          "quote": "Line two.\n\n… Line two."
+        }
+      ]
+    },
+    {
+      "id": "prose-crlf-blank-runs",
+      "why": "Runs of CRLF blank lines, one holding spaces: each run separates once, and no empty segment appears.",
+      "unitTitle": "Hand-written",
+      "content": "Alpha.\r\n\r\n\r\n\r\nBeta.\r\n \t\r\n\r\nGamma.",
+      "kind": "paragraph",
+      "nouns": ["paragraphs", "paragraph", "paragraphs"],
+      "segments": [
+        [0, 0, 6, "Alpha.", null],
+        [1, 14, 19, "Beta.", null],
+        [2, 27, 33, "Gamma.", null]
+      ],
+      "selections": [
+        {
+          "selected": [],
+          "reference": "Hand-written",
+          "quote": ""
+        },
+        {
+          "selected": [0],
+          "reference": "Hand-written",
+          "quote": "Alpha."
+        },
+        {
+          "selected": [2],
+          "reference": "Hand-written",
+          "quote": "Gamma."
+        },
+        {
+          "selected": [0, 1],
+          "reference": "Hand-written",
+          "quote": "Alpha.\n\nBeta."
+        },
+        {
+          "selected": [1, 0],
+          "reference": "Hand-written",
+          "quote": "Alpha.\n\nBeta."
+        },
+        {
+          "selected": [0, 1, 2],
+          "reference": "Hand-written",
+          "quote": "Alpha.\n\nBeta.\n\nGamma."
+        },
+        {
+          "selected": [0, 2],
+          "reference": "Hand-written",
+          "quote": "Alpha.\n\n… Gamma."
+        },
+        {
+          "selected": [1, 2],
+          "reference": "Hand-written",
+          "quote": "Beta.\n\nGamma."
+        },
+        {
+          "selected": [1, 1],
+          "reference": "Hand-written",
+          "quote": "Beta.\n\n… Beta."
         }
       ]
     },
@@ -6029,16 +6235,19 @@
     },
     {
       "id": "long-heading",
-      "why": "A long heading above numbered text: the heading is one unnumbered segment however long, never sentence-split.",
+      "why": "Prose over 700 units above verse 1: divided as prose (here into sentences), its segments unnumbered and starting where their text does.",
       "unitTitle": "Preface",
       "content": "A preface that runs on. It has sentences. Many of them. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without en\n1. Short.\n2. Short too.\n3. And three.",
       "kind": "verse",
       "nouns": ["verses", "verse", "verses"],
       "segments": [
-        [0, 0, 900, "A preface that runs on. It has sentences. Many of them. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without en", null],
-        [1, 901, 910, "Short.", 1],
-        [2, 911, 924, "Short too.", 2],
-        [3, 925, 938, "And three.", 3]
+        [0, 0, 23, "A preface that runs on.", null],
+        [1, 24, 41, "It has sentences.", null],
+        [2, 42, 55, "Many of them.", null],
+        [3, 56, 900, "Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without en", null],
+        [4, 901, 910, "Short.", 1],
+        [5, 911, 924, "Short too.", 2],
+        [6, 925, 938, "And three.", 3]
       ],
       "selections": [
         {
@@ -6049,52 +6258,188 @@
         {
           "selected": [0],
           "reference": "Preface",
-          "quote": "A preface that runs on. It has sentences. Many of them. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without en"
+          "quote": "A preface that runs on."
         },
         {
-          "selected": [3],
+          "selected": [6],
           "reference": "Preface:3",
           "quote": "And three."
         },
         {
           "selected": [0, 1],
           "reference": "Preface",
-          "quote": "A preface that runs on. It has sentences. Many of them. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without en Short."
+          "quote": "A preface that runs on. It has sentences."
         },
         {
           "selected": [1, 0],
           "reference": "Preface",
-          "quote": "A preface that runs on. It has sentences. Many of them. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without en Short."
+          "quote": "A preface that runs on. It has sentences."
         },
         {
           "selected": [0, 1, 2],
           "reference": "Preface",
-          "quote": "A preface that runs on. It has sentences. Many of them. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without en Short. Short too."
+          "quote": "A preface that runs on. It has sentences. Many of them."
         },
         {
           "selected": [0, 2],
           "reference": "Preface",
-          "quote": "A preface that runs on. It has sentences. Many of them. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without en … Short too."
+          "quote": "A preface that runs on. … Many of them."
         },
         {
-          "selected": [2, 3],
+          "selected": [0, 2, 3, 5],
+          "reference": "Preface",
+          "quote": "A preface that runs on. … Many of them. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without en … Short too."
+        },
+        {
+          "selected": [5, 6],
           "reference": "Preface:2, 3",
           "quote": "Short too. And three."
         },
         {
           "selected": [1, 1],
-          "reference": "Preface:1",
-          "quote": "Short. … Short."
+          "reference": "Preface",
+          "quote": "It has sentences. … It has sentences."
+        },
+        {
+          "selected": [0, 6],
+          "reference": "Preface",
+          "quote": "A preface that runs on. … And three."
+        },
+        {
+          "selected": [0, 1, 2, 3, 4, 5, 6],
+          "reference": "Preface",
+          "quote": "A preface that runs on. It has sentences. Many of them. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without en Short. Short too. And three."
+        }
+      ]
+    },
+    {
+      "id": "long-heading-paragraphs",
+      "why": "A preface over 700 units in short paragraphs above verse 1: one unnumbered segment per paragraph, none sentence-split.",
+      "unitTitle": "Preface",
+      "content": "  The first paragraph of the preface. It is short. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words w\n\nThe second paragraph. Also short. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Word\n1. One.\n2. Two.",
+      "kind": "verse",
+      "nouns": ["verses", "verse", "verses"],
+      "segments": [
+        [0, 2, 382, "The first paragraph of the preface. It is short. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words w", null],
+        [1, 384, 764, "The second paragraph. Also short. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Word", null],
+        [2, 765, 772, "One.", 1],
+        [3, 773, 780, "Two.", 2]
+      ],
+      "selections": [
+        {
+          "selected": [],
+          "reference": "Preface",
+          "quote": ""
+        },
+        {
+          "selected": [0],
+          "reference": "Preface",
+          "quote": "The first paragraph of the preface. It is short. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words w"
+        },
+        {
+          "selected": [3],
+          "reference": "Preface:2",
+          "quote": "Two."
+        },
+        {
+          "selected": [0, 1],
+          "reference": "Preface",
+          "quote": "The first paragraph of the preface. It is short. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words w The second paragraph. Also short. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Word"
+        },
+        {
+          "selected": [1, 0],
+          "reference": "Preface",
+          "quote": "The first paragraph of the preface. It is short. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words w The second paragraph. Also short. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Word"
+        },
+        {
+          "selected": [0, 1, 2],
+          "reference": "Preface",
+          "quote": "The first paragraph of the preface. It is short. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words w The second paragraph. Also short. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Word One."
+        },
+        {
+          "selected": [0, 2],
+          "reference": "Preface",
+          "quote": "The first paragraph of the preface. It is short. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words w … One."
+        },
+        {
+          "selected": [2, 3],
+          "reference": "Preface:1, 2",
+          "quote": "One. Two."
+        },
+        {
+          "selected": [1, 1],
+          "reference": "Preface",
+          "quote": "The second paragraph. Also short. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Word … The second paragraph. Also short. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Word"
         },
         {
           "selected": [0, 3],
           "reference": "Preface",
-          "quote": "A preface that runs on. It has sentences. Many of them. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without en … And three."
+          "quote": "The first paragraph of the preface. It is short. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words w … Two."
         },
         {
           "selected": [0, 1, 2, 3],
           "reference": "Preface",
-          "quote": "A preface that runs on. It has sentences. Many of them. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without en Short. Short too. And three."
+          "quote": "The first paragraph of the preface. It is short. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words w The second paragraph. Also short. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Word One. Two."
+        }
+      ]
+    },
+    {
+      "id": "heading-700-exact",
+      "why": "A heading of exactly 700 units after trimming above verse 1: still one segment, starting at 0, its leading spaces included.",
+      "unitTitle": "Heading",
+      "content": "  A heading at the limit. With sentences. Still whole. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end\n1. One.\n2. Two.",
+      "kind": "verse",
+      "nouns": ["verses", "verse", "verses"],
+      "segments": [
+        [0, 0, 702, "A heading at the limit. With sentences. Still whole. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end", null],
+        [1, 703, 710, "One.", 1],
+        [2, 711, 718, "Two.", 2]
+      ],
+      "selections": [
+        {
+          "selected": [],
+          "reference": "Heading",
+          "quote": ""
+        },
+        {
+          "selected": [0],
+          "reference": "Heading",
+          "quote": "A heading at the limit. With sentences. Still whole. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end"
+        },
+        {
+          "selected": [2],
+          "reference": "Heading:2",
+          "quote": "Two."
+        },
+        {
+          "selected": [0, 1],
+          "reference": "Heading",
+          "quote": "A heading at the limit. With sentences. Still whole. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end One."
+        },
+        {
+          "selected": [1, 0],
+          "reference": "Heading",
+          "quote": "A heading at the limit. With sentences. Still whole. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end One."
+        },
+        {
+          "selected": [0, 1, 2],
+          "reference": "Heading",
+          "quote": "A heading at the limit. With sentences. Still whole. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end One. Two."
+        },
+        {
+          "selected": [0, 2],
+          "reference": "Heading",
+          "quote": "A heading at the limit. With sentences. Still whole. Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end Words without end … Two."
+        },
+        {
+          "selected": [1, 2],
+          "reference": "Heading:1, 2",
+          "quote": "One. Two."
+        },
+        {
+          "selected": [1, 1],
+          "reference": "Heading:1",
+          "quote": "One. … One."
         }
       ]
     },

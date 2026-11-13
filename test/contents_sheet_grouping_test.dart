@@ -80,6 +80,18 @@ void main() {
         });
       }
     }
+    // Titles stored with leading spaces, which the stem is trimmed of.
+    for (var chapter = 1; chapter <= 2; chapter++) {
+      await corpus.insert('content_units', {
+        'id': id++,
+        'source_id': 1,
+        'sequence': sequence++,
+        'title': '  Haggai $chapter',
+        'unit_number': chapter,
+        'unit_type': 'chapter',
+        'content': 'In the second year of Darius the king.',
+      });
+    }
 
     userDb = await databaseFactoryFfi.openDatabase(
       inMemoryDatabasePath,
@@ -171,6 +183,17 @@ void main() {
     // The only match, so it opens without a tap: naming a book is a request to
     // see inside it.
     expect(find.widgetWithText(ActionChip, '4'), findsOneWidget);
+  });
+
+  testWidgets('a chip is labelled from the trimmed title', (tester) async {
+    await openContents(tester);
+    await type(tester, 'Haggai');
+
+    // The stem was cut from the title as stored, leading spaces and all, so
+    // "  Haggai 1" lost "  Hagg" and its chip read "ai 1".
+    expectGrouped('Haggai', 2);
+    expect(find.widgetWithText(ActionChip, '1'), findsOneWidget);
+    expect(find.widgetWithText(ActionChip, '2'), findsOneWidget);
   });
 
   testWidgets('a book over the old threshold groups, as it always did',
