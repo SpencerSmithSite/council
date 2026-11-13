@@ -101,10 +101,23 @@ struct SearchView: View {
             } else if let results, !results.groups.isEmpty {
                 resultList(results)
             } else if let results, results.query == trimmedQuery {
-                ContentUnavailableView.search(text: trimmedQuery)
+                noResults
             } else {
                 ProgressView()
             }
+        }
+    }
+
+    /// Flutter's empty `_Results`: the search only reaches what is installed,
+    /// so finding nothing may mean the library is missing the text rather
+    /// than that no text says it, and the way to add more is offered.
+    private var noResults: some View {
+        ContentUnavailableView {
+            Label("No Results for “\(trimmedQuery)”", systemImage: "magnifyingglass")
+        } description: {
+            Text("Nothing found in what you have installed.")
+        } actions: {
+            NavigationLink("Browse Collections") { BrowseView() }
         }
     }
 
