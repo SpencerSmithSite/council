@@ -15,6 +15,34 @@ extension NSAttributedString.Key {
     static let councilSegment = NSAttributedString.Key("CouncilPassageSegment")
 }
 
+/// The mark a search's words carry wherever they're shown: in passage text,
+/// in a section's title in the reader, and in a result's title in Search.
+enum FindMarks {
+    /// The system yellow, as Safari's and Books' find marks are, stronger
+    /// than the yellow highlight so the two can't be confused, and dimmer in
+    /// dark so light text stays readable.
+    static func colour(dark: Bool) -> PlatformColor {
+        PlatformColor.systemYellow.withAlphaComponent(dark ? 0.5 : 0.75)
+    }
+
+    /// `text` with `marks` (UTF-16 ranges, as `SearchHits` gives them) on
+    /// the find colour. Marks out of order or out of range are skipped.
+    static func attributed(_ text: String, marks: [Range<Int>], dark: Bool) -> AttributedString {
+        let units = Array(text.utf16)
+        var out = AttributedString()
+        var cursor = 0
+        for mark in marks where mark.lowerBound >= cursor && mark.upperBound <= units.count {
+            out += AttributedString(String(decoding: units[cursor..<mark.lowerBound], as: UTF16.self))
+            var run = AttributedString(String(decoding: units[mark], as: UTF16.self))
+            run.backgroundColor = Color(colour(dark: dark))
+            out += run
+            cursor = mark.upperBound
+        }
+        out += AttributedString(String(decoding: units[cursor...], as: UTF16.self))
+        return out
+    }
+}
+
 /// Everything that decides how a passage is drawn, as one value, so the text
 /// view can tell what changed since it last drew and redo only that: new text
 /// or type means a new attributed string and a new layout; a new selection or
@@ -54,11 +82,9 @@ struct PassageRendering: Equatable {
         accent.withAlphaComponent(dark ? 0.32 : 0.20)
     }
 
-    /// The mark on a search's words: the system yellow, as Safari's and
-    /// Books' find marks are, stronger than the yellow highlight so the two
-    /// can't be confused, and dimmer in dark so light text stays readable.
+    /// The mark on a search's words (`FindMarks.colour`).
     var findColour: PlatformColor {
-        PlatformColor.systemYellow.withAlphaComponent(dark ? 0.5 : 0.75)
+        FindMarks.colour(dark: dark)
     }
 
     /// The background each segment should have: the wash when selected,

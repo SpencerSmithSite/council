@@ -295,8 +295,11 @@ native reader scrolls through the whole work.
       this tab bar (seen in Phase 2 too) and no field appears, so the field
       is pinned under the title instead (`.navigationBarDrawer(.always)`).
       Worth another look once the tab set is final.
-- [ ] Open: a unit FTS matched only on its title shows its opening and marks
-      nothing.
+- [x] Fixed 2026-11-13: a unit FTS matched only on its title showed its
+      opening and marked nothing. The search's words are now marked in the
+      title, in the reader's find yellow (`FindMarks`), in the result row and
+      in the section title when the reader opens. The opening stays as the
+      snippet. The shared query is untouched.
 
 ### Phase 5 — AI (done 2026-11-04, checks open)
 Started 2026-11-03.
