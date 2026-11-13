@@ -3483,6 +3483,106 @@
       ]
     },
     {
+      "id": "prose-section-numbers",
+      "why": "Numbered paragraphs of the fathers and councils: a paragraph's opening number (1.) stays with the sentence it opens rather than standing alone; a number that ends a sentence of words (in 358.) still splits; a number further in (read. 12.) stays at the end of the sentence before it, since a digit never begins one; a number in brackets, (3.), is still a sentence of its own.",
+      "unitTitle": "Hand-written",
+      "content": "1. With regard to the date, there can be no doubt. It was held in 358. Then the canons were read. 12. The second point is shorter. (3.) Then a bracketed number. The end. More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words follow. Then more More words",
+      "kind": "sentence",
+      "nouns": ["sentences", "sentence", "sentences"],
+      "segments": [
+        [0, 0, 50, "1. With regard to the date, there can be no doubt.", null],
+        [1, 51, 70, "It was held in 358.", null],
+        [2, 71, 101, "Then the canons were read. 12.", null],
+        [3, 102, 130, "The second point is shorter.", null],
+        [4, 131, 135, "(3.)", null],
+        [5, 136, 160, "Then a bracketed number.", null],
+        [6, 161, 169, "The end.", null],
+        [7, 170, 188, "More words follow.", null],
+        [8, 189, 217, "Then more More words follow.", null],
+        [9, 218, 246, "Then more More words follow.", null],
+        [10, 247, 275, "Then more More words follow.", null],
+        [11, 276, 304, "Then more More words follow.", null],
+        [12, 305, 333, "Then more More words follow.", null],
+        [13, 334, 362, "Then more More words follow.", null],
+        [14, 363, 391, "Then more More words follow.", null],
+        [15, 392, 420, "Then more More words follow.", null],
+        [16, 421, 449, "Then more More words follow.", null],
+        [17, 450, 478, "Then more More words follow.", null],
+        [18, 479, 507, "Then more More words follow.", null],
+        [19, 508, 536, "Then more More words follow.", null],
+        [20, 537, 565, "Then more More words follow.", null],
+        [21, 566, 594, "Then more More words follow.", null],
+        [22, 595, 623, "Then more More words follow.", null],
+        [23, 624, 652, "Then more More words follow.", null],
+        [24, 653, 681, "Then more More words follow.", null],
+        [25, 682, 710, "Then more More words follow.", null],
+        [26, 711, 739, "Then more More words follow.", null],
+        [27, 740, 760, "Then more More words", null]
+      ],
+      "selections": [
+        {
+          "selected": [],
+          "reference": "Hand-written",
+          "quote": ""
+        },
+        {
+          "selected": [0],
+          "reference": "Hand-written",
+          "quote": "1. With regard to the date, there can be no doubt."
+        },
+        {
+          "selected": [27],
+          "reference": "Hand-written",
+          "quote": "Then more More words"
+        },
+        {
+          "selected": [0, 1],
+          "reference": "Hand-written",
+          "quote": "1. With regard to the date, there can be no doubt.\n\nIt was held in 358."
+        },
+        {
+          "selected": [1, 0],
+          "reference": "Hand-written",
+          "quote": "1. With regard to the date, there can be no doubt.\n\nIt was held in 358."
+        },
+        {
+          "selected": [0, 1, 2],
+          "reference": "Hand-written",
+          "quote": "1. With regard to the date, there can be no doubt.\n\nIt was held in 358.\n\nThen the canons were read. 12."
+        },
+        {
+          "selected": [0, 2],
+          "reference": "Hand-written",
+          "quote": "1. With regard to the date, there can be no doubt.\n\n… Then the canons were read. 12."
+        },
+        {
+          "selected": [0, 2, 3, 5],
+          "reference": "Hand-written",
+          "quote": "1. With regard to the date, there can be no doubt.\n\n… Then the canons were read. 12.\n\nThe second point is shorter.\n\n… Then a bracketed number."
+        },
+        {
+          "selected": [26, 27],
+          "reference": "Hand-written",
+          "quote": "Then more More words follow.\n\nThen more More words"
+        },
+        {
+          "selected": [1, 1],
+          "reference": "Hand-written",
+          "quote": "It was held in 358.\n\n… It was held in 358."
+        },
+        {
+          "selected": [0, 27],
+          "reference": "Hand-written",
+          "quote": "1. With regard to the date, there can be no doubt.\n\n… Then more More words"
+        },
+        {
+          "selected": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+          "reference": "Hand-written",
+          "quote": "1. With regard to the date, there can be no doubt.\n\nIt was held in 358.\n\nThen the canons were read. 12.\n\nThe second point is shorter.\n\n(3.)\n\nThen a bracketed number.\n\nThe end.\n\nMore words follow.\n\nThen more More words follow.\n\nThen more More words follow."
+        }
+      ]
+    },
+    {
       "id": "prose-long-wrapped-among-short",
       "why": "A long hard-wrapped paragraph between short ones: \\s+ crosses the line breaks inside it, and only it is split.",
       "unitTitle": "Hand-written",

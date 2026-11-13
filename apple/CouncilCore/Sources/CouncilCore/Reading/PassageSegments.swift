@@ -407,7 +407,8 @@ struct PassageSegmenter {
             sawSplitParagraph = true
             var cursor = block.lowerBound
             for boundary in sentenceBoundaries(in: block)
-            where !abbreviationBefore(boundary.lowerBound, in: block) {
+            where !abbreviationBefore(boundary.lowerBound, in: block)
+                && !isSectionNumber(cursor..<boundary.lowerBound) {
                 add(cursor, boundary.lowerBound)
                 cursor = boundary.upperBound
             }
@@ -560,5 +561,21 @@ struct PassageSegmenter {
         if word.count == 1 && first >= 0x41 && first <= 0x5A { return true }
         let lowered = word.map { $0 >= 0x41 && $0 <= 0x5A ? $0 + 0x20 : $0 }
         return Self.abbreviations.contains(String(decoding: lowered, as: UTF16.self))
+    }
+
+    /// Whether `sentence`, everything from the last boundary to a stop, is a
+    /// section number at the head of a paragraph (`1. With regard to…`), as
+    /// the patristic and conciliar texts number their paragraphs (Dart's
+    /// `_isSectionNumber`). Trimmed, it is ASCII digits and the stop, which
+    /// numbers what follows rather than ending anything; on its own `1.`
+    /// would be a sentence a reader could select and nothing else. Only a
+    /// paragraph's opening number can be one, since a digit never begins a
+    /// sentence (`sentenceBoundaries`): a number further in (`read. 12. The`)
+    /// stays at the end of the sentence before it, and a number ending a
+    /// sentence of words (`in 358. Then`) still splits.
+    private func isSectionNumber(_ sentence: Range<Int>) -> Bool {
+        let text = DartText.trimmedBounds(units, sentence)
+        guard text.count >= 2, units[text.upperBound - 1] == 0x2E else { return false }
+        return units[text.lowerBound..<(text.upperBound - 1)].allSatisfy(DartText.isRegExpDigit)
     }
 }
