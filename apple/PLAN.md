@@ -624,9 +624,113 @@ the reader what didn't come across, one alert at a time. 22 tests in
       process.
 
 ### Phase 9 — Parity and ship
-- [ ] Parity checklist against `lib/src/screens/`: AI backend, bookmarks,
+- [x] Parity checklist against `lib/src/screens/`: AI backend, bookmarks,
       browse, chat history, chat, content detail, note editor, notes,
       onboarding, read, settings, source reader, theme.
+      Inventoried 2026-11-12 from each screen and the providers and services
+      it uses (`main.dart`, `passage_reader.dart`, `update_sheet.dart`
+      included). **P** ported, **M** missing, **D** deliberately different.
+      Mac menus, windows and shortcuts are Phase 8's, and the open bugs are
+      recorded in their phases, so neither is repeated here.
+      - App shell (`main.dart`)
+        - P Ask, Read, Browse; Notes, Bookmarks, Chat History; Settings; New
+          Conversation; the preparing and failed states; the launch update
+          check and sheet (Phases 2, 6).
+        - D Drawer and floating bubbles: a tab bar that becomes a sidebar,
+          with one Library tab in compact width (Phase 2).
+      - AI backend
+        - P Backends with summaries, privacy lines, live status and Re-check;
+          Apple Intelligence states; local model tiers, download, cancel,
+          resume, delete and the disk check; Ollama host help, connection test
+          and model picker; cloud provider, model, Keychain key, Get a Key,
+          Remove Key, the off-device warning (Phase 5).
+      - Bookmarks
+        - P The list (title, work, preview), opening the passage, the empty
+          state.
+        - D Removed by swipe or context menu, without Flutter's trash button
+          and snack bar: the standard gesture says it by itself
+          (`BookmarksView`).
+      - Browse
+        - P The bundled-KJV notice, groups in Flutter's order, size or
+          "Already downloaded", Download with progress, Remove confirmed,
+          search, refresh, errors and empty states (Phase 6).
+      - Chat history
+        - P By last activity; passage or question icon, title, preview,
+          "when · N messages"; empty state; pull to refresh; delete confirmed;
+          choosing a thread continues it in Ask.
+      - Chat
+        - P Suggestions (and the pinned-passage set); Send and Stop;
+          Thinking and Stopping; Jump to Latest; drag dismisses the keyboard.
+        - P The app's replies (nothing found, search-only, backend
+          unavailable, connection errors, empty answer, "(stopped)", partial
+          answer kept); Markdown; citation tiles and badges; Show Citations;
+          the caveat once per thread.
+        - P Pinned-passage banner with Open; coverage notice with
+          Add · size, Browse Library and the question asked again.
+        - D Ask about a passage starts a thread in the Ask tab rather than
+          pushing a standalone chat; sources are one line while streaming
+          (Phase 5).
+      - Content detail
+        - P Unit-type header, provenance, Read in Context, the markable
+          passage, Topics, the missing-passage state, the bookmark toggle.
+        - D No "Added to bookmarks" snack bar: the filled glyph is the state.
+        - D Flutter's list of a work's units (`sourceId`) has no caller; the
+          reader is that view.
+        - P (2026-11-13) Share the whole passage (title, text, "— work",
+          "Shared from Council app", `PassageCitation.sharedPassage`). Flutter
+          copies it to the clipboard; here it is the share sheet, which has
+          Copy. Hidden while verses are selected, so one Share shows.
+      - Note editor
+        - P Read-only quotation, capped, with reference · work and Open
+          Passage; no Save button; an untouched new note removed; Delete
+          confirmed; placeholder; autofocus after Note.
+        - D No "Copy the passage" button: the quotation is selectable text,
+          and Share sends quotation, reference and note.
+      - Notes
+        - P Notes and Highlights lists, captions and swatches, opening the
+          editor or the passage, delete confirmed, empty states, pull to
+          refresh. The search field is new.
+      - Onboarding
+        - P Three steps, Creeds & Confessions preselected, "N selected · X to
+          download", Skip and Back, catalogue error with Try Again, the
+          backend choice (Phase 6).
+        - D The backend is set up inside the step rather than through "Set
+          up the Ollama connection" / "Add your API key", and downloads
+          carry on behind Start Reading rather than blocking (Phase 6).
+      - Read
+        - P Shelf by branch and tradition, Pinned with its placeholder, pin
+          and star by swipe or menu, Starred Only (not kept), Collapse All,
+          collapsed by default, filter by title, author and tradition, empty
+          states, Add More to Your Library, reload on pack changes.
+        - D Return no longer searches inside the texts: "Search Passages
+          for …" hands the words to the Search tab, whose results open the
+          reader at the hit (Phase 4).
+        - P (2026-11-13) Search finding nothing: Flutter's "Nothing found in
+          what you have installed." with Browse Collections.
+      - Settings
+        - P Theme, Font Size, Content Packs, AI Backend, Show Citations,
+          Updates (automatic check, version, Check Now, up to date, the
+          platform's footer), Show Onboarding, Reset All Settings.
+        - D Font Size scales the reading text only, not every screen. The
+          rest of the app follows Dynamic Type (Phase 3: `font_size` is a
+          multiplier on the Dynamic Type body size).
+        - P (2026-11-13) The about footer: About shows the library's size
+          (`Library.stats()`, "1 source · 1,189 passages") and says what
+          Council is for.
+      - Source reader
+        - D One continuous scroll, not a page per section with an "N of M"
+          pager (Decisions: Reader).
+        - P Resume where the reader stopped, open at a unit, Contents with
+          filter, book grids and the current section, the empty work, font
+          size.
+        - P Tap to select; Copy, Share, Highlight (five colours, Remove),
+          Note and Ask; the count; "Copied" (spoken by VoiceOver).
+      - Theme
+        - P System, Light and Dark, every catalogue theme with its preview
+          and check (Phase 2).
+      Count: 20 ported (3 of them on 2026-11-13, checked in the iPhone 18
+      Pro simulator; the Mac built, not looked at), 0 missing, 10
+      different.
 - [ ] TestFlight beta on iPhone, iPad and Mac.
 - [ ] Submit as the next version of the existing App Store app. Re-enter the
       subtitle ("Bible & Christian Theology"), since a new version can clear it.

@@ -233,6 +233,27 @@ public struct Library: Sendable {
             }
         }
     }
+
+    /// How much the library holds, for Settings' About (the two counts of
+    /// Dart's `getStats` that the screen shows). Every row of each table, as
+    /// Dart counts them: a source with no units left still counts.
+    public func stats() async throws -> LibraryStats {
+        try await database.read { db in
+            LibraryStats(sources: try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sources") ?? 0,
+                         passages: try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM content_units") ?? 0)
+        }
+    }
+}
+
+/// The library's size: `Library.stats()`.
+public struct LibraryStats: Equatable, Sendable {
+    public let sources: Int
+    public let passages: Int
+
+    public init(sources: Int, passages: Int) {
+        self.sources = sources
+        self.passages = passages
+    }
 }
 
 /// `IN (?, ?, …)` lists for the batch queries here and in `AnnotationStore`.

@@ -184,6 +184,23 @@ public enum PassageCitation {
         }
         return out
     }
+
+    /// A whole passage as the passage screen's Share sends it (Dart's
+    /// `_shareContent` in content_detail_screen.dart): the title, the text,
+    /// the work it comes from, and where it was shared from, trimmed as a
+    /// whole. A missing title is left out and a missing work is "Unknown
+    /// Source", as in Dart; an empty one stays empty, as it does there.
+    public static func sharedPassage(title: String?, content: String, sourceTitle: String?) -> String {
+        DartText.trimmed("""
+            \(title ?? "")
+
+            \(content)
+
+            — \(sourceTitle ?? "Unknown Source")
+
+            Shared from Council app
+            """)
+    }
 }
 
 // MARK: - Segmentation

@@ -150,3 +150,35 @@ struct ContentsIndexTests {
         #expect(index.label(for: 0, stem: "Genesis 12 and more") == "Genesis 12")
     }
 }
+
+// `_shareContent` in lib/src/screens/content_detail_screen.dart, the passage
+// screen's Share.
+@Suite("Shared passage")
+struct SharedPassageTests {
+    @Test func titleTextWorkAndTrailer() {
+        let text = PassageCitation.sharedPassage(title: "Genesis 1", content: "1. In the beginning.",
+                                                 sourceTitle: "The Holy Bible: King James Version")
+        #expect(text == "Genesis 1\n\n1. In the beginning.\n\n— The Holy Bible: King James Version\n\nShared from Council app")
+    }
+
+    @Test func aMissingTitleIsTrimmedAway() {
+        #expect(PassageCitation.sharedPassage(title: nil, content: "Text.", sourceTitle: "Work")
+                == "Text.\n\n— Work\n\nShared from Council app")
+        #expect(PassageCitation.sharedPassage(title: "", content: "Text.", sourceTitle: "Work")
+                == "Text.\n\n— Work\n\nShared from Council app")
+    }
+
+    @Test func aMissingWorkIsUnknownAndAnEmptyOneStaysEmpty() {
+        #expect(PassageCitation.sharedPassage(title: "T", content: "Text.", sourceTitle: nil)
+                == "T\n\nText.\n\n— Unknown Source\n\nShared from Council app")
+        // Dart's `?? 'Unknown Source'` only catches null.
+        #expect(PassageCitation.sharedPassage(title: "T", content: "Text.", sourceTitle: "")
+                == "T\n\nText.\n\n— \n\nShared from Council app")
+    }
+
+    @Test func onlyTheEndsOfTheWholeAreTrimmed() {
+        // Paragraph breaks and a trailing newline inside the text survive.
+        #expect(PassageCitation.sharedPassage(title: "  T", content: "One.\n\nTwo.\n", sourceTitle: "W")
+                == "T\n\nOne.\n\nTwo.\n\n\n— W\n\nShared from Council app")
+    }
+}

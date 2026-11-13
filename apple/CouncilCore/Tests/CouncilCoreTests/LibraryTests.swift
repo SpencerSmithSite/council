@@ -91,4 +91,22 @@ import Testing
         #expect(try await library.tags(forUnit: 99_999_999).isEmpty)
         #expect(try await library.source(id: 99_999_999) == nil)
     }
+
+    @Test func statsCountTheBundledLibrary() async throws {
+        #expect(try await library.stats() == LibraryStats(sources: 1, passages: 1189))
+    }
+
+    @Test func statsCountEveryRowAsDartDoes() async throws {
+        // A source whose units have all gone still counts, as in `getStats`.
+        let database = try DatabaseQueue()
+        try await database.write { db in
+            try db.execute(sql: """
+                CREATE TABLE sources (id INTEGER PRIMARY KEY);
+                CREATE TABLE content_units (id INTEGER PRIMARY KEY, source_id INTEGER);
+                INSERT INTO sources (id) VALUES (1), (2);
+                INSERT INTO content_units (id, source_id) VALUES (10, 1), (11, 1), (12, NULL);
+                """)
+        }
+        #expect(try await Library(database: database).stats() == LibraryStats(sources: 2, passages: 3))
+    }
 }
