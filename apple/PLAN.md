@@ -619,9 +619,30 @@ the reader what didn't come across, one alert at a time. 22 tests in
         selection's Copy is a toolbar button.
       - `migrationNoticeOwner` is still the first window to appear; if it
         closes first, the notices wait for the next launch.
-- [ ] Release script: archive, Developer ID sign, notarise with `notarytool`,
+- [x] Release script: archive, Developer ID sign, notarise with `notarytool`,
       staple, DMG. This replaces the hand re-signing step in today's release
-      process.
+      process. (2026-11-13, dry run only) `scripts/release-mac.sh`: Release
+      archive, export with `scripts/export-options-developer-id.plist`
+      (manual Developer ID signing from the login keychain, so no Apple ID in
+      Xcode), `Council-macos.dmg` in today's layout (UDZO, volume "Council",
+      the app and an `Applications` link) signed `--identifier Council-macos`,
+      `notarytool submit --wait` on keychain profile `council-notary`
+      (`--keychain-profile` or `COUNCIL_NOTARY_PROFILE` for another), staple,
+      `stapler validate`, `spctl -a -vv -t install`. Then it mounts the image
+      as `MacUpdateInstaller` does and checks the one app there against the
+      installer's requirement, and prints the SHA-256, size and `macos`
+      entry for `updates.json`. Version and build come from `project.yml`; a
+      notarised run refuses padded CalVer, a dirty `apple/`, and a version or
+      build the live `updates.json` already offers. How to run it is in
+      README.md. `--skip-notarize` run on this Mac from 11891fb (2026.10.29+8):
+      universal app, hardened runtime, timestamped, no `get-task-allow`;
+      `codesign --verify --deep --strict` and the installer's own
+      `SecStaticCodeCheckValidityWithErrors` check pass on the app copied out
+      of the DMG; spctl gives the expected "rejected: Unnotarized Developer
+      ID". Open: a real notarised run, which needs the `council-notary`
+      profile (`xcrun notarytool store-credentials`) and a bumped version.
+      macOS 27's `hdiutil attach` now warns that it is deprecated in favour of
+      `diskutil image attach`; `MacUpdateInstaller` uses it too.
 
 ### Phase 9 — Parity and ship
 - [x] Parity checklist against `lib/src/screens/`: AI backend, bookmarks,

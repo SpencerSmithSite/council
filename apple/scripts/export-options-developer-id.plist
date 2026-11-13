@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  `xcodebuild -exportArchive` options for the Mac Developer ID release, read by
+  release-mac.sh beside this file.
+
+  Manual signing on purpose. Automatic export wants an Apple ID signed in to
+  Xcode to fetch or create the certificate ("No Accounts" otherwise, which is
+  what stops the iOS export on this Mac), while the Developer ID Application
+  certificate is already in the login keychain. The app needs no provisioning
+  profile: no sandbox, and no entitlement that needs one. The hardened runtime
+  comes from ENABLE_HARDENED_RUNTIME in project.yml and survives the re-sign.
+-->
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>developer-id</string>
+	<key>teamID</key>
+	<string>Y2Q5JVG8X5</string>
+	<key>signingStyle</key>
+	<string>manual</string>
+	<key>signingCertificate</key>
+	<string>Developer ID Application</string>
+	<key>destination</key>
+	<string>export</string>
+</dict>
+</plist>

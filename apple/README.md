@@ -74,3 +74,53 @@ Team `Y2Q5JVG8X5`, automatic signing, bundle ID `site.spencersmith.council`,
 the same as the Flutter app, so this ships as an update to it. The Mac build
 uses the hardened runtime and no App Sandbox, because it ships as a notarised
 Developer ID DMG and not through the Mac App Store.
+
+## Mac release
+
+`scripts/release-mac.sh` builds the Mac DMG. For the native app it replaces
+the hand-done macOS step of today's release process, where the ad hoc signed
+`flutter build macos` output was re-signed framework by framework and the DMG
+went out without notarisation. It:
+
+1. archives the `Council` scheme in Release (`apple/.build/DerivedData`);
+2. exports it with Developer ID signing (`scripts/export-options-developer-id.plist`:
+   manual signing against the Developer ID Application certificate in the
+   login keychain, so it needs no Apple ID in Xcode), and checks that the
+   app has the hardened runtime, a timestamp and no `get-task-allow`;
+3. builds `Council-macos.dmg` as every release has been laid out: a UDZO
+   image, volume "Council", `Council.app` and an `Applications` link;
+4. signs the DMG (`--identifier Council-macos`);
+5. notarises it with `xcrun notarytool submit --wait`;
+6. staples the DMG, then checks it with `stapler validate` and
+   `spctl -a -vv -t install`;
+7. mounts the DMG the way `MacUpdateInstaller` does, finds the one app with
+   our bundle id, and checks it with `codesign --verify --deep --strict` and
+   the installer's own requirement (`identifier "site.spencersmith.council"
+   and anchor apple generic and certificate leaf[subject.OU] = "Y2Q5JVG8X5"`);
+8. prints the SHA-256, the size and the `macos` entry for `updates.json`.
+
+The version and build come from `project.yml`. The script refuses a
+notarised run when the version isn't an unpadded CalVer date, when
+`apple/` has uncommitted changes, or when the live `updates.json` already
+offers this version or build, because neither app would update to it.
+Output goes to the gitignored `apple/.build/release/<version>+<build>/`.
+
+Notarising needs a keychain profile, made once:
+
+```sh
+xcrun notarytool store-credentials council-notary \
+  --apple-id <apple-id> --team-id Y2Q5JVG8X5   # prompts for an app-specific password
+```
+
+Then, from the repo root:
+
+```sh
+apple/scripts/release-mac.sh --skip-notarize   # dry run: everything but Apple's notary service
+apple/scripts/release-mac.sh                   # the release (profile `council-notary`)
+apple/scripts/release-mac.sh --keychain-profile other   # or COUNCIL_NOTARY_PROFILE=other
+```
+
+A dry run's DMG is signed but not notarised: spctl rejects it, and it must
+not be published. The script uploads nothing. Creating the GitHub release,
+uploading the DMG, and updating `updates.json` and `download.js` on the
+site (then `npm run check:council` there) are still done by hand.
