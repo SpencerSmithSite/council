@@ -579,7 +579,7 @@ the reader what didn't come across, one alert at a time. 22 tests in
       process.
 
 ### Phase 9 — Parity and ship
-- [ ] Parity checklist against `lib/src/screens/`: AI backend, bookmarks,
+- [x] Parity checklist against `lib/src/screens/`: AI backend, bookmarks,
       browse, chat history, chat, content detail, note editor, notes,
       onboarding, read, settings, source reader, theme.
       Inventoried 2026-11-12 from each screen and the providers and services
@@ -631,8 +631,10 @@ the reader what didn't come across, one alert at a time. 22 tests in
         - D No "Added to bookmarks" snack bar: the filled glyph is the state.
         - D Flutter's list of a work's units (`sourceId`) has no caller; the
           reader is that view.
-        - M Share the whole passage (title, text, "— work", "Shared from
-          Council app"). Flutter copies it to the clipboard.
+        - P (2026-11-13) Share the whole passage (title, text, "— work",
+          "Shared from Council app", `PassageCitation.sharedPassage`). Flutter
+          copies it to the clipboard; here it is the share sheet, which has
+          Copy. Hidden while verses are selected, so one Share shows.
       - Note editor
         - P Read-only quotation, capped, with reference · work and Open
           Passage; no Save button; an untouched new note removed; Delete
@@ -658,8 +660,8 @@ the reader what didn't come across, one alert at a time. 22 tests in
         - D Return no longer searches inside the texts: "Search Passages
           for …" hands the words to the Search tab, whose results open the
           reader at the hit (Phase 4).
-        - M Search finding nothing: Flutter's "Nothing found in what you have
-          installed." with Browse Collections.
+        - P (2026-11-13) Search finding nothing: Flutter's "Nothing found in
+          what you have installed." with Browse Collections.
       - Settings
         - P Theme, Font Size, Content Packs, AI Backend, Show Citations,
           Updates (automatic check, version, Check Now, up to date, the
@@ -667,8 +669,9 @@ the reader what didn't come across, one alert at a time. 22 tests in
         - D Font Size scales the reading text only, not every screen. The
           rest of the app follows Dynamic Type (Phase 3: `font_size` is a
           multiplier on the Dynamic Type body size).
-        - M The about footer: "Christian Theology Research" and the
-          library's "N sources • M passages".
+        - P (2026-11-13) The about footer: About shows the library's size
+          (`Library.stats()`, "1 source · 1,189 passages") and says what
+          Council is for.
       - Source reader
         - D One continuous scroll, not a page per section with an "N of M"
           pager (Decisions: Reader).
@@ -680,7 +683,9 @@ the reader what didn't come across, one alert at a time. 22 tests in
       - Theme
         - P System, Light and Dark, every catalogue theme with its preview
           and check (Phase 2).
-      Count: 17 ported, 3 missing, 10 different.
+      Count: 20 ported (3 of them on 2026-11-13, checked in the iPhone 18
+      Pro simulator; the Mac built, not looked at), 0 missing, 10
+      different.
 - [ ] TestFlight beta on iPhone, iPad and Mac.
 - [ ] Submit as the next version of the existing App Store app. Re-enter the
       subtitle ("Bible & Christian Theology"), since a new version can clear it.
