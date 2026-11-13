@@ -25,6 +25,8 @@ final class SourceReaderModel {
         case loading
         case ready
         case empty
+        /// A pack change took the work out of the corpus while it was open.
+        case removed
         case failed(String)
     }
 
@@ -44,6 +46,11 @@ final class SourceReaderModel {
     @ObservationIgnored private var inFlight: Set<Int> = []
     @ObservationIgnored private var library: Library?
     @ObservationIgnored private var annotations: AnnotationStore?
+    /// The `AppModel.contentRevision` the work was read at.
+    @ObservationIgnored private var revision: Int?
+    /// Bumped by `reload`, so a fetch that set out before it doesn't land
+    /// text the corpus has since replaced.
+    @ObservationIgnored private var generation = 0
 
     /// How many sections to fetch around one that comes on screen: a few
     /// behind for scrolling back, more ahead for reading on. A KJV chapter is
@@ -81,10 +88,12 @@ final class SourceReaderModel {
     /// (`ReadingPositionStore`), as Flutter's `_load` does: a named unit that
     /// isn't in the work any more (a citation kept across a pack change)
     /// falls through to the saved place rather than to nothing.
-    func load(library: Library, annotations: AnnotationStore?, positions: ReadingPositionStore) async {
+    func load(library: Library, annotations: AnnotationStore?, positions: ReadingPositionStore,
+              revision: Int) async {
         guard phase == .loading else { return }
         self.library = library
         self.annotations = annotations
+        self.revision = revision
         do {
             let sections = try await library.sections(ofSource: sourceID)
             guard !sections.isEmpty else {
@@ -105,6 +114,64 @@ final class SourceReaderModel {
         } catch {
             phase = .failed(error.localizedDescription)
         }
+    }
+
+    /// Reads the work again after a pack install, removal or replacement
+    /// changed the corpus (`AppModel.contentRevision`, `revision` its value
+    /// now): the running order, and the text around the reader, which a
+    /// replaced pack may have rewritten. Returns whether it re-read anything;
+    /// nothing is done for the revision the work was already read at, or
+    /// before the first load has finished.
+    ///
+    /// The new text is fetched before anything is swapped, so the page
+    /// changes in one step. A reader whose section is still in the work stays
+    /// where they are, scroll offset and all; one whose section went is put
+    /// at the same place in the running order. A work the change took out of
+    /// the corpus says so (`removed`), and comes back if a later change
+    /// returns it.
+    @discardableResult
+    func reload(revision: Int) async -> Bool {
+        guard let library, phase != .loading, revision != self.revision else { return false }
+        self.revision = revision
+        generation += 1
+        let keptID = currentID
+        let keptIndex = currentIndex ?? 0
+        do {
+            let fresh = try await library.sections(ofSource: sourceID)
+            guard !fresh.isEmpty else {
+                sections = []
+                indexByID = [:]
+                loaded = [:]
+                openingID = nil
+                // So nothing (the bookmark button) still names a section.
+                scrollPosition = ScrollPosition(idType: Int.self)
+                phase = .removed
+                return true
+            }
+            let freshIndex = Dictionary(fresh.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let kept = keptID.flatMap { freshIndex[$0] }
+            let start = kept ?? min(keptIndex, fresh.count - 1)
+            let fetched = try await Self.fetch(Self.window(around: start, in: fresh), library: library,
+                                               annotations: annotations)
+            // A newer change began while this one was reading.
+            guard revision == self.revision else { return true }
+            sections = fresh
+            indexByID = freshIndex
+            loaded = fetched
+            if phase != .ready {
+                openingID = fresh[start].id
+                scrollPosition = ScrollPosition(id: fresh[start].id, anchor: .top)
+                phase = .ready
+            } else if kept == nil {
+                openingID = fresh[start].id
+                scrollPosition.scrollTo(id: fresh[start].id, anchor: .top)
+            }
+        } catch {
+            // A reader already on the page keeps it rather than trading the
+            // text for an error.
+            if phase != .ready { phase = .failed(error.localizedDescription) }
+        }
+        return true
     }
 
     /// Jumps to a section (the contents sheet), fetching its batch first so
@@ -162,16 +229,22 @@ final class SourceReaderModel {
     }
 
     private func window(around index: Int) -> [Int] {
-        let range = max(0, index - Self.behind)...min(sections.count - 1, index + Self.ahead)
+        Self.window(around: index, in: sections)
+    }
+
+    private static func window(around index: Int, in sections: [SectionHeader]) -> [Int] {
+        let range = max(0, index - behind)...min(sections.count - 1, index + ahead)
         return range.map { sections[$0].id }
     }
 
     private func fetch(_ ids: [Int]) async {
         let wanted = ids.filter { loaded[$0] == nil && !inFlight.contains($0) }
         guard let library, !wanted.isEmpty else { return }
+        let started = generation
         inFlight.formUnion(wanted)
         defer { inFlight.subtract(wanted) }
-        guard let fetched = try? await Self.fetch(wanted, library: library, annotations: annotations) else { return }
+        guard let fetched = try? await Self.fetch(wanted, library: library, annotations: annotations),
+              started == generation else { return }
         for (id, section) in fetched {
             loaded[id] = section
         }

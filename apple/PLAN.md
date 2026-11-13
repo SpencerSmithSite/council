@@ -266,7 +266,12 @@ native reader scrolls through the whole work.
         (jumps are corrected, slow scrolling isn't).
       - Prose and sentence segments not seen on screen (the seed corpus is
         KJV only); check with packs installed.
-      - The reader doesn't reload on `contentRevision` (pack changes).
+      - Fixed 2026-11-13: the reader reloads on `contentRevision`
+        (`SourceReaderModel.reload`). It stays on its section if that's still
+        in the work, says "Work Removed" if the work went, and comes back
+        when it returns. Checked on the iPad Pro simulator by removing and
+        reinstalling the World English Bible under an open reader. The shelf
+        already reloaded on it.
       - iPad: the Aa popover and the shelf with interaction.
 - Fixed 2026-11-13 in both apps, fixture regenerated (now 92 cases): the
   Dart segmenter quirks found while building it. `St. Paul`, `Mr. Smith`

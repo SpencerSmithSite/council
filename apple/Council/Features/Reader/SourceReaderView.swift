@@ -35,6 +35,9 @@ struct SourceReaderView: View {
     /// starts selecting: by then they've done their job, and a mark over a
     /// verse being highlighted would hide the colour chosen.
     @State private var found: [Range<Int>] = []
+    /// The search's words in the opening section's title, which FTS also
+    /// searches: for a section found by its title alone, the only marks.
+    @State private var foundInTitle: [Range<Int>] = []
     @State private var reveal = FindReveal()
 
     init(sourceID: Int, title: String, initialUnitID: Int? = nil, find: SearchHits? = nil) {
@@ -68,16 +71,28 @@ struct SourceReaderView: View {
             .councilScreenBackground()
             .task {
                 guard let library = model.library else { return }
-                await reader.load(library: library, annotations: model.annotations, positions: model.readingPositions)
+                await reader.load(library: library, annotations: model.annotations, positions: model.readingPositions,
+                                  revision: model.contentRevision)
                 contentsIndex = ContentsIndex(titles: reader.sections.map(\.title))
-                if let find, let unitID = initialUnitID, let content = reader.loaded[unitID]?.unit.content {
-                    found = find.ranges(in: content)
+                if let find, let unitID = initialUnitID, let unit = reader.loaded[unitID]?.unit {
+                    found = find.ranges(in: unit.content)
+                    foundInTitle = find.ranges(in: unit.title ?? "")
                 }
                 await reader.settle()
                 await revealFound()
+                // A pack change that landed while the work was loading.
+                await contentChanged()
+            }
+            // A pack install, removal or replacement while the work is open:
+            // `contentChanged` re-reads it if the corpus moved on since.
+            .task(id: model.contentRevision) {
+                await contentChanged()
             }
             .onChange(of: selection.isEmpty) { _, empty in
-                if !empty { found = [] }
+                if !empty {
+                    found = []
+                    foundInTitle = []
+                }
             }
             .task(id: model.annotationsRevision) {
                 await reader.reloadHighlights()
@@ -106,6 +121,9 @@ struct SourceReaderView: View {
         case .empty:
             ContentUnavailableView("No Sections", systemImage: "book",
                                    description: Text("This work has no sections."))
+        case .removed:
+            ContentUnavailableView("Work Removed", systemImage: "books.vertical",
+                                   description: Text("This work is no longer in your library."))
         case .failed(let message):
             ContentUnavailableView("Couldn't Open This Work", systemImage: "exclamationmark.triangle",
                                    description: Text(message))
@@ -123,6 +141,7 @@ struct SourceReaderView: View {
                                   sourceTitle: title, selection: selection,
                                   store: model.annotations,
                                   found: section.id == initialUnitID ? found : [],
+                                  foundInTitle: section.id == initialUnitID ? foundInTitle : [],
                                   reveal: reveal)
                         .padding(.horizontal, style.horizontalMargin)
                         .frame(maxWidth: 720)
@@ -170,6 +189,24 @@ struct SourceReaderView: View {
                 return
             }
             do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+        }
+    }
+
+    /// Re-reads the work after a pack change (`SourceReaderModel.reload`).
+    /// A selection or a search's marks only outlast it where the text they
+    /// point into came back the same.
+    private func contentChanged() async {
+        let selectedUnit = selection.source?.unitID
+        let selectedText = selectedUnit.flatMap { reader.loaded[$0]?.unit.content }
+        let foundText = initialUnitID.flatMap { reader.loaded[$0]?.unit.content }
+        guard await reader.reload(revision: model.contentRevision) else { return }
+        contentsIndex = reader.sections.isEmpty ? nil : ContentsIndex(titles: reader.sections.map(\.title))
+        if let selectedUnit, reader.loaded[selectedUnit]?.unit.content != selectedText {
+            selection.clear()
+        }
+        if let initialUnitID, reader.loaded[initialUnitID]?.unit.content != foundText {
+            found = []
+            foundInTitle = []
         }
     }
 
@@ -236,17 +273,19 @@ private struct ReaderSection: View {
     let selection: PassageSelection
     let store: AnnotationStore?
     let found: [Range<Int>]
+    let foundInTitle: [Range<Int>]
     let reveal: FindReveal
 
     @Environment(AppModel.self) private var model
     @Environment(ReaderStyle.self) private var style
     @Environment(\.councilPalette) private var palette
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if let title = header.title, !title.isEmpty {
-                Text(title)
+                Text(FindMarks.attributed(title, marks: foundInTitle, dark: colorScheme == .dark))
                     .font(style.typography.titleFont(dynamicTypeSize))
                     .foregroundStyle(palette.text)
                     .accessibilityAddTraits(.isHeader)
