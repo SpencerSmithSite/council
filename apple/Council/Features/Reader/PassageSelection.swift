@@ -209,7 +209,7 @@ final class PassageSelection {
                              sourceTitle: source.sourceTitle)
     }
 
-    /// Hands the selection to the Ask tab (`AppModel.ask(about:)`) and ends
+    /// Hands the selection to the Ask tab (`WindowRouter.ask(about:)`) and ends
     /// it, as Flutter's `_ask` clears the selection before opening the chat.
     func ask(_ ask: @MainActor (PinnedPassage) -> Void) {
         guard let pinned else { return }
@@ -219,7 +219,7 @@ final class PassageSelection {
 
     /// The context menu's view of the selection as it is now, after the
     /// pressed segment has joined it. `ask` receives the passage when Ask is
-    /// chosen (the screens pass `AppModel.ask(about:)`).
+    /// chosen (the screens pass `WindowRouter.ask(about:)`).
     func menu(store: AnnotationStore?, ask: @escaping @MainActor (PinnedPassage) -> Void) -> PassageMenu {
         PassageMenu(
             title: reference.isEmpty ? countLabel : reference,

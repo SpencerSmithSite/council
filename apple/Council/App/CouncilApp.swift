@@ -26,14 +26,19 @@ struct CouncilApp: App {
         _readerStyle = State(initialValue: ReaderStyle())
     }
 
+    /// The app's windows: each the whole app, opened on nothing in particular
+    /// (File ▸ New Window) or on a work or passage ("Open in New Window").
+    static let mainWindowID = "main"
+
     var body: some Scene {
-        WindowGroup {
-            RootView()
+        WindowGroup(id: Self.mainWindowID, for: WindowRoute.self) { $route in
+            RootView(opening: route)
                 .councilTheme(themeStore)
                 .environment(readerStyle)
                 .environment(model)
                 .task { await model.start() }
         }
+        .commands { CouncilCommands(readerStyle: readerStyle) }
 
         #if os(macOS)
         // On the Mac, settings live where Mac apps keep them: the app menu and

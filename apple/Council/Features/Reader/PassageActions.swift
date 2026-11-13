@@ -24,6 +24,7 @@ extension View {
 private struct PassageActionsModifier: ViewModifier {
     let selection: PassageSelection
     @Environment(AppModel.self) private var model
+    @Environment(WindowRouter.self) private var router: WindowRouter?
 
     func body(content: Content) -> some View {
         @Bindable var selection = selection
@@ -40,12 +41,12 @@ private struct PassageActionsModifier: ViewModifier {
                     ToolbarSpacer(.flexible, placement: .bottomBar)
                     ToolbarItemGroup(placement: .bottomBar) {
                         PassageActionButtons(selection: selection, store: model.annotations,
-                                             ask: { model.ask(about: $0) })
+                                             ask: { router?.ask(about: $0) })
                     }
                     #else
                     ToolbarItemGroup(placement: .primaryAction) {
                         PassageActionButtons(selection: selection, store: model.annotations,
-                                             ask: { model.ask(about: $0) })
+                                             ask: { router?.ask(about: $0) })
                     }
                     ToolbarItem(placement: .primaryAction) {
                         Button("Clear Selection", systemImage: "xmark") { selection.clear() }

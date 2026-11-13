@@ -34,25 +34,38 @@ import SwiftUI
 /// Every feature view is content only. The tab supplies its NavigationStack
 /// and the Settings gear, so the same view can also be pushed inside the
 /// Library tab's stack without nesting stacks.
+///
+/// One per window. Requests from its screens and from the menu bar arrive
+/// through its `WindowRouter`, so they stay in the window they were made in.
 struct RootView: View {
     enum Section: Hashable {
         case ask, read, browse, library, search
         case list(LibraryDestination)
     }
 
+    /// What this window was opened on ("Open in New Window"), pushed onto the
+    /// Read tab when it first appears.
+    var opening: WindowRoute?
+
     @Environment(AppModel.self) private var model
+    @State private var router = WindowRouter()
     @State private var selection: Section = .ask
     /// The Search tab's query. Here rather than in `SearchView` so another
-    /// screen's request (`AppModel.pendingSearch`) can set it and switch tabs
-    /// in one place, whether or not the Search tab has been opened yet.
+    /// screen's request (`WindowRouter.pendingSearch`) can set it and switch
+    /// tabs in one place, whether or not the Search tab has been opened yet.
     @State private var searchQuery = ""
-    /// What the Ask tab has been asked to do (`AppModel.pendingAsk`), held
-    /// here for the same reason as `searchQuery`: the request has to reach
-    /// `ChatView` whether or not it has appeared yet. `ChatView` clears it.
+    @FocusState private var searchFieldFocused: Bool
+    /// What the Ask tab has been asked to do (`WindowRouter.pendingAsk`),
+    /// held here for the same reason as `searchQuery`: the request has to
+    /// reach `ChatView` whether or not it has appeared yet. `ChatView` clears
+    /// it.
     @State private var askRequest: AskRequest?
     /// The Ask tab's stack: citations push passages onto it, and an Ask
     /// request pops it back to the transcript.
     @State private var askPath = NavigationPath()
+    /// The Read tab's stack, so a window opened on a work can open it there.
+    @State private var readPath = NavigationPath()
+    @State private var openedOpening = false
     /// The Library tab's stack. A `NavigationPath` rather than
     /// `[LibraryDestination]`: a stack bound to a typed array can only push
     /// that type, and the lists inside it push `ReadingRoute`s.
@@ -72,7 +85,7 @@ struct RootView: View {
                 }
             }
             Tab("Read", systemImage: "book", value: .read) {
-                NavigationStack { ReadView().settingsToolbar().readingDestinations() }
+                NavigationStack(path: $readPath) { ReadView().settingsToolbar().readingDestinations() }
             }
             Tab("Browse", systemImage: "square.grid.2x2", value: .browse) {
                 NavigationStack { BrowseView().settingsToolbar().readingDestinations() }
@@ -97,7 +110,12 @@ struct RootView: View {
             }
 
             Tab(value: .search, role: .search) {
-                NavigationStack { SearchView(query: $searchQuery).settingsToolbar().readingDestinations() }
+                NavigationStack {
+                    SearchView(query: $searchQuery)
+                        .searchFocused($searchFieldFocused)
+                        .settingsToolbar()
+                        .readingDestinations()
+                }
             }
         }
         .tabViewStyle(.sidebarAdaptable)
@@ -107,22 +125,46 @@ struct RootView: View {
         .updateLaunchOffer()
         // What couldn't come across from the Flutter app this one replaced.
         .migrationNotice()
+        .environment(router)
+        .focusedSceneValue(router)
+        .onAppear {
+            guard let opening, !openedOpening else { return }
+            openedOpening = true
+            selection = .read
+            readPath.append(opening.readingRoute)
+        }
+        // A section chosen from the menu bar (View ▸ Ask, ⌘1, …).
+        .onChange(of: router.pendingSection) { _, section in
+            guard let section else { return }
+            router.pendingSection = nil
+            show(section)
+        }
         // Another screen asked for a search (the shelf's "Search Passages
         // for …"): run it in the Search tab.
-        .onChange(of: model.pendingSearch) { _, query in
+        .onChange(of: router.pendingSearch) { _, query in
             guard let query else { return }
             searchQuery = query
             model.recentSearches.record(query)
-            model.pendingSearch = nil
+            router.pendingSearch = nil
             selection = .search
         }
-        // The reader's Ask, or a thread chosen in Chat History: show it in the
-        // Ask tab, back at its transcript if a citation had been opened there.
-        .onChange(of: model.pendingAsk) { _, request in
+        // Edit ▸ Search the Library: the Search tab, ready to type in. The
+        // field can only take focus once the tab is on screen.
+        .onChange(of: router.searchFieldRequest) {
+            selection = .search
+            Task {
+                try? await Task.sleep(for: .milliseconds(100))
+                searchFieldFocused = true
+            }
+        }
+        // The reader's Ask, a thread chosen in Chat History, or New
+        // Conversation: show it in the Ask tab, back at its transcript if a
+        // citation had been opened there.
+        .onChange(of: router.pendingAsk) { _, request in
             guard let request else { return }
             askRequest = request
             askPath = NavigationPath()
-            model.pendingAsk = nil
+            router.pendingAsk = nil
             selection = .ask
         }
         #if os(iOS)
@@ -158,6 +200,18 @@ struct RootView: View {
         case .list where isCompact: .library
         case .library where !isCompact: .list(libraryList ?? .notes)
         default: selection
+        }
+    }
+
+    /// Switches to `section`, by way of the Library tab when it's one of the
+    /// lists and the tab bar is the compact one.
+    private func show(_ section: Section) {
+        if case .list(let destination) = section, isCompact {
+            libraryPath = NavigationPath([destination])
+            libraryList = destination
+            selection = .library
+        } else {
+            selection = section
         }
     }
 

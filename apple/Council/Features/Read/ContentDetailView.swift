@@ -16,6 +16,7 @@ struct ContentDetailView: View {
     let contentID: Int
 
     @Environment(AppModel.self) private var model
+    @Environment(WindowRouter.self) private var router: WindowRouter?
     @Environment(\.councilPalette) private var palette
 
     private enum Phase {
@@ -50,12 +51,19 @@ struct ContentDetailView: View {
                 }
             }
             .passageActions(selection)
+            .passageBookmarkCommand(bookmarkCommand)
             .councilScreenBackground(grouped: true)
             .task(id: model.library != nil) { await load() }
             .task(id: model.annotationsRevision) { await reloadHighlights() }
             .task(id: model.bookmarksRevision) {
                 isBookmarked = model.bookmarks.isBookmarked(contentID)
             }
+    }
+
+    /// Bookmarks ▸ Add Bookmark, once the passage is loaded.
+    private var bookmarkCommand: PassageBookmark? {
+        guard case .loaded(let section, _) = phase else { return nil }
+        return PassageBookmark(isBookmarked: isBookmarked) { toggleBookmark(section.unit) }
     }
 
     private var navigationTitle: String {
@@ -113,7 +121,7 @@ struct ContentDetailView: View {
                     },
                     menu: { index in
                         selection.include(index, in: source, highlights: section.highlights)
-                        return selection.menu(store: model.annotations, ask: { model.ask(about: $0) })
+                        return selection.menu(store: model.annotations, ask: { router?.ask(about: $0) })
                     }
                 )
                 .padding(.vertical, 6)
