@@ -190,7 +190,8 @@ private final class BundleToken {}
 
 @Suite struct UpdatePreferencesTests {
     @Test func checkingAutomaticallyIsOnByDefault() {
-        let defaults = UserDefaults(suiteName: "council-update-prefs-\(UUID().uuidString)")!
+        let scratch = ScratchDefaults()
+        let defaults = scratch.defaults
         let prefs = UpdatePreferences(defaults: defaults)
         #expect(prefs.autoCheck)
         prefs.autoCheck = false

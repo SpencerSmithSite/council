@@ -83,9 +83,11 @@ struct SearchHitsTests {
 
 @Suite("Recent searches")
 struct RecentSearchesTests {
+    /// A fresh suite per test: Swift Testing makes a new instance for each.
+    private let scratch = ScratchDefaults()
+
     private func store() -> RecentSearches {
-        let suite = "RecentSearchesTests-\(UUID().uuidString)"
-        return RecentSearches(defaults: UserDefaults(suiteName: suite)!)
+        RecentSearches(defaults: scratch.defaults)
     }
 
     @Test("Newest first, deduplicated without regard to case, capped")

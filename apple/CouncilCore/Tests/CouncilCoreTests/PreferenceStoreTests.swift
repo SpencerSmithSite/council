@@ -9,27 +9,13 @@ import Foundation
 import Testing
 @testable import CouncilCore
 
-/// A throwaway `UserDefaults` suite per test.
-final class TestDefaults {
-    let name = "CouncilCoreTests-\(UUID().uuidString)"
-    let defaults: UserDefaults
-
-    init() {
-        defaults = UserDefaults(suiteName: name)!
-    }
-
-    deinit {
-        defaults.removePersistentDomain(forName: name)
-    }
-}
-
 /// A stored entry as Dart's `jsonEncode(bookmark.toJson())` writes it.
 private func good(_ id: Int, _ title: String, _ day: String) -> String {
     #"{"contentId":\#(id),"title":"\#(title)","source":"The Confessions","preview":null,"addedAt":"2026-09-\#(day)T12:00:00.000"}"#
 }
 
 @Suite struct BookmarkStoreTests {
-    let suite = TestDefaults()
+    let suite = ScratchDefaults()
     var store: BookmarkStore { BookmarkStore(defaults: suite.defaults) }
 
     func storeRaw(_ json: String) { suite.defaults.set(json, forKey: "bookmarks") }
@@ -128,7 +114,7 @@ private func good(_ id: Int, _ title: String, _ day: String) -> String {
 }
 
 @Suite struct ShelfStoreTests {
-    let suite = TestDefaults()
+    let suite = ScratchDefaults()
     var shelf: ShelfStore { ShelfStore(defaults: suite.defaults) }
 
     @Test func aNewShelfHasNotBeenArranged() {
@@ -213,7 +199,7 @@ private func good(_ id: Int, _ title: String, _ day: String) -> String {
 }
 
 @Suite struct ReaderPreferenceTests {
-    let suite = TestDefaults()
+    let suite = ScratchDefaults()
 
     @Test func readingPositionsArePerSource() {
         let positions = ReadingPositionStore(defaults: suite.defaults)
@@ -326,7 +312,7 @@ private func good(_ id: Int, _ title: String, _ day: String) -> String {
 /// Reset All Settings: Dart's `clearAll` keys plus the native reading keys,
 /// and nothing the reader made.
 @Suite struct AppSettingsTests {
-    let suite = TestDefaults()
+    let suite = ScratchDefaults()
 
     @Test func resetClearsSettingsAndKeepsData() {
         let defaults = suite.defaults
@@ -351,5 +337,24 @@ private func good(_ id: Int, _ title: String, _ day: String) -> String {
         for key in kept {
             #expect(defaults.string(forKey: key) == "kept", "\(key)")
         }
+    }
+}
+
+@Suite struct ScratchDefaultsTests {
+    /// The tests make hundreds of suites a run, and each must take its plist
+    /// with it, not just empty it.
+    @Test func aSuiteLeavesNoFileBehind() throws {
+        var scratch: ScratchDefaults? = ScratchDefaults(["k": "v"])
+        let file = ScratchDefaults.file(scratch!.name)
+        // cfprefsd writes the file in its own time, often only once the test
+        // process is done with it, so put one where it would land: this
+        // checks the helper removes the suite's own file, wherever that is.
+        CFPreferencesAppSynchronize(scratch!.name as CFString)
+        if !FileManager.default.fileExists(atPath: file.path) {
+            try PropertyListSerialization.data(fromPropertyList: [String: Any](), format: .binary, options: 0)
+                .write(to: file)
+        }
+        scratch = nil
+        #expect(!FileManager.default.fileExists(atPath: file.path))
     }
 }

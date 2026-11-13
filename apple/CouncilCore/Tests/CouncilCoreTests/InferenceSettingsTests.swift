@@ -6,21 +6,6 @@ import Foundation
 import Testing
 @testable import CouncilCore
 
-/// A `UserDefaults` suite of its own, removed afterwards.
-final class ScratchDefaults {
-    let name = "InferenceSettingsTests.\(UUID().uuidString)"
-    let defaults: UserDefaults
-
-    init(_ values: [String: Any] = [:]) {
-        defaults = UserDefaults(suiteName: name)!
-        for (key, value) in values { defaults.set(value, forKey: key) }
-    }
-
-    deinit {
-        defaults.removePersistentDomain(forName: name)
-    }
-}
-
 @Suite struct InferenceSettingsTests {
     // MARK: Which backend a reader who has never chosen one starts on
 
