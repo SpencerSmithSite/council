@@ -22,9 +22,10 @@ import SwiftUI
 /// tradition (Flutter's `_filtered`). In Flutter, submitting the same field
 /// ran a full-text search inside the passages; here that is the Search tab's
 /// job, so this offers "Search Passages for …" instead, which hands the
-/// query to the Search tab (`AppModel.requestSearch`).
+/// query to the Search tab (`WindowRouter.requestSearch`).
 struct ReadView: View {
     @Environment(AppModel.self) private var model
+    @Environment(WindowRouter.self) private var router: WindowRouter?
     @Environment(\.councilPalette) private var palette
 
     /// Nil until the first load finishes.
@@ -64,7 +65,7 @@ struct ReadView: View {
             .navigationSubtitle(starredOnly ? "Starred works" : "")
             .councilScreenBackground(grouped: true)
             .searchable(text: $query, prompt: "Titles, authors, traditions")
-            .toolbar { toolbarContent }
+            .toolbar(id: "shelf") { toolbarContent }
             // Reloads when the corpus opens and whenever a pack changes what
             // is installed, so a download shows up without a pull to refresh.
             .task(id: ShelfKey(ready: model.library != nil, revision: model.contentRevision)) {
@@ -195,6 +196,7 @@ struct ReadView: View {
         .contextMenu {
             pinButton(source.id, isPinned: isPinned)
             starButton(source.id, isStarred: isStarred)
+            OpenInNewWindowButton(route: .source(id: source.id, title: source.title))
         }
         .councilListRow()
     }
@@ -260,15 +262,16 @@ struct ReadView: View {
     /// tab, now the Search tab's job.
     private var searchPassagesButton: some View {
         Button("Search Passages for “\(trimmedQuery)”", systemImage: "text.magnifyingglass") {
-            model.requestSearch(trimmedQuery)
+            router?.requestSearch(trimmedQuery)
         }
     }
 
     // MARK: - Toolbar
 
+    /// Customisable on the Mac (View ▸ Customize Toolbar…), so each has an id.
     @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
+    private var toolbarContent: some CustomizableToolbarContent {
+        ToolbarItem(id: "starred-filter", placement: .primaryAction) {
             // The filled glyph is the filter's visible state: the shelf is
             // hiding most of the library and the reason has to show, or the
             // missing works read as a bug rather than a filter.
@@ -283,7 +286,7 @@ struct ReadView: View {
         // Under a filter every section is held open, so the control would have
         // nothing to act on.
         if !narrowed && !traditionNames.isEmpty {
-            ToolbarItem(placement: .secondaryAction) {
+            ToolbarItem(id: "collapse-all", placement: .secondaryAction) {
                 Button {
                     withAnimation { toggleCollapseAll() }
                 } label: {

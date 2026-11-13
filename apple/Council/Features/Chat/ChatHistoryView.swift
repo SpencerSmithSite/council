@@ -5,7 +5,7 @@ import SwiftUI
 /// `ChatHistoryScreen` in lib/src/screens/chat_history_screen.dart.
 ///
 /// Choosing one doesn't open a copy of it here: it is handed to the Ask tab
-/// (`AppModel.continueConversation`), which switches to it and carries on
+/// (`WindowRouter.continueConversation`), which switches to it and carries on
 /// the thread. Two live views of one thread, each appending to it, is a way
 /// to lose messages, which is why Flutter hands the choice back too.
 ///
@@ -15,6 +15,7 @@ import SwiftUI
 /// iPad, where both are visible at once.
 struct ChatHistoryView: View {
     @Environment(AppModel.self) private var model
+    @Environment(WindowRouter.self) private var router: WindowRouter?
 
     /// Nil until the first load finishes.
     @State private var conversations: [Conversation]?
@@ -54,7 +55,7 @@ struct ChatHistoryView: View {
             } else {
                 List(conversations) { conversation in
                     Button {
-                        model.continueConversation(conversation.id)
+                        router?.continueConversation(conversation.id)
                     } label: {
                         ConversationRow(conversation: conversation)
                     }

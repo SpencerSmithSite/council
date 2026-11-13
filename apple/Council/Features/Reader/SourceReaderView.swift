@@ -55,8 +55,9 @@ struct SourceReaderView: View {
             // selection toolbar takes the bottom edge while it's up.
             .toolbar(.hidden, for: .tabBar)
             #endif
-            .toolbar { readerToolbar }
+            .toolbar(id: "reader") { readerToolbar }
             .passageActions(selection)
+            .passageBookmarkCommand(PassageBookmark(isBookmarked: currentIsBookmarked, toggle: toggleBookmark))
             .sheet(isPresented: $showingContents) {
                 if let contentsIndex {
                     ContentsSheet(index: contentsIndex, current: reader.currentIndex) { index in
@@ -178,14 +179,18 @@ struct SourceReaderView: View {
         return reader.sections[index].title ?? "Section \(index + 1)"
     }
 
+    /// Each item has an id so the Mac's toolbar can be customised (View ▸
+    /// Customize Toolbar…), and an iPad's with it.
     @ToolbarContentBuilder
-    private var readerToolbar: some ToolbarContent {
-        ToolbarItemGroup(placement: .primaryAction) {
+    private var readerToolbar: some CustomizableToolbarContent {
+        ToolbarItem(id: "contents", placement: .primaryAction) {
             Button("Contents", systemImage: "list.bullet") {
                 showingContents = true
             }
             .disabled(contentsIndex == nil)
+        }
 
+        ToolbarItem(id: "reading-controls", placement: .primaryAction) {
             Button("Reading Controls", systemImage: "textformat.size") {
                 showingControls = true
             }
@@ -197,20 +202,19 @@ struct SourceReaderView: View {
                     .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                     .presentationCompactAdaptation(.sheet)
             }
+        }
 
-            bookmarkButton
+        ToolbarItem(id: "bookmark", placement: .primaryAction) {
+            Button(currentIsBookmarked ? "Remove Bookmark" : "Bookmark",
+                   systemImage: currentIsBookmarked ? "bookmark.fill" : "bookmark") {
+                toggleBookmark()
+            }
+            .disabled(reader.currentID == nil)
         }
     }
 
-    @ViewBuilder
-    private var bookmarkButton: some View {
-        let id = reader.currentID
-        let isBookmarked = id.map(bookmarked.contains) ?? false
-        Button(isBookmarked ? "Remove Bookmark" : "Bookmark",
-               systemImage: isBookmarked ? "bookmark.fill" : "bookmark") {
-            toggleBookmark()
-        }
-        .disabled(id == nil)
+    private var currentIsBookmarked: Bool {
+        reader.currentID.map(bookmarked.contains) ?? false
     }
 
     /// Bookmarks the section at the top, as the passage screen bookmarks a
@@ -239,6 +243,7 @@ private struct ReaderSection: View {
     let reveal: FindReveal
 
     @Environment(AppModel.self) private var model
+    @Environment(WindowRouter.self) private var router: WindowRouter?
     @Environment(ReaderStyle.self) private var style
     @Environment(\.councilPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -279,7 +284,7 @@ private struct ReaderSection: View {
             },
             menu: { index in
                 selection.include(index, in: source, highlights: loaded.highlights)
-                return selection.menu(store: store, ask: { model.ask(about: $0) })
+                return selection.menu(store: store, ask: { router?.ask(about: $0) })
             },
             found: found,
             onFoundLayout: found.isEmpty ? nil : { reveal.mark = $0 }

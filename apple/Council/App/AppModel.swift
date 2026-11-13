@@ -62,15 +62,6 @@ final class AppModel {
     let readingPositions = ReadingPositionStore()
     let recentSearches = RecentSearches()
 
-    /// A search another screen asked for (the shelf's "Search Passages
-    /// for …"). `RootView` switches to the Search tab when it's set, and
-    /// `SearchView` takes it as its query and clears it.
-    var pendingSearch: String?
-
-    func requestSearch(_ query: String) {
-        pendingSearch = query
-    }
-
     /// The AI backend and its status: see `InferenceModel`. Started with the
     /// app, independently of the corpus, so the Ask tab knows what it is
     /// talking to while the library is still being prepared.
@@ -87,25 +78,6 @@ final class AppModel {
     /// annotations. Nil until the user database has opened, and nil for good
     /// if it can't: questions are still answered, just not kept.
     private(set) var chatHistory: ChatHistoryStore?
-
-    /// Something another screen asked the Ask tab to do: ask about a passage
-    /// (the reader's Ask action) or continue a conversation (Chat History).
-    /// `RootView` switches to the Ask tab when it's set and hands it on to
-    /// `ChatView`, as `pendingSearch` is handed to the Search tab.
-    var pendingAsk: AskRequest?
-
-    /// The reader's Ask: a new thread about `passage`, in the Ask tab.
-    func ask(about passage: PinnedPassage) {
-        pendingAsk = AskRequest(.passage(passage))
-    }
-
-    /// Chat History's row: that thread, continued in the Ask tab. The history
-    /// list never opens a second copy of a conversation itself, which is
-    /// Flutter's rule too: two live views appending to one thread lose
-    /// messages.
-    func continueConversation(_ id: Int) {
-        pendingAsk = AskRequest(.conversation(id))
-    }
 
     /// Bumped after a pack install, removal or replacement changes what is in
     /// the corpus, so screens listing corpus content (the Read tab's shelf)
@@ -318,25 +290,5 @@ final class AppModel {
         #else
         return base
         #endif
-    }
-}
-
-/// A request for the Ask tab from another screen (`AppModel.pendingAsk`).
-///
-/// Each carries an id of its own, so asking about the same passage twice in a
-/// row is two requests rather than one the second time `onChange` can't see.
-struct AskRequest: Equatable, Identifiable {
-    enum Kind: Equatable {
-        /// Start a new thread with this passage pinned.
-        case passage(PinnedPassage)
-        /// Show this stored conversation and continue it.
-        case conversation(Int)
-    }
-
-    let id = UUID()
-    let kind: Kind
-
-    init(_ kind: Kind) {
-        self.kind = kind
     }
 }

@@ -572,8 +572,53 @@ the reader what didn't come across, one alert at a time. 22 tests in
       the container question above.
 
 ### Phase 8 — Mac specifics
-- [ ] Menu commands and keyboard shortcuts, a Settings scene, multiple windows
-      where it makes sense, toolbar customisation.
+- [x] Menu commands and keyboard shortcuts, a Settings scene, multiple windows
+      where it makes sense, toolbar customisation. (Built 2026-11-13, Mac
+      hand check open.) `CouncilCommands` acts on the key window through
+      focused values, following Mail, Safari and Books: File ▸ New
+      Conversation ⌘N (New Window moves to ⌥⌘N, as Mail's viewer window
+      does; with no window open, New Conversation opens one), Edit ▸ Search
+      the Library ⌘F (the Search tab, field focused through
+      `.searchFocused`), the sections in the View menu in sidebar order
+      (Ask ⌘1 … Chat History ⌘6; Search has ⌘F), the reader's text size ⌘+ /
+      ⌘− / ⌘0 (enabled only while a passage is on screen, the same
+      `font_size` as Settings), Bookmarks ▸ Add/Remove Bookmark ⌘D and Show
+      Bookmarks ⌥⌘B, plus `ToolbarCommands` and `SidebarCommands`. The
+      reader and the passage screen publish their bookmark only while on
+      screen (`passageBookmarkCommand`), since a reader under a pushed
+      passage or in another tab is still alive. The Settings scene (⌘,) from
+      Phase 2 stays as it is; the Mac has no in-window Settings.
+      **The Phase 5 bug is fixed:** `pendingAsk` and `pendingSearch` moved
+      off `AppModel` into a `WindowRouter` that each `RootView` owns and
+      hands to its screens through the environment, so a request lands in
+      the window that made it. The router is also the window's focused
+      value, which is how the menu bar reaches it. **Windows:** the main
+      `WindowGroup` takes a `WindowRoute` (`Codable`, so restored with the
+      window), and the shelf's context menu and each citation under an
+      answer offer Open in New Window (Mac and iPad only,
+      `supportsMultipleWindows`), which opens the whole app with that work or
+      passage pushed onto its Read tab: two works side by side, or a cited
+      passage beside the conversation. **Toolbars:** the reader (Contents,
+      Reading Controls, Bookmark), the shelf (Starred, Collapse All) and the
+      note editor (Share, Delete) are `.toolbar(id:)`; on iOS the reader's
+      three still share one glass group. Checked: macOS and iOS Simulator
+      builds; CouncilCore 593 tests (2 known issues); the Mac menus read
+      back through Accessibility with the expected items, shortcuts and no
+      clash with a stock Find item; on the iPad Air simulator, Open in New
+      Window from the shelf opened a second window on the KJV, and Ask from
+      that window's reader pinned the verse in its own Ask tab. Open:
+      - The Mac was locked for the whole session, so nothing was seen in a
+        Mac window: each command's effect, ⌘= as well as ⇧⌘= for ⌘+, focus
+        landing in the search field, Customize Toolbar…, mixing the
+        reader's customisable toolbar with the selection's plain items, the
+        Settings window's look (open from Phase 6), and two windows side by
+        side each keeping its own Ask.
+      - The iPadOS menu bar and hardware-keyboard shortcuts weren't tried
+        (the simulator driver can't open the menu bar).
+      - Edit ▸ Copy (⌘C) doesn't copy a passage selection yet; the
+        selection's Copy is a toolbar button.
+      - `migrationNoticeOwner` is still the first window to appear; if it
+        closes first, the notices wait for the next launch.
 - [ ] Release script: archive, Developer ID sign, notarise with `notarytool`,
       staple, DMG. This replaces the hand re-signing step in today's release
       process.

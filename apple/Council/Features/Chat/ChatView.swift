@@ -26,7 +26,7 @@ import SwiftUI
 ///
 /// The send flow and its storage are `ChatSession`'s. Requests from other
 /// screens (ask about a passage, continue a thread from Chat History) arrive
-/// through `request`, which `RootView` fills from `AppModel.pendingAsk`.
+/// through `request`, which `RootView` fills from `WindowRouter.pendingAsk`.
 /// `path` is the tab's own stack, onto which citations push their passage.
 struct ChatView: View {
     @Binding var request: AskRequest?
@@ -310,6 +310,10 @@ struct ChatView: View {
             composerFocused = true
         case .conversation(let id):
             await session.open(conversationID: id, app: model)
+        case .newConversation:
+            draft = ""
+            await session.startNewConversation(app: model)
+            composerFocused = true
         }
     }
 }
@@ -455,6 +459,8 @@ private struct CitationRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint("Opens the passage")
+        // Beside the conversation rather than over it, on the Mac and iPad.
+        .openInNewWindowMenu(.passage(id: citation.contentId))
     }
 
     @ViewBuilder

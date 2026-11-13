@@ -60,7 +60,7 @@ struct NoteEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .councilScreenBackground()
-            .toolbar { toolbarContent }
+            .toolbar(id: "note-editor") { toolbarContent }
             .confirmationDialog("Delete this note?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
                     Task { await deleteNote() }
@@ -183,15 +183,16 @@ struct NoteEditorView: View {
             .padding(.vertical, 4)
     }
 
+    /// Customisable on the Mac (View ▸ Customize Toolbar…), so each has an id.
     @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
+    private var toolbarContent: some CustomizableToolbarContent {
         if case .editing(let note) = phase {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItem(id: "share", placement: .primaryAction) {
                 ShareLink(item: shareText(note)) {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }
             }
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItem(id: "delete", placement: .primaryAction) {
                 Button(role: .destructive) {
                     confirmingDelete = true
                 } label: {
