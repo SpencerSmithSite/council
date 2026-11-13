@@ -2,8 +2,8 @@ import CouncilCore
 import SwiftUI
 
 /// One passage on its own: its text (markable, as in the reader), where it
-/// comes from, its tags, a bookmark, and a way into the whole work. Mirrors
-/// the single-passage path of `ContentDetailScreen` in
+/// comes from, its tags, a bookmark, Share, and a way into the whole work.
+/// Mirrors the single-passage path of `ContentDetailScreen` in
 /// lib/src/screens/content_detail_screen.dart.
 ///
 /// This is where someone lands to check a citation, so, in Flutter's order,
@@ -45,6 +45,19 @@ struct ContentDetailView: View {
                         Button(isBookmarked ? "Remove Bookmark" : "Bookmark",
                                systemImage: isBookmarked ? "bookmark.fill" : "bookmark") {
                             toggleBookmark(section.unit)
+                        }
+                    }
+                    // The whole passage, as Flutter's share button sends it.
+                    // Stood down while verses are selected: the selection's
+                    // own Share is then the one that means something, and two
+                    // Share buttons on screen would leave the reader guessing
+                    // which sends what.
+                    if selection.isEmpty {
+                        ToolbarItem(placement: .primaryAction) {
+                            ShareLink(item: shareText(section.unit),
+                                      subject: Text(nonEmpty(section.unit.title) ?? "From Council")) {
+                                Label("Share Passage", systemImage: "square.and.arrow.up")
+                            }
                         }
                     }
                 }
@@ -193,6 +206,12 @@ struct ContentDetailView: View {
                                             title: unit.title ?? "Untitled",
                                             source: unit.sourceTitle ?? "Unknown Source",
                                             preview: BookmarkPreview.text(unit.content))
+    }
+
+    /// Flutter's `_shareContent` copies this to the clipboard; here it goes
+    /// to the share sheet, which has Copy among its actions.
+    private func shareText(_ unit: ContentUnitRow) -> String {
+        PassageCitation.sharedPassage(title: unit.title, content: unit.content, sourceTitle: unit.sourceTitle)
     }
 
     @concurrent
