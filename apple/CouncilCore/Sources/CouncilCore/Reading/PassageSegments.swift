@@ -211,10 +211,23 @@ struct PassageSegmenter {
     /// gap is wide.
     static let maxNumberedRunLength = 400
 
+    /// Words that take a full stop and are followed by a name rather than by
+    /// the next sentence, compared in lower case: titles (`St. Paul`,
+    /// `Mr. Smith`, `Rev. Baxter`) and the Latin pointers a theological text
+    /// cites with (`cf. Augustine`, `i.e. Christ`). Dart's `_abbreviations`.
+    static let abbreviations: Set<String> = [
+        "mr", "mrs", "ms", "messrs", "dr", "st", "sts", "rev", "revd", "fr",
+        "prof", "cf", "viz", "e.g", "i.e",
+    ]
+
     private let units: [UInt16]
 
     init(_ content: String) {
         units = Array(content.utf16)
+    }
+
+    private init(units: [UInt16]) {
+        self.units = units
     }
 
     func segment() -> SegmentedPassage {
@@ -329,8 +342,22 @@ struct PassageSegmenter {
 
         // Numbered text that does not *begin* numbered — a chapter heading
         // above verse 1, say — would put everything before the first marker
-        // into no segment at all. Give it one.
-        if matches[0].start > 0 { add(0, 0, matches[0].start, nil) }
+        // into no segment at all. Give it one. A heading stays one segment,
+        // starting at 0. Prose above verse 1 that runs longer than a
+        // paragraph may (a preface, an argument) is divided as any other
+        // prose is, or it would be one block a page long to tap; the preface
+        // starts at 0, so its own offsets are the content's.
+        let prefaceEnd = matches[0].start
+        if prefaceEnd > 0 {
+            if DartText.trimmedBounds(units, 0..<prefaceEnd).count > Self.paragraphSplitThreshold {
+                for segment in PassageSegmenter(units: Array(units[0..<prefaceEnd])).prose().segments {
+                    segments.append(PassageSegment(index: segments.count, start: segment.start,
+                                                   end: segment.end, text: segment.text))
+                }
+            } else {
+                add(0, 0, prefaceEnd, nil)
+            }
+        }
 
         for (i, match) in matches.enumerated() {
             let end = i + 1 < matches.count ? matches[i + 1].start : units.count
@@ -362,7 +389,8 @@ struct PassageSegmenter {
 
             sawSplitParagraph = true
             var cursor = block.lowerBound
-            for boundary in sentenceBoundaries(in: block) {
+            for boundary in sentenceBoundaries(in: block)
+            where !abbreviationBefore(boundary.lowerBound, in: block) {
                 add(cursor, boundary.lowerBound)
                 cursor = boundary.upperBound
             }
@@ -384,9 +412,10 @@ struct PassageSegmenter {
     }
 
     /// Paragraph spans: runs separated by a blank line, or — when the text has
-    /// none — by single newlines. Only \n separates: a CRLF blank line is
-    /// `\n\r\n`, which `\n[ \t]*\n+` does not match, so CRLF text always falls
-    /// back to one paragraph per line (with the \r trimmed off each).
+    /// none — by single newlines. A blank line may hold a \r, so CRLF text
+    /// (`\r\n\r\n`) divides at its blank lines too, each paragraph's trailing
+    /// \r trimmed off with the rest of its whitespace. A bare \r, U+2028 and
+    /// U+2029 still separate nothing.
     private func blocks() -> [Range<Int>] {
         let byBlankLine = spans(splitBy: blankLineSeparators())
         if byBlankLine.count > 1 { return byBlankLine }
@@ -406,17 +435,17 @@ struct PassageSegmenter {
         return spans
     }
 
-    /// Matches of `\n[ \t]*\n+`. Backtracking `[ \t]*` cannot help (it would
-    /// leave a space where \n is required), so a match is a \n, spaces and
-    /// tabs, then every \n that follows; a further indented blank line after
-    /// it starts a fresh attempt.
+    /// Matches of `\n[ \t\r]*\n+`. Backtracking `[ \t\r]*` cannot help (it
+    /// would leave a space, tab or \r where \n is required), so a match is a
+    /// \n, spaces, tabs and \r, then every \n that follows; a further blank
+    /// line holding any of them (a CRLF one included) starts a fresh attempt.
     private func blankLineSeparators() -> [Range<Int>] {
         var found: [Range<Int>] = []
         var p = 0
         while p < units.count {
             guard units[p] == 0x0A else { p += 1; continue }
             var q = p + 1
-            while q < units.count && Self.isSpaceOrTab(units[q]) { q += 1 }
+            while q < units.count && (Self.isSpaceOrTab(units[q]) || units[q] == 0x0D) { q += 1 }
             guard q < units.count, units[q] == 0x0A else { p += 1; continue }
             while q < units.count && units[q] == 0x0A { q += 1 }
             found.append(p..<q)
@@ -439,21 +468,20 @@ struct PassageSegmenter {
         return found
     }
 
-    /// Matches of `(?<=[.!?][")\]]?)\s+(?=[A-Z"“(\[])` inside `block`, which
-    /// Dart runs on the block's substring — so neither look-around sees past
-    /// the block's ends.
+    /// Matches of `(?<=[.!?][")\]”’]?)\s+(?=[A-Z"“‘(\[])` inside `block`,
+    /// which Dart runs on the block's substring — so neither look-around sees
+    /// past the block's ends.
     ///
-    /// A sentence end: terminal punctuation, optionally one straight closing
-    /// quote or bracket, whitespace, then something that can begin a sentence.
-    /// This is a reading aid, not a parser: an occasional wrong split costs a
-    /// reader one extra tap. Note what the classes do and don't hold, because
-    /// it shows in the fixture: `St. Paul` and `Mr. Smith` *are* split (an
-    /// abbreviation followed by a capital is indistinguishable from a sentence
-    /// end), while `Gen. 1` is not; the lookahead accepts an opening curly
-    /// quote but the lookbehind does not accept a closing one, so `.”` never
-    /// ends a sentence; capitals are ASCII `A-Z` only, so Greek or accented
-    /// capitals never begin one; and `\s` is Dart's set, with U+FEFF and
-    /// without U+0085.
+    /// A sentence end: terminal punctuation, optionally one closing quote or
+    /// bracket (straight or curly), whitespace, then something that can begin
+    /// a sentence. This is a reading aid, not a parser: an occasional wrong
+    /// split costs a reader one extra tap. Note what the classes do and don't
+    /// hold, because it shows in the fixture: `Gen. 1` and `e.g. the` never
+    /// match, since a digit or a lower-case letter can't begin a sentence;
+    /// `St. Paul` does, and `abbreviationBefore` turns it down; a straight
+    /// single quote neither closes nor opens one; capitals are ASCII `A-Z`
+    /// only, so Greek or accented capitals never begin one; and `\s` is
+    /// Dart's set, with U+FEFF and without U+0085.
     ///
     /// `\s+` is greedy and a shorter run would leave whitespace in front of the
     /// lookahead, which never matches whitespace, so only the full run is
@@ -465,10 +493,11 @@ struct PassageSegmenter {
         }
         func isCloser(_ unit: UInt16) -> Bool {
             unit == 0x22 || unit == 0x29 || unit == 0x5D            // " ) ]
+                || unit == 0x201D || unit == 0x2019                 // ” ’
         }
         func canStartSentence(_ unit: UInt16) -> Bool {
             (unit >= 0x41 && unit <= 0x5A)                          // A-Z
-                || unit == 0x22 || unit == 0x201C                   // " “
+                || unit == 0x22 || unit == 0x201C || unit == 0x2018 // " “ ‘
                 || unit == 0x28 || unit == 0x5B                     // ( [
         }
         func lookbehind(_ p: Int) -> Bool {
@@ -491,5 +520,28 @@ struct PassageSegmenter {
             p += 1
         }
         return found
+    }
+
+    /// Whether the full stop just before `end` closes an abbreviation rather
+    /// than a sentence (Dart's `_abbreviationBefore`): one of `abbreviations`,
+    /// or a lone capital, which is an initial (`C. S. Lewis`, `J. Calvin`).
+    ///
+    /// The word is the run of ASCII letters and inner stops before the stop,
+    /// back no further than the block's start, so `e.g.` is found as `e.g`.
+    /// Only a stop right before the space counts; after a closing quote or
+    /// bracket (`"Dr." Then`) the sentence has ended. All ASCII, so Dart's
+    /// `toLowerCase` is the plain ASCII one.
+    private func abbreviationBefore(_ end: Int, in block: Range<Int>) -> Bool {
+        func isAbbreviationUnit(_ unit: UInt16) -> Bool {
+            (unit >= 0x41 && unit <= 0x5A) || (unit >= 0x61 && unit <= 0x7A) || unit == 0x2E
+        }
+        guard end - 1 >= block.lowerBound, units[end - 1] == 0x2E else { return false }
+        var start = end - 1
+        while start > block.lowerBound && isAbbreviationUnit(units[start - 1]) { start -= 1 }
+        let word = units[start..<(end - 1)]
+        guard let first = word.first else { return false }
+        if word.count == 1 && first >= 0x41 && first <= 0x5A { return true }
+        let lowered = word.map { $0 >= 0x41 && $0 <= 0x5A ? $0 + 0x20 : $0 }
+        return Self.abbreviations.contains(String(decoding: lowered, as: UTF16.self))
     }
 }

@@ -125,25 +125,38 @@ do by default. Each one is pinned by at least one case.
    heading above verse 1 starts at 0, not where its text starts. A marker with
    no text after it makes no segment, and later indices close up
    (`empty-verse-texts`). If no marker has text, the passage is prose
-   (`all-verse-texts-empty`).
+   (`all-verse-texts-empty`). Text above verse 1 that is over 700 code units
+   after trimming isn't a heading. It is segmented as a prose passage of its
+   own: paragraphs, with long ones split into sentences. Those segments are
+   unnumbered and start where their text starts, and the passage is still
+   `verse` (`long-heading`, `long-heading-paragraphs`). At exactly 700 it is
+   still one heading from 0 (`heading-700-exact`).
 6. **The median run is the upper median** (`runs[runs.length ~/ 2]`), and
    the test is `> 400`. See `median-run-400` (verses), `median-run-401` and
    `median-upper-of-two` (prose). A run is measured from the end of a marker to
    the start of the next one, untrimmed, newline included.
-7. **Only `\n` separates paragraphs.** A CRLF blank line is `\n\r\n`, which
-   `\n[ \t]*\n+` doesn't match, so CRLF prose always falls back to one
-   paragraph per line (`prose-crlf`). A bare `\r`, U+2028 and U+2029 separate
-   nothing (`prose-cr-only`, `prose-line-separators`). Blocks are split by
-   blank lines only when that gives more than one block; otherwise by every
-   run of `\n` (`prose-single-newlines`).
-8. **The sentence regex is `(?<=[.!?][")\]]?)\s+(?=[A-Z"“(\[])`, applied to
-   the block's substring,** so neither lookaround can see outside the
-   block. The lookbehind takes one straight `"`, `)` or `]` after the stop,
-   but not a curly `”`. The lookahead does take an opening `“`. Capitals are
-   ASCII only, so a sentence starting with `É` or a Greek capital never
-   splits (`prose-long-sentences`, `prose-greek-long`). As
-   `prose-long-sentences` shows, `St. Paul` and `Mr. Smith` do split, while
-   `Gen. 1` and `e.g. the` don't.
+7. **Paragraphs are split at `\n[ \t\r]*\n+`.** A blank line may hold a `\r`,
+   so a CRLF blank line (`\n\r\n`) separates paragraphs, and the `\r` left at
+   the end of each is trimmed off (`prose-crlf`, `prose-crlf-blank-runs`). A
+   bare `\r`, U+2028 and U+2029 separate nothing (`prose-cr-only`,
+   `prose-line-separators`). Blocks are split by blank lines only when that
+   gives more than one block. Otherwise they are split by every run of `\n`
+   (`prose-single-newlines`, `prose-crlf-single-lines`).
+8. **The sentence regex is `(?<=[.!?][")\]”’]?)\s+(?=[A-Z"“‘(\[])`, applied
+   to the block's substring,** so neither lookaround can see outside the
+   block. The lookbehind takes one `"`, `)`, `]`, `”` or `’` after the stop.
+   The lookahead takes an opening `“` or `‘`. A straight `'` does neither.
+   Capitals are ASCII only, so a sentence starting with `É` or a Greek capital
+   never splits (`prose-long-sentences`, `prose-greek-long`). `Gen. 1` and
+   `e.g. the` never match. A match is then turned down when the stop right
+   before the whitespace ends an abbreviation (Dart's `_abbreviationBefore`).
+   The word is the run of ASCII letters and `.` before that stop, going back
+   no further than the block's start. It counts as an abbreviation when it is
+   one capital letter (an initial: `C. S. Lewis`) or, lower-cased, one of `mr
+   mrs ms messrs dr st sts rev revd fr prof cf viz e.g i.e`. So `St. Paul`,
+   `Mr. Smith` and `ST. PAUL` don't split, but `"Mr." Then` (the stop isn't
+   right before the space), `U.S. Then` and `etc. Then` do
+   (`prose-abbreviations`).
 9. **Kind `sentence`** means at least one paragraph was over 700 code units
    after trimming. The other paragraphs in that passage stay whole
    (`prose-long-wrapped-among-short`). A long paragraph with no boundary in it

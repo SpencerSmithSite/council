@@ -50,6 +50,27 @@ void main() {
       expect(passage.segments.first.number, isNull);
       expect(passage.segments.first.text, 'The First Book of Moses');
     });
+
+    test('a long preface above verse 1 is divided as prose is', () {
+      // A heading is one segment however it is worded, but a page of preface
+      // above the first verse was one block to tap as well.
+      final preface = List.filled(
+              14, 'The preface runs on at some length before the text.')
+          .join(' ');
+      expect(preface.length, greaterThan(700));
+      final content = '$preface\n1. In the beginning.\n2. And the earth.';
+
+      final passage = segmentPassage(content);
+      expect(passage.kind, SegmentKind.verse);
+      expect(passage.segments, hasLength(16));
+      expect(passage.segments.take(14).every((s) => s.number == null), isTrue);
+      expect(passage.segments.first.text,
+          'The preface runs on at some length before the text.');
+      expect(passage.segments.skip(14).map((s) => s.number), [1, 2]);
+      for (final segment in passage.segments.take(14)) {
+        expect(content.substring(segment.start, segment.end), segment.text);
+      }
+    });
   });
 
   group('prose', () {
@@ -81,6 +102,46 @@ void main() {
       expect(passage.kind, SegmentKind.sentence);
       expect(passage.segments, hasLength(12));
       expect(passage.segments.every((s) => s.text.endsWith('length.')), isTrue);
+    });
+
+    /// [sentences] run together and padded past the split threshold with
+    /// sentences of filler, so the paragraph is divided into sentences.
+    String longParagraph(String sentences) => [
+          sentences,
+          ...List.filled(40, 'Filler follows here.'),
+        ].join(' ');
+
+    test('titles and initials do not end a sentence', () {
+      final passage = segmentPassage(longParagraph(
+          'St. Paul wrote to Rome. Mr. Smith and Dr. Watts disagreed. '
+          'C. S. Lewis cites him, cf. Augustine on this. Then it ends.'));
+      expect(passage.kind, SegmentKind.sentence);
+      expect(passage.segments.take(4).map((s) => s.text), [
+        'St. Paul wrote to Rome.',
+        'Mr. Smith and Dr. Watts disagreed.',
+        'C. S. Lewis cites him, cf. Augustine on this.',
+        'Then it ends.',
+      ]);
+    });
+
+    test('a closing curly quote ends a sentence', () {
+      final passage = segmentPassage(longParagraph(
+          'He said, “It is finished.” Then he bowed his head. '
+          'She said, ‘Go.’ ‘Where?’ they asked.'));
+      expect(passage.segments.take(4).map((s) => s.text), [
+        'He said, “It is finished.”',
+        'Then he bowed his head.',
+        'She said, ‘Go.’',
+        '‘Where?’ they asked.',
+      ]);
+    });
+
+    test('a CRLF blank line separates paragraphs', () {
+      const content = 'First paragraph,\r\nwrapped.\r\n\r\nSecond paragraph.\r\n';
+      final passage = segmentPassage(content);
+      expect(passage.kind, SegmentKind.paragraph);
+      expect(passage.segments.map((s) => s.text),
+          ['First paragraph,\r\nwrapped.', 'Second paragraph.']);
     });
 
     test('offsets always index back into the original text', () {

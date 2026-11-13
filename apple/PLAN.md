@@ -268,12 +268,12 @@ native reader scrolls through the whole work.
         KJV only); check with packs installed.
       - The reader doesn't reload on `contentRevision` (pack changes).
       - iPad: the Aa popover and the shelf with interaction.
-- Found in the Dart segmenter while building the fixture, recorded as is so
-  both apps agree (fix both together, regenerating the fixture):
-  `St. Paul` and `Mr. Smith` split as sentences, contrary to the comment on
-  `_sentenceEnd`; a closing curly quote (`”`) never ends a sentence; CRLF
-  blank lines aren't paragraph breaks; text above verse 1 is never split
-  however long; `_labelFor` cuts the stem from the untrimmed title.
+- Fixed 2026-11-13 in both apps, fixture regenerated (now 92 cases): the
+  Dart segmenter quirks found while building it. `St. Paul`, `Mr. Smith`
+  and initials no longer split as sentences (`_abbreviationBefore`); `”` and
+  `’` close a sentence and `‘` opens one; CRLF blank lines are paragraph
+  breaks; text over 700 units above verse 1 is segmented as prose;
+  `_labelFor` cuts the stem from the trimmed title.
 
 ### Phase 4 — Search (done 2026-11-03)
 - [x] The Search tab: the Read tab's query (`lexicalSearch`, limit 40,

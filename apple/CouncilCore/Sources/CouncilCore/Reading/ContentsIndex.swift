@@ -124,18 +124,18 @@ public struct ContentsIndex: Sendable {
 
     /// Inside "Genesis" a chip should read "12", not "Genesis 12".
     ///
-    /// Dart's `title.substring(stem.length).trim()`, falling back to the whole
-    /// title when that is empty. The stem's length is taken off the *front* of
-    /// the untrimmed title, so a title with leading whitespace loses the wrong
-    /// characters ("  Genesis 12" gives "is 12"); that is reproduced, not
-    /// fixed. Where the cut would fall inside a surrogate pair, the half pair
-    /// decodes as U+FFFD (Dart would keep the lone surrogate).
+    /// Dart's `_labelFor`: the stem cut off the front of the *trimmed* title,
+    /// which is where `stem(of:)` took it from, and what's left trimmed,
+    /// falling back to the whole title when nothing is left or the title
+    /// doesn't start with `stem`. (Cut from the title as stored, "  Genesis
+    /// 12" once read "is 12".) Prefix and cut are by code unit, as Dart's
+    /// `startsWith` and `substring` are.
     public func label(for index: Int, stem: String) -> String {
         let title = titles.indices.contains(index) ? titles[index] ?? "" : ""
-        let units = Array(title.utf16)
-        let cut = stem.utf16.count
-        guard cut <= units.count else { return title }
-        let short = DartText.trimmed(String(decoding: units[cut...], as: UTF16.self))
+        let units = Array(DartText.trimmed(title).utf16)
+        let prefix = Array(stem.utf16)
+        guard units.starts(with: prefix) else { return title }
+        let short = DartText.trimmed(String(decoding: units[prefix.count...], as: UTF16.self))
         return short.isEmpty ? title : short
     }
 

@@ -111,12 +111,14 @@ def pad_to(text, length, filler=" Words without end"):
 LONG_SENTENCES = (
     "St. Paul wrote to the Romans, and Gen. 1 is cited as the ground of the "
     "argument; e.g. the creation itself is called to witness. Mr. Smith "
-    "disagreed. He said, \"The text is plain.\" Then he sat down. The church "
+    "and Dr. Watts disagreed, as C. S. Lewis notes. He said, \"The text is "
+    "plain.\" Then he sat down. The church "
     "replied (as it always had.) Next came the vote. The clerk wrote [sic.] "
     "Later the minutes were read. Was it carried? Yes! It was carried by a "
     "large margin.  Two spaces preceded this sentence.\u00a0A no-break space "
-    "preceded this one. “Curly quotes open this sentence.” And a curly "
-    "close quote does not end one in the lookbehind. 'Single quotes do not "
+    "preceded this one. “Curly quotes open this sentence.” A curly close "
+    "quote ends one too. ‘Single curly quotes open one.’ And close one. "
+    "'Straight single quotes do not "
     "start one.' lower case does not start one either. Rom. 8:28 is quoted "
     "next. The end of a sentence before a digit. 3 men followed. The end of "
     "a sentence before a tab.\tTabs are whitespace. The end before a line "
@@ -167,8 +169,13 @@ def hand_cases():
          "Line one.\nLine two.\n\n", title=None)
     case("prose-blank-lines-with-spaces", "Blank lines containing spaces and tabs, runs of blank lines, leading and trailing whitespace.",
          "  \n\n  Alpha paragraph.  \n \t\nBeta paragraph.\n\n\n\nGamma\n \n \nDelta.\n\n  ", title="")
-    case("prose-long-sentences", "A paragraph over 700 units: every sentence-boundary rule, abbreviations (St. Paul splits, Gen. 1 does not), quotes, brackets, Unicode spaces.",
+    case("prose-long-sentences", "A paragraph over 700 units: every sentence-boundary rule, abbreviations and initials (St. Paul, Mr. Smith, C. S. Lewis and Gen. 1 don't split), straight and curly quotes, brackets, Unicode spaces.",
          LONG_SENTENCES, title="  Of Sentences  ")
+    case("prose-abbreviations", "The abbreviation rule's edges: case is ignored, inner stops count (e.g., i.e.), a stop after a closing quote is a sentence end, and an abbreviation that isn't listed (U.S., etc.) splits.",
+         pad_to("ST. PAUL and Sts. Peter and John, i.e. Christ's own, viz. The Twelve. "
+                "He said \"Mr.\" Then he stopped. The U.S. Then a list, etc. Then more. "
+                "Revd. Baxter and Fr. Faber and Prof. Smith. A lone capital J. Calvin "
+                "is an initial, cf. Beza. The end.", 760, " More words follow. Then more"))
     case("prose-long-wrapped-among-short", "A long hard-wrapped paragraph between short ones: \\s+ crosses the line breaks inside it, and only it is split.",
          "A short opening paragraph.\n\n"
          + LONG_SENTENCES.replace(". The", ".\nThe")
@@ -196,8 +203,12 @@ def hand_cases():
                 " καὶ λόγος. Θεός."))
     case("prose-unicode-spaces", "Paragraph text padded with NBSP, em space, ideographic space, narrow NBSP, medium math space, BOM, NEL and ZWSP; trim removes all but ZWSP.",
          "\u00a0\u2003Padded paragraph.\u3000\u202f\n\n\u205f\ufeffSecond.\u0085\n\n\u200bZero-width space stays.\u200b")
-    case("prose-crlf", "CRLF line endings: the blank-line separator only knows \\n, so every line becomes a paragraph and the \\r is trimmed off.",
+    case("prose-crlf", "CRLF line endings: a blank line may hold \\r, so \\r\\n\\r\\n separates paragraphs, a wrapped paragraph keeps its inner \\r\\n, and the \\r is trimmed off each.",
          "First paragraph line one\r\nline two.\r\n\r\nSecond paragraph.\r\n")
+    case("prose-crlf-single-lines", "CRLF with no blank line: one paragraph per line, the \\r trimmed off each.",
+         "Line one.\r\nLine two.\r\nLine three.\r\n")
+    case("prose-crlf-blank-runs", "Runs of CRLF blank lines, one holding spaces: each run separates once, and no empty segment appears.",
+         "Alpha.\r\n\r\n\r\n\r\nBeta.\r\n \t\r\n\r\nGamma.")
     case("prose-cr-only", "Bare CR line endings never separate anything.",
          "Old Mac line one.\rOld Mac line two.\r\rStill one paragraph.")
     case("prose-line-separators", "U+2028 and U+2029 do not separate paragraphs either.",
@@ -301,9 +312,16 @@ def hand_cases():
          "2. “Who is this?” [they asked.] (And none answered.)\n"
          "3. ‘Single’ quotes.",
          title="Quotes 1")
-    case("long-heading", "A long heading above numbered text: the heading is one unnumbered segment however long, never sentence-split.",
+    case("long-heading", "Prose over 700 units above verse 1: divided as prose (here into sentences), its segments unnumbered and starting where their text does.",
          pad_to("A preface that runs on. It has sentences. Many of them.", 900) + "\n1. Short.\n2. Short too.\n3. And three.",
          title="Preface")
+    case("long-heading-paragraphs", "A preface over 700 units in short paragraphs above verse 1: one unnumbered segment per paragraph, none sentence-split.",
+         "  " + pad_to("The first paragraph of the preface. It is short.", 380) + "\n\n"
+         + pad_to("The second paragraph. Also short.", 380) + "\n1. One.\n2. Two.",
+         title="Preface")
+    case("heading-700-exact", "A heading of exactly 700 units after trimming above verse 1: still one segment, starting at 0, its leading spaces included.",
+         "  " + pad_to("A heading at the limit. With sentences. Still whole.", 700) + "\n1. One.\n2. Two.",
+         title="Heading")
     case("trailing-whitespace-verses", "Trailing blank lines and spaces after the last verse.",
          "1. One.  \n2. Two.\n\n   \n\t")
     return cases

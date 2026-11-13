@@ -141,12 +141,14 @@ struct ContentsIndexTests {
     }
 
     @Test func labels() {
-        let index = ContentsIndex(titles: ["Genesis 12", "Genesis", "  Genesis 12", "Psalm 1 2", nil])
+        let index = ContentsIndex(titles: ["Genesis 12", "Genesis", "  Genesis 12", "Psalm 1 2", nil, "\tHaggai 2 \n"])
         #expect(index.label(for: 0, stem: "Genesis") == "12")
         #expect(index.label(for: 1, stem: "Genesis") == "Genesis")      // nothing left: the title
-        #expect(index.label(for: 2, stem: "Genesis") == "is 12")        // Dart's quirk, kept
+        #expect(index.label(for: 2, stem: "Genesis") == "12")           // cut from the trimmed title
         #expect(index.label(for: 3, stem: "Psalm 1") == "2")
         #expect(index.label(for: 4, stem: "") == "")
+        #expect(index.label(for: 5, stem: index.stem(at: 5)) == "2")
         #expect(index.label(for: 0, stem: "Genesis 12 and more") == "Genesis 12")
+        #expect(index.label(for: 0, stem: "Exodus") == "Genesis 12")   // not its stem: the title
     }
 }
