@@ -70,7 +70,11 @@ struct SourceReaderView: View {
                 }
             }
             .councilScreenBackground()
-            .task {
+            // Keyed on the library being open, as the shelf and the passage
+            // screen are: a window restored at launch on a work ("Open in New
+            // Window") puts the reader on screen before the corpus is open,
+            // and it waited on its spinner for good.
+            .task(id: model.library != nil) {
                 guard let library = model.library else { return }
                 await reader.load(library: library, annotations: model.annotations, positions: model.readingPositions,
                                   revision: model.contentRevision)
