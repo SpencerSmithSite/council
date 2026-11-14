@@ -63,6 +63,13 @@ struct OnboardingView: View {
             await model.packLibrary.refresh()
             flow.preselect(from: model.packLibrary)
         }
+        // Every window shows this sheet, and each refreshes: a refresh that
+        // finds another under way returns before the manifest is in, which
+        // left Creeds & Confessions unchosen in that window's sheet (seen on
+        // an iPad with three windows open). Choose it when the manifest lands.
+        .onChange(of: model.packLibrary.manifest != nil) { _, loaded in
+            if loaded { flow.preselect(from: model.packLibrary) }
+        }
         #if os(macOS)
         .frame(minWidth: 540, idealWidth: 600, minHeight: 640, idealHeight: 720)
         #endif
