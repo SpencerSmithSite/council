@@ -76,6 +76,10 @@ private struct ReadingControlsForm: View {
                                 .accessibilityHidden(true)
                         }
                         .accessibilityValue(Text(style.lineSpacing, format: .number.precision(.fractionLength(1))))
+                        // The system accent spelled out for Default: going
+                        // back to Default from a theme here, a nil tint left
+                        // the slider in the theme's accent.
+                        .tint(palette.customTint ?? .accentColor)
                     }
 
                     Picker("Margins", selection: $style.margins) {
@@ -99,6 +103,11 @@ private struct ReadingControlsForm: View {
         }
         #if os(macOS)
         .frame(width: 380, height: 460)
+        #else
+        // An iPad popover takes its content's ideal size, and a navigation
+        // stack has none: without one it opened as a sliver showing "Re…".
+        // The iPhone's sheet proposes a size of its own, which this leaves be.
+        .frame(idealWidth: 400, idealHeight: 600)
         #endif
     }
 
