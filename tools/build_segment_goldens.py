@@ -176,6 +176,10 @@ def hand_cases():
                 "He said \"Mr.\" Then he stopped. The U.S. Then a list, etc. Then more. "
                 "Revd. Baxter and Fr. Faber and Prof. Smith. A lone capital J. Calvin "
                 "is an initial, cf. Beza. The end.", 760, " More words follow. Then more"))
+    case("prose-section-numbers", "Numbered paragraphs of the fathers and councils: a paragraph's opening number (1.) stays with the sentence it opens rather than standing alone; a number that ends a sentence of words (in 358.) still splits; a number further in (read. 12.) stays at the end of the sentence before it, since a digit never begins one; a number in brackets, (3.), is still a sentence of its own.",
+         pad_to("1. With regard to the date, there can be no doubt. It was held in 358. "
+                "Then the canons were read. 12. The second point is shorter. "
+                "(3.) Then a bracketed number. The end.", 760, " More words follow. Then more"))
     case("prose-long-wrapped-among-short", "A long hard-wrapped paragraph between short ones: \\s+ crosses the line breaks inside it, and only it is split.",
          "A short opening paragraph.\n\n"
          + LONG_SENTENCES.replace(". The", ".\nThe")

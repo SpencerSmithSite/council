@@ -136,6 +136,19 @@ bool _isAbbreviationUnit(int unit) =>
     (unit >= 0x61 && unit <= 0x7A) ||
     unit == 0x2E;
 
+/// A section number at the head of a paragraph (`1. With regard to…`), as the
+/// patristic and conciliar texts number their paragraphs.
+///
+/// [sentence] is everything from the last boundary to a stop. When that is
+/// nothing but ASCII digits and the stop, the stop numbers what follows
+/// rather than ending anything, and on its own `1.` would be a sentence a
+/// reader could select and nothing else. Only a paragraph's opening number
+/// can be one: [_sentenceEnd] never lets a digit begin a sentence, so a number
+/// further in (`read. 12. The`) stays at the end of the sentence before it,
+/// and a number that ends a sentence of words (`in 358. Then`) still splits.
+bool _isSectionNumber(String sentence) =>
+    RegExp(r'^\d+\.$').hasMatch(sentence.trim());
+
 /// Divide [content] into the pieces a reader can select.
 SegmentedPassage segmentPassage(String content) {
   if (content.trim().isEmpty) {
@@ -259,6 +272,8 @@ SegmentedPassage _segmentProse(String content) {
     var cursor = block.$1;
     for (final boundary in _sentenceEnd.allMatches(text)) {
       if (_abbreviationBefore(text, boundary.start)) continue;
+      final sentence = content.substring(cursor, block.$1 + boundary.start);
+      if (_isSectionNumber(sentence)) continue;
       add(cursor, block.$1 + boundary.start);
       cursor = block.$1 + boundary.end;
     }

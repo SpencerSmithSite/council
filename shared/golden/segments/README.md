@@ -156,7 +156,13 @@ do by default. Each one is pinned by at least one case.
    mrs ms messrs dr st sts rev revd fr prof cf viz e.g i.e`. So `St. Paul`,
    `Mr. Smith` and `ST. PAUL` don't split, but `"Mr." Then` (the stop isn't
    right before the space), `U.S. Then` and `etc. Then` do
-   (`prose-abbreviations`).
+   (`prose-abbreviations`). A match is also turned down when everything from
+   the last boundary to it is, trimmed, ASCII digits and a `.` (Dart's
+   `_isSectionNumber`): a paragraph's opening `1.` stays with the sentence it
+   opens. A digit never begins a sentence, so only a paragraph's opening
+   number can be one. A number further in stays at the end of the sentence
+   before it (`read. 12.`), and `(3.)` is still a sentence of its own
+   (`prose-section-numbers`).
 9. **Kind `sentence`** means at least one paragraph was over 700 code units
    after trimming. The other paragraphs in that passage stay whole
    (`prose-long-wrapped-among-short`). A long paragraph with no boundary in it

@@ -136,6 +136,19 @@ void main() {
       ]);
     });
 
+    test('a section number stays with the sentence it opens', () {
+      // The fathers and the councils number their paragraphs, and "1." was a
+      // sentence of its own at the head of every one long enough to split.
+      final passage = segmentPassage(longParagraph(
+          '1. With regard to the date, there is no doubt. It was in 358. '
+          'Then the canons were read.'));
+      expect(passage.segments.take(3).map((s) => s.text), [
+        '1. With regard to the date, there is no doubt.',
+        'It was in 358.',
+        'Then the canons were read.',
+      ]);
+    });
+
     test('a CRLF blank line separates paragraphs', () {
       const content = 'First paragraph,\r\nwrapped.\r\n\r\nSecond paragraph.\r\n';
       final passage = segmentPassage(content);
