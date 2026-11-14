@@ -34,6 +34,10 @@ struct ChatView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.councilPalette) private var palette
+    /// SwiftUI doesn't honour Reduce Motion by itself: with it on, the
+    /// transcript jumps to its end rather than scrolling there, and Jump to
+    /// Latest fades rather than growing.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var session = ChatSession()
     @State private var draft = ""
@@ -146,7 +150,7 @@ struct ChatView: View {
         }
         .onChange(of: session.jumpToEnd) {
             following = true
-            withAnimation { position.scrollTo(edge: .bottom) }
+            scrollToEnd()
         }
     }
 
@@ -209,10 +213,10 @@ struct ChatView: View {
             if !following, session.isLoading, !session.messages.isEmpty {
                 Button("Jump to Latest", systemImage: "arrow.down") {
                     following = true
-                    withAnimation { position.scrollTo(edge: .bottom) }
+                    scrollToEnd()
                 }
                 .buttonStyle(.glass)
-                .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
             }
             if let gap = session.gaps.first, !session.isLoading {
                 // Scrolls inside a capped height: at the largest text size on
@@ -300,6 +304,16 @@ struct ChatView: View {
 
     private func openPassage(_ id: Int) {
         path.append(ReadingRoute.passage(id: id))
+    }
+
+    /// To the transcript's end: scrolled there, or with Reduce Motion on, a
+    /// jump, as a long thread would otherwise slide past at speed.
+    private func scrollToEnd() {
+        if reduceMotion {
+            position.scrollTo(edge: .bottom)
+        } else {
+            withAnimation { position.scrollTo(edge: .bottom) }
+        }
     }
 
     private func handle(_ request: AskRequest) async {
