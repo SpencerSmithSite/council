@@ -145,7 +145,7 @@ changing the Flutter side isn't wanted, generate a Swift file from
       it runs. Result: `swift test` passes 139 tests (2 known issues), and the
       app builds for iOS Simulator and macOS.
 
-### Phase 2 — App shell and design system (done 2026-11-03, one check open)
+### Phase 2 — App shell and design system (done 2026-11-03)
 - [x] Top-level navigation with the same sections as the Flutter app: a tab
       bar on iPhone that becomes a sidebar on iPad and Mac
       (`.sidebarAdaptable`), and the tab bar shrinking on scroll.
@@ -175,13 +175,26 @@ changing the Flutter side isn't wanted, generate a Swift file from
       take text colours from `@Environment(\.councilPalette)` (`text`,
       `secondaryLabel`). Never use `.tertiary`, which ignores the theme and
       is illegible on dark palettes.
-- [ ] Check the system accessibility settings in every theme. Done so far,
-      on the iPhone 17 simulator in Default and Gruvbox dark: Dynamic Type at
-      the largest accessibility size (rows wrap correctly) and Increase
-      Contrast (the glass gets more defined). Still to do: Reduce
-      Transparency and Reduce Motion (simctl can't set them; use Settings in
-      the simulator or a device), and a pass over the remaining themes once
-      the real screens exist (Phase 3+).
+- [x] Check the system accessibility settings in every theme. On the iPhone
+      17 simulator in Default and Gruvbox dark: Dynamic Type at the largest
+      accessibility size (rows wrap correctly) and Increase Contrast (the
+      glass gets more defined). Done 2026-11-13, on the iPhone 17 simulator
+      with Reduce Transparency and Reduce Motion on (set in its Settings app,
+      off again afterwards): Ask, the Read shelf, Search with a hit, the
+      reader on a prose work with the find marks, a highlight and a note,
+      Browse, Notes and Settings, in all 24 catalogue themes, light and dark
+      each. Reduce Transparency turns the tab bar, toolbars and the composer
+      solid, and nothing on them lost contrast. No text was illegible in any
+      theme; the find yellow and the highlight colours read on every dark
+      palette. Reduce Motion: the app's only motion of its own was the Ask
+      transcript's animated scroll to the end and Jump to Latest growing in;
+      both now jump and fade with it on (`ChatView.scrollToEnd`), built but
+      not seen, since the button only shows mid-answer. Everything else is
+      system navigation and list edits, which follow the setting already.
+      Open: Rosé Pine light (Dawn) has the faintest accent in the catalogue,
+      its muted purple on Ask's suggestion capsules and Browse's Download
+      readable but low; whether to darken that theme's accent is a palette
+      decision, not made here.
 
 ### Phase 3 — Reading (done 2026-11-03, checks open)
 Started 2026-11-03. The reader is the one place the native app deliberately
@@ -269,15 +282,33 @@ native reader scrolls through the whole work.
         iPhone 17 simulator in Light and Dark.
       - Scrolling upward through sections that load late can shift the page
         (jumps are corrected, slow scrolling isn't).
-      - Prose and sentence segments not seen on screen (the seed corpus is
-        KJV only); check with packs installed.
+      - Checked 2026-11-13 on the iPhone 17 simulator with Creeds &
+        Confessions and Ante-Nicene Writers installed through Browse:
+        sentence selection in Against Marcion (`St. Paul`, `St. Luke` kept
+        whole), Dositheus's Decree 14 (a sentence ending `.”` splits there),
+        Gangra's background (`Mr. Ffoulkes` whole), Trent's Session 5 (long
+        text above canon 1 in paragraphs, the canons numbered); highlight
+        across two sentences, a note on one, the contents sheet with its
+        filter on a 104-section work. Fixed: a numbered paragraph long
+        enough to split began with "1." as a sentence of its own, about
+        3,500 of them in the shipped packs. A paragraph's opening number now
+        stays with its sentence (`_isSectionNumber`, in both apps; fixture
+        case `prose-section-numbers`, 93 cases). No CRLF text is in the
+        shipped corpus, so that rule is held by the fixture alone.
       - Fixed 2026-11-13: the reader reloads on `contentRevision`
         (`SourceReaderModel.reload`). It stays on its section if that's still
         in the work, says "Work Removed" if the work went, and comes back
         when it returns. Checked on the iPad Pro simulator by removing and
         reinstalling the World English Bible under an open reader. The shelf
         already reloaded on it.
-      - iPad: the Aa popover and the shelf with interaction.
+      - Checked 2026-11-13 on the iPad Pro 11-inch simulator: the shelf
+        (context menu with Pin, Star, Open in New Window; Starred Only with
+        its "Starred works" subtitle and empty state; Collapse All in the
+        More menu) and the Aa popover. Fixed: the popover opened as a sliver
+        showing "Re…", since a navigation stack has no ideal size; the form
+        now has one (400×600) off the Mac; the iPhone's sheet is unchanged.
+        Also fixed, seen in the popover: going back to Default from a theme
+        left the Line Spacing slider in the theme's accent.
 - Fixed 2026-11-13 in both apps, fixture regenerated (now 92 cases): the
   Dart segmenter quirks found while building it. `St. Paul`, `Mr. Smith`
   and initials no longer split as sentences (`_abbreviationBefore`); `”` and
@@ -492,8 +523,16 @@ Started 2026-11-03.
       Checked on the iPhone Air simulator (Default, Gruvbox dark/light, AX5
       text; Get Started with 1 and 3 collections, Start Reading mid-download,
       Skip; relaunch; existing user by installed pack and by the Flutter
-      flag) and on the Mac (sheet; existing user). Open: Apple Intelligence off
-      or unsupported not seen (the simulator reports it ready); iPad not run.
+      flag) and on the Mac (sheet; existing user). iPad, 2026-11-13, on the
+      iPad Pro 11-inch simulator, replayed from Settings: a form sheet,
+      the three steps, the system back button, Skip. Once, with three
+      windows open, the library step came up with Creeds & Confessions off;
+      each window's sheet refreshes the pack library and one that finds a
+      refresh in flight returned before the manifest was in. It now also
+      preselects when the manifest arrives; the miss didn't come back, with
+      or without the change, so that cause is likely, not proven. Open: Apple
+      Intelligence off or unsupported not seen (the simulator reports it
+      ready).
 - [x] Update check against the existing `updates.json` (2026-11-04): `CouncilCore/Updates` ports
       `app_version.dart`, `release_manifest.dart`, `update_service.dart` and
       `update_provider.dart` (as `UpdateFlow`), held to them by
@@ -619,7 +658,13 @@ the reader what didn't come across, one alert at a time. 22 tests in
       back through Accessibility with the expected items, shortcuts and no
       clash with a stock Find item; on the iPad Air simulator, Open in New
       Window from the shelf opened a second window on the KJV, and Ask from
-      that window's reader pinned the verse in its own Ask tab. Open:
+      that window's reader pinned the verse in its own Ask tab. 2026-11-13,
+      on the iPad Pro 11-inch simulator: Open in New Window from the shelf
+      (the World English Bible) and from a citation under an answer (its
+      passage, Colossians 1) each opened a window on it. Fixed: a window
+      restored at launch on a work spun for good, because the reader's
+      load ran before the corpus was open and nothing ran it again; it is
+      now keyed on the library opening, as the shelf's is. Open:
       - The Mac was locked for the whole session, so nothing was seen in a
         Mac window: each command's effect, ⌘= as well as ⇧⌘= for ⌘+, focus
         landing in the search field, Customize Toolbar…, mixing the
