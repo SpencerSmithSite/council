@@ -72,6 +72,10 @@ struct RootView: View {
     @State private var libraryPath = NavigationPath()
     /// The list at the bottom of `libraryPath`, which the path can't be asked.
     @State private var libraryList: LibraryDestination?
+    /// The stacks of the tabs with no reason to be reached from outside
+    /// (Browse, Search and the sidebar's lists), kept here only so that they
+    /// survive a trip to another section: see `kept(_:in:)`.
+    @State private var otherPaths: [Section: NavigationPath] = [:]
 
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -80,15 +84,15 @@ struct RootView: View {
     var body: some View {
         TabView(selection: tabSelection) {
             Tab("Ask", systemImage: "bubble.left.and.text.bubble.right", value: .ask) {
-                NavigationStack(path: $askPath) {
+                NavigationStack(path: kept($askPath, in: .ask)) {
                     ChatView(request: $askRequest, path: $askPath).settingsToolbar().readingDestinations()
                 }
             }
             Tab("Read", systemImage: "book", value: .read) {
-                NavigationStack(path: $readPath) { ReadView().settingsToolbar().readingDestinations() }
+                NavigationStack(path: kept($readPath, in: .read)) { ReadView().settingsToolbar().readingDestinations() }
             }
             Tab("Browse", systemImage: "square.grid.2x2", value: .browse) {
-                NavigationStack { BrowseView().settingsToolbar().readingDestinations() }
+                NavigationStack(path: keptPath(for: .browse)) { BrowseView().settingsToolbar().readingDestinations() }
             }
 
             // Compact width only: the tab bar's stand-in for the section below.
@@ -103,14 +107,14 @@ struct RootView: View {
                 ForEach(LibraryDestination.allCases) { destination in
                     Tab(destination.title, systemImage: destination.systemImage,
                         value: Section.list(destination)) {
-                        NavigationStack { destination.content.settingsToolbar().readingDestinations() }
+                        NavigationStack(path: keptPath(for: .list(destination))) { destination.content.settingsToolbar().readingDestinations() }
                     }
                     .hidden(isCompact)
                 }
             }
 
             Tab(value: .search, role: .search) {
-                NavigationStack {
+                NavigationStack(path: keptPath(for: .search)) {
                     SearchView(query: $searchQuery)
                         .searchFocused($searchFieldFocused)
                         .settingsToolbar()
@@ -213,6 +217,30 @@ struct RootView: View {
         } else {
             selection = section
         }
+    }
+
+    /// `path` for the stack in `section`'s tab, but deaf to the stack while
+    /// that tab isn't the one showing.
+    ///
+    /// On the Mac the sidebar's TabView takes a section's view down when
+    /// another is chosen, and a `NavigationStack` that goes empties the path
+    /// it was bound to on the way out (also seen with NavigationSplitView:
+    /// developer.apple.com/forums/thread/783289). So the reader open in Read
+    /// was gone after a visit to Ask, by the sidebar, the View menu or ⌘2
+    /// alike. The selection has already moved when the stack goes, so its
+    /// last write is the one to ignore; this window's own changes to the
+    /// path (an Ask request, a window opened on a work) set the state
+    /// directly and still land.
+    private func kept(_ path: Binding<NavigationPath>, in section: Section) -> Binding<NavigationPath> {
+        Binding { path.wrappedValue } set: { newPath in
+            guard visibleSelection == section else { return }
+            path.wrappedValue = newPath
+        }
+    }
+
+    /// `kept(_:in:)` for a tab whose stack lives in `otherPaths`.
+    private func keptPath(for section: Section) -> Binding<NavigationPath> {
+        kept(Binding { otherPaths[section] ?? NavigationPath() } set: { otherPaths[section] = $0 }, in: section)
     }
 
     private var tabSelection: Binding<Section> {

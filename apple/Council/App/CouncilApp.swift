@@ -51,6 +51,11 @@ struct CouncilApp: App {
             .environment(readerStyle)
             .environment(model)
         }
+        // The Settings window's own toolbar style is the preference-pane one,
+        // which centres its items (FB21374186): a screen pushed from Settings
+        // had its Back button in the middle of the toolbar, under the title.
+        // The unified style puts it at the leading edge, as in a main window.
+        .windowToolbarStyle(.unified)
         #endif
     }
 }
