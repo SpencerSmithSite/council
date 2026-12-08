@@ -149,6 +149,20 @@ import Testing
         #expect(defaults.object(forKey: "theme_id") == nil)
     }
 
+    @Test func leavesTheContainerAloneOnceSettingsAreDone() throws {
+        let file = try writePlist(["theme_id": "dracula"])
+        let migration = mac(preferences: file)
+        _ = migration.migrateSettings()
+        #expect(migration.completedSteps.isSuperset(of: [.preferences, .keychain]))
+        // A later launch mustn't read the container again, which would log
+        // an error each launch for a build that can't.
+        var later = mac(preferences: file)
+        var reads = 0
+        later.onPreferencesRead = { reads += 1 }
+        #expect(later.migrateSettings() == FlutterMigration.Outcome())
+        #expect(reads == 0)
+    }
+
     // MARK: - Keys
 
     @Test func carriesEveryProvidersKey() {

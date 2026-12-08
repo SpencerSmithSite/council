@@ -588,10 +588,11 @@ the reader what didn't come across, one alert at a time. 22 tests in
       onboarding isn't shown and the reader is told, with "Try Again Next
       Time" or "Start Fresh" (`AppModel.startFresh`, which then runs
       onboarding's check). The preferences come from the container's plist.
-      **Seen on this Mac:** the container refuses other processes ("Operation
-      not permitted" from a shell). Whether macOS lets the native app in as
-      the container's owner (same bundle id and team, but not sandboxed) is
-      the open question for the real Mac test.
+      The container refuses other processes ("Operation not permitted" from
+      a shell, and from an ad-hoc-signed Debug build with no team). **Settled
+      by the real Mac test (2026-12-08):** a build signed with team
+      `Y2Q5JVG8X5`, not sandboxed, reads it as the container's owner, so the
+      team signature is what lets the native app in.
 - [x] `shared_preferences`: the `flutter.` keys this app reads (theme,
       `font_size`, `show_citations`, `auto_check_updates`, `has_onboarded`,
       bookmarks, the four shelf keys, `reading_position_*`, the AI backend
@@ -620,8 +621,22 @@ the reader what didn't come across, one alert at a time. 22 tests in
       Backend. All four steps were recorded.
 - [ ] Test it for real: install the current Flutter build, create highlights,
       notes, chats, bookmarks, a theme choice and a cloud key, then install the
-      native build over it on iPhone, iPad and Mac. On the Mac this settles
-      the container question above.
+      native build over it on iPhone, iPad and Mac. iPhone and iPad open.
+      **Mac done 2026-12-08:** a Release build of 15efdcf, signed with the
+      team and not sandboxed, installed over Flutter 2026.7.27 (build 6).
+      All four steps were recorded on the first launch, with no onboarding,
+      no notice and no migration errors in the log. Across came the
+      highlights, notes and the chat (today's and older ones), the theme
+      (Catppuccin, dark), `has_onboarded`, the Ollama backend with its host
+      and model, the cloud provider and model, the shelf keys and the
+      reading positions. Not exercised: a cloud key (the reader has none),
+      bookmarks (none made), and the model deletion (the container can't be
+      listed from a shell to check). `theology.db` in the new library is the
+      bundled corpus (stamp 16), written at launch rather than Flutter's
+      copy; probably the corpus upgrade replacing an older stamp, unchecked.
+- [x] `migrateSettings` no longer reads the container once `preferences` and
+      `keychain` are both recorded, so a build that can't read it stops
+      logging an error on every launch (found in the Mac test).
 
 ### Phase 8 — Mac specifics
 - [x] Menu commands and keyboard shortcuts, a Settings scene, multiple windows
