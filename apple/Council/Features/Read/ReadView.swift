@@ -65,7 +65,13 @@ struct ReadView: View {
             .navigationSubtitle(starredOnly ? "Starred works" : "")
             .councilScreenBackground(grouped: true)
             .searchable(text: $query, prompt: "Titles, authors, traditions")
-            .toolbar(id: "shelf") { toolbarContent }
+            // A plain toolbar, not `.toolbar(id:)`: on macOS 27 the shelf's
+            // customisable toolbar beside the `.searchable` field crashed
+            // AppKit, both in View ▸ Customize Toolbar… (snapshotting the
+            // search item for the palette) and in toolbar layout on switching
+            // to Read (2026-12-08). The reader and the note editor, which
+            // have no search field, stay customisable.
+            .toolbar { toolbarContent }
             // Reloads when the corpus opens and whenever a pack changes what
             // is installed, so a download shows up without a pull to refresh.
             .task(id: ShelfKey(ready: model.library != nil, revision: model.contentRevision)) {
@@ -268,9 +274,8 @@ struct ReadView: View {
 
     // MARK: - Toolbar
 
-    /// Customisable on the Mac (View ▸ Customize Toolbar…), so each has an id.
     @ToolbarContentBuilder
-    private var toolbarContent: some CustomizableToolbarContent {
+    private var toolbarContent: some ToolbarContent {
         ToolbarItem(id: "starred-filter", placement: .primaryAction) {
             // The filled glyph is the filter's visible state: the shelf is
             // hiding most of the library and the reason has to show, or the
@@ -284,20 +289,19 @@ struct ReadView: View {
             .disabled(sources == nil)
         }
         // Under a filter every section is held open, so the control would have
-        // nothing to act on. Disabled then rather than left out: an item that
-        // comes and goes in a customisable toolbar crashed the Mac's toolbar
-        // (`NSToolbarItemViewer` inserting past the end) as the shelf loaded.
-        ToolbarItem(id: "collapse-all", placement: .secondaryAction) {
-            Button {
-                withAnimation { toggleCollapseAll() }
-            } label: {
-                if allCollapsed {
-                    Label("Expand All", systemImage: "rectangle.expand.vertical")
-                } else {
-                    Label("Collapse All", systemImage: "rectangle.compress.vertical")
+        // nothing to act on.
+        if !narrowed && !traditionNames.isEmpty {
+            ToolbarItem(id: "collapse-all", placement: .secondaryAction) {
+                Button {
+                    withAnimation { toggleCollapseAll() }
+                } label: {
+                    if allCollapsed {
+                        Label("Expand All", systemImage: "rectangle.expand.vertical")
+                    } else {
+                        Label("Collapse All", systemImage: "rectangle.compress.vertical")
+                    }
                 }
             }
-            .disabled(narrowed || traditionNames.isEmpty)
         }
     }
 
