@@ -1,7 +1,8 @@
 import CouncilCore
 import SwiftUI
 
-/// The theme picker: the light/dark mode on top, then every theme as a card
+/// The theme picker: the light/dark mode on top, on the Mac the translucent
+/// window, then every theme as a card
 /// with live previews of its light and dark variants. The native counterpart
 /// of lib/src/screens/theme_screen.dart, with "Default" first and the rest in
 /// catalogue order (shared/themes.json).
@@ -29,6 +30,10 @@ struct ThemePickerView: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
                 }
+
+                #if os(macOS)
+                WindowSection()
+                #endif
 
                 VStack(alignment: .leading, spacing: 8) {
                     SectionHeader("Theme")
@@ -81,6 +86,109 @@ private struct SectionHeader: View {
             .padding(.leading, 4)
     }
 }
+
+#if os(macOS)
+/// The Mac's translucent window: a switch, and while it's on how transparent
+/// the page is and which material blurs the desktop behind it. Apple gives the
+/// materials no blur radius, so the blur slider has their five stops.
+private struct WindowSection: View {
+    @Environment(ThemeStore.self) private var store
+    @Environment(\.councilPalette) private var palette
+
+    var body: some View {
+        @Bindable var store = store
+
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader("Window")
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("Translucent window")
+                        .foregroundStyle(palette.text)
+                    Spacer()
+                    Toggle("Translucent window", isOn: translucent)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+
+                if store.windowTranslucency == .wholeApp {
+                    Divider()
+                    SliderRow(label: "Transparency", value: percent) {
+                        Slider(value: $store.windowTransparency, in: WindowTranslucencyPreferences.range)
+                    }
+                    SliderRow(label: "Blur", value: material.label) {
+                        Slider(
+                            value: materialStop,
+                            in: 0...Double(WindowMaterial.allCases.count - 1),
+                            step: 1
+                        )
+                    }
+                }
+            }
+            .padding(12)
+            .background(palette.surface, in: .rect(cornerRadius: 16))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16).strokeBorder(palette.separator, lineWidth: 0.5)
+            }
+
+            Text("The desktop shows through the window, blurred by macOS. The sidebar and toolbar stay Liquid Glass. Reduce Transparency in System Settings makes the window solid.")
+                .font(.footnote)
+                .foregroundStyle(palette.secondaryLabel)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
+        }
+    }
+
+    private var translucent: Binding<Bool> {
+        Binding(
+            get: { store.windowTranslucency == .wholeApp },
+            set: { store.windowTranslucency = $0 ? .wholeApp : .off }
+        )
+    }
+
+    private var percent: String {
+        store.windowTransparency.formatted(.percent.precision(.fractionLength(0)))
+    }
+
+    private var material: WindowMaterial { WindowMaterial(blur: store.windowBlur) }
+
+    /// The blur as the index of its material, so the slider snaps to the five.
+    private var materialStop: Binding<Double> {
+        Binding(
+            get: { Double(material.rawValue) },
+            set: { stop in
+                if let chosen = WindowMaterial(rawValue: Int(stop.rounded())) {
+                    store.windowBlur = chosen.blur
+                }
+            }
+        )
+    }
+}
+
+/// A slider under its label, with the current value at the right.
+private struct SliderRow<Content: View>: View {
+    @Environment(\.councilPalette) private var palette
+    let label: LocalizedStringKey
+    let value: String
+    @ViewBuilder let slider: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(label)
+                    .foregroundStyle(palette.text)
+                Spacer()
+                Text(value)
+                    .monospacedDigit()
+                    .foregroundStyle(palette.secondaryLabel)
+            }
+            slider
+                .labelsHidden()
+                .accessibilityLabel(Text(label))
+                .accessibilityValue(Text(value))
+        }
+    }
+}
+#endif
 
 /// One theme: its light and dark previews side by side, the name, and a check
 /// when chosen. The card itself sits on the *current* theme's surface, so the
@@ -180,6 +288,15 @@ private struct ThemeSwatch: View {
     }
     .councilTheme(.preview(themeID: "catppuccin", mode: .dark))
 }
+
+#if os(macOS)
+#Preview("Translucent window") {
+    NavigationStack {
+        ThemePickerView()
+    }
+    .councilTheme(.preview(themeID: "catppuccin", mode: .dark, translucency: .wholeApp))
+}
+#endif
 
 #Preview("Solarized Light, light") {
     NavigationStack {

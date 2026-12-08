@@ -86,6 +86,20 @@ To keep one source of truth, move the palettes out of
 changing the Flutter side isn't wanted, generate a Swift file from
 `themes.dart` instead, with a test that checks the theme ids match.
 
+**Translucent window (Mac, added after parity, 2026-12-08).** The Mac
+counterpart of the Flutter app's Windows/Linux transparency setting, with its
+keys: `window_translucency_scope` (`off` / `wholeApp`; Flutter's `sidebar`
+reads as off, the Mac sidebar being system glass already),
+`window_transparency` (0–1, 0.3) and `window_blur` (0–1, 2/3), in
+`WindowTranslucencyPreferences` (CouncilCore, tested). `.councilTheme` makes
+the window `.containerBackground(material, for: .window)` and each screen's
+`councilScreenBackground` paints the page at 1 − transparency (the scene root
+stops painting, so the two layers don't add up; List/Form backgrounds are
+hidden). Blur snaps to the five SwiftUI materials, since Apple gives them no
+radius. Off is pixel-identical to before. iOS and iPadOS don't offer it.
+Screenshots need a region capture (`screencapture -R`): a window capture
+(`-l`) leaves out what is behind the window.
+
 ## Phases
 
 ### Phase 0 — Groundwork (done 2026-11-02)
