@@ -24,8 +24,12 @@ permissions:
 jobs:
   test:
     name: Build and test
-    # The app's deployment target is 26, which needs the Xcode 26 SDK or later.
-    runs-on: macos-26
+    # The app's deployment target is 26, but it builds against the 27 SDKs:
+    # FoundationModelsBackend names LanguageModelError, which only the iOS and
+    # macOS 27 SDKs have (behind #available, so it still runs on 26). The
+    # macos-26 image tops out at Xcode 26.x; xcode-27 is GitHub's Xcode 27
+    # image (macOS 27, Apple silicon).
+    runs-on: xcode-27
     # MLX (the downloaded on-device model) is a large C++ and Metal build, done
     # once per platform below; 30 minutes was sized before it.
     timeout-minutes: 60
@@ -39,8 +43,8 @@ jobs:
       # rather than failing in package resolution.
       - name: Select Xcode
         run: |
-          newest=$(ls -d /Applications/Xcode_*.app | grep -v -i -E 'beta|rc' | sort -V | tail -1)
-          sudo xcode-select -s "$newest"
+          newest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i -E 'beta|rc' | sort -V | tail -1 || true)
+          if [ -n "$newest" ]; then sudo xcode-select -s "$newest"; fi
           xcodebuild -version
           swift --version
           swift_version=$(swift --version 2>&1 | sed -n 's/.*Swift version \([0-9]*\.[0-9]*\).*/\1/p')
