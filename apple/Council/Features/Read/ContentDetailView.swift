@@ -135,7 +135,8 @@ struct ContentDetailView: View {
                     menu: { index in
                         selection.include(index, in: source, highlights: section.highlights)
                         return selection.menu(store: model.annotations, ask: { router?.ask(about: $0) })
-                    }
+                    },
+                    copy: selection.copyCommand
                 )
                 .padding(.vertical, 6)
             }

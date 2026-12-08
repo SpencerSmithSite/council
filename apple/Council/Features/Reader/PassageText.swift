@@ -22,6 +22,12 @@ import AppKit
 ///
 /// It owns no state. The selection lives in the screen's `PassageSelection`
 /// and comes back in as `selected`; highlights come in as `highlights`.
+///
+/// A click or tap also gives the text keyboard focus (it becomes the first
+/// responder), so Edit ▸ Copy (⌘C) on the Mac, and on an iPad with a
+/// keyboard, reaches `copy`: the screen's selection, as the toolbar's Copy
+/// has it. Until then, or once something else (the composer, a search field,
+/// the note editor) takes focus, ⌘C is that responder's as usual.
 struct PassageText: View {
     let passage: SegmentedPassage
     var highlights: [Highlight] = []
@@ -31,6 +37,9 @@ struct PassageText: View {
     /// A long-press or right-click landed on segment `index`: select it (if
     /// it isn't already) and return the actions, or nil for no menu.
     var menu: ((Int) -> PassageMenu?)?
+    /// What Edit ▸ Copy does while this text has focus. The screen's one
+    /// selection, which may be in another of its sections.
+    var copy: PassageCopyCommand?
     /// Words a search matched, as offsets into the unit's content, marked.
     var found: [Range<Int>] = []
     /// Where the first of `found` landed, in this view's coordinates, once
@@ -43,7 +52,7 @@ struct PassageText: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        PassageTextView(rendering: rendering, onTap: onTap, menu: menu, onFound: onFoundLayout)
+        PassageTextView(rendering: rendering, onTap: onTap, menu: menu, copy: copy, onFound: onFoundLayout)
     }
 
     private var rendering: PassageRendering {
@@ -77,6 +86,7 @@ private struct PassageTextView: UIViewRepresentable {
     let rendering: PassageRendering
     let onTap: (Int) -> Void
     let menu: ((Int) -> PassageMenu?)?
+    let copy: PassageCopyCommand?
     let onFound: ((CGRect) -> Void)?
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -105,6 +115,7 @@ private struct PassageTextView: UIViewRepresentable {
         let coordinator = context.coordinator
         coordinator.onTap = onTap
         coordinator.menu = menu
+        coordinator.copy = copy
         coordinator.onFound = onFound
         coordinator.apply(rendering)
     }
@@ -119,6 +130,7 @@ private struct PassageTextView: UIViewRepresentable {
         weak var view: PassageUITextView?
         var onTap: (Int) -> Void = { _ in }
         var menu: ((Int) -> PassageMenu?)?
+        var copy: PassageCopyCommand?
         var onFound: ((CGRect) -> Void)?
         private(set) var rendering: PassageRendering?
         private(set) var layout: PassageLayout?
@@ -192,6 +204,8 @@ private struct PassageTextView: UIViewRepresentable {
 
         @objc func tapped(_ recognizer: UITapGestureRecognizer) {
             guard recognizer.state == .ended, let index = segment(at: recognizer.location(in: view)) else { return }
+            // Focus, for Edit ▸ Copy on an iPad with a keyboard.
+            view?.becomeFirstResponder()
             onTap(index)
         }
 
@@ -312,6 +326,23 @@ final class PassageUITextView: UITextView {
         }
     }
 
+    // MARK: Copy
+
+    // Not selectable, so a plain UITextView would decline focus; this one
+    // takes it on a tap, for ⌘C. It isn't editable, so no keyboard comes up.
+    override var canBecomeFirstResponder: Bool { true }
+
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        if action == #selector(copy(_:)) {
+            return coordinator?.copy?.isAvailable() ?? false
+        }
+        return super.canPerformAction(action, withSender: sender)
+    }
+
+    override func copy(_ sender: Any?) {
+        coordinator?.copy?.perform()
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         coordinator?.reportFound()
@@ -369,6 +400,7 @@ private struct PassageTextView: NSViewRepresentable {
     let rendering: PassageRendering
     let onTap: (Int) -> Void
     let menu: ((Int) -> PassageMenu?)?
+    let copy: PassageCopyCommand?
     let onFound: ((CGRect) -> Void)?
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -378,6 +410,7 @@ private struct PassageTextView: NSViewRepresentable {
         view.coordinator = context.coordinator
         view.isEditable = false
         view.isSelectable = false
+        view.focusRingType = .none
         view.drawsBackground = false
         view.textContainerInset = .zero
         view.textContainer?.lineFragmentPadding = 0
@@ -396,6 +429,7 @@ private struct PassageTextView: NSViewRepresentable {
         let coordinator = context.coordinator
         coordinator.onTap = onTap
         coordinator.menu = menu
+        coordinator.copy = copy
         coordinator.onFound = onFound
         coordinator.apply(rendering)
     }
@@ -410,6 +444,7 @@ private struct PassageTextView: NSViewRepresentable {
         weak var view: PassageNSTextView?
         var onTap: (Int) -> Void = { _ in }
         var menu: ((Int) -> PassageMenu?)?
+        var copy: PassageCopyCommand?
         var onFound: ((CGRect) -> Void)?
         private(set) var rendering: PassageRendering?
         private(set) var layout: PassageLayout?
@@ -557,9 +592,35 @@ final class PassageNSTextView: NSTextView {
             super.mouseDown(with: event)
             return
         }
+        // Focus, for Edit ▸ Copy.
+        window?.makeFirstResponder(self)
         let point = convert(event.locationInWindow, from: nil)
         guard let coordinator, let index = coordinator.segment(at: point) else { return }
         coordinator.onTap(index)
+    }
+
+    // MARK: Copy
+
+    // Not selectable, so a plain NSTextView would decline focus; this one
+    // takes it on a click, for ⌘C. It isn't editable or selectable, so Cut,
+    // Paste and Select All stay disabled.
+    override var acceptsFirstResponder: Bool { true }
+
+    // Menus ask `validateMenuItem`, other controls the general form.
+    override func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        item.action == #selector(copy(_:)) ? canCopy : super.validateMenuItem(item)
+    }
+
+    override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
+        item.action == #selector(copy(_:)) ? canCopy : super.validateUserInterfaceItem(item)
+    }
+
+    private var canCopy: Bool {
+        coordinator?.copy?.isAvailable() ?? false
+    }
+
+    override func copy(_ sender: Any?) {
+        coordinator?.copy?.perform()
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {

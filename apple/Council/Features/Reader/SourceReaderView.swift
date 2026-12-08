@@ -329,6 +329,7 @@ private struct ReaderSection: View {
                 selection.include(index, in: source, highlights: loaded.highlights)
                 return selection.menu(store: store, ask: { router?.ask(about: $0) })
             },
+            copy: selection.copyCommand,
             found: found,
             onFoundLayout: found.isEmpty ? nil : { reveal.mark = $0 }
         )

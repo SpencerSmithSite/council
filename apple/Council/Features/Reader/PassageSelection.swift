@@ -157,6 +157,15 @@ final class PassageSelection {
         clear()
     }
 
+    /// Edit ▸ Copy (⌘C) for the screen's `PassageText`s: the same `copy`,
+    /// available while something is selected. Read when the menu is
+    /// validated, so it's current in every section, not only the one the
+    /// selection is in.
+    var copyCommand: PassageCopyCommand {
+        PassageCopyCommand(isAvailable: { [weak self] in self?.isEmpty == false },
+                           perform: { [weak self] in self?.copy() })
+    }
+
     /// Marks the selection's span, replacing whatever was marked there
     /// (`AnnotationStore.addHighlight`), and ends the selection, as Flutter's
     /// `_highlight` does. The screens reload their highlights when the store
@@ -233,6 +242,12 @@ final class PassageSelection {
             ask: { [weak self] in self?.ask(ask) }
         )
     }
+}
+
+/// What Edit ▸ Copy does while a `PassageText` has focus.
+struct PassageCopyCommand {
+    let isAvailable: @MainActor () -> Bool
+    let perform: @MainActor () -> Void
 }
 
 /// The actions a passage's context menu offers, captured for one menu: the
