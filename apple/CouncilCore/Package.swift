@@ -16,7 +16,10 @@ let package = Package(
         // tools/build_embeddings.py use, so query vectors match the index built
         // from it. A Core ML conversion would drift by more than the golden
         // fixtures' tolerance (shared/golden/search/README.md).
-        .package(url: "https://github.com/microsoft/onnxruntime-swift-package-manager", from: "1.24.2"),
+        // A local copy of Microsoft's package at 1.24.2: Microsoft removed the
+        // original repository and its downloads in November 2026
+        // (../Vendor/onnxruntime-swift-package-manager/README.md).
+        .package(path: "../Vendor/onnxruntime-swift-package-manager"),
         // The downloaded on-device model (Inference/Local). MLXLLM holds the
         // Qwen3 architecture, MLXLMCommon the loading and generation API. Exact
         // pins, because 3.x changes its API between minor releases and the
