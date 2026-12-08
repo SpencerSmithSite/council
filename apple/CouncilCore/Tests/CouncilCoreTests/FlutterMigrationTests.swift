@@ -149,6 +149,17 @@ import Testing
         #expect(defaults.object(forKey: "theme_id") == nil)
     }
 
+    @Test func leavesTheContainerAloneOnceSettingsAreDone() throws {
+        let file = try writePlist(["theme_id": "dracula"])
+        let migration = mac(preferences: file)
+        _ = migration.migrateSettings()
+        #expect(migration.completedSteps.isSuperset(of: [.preferences, .keychain]))
+        // Unreadable now: a later launch mustn't try it, so reports nothing.
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path) }
+        #expect(mac(preferences: file).migrateSettings() == FlutterMigration.Outcome())
+    }
+
     // MARK: - Keys
 
     @Test func carriesEveryProvidersKey() {

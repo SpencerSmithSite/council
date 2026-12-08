@@ -215,6 +215,9 @@ public struct FlutterMigration {
     public func migrateSettings() -> Outcome {
         var outcome = Outcome()
         let done = completedSteps
+        // Both steps finished: don't touch the container again, which logs
+        // an error each launch for a build that can't read it.
+        if done.contains(.preferences) && done.contains(.keychain) { return outcome }
         // Read once: the key step needs the backend and provider the reader
         // had in Flutter, whatever this app's defaults hold by then.
         let flutter = flutterPreferences()
