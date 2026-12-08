@@ -154,10 +154,13 @@ import Testing
         let migration = mac(preferences: file)
         _ = migration.migrateSettings()
         #expect(migration.completedSteps.isSuperset(of: [.preferences, .keychain]))
-        // Unreadable now: a later launch mustn't try it, so reports nothing.
-        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
-        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path) }
-        #expect(mac(preferences: file).migrateSettings() == FlutterMigration.Outcome())
+        // A later launch mustn't read the container again, which would log
+        // an error each launch for a build that can't.
+        var later = mac(preferences: file)
+        var reads = 0
+        later.onPreferencesRead = { reads += 1 }
+        #expect(later.migrateSettings() == FlutterMigration.Outcome())
+        #expect(reads == 0)
     }
 
     // MARK: - Keys

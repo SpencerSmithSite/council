@@ -183,6 +183,9 @@ public struct FlutterMigration {
     /// This app's cloud keys.
     public let secrets: any SecretStore
 
+    /// Called each time the Flutter preferences are read; tests count reads.
+    var onPreferencesRead: () -> Void = {}
+
     private static let logger = Logger(subsystem: "site.spencersmith.council", category: "Migration")
 
     public init(install: FlutterInstall, supportDirectory: URL, defaults: UserDefaults = .standard,
@@ -255,6 +258,7 @@ public struct FlutterMigration {
     }
 
     func flutterPreferences() -> PreferenceRead {
+        onPreferencesRead()
         let prefixed: [String: Any]
         if let file = install.preferencesFile {
             let data: Data
