@@ -7,6 +7,7 @@
 #include <memory>
 
 #include "win32_window.h"
+#include "window_backdrop.h"
 
 // A window that does nothing but host a Flutter view.
 class FlutterWindow : public Win32Window {
@@ -28,6 +29,9 @@ class FlutterWindow : public Win32Window {
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+
+  // Transparency and blur behind the window, as the app's settings ask.
+  std::unique_ptr<WindowBackdrop> backdrop_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_
