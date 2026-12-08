@@ -284,19 +284,20 @@ struct ReadView: View {
             .disabled(sources == nil)
         }
         // Under a filter every section is held open, so the control would have
-        // nothing to act on.
-        if !narrowed && !traditionNames.isEmpty {
-            ToolbarItem(id: "collapse-all", placement: .secondaryAction) {
-                Button {
-                    withAnimation { toggleCollapseAll() }
-                } label: {
-                    if allCollapsed {
-                        Label("Expand All", systemImage: "rectangle.expand.vertical")
-                    } else {
-                        Label("Collapse All", systemImage: "rectangle.compress.vertical")
-                    }
+        // nothing to act on. Disabled then rather than left out: an item that
+        // comes and goes in a customisable toolbar crashed the Mac's toolbar
+        // (`NSToolbarItemViewer` inserting past the end) as the shelf loaded.
+        ToolbarItem(id: "collapse-all", placement: .secondaryAction) {
+            Button {
+                withAnimation { toggleCollapseAll() }
+            } label: {
+                if allCollapsed {
+                    Label("Expand All", systemImage: "rectangle.expand.vertical")
+                } else {
+                    Label("Collapse All", systemImage: "rectangle.compress.vertical")
                 }
             }
+            .disabled(narrowed || traditionNames.isEmpty)
         }
     }
 

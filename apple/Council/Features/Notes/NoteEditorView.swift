@@ -186,20 +186,33 @@ struct NoteEditorView: View {
     /// Customisable on the Mac (View ▸ Customize Toolbar…), so each has an id.
     @ToolbarContentBuilder
     private var toolbarContent: some CustomizableToolbarContent {
-        if case .editing(let note) = phase {
-            ToolbarItem(id: "share", placement: .primaryAction) {
+        // Always present, disabled until the note has loaded: an item that
+        // comes and goes in a customisable toolbar can crash the Mac's
+        // toolbar (see the shelf's Collapse All).
+        ToolbarItem(id: "share", placement: .primaryAction) {
+            if case .editing(let note) = phase {
                 ShareLink(item: shareText(note)) {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }
-            }
-            ToolbarItem(id: "delete", placement: .primaryAction) {
-                Button(role: .destructive) {
-                    confirmingDelete = true
-                } label: {
-                    Label("Delete", systemImage: "trash")
+            } else {
+                Button {} label: {
+                    Label("Share", systemImage: "square.and.arrow.up")
                 }
+                .disabled(true)
             }
         }
+        ToolbarItem(id: "delete", placement: .primaryAction) {
+            Button(role: .destructive) {
+                confirmingDelete = true
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+            .disabled(!isEditing)
+        }
+    }
+
+    private var isEditing: Bool {
+        if case .editing = phase { true } else { false }
     }
 
     /// The quotation with its reference, then what the reader wrote.
