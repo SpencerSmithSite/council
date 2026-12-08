@@ -664,19 +664,77 @@ the reader what didn't come across, one alert at a time. 22 tests in
       passage, Colossians 1) each opened a window on it. Fixed: a window
       restored at launch on a work spun for good, because the reader's
       load ran before the corpus was open and nothing ran it again; it is
-      now keyed on the library opening, as the shelf's is. Open:
-      - The Mac was locked for the whole session, so nothing was seen in a
-        Mac window: each command's effect, ⌘= as well as ⇧⌘= for ⌘+, focus
-        landing in the search field, Customize Toolbar…, mixing the
-        reader's customisable toolbar with the selection's plain items, the
-        Settings window's look (open from Phase 6), and two windows side by
-        side each keeping its own Ask.
-      - The iPadOS menu bar and hardware-keyboard shortcuts weren't tried
-        (the simulator driver can't open the menu bar).
-      - Edit ▸ Copy (⌘C) doesn't copy a passage selection yet; the
-        selection's Copy is a toolbar button.
-      - `migrationNoticeOwner` is still the first window to appear; if it
-        closes first, the notices wait for the next launch.
+      now keyed on the library opening, as the shelf's is.
+      **2026-12-08, the open items (branch `phase8-open-items`).** Fixed:
+      - Edit ▸ Copy (⌘C) copies a passage selection, on the Mac and on an
+        iPad with a keyboard: a click or tap makes that `PassageText` the
+        first responder, and it answers `copy:` with the screen's selection
+        (`PassageSelection.copyCommand`, the same `copy()` and `shareText`
+        as the toolbar's Copy), disabled while nothing is selected. A text
+        field that takes focus afterwards is the first responder again.
+      - `migrationNoticeOwner` lets go when its window disappears, and every
+        open window's claim (`.task(id:)` on the owner being nil) runs
+        again, so the notices move to another window instead of waiting for
+        the next launch. Not seen in a window: there were no notices to show.
+      - **A crash**, older than these fixes (four reports on the Mac; the
+        first two came from another Council build, launched before any of
+        this branch's code had been built): ⌘2 to Read raised in AppKit's
+        toolbar layout (`NSToolbarItemViewer _configurePositioningConstraints`,
+        inserting past the end of an array), and View ▸ Customize Toolbar…
+        on the shelf raised while snapshotting the search field for the
+        palette (`NSSearchToolbarItemView updateConstraints`). The cause is
+        the shelf's `.toolbar(id:)` beside its `.searchable` field: the
+        shelf now has a plain toolbar (e16265e), so it isn't customisable;
+        the reader and the note editor, with no search field, still are.
+        dbf7415 (customisable items kept present, disabled, rather than
+        added later) came first and didn't fix it; the note editor keeps it.
+      - ⌘= and ⇧⌘= now make the text bigger too: the menu item's ⌘+
+        answered neither. Two invisible buttons in the reading screens carry
+        them while a passage is on screen.
+      Checked in a Mac window (macOS 27, debug build, Default and Tokyo
+      Night, system dark appearance): ⌘C on a clicked verse put the verse
+      and "— Genesis 1:2 · The Holy Bible: King James Version" on the
+      pasteboard and cleared the selection; ⌘C still copied from the search
+      field and from the Ask composer; ⌘F opened Search with the cursor in
+      its field; ⌘1/⌘2/⌘3 switched sections with the shelf and with the
+      reader showing, no crash; ⌘=, ⇧⌘=, ⌘− and ⌘0 sized the text; File ▸
+      New Window, New Conversation, Bookmarks ▸ Show Bookmarks and View ▸
+      Read did what they say; View ▸ Customize Toolbar… on the reader
+      offers Contents, Reading Controls and Bookmark and closes cleanly; the
+      selection's plain items (Copy, Share, Highlight; Note, Ask, Clear)
+      sit to the left of the reader's customisable group without
+      disturbing it; Settings (⌘,) is the grouped form in Default and in
+      Tokyo Night; two windows side by side kept their own Ask (Ask from
+      window one's reader pinned Genesis 1:10 there, window two stayed
+      empty). **Liquid Glass:** the sidebar, the toolbar buttons and groups,
+      the selection's items and the composer are the system's glass, with
+      no `toolbarBackground` or other opaque bar anywhere in the app; a
+      custom theme's page shows under the toolbar of a key window. CouncilCore
+      601 tests (2 known issues), macOS and iOS Simulator builds pass.
+      Open:
+      - **The Read tab forgets its place on the Mac:** with the reader open,
+        going to another section and back shows the shelf again, by the
+        sidebar, the menu or ⌘2 alike. Also on 1721f82, so not from these
+        fixes. `readPath` is `RootView` state and nothing clears it.
+      - The update offer (`UpdateLaunchOffer`, `launchOfferOwner`) still has
+        the old problem the migration notice had: if its window closes
+        first, the sheet waits for the next launch. Its owner is
+        `@ObservationIgnored`, so the same fix needs it observed.
+      - Settings ▸ Theme on the Mac puts its Back button in the middle of the
+        window's toolbar, under the title, not at the leading edge.
+      - Seen once, in an inactive window on Tokyo Night: a hard line under
+        the toolbar, where the key window shows the page running under the
+        glass. Worth a look on a second Mac.
+      - The iPadOS menu bar and hardware-keyboard shortcuts, the new ⌘C on
+        iPad included, still haven't been tried on a device.
+      - Package resolution: `github.com/microsoft/onnxruntime-swift-package-manager`
+        answered "Repository not found" on 2026-12-08, so a clean resolve
+        fails; these builds used the main checkout's package cache
+        (`-disableAutomaticPackageResolution`). A fresh clone or CI needs
+        that dependency from somewhere else.
+      - On a Mac with the Flutter app installed, the native build shares its
+        bundle id, so tools that open "Council" by id start the installed
+        Flutter app: launch a build by its path.
 - [x] Release script: archive, Developer ID sign, notarise with `notarytool`,
       staple, DMG. This replaces the hand re-signing step in today's release
       process. (2026-11-13, dry run only) `scripts/release-mac.sh`: Release
