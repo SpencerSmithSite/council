@@ -7,6 +7,18 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ## [Unreleased]
 
+### New
+
+- **A translucent window on the Mac.** Settings ▸ Theme has a new Window
+  section in the native Mac app: turn on Translucent window and the desktop
+  shows through, blurred by macOS. Transparency sets how much of the page
+  lets it through (30% to start); Blur picks one of Apple's five window
+  materials, Ultra thin to Ultra thick. Rows, cards and text stay solid, and
+  the sidebar and toolbar stay Liquid Glass. Reduce Transparency in System
+  Settings makes the window solid again. It uses the same settings as the
+  Windows and Linux version, without its sidebar-only option, since the Mac's
+  sidebar is already glass. Off by default, and off looks exactly as before.
+
 ### Fixes
 
 - **A question about Catholics is scoped to Catholic,** not Polish National

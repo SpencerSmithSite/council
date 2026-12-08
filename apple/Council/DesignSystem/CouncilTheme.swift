@@ -17,6 +17,14 @@ import SwiftUI
 //   glass becomes frosted or solid by itself when asked to, and Default's
 //   colours are the dynamic system ones, which follow Increase Contrast.
 //   Nothing here reads those settings to second-guess them.
+// * The Mac's translucent window (`ThemeStore.windowTranslucency`) makes the
+//   window itself a system material (`.containerBackground(_:for: .window)`)
+//   and each screen paints its page over it at
+//   `CouncilWindowBackdrop.pageOpacity` (the scene root stops painting, so
+//   the page isn't laid twice), so the desktop shows through, blurred by
+//   macOS. Rows, cards and other surfaces stay solid; the sidebar and toolbar
+//   stay glass and sample what is beneath them as ever. Reduce Transparency
+//   turns the material solid by itself.
 
 extension View {
     /// Applies the chosen theme to a whole window: the light/dark mode, the
@@ -59,27 +67,78 @@ private struct CouncilThemeModifier: ViewModifier {
         // with `.preferredColorScheme` after the window has switched.
         let scheme = store.preferredColorScheme ?? systemScheme
         let palette = store.palette(for: scheme)
+        let backdrop = store.backdrop
 
         // No `if` on the theme anywhere in here: switching between Default
-        // and a custom theme must not change the view's structure, or every
-        // screen below would lose its state (and the theme picker would pop
-        // itself) on each tap.
+        // and a custom theme (or the window's translucency on and off) must
+        // not change the view's structure, or every screen below would lose
+        // its state (and the theme picker would pop itself) on each tap.
         content
             .environment(\.councilPalette, palette)
+            .environment(\.councilWindowBackdrop, backdrop)
             .environment(store)
             .tint(palette.customTint)
-            .scrollContentBackground(palette.isSystem ? .automatic : .hidden)
+            .scrollContentBackground(backdrop.paintsPage(palette) ? .hidden : .automatic)
             .background {
-                (palette.isSystem ? Color.clear : palette.background)
+                // Translucent, the page is left to each screen
+                // (`councilScreenBackground`): painted here as well, the two
+                // part-transparent layers would add up under every screen.
+                (palette.isSystem || backdrop.isTranslucent ? Color.clear : palette.background)
                     .ignoresSafeArea()
             }
+            #if os(macOS)
+            .containerBackground(backdrop.windowStyle, for: .window)
+            #endif
             .preferredColorScheme(store.preferredColorScheme)
     }
+}
+
+/// How a window and the page over it are painted: opaque everywhere but the
+/// Mac, where the window can be a system material showing the desktop
+/// through, blurred, with the page painted over it partly transparent.
+struct CouncilWindowBackdrop: Equatable {
+    /// The window is a material rather than the opaque window background.
+    var isTranslucent = false
+    /// Which material, when translucent.
+    var material = WindowMaterial.thick
+    /// The page's paint over the window: 1 opaque (as when not translucent),
+    /// 0 none, leaving the bare material.
+    var pageOpacity = 1.0
+
+    /// Whether Council paints the page rather than leaving it to the system's
+    /// scroll views. A custom theme always paints its own; Default paints the
+    /// system page colour only when the window is translucent, because a
+    /// `List` or `Form` would otherwise draw its opaque background over the
+    /// material.
+    func paintsPage(_ palette: CouncilPalette) -> Bool {
+        !palette.isSystem || isTranslucent
+    }
+
+    #if os(macOS)
+    /// The window's own background: the system window background, or the
+    /// material. A style rather than an `if`, so turning it on and off keeps
+    /// every window's view identity.
+    var windowStyle: AnyShapeStyle {
+        guard isTranslucent else { return AnyShapeStyle(.windowBackground) }
+        return switch material {
+        case .ultraThin: AnyShapeStyle(.ultraThinMaterial)
+        case .thin: AnyShapeStyle(.thinMaterial)
+        case .regular: AnyShapeStyle(.regularMaterial)
+        case .thick: AnyShapeStyle(.thickMaterial)
+        case .ultraThick: AnyShapeStyle(.ultraThickMaterial)
+        }
+    }
+    #endif
+}
+
+extension EnvironmentValues {
+    @Entry var councilWindowBackdrop = CouncilWindowBackdrop()
 }
 
 private struct ScreenBackground: ViewModifier {
     let grouped: Bool
     @Environment(\.councilPalette) private var palette
+    @Environment(\.councilWindowBackdrop) private var backdrop
 
     func body(content: Content) -> some View {
         // A style either way rather than an `if`, so switching theme keeps
@@ -91,9 +150,17 @@ private struct ScreenBackground: ViewModifier {
         #if os(macOS)
         // No `.navigation` container placement on the Mac; the page goes
         // behind the content instead, under the toolbar's glass too.
+        // With the window translucent the page is painted partly transparent
+        // over the material, and `List`/`Form` backgrounds are hidden for
+        // Default too, since they would paint opaque. Translucent, the frame makes the page fill the column even where
+        // the content doesn't (an empty state), since the scene root no
+        // longer paints around it. Opaque, it is a frame with no limits,
+        // which changes nothing, so the layout stays exactly as it was.
+        let fill: CGFloat? = backdrop.isTranslucent ? .infinity : nil
         content
-            .scrollContentBackground(palette.isSystem ? .automatic : .hidden)
-            .background(style, ignoresSafeAreaEdges: .all)
+            .scrollContentBackground(backdrop.paintsPage(palette) ? .hidden : .automatic)
+            .frame(maxWidth: fill, maxHeight: fill)
+            .background(AnyShapeStyle(style.opacity(backdrop.pageOpacity)), ignoresSafeAreaEdges: .all)
         #else
         content
             .scrollContentBackground(palette.isSystem ? .automatic : .hidden)
