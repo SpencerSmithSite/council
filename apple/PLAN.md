@@ -742,11 +742,15 @@ the reader what didn't come across, one alert at a time. 22 tests in
         glass. Worth a look on a second Mac.
       - The iPadOS menu bar and hardware-keyboard shortcuts, the new ⌘C on
         iPad included, still haven't been tried on a device.
-      - Package resolution: `github.com/microsoft/onnxruntime-swift-package-manager`
+      - ~~Package resolution: `github.com/microsoft/onnxruntime-swift-package-manager`
         answered "Repository not found" on 2026-12-08, so a clean resolve
         fails; these builds used the main checkout's package cache
-        (`-disableAutomaticPackageResolution`). A fresh clone or CI needs
-        that dependency from somewhere else.
+        (`-disableAutomaticPackageResolution`).~~ Fixed 2026-12-08: Microsoft
+        removed the package and its pod archives, with no replacement, so
+        CouncilCore now uses a local copy of 1.24.2 in
+        `apple/Vendor/onnxruntime-swift-package-manager`, its binary attached
+        to this repository's `onnxruntime-1.24.2` release under Microsoft's
+        original checksum (README.md there).
       - On a Mac with the Flutter app installed, the native build shares its
         bundle id, so tools that open "Council" by id start the installed
         Flutter app: launch a build by its path.
