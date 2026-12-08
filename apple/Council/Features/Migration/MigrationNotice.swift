@@ -14,8 +14,11 @@ extension View {
 /// again, then the downloaded model to fetch again. Each clears its part of
 /// the outcome when answered, so the next shows.
 ///
-/// Every Mac window has this, so the first to appear claims the notices and
-/// only that one raises them, as `UpdateLaunchOffer` does.
+/// Every Mac window (and iPad window) has this, so the first to appear
+/// claims the notices and only that one raises them, as `UpdateLaunchOffer`
+/// does. If that window closes with a notice still unanswered, or before
+/// raising one, it lets go and another open window claims them, rather than
+/// leaving them for the next launch.
 private struct MigrationNotice: ViewModifier {
     @Environment(AppModel.self) private var model
     @State private var id = UUID()
@@ -29,8 +32,13 @@ private struct MigrationNotice: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .task {
+            // Runs at first appearance, and again in every open window when
+            // the owner lets go; the first to run claims.
+            .task(id: model.migrationNoticeOwner == nil) {
                 if model.migrationNoticeOwner == nil { model.migrationNoticeOwner = id }
+            }
+            .onDisappear {
+                if model.migrationNoticeOwner == id { model.migrationNoticeOwner = nil }
             }
             .alert(title, isPresented: presented, presenting: notice) { notice in
                 actions(for: notice)

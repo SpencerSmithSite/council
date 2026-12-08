@@ -90,7 +90,8 @@ final class AppModel {
     /// files half from `start`. `MigrationNotice` raises it.
     var migration = FlutterMigration.Outcome()
     /// The window whose `MigrationNotice` shows it, so a second Mac window
-    /// doesn't raise the same alert.
+    /// doesn't raise the same alert. Nil again when that window closes, for
+    /// another open window to claim.
     var migrationNoticeOwner: UUID?
 
     private var started = false
