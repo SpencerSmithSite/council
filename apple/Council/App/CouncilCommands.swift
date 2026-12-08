@@ -132,5 +132,36 @@ private struct PassageBookmarkCommand: ViewModifier {
             .onAppear { onScreen = true }
             .onDisappear { onScreen = false }
             .focusedSceneValue(\.passageBookmark, onScreen ? bookmark : nil)
+            #if os(macOS)
+            .background {
+                if onScreen { TextSizeKeyAliases() }
+            }
+            #endif
     }
 }
+
+#if os(macOS)
+/// ⌘= and ⇧⌘= for View ▸ Make Text Bigger, as Safari and Books take both.
+/// The menu item's ⌘+ answers neither on its own (checked 2026-12-08: only
+/// choosing the item worked), and a menu item can't carry a second shortcut,
+/// so these are invisible buttons in the window, which sees a key equivalent
+/// before the menu bar does. Only while a passage is on screen, as the menu
+/// item is.
+private struct TextSizeKeyAliases: View {
+    @Environment(ReaderStyle.self) private var style
+
+    var body: some View {
+        ZStack {
+            Button("Make Text Bigger") { style.grow() }
+                .keyboardShortcut("=", modifiers: .command)
+            Button("Make Text Bigger") { style.grow() }
+                .keyboardShortcut("=", modifiers: [.command, .shift])
+        }
+        .disabled(!style.canGrow)
+        .opacity(0)
+        .frame(width: 0, height: 0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+#endif
