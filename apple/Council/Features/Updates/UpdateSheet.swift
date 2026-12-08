@@ -234,7 +234,7 @@ extension View {
 /// does. If that window closes before the offer is answered, it lets go and
 /// another open window claims it, rather than leaving it for the next launch.
 /// The check itself runs once per launch whichever window starts it
-/// (`UpdateFlow.checkOnLaunch`).
+/// (`UpdateModel.checkOnLaunch`).
 private struct UpdateLaunchOffer: ViewModifier {
     @Environment(AppModel.self) private var model
     @State private var id = UUID()
