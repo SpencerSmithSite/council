@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -7,6 +9,7 @@ import '../theme/inset_group.dart';
 import '../theme/palette.dart';
 import '../theme/glass_controls.dart';
 import '../theme/themes.dart';
+import '../theme/window_translucency.dart';
 
 /// The theme picker: a brightness mode on top, then the catalogue of themes.
 ///
@@ -86,6 +89,12 @@ class ThemeScreen extends StatelessWidget {
                           ),
                         ],
                       ),
+                      // Before the theme list rather than after it: the list
+                      // is long, and this would be lost beneath it.
+                      if (WindowTranslucency.isOffered) ...[
+                        const SizedBox(height: 22),
+                        const _TranslucencySection(),
+                      ],
                       const SizedBox(height: 22),
                       InsetGroup(
                         header: 'Theme',
@@ -224,6 +233,156 @@ class _ThemeSwatch extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Transparency and blur, on Windows and Linux.
+///
+/// The scope comes first because it decides what the sliders mean. With it off
+/// the sliders are hidden rather than greyed out: there is nothing for them to
+/// adjust, and two dead controls read as broken.
+class _TranslucencySection extends StatefulWidget {
+  const _TranslucencySection();
+
+  @override
+  State<_TranslucencySection> createState() => _TranslucencySectionState();
+}
+
+class _TranslucencySectionState extends State<_TranslucencySection> {
+  /// Whether the window can be see-through here. Null until the runner
+  /// answers; Linux says no without a compositor.
+  bool? _windowSupported;
+
+  @override
+  void initState() {
+    super.initState();
+    WindowBackdropChannel.isSupported().then((supported) {
+      if (mounted) setState(() => _windowSupported = supported);
+    });
+  }
+
+  static String _percent(double v) => '${(v * 100).round()}%';
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+    final scope = settings.translucencyScope;
+    final windowSupported = _windowSupported ?? false;
+    final windows = Platform.isWindows;
+
+    // Windows has four fixed materials behind a whole window rather than a
+    // blur radius, so in that mode the blur slider snaps to them and names
+    // them. The sidebar's blur is Flutter's own and goes smoothly.
+    final steppedBlur = windows && scope == TranslucencyScope.wholeApp;
+    final blurLabel = steppedBlur
+        ? WindowsBackdrop.forBlur(settings.blur).label
+        : _percent(settings.blur);
+
+    final footer = switch (scope) {
+      TranslucencyScope.off => windowSupported
+          ? 'Let the sidebar, or the whole window, show what is behind it.'
+          : 'Let the sidebar show the page behind it.',
+      TranslucencyScope.sidebar =>
+        'The sidebar frosts the page it slides over.',
+      TranslucencyScope.wholeApp => windows
+          ? 'Your desktop shows through the page. Windows offers four levels '
+              'of blur; Strong is Mica, which shows only your wallpaper.'
+          : 'Your desktop shows through the page. Any blur behind the window '
+              'comes from your desktop (KDE Plasma on X11 blurs it), so the '
+              'Blur slider sets the sidebar.',
+    };
+
+    return InsetGroup(
+      header: 'Transparency',
+      footer: footer,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<TranslucencyScope>(
+              segments: [
+                for (final s in TranslucencyScope.values)
+                  ButtonSegment(
+                    value: s,
+                    label: Text(s.label),
+                    enabled: s != TranslucencyScope.wholeApp ||
+                        windowSupported ||
+                        scope == TranslucencyScope.wholeApp,
+                  ),
+              ],
+              selected: {scope},
+              showSelectedIcon: false,
+              onSelectionChanged: (s) => settings.setTranslucencyScope(s.first),
+            ),
+          ),
+        ),
+        if (scope != TranslucencyScope.off) ...[
+          _SliderRow(
+            title: 'Transparency',
+            value: settings.transparency,
+            valueLabel: _percent(settings.transparency),
+            onChanged: settings.setTransparency,
+          ),
+          _SliderRow(
+            title: 'Blur',
+            value: steppedBlur
+                ? WindowsBackdrop.forBlur(settings.blur).index /
+                    (WindowsBackdrop.values.length - 1)
+                : settings.blur,
+            valueLabel: blurLabel,
+            divisions: steppedBlur ? WindowsBackdrop.values.length - 1 : null,
+            onChanged: settings.setBlur,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// A titled 0–1 slider with its value on the right, like Font Size in
+/// Settings.
+class _SliderRow extends StatelessWidget {
+  final String title;
+  final double value;
+  final String valueLabel;
+  final int? divisions;
+  final ValueChanged<double> onChanged;
+
+  const _SliderRow({
+    required this.title,
+    required this.value,
+    required this.valueLabel,
+    required this.onChanged,
+    this.divisions,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(title,
+                    style: Theme.of(context).textTheme.bodyLarge),
+              ),
+              Text(valueLabel, style: TextStyle(color: muted)),
+            ],
+          ),
+          Slider.adaptive(
+            value: value.clamp(0.0, 1.0),
+            divisions: divisions,
+            label: divisions == null ? null : valueLabel,
+            onChanged: onChanged,
+          ),
+        ],
       ),
     );
   }

@@ -27,6 +27,7 @@ import 'src/screens/onboarding_screen.dart';
 import 'src/theme/app_theme.dart';
 import 'src/theme/glass.dart';
 import 'src/theme/glass_controls.dart';
+import 'src/theme/window_translucency.dart';
 import 'src/widgets/brand_loader.dart';
 import 'src/widgets/update_sheet.dart';
 
@@ -245,42 +246,57 @@ class TheologyApp extends StatelessWidget {
       child: Consumer<SettingsProvider>(
         builder: (context, settings, _) {
           final themes = resolveThemes(settings.themeId);
+          final translucency = settings.translucency;
+          // A see-through window needs a see-through page. The opaque themes
+          // stay on as the high-contrast pair, so asking the system for more
+          // contrast turns the page solid again.
+          final seeThrough = translucency.windowIsTranslucent;
+          final opacity = translucency.surfaceOpacity;
           return MaterialApp(
-          title: 'Council',
-          theme: themes.light,
-          darkTheme: themes.dark,
-          themeMode: settings.themeMode,
-          // Apply the font-size preference app-wide rather than per-screen.
-          builder: (context, child) {
-            final media = MediaQuery.of(context);
-            return MediaQuery(
-              data: media.copyWith(
-                textScaler: TextScaler.linear(settings.fontScale),
-              ),
-              // Tapping away from a field dismisses the keyboard, on every
-              // screen including pushed ones.
-              //
-              // iOS gives a text field no escape of its own: a multi-line
-              // composer's return key inserts a newline, and a form field
-              // behind the keyboard cannot be scrolled if its screen does not
-              // scroll — so the keyboard could take half the display with
-              // nothing on screen able to close it. Translucent, so buttons
-              // and list rows still receive their own taps; the arena gives
-              // the tap to the innermost recognizer and this only fires when
-              // nothing else claims it.
-              child: GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-                child: child ?? const SizedBox.shrink(),
-              ),
-            );
-          },
-          // First run goes to setup. Gated on a stored flag rather than on an
-          // empty library, so someone who deliberately removed everything is
-          // not walked through setup again on every launch.
-          home: settings.hasOnboarded
-              ? const MainScreen()
-              : const OnboardingScreen(),
+            title: 'Council',
+            theme: seeThrough
+                ? seeThroughTheme(themes.light, opacity)
+                : themes.light,
+            darkTheme: seeThrough
+                ? seeThroughTheme(themes.dark, opacity)
+                : themes.dark,
+            highContrastTheme: themes.light,
+            highContrastDarkTheme: themes.dark,
+            themeMode: settings.themeMode,
+            // Apply the font-size preference app-wide rather than per-screen.
+            builder: (context, child) {
+              final media = MediaQuery.of(context);
+              return WindowBackdropSync(
+                translucency: translucency,
+                child: MediaQuery(
+                  data: media.copyWith(
+                    textScaler: TextScaler.linear(settings.fontScale),
+                  ),
+                  // Tapping away from a field dismisses the keyboard, on every
+                  // screen including pushed ones.
+                  //
+                  // iOS gives a text field no escape of its own: a multi-line
+                  // composer's return key inserts a newline, and a form field
+                  // behind the keyboard cannot be scrolled if its screen does not
+                  // scroll — so the keyboard could take half the display with
+                  // nothing on screen able to close it. Translucent, so buttons
+                  // and list rows still receive their own taps; the arena gives
+                  // the tap to the innermost recognizer and this only fires when
+                  // nothing else claims it.
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+                    child: child ?? const SizedBox.shrink(),
+                  ),
+                ),
+              );
+            },
+            // First run goes to setup. Gated on a stored flag rather than on an
+            // empty library, so someone who deliberately removed everything is
+            // not walked through setup again on every launch.
+            home: settings.hasOnboarded
+                ? const MainScreen()
+                : const OnboardingScreen(),
           );
         },
       ),
@@ -290,7 +306,7 @@ class TheologyApp extends StatelessWidget {
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
-  
+
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
@@ -485,55 +501,65 @@ class _NavigationDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final translucency = context.watch<SettingsProvider>().translucency;
 
+    // The drawer's own Material is left clear and the panel inside paints the
+    // surface, so the panel can frost the page behind it when the reader has
+    // asked for that. With translucency off it paints the same solid surface
+    // the drawer always had.
     return Drawer(
-      backgroundColor: scheme.surface,
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
       shape: isApplePlatform
           ? const RoundedRectangleBorder(
               borderRadius: BorderRadius.horizontal(right: Radius.circular(0)))
           : null,
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-              child: Text('Council',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      )),
-            ),
-            const SizedBox(height: 8),
-            for (final area in _Area.values)
-              _DrawerRow(
-                icon: area.icon,
-                title: area.title,
-                selected: area == current,
-                onTap: () => onSelect(area),
+      child: TranslucentPanel(
+        translucency: translucency,
+        color: scheme.surface,
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+                child: Text('Council',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        )),
               ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 12, 20, 8),
-              child: Divider(height: 1),
-            ),
-            _DrawerRow(
-              icon: AppIcons.bookmark,
-              title: 'Bookmarks',
-              selected: false,
-              onTap: onOpenBookmarks,
-            ),
-            _DrawerRow(
-              icon: AppIcons.notes,
-              title: 'Notes',
-              selected: false,
-              onTap: onOpenNotes,
-            ),
-            _DrawerRow(
-              icon: AppIcons.history,
-              title: 'Chat history',
-              selected: false,
-              onTap: onOpenHistory,
-            ),
-          ],
+              const SizedBox(height: 8),
+              for (final area in _Area.values)
+                _DrawerRow(
+                  icon: area.icon,
+                  title: area.title,
+                  selected: area == current,
+                  onTap: () => onSelect(area),
+                ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 12, 20, 8),
+                child: Divider(height: 1),
+              ),
+              _DrawerRow(
+                icon: AppIcons.bookmark,
+                title: 'Bookmarks',
+                selected: false,
+                onTap: onOpenBookmarks,
+              ),
+              _DrawerRow(
+                icon: AppIcons.notes,
+                title: 'Notes',
+                selected: false,
+                onTap: onOpenNotes,
+              ),
+              _DrawerRow(
+                icon: AppIcons.history,
+                title: 'Chat history',
+                selected: false,
+                onTap: onOpenHistory,
+              ),
+            ],
+          ),
         ),
       ),
     );
