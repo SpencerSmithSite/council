@@ -60,6 +60,10 @@ final class AppModel {
     private(set) var bookmarksRevision = 0
     let shelf = ShelfStore()
     let readingPositions = ReadingPositionStore()
+    /// The works read lately, for Home. Write through `noteReading` so
+    /// `recentReadingRevision` moves.
+    let recentReading = RecentReadingStore()
+    private(set) var recentReadingRevision = 0
     let recentSearches = RecentSearches()
 
     /// The AI backend and its status: see `InferenceModel`. Started with the
@@ -165,6 +169,13 @@ final class AppModel {
         } else {
             semantic = .unavailable
         }
+    }
+
+    /// Records that `title` was open at section `index` (`section`), for
+    /// Home's Continue reading and Recently.
+    func noteReading(sourceID: Int, title: String, section: String?, index: Int) {
+        recentReading.note(RecentReading(sourceID: sourceID, title: title, section: section, index: index))
+        recentReadingRevision += 1
     }
 
     /// Adds or removes the bookmark on a passage and tells the screens.

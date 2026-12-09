@@ -137,6 +137,7 @@ public struct FlutterMigration {
         ThemePreferenceKeys.mode,
         ThemePreferenceKeys.themeID,
         ThemePreferenceKeys.quietAccent,
+        RecentReadingStore.key,
         ReaderPreferences.Key.fontSize,
         AppSettings.showCitationsKey,
         AppSettings.autoCheckUpdatesKey,

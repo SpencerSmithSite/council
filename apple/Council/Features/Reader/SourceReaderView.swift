@@ -114,6 +114,9 @@ struct SourceReaderView: View {
                 guard let index = reader.currentIndex else { return }
                 do { try await Task.sleep(for: .milliseconds(600)) } catch { return }
                 model.readingPositions.setPosition(index, forSource: sourceID)
+                model.noteReading(sourceID: sourceID, title: title,
+                                  section: reader.sections.indices.contains(index) ? reader.sections[index].title : nil,
+                                  index: index)
             }
     }
 

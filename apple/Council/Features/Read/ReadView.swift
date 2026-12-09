@@ -58,7 +58,7 @@ struct ReadView: View {
 
     var body: some View {
         content
-            .navigationTitle("Read")
+            .navigationTitle("Library")
             // Said under the title too, because where the toolbar is short of
             // room (beside the iPad's floating tab bar) the filter button can
             // move into the overflow menu, taking its filled star with it.

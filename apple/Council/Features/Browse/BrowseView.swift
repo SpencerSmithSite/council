@@ -50,7 +50,7 @@ struct BrowseView: View {
 
     var body: some View {
         content
-            .navigationTitle("Browse")
+            .navigationTitle("Collections")
             .councilScreenBackground(grouped: true)
             .searchable(text: $query, prompt: "Search packs")
             // Waits for the pack service, which arrives a moment after the

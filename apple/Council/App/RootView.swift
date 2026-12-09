@@ -1,26 +1,28 @@
 import SwiftUI
 
 /// Top-level navigation, matching the Flutter app's `_Area` enum and drawer in
-/// lib/main.dart: Ask, Read and Browse are the places the app sits in (Ask
-/// first, because asking is what the app is for); Notes, Bookmarks and Chat
-/// History are lists you go into and come back from. Search gets the system
-/// search tab, which the Flutter app folds into Read.
+/// lib/main.dart, in the Quiet design's order: Home (the day's verse and
+/// where the reader left off), Library (the shelf), Ask, and Notes, whose
+/// section holds Notes, Bookmarks and Chat History. Collections (adding
+/// material) is a sidebar tab, and in the compact tab bar is reached from the
+/// Library, which links to it. Search gets the system search tab, which the
+/// Flutter app folds into the Library.
 ///
 /// Only standard components, so the tab bar on iPhone, the sidebar on iPad and
 /// Mac, and their Liquid Glass all come from the system.
 ///
-/// ## Where the Library lives
+/// ## Where the Notes section lives
 ///
 /// Notes, Bookmarks and Chat History are a `TabSection`. Where there's room
 /// the system does the right thing with it by itself: the sidebar (iPad, Mac)
-/// lists them under a Library heading, and the regular-width iPad tab bar
-/// shows the section as one "Library" item. The compact tab bar (iPhone, and
+/// lists them under a Notes heading, and the regular-width iPad tab bar
+/// shows the section as one "Notes" item. The compact tab bar (iPhone, and
 /// iPad in narrow multitasking) is the problem: it flattens the section into
 /// separate tabs, and past five tabs it adds the UIKit-era "More" tab and
 /// moves them into it. `defaultVisibility(.hidden, for: .tabBar)` doesn't stop
 /// that (checked on the iOS 27.2 simulator, where Phase 0's shell got a More tab).
 ///
-/// So in compact width the three tabs are `.hidden` and a single Library tab,
+/// So in compact width the three tabs are `.hidden` and a single Notes tab,
 /// whose root lists them, takes their place, as Music's Library tab does on
 /// iPhone. Every tab stays declared at every width and only visibility
 /// changes, so SwiftUI keeps each tab's identity and navigation state across
@@ -28,28 +30,28 @@ import SwiftUI
 /// them all.
 ///
 /// The selection has to follow, because UIKit asserts if the selected tab is
-/// hidden: see `visibleSelection`. Notes in the sidebar becomes Library → Notes
+/// hidden: see `visibleSelection`. Notes in the sidebar becomes Notes → Notes
 /// in the compact tab bar, and back.
 ///
 /// Every feature view is content only. The tab supplies its NavigationStack
 /// and the Settings gear, so the same view can also be pushed inside the
-/// Library tab's stack without nesting stacks.
+/// compact Notes tab's stack without nesting stacks.
 ///
 /// One per window. Requests from its screens and from the menu bar arrive
 /// through its `WindowRouter`, so they stay in the window they were made in.
 struct RootView: View {
     enum Section: Hashable {
-        case ask, read, browse, library, search
+        case home, ask, read, browse, library, search
         case list(LibraryDestination)
     }
 
     /// What this window was opened on ("Open in New Window"), pushed onto the
-    /// Read tab when it first appears.
+    /// Library tab when it first appears.
     var opening: WindowRoute?
 
     @Environment(AppModel.self) private var model
     @State private var router = WindowRouter()
-    @State private var selection: Section = .ask
+    @State private var selection: Section = .home
     /// The Search tab's query. Here rather than in `SearchView` so another
     /// screen's request (`WindowRouter.pendingSearch`) can set it and switch
     /// tabs in one place, whether or not the Search tab has been opened yet.
@@ -63,17 +65,17 @@ struct RootView: View {
     /// The Ask tab's stack: citations push passages onto it, and an Ask
     /// request pops it back to the transcript.
     @State private var askPath = NavigationPath()
-    /// The Read tab's stack, so a window opened on a work can open it there.
+    /// The Library tab's stack, so a window opened on a work can open it there.
     @State private var readPath = NavigationPath()
     @State private var openedOpening = false
-    /// The Library tab's stack. A `NavigationPath` rather than
+    /// The compact Notes tab's stack. A `NavigationPath` rather than
     /// `[LibraryDestination]`: a stack bound to a typed array can only push
     /// that type, and the lists inside it push `ReadingRoute`s.
     @State private var libraryPath = NavigationPath()
     /// The list at the bottom of `libraryPath`, which the path can't be asked.
     @State private var libraryList: LibraryDestination?
     /// The stacks of the tabs with no reason to be reached from outside
-    /// (Browse, Search and the sidebar's lists), kept here only so that they
+    /// (Home, Collections, Search and the sidebar's lists), kept here only so that they
     /// survive a trip to another section: see `kept(_:in:)`.
     @State private var otherPaths: [Section: NavigationPath] = [:]
     #if os(macOS)
@@ -87,27 +89,33 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: tabSelection) {
+            Tab("Home", systemImage: "house", value: .home) {
+                NavigationStack(path: keptPath(for: .home)) { HomeView().settingsToolbar().readingDestinations() }
+            }
+            Tab("Library", systemImage: "books.vertical", value: .read) {
+                NavigationStack(path: kept($readPath, in: .read)) { ReadView().settingsToolbar().readingDestinations() }
+            }
+            // Sidebar only: in the compact tab bar a sixth tab would make a
+            // More tab, so there Collections is reached from the Library.
+            Tab("Collections", systemImage: "square.grid.2x2", value: .browse) {
+                NavigationStack(path: keptPath(for: .browse)) { BrowseView().settingsToolbar().readingDestinations() }
+            }
+            .hidden(isCompact)
             Tab("Ask", systemImage: "bubble.left.and.text.bubble.right", value: .ask) {
                 NavigationStack(path: kept($askPath, in: .ask)) {
                     ChatView(request: $askRequest, path: $askPath).settingsToolbar().readingDestinations()
                 }
             }
-            Tab("Read", systemImage: "book", value: .read) {
-                NavigationStack(path: kept($readPath, in: .read)) { ReadView().settingsToolbar().readingDestinations() }
-            }
-            Tab("Browse", systemImage: "square.grid.2x2", value: .browse) {
-                NavigationStack(path: keptPath(for: .browse)) { BrowseView().settingsToolbar().readingDestinations() }
-            }
 
             // Compact width only: the tab bar's stand-in for the section below.
-            Tab("Library", systemImage: "books.vertical", value: .library) {
+            Tab("Notes", systemImage: "note.text", value: .library) {
                 LibraryView(path: $libraryPath, list: $libraryList)
             }
             .hidden(!isCompact)
 
             // Values spelled out as `Section.x`: TabSection's builder is generic
             // over its own selection type, so `.list(...)` alone can't be inferred.
-            TabSection("Library") {
+            TabSection("Notes") {
                 ForEach(LibraryDestination.allCases) { destination in
                     Tab(destination.title, systemImage: destination.systemImage,
                         value: Section.list(destination)) {
@@ -185,8 +193,8 @@ struct RootView: View {
         #endif
     }
 
-    /// Whether the tab bar is the compact one, which gets the Library tab in
-    /// place of the section. Never on the Mac, whose window always has room.
+    /// Whether the tab bar is the compact one, which gets one Notes tab in
+    /// place of the Notes section. Never on the Mac, whose window always has room.
     private var isCompact: Bool {
         #if os(iOS)
         sizeClass == .compact
@@ -196,8 +204,9 @@ struct RootView: View {
     }
 
     /// `selection` mapped onto a tab that is visible at this width: a list
-    /// becomes Library with that list pushed, and Library becomes the list it
-    /// has pushed (or Notes).
+    /// becomes the compact Notes tab with that list pushed, and that tab
+    /// becomes the list it has pushed (or Notes), and Collections becomes
+    /// Library, which links to it.
     ///
     /// The TabView is only ever shown this, never `selection` itself, because
     /// UIKit asserts if the selected tab is hidden, even for one frame, and a
@@ -207,12 +216,13 @@ struct RootView: View {
         switch selection {
         case .list where isCompact: .library
         case .library where !isCompact: .list(libraryList ?? .notes)
+        case .browse where isCompact: .read
         default: selection
         }
     }
 
-    /// Switches to `section`, by way of the Library tab when it's one of the
-    /// lists and the tab bar is the compact one.
+    /// Switches to `section`, by way of the compact Notes tab when it's one of
+    /// the lists and the tab bar is the compact one.
     private func show(_ section: Section) {
         if case .list(let destination) = section, isCompact {
             libraryPath = NavigationPath([destination])
@@ -304,8 +314,8 @@ struct RootView: View {
     }
 
     /// After a resize, make the mapping real, so the reader comes back to the
-    /// same list at either width: Notes in the sidebar becomes Library → Notes
-    /// in the tab bar, and Library → Notes becomes Notes again.
+    /// same list at either width: Bookmarks in the sidebar becomes Notes →
+    /// Bookmarks in the tab bar, and Notes → Bookmarks becomes Bookmarks again.
     private func adoptVisibleSelection() {
         let visible = visibleSelection
         switch (selection, visible) {
