@@ -168,13 +168,11 @@ struct ChatView: View {
             : ["What is the Trinity?", "Compare views on baptism", "What did Augustine say about grace?",
                "Explain the Nicene Creed"]
         // The question is the page's title, in the display serif as Home's
-        // greeting is; no symbol, so the prompts are what the eye lands on
-        // next. Flutter's `_buildEmptyState`.
-        let intro = Text(anchored ? "Answered from this passage and the rest of your library."
-                         : "Answers draw on the works in your library.")
-        let message = backendNote.map { Text("\(intro)\n\n\($0)") } ?? intro
-        let unavailable = QuietEmptyState(anchored ? "Ask about this passage" : "What would you like to ask?",
-                                          message: message) {
+        // greeting is, and then the prompts, with nothing in between: no
+        // symbol and no explanation. Whether the backend can answer is said
+        // in the reply when a question is sent (`ChatSession.send`).
+        // Flutter's `_buildEmptyState`.
+        let unavailable = QuietEmptyState(anchored ? "Ask about this passage" : "What would you like to ask?") {
             VStack(spacing: 10) {
                 ForEach(suggestions, id: \.self) { suggestion in
                     Button { send(suggestion) } label: {
@@ -199,18 +197,6 @@ struct ChatView: View {
             unavailable
             ScrollView { unavailable }
         }
-    }
-
-    /// Said on the opening screen when the backend won't give an answer as
-    /// such: search-only mode, or a backend that can't answer right now.
-    private var backendNote: String? {
-        if model.inference.backend.id == .none {
-            return "Search-only mode is on, so you’ll get the matching passages rather than an answer."
-        }
-        if let status = model.inference.status, !status.available {
-            return status.detail ?? ChatText.backendUnavailable
-        }
-        return nil
     }
 
     // MARK: - Composer

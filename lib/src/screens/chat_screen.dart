@@ -779,8 +779,8 @@ class ChatScreenState extends State<ChatScreen> {
 
     final theme = Theme.of(context);
     // The question is the page's title, set in the display serif as Home's
-    // greeting is; no illustration, so the prompts below are what the eye
-    // lands on next.
+    // greeting is, and then the prompts, with nothing in between: no
+    // illustration and no explanation.
     return Center(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(24, 0, 24, floatingBottomInset(context)),
@@ -795,15 +795,6 @@ class ChatScreenState extends State<ChatScreen> {
                     : 'What would you like to ask?',
                 style: theme.textTheme.headlineMedium
                     ?.copyWith(color: theme.colorScheme.onSurface),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                anchored
-                    ? 'Answered from this passage and the rest of your library.'
-                    : 'Answers draw on the works in your library.',
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 28),
