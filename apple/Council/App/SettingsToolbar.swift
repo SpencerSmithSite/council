@@ -11,6 +11,7 @@ extension View {
 
 private struct SettingsToolbar: ViewModifier {
     @State private var showingSettings = false
+    @Environment(ThemeStore.self) private var themeStore: ThemeStore?
 
     func body(content: Content) -> some View {
         #if os(iOS)
@@ -33,6 +34,12 @@ private struct SettingsToolbar: ViewModifier {
                             }
                         }
                 }
+                // A presentation takes its colour scheme from its own content,
+                // not the window's, so a forced light or dark theme is applied
+                // again here. Without it, switching between Light and Dark in
+                // the sheet left its text in the old scheme's colours, unreadable
+                // on the new background (seen 2026-12-09).
+                .preferredColorScheme(themeStore?.preferredColorScheme)
             }
         #else
         content
