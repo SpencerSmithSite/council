@@ -244,7 +244,8 @@ class TheologyApp extends StatelessWidget {
       ],
       child: Consumer<SettingsProvider>(
         builder: (context, settings, _) {
-          final themes = resolveThemes(settings.themeId);
+          final themes =
+              resolveThemes(settings.themeId, accent: settings.quietAccent);
           return MaterialApp(
           title: 'Council',
           theme: themes.light,
@@ -499,9 +500,7 @@ class _NavigationDrawer extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
               child: Text('Council',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      )),
+                  style: Theme.of(context).textTheme.headlineSmall),
             ),
             const SizedBox(height: 8),
             for (final area in _Area.values)
