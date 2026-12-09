@@ -1,14 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import 'speech_voice.dart';
 import 'supertonic_model.dart';
 import 'supertonic_synthesizer.dart';
+import 'wav_player.dart';
 
 /// The on-device voices: Supertonic 3's ten, once the model is downloaded.
 /// The native app's `SupertonicEngine` is the same design.
@@ -51,10 +50,7 @@ class SupertonicEngine extends SpeechEngine with ChangeNotifier {
   SupertonicWorker? _worker;
   final _lines = <_Line>[];
   Timer? _release;
-  AudioPlayer? _audio;
-  Completer<void>? _playing;
-  StreamSubscription<void>? _completion;
-  int _file = 0;
+  final _player = WavPlayer();
 
   /// Bumped by [stop], so a `speak` still waiting for its audio knows it was
   /// stopped and returns without playing.
@@ -111,7 +107,9 @@ class SupertonicEngine extends SpeechEngine with ChangeNotifier {
       final line = _line(text, voice, rate);
       final made = await line.samples;
       if (made == null || token != _speakToken) return;
-      await _play(made.$1, made.$2, tempo(rate), token);
+      await _player.play(
+          wavBytes(made.$1, made.$2, trailingSilence: WavPlayer.pause),
+          tempo(rate));
     } finally {
       _scheduleRelease();
     }
@@ -120,12 +118,9 @@ class SupertonicEngine extends SpeechEngine with ChangeNotifier {
   @override
   Future<void> stop() async {
     _speakToken++;
-    final playing = _playing;
-    _playing = null;
-    if (playing != null && !playing.isCompleted) playing.complete();
     // Lines being made are kept: the next run usually asks for the same
     // line again, and finds it ready.
-    await _audio?.stop();
+    await _player.stop();
   }
 
   // ------------------------------------------------------------ downloading
@@ -227,47 +222,17 @@ class SupertonicEngine extends SpeechEngine with ChangeNotifier {
   void _scheduleRelease() {
     _release?.cancel();
     _release = Timer(const Duration(minutes: 2), () {
-      if (_playing != null) return;
+      if (_player.isPlaying) return;
       _lines.clear();
       _worker?.unload();
       _worker = null;
     });
   }
 
-  // --------------------------------------------------------------- playback
-
-  /// Plays through a WAV file, which every audioplayers backend can open.
-  Future<void> _play(
-      Float32List samples, int sampleRate, double rate, int token) async {
-    if (samples.isEmpty) return;
-    final dir = await getTemporaryDirectory();
-    // Two files in turn: the one playing is never the one being written.
-    final file = File(p.join(dir.path, 'council-voice-${_file++ % 2}.wav'));
-    await file.writeAsBytes(
-        SupertonicSynthesizer.wav(samples, sampleRate, trailingSilence: 0.12),
-        flush: true);
-    if (token != _speakToken) return;
-
-    final audio = _audio ??= AudioPlayer()..setReleaseMode(ReleaseMode.stop);
-    final done = Completer<void>();
-    _playing = done;
-    await _completion?.cancel();
-    _completion = audio.onPlayerComplete.listen((_) {
-      if (!done.isCompleted) done.complete();
-    });
-    await audio.setPlaybackRate(rate);
-    if (done.isCompleted || token != _speakToken) return;
-    await audio.play(DeviceFileSource(file.path));
-    if (token != _speakToken) await audio.stop();
-    await done.future;
-    if (identical(_playing, done)) _playing = null;
-  }
-
   @override
   void dispose() {
     _release?.cancel();
-    _completion?.cancel();
-    _audio?.dispose();
+    _player.dispose();
     _worker?.unload();
     super.dispose();
   }

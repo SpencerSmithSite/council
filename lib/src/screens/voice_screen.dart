@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../speech/read_aloud_player.dart';
+import '../speech/cloud_speech_engine.dart';
 import '../speech/speech_voice.dart';
 import '../speech/supertonic_engine.dart';
 import '../speech/supertonic_model.dart';
@@ -27,6 +28,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
   void initState() {
     super.initState();
     _player = context.read<ReadAloudPlayer>();
+    _player.cloud?.keysChanged();
     _player.loadVoices();
   }
 
@@ -95,8 +97,12 @@ class _VoiceScreenState extends State<VoiceScreen> {
         ))
         ..add(const SizedBox(height: 22));
     }
+    final cloud = player.cloud;
+    if (cloud != null) {
+      groups.add(_CloudVoiceGroups(engine: cloud, player: player, row: row));
+    }
     for (final kind in SpeechVoiceKind.values) {
-      if (kind == SpeechVoiceKind.onDevice) continue;
+      if (kind != SpeechVoiceKind.system) continue;
       final voices = player.voices.where((v) => v.kind == kind).toList();
       if (voices.isEmpty) continue;
       groups
@@ -278,6 +284,121 @@ class _LicenceScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Cloud voices, one group per provider. Gemini and Grok use the keys saved
+/// in Settings › AI; ElevenLabs has a key of its own, entered here.
+class _CloudVoiceGroups extends StatefulWidget {
+  const _CloudVoiceGroups(
+      {required this.engine, required this.player, required this.row});
+
+  final CloudSpeechEngine engine;
+  final ReadAloudPlayer player;
+  final Widget Function(SpeechVoice) row;
+
+  @override
+  State<_CloudVoiceGroups> createState() => _CloudVoiceGroupsState();
+}
+
+class _CloudVoiceGroupsState extends State<_CloudVoiceGroups> {
+  final _key = TextEditingController();
+  String? _failure;
+
+  @override
+  void dispose() {
+    _key.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save(String value) async {
+    try {
+      await widget.engine.setElevenLabsKey(value);
+      _key.clear();
+      _failure = null;
+      await widget.player.loadVoices();
+    } catch (e) {
+      setState(() => _failure = e.toString());
+    }
+  }
+
+  static String _footer(CloudVoiceProvider provider) {
+    final billing = 'Billed by ${provider.label} to your account for each '
+        'line read. Lines you have heard are kept on this device, so hearing '
+        'them again is free.';
+    return provider == CloudVoiceProvider.elevenlabs
+        ? 'Uses your own ElevenLabs key, kept in secure storage. $billing'
+        : billing;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final engine = widget.engine;
+    final scheme = Theme.of(context).colorScheme;
+    return ListenableBuilder(
+      listenable: engine,
+      builder: (context, _) {
+        final groups = <Widget>[];
+        for (final provider in CloudVoiceProvider.values) {
+          final has = engine.hasKey(provider);
+          if (!has && provider != CloudVoiceProvider.elevenlabs) continue;
+          final voices = widget.player.voices
+              .where((v) => v.id.startsWith('cloud:${provider.name}:'))
+              .map(widget.row)
+              .toList();
+          groups
+            ..add(InsetGroup(
+              header: '${provider.label} voices',
+              footer: _footer(provider),
+              children: [
+                ...voices,
+                if (provider == CloudVoiceProvider.elevenlabs)
+                  if (has)
+                    ListTile(
+                      title: Text('Remove ElevenLabs key',
+                          style: TextStyle(color: scheme.error)),
+                      onTap: () => _save(''),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      child: TextField(
+                        controller: _key,
+                        obscureText: true,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: InputDecoration(
+                          labelText: 'ElevenLabs API key',
+                          errorText: _failure,
+                          suffixIcon: IconButton(
+                            tooltip: 'Save key',
+                            icon: Icon(AppIcons.check, color: scheme.primary),
+                            onPressed: () => _save(_key.text),
+                          ),
+                        ),
+                        onSubmitted: _save,
+                      ),
+                    ),
+              ],
+            ))
+            ..add(const SizedBox(height: 22));
+        }
+        if (!engine.hasKey(CloudVoiceProvider.gemini) ||
+            !engine.hasKey(CloudVoiceProvider.xai)) {
+          groups
+            ..add(Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                'Gemini and Grok voices appear here once you add a key for '
+                'them in Settings › AI.',
+                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+              ),
+            ))
+            ..add(const SizedBox(height: 22));
+        }
+        return Column(children: groups);
+      },
     );
   }
 }

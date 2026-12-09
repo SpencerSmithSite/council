@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:council/src/speech/supertonic_engine.dart';
 import 'package:council/src/speech/supertonic_model.dart';
 import 'package:council/src/speech/supertonic_synthesizer.dart';
+import 'package:council/src/speech/wav_player.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -86,8 +87,7 @@ void main() {
   });
 
   test('a WAV carries its samples and a breath of silence', () {
-    final wav = SupertonicSynthesizer.wav(
-        Float32List.fromList([0, 1, -1, 0.5]), 100,
+    final wav = wavBytes(Float32List.fromList([0, 1, -1, 0.5]), 100,
         trailingSilence: 0.1);
     final data = ByteData.sublistView(wav);
     expect(String.fromCharCodes(wav.sublist(0, 4)), 'RIFF');

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../reader/passage_segments.dart';
 import 'speech_script.dart';
+import 'cloud_speech_engine.dart';
 import 'speech_voice.dart';
 import 'supertonic_engine.dart';
 import 'system_speech_engine.dart';
@@ -49,7 +50,8 @@ typedef ReadAloudFetch = Future<({String? title, String content})?> Function(
 /// being said; resuming says that line again from its start.
 class ReadAloudPlayer extends ChangeNotifier {
   ReadAloudPlayer({List<SpeechEngine>? engines})
-      : _engines = engines ?? [SupertonicEngine(), SystemSpeechEngine()] {
+      : _engines = engines ??
+            [SupertonicEngine(), CloudSpeechEngine(), SystemSpeechEngine()] {
     ReadAloudSettings.rate().then((rate) {
       _rate = rate;
       notifyListeners();
@@ -62,6 +64,10 @@ class ReadAloudPlayer extends ChangeNotifier {
   /// The natural voices' engine, for Settings to download and delete them.
   SupertonicEngine? get onDevice =>
       _engines.whereType<SupertonicEngine>().firstOrNull;
+
+  /// The cloud voices' engine, for Settings to manage their keys.
+  CloudSpeechEngine? get cloud =>
+      _engines.whereType<CloudSpeechEngine>().firstOrNull;
 
   ReadAloudStatus status = ReadAloudStatus.idle;
   String? error;
@@ -415,7 +421,9 @@ class ReadAloudPlayer extends ChangeNotifier {
             .where((v) =>
                 v.kind == SpeechVoiceKind.system && v.language == 'en-$region')
             .firstOrNull ??
-        voices.firstOrNull;
+        // Never a cloud voice: those cost the reader money, so only ever by
+        // choice.
+        voices.where((v) => v.kind != SpeechVoiceKind.cloud).firstOrNull;
   }
 
   @override
