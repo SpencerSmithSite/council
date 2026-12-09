@@ -133,7 +133,8 @@ struct ReadView: View {
                         ForEach(layout.pinned) { row($0) }
                     }
                 } header: {
-                    ShelfSectionHeader(title: "Pinned", count: layout.pinned.isEmpty ? nil : layout.pinned.count)
+                    ShelfSectionHeader(title: "Pinned", count: layout.pinned.isEmpty ? nil : layout.pinned.count,
+                                       isShelf: false)
                 }
             }
 
@@ -229,33 +230,22 @@ struct ReadView: View {
     @ViewBuilder
     private func emptyState(installed: Bool) -> some View {
         if starredOnly {
-            ContentUnavailableView {
-                Label(starred.isEmpty ? "No Starred Works" : "No Matches", systemImage: "star")
-            } description: {
-                if starred.isEmpty {
-                    Text("Swipe a work to the left to star it, and it will be listed here.")
-                } else if !trimmedQuery.isEmpty {
-                    Text("No starred work matches “\(trimmedQuery)”.")
-                } else {
-                    Text("No starred works are on your shelf.")
-                }
-            } actions: {
+            QuietEmptyState(starred.isEmpty ? "Nothing starred yet" : "Nothing starred here",
+                            message: starred.isEmpty
+                                ? Text("Swipe a work to the left to star it, and it will be listed here.")
+                                : !trimmedQuery.isEmpty
+                                ? Text("No starred work matches “\(trimmedQuery)”.")
+                                : Text("No starred works are on your shelf.")) {
                 Button("Show All Works") { starredOnly = false }
             }
         } else if !trimmedQuery.isEmpty {
-            ContentUnavailableView {
-                Label("No Matches", systemImage: "magnifyingglass")
-            } description: {
-                Text("Nothing on your shelf matches “\(trimmedQuery)”.")
-            } actions: {
+            QuietEmptyState("Nothing found",
+                            message: Text("Nothing on your shelf matches “\(trimmedQuery)”.")) {
                 searchPassagesButton
             }
         } else if !installed {
-            ContentUnavailableView {
-                Label("Nothing Installed Yet", systemImage: "books.vertical")
-            } description: {
-                Text("Works you add to your library will appear here.")
-            } actions: {
+            QuietEmptyState("An empty shelf",
+                            message: Text("Works you add to your library will appear here.")) {
                 // The way to fill it, worded as Flutter's Read tab words the
                 // same button under "Nothing found in what you have installed."
                 NavigationLink("Browse Collections") { BrowseView() }
@@ -458,15 +448,27 @@ private struct ShelfLayout {
 }
 
 /// A tradition's (or Pinned's) header: its name and how many works it holds.
+/// A tradition is a shelf, so it is named in the display serif; Pinned is an
+/// arrangement rather than a shelf, so it is Home's spaced-capitals label.
 private struct ShelfSectionHeader: View {
     let title: String
     let count: Int?
+    var isShelf = true
     @Environment(\.councilPalette) private var palette
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title)
-                .foregroundStyle(palette.text)
+            if isShelf {
+                Text(title)
+                    .font(.councilDisplay(size: 22, relativeTo: .title3))
+                    .foregroundStyle(palette.text)
+            } else {
+                Text(title)
+                    .textCase(.uppercase)
+                    .font(.caption.weight(.medium))
+                    .tracking(1.6)
+                    .foregroundStyle(palette.secondaryLabel)
+            }
             Spacer(minLength: 8)
             if let count {
                 Text(count, format: .number)
@@ -478,19 +480,15 @@ private struct ShelfSectionHeader: View {
     }
 }
 
-/// The name of a branch of the church, over the traditions inside it. Small
-/// letter-spaced capitals in the accent, as in Flutter, so it outranks the
-/// tradition headings below it without competing with the large title.
+/// The name of a branch of the church, over the traditions inside it: the
+/// Quiet design's spaced capitals in the secondary ink, as in Flutter. It
+/// outranks the serif tradition names below it by standing apart, not by
+/// colour or size.
 private struct BranchHeader: View {
     let title: String
 
     var body: some View {
-        Text(title)
-            .font(.footnote.weight(.semibold))
-            .textCase(.uppercase)
-            .kerning(0.8)
-            .foregroundStyle(.tint)
-            .accessibilityAddTraits(.isHeader)
+        QuietLabel(verbatim: title)
     }
 }
 
@@ -525,6 +523,7 @@ private struct ShelfRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(source.title.isEmpty ? "Untitled" : source.title)
+                    .font(.councilWorkTitle)
                     .foregroundStyle(palette.text)
                 Text(details)
                     .font(.subheadline)

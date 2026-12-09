@@ -95,8 +95,8 @@ struct NotesView: View {
         if let notes {
             let shown = notes.filter { matches([$0.body, $0.quote, $0.reference, $0.sourceTitle]) }
             if notes.isEmpty {
-                ContentUnavailableView("No Notes Yet", systemImage: "note.text",
-                                       description: Text("While reading, tap a verse or paragraph and choose Note to write about it."))
+                QuietEmptyState("No notes yet",
+                                message: Text("While reading, tap a verse or paragraph and choose Note to write about it."))
             } else if shown.isEmpty {
                 ContentUnavailableView.search(text: trimmedQuery)
             } else {
@@ -121,8 +121,8 @@ struct NotesView: View {
         if let highlights {
             let shown = highlights.filter { matches([$0.quote, $0.reference, $0.sourceTitle]) }
             if highlights.isEmpty {
-                ContentUnavailableView("Nothing Highlighted Yet", systemImage: "highlighter",
-                                       description: Text("Tap a verse or paragraph while reading, then choose a colour."))
+                QuietEmptyState("Nothing highlighted yet",
+                                message: Text("Tap a verse or paragraph while reading, then choose a colour."))
             } else if shown.isEmpty {
                 ContentUnavailableView.search(text: trimmedQuery)
             } else {
@@ -204,14 +204,14 @@ private struct NoteRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
+            // The reader's own words, in the reading face.
             Text(note.body.isEmpty ? "No text" : note.body)
-                .font(.body.weight(.medium))
+                .font(.councilReading())
                 .foregroundStyle(note.body.isEmpty ? palette.secondaryLabel : palette.text)
                 .lineLimit(2)
             if let quote = note.quote, !quote.isEmpty {
                 Text("“\(quote)”")
-                    .font(.subheadline)
-                    .italic()
+                    .font(.councilReadingItalic())
                     .foregroundStyle(palette.secondaryLabel)
                     .lineLimit(2)
             }
@@ -237,10 +237,11 @@ private struct HighlightRow: View {
                 // A hairline so the pale light-mode washes still show on a
                 // white row.
                 .strokeBorder(palette.separator, lineWidth: 0.5)
-                .frame(width: 12, height: swatchHeight)
+                .frame(width: 4, height: swatchHeight)
                 .accessibilityLabel(colour.label)
             VStack(alignment: .leading, spacing: 4) {
                 Text(highlight.quote)
+                    .font(.councilReading(size: 16))
                     .foregroundStyle(palette.text)
                     .lineLimit(3)
                 Text(caption(reference: highlight.reference, source: highlight.sourceTitle,

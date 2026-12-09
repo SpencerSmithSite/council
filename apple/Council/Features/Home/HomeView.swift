@@ -42,12 +42,14 @@ struct HomeView: View {
                     .accessibilityHint("Opens the chapter")
                 }
 
-                SectionLabel("Continue reading")
+                QuietLabel("Continue reading")
+                    .padding(.bottom, 12)
                     .padding(.top, 40)
                 continueCard
 
                 if recent.count > 1 {
-                    SectionLabel("Recently")
+                    QuietLabel("Recently")
+                        .padding(.bottom, 12)
                         .padding(.top, 36)
                     VStack(spacing: 0) {
                         ForEach(Array(recent.dropFirst().prefix(4).enumerated()), id: \.element.id) { offset, entry in
@@ -114,26 +116,6 @@ struct HomeView: View {
         case 12..<18: "Good afternoon"
         default: "Good evening"
         }
-    }
-}
-
-/// A section's name: small, grey, spaced capitals.
-private struct SectionLabel: View {
-    @Environment(\.councilPalette) private var palette
-    let title: LocalizedStringKey
-
-    init(_ title: LocalizedStringKey) {
-        self.title = title
-    }
-
-    var body: some View {
-        Text(title)
-            .textCase(.uppercase)
-            .font(.caption.weight(.medium))
-            .tracking(1.6)
-            .foregroundStyle(palette.secondaryLabel)
-            .padding(.bottom, 12)
-            .accessibilityAddTraits(.isHeader)
     }
 }
 

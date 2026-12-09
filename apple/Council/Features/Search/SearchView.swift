@@ -88,8 +88,8 @@ struct SearchView: View {
         case .ready:
             if trimmedQuery.isEmpty {
                 if recents.isEmpty {
-                    ContentUnavailableView("Search the Library", systemImage: "magnifyingglass",
-                                           description: Text("Find passages by word, phrase, author or work."))
+                    QuietEmptyState("Search the library",
+                                    message: Text("Find passages by word, phrase, author or work."))
                 } else {
                     recentList
                 }
@@ -112,11 +112,8 @@ struct SearchView: View {
     /// so finding nothing may mean the library is missing the text rather
     /// than that no text says it, and the way to add more is offered.
     private var noResults: some View {
-        ContentUnavailableView {
-            Label("No Results for “\(trimmedQuery)”", systemImage: "magnifyingglass")
-        } description: {
-            Text("Nothing found in what you have installed.")
-        } actions: {
+        QuietEmptyState("Nothing found",
+                        message: Text("Nothing in what you have installed matches “\(trimmedQuery)”.")) {
             NavigationLink("Browse Collections") { BrowseView() }
         }
     }

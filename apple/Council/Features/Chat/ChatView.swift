@@ -164,26 +164,30 @@ struct ChatView: View {
                "How have different traditions read this?", "Where else does Scripture say this?"]
             : ["What is the Trinity?", "Compare views on baptism", "What did Augustine say about grace?",
                "Explain the Nicene Creed"]
-        let unavailable = ContentUnavailableView {
-            Label(anchored ? "Ask About What You Selected" : "Ask a Theological Question",
-                  systemImage: anchored ? "sparkles" : "bubble.left.and.text.bubble.right")
-        } description: {
-            VStack(spacing: 8) {
-                Text(anchored ? "Answered from this passage and the rest of your library."
-                     : "Answered from the passages in your library, with their sources.")
-                if let note = backendNote {
-                    Text(note)
-                        .font(.footnote)
-                }
-            }
-        } actions: {
+        // The question is the page's title, in the display serif as Home's
+        // greeting is; no symbol, so the prompts are what the eye lands on
+        // next. Flutter's `_buildEmptyState`.
+        let intro = Text(anchored ? "Answered from this passage and the rest of your library."
+                         : "Answers draw on the works in your library.")
+        let message = backendNote.map { Text("\(intro)\n\n\($0)") } ?? intro
+        let unavailable = QuietEmptyState(anchored ? "Ask about this passage" : "What would you like to ask?",
+                                          message: message) {
             VStack(spacing: 10) {
                 ForEach(suggestions, id: \.self) { suggestion in
-                    Button(suggestion) { send(suggestion) }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
+                    Button { send(suggestion) } label: {
+                        Text(suggestion)
+                            .font(.subheadline)
+                            .foregroundStyle(palette.text)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 9)
+                            .background(palette.surface, in: .capsule)
+                            .overlay { Capsule().strokeBorder(palette.separator, lineWidth: 0.5) }
+                            .contentShape(.capsule)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
+            .padding(.top, 12)
             .disabled(session.isLoading)
         }
         // Scrolls only when it must: at the largest text sizes the prompts
@@ -353,8 +357,8 @@ extension View {
     }
 }
 
-/// One message: a question as a tinted bubble, an answer on a card with its
-/// sources, and under the first answer a model wrote, the caveat (Flutter's
+/// One message: a question as a soft bubble, an answer as reading text on
+/// the page with its sources, and under the first answer a model wrote, the caveat (Flutter's
 /// `_MessageBubble` and `_ModelCaveat`).
 private struct MessageRow: View {
     let message: ChatSession.Message
@@ -377,11 +381,13 @@ private struct MessageRow: View {
         if message.isUser {
             HStack {
                 Spacer(minLength: 48)
+                // The reader's question in a soft control-coloured bubble; the
+                // answer below is not a bubble but text on the page.
                 Text(message.text)
-                    .foregroundStyle(palette.onAccent)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(palette.accent, in: .rect(cornerRadius: 18))
+                    .foregroundStyle(palette.text)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 11)
+                    .background(palette.surface2, in: .rect(cornerRadius: 20))
                     .copyable(message.text)
             }
         } else {
@@ -397,7 +403,11 @@ private struct MessageRow: View {
             if message.text.isEmpty {
                 ProgressRow(label: "Thinking…")
             } else {
+                // Set in the reading face: an answer is something to read,
+                // not a reply in a chat.
                 MarkdownText(markdown: message.text, citationCount: message.citations.count)
+                    .font(.councilReading())
+                    .lineSpacing(5)
                     .copyable(message.text)
                     // The `[n]` markers, made links by MarkdownText.
                     .environment(\.openURL, OpenURLAction { url in
@@ -416,11 +426,8 @@ private struct MessageRow: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(palette.secondaryLabel)
             } else if !message.citations.isEmpty {
-                Divider().overlay(palette.separator)
-                Text("Sources")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(palette.secondaryLabel)
-                    .accessibilityAddTraits(.isHeader)
+                QuietLabel("Sources")
+                    .padding(.top, 8)
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(Array(message.citations.enumerated()), id: \.offset) { index, citation in
                         CitationRow(number: index + 1, citation: citation) {
@@ -430,9 +437,8 @@ private struct MessageRow: View {
                 }
             }
         }
-        .padding(14)
+        .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.chatCard, in: .rect(cornerRadius: 18))
     }
 }
 

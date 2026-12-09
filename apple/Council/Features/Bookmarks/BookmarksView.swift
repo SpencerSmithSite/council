@@ -31,8 +31,8 @@ struct BookmarksView: View {
     private var content: some View {
         if let bookmarks {
             if bookmarks.isEmpty {
-                ContentUnavailableView("No Bookmarks Yet", systemImage: "bookmark",
-                                       description: Text("Tap the bookmark button on any passage to save it here."))
+                QuietEmptyState("No bookmarks yet",
+                                message: Text("Tap the bookmark on any passage to keep it here."))
             } else {
                 List(bookmarks) { bookmark in
                     NavigationLink(value: ReadingRoute.passage(id: bookmark.contentId)) {
@@ -76,7 +76,7 @@ private struct BookmarkRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(bookmark.title)
-                .font(.headline)
+                .font(.councilWorkTitle)
                 .foregroundStyle(palette.text)
                 .lineLimit(2)
             if !bookmark.source.isEmpty {
