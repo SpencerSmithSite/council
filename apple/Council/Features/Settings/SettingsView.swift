@@ -338,7 +338,7 @@ struct VoicePickerView: View {
             if let engine = player.onDevice {
                 NaturalVoicesSection(engine: engine, player: player)
             }
-            ForEach(SpeechVoice.Kind.allCases.filter { $0 != .onDevice }, id: \.self) { kind in
+            ForEach([SpeechVoice.Kind.system], id: \.self) { kind in
                 let voices = player.voices.filter { $0.kind == kind }
                 if !voices.isEmpty {
                     Section {
@@ -355,6 +355,9 @@ struct VoicePickerView: View {
                     }
                     .councilListRow()
                 }
+            }
+            if let cloud = player.cloud {
+                CloudVoicesSections(engine: cloud, player: player)
             }
             if !personalVoiceAllowed, SystemSpeechEngine.canRequestPersonalVoice {
                 Section {
@@ -373,7 +376,10 @@ struct VoicePickerView: View {
         .formStyle(.grouped)
         .navigationTitle("Voice")
         .councilScreenBackground(grouped: true)
-        .task { await player.loadVoices() }
+        .task {
+            player.cloud?.keysChanged()
+            await player.loadVoices()
+        }
         .onDisappear { player.stopPreview() }
     }
 
@@ -538,5 +544,85 @@ private struct NaturalVoicesLicenceView: View {
         }
         .navigationTitle("Licence")
         .councilScreenBackground(grouped: true)
+    }
+}
+
+/// Cloud voices, one section per provider. Gemini and Grok use the keys
+/// saved in Settings ▸ AI; ElevenLabs has a key of its own, entered here.
+private struct CloudVoicesSections: View {
+    let engine: CloudSpeechEngine
+    let player: ReadAloudPlayer
+    @Environment(\.councilPalette) private var palette
+    @State private var elevenLabsKey = ""
+    @State private var keyFailure: String?
+
+    var body: some View {
+        ForEach(CloudVoiceProvider.allCases) { provider in
+            let voices = player.voices.filter { $0.id.hasPrefix("cloud:\(provider.rawValue):") }
+            if engine.hasKey(provider) || provider == .elevenlabs {
+                Section {
+                    ForEach(voices) { voice in
+                        VoiceRow(voice: voice, chosen: voice.id == player.voice?.id,
+                                 previewing: player.previewing == voice.id,
+                                 choose: { player.select(voice) },
+                                 preview: { player.preview(voice) })
+                    }
+                    if provider == .elevenlabs {
+                        elevenLabsKeyRows
+                    }
+                } header: {
+                    Text("\(provider.label) Voices")
+                } footer: {
+                    Text(Self.footer(provider))
+                }
+                .councilListRow()
+            }
+        }
+        if !engine.hasKey(.gemini) || !engine.hasKey(.xai) {
+            Section {
+            } footer: {
+                Text("Gemini and Grok voices appear here once you add a key for them in Settings › AI.")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var elevenLabsKeyRows: some View {
+        if engine.hasKey(.elevenlabs) {
+            Button("Remove ElevenLabs Key", role: .destructive) {
+                try? engine.setElevenLabsKey("")
+                Task { await player.loadVoices() }
+            }
+        } else {
+            SecureField("ElevenLabs API key", text: $elevenLabsKey)
+                .textContentType(.password)
+                .autocorrectionDisabled()
+                .onSubmit(saveKey)
+            Button("Save Key", action: saveKey)
+                .disabled(elevenLabsKey.trimmingCharacters(in: .whitespaces).isEmpty)
+                .tint(palette.accent)
+            if let keyFailure {
+                Text(keyFailure).font(.caption).foregroundStyle(.red)
+            }
+        }
+    }
+
+    private func saveKey() {
+        do {
+            try engine.setElevenLabsKey(elevenLabsKey)
+            elevenLabsKey = ""
+            keyFailure = nil
+            Task { await player.loadVoices() }
+        } catch {
+            keyFailure = error.localizedDescription
+        }
+    }
+
+    private static func footer(_ provider: CloudVoiceProvider) -> String {
+        let billing = String(localized: "Billed by \(provider.label) to your account for each line read. Lines you have heard are kept on this device, so hearing them again is free.")
+        return switch provider {
+        case .gemini, .xai: billing
+        case .elevenlabs: String(localized: "Uses your own ElevenLabs key, kept in the Keychain. ") + billing
+        }
     }
 }

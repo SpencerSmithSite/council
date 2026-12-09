@@ -1,7 +1,6 @@
 // Supertonic's natural voices: downloading the model, making each line's
 // audio off the main actor, and playing it.
 
-import AVFoundation
 import Foundation
 import Observation
 import Synchronization
@@ -44,13 +43,7 @@ public final class SupertonicEngine: SpeechEngine {
     private static let cacheLimit = 3
     @ObservationIgnored private var releaseTask: Task<Void, Never>?
 
-    // Playback.
-    @ObservationIgnored private let audio = AVAudioEngine()
-    @ObservationIgnored private let node = AVAudioPlayerNode()
-    @ObservationIgnored private let tempo = AVAudioUnitTimePitch()
-    @ObservationIgnored private var format: AVAudioFormat?
-    @ObservationIgnored private var playing: (id: UUID, done: CheckedContinuation<Void, any Error>)?
-    @ObservationIgnored private var configurationObserver: (any NSObjectProtocol)?
+    @ObservationIgnored private let player = PCMPlayer()
 
     /// - Parameter root: Where the model is kept; `SupertonicModel.defaultRoot()`
     ///   when nil. If that can't be found the engine offers no voices.
@@ -91,9 +84,18 @@ public final class SupertonicEngine: SpeechEngine {
         releaseTask?.cancel()
         defer { scheduleRelease() }
         let line = line(text, voice: voice, rate: rate)
-        let samples = try await Self.value(of: line.task)
+        let samples: Samples
+        do {
+            samples = try await awaitCancellable(line.task)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            // A line that failed is made afresh next time.
+            lines.removeAll { $0 === line }
+            throw error
+        }
         try Task.checkCancellation()
-        try await play(samples.samples, sampleRate: samples.sampleRate, tempo: Self.tempo(rate))
+        try await player.play(samples.samples, sampleRate: samples.sampleRate, tempo: Self.tempo(rate))
     }
 
     // MARK: - Downloading
@@ -137,7 +139,7 @@ public final class SupertonicEngine: SpeechEngine {
             downloadTask.cancel()
             await downloadTask.value
         }
-        stopPlayback()
+        player.stop()
         lines.forEach { $0.cancel() }
         lines = []
         await worker?.unload()
@@ -222,120 +224,15 @@ public final class SupertonicEngine: SpeechEngine {
         releaseTask?.cancel()
         releaseTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(120))
-            guard !Task.isCancelled, let self, self.playing == nil else { return }
+            guard !Task.isCancelled, let self, !self.player.isPlaying else { return }
             self.lines.forEach { $0.cancel() }
             self.lines = []
-            self.audio.stop()
+            self.player.release()
             await self.worker?.unload()
         }
     }
-
-    /// Awaits `task`, but gives up at once if the caller is cancelled
-    /// (leaving `task` to finish for the cache).
-    private static func value(of task: Task<Samples, any Error>) async throws -> Samples {
-        let once = Once()
-        return try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Samples, any Error>) in
-                once.set(continuation)
-                Task { once.resume(with: await task.result) }
-            }
-        } onCancel: {
-            once.resume(with: .failure(CancellationError()))
-        }
     }
 
-    // MARK: - Playback
-
-    private func play(_ samples: [Float], sampleRate: Int, tempo rate: Float) async throws {
-        guard !samples.isEmpty else { return }
-        let format = try prepareAudio(sampleRate: sampleRate)
-        // A breath after the line, as a reader takes.
-        let pause = sampleRate / 8
-        let frames = AVAudioFrameCount(samples.count + pause)
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames),
-              let channel = buffer.floatChannelData?[0]
-        else { return }
-        buffer.frameLength = frames
-        samples.withUnsafeBufferPointer { source in
-            channel.update(from: source.baseAddress!, count: samples.count)
-        }
-        (channel + samples.count).initialize(repeating: 0, count: pause)
-        tempo.rate = rate
-
-        let id = UUID()
-        try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, any Error>) in
-                if let old = playing {
-                    playing = nil
-                    node.stop()
-                    old.done.resume(throwing: CancellationError())
-                }
-                playing = (id, done)
-                node.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { @Sendable [weak self] _ in
-                    Task { @MainActor in self?.finished(id) }
-                }
-                if !node.isPlaying { node.play() }
-            }
-        } onCancel: {
-            Task { @MainActor in self.cancelPlayback(id) }
-        }
-    }
-
-    private func prepareAudio(sampleRate: Int) throws -> AVAudioFormat {
-        if format?.sampleRate != Double(sampleRate) {
-            guard let format = AVAudioFormat(standardFormatWithSampleRate: Double(sampleRate), channels: 1) else {
-                throw SupertonicSynthesizer.Error.unexpectedOutput("no audio format at \(sampleRate) Hz")
-            }
-            if self.format == nil {
-                audio.attach(node)
-                audio.attach(tempo)
-                configurationObserver = NotificationCenter.default.addObserver(
-                    forName: .AVAudioEngineConfigurationChange, object: audio, queue: .main
-                ) { [weak self] _ in
-                    // Headphones unplugged, a call: the engine has stopped.
-                    // The line ends; the next starts the engine again.
-                    MainActor.assumeIsolated { self?.finishPlayback() }
-                }
-            } else {
-                audio.disconnectNodeOutput(node)
-                audio.disconnectNodeOutput(tempo)
-            }
-            audio.connect(node, to: tempo, format: format)
-            audio.connect(tempo, to: audio.mainMixerNode, format: format)
-            self.format = format
-        }
-        if !audio.isRunning {
-            audio.prepare()
-            try audio.start()
-        }
-        return format!
-    }
-
-    private func finished(_ id: UUID) {
-        guard let current = playing, current.id == id else { return }
-        playing = nil
-        current.done.resume()
-    }
-
-    private func finishPlayback() {
-        guard let current = playing else { return }
-        playing = nil
-        current.done.resume()
-    }
-
-    private func cancelPlayback(_ id: UUID) {
-        guard let current = playing, current.id == id else { return }
-        playing = nil
-        node.stop()
-        current.done.resume(throwing: CancellationError())
-    }
-
-    private func stopPlayback() {
-        guard let current = playing else { return }
-        playing = nil
-        node.stop()
-        current.done.resume(throwing: CancellationError())
-    }
 }
 
 // MARK: - Off the main actor
@@ -387,39 +284,5 @@ extension SupertonicEngine {
         private let value = Atomic<Bool>(false)
         var isSet: Bool { value.load(ordering: .relaxed) }
         func set() { value.store(true, ordering: .relaxed) }
-    }
-
-    /// Resumes a continuation once, whichever comes first: the result or the
-    /// caller's cancellation, which may come before the continuation exists.
-    final class Once: Sendable {
-        private let state = Mutex<(continuation: CheckedContinuation<Samples, any Error>?,
-                                   result: Result<Samples, any Error>?, done: Bool)>((nil, nil, false))
-
-        func set(_ continuation: CheckedContinuation<Samples, any Error>) {
-            let result = state.withLock { state -> Result<Samples, any Error>? in
-                if let result = state.result {
-                    state.result = nil
-                    state.done = true
-                    return result
-                }
-                state.continuation = continuation
-                return nil
-            }
-            if let result { continuation.resume(with: result) }
-        }
-
-        func resume(with result: Result<Samples, any Error>) {
-            let continuation = state.withLock { state -> CheckedContinuation<Samples, any Error>? in
-                guard !state.done else { return nil }
-                if let continuation = state.continuation {
-                    state.continuation = nil
-                    state.done = true
-                    return continuation
-                }
-                if state.result == nil { state.result = result }
-                return nil
-            }
-            continuation?.resume(with: result)
-        }
     }
 }

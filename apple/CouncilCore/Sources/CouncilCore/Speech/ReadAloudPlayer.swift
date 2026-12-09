@@ -76,7 +76,7 @@ public final class ReadAloudPlayer {
     @ObservationIgnored private var remoteReady = false
 
     public init(engines: [any SpeechEngine]? = nil, defaults: UserDefaults = .standard) {
-        self.engines = engines ?? [SupertonicEngine(), SystemSpeechEngine()]
+        self.engines = engines ?? [SupertonicEngine(), CloudSpeechEngine(), SystemSpeechEngine()]
         self.defaults = defaults
         self.rate = ReadAloudSettings.rate(in: defaults)
         onDevice?.onVoicesChanged = { [weak self] in
@@ -87,6 +87,11 @@ public final class ReadAloudPlayer {
     /// The natural voices' engine, for Settings to download and delete them.
     public var onDevice: SupertonicEngine? {
         engines.lazy.compactMap { $0 as? SupertonicEngine }.first
+    }
+
+    /// The cloud voices' engine, for Settings to manage their keys.
+    public var cloud: CloudSpeechEngine? {
+        engines.lazy.compactMap { $0 as? CloudSpeechEngine }.first
     }
 
     // MARK: - Voices
@@ -374,7 +379,9 @@ public final class ReadAloudPlayer {
     static func defaultVoice(in voices: [SpeechVoice]) -> SpeechVoice? {
         let region = Locale.current.region?.identifier ?? "US"
         let local = voices.filter { $0.kind == .system && $0.language == "en-\(region)" }
-        return local.first ?? voices.first { $0.kind == .system && $0.language.hasPrefix("en") } ?? voices.first
+        // Never a cloud voice: those cost the reader money, so only ever by choice.
+        return local.first ?? voices.first { $0.kind == .system && $0.language.hasPrefix("en") }
+            ?? voices.first { $0.kind != .cloud }
     }
 
     // MARK: - System integration
