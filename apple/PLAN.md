@@ -635,7 +635,8 @@ the reader what didn't come across, one alert at a time. 22 tests in
       Backend. All four steps were recorded.
 - [ ] Test it for real: install the current Flutter build, create highlights,
       notes, chats, bookmarks, a theme choice and a cloud key, then install the
-      native build over it on iPhone, iPad and Mac. iPhone and iPad open.
+      native build over it on iPhone, iPad and Mac. Real iPhone and iPad open
+      (simulators done).
       **Mac done 2026-12-08:** a Release build of 15efdcf, signed with the
       team and not sandboxed, installed over Flutter 2026.7.27 (build 6).
       All four steps were recorded on the first launch, with no onboarding,
@@ -648,6 +649,56 @@ the reader what didn't come across, one alert at a time. 22 tests in
       listed from a shell to check). `theology.db` in the new library is the
       bundled corpus (stamp 16), written at launch rather than Flutter's
       copy; probably the corpus upgrade replacing an older stamp, unchecked.
+      **iPhone and iPad simulators done 2026-12-08:** two fresh simulators,
+      an iPhone 18 Pro and an iPad Pro 13-inch (M5), both iOS 27.2
+      (24B8117), Xcode 27.2 (27B52), commit 3891e77. The Flutter app
+      (Debug, 2026.10.29 build 8) and the native app (Debug, ad-hoc signed,
+      `application-identifier` Y2Q5JVG8X5.site.spencersmith.council, as the
+      Flutter build's) share the bundle id; `simctl install` put the native
+      app over Flutter's without an uninstall, and the data stayed in the
+      app's container. Seeded through the Flutter app's own services (a
+      throwaway integration test, not committed, that booted the real app
+      and called `AnnotationService`, `ChatHistoryService`,
+      `BookmarkService`, `SettingsService`, `ReadShelfService` and
+      `InferenceProvider`), then the plain Flutter build was installed over
+      it and launched once. Seeded: a green highlight and a note on John 3:16
+      (KJV), a note with no passage, a conversation pinned to John 3:16 with
+      a question and a generated answer, a bookmark (Romans 8), Kanagawa
+      dark, text size 1.2, the KJV pinned and starred, a reading position in
+      it, the Ollama host and model, OpenAI with gpt-4o-mini as the cloud
+      backend, and an OpenAI key. A 1 MB file named `Qwen3_1.7B.litertlm`
+      and an unrelated `keep-me.txt` were planted in Documents by hand.
+      Results, the same on both:
+      - Migration ran once: the first launch recorded all four steps, with
+        no migration errors in the log and nothing for `MigrationNotice` to
+        report (no unreadable key or library); a second launch left
+        the preferences byte for byte as they were.
+      - Highlight, both notes, the conversation and its two messages: pass.
+        `council_user.db` is opened in place and untouched until first used;
+        a copy of it read back through `AnnotationStore` and
+        `ChatHistoryStore` gave every row as seeded.
+      - Bookmark, theme (`dark`, `kanagawa`, a theme this build knows), text
+        size, shelf, reading position, `has_onboarded`, the backend, the
+        Ollama host and model, the cloud provider and model: pass, copied
+        under the native keys and read back through `BookmarkStore`,
+        `ShelfStore`, `ReadingPositionStore`, `ReaderPreferences` and
+        `InferenceSettings`.
+      - Cloud key: the `keychain` step was recorded, which happens only when
+        every Flutter key was read and saved, and a new item appeared in the
+        app's access group at the first launch beside Flutter's. The
+        simulator keeps item names encrypted, so the value wasn't checked
+        in the AI Backend screen.
+      - Models: the planted `.litertlm` was deleted and `keep-me.txt` stayed.
+      - No crash reports from either app. Not checked: the screens themselves
+        (no screenshots; the simulator panel's access request went
+        unanswered), so the theme on the first frame and the absence of
+        onboarding rest on the recorded preferences, not on a look.
+      Seen in the log on both, not migration faults: UIKit asks for a scene
+      configuration named "flutter" (Flutter's saved scene session, harmless
+      on the first launch), and on iOS the menu builder reports Search the
+      Library ⌘F clashing with the stock Find ⌘F (the Mac has no such
+      clash); see the iPad menu bar check in Phase 8.
+      Still open: real iPhone and iPad, through TestFlight (Phase 9).
 - [x] `migrateSettings` no longer reads the container once `preferences` and
       `keychain` are both recorded, so a build that can't read it stops
       logging an error on every launch (found in the Mac test).
