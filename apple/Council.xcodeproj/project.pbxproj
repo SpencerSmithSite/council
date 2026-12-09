@@ -40,6 +40,7 @@
 		9D4C8D8A64999AF13305AF34 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 25B8D8CF1C70CCEBCFE6B676 /* Assets.xcassets */; };
 		9F0C06637780C111C70C90D1 /* vocab.txt in Resources */ = {isa = PBXBuildFile; fileRef = 308BE16BED3349CB214A1ADA /* vocab.txt */; };
 		A4ADF00181F3AF633B4BFC4E /* CouncilCore in Frameworks */ = {isa = PBXBuildFile; productRef = 69DBD37D03A4A083BA4C4FF7 /* CouncilCore */; };
+		A91FAC8499B33AFE07C3FA0A /* CouncilAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 615E86B3F97A4D9C22299BEE /* CouncilAppDelegate.swift */; };
 		AA40DC2EF7FB8C57D382981B /* PassageLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90B022A2F0AE1EFAD0AD3D91 /* PassageLayout.swift */; };
 		AC7D160B6BC63D5DAAB548E8 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3DB3B4E92E5B13410BCED51 /* SettingsView.swift */; };
 		B42ED16A4F184FA2E30FEFC3 /* OnboardingSteps.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4916E4DC07F7D97265EF866 /* OnboardingSteps.swift */; };
@@ -90,6 +91,7 @@
 		581C0DD61CA1D031673A2700 /* UpdateModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateModel.swift; sourceTree = "<group>"; };
 		59114313F5FE4B21923B14AD /* pack_catalogue.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = pack_catalogue.json; path = ../../../assets/pack_catalogue.json; sourceTree = "<group>"; };
 		5FA2DD3E955170B4AD70AEA1 /* CouncilApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CouncilApp.swift; sourceTree = "<group>"; };
+		615E86B3F97A4D9C22299BEE /* CouncilAppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CouncilAppDelegate.swift; sourceTree = "<group>"; };
 		680B15FE97F7A9626919F9B3 /* PassageActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassageActions.swift; sourceTree = "<group>"; };
 		6D168EDC2797F854488D5910 /* ContentsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentsSheet.swift; sourceTree = "<group>"; };
 		72CF660234F894F9493DDC0A /* ContentDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentDetailView.swift; sourceTree = "<group>"; };
@@ -350,6 +352,7 @@
 			children = (
 				01F059DA03CBF802B595FC4B /* AppModel.swift */,
 				5FA2DD3E955170B4AD70AEA1 /* CouncilApp.swift */,
+				615E86B3F97A4D9C22299BEE /* CouncilAppDelegate.swift */,
 				9527C1856ECCFD581EBD41EC /* CouncilCommands.swift */,
 				A2F3D5AEF7DB1719817B632C /* InferenceModel.swift */,
 				2CB451755A4480A2919AF838 /* LocalModelDownloads.swift */,
@@ -478,6 +481,7 @@
 				F3C3117DE72DB9D7F8CFCE97 /* ContentDetailView.swift in Sources */,
 				897798F21675783560A6203E /* ContentsSheet.swift in Sources */,
 				84BEFDEA4419AD2AD224886C /* CouncilApp.swift in Sources */,
+				A91FAC8499B33AFE07C3FA0A /* CouncilAppDelegate.swift in Sources */,
 				DC28DCFF0F103BE892945DB3 /* CouncilCommands.swift in Sources */,
 				BCF2434DB7ADCC35B2EA7E90 /* CouncilPalette.swift in Sources */,
 				5D6F0BCC721B24DC35EA49F9 /* CouncilTheme.swift in Sources */,

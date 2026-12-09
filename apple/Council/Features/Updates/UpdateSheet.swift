@@ -229,28 +229,51 @@ extension View {
 /// Runs the once-per-launch check after the window appears and raises the
 /// sheet if it finds something (Dart's `MainScreen` post-frame check).
 ///
-/// Every Mac window runs this, so the first to appear claims the offer and
-/// only that one raises the sheet.
+/// Every Mac window (and iPad window) runs this, so the first to appear
+/// claims the offer and only that one raises the sheet, as `MigrationNotice`
+/// does. If that window closes before the offer is answered, it lets go and
+/// another open window claims it, rather than leaving it for the next launch.
+/// The check itself runs once per launch whichever window starts it
+/// (`UpdateModel.checkOnLaunch`).
 private struct UpdateLaunchOffer: ViewModifier {
     @Environment(AppModel.self) private var model
     @State private var id = UUID()
+    /// Set as the window goes, so the sheet closing with it isn't taken for
+    /// the reader dismissing the offer.
+    @State private var leaving = false
 
     func body(content: Content) -> some View {
         content
             .task {
-                if model.updates.launchOfferOwner == nil { model.updates.launchOfferOwner = id }
+                claim()
                 await model.updates.checkOnLaunch()
+            }
+            // Runs again in every open window when the owner lets go; the
+            // first to run claims.
+            .onChange(of: model.updates.launchOfferOwner == nil) { _, free in
+                if free { claim() }
+            }
+            .onDisappear {
+                leaving = true
+                if model.updates.launchOfferOwner == id { model.updates.launchOfferOwner = nil }
             }
             .sheet(isPresented: offerBinding) {
                 UpdateSheet()
             }
     }
 
+    private func claim() {
+        guard !leaving, model.updates.launchOfferOwner == nil else { return }
+        model.updates.launchOfferOwner = id
+    }
+
     private var offerBinding: Binding<Bool> {
         Binding {
-            model.updates.showsLaunchOffer && model.updates.launchOfferOwner == id
+            model.updates.showsLaunchOffer && model.updates.launchOfferOwner == id && !leaving
         } set: { shown in
-            if !shown { model.updates.showsLaunchOffer = false }
+            if !shown, !leaving, model.updates.launchOfferOwner == id {
+                model.updates.showsLaunchOffer = false
+            }
         }
     }
 }

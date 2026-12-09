@@ -32,8 +32,10 @@ final class UpdateModel {
     var showsLaunchOffer = false
 
     /// Which window raises the launch sheet, so a Mac with two windows open
-    /// at launch shows it once (see `UpdateLaunchOffer`).
-    @ObservationIgnored var launchOfferOwner: UUID?
+    /// at launch shows it once (see `UpdateLaunchOffer`). Observed, so that
+    /// when the owner's window closes and lets go, the other open windows
+    /// see it and one of them claims the offer.
+    var launchOfferOwner: UUID?
 
     /// The last Check Now found nothing; Settings says "Council is up to
     /// date." until the next check.
@@ -55,6 +57,7 @@ final class UpdateModel {
     #endif
 
     @ObservationIgnored private let preferences: UpdatePreferences
+    @ObservationIgnored private var launchCheckStarted = false
     private static let logger = Logger(subsystem: "site.spencersmith.council", category: "Updates")
 
     init(preferences: UpdatePreferences = UpdatePreferences()) {
@@ -78,6 +81,11 @@ final class UpdateModel {
     /// The once-per-launch check (Dart's `_MainScreenState._checkForUpdate`):
     /// silent unless it finds something, then the sheet.
     func checkOnLaunch() async {
+        // Every window runs this as it appears. Only the first, or a window
+        // opened after the reader dismissed the offer would raise it again,
+        // since `flow.release` still holds what the first check found.
+        guard !launchCheckStarted else { return }
+        launchCheckStarted = true
         #if os(macOS)
         let installer = self.installer
         await Self.offMain { installer.removeLeftovers() }

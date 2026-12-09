@@ -792,21 +792,71 @@ the reader what didn't come across, one alert at a time. 22 tests in
       custom theme's page shows under the toolbar of a key window. CouncilCore
       601 tests (2 known issues), macOS and iOS Simulator builds pass.
       Open:
-      - **The Read tab forgets its place on the Mac:** with the reader open,
+      - ~~**The Read tab forgets its place on the Mac:** with the reader open,
         going to another section and back shows the shelf again, by the
         sidebar, the menu or ⌘2 alike. Also on 1721f82, so not from these
-        fixes. `readPath` is `RootView` state and nothing clears it.
-      - The update offer (`UpdateLaunchOffer`, `launchOfferOwner`) still has
+        fixes. `readPath` is `RootView` state and nothing clears it.~~
+        **Fixed** 2026-12-08 (macOS 27, branch `phase8-leftovers`). Logging
+        every read and write of the stacks' bindings showed the sidebar
+        TabView sends every section's push, pop and switch-time empty write
+        through the Ask tab's binding, so ignoring a hidden tab's writes (the
+        first try) changed nothing, on the base commit or after. Each stack
+        now reads and writes the path of the section showing; the empty
+        write that comes 10–20 ms after a switch is dropped and that
+        section's path put back once, without animation. Checked: the KJV
+        reader stays open in Read after Ask by the sidebar and by View ▸ Ask
+        and View ▸ Read (the ⌘1/⌘2 items); a Search result's reader and
+        Ask's opened citation stay open too, and Ask's transcript and draft
+        survive; Back in the reader returns to the shelf and stays there;
+        the reader's Ask pops Ask to a new conversation with the verse
+        pinned and leaves Read's reader open. Browse pushes nothing, so has
+        no place to keep. iOS keeps the per-tab binding.
+      - ~~The update offer (`UpdateLaunchOffer`, `launchOfferOwner`) still has
         the old problem the migration notice had: if its window closes
         first, the sheet waits for the next launch. Its owner is
-        `@ObservationIgnored`, so the same fix needs it observed.
-      - Settings ▸ Theme on the Mac puts its Back button in the middle of the
-        window's toolbar, under the title, not at the leading edge.
+        `@ObservationIgnored`, so the same fix needs it observed.~~
+        **Fixed** (the owner is observed and handed on) and checked
+        2026-12-08 with `COUNCIL_UPDATE_MANIFEST`: with two windows open
+        and the first, the owner, closed before the check finished (a 12 s
+        delay added for the test only), the sheet came up in the other
+        window; after Not Now, New Window (⌥⌘N) opened without it. While
+        the sheet shows, macOS disables its window's close button and
+        File ▸ Close, so it can't be closed from under the sheet.
+      - ~~Settings ▸ Theme on the Mac puts its Back button in the middle of the
+        window's toolbar, under the title, not at the leading edge.~~
+        **Fixed** 2026-12-08. The `Settings` scene kept its preference-pane
+        toolbar with `.windowToolbarStyle(.unified)` and with an inline
+        title, so Settings is now a `Window` opened by Council ▸ Settings…
+        (⌘,), with the unified Liquid Glass toolbar: Back sits at the leading
+        edge beside the title in Theme, Content Packs and AI Backend. It
+        stays fixed-size (760×680), can't be minimised or made full screen,
+        isn't restored at launch and isn't listed in the Window menu, as the
+        Settings window was; resizable, the Mac's window tiler tiled it
+        beside the main window.
       - Seen once, in an inactive window on Tokyo Night: a hard line under
         the toolbar, where the key window shows the page running under the
         glass. Worth a look on a second Mac.
-      - The iPadOS menu bar and hardware-keyboard shortcuts, the new ⌘C on
-        iPad included, still haven't been tried on a device.
+      - ~~The iPadOS menu bar and hardware-keyboard shortcuts, the new ⌘C on
+        iPad included, still haven't been tried on a device.~~ Tried
+        2026-12-08 on an iPadOS 27.2 simulator (iPad Pro 13-inch M5, branch
+        `phase8-leftovers`), keys sent through a throwaway XCUITest and the
+        main menu dumped from `buildMenu(with:)`: ⌘1, ⌘2, ⌘3 and ⌘5 switched
+        sections, ⌘N opened Ask with the composer focused, ⌘+ (and ⌘=), ⌘−
+        and ⌘0 sized the reader's text, ⌘C on a tapped verse put "In the
+        beginning God created the heaven and the earth. — Genesis 1:1 · The
+        Holy Bible: King James Version" on the pasteboard, ⌘D filled the
+        reader's bookmark and ⌥⌘B showed it in Bookmarks, and ⌘2 came back
+        to the reader still open. **Fixed:** ⌘F did nothing. Search the
+        Library sat before `.textEditing`, where on iPadOS its SwiftUI group
+        was still empty when UIKit built the menu, so the key never reached
+        it (system Find taken out or not); it now sits after the pasteboard
+        group on iOS. UIKit's stock Edit ▸ Find also claims ⌘F, so
+        `CouncilAppDelegate` takes that submenu out of the iOS main menu
+        (nothing in the app finds in text) and the Edit menu lists one ⌘F.
+        ⌘F now opens Search with its field focused, from Read and from a
+        focused Ask composer. The Mac is unchanged. Not seen: the menu bar
+        itself. It didn't show for a swipe from the top or a held ⌘ in the
+        simulator, so the menus' look is still for a device or TestFlight.
       - ~~Package resolution: `github.com/microsoft/onnxruntime-swift-package-manager`
         answered "Repository not found" on 2026-12-08, so a clean resolve
         fails; these builds used the main checkout's package cache
