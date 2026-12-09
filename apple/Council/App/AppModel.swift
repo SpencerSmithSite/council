@@ -77,6 +77,9 @@ final class AppModel {
     /// Whether a newer Council is published, and getting it: see
     /// `UpdateModel`. Independent of the corpus, like `inference`.
     let updates = UpdateModel()
+    /// Read-aloud: the one session, so listening carries on past the reader
+    /// and the lock screen can pause it. See `ReadAloudPlayer`.
+    let readAloud = ReadAloudPlayer()
 
     /// Conversations with the model, in `council_user.db` beside the
     /// annotations. Nil until the user database has opened, and nil for good

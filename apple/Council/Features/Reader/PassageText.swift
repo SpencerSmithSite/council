@@ -45,6 +45,12 @@ struct PassageText: View {
     /// Where the first of `found` landed, in this view's coordinates, once
     /// the text is laid out at its width: the reader scrolls it into view.
     var onFoundLayout: ((CGRect) -> Void)?
+    /// The words read-aloud is saying, as offsets into the unit's content,
+    /// marked in the accent so a listener can follow.
+    var speaking: Range<Int>?
+    /// Where `speaking` is, in this view's coordinates, each time it moves:
+    /// the reader keeps it in view.
+    var onSpeakingLayout: ((CGRect) -> Void)?
 
     @Environment(ReaderStyle.self) private var style
     @Environment(\.councilPalette) private var palette
@@ -52,14 +58,15 @@ struct PassageText: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        PassageTextView(rendering: rendering, onTap: onTap, menu: menu, copy: copy, onFound: onFoundLayout)
+        PassageTextView(rendering: rendering, onTap: onTap, menu: menu, copy: copy, onFound: onFoundLayout,
+                        onSpeaking: onSpeakingLayout)
     }
 
     private var rendering: PassageRendering {
         PassageRendering(passage: passage, highlights: highlights, selected: selected,
                          typography: style.typography, dynamicType: dynamicTypeSize,
                          dark: colorScheme == .dark, textColor: textColor, accent: accent,
-                         found: found)
+                         found: found, speaking: speaking)
     }
 
     /// Default draws with the system's own label colour, which follows
@@ -88,6 +95,7 @@ private struct PassageTextView: UIViewRepresentable {
     let menu: ((Int) -> PassageMenu?)?
     let copy: PassageCopyCommand?
     let onFound: ((CGRect) -> Void)?
+    let onSpeaking: ((CGRect) -> Void)?
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -117,6 +125,7 @@ private struct PassageTextView: UIViewRepresentable {
         coordinator.menu = menu
         coordinator.copy = copy
         coordinator.onFound = onFound
+        coordinator.onSpeaking = onSpeaking
         coordinator.apply(rendering)
     }
 
@@ -132,6 +141,7 @@ private struct PassageTextView: UIViewRepresentable {
         var menu: ((Int) -> PassageMenu?)?
         var copy: PassageCopyCommand?
         var onFound: ((CGRect) -> Void)?
+        var onSpeaking: ((CGRect) -> Void)?
         private(set) var rendering: PassageRendering?
         private(set) var layout: PassageLayout?
         private var reported: FoundReport?
@@ -157,6 +167,21 @@ private struct PassageTextView: UIViewRepresentable {
                 PassageGeometry.paintBackgrounds(view.textStorage, ranges: layout.ranges, rendering: new)
                 view.updateAccessibilitySelection()
             }
+            if old?.speaking != new.speaking { reportSpeaking() }
+        }
+
+        /// Tells the screen where the words being read aloud are, after the
+        /// mark moves (or the text lays out at a new width).
+        func reportSpeaking() {
+            guard let onSpeaking, let view, let rendering, let speaking = rendering.speaking, let layout,
+                  let layoutManager = view.textLayoutManager, view.bounds.width > 0,
+                  let range = PassageLayout.displayRange(ofContent: speaking, passage: rendering.passage,
+                                                         ranges: layout.ranges) else { return }
+            let rects = PassageGeometry.rects(for: range, in: layoutManager)
+            guard let first = rects.first else { return }
+            let whole = rects.dropFirst().reduce(first) { $0.union($1) }
+            let inView = whole.offsetBy(dx: view.textContainerInset.left, dy: view.textContainerInset.top)
+            Task { @MainActor in onSpeaking(inView) }
         }
 
         func height(forWidth width: CGFloat) -> CGFloat {
@@ -402,6 +427,7 @@ private struct PassageTextView: NSViewRepresentable {
     let menu: ((Int) -> PassageMenu?)?
     let copy: PassageCopyCommand?
     let onFound: ((CGRect) -> Void)?
+    let onSpeaking: ((CGRect) -> Void)?
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -431,6 +457,7 @@ private struct PassageTextView: NSViewRepresentable {
         coordinator.menu = menu
         coordinator.copy = copy
         coordinator.onFound = onFound
+        coordinator.onSpeaking = onSpeaking
         coordinator.apply(rendering)
     }
 
@@ -446,6 +473,7 @@ private struct PassageTextView: NSViewRepresentable {
         var menu: ((Int) -> PassageMenu?)?
         var copy: PassageCopyCommand?
         var onFound: ((CGRect) -> Void)?
+        var onSpeaking: ((CGRect) -> Void)?
         private(set) var rendering: PassageRendering?
         private(set) var layout: PassageLayout?
         private var reported: FoundReport?
@@ -468,6 +496,22 @@ private struct PassageTextView: NSViewRepresentable {
                 view.needsDisplay = true
                 view.updateAccessibilitySelection()
             }
+            if old?.speaking != new.speaking { reportSpeaking() }
+        }
+
+        /// Tells the screen where the words being read aloud are, after the
+        /// mark moves (or the text lays out at a new width).
+        func reportSpeaking() {
+            guard let onSpeaking, let view, let rendering, let speaking = rendering.speaking, let layout,
+                  let layoutManager = view.textLayoutManager, view.bounds.width > 0,
+                  let range = PassageLayout.displayRange(ofContent: speaking, passage: rendering.passage,
+                                                         ranges: layout.ranges) else { return }
+            let rects = PassageGeometry.rects(for: range, in: layoutManager)
+            guard let first = rects.first else { return }
+            let whole = rects.dropFirst().reduce(first) { $0.union($1) }
+            let origin = view.textContainerOrigin
+            let inView = whole.offsetBy(dx: origin.x, dy: origin.y)
+            Task { @MainActor in onSpeaking(inView) }
         }
 
         /// Lays the text out at `width` and measures it. NSTextView has no

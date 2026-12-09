@@ -135,6 +135,10 @@ targets:
           - Literata-MediumItalic.ttf
           - Literata-SemiBold.ttf
         ATSApplicationFontsPath: .
+        # Read-aloud carries on with the screen locked or another app in front
+        # (ReadAloudPlayer). iOS only; macOS ignores the key.
+        UIBackgroundModes:
+          - audio
         NSLocalNetworkUsageDescription: >-
           Council needs local network access to reach Ollama running on another
           computer on your network, so your questions are answered without

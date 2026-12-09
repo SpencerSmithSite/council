@@ -59,6 +59,8 @@ struct PassageRendering: Equatable {
     /// Words a search matched (`SearchHits`), as offsets into the unit's
     /// content, marked so the reader lands on what they searched for.
     var found: [Range<Int>] = []
+    /// The words read-aloud is saying, as offsets into the unit's content.
+    var speaking: Range<Int>?
 
     /// The parts that change the text's layout. Selection and highlights are
     /// left out: they are painted, never laid out.
@@ -85,6 +87,12 @@ struct PassageRendering: Equatable {
     /// The mark on a search's words (`FindMarks.colour`).
     var findColour: PlatformColor {
         FindMarks.colour(dark: dark)
+    }
+
+    /// The read-aloud mark: a soft wash of the accent, the Quiet theme's
+    /// glow, light enough to read through and unlike any highlight colour.
+    var speakingColour: PlatformColor {
+        accent.withAlphaComponent(dark ? 0.3 : 0.18)
     }
 
     /// The background each segment should have: the wash when selected,
@@ -281,9 +289,9 @@ enum PassageGeometry {
         return rects
     }
 
-    /// Paints `rendering`'s backgrounds (selection wash, highlights, then
-    /// search marks over them) into
-    /// `storage`, in place, replacing any painted before.
+    /// Paints `rendering`'s backgrounds (selection wash, highlights, the
+    /// read-aloud mark, then search marks over them) into `storage`, in
+    /// place, replacing any painted before.
     ///
     /// Background attributes in the text storage rather than TextKit 2
     /// rendering attributes: on iOS 26 a `UITextView` doesn't redraw for a
@@ -298,6 +306,11 @@ enum PassageGeometry {
             let range = ranges[segment.index]
             guard let colour = rendering.background(for: segment), NSMaxRange(range) <= storage.length else { continue }
             storage.addAttribute(.backgroundColor, value: colour, range: range)
+        }
+        if let speaking = rendering.speaking,
+           let range = PassageLayout.displayRange(ofContent: speaking, passage: rendering.passage, ranges: ranges),
+           NSMaxRange(range) <= storage.length {
+            storage.addAttribute(.backgroundColor, value: rendering.speakingColour, range: range)
         }
         for hit in rendering.found {
             guard let range = PassageLayout.displayRange(ofContent: hit, passage: rendering.passage, ranges: ranges),
