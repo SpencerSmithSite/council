@@ -11,7 +11,8 @@ import SwiftUI
 /// Shortcuts follow the Mac's own apps:
 /// - File: New Conversation ⌘N, as Mail and Messages make a new message,
 ///   with New Window moving to ⌥⌘N as Mail's viewer window does.
-/// - Edit: Search the Library ⌘F, the Search tab with its field focused.
+/// - Edit: Search the Library ⌘F, the Search tab with its field focused (on
+///   the iPad in place of the system's Edit ▸ Find, which also took ⌘F).
 /// - View: the sections ⌘1…⌘6 in sidebar order, then the reading text size
 ///   as Books and Safari have it (⌘+, ⌘−, ⌘0).
 /// - Bookmarks: Add Bookmark ⌘D and Show Bookmarks ⌥⌘B, as in Safari.
@@ -40,12 +41,22 @@ struct CouncilCommands: Commands {
             .keyboardShortcut("n", modifiers: [.option, .command])
         }
 
+        #if os(macOS)
         CommandGroup(before: .textEditing) {
-            Button("Search the Library") { router?.focusSearch() }
-                .keyboardShortcut("f")
-                .disabled(router == nil)
+            searchTheLibrary
             Divider()
         }
+        #else
+        // After Cut, Copy and Paste on iPadOS: placed before .textEditing,
+        // as on the Mac, the item wasn't in the menu UIKit built and ⌘F
+        // never reached it (checked 2026-12-08 on an iPadOS 27.2 simulator,
+        // with the system's Find taken out too). `CouncilAppDelegate` takes
+        // out the system's Find, so the menu lists one ⌘F.
+        CommandGroup(after: .pasteboard) {
+            Divider()
+            searchTheLibrary
+        }
+        #endif
 
         CommandGroup(before: .toolbar) {
             ForEach(Self.sections, id: \.shortcut) { item in
@@ -83,6 +94,12 @@ struct CouncilCommands: Commands {
                 .keyboardShortcut("b", modifiers: [.option, .command])
                 .disabled(router == nil)
         }
+    }
+
+    private var searchTheLibrary: some View {
+        Button("Search the Library") { router?.focusSearch() }
+            .keyboardShortcut("f")
+            .disabled(router == nil)
     }
 
     private struct SectionItem {

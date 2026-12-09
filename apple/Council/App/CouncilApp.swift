@@ -14,6 +14,11 @@ struct CouncilApp: App {
     /// process for the same reason.
     @State private var readerStyle: ReaderStyle
 
+    #if os(iOS)
+    /// Only for the iPad menu bar: see `CouncilAppDelegate`.
+    @UIApplicationDelegateAdaptor(CouncilAppDelegate.self) private var appDelegate
+    #endif
+
     init() {
         // A Flutter install's preferences and cloud keys first: all three of
         // these read `UserDefaults` as they're made, and the first frame
