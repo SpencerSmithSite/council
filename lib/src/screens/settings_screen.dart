@@ -16,6 +16,9 @@ import 'ai_backend_screen.dart';
 import 'onboarding_screen.dart';
 import 'theme_screen.dart';
 import 'browse_screen.dart';
+import 'voice_screen.dart';
+import '../speech/read_aloud_player.dart';
+import '../speech/speech_voice.dart';
 import '../services/packs/pack_provider.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -43,7 +46,12 @@ class SettingsScreen extends StatelessWidget {
     );
 
     if (confirmed == true) {
+      if (!context.mounted) return;
+      final player = context.read<ReadAloudPlayer>();
       await settings.resetAll();
+      player.rate = ReadAloudSettings.defaultRate;
+      await ReadAloudSettings.setRate(ReadAloudSettings.defaultRate);
+      await player.loadVoices();
     }
   }
 
@@ -135,6 +143,10 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
+
+          const SizedBox(height: 22),
+
+          const _ReadAloudGroup(),
 
           const SizedBox(height: 22),
 
@@ -383,6 +395,60 @@ class _Value extends StatelessWidget {
         ),
         if (chevron)
           Icon(AppIcons.chevronRight, size: 20, color: scheme.onSurfaceVariant),
+      ],
+    );
+  }
+}
+
+/// Read aloud: the voice (pushing [VoiceScreen]) and the speed.
+class _ReadAloudGroup extends StatefulWidget {
+  const _ReadAloudGroup();
+
+  @override
+  State<_ReadAloudGroup> createState() => _ReadAloudGroupState();
+}
+
+class _ReadAloudGroupState extends State<_ReadAloudGroup> {
+  @override
+  void initState() {
+    super.initState();
+    final player = context.read<ReadAloudPlayer>();
+    if (player.voices.isEmpty) player.loadVoices();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final player = context.watch<ReadAloudPlayer>();
+    return InsetGroup(
+      header: 'Read Aloud',
+      footer: 'Press Listen in the reader to hear any work read aloud.',
+      children: [
+        ListTile(
+          leading: Icon(AppIcons.voice),
+          title: const Text('Voice'),
+          trailing: _Value(player.voice?.name ?? 'None'),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const VoiceScreen()),
+          ),
+        ),
+        ListTile(
+          leading: Icon(AppIcons.speed),
+          title: const Text('Speed'),
+          trailing: PopupMenuButton<double>(
+            tooltip: 'Speed',
+            initialValue: player.rate,
+            onSelected: (rate) => player.rate = rate,
+            itemBuilder: (context) => [
+              for (final rate in ReadAloudSettings.rates)
+                PopupMenuItem(
+                  value: rate,
+                  child: Text(ReadAloudSettings.label(rate)),
+                ),
+            ],
+            child: _Value(ReadAloudSettings.label(player.rate)),
+          ),
+        ),
       ],
     );
   }

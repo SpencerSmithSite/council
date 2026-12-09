@@ -159,5 +159,8 @@ class SettingsService {
     await prefs.remove(_fontSizeKey);
     await prefs.remove(_showCitationsKey);
     await prefs.remove(_autoCheckUpdatesKey);
+    // Read-aloud's voice and speed (ReadAloudSettings).
+    await prefs.remove('read_aloud_voice');
+    await prefs.remove('read_aloud_rate');
   }
 }

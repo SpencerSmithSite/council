@@ -32,6 +32,8 @@ public enum AppSettings {
         ReaderPreferences.Key.fontSize,
         showCitationsKey,
         autoCheckUpdatesKey,
+        ReadAloudSettings.Key.rate,
+        ReadAloudSettings.Key.voice,
     ]
 
     /// The native app's own settings, which Flutter doesn't have: the

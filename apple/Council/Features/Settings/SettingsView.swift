@@ -15,6 +15,7 @@ import SwiftUI
 ///   two always agree.
 /// - **Library**: Content Packs (Flutter's "Manage content", pushing
 ///   `BrowseView`) and whether semantic search is running.
+/// - **Read Aloud**: the voice (pushes `VoicePickerView`) and the speed.
 /// - **AI**: the backend (pushes `AIBackendView`) and Show Citations
 ///   (`show_citations`), which the Ask tab reads to hide the sources under
 ///   each answer.
@@ -41,6 +42,7 @@ struct SettingsView: View {
         Form {
             appearanceSection
             librarySection
+            readAloudSection
             aiSection
             UpdateSettingsSection()
             aboutSection
@@ -113,6 +115,36 @@ struct SettingsView: View {
         case .available: String(localized: "On")
         case .unavailable: String(localized: "Unavailable")
         }
+    }
+
+    // MARK: - Read Aloud
+
+    private var readAloudSection: some View {
+        @Bindable var player = model.readAloud
+        return Section {
+            NavigationLink {
+                VoicePickerView()
+            } label: {
+                LabeledContent {
+                    Text(player.voice?.name ?? String(localized: "None"))
+                } label: {
+                    Label("Voice", systemImage: "waveform")
+                }
+            }
+            Picker(selection: $player.rate) {
+                ForEach(ReadAloudSettings.rates, id: \.self) { rate in
+                    Text(ReadAloudSettings.label(rate)).tag(rate)
+                }
+            } label: {
+                Label("Speed", systemImage: "gauge.with.dots.needle.50percent")
+            }
+        } header: {
+            Text("Read Aloud")
+        } footer: {
+            Text("Press Listen in the reader to hear any work read aloud, from the verse you select or the top of the page.")
+        }
+        .councilListRow()
+        .task { if player.voices.isEmpty { await player.loadVoices() } }
     }
 
     // MARK: - AI
@@ -224,7 +256,9 @@ struct SettingsView: View {
         readerStyle.lineSpacing = ReaderPreferences.defaultLineSpacing
         readerStyle.margins = ReaderPreferences.defaultMargins
         readerStyle.justified = ReaderPreferences.defaultJustified
+        model.readAloud.rate = ReadAloudSettings.defaultRate
         AppSettings.clearAll()
+        Task { await model.readAloud.loadVoices() }
     }
 
     /// "2026.10.29 (8)": the CalVer release date and the build counter, both
@@ -289,4 +323,306 @@ private struct FontSizeRow: View {
         .councilTheme(.preview())
         .environment(ReaderStyle.preview())
         .environment(AppModel())
+}
+
+/// Every voice read-aloud can use, grouped by where it comes from, each with
+/// a button to hear it. Tapping a row chooses it.
+struct VoicePickerView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.councilPalette) private var palette
+    @State private var personalVoiceAllowed = SystemSpeechEngine.personalVoiceAuthorized
+
+    var body: some View {
+        let player = model.readAloud
+        Form {
+            if let engine = player.onDevice {
+                NaturalVoicesSection(engine: engine, player: player)
+            }
+            ForEach([SpeechVoice.Kind.system], id: \.self) { kind in
+                let voices = player.voices.filter { $0.kind == kind }
+                if !voices.isEmpty {
+                    Section {
+                        ForEach(voices) { voice in
+                            VoiceRow(voice: voice, chosen: voice.id == player.voice?.id,
+                                     previewing: player.previewing == voice.id,
+                                     choose: { player.select(voice) },
+                                     preview: { player.preview(voice) })
+                        }
+                    } header: {
+                        Text(Self.title(kind))
+                    } footer: {
+                        if kind == .system { systemFooter }
+                    }
+                    .councilListRow()
+                }
+            }
+            if let cloud = player.cloud {
+                CloudVoicesSections(engine: cloud, player: player)
+            }
+            if !personalVoiceAllowed, SystemSpeechEngine.canRequestPersonalVoice {
+                Section {
+                    Button("Use My Personal Voice") {
+                        Task {
+                            personalVoiceAllowed = await SystemSpeechEngine.requestPersonalVoice()
+                            await player.loadVoices()
+                        }
+                    }
+                } footer: {
+                    Text("If you've made a Personal Voice in Accessibility settings, Council can read to you in it.")
+                }
+                .councilListRow()
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Voice")
+        .councilScreenBackground(grouped: true)
+        .task {
+            player.cloud?.keysChanged()
+            await player.loadVoices()
+        }
+        .onDisappear { player.stopPreview() }
+    }
+
+    @ViewBuilder
+    private var systemFooter: some View {
+        #if os(iOS)
+        Text("For the most natural voices, download Premium voices in Settings › Accessibility › Spoken Content › Voices › English. Siri's voices aren't available to apps.")
+        #else
+        Text("For the most natural voices, download Premium voices in System Settings › Accessibility › Spoken Content › System Voice › Manage Voices. Siri's voices aren't available to apps.")
+        #endif
+    }
+
+    private static func title(_ kind: SpeechVoice.Kind) -> String {
+        switch kind {
+        case .onDevice: String(localized: "On This Device")
+        case .system: String(localized: "System Voices")
+        case .cloud: String(localized: "Cloud Voices")
+        }
+    }
+}
+
+private struct VoiceRow: View {
+    let voice: SpeechVoice
+    let chosen: Bool
+    let previewing: Bool
+    let choose: () -> Void
+    let preview: () -> Void
+    @Environment(\.councilPalette) private var palette
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Button(action: choose) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(voice.name)
+                            .foregroundStyle(palette.text)
+                        Text(voice.detail)
+                            .font(.caption)
+                            .foregroundStyle(palette.secondaryLabel)
+                    }
+                    Spacer(minLength: 8)
+                    if chosen {
+                        Image(systemName: "checkmark")
+                            .foregroundStyle(palette.accent)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(chosen ? .isSelected : [])
+            Button(previewing ? "Stop Sample" : "Play Sample",
+                   systemImage: previewing ? "stop.circle" : "play.circle") {
+                preview()
+            }
+            .labelStyle(.iconOnly)
+            .font(.title3)
+            .buttonStyle(.borderless)
+            .tint(palette.accent)
+        }
+    }
+}
+
+/// Supertonic's voices: offered for download until they are on the device,
+/// then listed like any other voice, with the download's size, a way to
+/// delete it, and the licence the model comes under.
+private struct NaturalVoicesSection: View {
+    let engine: SupertonicEngine
+    let player: ReadAloudPlayer
+    @Environment(\.councilPalette) private var palette
+    @State private var confirmingDelete = false
+    @State private var deleteFailure: String?
+
+    var body: some View {
+        Section {
+            if engine.isInstalled {
+                ForEach(player.voices.filter { $0.kind == .onDevice }) { voice in
+                    VoiceRow(voice: voice, chosen: voice.id == player.voice?.id,
+                             previewing: player.previewing == voice.id,
+                             choose: { player.select(voice) },
+                             preview: { player.preview(voice) })
+                }
+                NavigationLink("Licence") { NaturalVoicesLicenceView(engine: engine) }
+                Button("Delete Natural Voices", role: .destructive) { confirmingDelete = true }
+            } else if let progress = engine.progress {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(progress.phase == .preparing ? "Preparing…" : "Downloading…")
+                            .foregroundStyle(palette.text)
+                        Spacer()
+                        Text("\(progress.percent)%")
+                            .monospacedDigit()
+                            .foregroundStyle(palette.secondaryLabel)
+                    }
+                    ProgressView(value: progress.fraction)
+                        .tint(palette.accent)
+                }
+                .accessibilityElement(children: .combine)
+                Button("Stop Download", role: .cancel) { engine.cancelDownload() }
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Natural Voices")
+                        .foregroundStyle(palette.text)
+                    Text("Ten lifelike voices that read on this device, with no account and no internet once downloaded.")
+                        .font(.caption)
+                        .foregroundStyle(palette.secondaryLabel)
+                }
+                Button(engine.bytesOnDisk > 0 ? "Resume Download (\(engine.model.approximateSize))"
+                                              : "Download (\(engine.model.approximateSize))",
+                       systemImage: "arrow.down.circle") {
+                    engine.download()
+                }
+                .tint(palette.accent)
+                if let failure = engine.failure ?? deleteFailure {
+                    Text(failure)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+            }
+        } header: {
+            Text("On This Device")
+        } footer: {
+            Text("Supertonic 3, by Supertone. Each line is made on this device as you listen.")
+        }
+        .councilListRow()
+        .confirmationDialog("Delete the natural voices?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                Task {
+                    do {
+                        try await engine.delete()
+                        deleteFailure = nil
+                    } catch {
+                        deleteFailure = error.localizedDescription
+                    }
+                }
+            }
+        } message: {
+            Text("This frees \(LocalModelDownloads.size(engine.bytesOnDisk)). You can download them again at any time.")
+        }
+        .onAppear { engine.refreshDiskState() }
+    }
+}
+
+/// The OpenRAIL-M licence Supertonic's weights come under, as downloaded
+/// with them: its use restrictions apply to whoever runs the model.
+private struct NaturalVoicesLicenceView: View {
+    let engine: SupertonicEngine
+    @Environment(\.councilPalette) private var palette
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Link("View online", destination: SupertonicModel.licenseURL)
+                    .tint(palette.accent)
+                Text(engine.licenseText() ?? "")
+                    .font(.footnote.monospaced())
+                    .foregroundStyle(palette.text)
+                    .textSelection(.enabled)
+            }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .navigationTitle("Licence")
+        .councilScreenBackground(grouped: true)
+    }
+}
+
+/// Cloud voices, one section per provider. Gemini and Grok use the keys
+/// saved in Settings ▸ AI; ElevenLabs has a key of its own, entered here.
+private struct CloudVoicesSections: View {
+    let engine: CloudSpeechEngine
+    let player: ReadAloudPlayer
+    @Environment(\.councilPalette) private var palette
+    @State private var elevenLabsKey = ""
+    @State private var keyFailure: String?
+
+    var body: some View {
+        ForEach(CloudVoiceProvider.allCases) { provider in
+            let voices = player.voices.filter { $0.id.hasPrefix("cloud:\(provider.rawValue):") }
+            if engine.hasKey(provider) || provider == .elevenlabs {
+                Section {
+                    ForEach(voices) { voice in
+                        VoiceRow(voice: voice, chosen: voice.id == player.voice?.id,
+                                 previewing: player.previewing == voice.id,
+                                 choose: { player.select(voice) },
+                                 preview: { player.preview(voice) })
+                    }
+                    if provider == .elevenlabs {
+                        elevenLabsKeyRows
+                    }
+                } header: {
+                    Text("\(provider.label) Voices")
+                } footer: {
+                    Text(Self.footer(provider))
+                }
+                .councilListRow()
+            }
+        }
+        if !engine.hasKey(.gemini) || !engine.hasKey(.xai) {
+            Section {
+            } footer: {
+                Text("Gemini and Grok voices appear here once you add a key for them in Settings › AI.")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var elevenLabsKeyRows: some View {
+        if engine.hasKey(.elevenlabs) {
+            Button("Remove ElevenLabs Key", role: .destructive) {
+                try? engine.setElevenLabsKey("")
+                Task { await player.loadVoices() }
+            }
+        } else {
+            SecureField("ElevenLabs API key", text: $elevenLabsKey)
+                .textContentType(.password)
+                .autocorrectionDisabled()
+                .onSubmit(saveKey)
+            Button("Save Key", action: saveKey)
+                .disabled(elevenLabsKey.trimmingCharacters(in: .whitespaces).isEmpty)
+                .tint(palette.accent)
+            if let keyFailure {
+                Text(keyFailure).font(.caption).foregroundStyle(.red)
+            }
+        }
+    }
+
+    private func saveKey() {
+        do {
+            try engine.setElevenLabsKey(elevenLabsKey)
+            elevenLabsKey = ""
+            keyFailure = nil
+            Task { await player.loadVoices() }
+        } catch {
+            keyFailure = error.localizedDescription
+        }
+    }
+
+    private static func footer(_ provider: CloudVoiceProvider) -> String {
+        let billing = String(localized: "Billed by \(provider.label) to your account for each line read. Lines you have heard are kept on this device, so hearing them again is free.")
+        return switch provider {
+        case .gemini, .xai: billing
+        case .elevenlabs: String(localized: "Uses your own ElevenLabs key, kept in the Keychain. ") + billing
+        }
+    }
 }
