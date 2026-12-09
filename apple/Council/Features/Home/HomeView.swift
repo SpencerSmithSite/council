@@ -11,6 +11,9 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.councilPalette) private var palette
+    #if os(macOS)
+    @Environment(\.openSettings) private var openSettings
+    #endif
 
     @State private var recent: [RecentReading] = []
     @State private var verse: DailyVerse?
@@ -19,20 +22,16 @@ struct HomeView: View {
     @State private var today = Date.now
     /// The screen's width, which the verse's glow is sized from.
     @State private var width: CGFloat = 0
+    /// How far through its work the Continue reading section is.
+    @State private var progress: ReadingProgress?
+    /// Each recent work's author, by source id, for the Recently rows.
+    @State private var authors: [Int: String] = [:]
+    @State private var showingSettings = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text(today, format: .dateTime.weekday(.wide).day().month(.wide))
-                    .textCase(.uppercase)
-                    .font(.caption.weight(.medium))
-                    .tracking(1.6)
-                    .foregroundStyle(palette.secondaryLabel)
-                Text(Self.greeting(for: today))
-                    .font(.councilDisplay(size: 40))
-                    .foregroundStyle(palette.text)
-                    .padding(.top, 4)
-                    .accessibilityAddTraits(.isHeader)
+                header
 
                 if let verse {
                     NavigationLink(value: ReadingRoute.source(id: verse.sourceID, title: "The Holy Bible",
@@ -40,24 +39,24 @@ struct HomeView: View {
                         VerseOfTheDay(verse: verse, screenWidth: width)
                     }
                     .buttonStyle(.plain)
-                    .padding(.top, 36)
+                    .padding(.top, 48)
                     .accessibilityHint("Opens the chapter")
                 }
 
                 QuietLabel("Continue reading")
-                    .padding(.bottom, 12)
-                    .padding(.top, 40)
-                continueCard
+                    .padding(.bottom, 14)
+                    .padding(.top, 56)
+                continueReading
 
                 if recent.count > 1 {
                     QuietLabel("Recently")
-                        .padding(.bottom, 12)
-                        .padding(.top, 36)
+                        .padding(.bottom, 14)
+                        .padding(.top, 52)
                     VStack(spacing: 0) {
-                        ForEach(Array(recent.dropFirst().prefix(4).enumerated()), id: \.element.id) { offset, entry in
-                            if offset > 0 { Divider().overlay(palette.separator) }
+                        ForEach(recent.dropFirst().prefix(4)) { entry in
+                            Divider().overlay(palette.separator)
                             NavigationLink(value: ReadingRoute.source(id: entry.sourceID, title: entry.title)) {
-                                RecentRow(entry: entry)
+                                RecentRow(entry: entry, author: authors[entry.sourceID])
                             }
                             .buttonStyle(.plain)
                         }
@@ -65,18 +64,23 @@ struct HomeView: View {
                 }
             }
             .padding(.horizontal, 24)
-            .padding(.vertical, 20)
+            .padding(.top, 20)
+            .padding(.bottom, 32)
             .frame(maxWidth: 620, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .navigationTitle("Home")
         #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
+        // The mockup's front page has no bar: the date and greeting are the
+        // heading, and Settings sits beside them. Pushed screens keep theirs.
+        .toolbar(.hidden, for: .navigationBar)
+        .settingsSheet(isPresented: $showingSettings)
         #endif
         .councilScreenBackground()
-        .task(id: model.recentReadingRevision) {
+        .task(id: DetailsKey(revision: model.recentReadingRevision, libraryReady: model.library != nil)) {
             recent = model.recentReading.entries()
+            await loadDetails()
         }
         .task {
             today = .now
@@ -88,21 +92,76 @@ struct HomeView: View {
         }
     }
 
+    /// The date in small spaced capitals, the greeting in the display serif,
+    /// and Settings beside them.
+    private var header: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(today, format: .dateTime.weekday(.wide).day().month(.wide))
+                    .textCase(.uppercase)
+                    .font(.caption.weight(.medium))
+                    .tracking(1.6)
+                    .foregroundStyle(palette.secondaryLabel)
+                Text(Self.greeting(for: today))
+                    .font(.councilDisplay(size: 44))
+                    .foregroundStyle(palette.text)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            Spacer(minLength: 12)
+            Button {
+                #if os(macOS)
+                openSettings()
+                #else
+                showingSettings = true
+                #endif
+            } label: {
+                Image(systemName: "person")
+                    .font(.system(size: 20, weight: .light))
+                    .foregroundStyle(palette.text)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 14)
+            .padding(.trailing, -10)
+            .accessibilityLabel("Settings")
+        }
+    }
+
     @ViewBuilder
-    private var continueCard: some View {
+    private var continueReading: some View {
         if let first = recent.first {
             NavigationLink(value: ReadingRoute.source(id: first.sourceID, title: first.title)) {
-                ContinueCard(title: first.section ?? first.title,
-                             detail: first.section == nil ? nil : first.title)
+                ContinueReading(title: first.section ?? first.title,
+                                detail: first.section == nil || progress?.grouped == true ? nil : first.title,
+                                progress: progress)
             }
             .buttonStyle(.plain)
         } else if let verse {
             // Nothing read yet: the Bible from the beginning.
             NavigationLink(value: ReadingRoute.source(id: verse.sourceID, title: "The Holy Bible")) {
-                ContinueCard(title: "Genesis 1", detail: "The Holy Bible")
+                ContinueReading(title: "Genesis 1", detail: "The Holy Bible", progress: nil)
             }
             .buttonStyle(.plain)
         }
+    }
+
+    /// The Continue reading work's place in it, and the authors of the works
+    /// in Recently, from the library.
+    private func loadDetails() async {
+        guard let library = model.library else { return }
+        if let first = recent.first, let sections = try? await library.sections(ofSource: first.sourceID) {
+            progress = ReadingProgress(titles: sections.map(\.title), index: first.index)
+        } else {
+            progress = nil
+        }
+        var found: [Int: String] = [:]
+        for entry in recent.dropFirst().prefix(4) {
+            if let author = try? await library.source(id: entry.sourceID)?.author, !author.isEmpty {
+                found[entry.sourceID] = author
+            }
+        }
+        authors = found
     }
 
     /// assets/daily_verses.json, read once.
@@ -112,6 +171,13 @@ struct HomeView: View {
         else { return nil }
         return try? DailyVerses(data: data)
     }()
+
+    /// What the recent list and its details are loaded for: a change in what
+    /// was read, or the library opening after Home first appeared.
+    private struct DetailsKey: Equatable {
+        let revision: Int
+        let libraryReady: Bool
+    }
 
     static func greeting(for date: Date) -> LocalizedStringKey {
         switch Calendar.current.component(.hour, from: date) {
@@ -139,11 +205,18 @@ private struct VerseOfTheDay: View {
                 .foregroundStyle(palette.text)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(verse.reference)
-                .textCase(.uppercase)
-                .font(.caption.weight(.semibold))
-                .tracking(1.6)
-                .foregroundStyle(palette.accent)
+                // A narrow column, as in the mockup: the verse is a few
+                // short lines set large, not a paragraph.
+                .frame(maxWidth: 320 * glowScale.squareRoot(), alignment: .leading)
+            HStack(spacing: 12) {
+                Rectangle()
+                    .fill(palette.accent)
+                    .frame(width: 24, height: 1)
+                Text(verse.reference)
+                    .font(.subheadline)
+                    .foregroundStyle(palette.accent)
+            }
+            .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(alignment: .topLeading) {
@@ -153,7 +226,7 @@ private struct VerseOfTheDay: View {
                 center: .center, startRadius: 0, endRadius: glowDiameter / 2
             )
             .frame(width: glowDiameter, height: glowDiameter)
-            .offset(x: -140 * glowScale, y: -150 * glowScale)
+            .offset(x: -150 * glowScale, y: -190 * glowScale)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
@@ -163,71 +236,130 @@ private struct VerseOfTheDay: View {
 
     /// Longer verses step down a size so a phone shows them whole.
     private var size: CGFloat {
-        verse.text.count > 160 ? 26 : verse.text.count > 90 ? 30 : 34
+        verse.text.count > 160 ? 28 : verse.text.count > 90 ? 32 : 38
     }
 
     private var glow: Double { palette.brightness == .dark ? 0.18 : 0.11 }
 
-    /// 460pt on a phone (any screen up to 613pt wide), then three quarters of
-    /// the screen's width, up to 1200pt.
-    private var glowDiameter: CGFloat { max(460, min(screenWidth * 0.75, 1200)) }
-    private var glowScale: CGFloat { glowDiameter / 460 }
+    /// 560pt on a phone (any screen up to 746pt wide), wide enough to reach
+    /// down past Continue reading, then three quarters of the screen's width,
+    /// up to 1200pt.
+    private var glowDiameter: CGFloat { max(560, min(screenWidth * 0.75, 1200)) }
+    private var glowScale: CGFloat { glowDiameter / 560 }
 }
 
-/// Where the reader left off: a cell with the section in the reading face, the
-/// work beneath, and a chevron.
-private struct ContinueCard: View {
+/// How far through its work a section is: "8 of 16", the eighth chapter of
+/// its book where the work groups its sections into books (a Bible), else
+/// the section's place in the whole work.
+struct ReadingProgress: Equatable {
+    let position: Int
+    let count: Int
+    /// Whether the count is of a book's chapters rather than the whole work.
+    let grouped: Bool
+
+    init?(titles: [String?], index: Int) {
+        guard titles.indices.contains(index) else { return nil }
+        let contents = ContentsIndex(titles: titles)
+        if contents.groups {
+            let stem = contents.stem(at: index)
+            let members = titles.indices.filter { contents.stem(at: $0) == stem }
+            guard let at = members.firstIndex(of: index) else { return nil }
+            position = at + 1
+            count = members.count
+            grouped = true
+        } else {
+            position = index + 1
+            count = titles.count
+            grouped = false
+        }
+    }
+
+    var fraction: Double { count > 0 ? Double(position) / Double(count) : 0 }
+}
+
+/// Where the reader left off: the section in the display serif, how far
+/// through it they are, and a hairline of progress beneath.
+private struct ContinueReading: View {
     @Environment(\.councilPalette) private var palette
     let title: String
     let detail: String?
+    let progress: ReadingProgress?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .lastTextBaseline, spacing: 12) {
+                Text(title)
+                    .font(.councilDisplay(size: 34, relativeTo: .title))
+                    .foregroundStyle(palette.text)
+                    .lineLimit(2)
+                Spacer(minLength: 0)
+                if let progress {
+                    Text("\(progress.position) of \(progress.count)")
+                        .font(.subheadline)
+                        .monospacedDigit()
+                        .foregroundStyle(palette.secondaryLabel)
+                        .accessibilityLabel(progress.grouped
+                            ? "Chapter \(progress.position) of \(progress.count)"
+                            : "Section \(progress.position) of \(progress.count)")
+                }
+            }
+            if let detail {
+                Text(detail)
+                    .font(.subheadline)
+                    .foregroundStyle(palette.secondaryLabel)
+                    .padding(.top, -8)
+            }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(palette.separator)
+                    Capsule().fill(palette.accent)
+                        .frame(width: proxy.size.width * (progress?.fraction ?? 0))
+                }
+            }
+            .frame(height: 2)
+            .accessibilityHidden(true)
+        }
+        .padding(.vertical, 4)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One work read lately: its title in the display serif, its author and the
+/// section it was left at, and a chevron.
+private struct RecentRow: View {
+    @Environment(\.councilPalette) private var palette
+    let entry: RecentReading
+    let author: String?
 
     var body: some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.custom("Literata-Medium", size: 20, relativeTo: .title3))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(entry.title)
+                    .font(.councilDisplay(size: 22, relativeTo: .title3))
                     .foregroundStyle(palette.text)
-                if let detail {
-                    Text(detail)
+                if let subtitle {
+                    Text(subtitle)
                         .font(.subheadline)
                         .foregroundStyle(palette.secondaryLabel)
+                        .lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(palette.accent)
+                .font(.body.weight(.regular))
+                .foregroundStyle(palette.secondaryLabel)
+                .accessibilityHidden(true)
         }
-        .padding(.vertical, 18)
-        .padding(.leading, 20)
-        .padding(.trailing, 16)
-        .background(palette.surface, in: .rect(cornerRadius: 16))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16).strokeBorder(palette.separator, lineWidth: 0.5)
-        }
-        .contentShape(.rect(cornerRadius: 16))
-    }
-}
-
-/// One work read lately: its title and the section it was left at.
-private struct RecentRow: View {
-    @Environment(\.councilPalette) private var palette
-    let entry: RecentReading
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(entry.title)
-                .font(.custom("Literata-Regular", size: 17, relativeTo: .body))
-                .foregroundStyle(palette.text)
-            if let section = entry.section {
-                Text(section)
-                    .font(.footnote)
-                    .foregroundStyle(palette.secondaryLabel)
-            }
-        }
-        .padding(.vertical, 14)
+        .padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var subtitle: String? {
+        let parts = [author, entry.section].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 

@@ -183,29 +183,56 @@ struct RootView: View {
     }
 
     #if os(iOS)
+    /// A tab's title and symbol, the symbol in outline as in the Quiet
+    /// mockup: a tab bar otherwise fills every icon.
+    private struct TabLabel: View {
+        let title: LocalizedStringKey
+        let systemImage: String
+
+        init(_ title: LocalizedStringKey, systemImage: String) {
+            self.title = title
+            self.systemImage = systemImage
+        }
+
+        var body: some View {
+            Label(title, systemImage: systemImage)
+                .environment(\.symbolVariants, .none)
+        }
+    }
+
     private var tabs: some View {
         TabView(selection: tabSelection) {
-            Tab("Home", systemImage: "house", value: .home) {
-                NavigationStack(path: keptPath(for: .home)) { HomeView().settingsToolbar().readingDestinations() }
+            Tab(value: .home) {
+                NavigationStack(path: keptPath(for: .home)) { HomeView().readingDestinations() }
+            } label: {
+                TabLabel("Home", systemImage: "house")
             }
-            Tab("Library", systemImage: "books.vertical", value: .read) {
+            Tab(value: .read) {
                 NavigationStack(path: kept($readPath, in: .read)) { ReadView(starredOnly: $shelfStarredOnly, query: $shelfQuery).settingsToolbar().readingDestinations() }
+            } label: {
+                TabLabel("Library", systemImage: "books.vertical")
             }
             // Sidebar only: in the compact tab bar a sixth tab would make a
             // More tab, so there Collections is reached from the Library.
-            Tab("Collections", systemImage: "square.grid.2x2", value: .browse) {
+            Tab(value: .browse) {
                 NavigationStack(path: keptPath(for: .browse)) { BrowseView(query: $collectionsQuery).settingsToolbar().readingDestinations() }
+            } label: {
+                TabLabel("Collections", systemImage: "square.grid.2x2")
             }
             .hidden(isCompact)
-            Tab("Ask", systemImage: "bubble.left.and.text.bubble.right", value: .ask) {
+            Tab(value: .ask) {
                 NavigationStack(path: kept($askPath, in: .ask)) {
                     ChatView(request: $askRequest, path: $askPath, session: askSession, draft: $askDraft).settingsToolbar().readingDestinations()
                 }
+            } label: {
+                TabLabel("Ask", systemImage: "bubble.left.and.text.bubble.right")
             }
 
             // Compact width only: the tab bar's stand-in for the section below.
-            Tab("Notes", systemImage: "note.text", value: .library) {
+            Tab(value: .library) {
                 LibraryView(path: $libraryPath, list: $libraryList)
+            } label: {
+                TabLabel("Notes", systemImage: "note.text")
             }
             .hidden(!isCompact)
 
@@ -297,7 +324,7 @@ struct RootView: View {
     @ViewBuilder private func sectionRoot(_ section: Section) -> some View {
         switch section {
         case .home:
-            HomeView().settingsToolbar().readingDestinations()
+            HomeView().readingDestinations()
         case .read:
             ReadView(starredOnly: $shelfStarredOnly, query: $shelfQuery).settingsToolbar().readingDestinations()
         case .browse:

@@ -33,17 +33,19 @@ class AppIcons {
   static IconData get back =>
       isApplePlatform ? CupertinoIcons.back : Icons.arrow_back;
 
-  // Navigation destinations.
+  // Navigation destinations, in outline as in the Quiet design.
   static IconData get home =>
-      isApplePlatform ? CupertinoIcons.house_fill : Icons.home_outlined;
+      isApplePlatform ? CupertinoIcons.house : Icons.home_outlined;
   static IconData get ask => isApplePlatform
-      ? CupertinoIcons.bubble_left_bubble_right_fill
-      : Icons.forum;
+      ? CupertinoIcons.bubble_left_bubble_right
+      : Icons.forum_outlined;
   static IconData get read =>
-      isApplePlatform ? CupertinoIcons.book_fill : Icons.menu_book;
+      isApplePlatform ? CupertinoIcons.book : Icons.menu_book_outlined;
   static IconData get browse => isApplePlatform
-      ? CupertinoIcons.square_stack_3d_up_fill
-      : Icons.library_books;
+      ? CupertinoIcons.square_stack_3d_up
+      : Icons.library_books_outlined;
+  static IconData get account =>
+      isApplePlatform ? CupertinoIcons.person : Icons.person_outline;
 
   // Content and actions.
   static IconData get bookmark =>

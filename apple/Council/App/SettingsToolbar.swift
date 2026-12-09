@@ -7,11 +7,16 @@ extension View {
     func settingsToolbar() -> some View {
         modifier(SettingsToolbar())
     }
+
+    /// The Settings sheet on its own, for a screen that offers Settings from
+    /// its content rather than its toolbar (Home). Nothing on the Mac.
+    func settingsSheet(isPresented: Binding<Bool>) -> some View {
+        modifier(SettingsSheet(isPresented: isPresented))
+    }
 }
 
 private struct SettingsToolbar: ViewModifier {
     @State private var showingSettings = false
-    @Environment(ThemeStore.self) private var themeStore: ThemeStore?
 
     func body(content: Content) -> some View {
         #if os(iOS)
@@ -23,13 +28,27 @@ private struct SettingsToolbar: ViewModifier {
                     }
                 }
             }
-            .sheet(isPresented: $showingSettings) {
+            .settingsSheet(isPresented: $showingSettings)
+        #else
+        content
+        #endif
+    }
+}
+
+private struct SettingsSheet: ViewModifier {
+    @Binding var isPresented: Bool
+    @Environment(ThemeStore.self) private var themeStore: ThemeStore?
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content
+            .sheet(isPresented: $isPresented) {
                 NavigationStack {
                     SettingsView()
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
                                 Button("Done", systemImage: "checkmark", role: .confirm) {
-                                    showingSettings = false
+                                    isPresented = false
                                 }
                             }
                         }

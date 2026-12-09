@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../services/daily_verse.dart';
+import '../services/database_service.dart';
 import '../services/recent_reading.dart';
 import '../theme/app_theme.dart';
 import '../theme/glass.dart';
 import '../theme/glass_controls.dart';
 import '../theme/quiet_widgets.dart';
+import 'settings_screen.dart';
 import 'source_reader_screen.dart';
 
 /// Home: the day, a verse set large, where the reader left off, and what they
@@ -26,6 +29,8 @@ class HomeScreen extends StatefulWidget {
 class HomeScreenState extends State<HomeScreen> {
   DailyVerse? _verse;
   List<RecentReading>? _recent;
+  ReadingProgress? _progress;
+  Map<int, String> _authors = const {};
 
   @override
   void initState() {
@@ -42,6 +47,35 @@ class HomeScreenState extends State<HomeScreen> {
     setState(() {
       _verse = verses.forDate(DateTime.now());
       _recent = recent;
+    });
+    await _loadDetails(recent);
+  }
+
+  /// The Continue reading work's place in it, and the authors of the works
+  /// in Recently, from the library.
+  Future<void> _loadDetails(List<RecentReading> recent) async {
+    final DatabaseService db;
+    try {
+      db = context.read<DatabaseService>();
+    } on ProviderNotFoundException {
+      return;
+    }
+    ReadingProgress? progress;
+    var authors = const <int, String>{};
+    try {
+      if (recent.isNotEmpty) {
+        final titles = await db.getSectionTitles(recent.first.sourceId);
+        progress = ReadingProgress.of(titles, recent.first.index);
+      }
+      authors = await db.getAuthors(
+          [for (final r in recent.skip(1).take(4)) r.sourceId]);
+    } catch (_) {
+      // The library isn't open yet: the rows show without these.
+    }
+    if (!mounted) return;
+    setState(() {
+      _progress = progress;
+      _authors = authors;
     });
   }
 
@@ -81,50 +115,85 @@ class HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  _dateLine(now).toUpperCase(),
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    letterSpacing: 1.6,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _dateLine(now).toUpperCase(),
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              letterSpacing: 1.6,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _greeting(now),
+                            style: theme.textTheme.headlineLarge
+                                ?.copyWith(fontSize: 44),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Settings, beside the greeting rather than floating
+                    // over it, as in the Quiet design.
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: IconButton(
+                        tooltip: 'Settings',
+                        icon: Icon(AppIcons.account,
+                            size: 22, color: scheme.onSurface),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const SettingsScreen()),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 6),
-                Text(_greeting(now), style: theme.textTheme.headlineLarge),
-                const SizedBox(height: 36),
+                const SizedBox(height: 48),
                 if (verse != null)
                   _VerseOfTheDay(
                     verse: verse,
                     onTap: () => _open(verse.sourceId, 'The Holy Bible',
                         unitId: verse.unitId),
                   ),
-                const SizedBox(height: 40),
+                const SizedBox(height: 56),
                 const QuietLabel('Continue reading'),
                 if (_recent == null)
                   const SizedBox(height: 72)
                 else if (recent.isEmpty)
-                  _ContinueCard(
+                  _ContinueReading(
                     title: 'Genesis 1',
                     detail: 'The Holy Bible',
+                    progress: null,
                     onTap: () => verse == null
                         ? widget.onOpenLibrary?.call()
                         : _open(verse.sourceId, 'The Holy Bible'),
                   )
                 else
-                  _ContinueCard(
+                  _ContinueReading(
                     title: recent.first.section ?? recent.first.title,
-                    detail: recent.first.section == null
+                    detail: recent.first.section == null ||
+                            _progress?.grouped == true
                         ? null
                         : recent.first.title,
+                    progress: _progress,
                     onTap: () =>
                         _open(recent.first.sourceId, recent.first.title),
                   ),
                 if (recent.length > 1) ...[
-                  const SizedBox(height: 36),
+                  const SizedBox(height: 52),
                   const QuietLabel('Recently'),
-                  for (final (i, r) in recent.skip(1).take(4).indexed) ...[
-                    if (i > 0) Divider(height: 1, color: theme.dividerColor),
+                  for (final r in recent.skip(1).take(4)) ...[
+                    Divider(height: 1, color: theme.dividerColor),
                     _RecentRow(
                       entry: r,
+                      author: _authors[r.sourceId],
                       onTap: () => _open(r.sourceId, r.title),
                     ),
                   ],
@@ -188,16 +257,16 @@ class _VerseOfTheDay extends StatelessWidget {
     final dark = theme.brightness == Brightness.dark;
     // Longer verses step down a size so a phone shows them whole.
     final size = verse.text.length > 160
-        ? 26.0
+        ? 28.0
         : verse.text.length > 90
-            ? 30.0
-            : 34.0;
-    // 460 on a phone (any screen up to 613 wide), then three quarters of
-    // the window's width, up to 1200, so a desktop window isn't a small
-    // light in a wide page.
+            ? 32.0
+            : 38.0;
+    // 560 on a phone (any screen up to 746 wide), wide enough to reach down
+    // past Continue reading, then three quarters of the window's width, up
+    // to 1200, so a desktop window isn't a small light in a wide page.
     final glowDiameter =
-        (MediaQuery.sizeOf(context).width * 0.75).clamp(460.0, 1200.0);
-    final glowScale = glowDiameter / 460;
+        (MediaQuery.sizeOf(context).width * 0.75).clamp(560.0, 1200.0);
+    final glowScale = glowDiameter / 560;
     return Semantics(
       button: true,
       label: '${verse.text} ${verse.reference}. Open the chapter.',
@@ -212,8 +281,8 @@ class _VerseOfTheDay extends StatelessWidget {
             // A square, so the circle fades out wholly inside it and no edge
             // of the box ever shows.
             Positioned(
-              left: -140 * glowScale,
-              top: -150 * glowScale,
+              left: -150 * glowScale,
+              top: -190 * glowScale,
               width: glowDiameter,
               height: glowDiameter,
               child: IgnorePointer(
@@ -235,24 +304,33 @@ class _VerseOfTheDay extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  verse.text,
-                  style: TextStyle(
-                    fontFamily: kDisplayFontFamily,
-                    fontStyle: FontStyle.italic,
-                    fontSize: size,
-                    height: 1.2,
-                    color: scheme.onSurface,
+                // A narrow column, as in the design: the verse is a few
+                // short lines set large, not a paragraph.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                      maxWidth: 320 * glowScale.clamp(1.0, 4.0).toDouble()),
+                  child: Text(
+                    verse.text,
+                    style: TextStyle(
+                      fontFamily: kDisplayFontFamily,
+                      fontStyle: FontStyle.italic,
+                      fontSize: size,
+                      height: 1.2,
+                      color: scheme.onSurface,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  verse.reference.toUpperCase(),
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: scheme.primary,
-                    letterSpacing: 1.6,
-                    fontWeight: FontWeight.w600,
-                  ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Container(width: 24, height: 1, color: scheme.primary),
+                    const SizedBox(width: 12),
+                    Text(
+                      verse.reference,
+                      style: theme.textTheme.bodyMedium
+                          ?.copyWith(color: scheme.primary),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -263,16 +341,53 @@ class _VerseOfTheDay extends StatelessWidget {
   }
 }
 
-/// Where the reader left off: a cell with the section in the reading face, the
-/// work beneath, and a chevron.
-class _ContinueCard extends StatelessWidget {
+/// How far through its work a section is: "8 of 16", the eighth chapter of
+/// its book where the work groups its sections into books (a Bible), else
+/// the section's place in the whole work. The grouping is the contents
+/// sheet's (`_ContentsSheetState` in source_reader_screen.dart).
+class ReadingProgress {
+  final int position;
+  final int count;
+
+  /// Whether the count is of a book's chapters rather than the whole work.
+  final bool grouped;
+
+  const ReadingProgress(this.position, this.count, {required this.grouped});
+
+  static ReadingProgress? of(List<String?> titles, int index) {
+    if (index < 0 || index >= titles.length) return null;
+    final stems = [for (final t in titles) _stemOf(t ?? '')];
+    final groups =
+        titles.length > 30 && stems.toSet().length <= titles.length * 0.5;
+    if (!groups) {
+      return ReadingProgress(index + 1, titles.length, grouped: false);
+    }
+    final members = [
+      for (var i = 0; i < stems.length; i++)
+        if (stems[i] == stems[index]) i,
+    ];
+    return ReadingProgress(members.indexOf(index) + 1, members.length,
+        grouped: true);
+  }
+
+  static String _stemOf(String title) =>
+      title.replaceFirst(RegExp(r'\s+\d+\s*$'), '').trim();
+
+  double get fraction => count == 0 ? 0 : position / count;
+}
+
+/// Where the reader left off: the section in the display serif, how far
+/// through it they are, and a hairline of progress beneath.
+class _ContinueReading extends StatelessWidget {
   final String title;
   final String? detail;
+  final ReadingProgress? progress;
   final VoidCallback onTap;
 
-  const _ContinueCard({
+  const _ContinueReading({
     required this.title,
     required this.detail,
+    required this.progress,
     required this.onTap,
   });
 
@@ -280,46 +395,62 @@ class _ContinueCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final radius = BorderRadius.circular(16);
-    return Material(
-      color: scheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(color: theme.dividerColor, width: 0.5),
-      ),
+    final progress = this.progress;
+    return Semantics(
+      button: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: radius,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 14, 18),
-          child: Row(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Expanded(
+                    child: Text(
                       title,
-                      style: TextStyle(
-                        fontFamily: kReadingFontFamily,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w500,
-                        color: scheme.onSurface,
-                      ),
+                      maxLines: 2,
+                      style: theme.textTheme.headlineLarge
+                          ?.copyWith(fontSize: 34),
                     ),
-                    if (detail != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        detail!,
+                  ),
+                  if (progress != null)
+                    Semantics(
+                      label: progress.grouped
+                          ? 'Chapter ${progress.position} of ${progress.count}'
+                          : 'Section ${progress.position} of ${progress.count}',
+                      excludeSemantics: true,
+                      child: Text(
+                        '${progress.position} of ${progress.count}',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: scheme.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
-                    ],
-                  ],
+                    ),
+                ],
+              ),
+              if (detail != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  detail!,
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ],
+              const SizedBox(height: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(1),
+                child: LinearProgressIndicator(
+                  value: progress?.fraction ?? 0,
+                  minHeight: 2,
+                  color: scheme.primary,
+                  backgroundColor: theme.dividerColor,
                 ),
               ),
-              Icon(AppIcons.chevronRight, color: scheme.primary, size: 20),
             ],
           ),
         ),
@@ -328,23 +459,32 @@ class _ContinueCard extends StatelessWidget {
   }
 }
 
-/// One work read lately: its title and the section it was left at.
+/// One work read lately: its title in the display serif, its author and the
+/// section it was left at, and a chevron.
 class _RecentRow extends StatelessWidget {
   final RecentReading entry;
+  final String? author;
   final VoidCallback onTap;
 
-  const _RecentRow({required this.entry, required this.onTap});
+  const _RecentRow({
+    required this.entry,
+    required this.author,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final subtitle = [
+      if (author != null) author!,
+      if (entry.section != null) entry.section!,
+    ].join(' · ');
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 2),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 2),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: Column(
@@ -352,24 +492,25 @@ class _RecentRow extends StatelessWidget {
                 children: [
                   Text(
                     entry.title,
-                    style: TextStyle(
-                      fontFamily: kReadingFontFamily,
-                      fontSize: 17,
-                      color: scheme.onSurface,
-                    ),
+                    style: theme.textTheme.headlineLarge
+                        ?.copyWith(fontSize: 22),
                   ),
-                  if (entry.section != null) ...[
-                    const SizedBox(height: 2),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 3),
                     Text(
-                      entry.section!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium
+                          ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
                   ],
                 ],
               ),
             ),
+            const SizedBox(width: 12),
+            Icon(AppIcons.chevronRight,
+                size: 18, color: scheme.onSurfaceVariant),
           ],
         ),
       ),

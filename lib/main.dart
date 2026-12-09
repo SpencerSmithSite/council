@@ -453,14 +453,16 @@ class _MainScreenState extends State<MainScreen> {
                   ),
                   const SizedBox(width: 8),
                 ],
-                GlassBubble(
-                  icon: AppIcons.settings,
-                  tooltip: 'Settings',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                // Home has Settings beside its greeting instead.
+                if (_area != _Area.home)
+                  GlassBubble(
+                    icon: AppIcons.settings,
+                    tooltip: 'Settings',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                    ),
                   ),
-                ),
               ],
             ),
           ),
