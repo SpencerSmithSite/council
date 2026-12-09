@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -83,8 +85,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     // change that dropped the passage — falls through to the saved place
     // rather than to nothing.
     final asked = _indexOfUnit(sections) ?? widget.initialIndex;
-    final start =
-        asked ?? await _settings.getReadingPosition(widget.sourceId);
+    final start = asked ?? await _settings.getReadingPosition(widget.sourceId);
     await _open(start.clamp(0, sections.length - 1));
   }
 
@@ -115,8 +116,8 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     await RecentReadingStore().note(RecentReading(
       sourceId: widget.sourceId,
       title: unit?['source_title'] as String? ?? widget.title,
-      section: unit?['title'] as String? ??
-          sections[bounded]['title'] as String?,
+      section:
+          unit?['title'] as String? ?? sections[bounded]['title'] as String?,
       index: bounded,
       at: DateTime.now(),
     ));
@@ -130,7 +131,19 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.title, overflow: TextOverflow.ellipsis),
+        // A running head, as a printed book has: the work's name in small
+        // spaced capitals over the page, quiet enough to read past. The
+        // section's own name is the large serif heading on the page.
+        centerTitle: true,
+        scrolledUnderElevation: 0,
+        title: Text(
+          widget.title.toUpperCase(),
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            letterSpacing: 1.6,
+          ),
+        ),
         actions: [
           if (sections != null && sections.isNotEmpty)
             IconButton(
@@ -149,9 +162,8 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
               index: _index,
               total: sections.length,
               onPrevious: _index > 0 ? () => _open(_index - 1) : null,
-              onNext: _index < sections.length - 1
-                  ? () => _open(_index + 1)
-                  : null,
+              onNext:
+                  _index < sections.length - 1 ? () => _open(_index + 1) : null,
             ),
       body: sections == null
           ? const Center(child: CircularProgressIndicator())
@@ -161,60 +173,68 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                   // Inside the body, so the pager's measured height is in
                   // scope. See [floatingBottomInset].
                   builder: (context) => SingleChildScrollView(
-                        controller: _scroll,
-                        padding: EdgeInsets.fromLTRB(
-                          20,
-                          16,
-                          20,
-                          floatingBottomInset(context, extra: 32),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _current?['title'] as String? ??
-                                  sections[_index]['title'] as String? ??
-                                  '',
-                              style: theme.textTheme.titleLarge,
+                    controller: _scroll,
+                    // A book's measure: past it the page grows margins,
+                    // because a line much longer than this is hard to
+                    // find the start of the next one from.
+                    padding: EdgeInsets.fromLTRB(
+                      _readingInset(context),
+                      16,
+                      _readingInset(context),
+                      floatingBottomInset(context, extra: 32),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // The section's name in the display serif, as a
+                        // chapter opens in a printed book.
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            _current?['title'] as String? ??
+                                sections[_index]['title'] as String? ??
+                                '',
+                            style: theme.textTheme.headlineLarge?.copyWith(
+                              color: theme.colorScheme.onSurface,
+                              height: 1.1,
                             ),
-                            const SizedBox(height: 16),
-                            // Keyed on the section so that paging to the next
-                            // one rebuilds the reader from scratch rather than
-                            // carrying a selection across a change of text.
-                            PassageReader(
-                              key: ValueKey(_current?['id'] ?? _index),
-                              contentUnitId:
-                                  (_current?['id'] as int?) ?? -1,
-                              content:
-                                  _current?['content'] as String? ?? '',
-                              unitTitle: _current?['title'] as String? ??
-                                  sections[_index]['title'] as String?,
-                              sourceTitle:
-                                  _current?['source_title'] as String? ??
-                                      widget.title,
-                              // Clear of the pager floating below. The
-                              // selection toolbar is an overlay entry, so it
-                              // measures from the true screen edge — hence the
-                              // safe area is taken back off the body inset,
-                              // which already includes it.
-                              toolbarBottomInset: floatingBottomInset(
-                                    context,
-                                    extra: 8,
-                                  ) -
-                                  MediaQuery.of(context).viewPadding.bottom,
-                              style: theme.textTheme.bodyLarge?.copyWith(
-                                // Reading type, not UI type: a little larger
-                                // and much looser than the default, and it
-                                // honours the font-size setting.
-                                fontSize:
-                                    (theme.textTheme.bodyLarge?.fontSize ?? 16) *
-                                        scale,
-                                height: 1.6,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 24),
+                        // Keyed on the section so that paging to the next
+                        // one rebuilds the reader from scratch rather than
+                        // carrying a selection across a change of text.
+                        PassageReader(
+                          key: ValueKey(_current?['id'] ?? _index),
+                          contentUnitId: (_current?['id'] as int?) ?? -1,
+                          content: _current?['content'] as String? ?? '',
+                          unitTitle: _current?['title'] as String? ??
+                              sections[_index]['title'] as String?,
+                          sourceTitle: _current?['source_title'] as String? ??
+                              widget.title,
+                          // Clear of the pager floating below. The
+                          // selection toolbar is an overlay entry, so it
+                          // measures from the true screen edge — hence the
+                          // safe area is taken back off the body inset,
+                          // which already includes it.
+                          toolbarBottomInset: floatingBottomInset(
+                                context,
+                                extra: 8,
+                              ) -
+                              MediaQuery.of(context).viewPadding.bottom,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            // Reading type, not UI type: a little larger
+                            // and much looser than the default, and it
+                            // honours the font-size setting.
+                            fontSize:
+                                (theme.textTheme.bodyLarge?.fontSize ?? 16) *
+                                    scale,
+                            height: 1.6,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
     );
   }
@@ -433,12 +453,20 @@ class _ContentsSheetState extends State<_ContentsSheet> {
     // The stem comes from the trimmed title, so it is cut from that one: cut
     // from the title as stored, "  Genesis 12" lost "  Genes" and read "is 12".
     final trimmed = title.trim();
-    final short = trimmed.startsWith(stem)
-        ? trimmed.substring(stem.length).trim()
-        : '';
+    final short =
+        trimmed.startsWith(stem) ? trimmed.substring(stem.length).trim() : '';
     return short.isEmpty ? title : short;
   }
 }
+
+/// The widest a line of the reader's text runs, in logical pixels: about
+/// seventy characters of Literata at the default size.
+const double kReadingMeasure = 680;
+
+/// The reader's side margin: 20 on a phone, more on a window wider than the
+/// measure.
+double _readingInset(BuildContext context) =>
+    math.max(20, (MediaQuery.sizeOf(context).width - kReadingMeasure) / 2);
 
 class _Pager extends StatelessWidget {
   final int index;
@@ -505,7 +533,14 @@ class _Pager extends StatelessWidget {
         AppleMetrics.edgeInset,
         safeBottom + 8,
       ),
-      child: capsule,
+      // Held to the page's measure, so it sits under the text it pages.
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: kReadingMeasure + 40),
+          child: capsule,
+        ),
+      ),
     );
   }
 }
