@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../services/settings_provider.dart';
 import '../theme/app_theme.dart';
-import '../theme/inset_group.dart';
 import '../theme/palette.dart';
 import '../theme/quiet.dart';
 import '../theme/glass_controls.dart';
@@ -34,27 +33,26 @@ class ThemeScreen extends StatelessWidget {
     final settings = context.watch<SettingsProvider>();
     final brightness = _previewBrightness(context, settings.appThemeMode);
 
-    // Quiet first, with its accents; then the palettes; High Contrast alone.
-    Widget tile(String id, String label) => _ThemeOptionTile(
-          label: label,
-          palette: previewPalette(id, brightness,
-              accent: settings.quietAccent),
-          selected: settings.themeId == id,
-          onTap: () => settings.setThemeId(id),
-        );
+    final quietChosen = settings.themeId == kQuietThemeId;
+    // One list: Quiet, then the palettes, then High Contrast.
+    final options = <(String, String)>[
+      (kQuietThemeId, 'Quiet'),
+      for (final t in kPaletteThemes) (t.id, t.label),
+      (kHighContrastThemeId, 'High Contrast'),
+    ];
 
     final top = MediaQuery.of(context).padding.top;
 
     // Full-bleed like the Settings and Browse screens it is pushed from: a
-    // scrolling large title with a floating round back button, and the content
-    // in grouped inset sections rather than under a solid app bar.
+    // scrolling large title with a floating round back button. Each theme in
+    // the list is a row painted in that theme, rather than a grouped section.
     return Scaffold(
       body: Stack(
         children: [
           Positioned.fill(
             child: ListView(
               padding: EdgeInsets.only(
-                  bottom: 16 + MediaQuery.of(context).padding.bottom),
+                  bottom: 24 + MediaQuery.of(context).padding.bottom),
               children: [
                 const LargeTitle('Theme'),
                 Padding(
@@ -62,64 +60,58 @@ class ThemeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      InsetGroup(
-                        header: 'Appearance',
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: SegmentedButton<AppThemeMode>(
-                                segments: const [
-                                  ButtonSegment(
-                                      value: AppThemeMode.system,
-                                      label: Text('System')),
-                                  ButtonSegment(
-                                      value: AppThemeMode.light,
-                                      label: Text('Light')),
-                                  ButtonSegment(
-                                      value: AppThemeMode.dark,
-                                      label: Text('Dark')),
+                      const _SectionLabel('Appearance'),
+                      SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<AppThemeMode>(
+                          segments: const [
+                            ButtonSegment(
+                                value: AppThemeMode.system,
+                                label: Text('System')),
+                            ButtonSegment(
+                                value: AppThemeMode.light,
+                                label: Text('Light')),
+                            ButtonSegment(
+                                value: AppThemeMode.dark, label: Text('Dark')),
+                          ],
+                          selected: {settings.appThemeMode},
+                          showSelectedIcon: false,
+                          onSelectionChanged: (s) =>
+                              settings.setThemeMode(s.first),
+                        ),
+                      ),
+                      // Quiet's accents, while Quiet is the theme. Above the
+                      // list rather than below it: below twenty rows it would
+                      // be out of sight.
+                      AnimatedSize(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        alignment: Alignment.topCenter,
+                        child: quietChosen
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SizedBox(height: 28),
+                                  const _SectionLabel('Accent colour'),
+                                  _AccentPicker(
+                                    selected: settings.quietAccent,
+                                    brightness: brightness,
+                                    onPick: settings.setQuietAccent,
+                                  ),
                                 ],
-                                selected: {settings.appThemeMode},
-                                showSelectedIcon: false,
-                                onSelectionChanged: (s) =>
-                                    settings.setThemeMode(s.first),
-                              ),
-                            ),
-                          ),
-                        ],
+                              )
+                            : const SizedBox(width: double.infinity),
                       ),
-                      const SizedBox(height: 22),
-                      InsetGroup(
-                        header: 'Quiet',
-                        footer: 'The house theme. Choose its accent colour.',
-                        children: [
-                          tile(kQuietThemeId, 'Quiet'),
-                          _AccentPicker(
-                            selected: settings.themeId == kQuietThemeId
-                                ? settings.quietAccent
-                                : null,
-                            brightness: brightness,
-                            onPick: settings.setQuietAccent,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 22),
-                      InsetGroup(
-                        header: 'Palettes',
-                        children: [
-                          for (final t in kPaletteThemes) tile(t.id, t.label),
-                        ],
-                      ),
-                      const SizedBox(height: 22),
-                      InsetGroup(
-                        header: 'Accessibility',
-                        footer: 'The strongest contrast between text and page.',
-                        children: [
-                          tile(kHighContrastThemeId, 'High Contrast'),
-                        ],
-                      ),
+                      const SizedBox(height: 28),
+                      const _SectionLabel('Theme'),
+                      for (final (id, label) in options)
+                        _ThemeOptionTile(
+                          label: label,
+                          palette: previewPalette(id, brightness,
+                              accent: settings.quietAccent),
+                          selected: settings.themeId == id,
+                          onTap: () => settings.setThemeId(id),
+                        ),
                     ],
                   ),
                 ),
@@ -141,11 +133,32 @@ class ThemeScreen extends StatelessWidget {
   }
 }
 
-/// Quiet's accent colours as a row of swatches. [selected] is null while
-/// another theme is in use: no accent is "on" then, and tapping one switches
-/// to Quiet in that colour.
+/// A section's name above it: small, grey, spaced capitals.
+class _SectionLabel extends StatelessWidget {
+  final String text;
+  const _SectionLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+      child: Text(
+        text.toUpperCase(),
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+          letterSpacing: 1.6,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+}
+
+/// Quiet's accent colours as a row of large dots, the chosen one ringed, with
+/// its name underneath.
 class _AccentPicker extends StatelessWidget {
-  final QuietAccent? selected;
+  final QuietAccent selected;
   final Brightness brightness;
   final ValueChanged<QuietAccent> onPick;
 
@@ -157,51 +170,102 @@ class _AccentPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ring = Theme.of(context).colorScheme.onSurface;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
-      child: Wrap(
-        spacing: 4,
-        runSpacing: 4,
-        children: [
-          for (final accent in QuietAccent.values)
-            Semantics(
-              button: true,
-              selected: accent == selected,
-              label: accent.label,
-              child: Tooltip(
-                message: accent.label,
-                child: InkResponse(
-                  onTap: () => onPick(accent),
-                  radius: 24,
-                  child: SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: Center(
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: accent.forBrightness(brightness),
-                          shape: BoxShape.circle,
-                          border: accent == selected
-                              ? Border.all(color: ring, width: 2.5)
-                              : null,
-                        ),
-                      ),
-                    ),
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final accent in QuietAccent.values)
+              _AccentDot(
+                colour: accent.forBrightness(brightness),
+                label: accent.label,
+                selected: accent == selected,
+                onTap: () => onPick(accent),
+              ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 10, 2, 0),
+          child: Text(
+            selected.label,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AccentDot extends StatelessWidget {
+  final Color colour;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _AccentDot({
+    required this.colour,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // A hairline a shade darker than the dot keeps the pale accents from
+    // dissolving into a light page.
+    final edge = Color.lerp(colour, Colors.black, 0.12)!;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: InkResponse(
+          onTap: onTap,
+          radius: 30,
+          child: SizedBox(
+            width: 60,
+            height: 60,
+            child: Center(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                width: 60,
+                height: 60,
+                padding: EdgeInsets.all(selected ? 5 : 3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected
+                        ? colour.withValues(alpha: 0.75)
+                        : Colors.transparent,
+                    width: 2,
+                  ),
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colour,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: edge, width: 0.75),
                   ),
                 ),
               ),
             ),
-        ],
+          ),
+        ),
       ),
     );
   }
 }
 
-/// One row in the theme list: a live swatch, the name, and a check when chosen.
+/// One row in the theme list, painted in the theme itself: its page colour,
+/// edged with its own divider, and the name in its accent. The chosen row is
+/// ringed in its accent and ticked.
 class _ThemeOptionTile extends StatelessWidget {
   final String label;
   final AppPalette palette;
@@ -217,93 +281,59 @@ class _ThemeOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
-        child: Row(
-          children: [
-            _ThemeSwatch(palette: palette),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                label,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+    final accent = palette.scheme.primary;
+    final radius = BorderRadius.circular(14);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(
+        selected: selected,
+        button: true,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          decoration: BoxDecoration(
+            color: palette.groupedBackground,
+            borderRadius: radius,
+            border: Border.all(
+              color: selected ? accent : palette.separator,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: radius,
+              splashColor: accent.withValues(alpha: 0.12),
+              highlightColor: accent.withValues(alpha: 0.06),
+              child: Padding(
+                // One point less padding when selected, so the thicker ring
+                // doesn't nudge the name.
+                padding: EdgeInsets.symmetric(
+                    vertical: selected ? 17 : 18,
+                    horizontal: selected ? 19 : 20),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        style:
+                            Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  color: accent,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                      ),
                     ),
+                    AnimatedOpacity(
+                      duration: const Duration(milliseconds: 180),
+                      opacity: selected ? 1 : 0,
+                      child: Icon(AppIcons.check, color: accent, size: 22),
+                    ),
+                  ],
+                ),
               ),
             ),
-            if (selected)
-              Icon(AppIcons.check, color: scheme.primary, size: 22),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A miniature of the app in a theme: the page colour behind a cell that holds
-/// an accent dot and two text bars. Small, but every colour that defines a theme
-/// is present, so two themes are told apart at a glance.
-class _ThemeSwatch extends StatelessWidget {
-  final AppPalette palette;
-  const _ThemeSwatch({required this.palette});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = palette.scheme;
-    return Container(
-      width: 62,
-      height: 46,
-      decoration: BoxDecoration(
-        color: palette.groupedBackground,
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: palette.separator, width: 1),
-      ),
-      padding: const EdgeInsets.all(6),
-      child: Container(
-        decoration: BoxDecoration(
-          color: scheme.surface,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(
-                    color: scheme.primary,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Container(
-                    height: 3,
-                    decoration: BoxDecoration(
-                      color: scheme.onSurface.withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 5),
-            Container(
-              height: 3,
-              width: 22,
-              decoration: BoxDecoration(
-                color: palette.secondaryLabel,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
