@@ -42,8 +42,11 @@ struct ReadView: View {
     /// Narrows the shelf to starred works. Deliberately not persisted, as in
     /// Flutter: a filter that survived a relaunch would greet the reader with
     /// most of their library missing and only a toolbar glyph to explain why.
-    @State private var starredOnly = false
-    @State private var query = ""
+    /// It and the search text are `RootView`'s, held for the window, so they
+    /// outlive this view: the Mac's sidebar builds a section's view afresh
+    /// each time it is chosen.
+    @Binding var starredOnly: Bool
+    @Binding var query: String
 
     private var trimmedQuery: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -551,6 +554,8 @@ private struct ShelfRow: View {
 }
 
 #Preview {
-    NavigationStack { ReadView() }
+    @Previewable @State var starredOnly = false
+    @Previewable @State var query = ""
+    NavigationStack { ReadView(starredOnly: $starredOnly, query: $query) }
         .environment(AppModel())
 }

@@ -83,6 +83,11 @@ struct RootView: View {
     /// section's view is built afresh when it is chosen).
     @State private var askSession = ChatSession()
     @State private var askDraft = ""
+    /// Library's search text and starred-only filter, and Collections'
+    /// search text, kept here for the same reason.
+    @State private var shelfQuery = ""
+    @State private var shelfStarredOnly = false
+    @State private var collectionsQuery = ""
     /// The Library tab's stack, so a window opened on a work can open it there.
     @State private var readPath = NavigationPath()
     @State private var openedOpening = false
@@ -176,12 +181,12 @@ struct RootView: View {
                 NavigationStack(path: keptPath(for: .home)) { HomeView().settingsToolbar().readingDestinations() }
             }
             Tab("Library", systemImage: "books.vertical", value: .read) {
-                NavigationStack(path: kept($readPath, in: .read)) { ReadView().settingsToolbar().readingDestinations() }
+                NavigationStack(path: kept($readPath, in: .read)) { ReadView(starredOnly: $shelfStarredOnly, query: $shelfQuery).settingsToolbar().readingDestinations() }
             }
             // Sidebar only: in the compact tab bar a sixth tab would make a
             // More tab, so there Collections is reached from the Library.
             Tab("Collections", systemImage: "square.grid.2x2", value: .browse) {
-                NavigationStack(path: keptPath(for: .browse)) { BrowseView().settingsToolbar().readingDestinations() }
+                NavigationStack(path: keptPath(for: .browse)) { BrowseView(query: $collectionsQuery).settingsToolbar().readingDestinations() }
             }
             .hidden(isCompact)
             Tab("Ask", systemImage: "bubble.left.and.text.bubble.right", value: .ask) {
@@ -271,9 +276,9 @@ struct RootView: View {
         case .home:
             HomeView().settingsToolbar().readingDestinations()
         case .read:
-            ReadView().settingsToolbar().readingDestinations()
+            ReadView(starredOnly: $shelfStarredOnly, query: $shelfQuery).settingsToolbar().readingDestinations()
         case .browse:
-            BrowseView().settingsToolbar().readingDestinations()
+            BrowseView(query: $collectionsQuery).settingsToolbar().readingDestinations()
         case .ask:
             ChatView(request: $askRequest, path: $askPath, session: askSession, draft: $askDraft).settingsToolbar().readingDestinations()
         case .search:
