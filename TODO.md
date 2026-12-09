@@ -1221,6 +1221,50 @@ will see; both notes come off once these are settled.
       where the offsets say. This matters more now that a corpus rebuild can
       replace a work's units wholesale.
 - [ ] Collections of saved passages beyond bookmarks; more reading themes.
+
+- [ ] **Council as an MCP server: quote a work, then show the page it is on.**
+      Added to the roadmap 2026-12-09; nothing is built. Someone working in
+      Claude, or another assistant that speaks MCP, asks for a quotation from a
+      work in the library and gets back the exact passage, with its citation,
+      from Council's own text, and can then open the printed page that passage
+      comes from. The assistant stops paraphrasing from memory and starts
+      quoting from a source it can show you. That is the reason Council exists,
+      and the reason this belongs on the list.
+
+      **Council has no page scans today, and that is deliberate.** The corpus
+      is transcribed text. Ingest removes running heads and page numbers on
+      purpose (`ingest_treasury.py`, `ingest_trent.py`, `ingest_archive.py`),
+      and nothing in `sources` or `content_units` records which page or which
+      scan a passage sits on. What we do have is part of the route. Several
+      works were already **corroborated against archive.org scans** before they
+      were admitted: all 31 of Owen's against Goold's 1850-55 volumes, the
+      *Treasury of David* psalm by psalm, and the `ingest_archive.py` works
+      with a second witness. That comparison lines up our text with a specific
+      scanned printing, so it is the obvious place to keep the page as well.
+
+      In three steps, each worth having without the next:
+
+      1. **Quote and cite.** Tools to search the library and return passages
+         verbatim, with work, author, edition and `source_url`. They answer
+         "not in the library" rather than an approximation, the same way the
+         coverage notice does in the app. No scans needed.
+      2. **Show the page.** For works that have a scan witness, record its
+         identifier and page per unit while corroborating, and have the tool
+         return a link to that page on the archive that holds it. Link to the
+         page, never rehost it. Works with no scan say so. A transcription is
+         never passed off as a facsimile.
+      3. **Interactive.** Pages and passages shown inside the conversation
+         (the reader's view beside the scan, the next and previous pages,
+         saving to Notes), once the hosts render MCP interfaces well enough
+         for it. Claude first, then the other assistants that adopt MCP.
+
+      **Decide before building:** where the server runs. A local one could
+      read the library already installed in the desktop app, offline and
+      private, but only reaches desktop assistants. A hosted one reaches web
+      and mobile assistants too, but means running a public service over the
+      corpus, which Council has never done (packs are static files). The scan
+      links also depend on each archive's terms for deep links, so check those
+      per archive rather than assuming them.
 - [x] ~~Test on macOS~~ — done 2026-07-26. The app builds and runs there, and
       `integration_test/retrieval_test.dart` passes all 24 tests on it against
       the full library with every pack installed.
