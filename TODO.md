@@ -1250,9 +1250,10 @@ will see; both notes come off once these are settled.
          coverage notice does in the app. No scans needed.
       2. **Show the page.** For works that have a scan witness, record its
          identifier and page per unit while corroborating, and have the tool
-         return a link to that page on the archive that holds it. Link to the
-         page, never rehost it. Works with no scan say so. A transcription is
-         never passed off as a facsimile.
+         return a link to that page on the archive that holds it, with the
+         quoted words marked on the page where the archive's own text layer
+         can find them. Link to the page, never rehost it. Works with no scan
+         say so. A transcription is never passed off as a facsimile.
       3. **Interactive.** Pages and passages shown inside the conversation
          (the reader's view beside the scan, the next and previous pages,
          saving to Notes), once the hosts render MCP interfaces well enough
@@ -1265,6 +1266,82 @@ will see; both notes come off once these are settled.
       corpus, which Council has never done (packs are static files). The scan
       links also depend on each archive's terms for deep links, so check those
       per archive rather than assuming them.
+
 - [x] ~~Test on macOS~~ — done 2026-07-26. The app builds and runs there, and
       `integration_test/retrieval_test.dart` passes all 24 tests on it against
       the full library with every pack installed.
+
+### Features seen elsewhere that Council lacks — added 2026-12-09
+
+Found by looking at two other projects in the same space: an open library of
+historic Christian books that AI assistants can search, and a Reformed reading
+app for iPhone. They were used to see what is missing, not as a model. Every
+item below is described the way Council would do it, and none of it copies
+their wording, design or code. Sources they hold that Council does not are in
+SOURCES.md, under *Found by comparison*.
+
+- [ ] **"Is this quote real?"** Paste a quotation and Council says whether it
+      is in the library word for word, nearly (a letter or a word different),
+      only in part (words left out), or not at all, and names who actually
+      wrote it when that is someone other than the person it is usually pinned
+      on. Misattributed quotations are everywhere in this field, and a library
+      that holds the text is the thing that can settle them. In the app first
+      (from Search and from Ask), then as an MCP tool beside the one above.
+
+- [ ] **Say how close each match is.** Search results and Ask's citations mark
+      a passage as an exact, near or loose match for what was asked, so a
+      passage that is merely on the topic is never read as the source of a
+      phrase. The coverage notice already says when the library is thin; this
+      says how much weight each citation can bear.
+
+- [ ] **Search that understands old spelling.** *vertue*, *heauen*, *euery*,
+      *sinne*. Needed before any early-modern English text goes in (see EEBO in
+      SOURCES.md): a reader types modern spelling and finds the old, and the
+      text itself is never modernised.
+
+- [ ] **"My church" scope that follows the family tree.** Tradition scoping
+      already exists (`tradition_id IN` in `DatabaseService`). Add the
+      lineage: choosing the Church of the Nazarene, say, also takes in the
+      Methodist and Holiness bodies it came out of, labelled as forebears
+      rather than as the church itself. The lineage belongs in
+      `tools/data/traditions.json` next to the taxonomy.
+
+- [ ] **Tap a verse to see where the library cites it.** A sheet on any Bible
+      verse: the commentaries on it that are installed, the confessions,
+      catechisms and sermons that cite it, and the word's lexicon entry. Needs
+      a scripture-reference index built over the corpus at build time (no such
+      index exists yet) and a Strong's-tagged text for the lexicon. The
+      commentaries listed in SOURCES.md feed this directly.
+
+- [ ] **Proof texts that open.** Westminster, the 1689, Heidelberg and the
+      rest carry Scripture proofs. Make each one a link that opens the verse
+      in the reader, and show the proofs in full where the edition prints
+      them.
+
+- [ ] **Author pages.** One page per author with dates, tradition, a short
+      description written for Council, every work in the library, and a search
+      box limited to that author. Library already groups by family; this is
+      the other way in.
+
+- [ ] **Search one author or one work.** A typed shortcut or a filter chip in
+      Search ("Owen: mortification") so a reader can stay inside one voice.
+      `EntityRecogniser` already spots titles in questions, so most of the
+      parsing is there.
+
+- [ ] **A catechism question on Home.** Beside the daily verse, one question
+      a day from a catechism the reader picks (Westminster Shorter,
+      Heidelberg, Luther's Small, the Baltimore once it is in), with the
+      answer one tap away.
+
+- [ ] **Reading plans.** Through the Bible, through a confession or catechism,
+      or through a long work a little a day, with the place kept on Home under
+      Continue reading.
+
+- [ ] **Notes, highlights and bookmarks on every device.** iCloud on Apple, so
+      nothing needs an account. Flutter platforms need their own answer.
+
+Seen and left out, on purpose: a private document service sold to churches
+and denominations (a different business from a reading app); profiles,
+friends and shared counts on the daily verse (needs accounts and moderation,
+and Council is private and offline by design); a paid tier. Audiobooks are
+already on the list above as offline text-to-speech.
