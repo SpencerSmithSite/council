@@ -116,8 +116,15 @@ private struct QuietMeasureMargins: ViewModifier {
     @State private var width: CGFloat = 0
 
     func body(content: Content) -> some View {
+        let margin = max(0, ((width - quietMeasureWidth) / 2).rounded(.down))
         content
-            .contentMargins(.horizontal, max(0, ((width - quietMeasureWidth) / 2).rounded(.down)), for: .scrollContent)
+            #if os(macOS)
+            // A macOS List (an NSTableView) ignores contentMargins, but it
+            // does inset its rows by the safe area (seen 2026-12-09).
+            .safeAreaPadding(.horizontal, margin)
+            #else
+            .contentMargins(.horizontal, margin, for: .scrollContent)
+            #endif
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }
