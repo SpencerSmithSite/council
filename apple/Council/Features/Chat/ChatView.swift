@@ -28,9 +28,14 @@ import SwiftUI
 /// screens (ask about a passage, continue a thread from Chat History) arrive
 /// through `request`, which `RootView` fills from `WindowRouter.pendingAsk`.
 /// `path` is the tab's own stack, onto which citations push their passage.
+/// The session and the unsent draft are `RootView`'s too, so the
+/// conversation outlives the view: the Mac's sidebar builds a section's view
+/// afresh each time it is chosen.
 struct ChatView: View {
     @Binding var request: AskRequest?
     @Binding var path: NavigationPath
+    let session: ChatSession
+    @Binding var draft: String
 
     @Environment(AppModel.self) private var model
     @Environment(\.councilPalette) private var palette
@@ -39,8 +44,6 @@ struct ChatView: View {
     /// Latest fades rather than growing.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var session = ChatSession()
-    @State private var draft = ""
     @FocusState private var composerFocused: Bool
 
     @State private var position = ScrollPosition(edge: .bottom)
@@ -639,8 +642,10 @@ extension PinnedPassage {
 #Preview {
     @Previewable @State var request: AskRequest?
     @Previewable @State var path = NavigationPath()
+    @Previewable @State var session = ChatSession()
+    @Previewable @State var draft = ""
     NavigationStack(path: $path) {
-        ChatView(request: $request, path: $path)
+        ChatView(request: $request, path: $path, session: session, draft: $draft)
             .readingDestinations()
     }
     .environment(AppModel())
