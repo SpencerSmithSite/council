@@ -867,6 +867,26 @@ author pages and the lexicon on the verse sheet.
 Josephus, Abarbanel), Plato, Nietzsche, Hindu philosophy and most of its
 fiction and poetry. They are outside the scope at the top of this file.
 
+### 8. Commentaries and sermons for comparing Luther, Calvin and Wesley
+
+Found the same day, from an AI tool built around those three voices. It names
+no sources of its own, so this is what Council would need to set the three
+side by side on one verse (see *Compare side by side* in `TODO.md`). Calvin
+is covered: the *Institutes* and 45 volumes of commentary are in.
+
+- **Wesley's *Explanatory Notes*** on the New Testament (1755), already
+  marked "next" under the Methodist section above, and on the **Old
+  Testament** (1765), which no list here had. Both public domain; CCEL's
+  `/ccel/wesley/notes` is the first place to check for the Old Testament
+  half too.
+- **Luther in the Lenker edition** (Minneapolis, 1903–10), public domain by
+  date and keyed by Project Gutenberg's volunteers: *Commentary on Genesis*
+  volumes 1 and 2, and *Epistle Sermons* volumes 2 and 3. Lenker's *Church
+  Postil* and the other volumes of the series are the same edition and the
+  same rights; look for keyed copies before any scan.
+- **Luther's *Bondage of the Will*** in Henry Cole's 1823 translation,
+  already on `TODO.md`'s refused list for want of a dated edition.
+
 ---
 
 ## The copyright audit — 2026-08-30
