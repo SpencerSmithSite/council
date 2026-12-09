@@ -44,8 +44,9 @@ class ThemeScreen extends StatelessWidget {
     final top = MediaQuery.of(context).padding.top;
 
     // Full-bleed like the Settings and Browse screens it is pushed from: a
-    // scrolling large title with a floating round back button. Each theme in
-    // the list is a row painted in that theme, rather than a grouped section.
+    // scrolling large title with a floating round back button. The theme list
+    // sits straight on the page, the chosen row lifted onto a cell, rather
+    // than in a grouped section.
     return Scaffold(
       body: Stack(
         children: [
@@ -263,10 +264,11 @@ class _AccentDot extends StatelessWidget {
   }
 }
 
-/// One row in the theme list, painted in the theme itself: its page colour,
-/// edged with its own divider, and the name in its accent. The chosen row is
-/// ringed in its accent and ticked.
-class _ThemeOptionTile extends StatelessWidget {
+/// One row in the theme list: a dot in the theme's page colour holding its
+/// accent, and the name. The chosen row is lifted onto a cell. Under the
+/// pointer, or while pressed, the row shows the theme itself: its page colour,
+/// edged with its own divider, and the name in its accent.
+class _ThemeOptionTile extends StatefulWidget {
   final String label;
   final AppPalette palette;
   final bool selected;
@@ -280,60 +282,111 @@ class _ThemeOptionTile extends StatelessWidget {
   });
 
   @override
+  State<_ThemeOptionTile> createState() => _ThemeOptionTileState();
+}
+
+class _ThemeOptionTileState extends State<_ThemeOptionTile> {
+  bool _hovered = false;
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
-    final accent = palette.scheme.primary;
+    final scheme = Theme.of(context).colorScheme;
+    final palette = widget.palette;
+    final preview = _hovered || _pressed;
     final radius = BorderRadius.circular(14);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Semantics(
-        selected: selected,
-        button: true,
+    final Color background;
+    final Color edge;
+    if (preview) {
+      background = palette.groupedBackground;
+      edge = palette.separator;
+    } else if (widget.selected) {
+      background = scheme.surface;
+      edge = Colors.transparent;
+    } else {
+      background = Colors.transparent;
+      edge = Colors.transparent;
+    }
+    return Semantics(
+      selected: widget.selected,
+      button: true,
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: const Duration(milliseconds: 160),
           curve: Curves.easeOut,
           decoration: BoxDecoration(
-            color: palette.groupedBackground,
+            color: background,
             borderRadius: radius,
-            border: Border.all(
-              color: selected ? accent : palette.separator,
-              width: selected ? 2 : 1,
-            ),
+            border: Border.all(color: edge, width: 1),
           ),
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(
-              onTap: onTap,
+              onTap: widget.onTap,
+              onHighlightChanged: (down) => setState(() => _pressed = down),
               borderRadius: radius,
-              splashColor: accent.withValues(alpha: 0.12),
-              highlightColor: accent.withValues(alpha: 0.06),
+              // The preview is the feedback; a splash over it would muddy
+              // the theme's own colours.
+              splashFactory: NoSplash.splashFactory,
+              highlightColor: Colors.transparent,
+              hoverColor: Colors.transparent,
               child: Padding(
-                // One point less padding when selected, so the thicker ring
-                // doesn't nudge the name.
-                padding: EdgeInsets.symmetric(
-                    vertical: selected ? 17 : 18,
-                    horizontal: selected ? 19 : 20),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 13, horizontal: 19),
                 child: Row(
                   children: [
+                    _ThemeDot(palette: palette),
+                    const SizedBox(width: 18),
                     Expanded(
-                      child: Text(
-                        label,
-                        style:
-                            Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  color: accent,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                      child: AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 160),
+                        style: (Theme.of(context).textTheme.titleMedium ??
+                                const TextStyle())
+                            .copyWith(
+                          fontWeight: FontWeight.w400,
+                          color: preview
+                              ? palette.scheme.primary
+                              : scheme.onSurface,
+                        ),
+                        child: Text(widget.label),
                       ),
-                    ),
-                    AnimatedOpacity(
-                      duration: const Duration(milliseconds: 180),
-                      opacity: selected ? 1 : 0,
-                      child: Icon(AppIcons.check, color: accent, size: 22),
                     ),
                   ],
                 ),
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A theme as a dot: its page colour, edged with its own divider, and its
+/// accent in the middle, so themes with similar pages still tell apart.
+class _ThemeDot extends StatelessWidget {
+  final AppPalette palette;
+  const _ThemeDot({required this.palette});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: palette.groupedBackground,
+        shape: BoxShape.circle,
+        border: Border.all(color: palette.separator, width: 1),
+      ),
+      alignment: Alignment.center,
+      child: Container(
+        width: 11,
+        height: 11,
+        decoration: BoxDecoration(
+          color: palette.scheme.primary,
+          shape: BoxShape.circle,
         ),
       ),
     );
