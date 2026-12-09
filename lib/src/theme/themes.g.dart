@@ -202,12 +202,11 @@ final List<NamedTheme> kNamedThemes = [
     ),
   ),
 
-  // Solarized Light — kept distinct because the user listed both; its dark half
-  // is Solarized Dark, so choosing it and flipping to dark lands where you'd
-  // expect.
+  // Solarized: the light and dark halves of one scheme, the same hues flipped.
+  // Was two themes, Solarized Light and Solarized Dark.
   NamedTheme(
-    id: 'solarized-light',
-    label: 'Solarized Light',
+    id: 'solarized',
+    label: 'Solarized',
     light: _palette(
       brightness: Brightness.light,
       bg: const Color(0xFFFDF6E3),
@@ -232,67 +231,11 @@ final List<NamedTheme> kNamedThemes = [
     ),
   ),
 
-  // Solarized Dark. The light half of Solarized is Solarized Light — the same
-  // hues, flipped.
+  // GitHub: its light and dark themes. Was two themes, GitHub Light and GitHub
+  // Dark.
   NamedTheme(
-    id: 'solarized-dark',
-    label: 'Solarized Dark',
-    light: _palette(
-      brightness: Brightness.light,
-      bg: const Color(0xFFFDF6E3),
-      surface: const Color(0xFFEEE8D5),
-      surface2: const Color(0xFFE6DFC4),
-      text: const Color(0xFF657B83),
-      subtext: const Color(0xFF93A1A1),
-      separator: const Color(0xFFDDD6C1),
-      accent: const Color(0xFF268BD2),
-      onAccent: const Color(0xFFFFFFFF),
-    ),
-    dark: _palette(
-      brightness: Brightness.dark,
-      bg: const Color(0xFF002B36),
-      surface: const Color(0xFF073642),
-      surface2: const Color(0xFF094552),
-      text: const Color(0xFF93A1A1),
-      subtext: const Color(0xFF839496),
-      separator: const Color(0xFF094552),
-      accent: const Color(0xFF268BD2),
-      onAccent: const Color(0xFF002B36),
-    ),
-  ),
-
-  // GitHub Light — listed separately; its dark half is GitHub Dark.
-  NamedTheme(
-    id: 'github-light',
-    label: 'GitHub Light',
-    light: _palette(
-      brightness: Brightness.light,
-      bg: const Color(0xFFF6F8FA),
-      surface: const Color(0xFFFFFFFF),
-      surface2: const Color(0xFFEAEEF2),
-      text: const Color(0xFF1F2328),
-      subtext: const Color(0xFF656D76),
-      separator: const Color(0xFFD0D7DE),
-      accent: const Color(0xFF0969DA),
-      onAccent: const Color(0xFFFFFFFF),
-    ),
-    dark: _palette(
-      brightness: Brightness.dark,
-      bg: const Color(0xFF0D1117),
-      surface: const Color(0xFF161B22),
-      surface2: const Color(0xFF21262D),
-      text: const Color(0xFFE6EDF3),
-      subtext: const Color(0xFF8B949E),
-      separator: const Color(0xFF30363D),
-      accent: const Color(0xFF58A6FF),
-      onAccent: const Color(0xFF0D1117),
-    ),
-  ),
-
-  // GitHub Dark.
-  NamedTheme(
-    id: 'github-dark',
-    label: 'GitHub Dark',
+    id: 'github',
+    label: 'GitHub',
     light: _palette(
       brightness: Brightness.light,
       bg: const Color(0xFFF6F8FA),
@@ -546,3 +489,12 @@ final List<NamedTheme> kNamedThemes = [
     ),
   ),
 ];
+
+/// Ids of themes that were merged into another, to the theme that took them
+/// over, so a stored former id opens as that theme.
+const Map<String, String> kFormerThemeIds = {
+  'solarized-light': 'solarized',
+  'solarized-dark': 'solarized',
+  'github-light': 'github',
+  'github-dark': 'github',
+};

@@ -187,11 +187,11 @@ extension ThemeCatalogue {
             )
         ),
 
-        // Solarized Light — kept distinct because the user listed both; its dark half is Solarized
-        // Dark, so choosing it and flipping to dark lands where you'd expect.
+        // Solarized: the light and dark halves of one scheme, the same hues flipped. Was two
+        // themes, Solarized Light and Solarized Dark.
         ThemeCore(
-            id: "solarized-light",
-            label: "Solarized Light",
+            id: "solarized",
+            label: "Solarized",
             light: ThemeVariant(
                 bg: RGBA(argb: 0xFFFDF6E3),
                 surface: RGBA(argb: 0xFFEEE8D5),
@@ -214,62 +214,10 @@ extension ThemeCatalogue {
             )
         ),
 
-        // Solarized Dark. The light half of Solarized is Solarized Light — the same hues, flipped.
+        // GitHub: its light and dark themes. Was two themes, GitHub Light and GitHub Dark.
         ThemeCore(
-            id: "solarized-dark",
-            label: "Solarized Dark",
-            light: ThemeVariant(
-                bg: RGBA(argb: 0xFFFDF6E3),
-                surface: RGBA(argb: 0xFFEEE8D5),
-                surface2: RGBA(argb: 0xFFE6DFC4),
-                text: RGBA(argb: 0xFF657B83),
-                subtext: RGBA(argb: 0xFF93A1A1),
-                separator: RGBA(argb: 0xFFDDD6C1),
-                accent: RGBA(argb: 0xFF268BD2),
-                onAccent: RGBA(argb: 0xFFFFFFFF)
-            ),
-            dark: ThemeVariant(
-                bg: RGBA(argb: 0xFF002B36),
-                surface: RGBA(argb: 0xFF073642),
-                surface2: RGBA(argb: 0xFF094552),
-                text: RGBA(argb: 0xFF93A1A1),
-                subtext: RGBA(argb: 0xFF839496),
-                separator: RGBA(argb: 0xFF094552),
-                accent: RGBA(argb: 0xFF268BD2),
-                onAccent: RGBA(argb: 0xFF002B36)
-            )
-        ),
-
-        // GitHub Light — listed separately; its dark half is GitHub Dark.
-        ThemeCore(
-            id: "github-light",
-            label: "GitHub Light",
-            light: ThemeVariant(
-                bg: RGBA(argb: 0xFFF6F8FA),
-                surface: RGBA(argb: 0xFFFFFFFF),
-                surface2: RGBA(argb: 0xFFEAEEF2),
-                text: RGBA(argb: 0xFF1F2328),
-                subtext: RGBA(argb: 0xFF656D76),
-                separator: RGBA(argb: 0xFFD0D7DE),
-                accent: RGBA(argb: 0xFF0969DA),
-                onAccent: RGBA(argb: 0xFFFFFFFF)
-            ),
-            dark: ThemeVariant(
-                bg: RGBA(argb: 0xFF0D1117),
-                surface: RGBA(argb: 0xFF161B22),
-                surface2: RGBA(argb: 0xFF21262D),
-                text: RGBA(argb: 0xFFE6EDF3),
-                subtext: RGBA(argb: 0xFF8B949E),
-                separator: RGBA(argb: 0xFF30363D),
-                accent: RGBA(argb: 0xFF58A6FF),
-                onAccent: RGBA(argb: 0xFF0D1117)
-            )
-        ),
-
-        // GitHub Dark.
-        ThemeCore(
-            id: "github-dark",
-            label: "GitHub Dark",
+            id: "github",
+            label: "GitHub",
             light: ThemeVariant(
                 bg: RGBA(argb: 0xFFF6F8FA),
                 surface: RGBA(argb: 0xFFFFFFFF),
@@ -503,5 +451,14 @@ extension ThemeCatalogue {
                 onAccent: RGBA(argb: 0xFF05070A)
             )
         )
+    ]
+
+    /// Ids of themes that were merged into another, to the theme that took them
+    /// over, so a stored former id opens as that theme.
+    public static let formerIDs: [String: String] = [
+        "solarized-light": "solarized",
+        "solarized-dark": "solarized",
+        "github-light": "github",
+        "github-dark": "github",
     ]
 }

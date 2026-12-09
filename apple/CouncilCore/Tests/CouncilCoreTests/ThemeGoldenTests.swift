@@ -61,7 +61,7 @@ private func rolesAsHex(_ palette: ResolvedPalette) -> [String: String] {
 struct ThemeGoldenTests {
     @Test func goldenListsTheCatalogueInOrder() {
         #expect(ThemeGolden.file.themes.map(\.id) == ThemeCatalogue.named.map(\.id))
-        #expect(ThemeCatalogue.named.count == 19)
+        #expect(ThemeCatalogue.named.count == 17)
     }
 
     @Test(arguments: ThemeCatalogue.named.map(\.id), Brightness.allCases)
@@ -122,6 +122,14 @@ struct ThemeModelTests {
         }
         #expect(ThemeCatalogue.theme(id: "gruvbox")?.label == "Gruvbox")
         #expect(ThemeCatalogue.initialThemeID == ThemeCatalogue.quietThemeID)
+    }
+
+    @Test func mergedThemesOpenFromTheirFormerIds() {
+        for (former, merged) in [("solarized-light", "solarized"), ("solarized-dark", "solarized"),
+                                 ("github-light", "github"), ("github-dark", "github")] {
+            #expect(ThemeCatalogue.theme(id: former)?.id == merged, "\(former)")
+        }
+        #expect(ThemeCatalogue.theme(id: "solarized")?.label == "Solarized")
     }
 
     @Test func quietTakesTheAccentAndNothingElse() {

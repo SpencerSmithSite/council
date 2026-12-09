@@ -32,7 +32,8 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 - **Fewer, calmer palettes.** Matrix, Dracula, Monokai, Horizon and Cobalt2
   are gone, along with the old Default. If one of them was your theme, Council
-  opens in Quiet.
+  opens in Quiet. Solarized and GitHub are one theme each now, light and dark,
+  instead of a Light and a Dark theme that were the same pair.
 
 ### Fixes
 

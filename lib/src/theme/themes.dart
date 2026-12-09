@@ -133,10 +133,12 @@ AppPalette _palette({
 // library so it can call the private [_palette] above.
 
 /// Look up a theme by id, or null when the id is unknown (including the
-/// retired "default"). Quiet resolves in the accent given.
+/// retired "default"). Quiet resolves in the accent given; a merged theme's
+/// former id ([kFormerThemeIds]) resolves to the theme that took it over.
 NamedTheme? namedThemeById(String id,
     {QuietAccent accent = QuietAccent.slate}) {
   if (id == kQuietThemeId) return quietTheme(accent);
+  id = kFormerThemeIds[id] ?? id;
   for (final t in kNamedThemes) {
     if (t.id == id) return t;
   }

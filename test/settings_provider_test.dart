@@ -145,6 +145,20 @@ void main() {
     }
   });
 
+  test('a merged theme opens from either of its former ids', () async {
+    for (final (former, merged) in [
+      ('solarized-light', 'solarized'),
+      ('solarized-dark', 'solarized'),
+      ('github-light', 'github'),
+      ('github-dark', 'github'),
+    ]) {
+      SharedPreferences.setMockInitialValues({'theme_id': former});
+      final settings = SettingsProvider();
+      await settings.load();
+      expect(settings.themeId, merged, reason: former);
+    }
+  });
+
   test('every offered palette resolves', () {
     for (final id in [...kPaletteThemeIds, kHighContrastThemeId]) {
       expect(namedThemeById(id), isNotNull, reason: id);

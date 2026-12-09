@@ -101,9 +101,11 @@ public enum ThemeCatalogue {
     }
 
     /// A theme by id, with Quiet in `accent`; nil for an id this build doesn't
-    /// know, including the retired "default" (Flutter's `namedThemeById`).
+    /// know, including the retired "default" (Flutter's `namedThemeById`). A
+    /// merged theme's former id (`formerIDs`) gives the theme that took it over.
     public static func theme(id: String, accent: QuietAccent = .slate) -> ThemeCore? {
         if id == quietThemeID { return quiet(accent) }
+        let id = formerIDs[id] ?? id
         return named.first { $0.id == id }
     }
 

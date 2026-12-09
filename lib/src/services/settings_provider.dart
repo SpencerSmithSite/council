@@ -65,9 +65,10 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> load() async {
     _themeMode = AppThemeMode.fromName(await _settings.getThemeMode());
     final storedTheme = await _settings.getThemeId();
-    _themeId = storedTheme != null && namedThemeById(storedTheme) != null
-        ? storedTheme
-        : kInitialThemeId;
+    // A merged theme's former id is read as the theme that took it over; an
+    // id this build doesn't know opens as Quiet. Neither rewrites storage.
+    _themeId = (storedTheme == null ? null : namedThemeById(storedTheme)?.id) ??
+        kInitialThemeId;
     _quietAccent = QuietAccent.fromName(await _settings.getQuietAccent());
     _fontScale = await _settings.getFontSize();
     _showCitations = await _settings.getShowCitations();

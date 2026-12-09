@@ -102,7 +102,7 @@ def load(path: Path = SOURCE) -> tuple[list[dict], dict]:
         where = f"themes[{i}]"
         if not isinstance(raw, dict):
             raise CatalogueError(f"{where}: expected an object")
-        unknown = set(raw) - {"id", "label", "note", "light", "dark"}
+        unknown = set(raw) - {"id", "label", "note", "light", "dark", "replaces"}
         if unknown:
             raise CatalogueError(f"{where}: unknown keys {sorted(unknown)}")
         tid = raw.get("id")
@@ -121,7 +121,12 @@ def load(path: Path = SOURCE) -> tuple[list[dict], dict]:
         if not isinstance(note, str):
             raise CatalogueError(f"{where}: note must be a string")
 
-        theme = {"id": tid, "label": label, "note": note.strip()}
+        replaces = raw.get("replaces", [])
+        if not isinstance(replaces, list) or not all(
+                isinstance(r, str) and _ID.match(r) for r in replaces):
+            raise CatalogueError(f"{where}: replaces must be a list of ids")
+        theme = {"id": tid, "label": label, "note": note.strip(),
+                 "replaces": replaces}
         for variant in ("light", "dark"):
             v = raw.get(variant)
             if not isinstance(v, dict):
@@ -138,6 +143,11 @@ def load(path: Path = SOURCE) -> tuple[list[dict], dict]:
         themes.append(theme)
     if not themes:
         raise CatalogueError(f"{path}: no themes")
+    former = [r for t in themes for r in t["replaces"]]
+    clash = (set(former) & (seen | RESERVED_IDS)) or (
+        {r for r in former if former.count(r) > 1})
+    if clash:
+        raise CatalogueError(f"{path}: replaced ids reused: {sorted(clash)}")
     return themes, load_quiet(doc.get("quiet"))
 
 
@@ -230,6 +240,16 @@ def render_dart(themes: list[dict]) -> str:
             out.append("    ),")
         out.append("  ),")
     out.append("];")
+    out += [
+        "",
+        "/// Ids of themes that were merged into another, to the theme that took "
+        "them",
+        "/// over, so a stored former id opens as that theme.",
+        "const Map<String, String> kFormerThemeIds = {",
+    ]
+    out += [f"  {_dart_string(r)}: {_dart_string(t['id'])},"
+            for t in themes for r in t["replaces"]]
+    out.append("};")
     return "\n".join(out) + "\n"
 
 
@@ -269,6 +289,17 @@ def render_swift(themes: list[dict]) -> str:
                 out.append(f"                {k}: RGBA(argb: 0x{value:08X}){comma}")
             out.append("            )" + ("," if variant == "light" else ""))
         out.append("        )" + ("," if i < len(themes) - 1 else ""))
+    out += [
+        "    ]",
+        "",
+        "    /// Ids of themes that were merged into another, to the theme that "
+        "took them",
+        "    /// over, so a stored former id opens as that theme.",
+        "    public static let formerIDs: [String: String] = [",
+    ]
+    pairs = [(r, t["id"]) for t in themes for r in t["replaces"]]
+    out += [f"        {_swift_string(r)}: {_swift_string(i)},"
+            for r, i in pairs] or ["        :"]
     out += ["    ]", "}"]
     return "\n".join(out) + "\n"
 

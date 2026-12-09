@@ -1,5 +1,5 @@
 {
-  "comment": "The theme catalogue, shared by the Flutter app and the native Apple app. Each theme names the identifying colours of its light and dark variant; the rest of the palette (container tints, legible separator and secondary label) is derived in code and pinned by shared/golden/themes/derived.json. After editing, run `python3 tools/generate_themes.py` to regenerate lib/src/theme/themes.g.dart and apple/CouncilCore/Sources/CouncilCore/Themes/ThemeCatalogue.g.swift, then `flutter test test/theme_golden_test.dart --dart-define=UPDATE_GOLDENS=true`. Order is the picker's order: the palettes first, then dark-high-contrast, which the picker lists on its own under Accessibility. \"default\" is retired (it was the platform look) and is not listed: a stored \"default\", like any unknown id, opens as Quiet. \"quiet\" is the house theme and the default: its page colours are fixed and its accent is one of \"accents\", which both apps store under quiet_accent (the first is the fallback). Colours are #RRGGBB, or #AARRGGBB with alpha. Fields: bg = page behind grouped content; surface = a cell on the page; surface2 = a control on a cell; text; subtext = secondary text; separator; accent; onAccent = text on the accent; error (optional, else the derivation's default).",
+  "comment": "The theme catalogue, shared by the Flutter app and the native Apple app. Each theme names the identifying colours of its light and dark variant; the rest of the palette (container tints, legible separator and secondary label) is derived in code and pinned by shared/golden/themes/derived.json. After editing, run `python3 tools/generate_themes.py` to regenerate lib/src/theme/themes.g.dart and apple/CouncilCore/Sources/CouncilCore/Themes/ThemeCatalogue.g.swift, then `flutter test test/theme_golden_test.dart --dart-define=UPDATE_GOLDENS=true`. Order is the picker's order: the palettes first, then dark-high-contrast, which the picker lists on its own under Accessibility. \"default\" is retired (it was the platform look) and is not listed: a stored \"default\", like any unknown id, opens as Quiet. \"quiet\" is the house theme and the default: its page colours are fixed and its accent is one of \"accents\", which both apps store under quiet_accent (the first is the fallback). Colours are #RRGGBB, or #AARRGGBB with alpha. Fields: bg = page behind grouped content; surface = a cell on the page; surface2 = a control on a cell; text; subtext = secondary text; separator; accent; onAccent = text on the accent; error (optional, else the derivation's default). A theme may list \"replaces\": ids it took over from (merged themes); both apps open a stored former id as that theme.",
   "themes": [
     {
       "id": "nord",
@@ -177,9 +177,13 @@
       }
     },
     {
-      "id": "solarized-light",
-      "label": "Solarized Light",
-      "note": "Solarized Light — kept distinct because the user listed both; its dark half is Solarized Dark, so choosing it and flipping to dark lands where you'd expect.",
+      "id": "solarized",
+      "label": "Solarized",
+      "replaces": [
+        "solarized-light",
+        "solarized-dark"
+      ],
+      "note": "Solarized: the light and dark halves of one scheme, the same hues flipped. Was two themes, Solarized Light and Solarized Dark.",
       "light": {
         "bg": "#FDF6E3",
         "surface": "#EEE8D5",
@@ -202,59 +206,13 @@
       }
     },
     {
-      "id": "solarized-dark",
-      "label": "Solarized Dark",
-      "note": "Solarized Dark. The light half of Solarized is Solarized Light — the same hues, flipped.",
-      "light": {
-        "bg": "#FDF6E3",
-        "surface": "#EEE8D5",
-        "surface2": "#E6DFC4",
-        "text": "#657B83",
-        "subtext": "#93A1A1",
-        "separator": "#DDD6C1",
-        "accent": "#268BD2",
-        "onAccent": "#FFFFFF"
-      },
-      "dark": {
-        "bg": "#002B36",
-        "surface": "#073642",
-        "surface2": "#094552",
-        "text": "#93A1A1",
-        "subtext": "#839496",
-        "separator": "#094552",
-        "accent": "#268BD2",
-        "onAccent": "#002B36"
-      }
-    },
-    {
-      "id": "github-light",
-      "label": "GitHub Light",
-      "note": "GitHub Light — listed separately; its dark half is GitHub Dark.",
-      "light": {
-        "bg": "#F6F8FA",
-        "surface": "#FFFFFF",
-        "surface2": "#EAEEF2",
-        "text": "#1F2328",
-        "subtext": "#656D76",
-        "separator": "#D0D7DE",
-        "accent": "#0969DA",
-        "onAccent": "#FFFFFF"
-      },
-      "dark": {
-        "bg": "#0D1117",
-        "surface": "#161B22",
-        "surface2": "#21262D",
-        "text": "#E6EDF3",
-        "subtext": "#8B949E",
-        "separator": "#30363D",
-        "accent": "#58A6FF",
-        "onAccent": "#0D1117"
-      }
-    },
-    {
-      "id": "github-dark",
-      "label": "GitHub Dark",
-      "note": "GitHub Dark.",
+      "id": "github",
+      "label": "GitHub",
+      "replaces": [
+        "github-light",
+        "github-dark"
+      ],
+      "note": "GitHub: its light and dark themes. Was two themes, GitHub Light and GitHub Dark.",
       "light": {
         "bg": "#F6F8FA",
         "surface": "#FFFFFF",
