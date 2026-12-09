@@ -13,6 +13,8 @@ struct HomeView: View {
     @Environment(\.councilPalette) private var palette
     #if os(macOS)
     @Environment(\.openSettings) private var openSettings
+    #else
+    @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
 
     @State private var recent: [RecentReading] = []
@@ -72,9 +74,11 @@ struct HomeView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .navigationTitle("Home")
         #if os(iOS)
-        // The mockup's front page has no bar: the date and greeting are the
-        // heading, and Settings sits beside them. Pushed screens keep theirs.
-        .toolbar(.hidden, for: .navigationBar)
+        // The mockup's front page has no bar on a phone: the date and
+        // greeting are the heading, and Settings sits beside them. Pushed
+        // screens keep theirs, and an iPad keeps its bar for the sidebar
+        // button.
+        .toolbar(sizeClass == .compact ? .hidden : .automatic, for: .navigationBar)
         .settingsSheet(isPresented: $showingSettings)
         #endif
         .councilScreenBackground()
@@ -108,23 +112,31 @@ struct HomeView: View {
                     .accessibilityAddTraits(.isHeader)
             }
             Spacer(minLength: 12)
-            Button {
+            // Liquid Glass, as the Settings button in every other tab's bar is.
+            Button("Settings", systemImage: "person") {
                 #if os(macOS)
                 openSettings()
                 #else
                 showingSettings = true
                 #endif
-            } label: {
-                Image(systemName: "person")
-                    .font(.system(size: 20, weight: .light))
-                    .foregroundStyle(palette.text)
-                    .frame(width: 44, height: 44)
-                    .contentShape(.rect)
             }
+            .labelStyle(.iconOnly)
+            .font(.system(size: 17, weight: .regular))
+            .foregroundStyle(palette.text)
+            #if os(macOS)
+            // The Mac's glass button style fills with the app's tint; this
+            // is the plain glass of the window's toolbar buttons instead.
             .buttonStyle(.plain)
-            .padding(.top, 14)
-            .padding(.trailing, -10)
-            .accessibilityLabel("Settings")
+            .frame(width: 34, height: 34)
+            .contentShape(.circle)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .padding(.top, 12)
+            #else
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .controlSize(.large)
+            .padding(.top, 10)
+            #endif
         }
     }
 

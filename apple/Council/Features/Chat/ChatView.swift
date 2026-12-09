@@ -584,7 +584,9 @@ private struct PassageBanner: View {
         .padding(12)
         .padding(.leading, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.chatCard, in: .rect(cornerRadius: 14))
+        // Pinned over the top of the conversation as it scrolls beneath, so
+        // Liquid Glass, as the bars around it are.
+        .glassEffect(.regular, in: .rect(cornerRadius: 14))
         .overlay(alignment: .leading) {
             UnevenRoundedRectangle(topLeadingRadius: 14, bottomLeadingRadius: 14)
                 .fill(palette.accent)

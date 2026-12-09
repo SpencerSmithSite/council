@@ -76,7 +76,9 @@ struct CoverageNotice: View {
             }
         }
         .padding(12)
-        .background(palette.surface, in: .rect(cornerRadius: 14))
+        // It floats in the composer's bar over the conversation, so it is
+        // Liquid Glass like the composer, not a card of the page.
+        .glassEffect(.regular, in: .rect(cornerRadius: 14))
         .accessibilityElement(children: .contain)
     }
 
@@ -84,7 +86,7 @@ struct CoverageNotice: View {
         Button(addLabel, systemImage: "plus.circle") {
             Task { await install() }
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.glassProminent)
         .controlSize(.small)
     }
 
@@ -97,7 +99,7 @@ struct CoverageNotice: View {
         } label: {
             Text("Browse Library")
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.glass)
         .controlSize(.small)
     }
 
