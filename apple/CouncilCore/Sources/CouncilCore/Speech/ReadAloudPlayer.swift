@@ -76,9 +76,17 @@ public final class ReadAloudPlayer {
     @ObservationIgnored private var remoteReady = false
 
     public init(engines: [any SpeechEngine]? = nil, defaults: UserDefaults = .standard) {
-        self.engines = engines ?? [SystemSpeechEngine()]
+        self.engines = engines ?? [SupertonicEngine(), SystemSpeechEngine()]
         self.defaults = defaults
         self.rate = ReadAloudSettings.rate(in: defaults)
+        onDevice?.onVoicesChanged = { [weak self] in
+            Task { await self?.loadVoices() }
+        }
+    }
+
+    /// The natural voices' engine, for Settings to download and delete them.
+    public var onDevice: SupertonicEngine? {
+        engines.lazy.compactMap { $0 as? SupertonicEngine }.first
     }
 
     // MARK: - Voices

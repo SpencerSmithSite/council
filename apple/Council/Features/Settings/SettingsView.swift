@@ -335,7 +335,10 @@ struct VoicePickerView: View {
     var body: some View {
         let player = model.readAloud
         Form {
-            ForEach(SpeechVoice.Kind.allCases, id: \.self) { kind in
+            if let engine = player.onDevice {
+                NaturalVoicesSection(engine: engine, player: player)
+            }
+            ForEach(SpeechVoice.Kind.allCases.filter { $0 != .onDevice }, id: \.self) { kind in
                 let voices = player.voices.filter { $0.kind == kind }
                 if !voices.isEmpty {
                     Section {
@@ -431,5 +434,109 @@ private struct VoiceRow: View {
             .buttonStyle(.borderless)
             .tint(palette.accent)
         }
+    }
+}
+
+/// Supertonic's voices: offered for download until they are on the device,
+/// then listed like any other voice, with the download's size, a way to
+/// delete it, and the licence the model comes under.
+private struct NaturalVoicesSection: View {
+    let engine: SupertonicEngine
+    let player: ReadAloudPlayer
+    @Environment(\.councilPalette) private var palette
+    @State private var confirmingDelete = false
+    @State private var deleteFailure: String?
+
+    var body: some View {
+        Section {
+            if engine.isInstalled {
+                ForEach(player.voices.filter { $0.kind == .onDevice }) { voice in
+                    VoiceRow(voice: voice, chosen: voice.id == player.voice?.id,
+                             previewing: player.previewing == voice.id,
+                             choose: { player.select(voice) },
+                             preview: { player.preview(voice) })
+                }
+                NavigationLink("Licence") { NaturalVoicesLicenceView(engine: engine) }
+                Button("Delete Natural Voices", role: .destructive) { confirmingDelete = true }
+            } else if let progress = engine.progress {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(progress.phase == .preparing ? "Preparing…" : "Downloading…")
+                            .foregroundStyle(palette.text)
+                        Spacer()
+                        Text("\(progress.percent)%")
+                            .monospacedDigit()
+                            .foregroundStyle(palette.secondaryLabel)
+                    }
+                    ProgressView(value: progress.fraction)
+                        .tint(palette.accent)
+                }
+                .accessibilityElement(children: .combine)
+                Button("Stop Download", role: .cancel) { engine.cancelDownload() }
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Natural Voices")
+                        .foregroundStyle(palette.text)
+                    Text("Ten lifelike voices that read on this device, with no account and no internet once downloaded.")
+                        .font(.caption)
+                        .foregroundStyle(palette.secondaryLabel)
+                }
+                Button(engine.bytesOnDisk > 0 ? "Resume Download (\(engine.model.approximateSize))"
+                                              : "Download (\(engine.model.approximateSize))",
+                       systemImage: "arrow.down.circle") {
+                    engine.download()
+                }
+                .tint(palette.accent)
+                if let failure = engine.failure ?? deleteFailure {
+                    Text(failure)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+            }
+        } header: {
+            Text("On This Device")
+        } footer: {
+            Text("Supertonic 3, by Supertone. Each line is made on this device as you listen.")
+        }
+        .councilListRow()
+        .confirmationDialog("Delete the natural voices?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                Task {
+                    do {
+                        try await engine.delete()
+                        deleteFailure = nil
+                    } catch {
+                        deleteFailure = error.localizedDescription
+                    }
+                }
+            }
+        } message: {
+            Text("This frees \(LocalModelDownloads.size(engine.bytesOnDisk)). You can download them again at any time.")
+        }
+        .onAppear { engine.refreshDiskState() }
+    }
+}
+
+/// The OpenRAIL-M licence Supertonic's weights come under, as downloaded
+/// with them: its use restrictions apply to whoever runs the model.
+private struct NaturalVoicesLicenceView: View {
+    let engine: SupertonicEngine
+    @Environment(\.councilPalette) private var palette
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Link("View online", destination: SupertonicModel.licenseURL)
+                    .tint(palette.accent)
+                Text(engine.licenseText() ?? "")
+                    .font(.footnote.monospaced())
+                    .foregroundStyle(palette.text)
+                    .textSelection(.enabled)
+            }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .navigationTitle("Licence")
+        .councilScreenBackground(grouped: true)
     }
 }
