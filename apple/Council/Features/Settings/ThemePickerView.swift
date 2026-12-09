@@ -3,8 +3,8 @@ import SwiftUI
 
 /// The theme picker: the light/dark mode on top, on the Mac the translucent
 /// window, Quiet's accents while Quiet is chosen, then every theme as a row
-/// painted in that theme: its page colour, its divider, and its name in its
-/// accent. The native counterpart of lib/src/screens/theme_screen.dart, in
+/// with a dot of its colours, which shows the whole theme under the pointer.
+/// The native counterpart of lib/src/screens/theme_screen.dart, in
 /// catalogue order (Quiet, shared/themes.json's palettes, High Contrast).
 ///
 /// Reads the `ThemeStore` from the environment, which `.councilTheme` puts
@@ -45,7 +45,7 @@ struct ThemePickerView: View {
 
                 VStack(alignment: .leading, spacing: 10) {
                     SectionHeader("Theme")
-                    VStack(spacing: 8) {
+                    VStack(spacing: 2) {
                         ForEach(themes) { theme in
                             ThemeRow(theme: theme, selected: store.theme.id == theme.id) {
                                 store.themeID = theme.id
@@ -149,41 +149,75 @@ private struct AccentDot: View {
     }
 }
 
-/// One theme as a row painted in that theme, in the scheme in effect: its
-/// page colour, edged with its own divider, and its name in its accent. The
-/// chosen row is ringed in its accent and ticked.
+/// One theme as a row: a dot in its page colour holding its accent, and the
+/// name. The chosen row is lifted onto a cell. Under the pointer (Mac, iPad)
+/// or while pressed, the row shows the theme itself, in the scheme in effect:
+/// its page colour, edged with its own divider, and the name in its accent.
 private struct ThemeRow: View {
     @Environment(\.colorScheme) private var colorScheme
     let theme: ThemeCore
     let selected: Bool
     let action: () -> Void
 
+    @State private var hovered = false
+
     var body: some View {
         let candidate = CouncilPalette(theme.palette(Brightness(colorScheme)))
         Button(action: action) {
-            HStack {
+            HStack(spacing: 18) {
+                ThemeDot(palette: candidate)
                 Text(theme.label)
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(candidate.accent)
-                Spacer(minLength: 8)
-                Image(systemName: "checkmark")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(candidate.accent)
-                    .opacity(selected ? 1 : 0)
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-            .background(candidate.background, in: .rect(cornerRadius: 14))
-            .overlay {
-                RoundedRectangle(cornerRadius: 14)
-                    .strokeBorder(selected ? candidate.accent : candidate.separator, lineWidth: selected ? 2 : 1)
-            }
             .contentShape(.rect(cornerRadius: 14))
-            .animation(.easeOut(duration: 0.18), value: selected)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ThemeRowStyle(candidate: candidate, selected: selected, hovered: hovered))
+        .onHover { hovered = $0 }
         .accessibilityLabel(theme.label)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// The row's look: plain on the page, lifted onto a cell when chosen, and the
+/// candidate theme's own colours while hovered or pressed.
+private struct ThemeRowStyle: ButtonStyle {
+    @Environment(\.councilPalette) private var palette
+    let candidate: CouncilPalette
+    let selected: Bool
+    let hovered: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        let preview = hovered || configuration.isPressed
+        configuration.label
+            .font(.body)
+            .foregroundStyle(preview ? candidate.accent : palette.text)
+            .background {
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(preview ? candidate.background : selected ? palette.surface : .clear)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 14)
+                    .strokeBorder(preview ? candidate.separator : .clear, lineWidth: 1)
+            }
+            .animation(.easeOut(duration: 0.16), value: preview)
+            .animation(.easeOut(duration: 0.16), value: selected)
+    }
+}
+
+/// A theme as a dot: its page colour, edged with its own divider, and its
+/// accent in the middle, so themes with similar pages still tell apart.
+private struct ThemeDot: View {
+    let palette: CouncilPalette
+
+    var body: some View {
+        Circle()
+            .fill(palette.background)
+            .overlay(Circle().strokeBorder(palette.separator, lineWidth: 1))
+            .overlay(Circle().fill(palette.accent).frame(width: 11, height: 11))
+            .frame(width: 32, height: 32)
+            .accessibilityHidden(true)
     }
 }
 
