@@ -17,7 +17,11 @@ import SwiftUI
 /// plain `List`, not the TabView's sidebar: that one always draws its icons
 /// and selection in the system accent, ignoring `.tint` and `.listItemTint`
 /// (tried 2026-12-09 on macOS 27), and the sidebar's icons are to follow the
-/// theme's accent, Quiet's being the one the user picked. The rows and their
+/// theme's accent, Quiet's being the one the user picked. The list's own
+/// selection can't follow it either (a sidebar draws it in the system
+/// accent), so the rows are buttons that draw their own highlight
+/// (`MacSidebarRow`), and the list gives back what the selection did: the
+/// arrow keys move between rows while it has focus. The rows and their
 /// order are the TabView's, and ⌘1–⌘7 reach them through the same
 /// `WindowRouter`. The detail shows one section at a time, in a stack bound
 /// to that section's own path, so a section keeps its place (a work open in
@@ -70,6 +74,10 @@ struct RootView: View {
     /// tabs in one place, whether or not the Search tab has been opened yet.
     @State private var searchQuery = ""
     @FocusState private var searchFieldFocused: Bool
+    #if os(macOS)
+    /// Whether the Mac's sidebar has keyboard focus, for its arrow keys.
+    @FocusState private var sidebarFocused: Bool
+    #endif
     /// What the Ask tab has been asked to do (`WindowRouter.pendingAsk`),
     /// held here for the same reason as `searchQuery`: the request has to
     /// reach `ChatView` whether or not it has appeared yet. `ChatView` clears
@@ -231,7 +239,7 @@ struct RootView: View {
     /// above.
     private var splitView: some View {
         NavigationSplitView {
-            List(selection: sidebarSelection) {
+            List {
                 sidebarRow("Home", systemImage: "house", section: .home)
                 sidebarRow("Library", systemImage: "books.vertical", section: .read)
                 sidebarRow("Collections", systemImage: "square.grid.2x2", section: .browse)
@@ -242,6 +250,16 @@ struct RootView: View {
                         sidebarRow(destination.title, systemImage: destination.systemImage,
                                    section: .list(destination))
                     }
+                }
+            }
+            .focusable()
+            .focused($sidebarFocused)
+            .focusEffectDisabled()
+            .onMoveCommand { direction in
+                switch direction {
+                case .up: moveSidebarSelection(by: -1)
+                case .down: moveSidebarSelection(by: 1)
+                default: break
                 }
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 280)
@@ -256,19 +274,24 @@ struct RootView: View {
     }
 
     private func sidebarRow(_ title: LocalizedStringKey, systemImage: String, section: Section) -> some View {
-        Label(title, systemImage: systemImage)
-            // The icon in the theme's accent, Quiet's being the one the user
-            // picked. A sidebar otherwise draws it in the system accent,
-            // whatever the tint, and a tint on the list itself doesn't reach
-            // the rows.
-            .listItemTint(.fixed(palette.accent))
-            .tag(section)
+        MacSidebarRow(title: title, systemImage: systemImage, selected: visibleSelection == section) {
+            selection = section
+            // As a click on a sidebar row does, so the arrow keys go on
+            // from there.
+            sidebarFocused = true
+        }
     }
 
-    /// The list's selection. Never cleared: a click on empty space or a
-    /// heading leaves the section as it was.
-    private var sidebarSelection: Binding<Section?> {
-        Binding { visibleSelection } set: { if let section = $0 { selection = section } }
+    /// The rows in the order the sidebar lists them, for the arrow keys.
+    private static let sidebarOrder: [Section] =
+        [.home, .read, .browse, .ask, .search] + LibraryDestination.allCases.map { .list($0) }
+
+    private func moveSidebarSelection(by offset: Int) {
+        let order = Self.sidebarOrder
+        guard let index = order.firstIndex(of: visibleSelection) else { return }
+        let next = index + offset
+        guard order.indices.contains(next) else { return }
+        selection = order[next]
     }
 
     @ViewBuilder private func sectionRoot(_ section: Section) -> some View {
@@ -408,3 +431,54 @@ struct RootView: View {
     RootView()
         .environment(AppModel())
 }
+
+#if os(macOS)
+/// A row of the Mac's sidebar: a button that draws its own selection, a
+/// rounded fill in the theme's accent with the label on it in the accent's
+/// foreground. Unselected, only the icon is in the accent. In a window that
+/// isn't active the fill turns the neutral grey a Mac sidebar's selection
+/// turns, and the label keeps its usual colours. See "The Mac's sidebar" on
+/// `RootView`.
+private struct MacSidebarRow: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    let selected: Bool
+    let action: () -> Void
+
+    @Environment(\.councilPalette) private var palette
+    @Environment(\.appearsActive) private var appearsActive
+
+    private var emphasized: Bool { selected && appearsActive }
+
+    var body: some View {
+        Button(action: action) {
+            Label {
+                Text(title)
+                    .fontWeight(selected ? .semibold : nil)
+                    .foregroundStyle(emphasized ? palette.onAccent : Color.primary)
+            } icon: {
+                Image(systemName: systemImage)
+                    .foregroundStyle(emphasized ? palette.onAccent : palette.accent)
+            }
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                if selected {
+                    // Out past the row's content by as much as the system's
+                    // own selection is (measured against it on macOS 27),
+                    // so the rows sit where the list would put them.
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(appearsActive
+                              ? AnyShapeStyle(palette.accent)
+                              : AnyShapeStyle(Color(nsColor: .unemphasizedSelectedContentBackgroundColor)))
+                        .padding(EdgeInsets(top: -3, leading: -6, bottom: -3, trailing: -6))
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+#endif
