@@ -754,8 +754,27 @@ the reader what didn't come across, one alert at a time. 22 tests in
       - Seen once, in an inactive window on Tokyo Night: a hard line under
         the toolbar, where the key window shows the page running under the
         glass. Worth a look on a second Mac.
-      - The iPadOS menu bar and hardware-keyboard shortcuts, the new ⌘C on
-        iPad included, still haven't been tried on a device.
+      - ~~The iPadOS menu bar and hardware-keyboard shortcuts, the new ⌘C on
+        iPad included, still haven't been tried on a device.~~ Tried
+        2026-12-08 on an iPadOS 27.2 simulator (iPad Pro 13-inch M5, branch
+        `phase8-leftovers`), keys sent through a throwaway XCUITest and the
+        main menu dumped from `buildMenu(with:)`: ⌘1, ⌘2, ⌘3 and ⌘5 switched
+        sections, ⌘N opened Ask with the composer focused, ⌘+ (and ⌘=), ⌘−
+        and ⌘0 sized the reader's text, ⌘C on a tapped verse put "In the
+        beginning God created the heaven and the earth. — Genesis 1:1 · The
+        Holy Bible: King James Version" on the pasteboard, ⌘D filled the
+        reader's bookmark and ⌥⌘B showed it in Bookmarks, and ⌘2 came back
+        to the reader still open. **Fixed:** ⌘F did nothing. Search the
+        Library sat before `.textEditing`, where on iPadOS its SwiftUI group
+        was still empty when UIKit built the menu, so the key never reached
+        it (system Find taken out or not); it now sits after the pasteboard
+        group on iOS. UIKit's stock Edit ▸ Find also claims ⌘F, so
+        `CouncilAppDelegate` takes that submenu out of the iOS main menu
+        (nothing in the app finds in text) and the Edit menu lists one ⌘F.
+        ⌘F now opens Search with its field focused, from Read and from a
+        focused Ask composer. The Mac is unchanged. Not seen: the menu bar
+        itself. It didn't show for a swipe from the top or a held ⌘ in the
+        simulator, so the menus' look is still for a device or TestFlight.
       - ~~Package resolution: `github.com/microsoft/onnxruntime-swift-package-manager`
         answered "Repository not found" on 2026-12-08, so a clean resolve
         fails; these builds used the main checkout's package cache
