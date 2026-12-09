@@ -118,13 +118,12 @@ private struct QuietMeasureMargins: ViewModifier {
     func body(content: Content) -> some View {
         let margin = max(0, ((width - quietMeasureWidth) / 2).rounded(.down))
         content
-            #if os(macOS)
-            // A macOS List (an NSTableView) ignores contentMargins, but it
-            // does inset its rows by the safe area (seen 2026-12-09).
+            // Safe-area padding, not contentMargins: a macOS List (an
+            // NSTableView) ignores contentMargins, and on iOS a contentMargins
+            // of zero replaces the list's own inset, so a narrow screen's rows
+            // ran to its edges. Safe-area padding adds to the list's inset and
+            // is nothing at all when the margin is zero (seen 2026-12-09).
             .safeAreaPadding(.horizontal, margin)
-            #else
-            .contentMargins(.horizontal, margin, for: .scrollContent)
-            #endif
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }
