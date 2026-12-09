@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		072229E6B5623084B7860ADF /* SourceReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 127FDA63DFDA67F85E0434E7 /* SourceReaderView.swift */; };
 		07E29850462560B64428E580 /* LocalModelSettingsSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD2896EBB7EB55423AF3D4EF /* LocalModelSettingsSections.swift */; };
+		0C074F2EB7F33F4CCFA3D1B2 /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = A9257F0E38506009D4BD7007 /* fonts */; };
 		0F9080A1B0E85F6AD80F0869 /* NotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23ACF2673A1AD631FAB81F31 /* NotesView.swift */; };
 		10F2DB8A4FABF12493D98896 /* InferenceModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F3D5AEF7DB1719817B632C /* InferenceModel.swift */; };
 		123F2C9F23A9683F08AC27AB /* WindowRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D66D946F93E612943BA22ADE /* WindowRouter.swift */; };
@@ -103,6 +104,7 @@
 		9527C1856ECCFD581EBD41EC /* CouncilCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CouncilCommands.swift; sourceTree = "<group>"; };
 		9AB5E45A1991F3C7B1D85DF0 /* BrowseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseView.swift; sourceTree = "<group>"; };
 		A2F3D5AEF7DB1719817B632C /* InferenceModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InferenceModel.swift; sourceTree = "<group>"; };
+		A9257F0E38506009D4BD7007 /* fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; name = fonts; path = ../assets/fonts; sourceTree = SOURCE_ROOT; };
 		ADCC846A437237744EAF486D /* UpdateSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateSettingsSection.swift; sourceTree = "<group>"; };
 		BC1300D811F39FF916C04C3D /* SettingsToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsToolbar.swift; sourceTree = "<group>"; };
 		BD2896EBB7EB55423AF3D4EF /* LocalModelSettingsSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalModelSettingsSections.swift; sourceTree = "<group>"; };
@@ -239,11 +241,21 @@
 			name = Shared;
 			sourceTree = "<group>";
 		};
+		6F6C4B0F58C1D540E8D46837 /* quiet-theme */ = {
+			isa = PBXGroup;
+			children = (
+				CB1221D5893D8B0314AF804A /* assets */,
+			);
+			name = "quiet-theme";
+			path = ..;
+			sourceTree = "<group>";
+		};
 		7B8C40B0C5F37EE2C3F925DA = {
 			isa = PBXGroup;
 			children = (
 				AE4CCBCDD1743FE9FCE665F7 /* Council */,
 				C701B86736E2D131D43F09CC /* Packages */,
+				6F6C4B0F58C1D540E8D46837 /* quiet-theme */,
 				BAC2E48C0CDB8261AF47C996 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -322,6 +334,14 @@
 				9AB5E45A1991F3C7B1D85DF0 /* BrowseView.swift */,
 			);
 			path = Browse;
+			sourceTree = "<group>";
+		};
+		CB1221D5893D8B0314AF804A /* assets */ = {
+			isa = PBXGroup;
+			children = (
+				A9257F0E38506009D4BD7007 /* fonts */,
+			);
+			path = assets;
 			sourceTree = "<group>";
 		};
 		CBC30712C035F96806F58F66 /* Reader */ = {
@@ -432,6 +452,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9D4C8D8A64999AF13305AF34 /* Assets.xcassets in Resources */,
+				0C074F2EB7F33F4CCFA3D1B2 /* fonts in Resources */,
 				F37C247657394E5FA75026BA /* model_quantized.onnx in Resources */,
 				F927A378B7918D4E43DB2EA8 /* pack_catalogue.json in Resources */,
 				91E5B5AC7406F53CCD282306 /* theology.db.gz in Resources */,

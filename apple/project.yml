@@ -64,8 +64,9 @@ targets:
       # Serif (display) and Literata (reading), with their OFL licences. A
       # folder reference, so they land in the bundle under fonts/, where
       # UIAppFonts (iOS) and ATSApplicationFontsPath (macOS) below find them.
+      # No `group:` here: xcodegen gives a folder reference a path relative
+      # to its group but a SOURCE_ROOT base, which points outside the repo.
       - path: ../assets/fonts
-        group: Council/Resources/Shared
         buildPhase: resources
         type: folder
     preBuildScripts:
