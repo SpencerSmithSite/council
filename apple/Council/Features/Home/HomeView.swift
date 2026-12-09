@@ -17,6 +17,8 @@ struct HomeView: View {
     /// Moves at midnight (and on each appearance), so the date and the verse
     /// change without a relaunch.
     @State private var today = Date.now
+    /// The screen's width, which the verse's glow is sized from.
+    @State private var width: CGFloat = 0
 
     var body: some View {
         ScrollView {
@@ -35,7 +37,7 @@ struct HomeView: View {
                 if let verse {
                     NavigationLink(value: ReadingRoute.source(id: verse.sourceID, title: "The Holy Bible",
                                                               unitID: verse.unitID)) {
-                        VerseOfTheDay(verse: verse)
+                        VerseOfTheDay(verse: verse, screenWidth: width)
                     }
                     .buttonStyle(.plain)
                     .padding(.top, 36)
@@ -67,6 +69,7 @@ struct HomeView: View {
             .frame(maxWidth: 620, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .navigationTitle("Home")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -124,6 +127,9 @@ struct HomeView: View {
 private struct VerseOfTheDay: View {
     @Environment(\.councilPalette) private var palette
     let verse: DailyVerse
+    /// The Home screen's width. The glow grows with it past a phone's, so a
+    /// Mac window or an iPad isn't a small light in a wide page.
+    let screenWidth: CGFloat
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -144,10 +150,10 @@ private struct VerseOfTheDay: View {
             // The glow: the accent at a whisper, falling off to nothing.
             RadialGradient(
                 colors: [palette.accent.opacity(glow), palette.accent.opacity(glow * 0.4), palette.accent.opacity(0)],
-                center: .center, startRadius: 0, endRadius: 230
+                center: .center, startRadius: 0, endRadius: glowDiameter / 2
             )
-            .frame(width: 460, height: 460)
-            .offset(x: -140, y: -150)
+            .frame(width: glowDiameter, height: glowDiameter)
+            .offset(x: -140 * glowScale, y: -150 * glowScale)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
@@ -161,6 +167,11 @@ private struct VerseOfTheDay: View {
     }
 
     private var glow: Double { palette.brightness == .dark ? 0.18 : 0.11 }
+
+    /// 460pt on a phone (any screen up to 613pt wide), then three quarters of
+    /// the screen's width, up to 1200pt.
+    private var glowDiameter: CGFloat { max(460, min(screenWidth * 0.75, 1200)) }
+    private var glowScale: CGFloat { glowDiameter / 460 }
 }
 
 /// Where the reader left off: a cell with the section in the reading face, the

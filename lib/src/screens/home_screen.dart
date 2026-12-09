@@ -192,6 +192,12 @@ class _VerseOfTheDay extends StatelessWidget {
         : verse.text.length > 90
             ? 30.0
             : 34.0;
+    // 460 on a phone (any screen up to 613 wide), then three quarters of
+    // the window's width, up to 1200, so a desktop window isn't a small
+    // light in a wide page.
+    final glowDiameter =
+        (MediaQuery.sizeOf(context).width * 0.75).clamp(460.0, 1200.0);
+    final glowScale = glowDiameter / 460;
     return Semantics(
       button: true,
       label: '${verse.text} ${verse.reference}. Open the chapter.',
@@ -206,10 +212,10 @@ class _VerseOfTheDay extends StatelessWidget {
             // A square, so the circle fades out wholly inside it and no edge
             // of the box ever shows.
             Positioned(
-              left: -140,
-              top: -150,
-              width: 460,
-              height: 460,
+              left: -140 * glowScale,
+              top: -150 * glowScale,
+              width: glowDiameter,
+              height: glowDiameter,
               child: IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
