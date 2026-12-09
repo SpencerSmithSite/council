@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../reader/passage_segments.dart';
 import 'speech_script.dart';
 import 'speech_voice.dart';
+import 'supertonic_engine.dart';
 import 'system_speech_engine.dart';
 
 enum ReadAloudStatus { idle, loading, playing, paused, failed }
@@ -48,14 +49,19 @@ typedef ReadAloudFetch = Future<({String? title, String content})?> Function(
 /// being said; resuming says that line again from its start.
 class ReadAloudPlayer extends ChangeNotifier {
   ReadAloudPlayer({List<SpeechEngine>? engines})
-      : _engines = engines ?? [SystemSpeechEngine()] {
+      : _engines = engines ?? [SupertonicEngine(), SystemSpeechEngine()] {
     ReadAloudSettings.rate().then((rate) {
       _rate = rate;
       notifyListeners();
     });
+    onDevice?.onVoicesChanged = loadVoices;
   }
 
   final List<SpeechEngine> _engines;
+
+  /// The natural voices' engine, for Settings to download and delete them.
+  SupertonicEngine? get onDevice =>
+      _engines.whereType<SupertonicEngine>().firstOrNull;
 
   ReadAloudStatus status = ReadAloudStatus.idle;
   String? error;

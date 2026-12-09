@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 
 import '../speech/read_aloud_player.dart';
 import '../speech/speech_voice.dart';
+import '../speech/supertonic_engine.dart';
+import '../speech/supertonic_model.dart';
 import '../theme/glass_controls.dart';
 import '../theme/inset_group.dart';
 import '../theme/quiet_widgets.dart';
@@ -60,39 +62,48 @@ class _VoiceScreenState extends State<VoiceScreen> {
     final width = MediaQuery.sizeOf(context).width;
     final scheme = Theme.of(context).colorScheme;
 
+    Widget row(SpeechVoice voice) => ListTile(
+          title: Text(voice.name),
+          subtitle: Text(voice.detail),
+          selected: voice == player.voice,
+          onTap: () => player.select(voice),
+          leading: Icon(
+            AppIcons.check,
+            color: voice == player.voice ? scheme.primary : Colors.transparent,
+          ),
+          trailing: IconButton(
+            tooltip:
+                player.previewing == voice.id ? 'Stop sample' : 'Play sample',
+            color: scheme.primary,
+            icon: Icon(player.previewing == voice.id
+                ? Icons.stop_circle_outlined
+                : AppIcons.listen),
+            onPressed: () => player.preview(voice),
+          ),
+        );
+
     final groups = <Widget>[];
+    final onDevice = player.onDevice;
+    if (onDevice != null) {
+      groups
+        ..add(_NaturalVoicesGroup(
+          engine: onDevice,
+          voices: player.voices
+              .where((v) => v.kind == SpeechVoiceKind.onDevice)
+              .map(row)
+              .toList(),
+        ))
+        ..add(const SizedBox(height: 22));
+    }
     for (final kind in SpeechVoiceKind.values) {
+      if (kind == SpeechVoiceKind.onDevice) continue;
       final voices = player.voices.where((v) => v.kind == kind).toList();
       if (voices.isEmpty) continue;
       groups
         ..add(InsetGroup(
           header: _title(kind),
           footer: _footer(kind),
-          children: [
-            for (final voice in voices)
-              ListTile(
-                title: Text(voice.name),
-                subtitle: Text(voice.detail),
-                selected: voice == player.voice,
-                onTap: () => player.select(voice),
-                leading: Icon(
-                  AppIcons.check,
-                  color: voice == player.voice
-                      ? scheme.primary
-                      : Colors.transparent,
-                ),
-                trailing: IconButton(
-                  tooltip: player.previewing == voice.id
-                      ? 'Stop sample'
-                      : 'Play sample',
-                  color: scheme.primary,
-                  icon: Icon(player.previewing == voice.id
-                      ? Icons.stop_circle_outlined
-                      : AppIcons.listen),
-                  onPressed: () => player.preview(voice),
-                ),
-              ),
-          ],
+          children: [for (final voice in voices) row(voice)],
         ))
         ..add(const SizedBox(height: 22));
     }
@@ -100,10 +111,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
       groups.add(Padding(
         padding: const EdgeInsets.all(16),
         child: Text(
-          Platform.isLinux
-              ? 'Linux has no system voices Council can use. On-device and '
-                  'cloud voices are coming in the next update.'
-              : 'No voices were found on this device.',
+          'No voices were found on this device.',
           style: TextStyle(color: scheme.onSurfaceVariant),
         ),
       ));
@@ -138,6 +146,137 @@ class _VoiceScreenState extends State<VoiceScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Supertonic's voices: offered for download until they are on the device,
+/// then listed like any other voice, with a way to delete them and the
+/// licence the model comes under.
+class _NaturalVoicesGroup extends StatelessWidget {
+  const _NaturalVoicesGroup({required this.engine, required this.voices});
+
+  final SupertonicEngine engine;
+  final List<Widget> voices;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: engine,
+      builder: (context, _) {
+        final scheme = Theme.of(context).colorScheme;
+        final size = SupertonicModel.size(SupertonicModel.downloadBytes);
+        final progress = engine.progress;
+        final List<Widget> children;
+        if (engine.isInstalled) {
+          children = [
+            ...voices,
+            ListTile(
+              title: const Text('Licence'),
+              trailing:
+                  Icon(AppIcons.chevronRight, color: scheme.onSurfaceVariant),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => _LicenceScreen(engine: engine))),
+            ),
+            ListTile(
+              title: Text('Delete natural voices',
+                  style: TextStyle(color: scheme.error)),
+              onTap: () => _confirmDelete(context),
+            ),
+          ];
+        } else if (progress != null) {
+          children = [
+            ListTile(
+              title: const Text('Downloading…'),
+              trailing: Text('${progress.percent}%'),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: LinearProgressIndicator(value: progress.fraction),
+              ),
+            ),
+            ListTile(
+              title: const Text('Stop download'),
+              onTap: engine.cancelDownload,
+            ),
+          ];
+        } else {
+          children = [
+            const ListTile(
+              title: Text('Natural voices'),
+              subtitle: Text('Ten lifelike voices that read on this device, '
+                  'with no account and no internet once downloaded.'),
+            ),
+            ListTile(
+              leading: Icon(Icons.download_rounded, color: scheme.primary),
+              title: Text(
+                engine.bytesOnDisk > 0
+                    ? 'Resume download ($size)'
+                    : 'Download ($size)',
+                style: TextStyle(color: scheme.primary),
+              ),
+              subtitle: engine.failure == null
+                  ? null
+                  : Text(engine.failure!,
+                      style: TextStyle(color: scheme.error)),
+              onTap: engine.download,
+            ),
+          ];
+        }
+        return InsetGroup(
+          header: 'On this device',
+          footer: 'Supertonic 3, by Supertone. Each line is made on this '
+              'device as you listen.',
+          children: children,
+        );
+      },
+    );
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final freed = SupertonicModel.size(engine.bytesOnDisk);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete the natural voices?'),
+        content:
+            Text('This frees $freed. You can download them again at any time.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await engine.delete();
+  }
+}
+
+/// The OpenRAIL-M licence Supertonic's weights come under, as downloaded with
+/// them: its use restrictions apply to whoever runs the model.
+class _LicenceScreen extends StatelessWidget {
+  const _LicenceScreen({required this.engine});
+
+  final SupertonicEngine engine;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Licence')),
+      body: FutureBuilder<String?>(
+        future: engine.licenseText(),
+        builder: (context, snapshot) => SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: SelectableText(
+            snapshot.data ?? '',
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+          ),
+        ),
       ),
     );
   }

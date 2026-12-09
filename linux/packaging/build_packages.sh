@@ -46,7 +46,7 @@ Version: ${VERSION}
 Section: education
 Priority: optional
 Architecture: amd64
-Depends: libc6, libgtk-3-0, libglib2.0-0, libstdc++6, liblzma5
+Depends: libc6, libgtk-3-0, libglib2.0-0, libstdc++6, liblzma5, libgstreamer1.0-0, libgstreamer-plugins-base1.0-0, gstreamer1.0-plugins-good
 Maintainer: Spencer Smith <council@spencersmith.site>
 Homepage: https://spencersmith.site/council/
 Description: Offline-first theology research app
