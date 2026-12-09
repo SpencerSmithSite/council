@@ -96,3 +96,28 @@ extension QuietEmptyState where Actions == EmptyView {
         self.init(title, message: message) { EmptyView() }
     }
 }
+
+/// The widest the content of a screen runs, as in Flutter's `kQuietMeasure`:
+/// past it a list grows margins, so rows and quotations stay a readable
+/// length and a count stays near the name it counts.
+let quietMeasureWidth: CGFloat = 760
+
+extension View {
+    /// Holds the scrolling content inside this view (a `List` or
+    /// `ScrollView`) to `quietMeasureWidth` in a wide window, by giving it side
+    /// margins. The scroll view itself still fills the window, so it scrolls
+    /// from anywhere and its scroller stays at the edge.
+    func quietMeasure() -> some View {
+        modifier(QuietMeasureMargins())
+    }
+}
+
+private struct QuietMeasureMargins: ViewModifier {
+    @State private var width: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .contentMargins(.horizontal, max(0, ((width - quietMeasureWidth) / 2).rounded(.down)), for: .scrollContent)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+}

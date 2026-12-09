@@ -50,6 +50,7 @@ struct NotesView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .councilScreenBackground()
+            .quietMeasure()
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Picker("Show", selection: $kind) {
@@ -98,7 +99,8 @@ struct NotesView: View {
                 QuietEmptyState("No notes yet",
                                 message: Text("While reading, tap a verse or paragraph and choose Note to write about it."))
             } else if shown.isEmpty {
-                ContentUnavailableView.search(text: trimmedQuery)
+                QuietEmptyState("Nothing found",
+                                message: Text("Nothing here matches “\(trimmedQuery)”."))
             } else {
                 List(shown) { note in
                     NavigationLink(value: ReadingRoute.note(id: note.id)) {
@@ -124,7 +126,8 @@ struct NotesView: View {
                 QuietEmptyState("Nothing highlighted yet",
                                 message: Text("Tap a verse or paragraph while reading, then choose a colour."))
             } else if shown.isEmpty {
-                ContentUnavailableView.search(text: trimmedQuery)
+                QuietEmptyState("Nothing found",
+                                message: Text("Nothing here matches “\(trimmedQuery)”."))
             } else {
                 List(shown) { highlight in
                     NavigationLink(value: ReadingRoute.passage(id: highlight.contentUnitId)) {

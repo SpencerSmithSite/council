@@ -25,6 +25,7 @@ struct ChatHistoryView: View {
         content
             .navigationTitle("Chat History")
             .councilScreenBackground()
+            .quietMeasure()
             .task(id: model.chatHistory != nil) {
                 guard let store = model.chatHistory else { return }
                 await load()

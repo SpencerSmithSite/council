@@ -64,6 +64,7 @@ struct ReadView: View {
             // move into the overflow menu, taking its filled star with it.
             .navigationSubtitle(starredOnly ? "Starred works" : "")
             .councilScreenBackground(grouped: true)
+            .quietMeasure()
             .searchable(text: $query, prompt: "Titles, authors, traditions")
             // A plain toolbar, not `.toolbar(id:)`: on macOS 27 the shelf's
             // customisable toolbar beside the `.searchable` field crashed

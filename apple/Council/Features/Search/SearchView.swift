@@ -43,6 +43,7 @@ struct SearchView: View {
         content
             .navigationTitle("Search")
             .councilScreenBackground(grouped: true)
+            .quietMeasure()
             #if os(iOS)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
                         prompt: "Words, phrases, names")

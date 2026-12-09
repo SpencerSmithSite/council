@@ -21,6 +21,7 @@ struct BookmarksView: View {
         content
             .navigationTitle("Bookmarks")
             .councilScreenBackground()
+            .quietMeasure()
             // Reloads after every bookmark change, wherever it was made.
             .task(id: model.bookmarksRevision) {
                 bookmarks = model.bookmarks.bookmarks()
