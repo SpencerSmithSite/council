@@ -160,15 +160,13 @@ struct ReaderTypography: Equatable {
         Self.platformFont(font, size: Self.baseSize(dynamicType) * scale)
     }
 
-    /// The face for a section title: the reading face, larger, so a heading
-    /// reads as part of the page it heads (as in Books) rather than as UI.
+    /// The face for a section title: the Quiet design's display serif,
+    /// Instrument Serif, set large, as a chapter opens in a printed book and
+    /// as Flutter's reader sets it (`headlineLarge`). The same whatever the
+    /// reading face, so the page keeps one voice for its headings; it still
+    /// follows the reader's size, so it stays in proportion to the text.
     func titleFont(_ dynamicType: DynamicTypeSize) -> Font {
-        let size = Self.baseSize(dynamicType) * scale * 1.35
-        switch font {
-        case .system: return .system(size: size, weight: .bold)
-        case .newYork: return .system(size: size, weight: .bold, design: .serif)
-        default: return .custom(font.boldPostScriptName, fixedSize: size)
-        }
+        .custom("InstrumentSerif-Regular", fixedSize: Self.baseSize(dynamicType) * scale * 2.2)
     }
 }
 
