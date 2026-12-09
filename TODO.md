@@ -1273,9 +1273,10 @@ will see; both notes come off once these are settled.
 
 ### Features seen elsewhere that Council lacks — added 2026-12-09
 
-Found by looking at two other projects in the same space: an open library of
-historic Christian books that AI assistants can search, and a Reformed reading
-app for iPhone. They were used to see what is missing, not as a model. Every
+Found by looking at other projects in the same space: an open library of
+historic Christian books that AI assistants can search, a Reformed reading
+app for iPhone, and (later the same day) an AI study and sermon tool built
+around three Reformation-era voices. They were used to see what is missing, not as a model. Every
 item below is described the way Council would do it, and none of it copies
 their wording, design or code. Sources they hold that Council does not are in
 SOURCES.md, under *Found by comparison*.
@@ -1308,8 +1309,10 @@ SOURCES.md, under *Found by comparison*.
 
 - [ ] **Tap a verse to see where the library cites it.** A sheet on any Bible
       verse: the commentaries on it that are installed, the confessions,
-      catechisms and sermons that cite it, and the word's lexicon entry. Needs
-      a scripture-reference index built over the corpus at build time (no such
+      catechisms and sermons that cite it, and the word's lexicon entry:
+      tap an English word to see the Greek or Hebrew under it, its range of
+      meaning, and where else the same word stands. Needs a
+      scripture-reference index built over the corpus at build time (no such
       index exists yet) and a Strong's-tagged text for the lexicon. The
       commentaries listed in SOURCES.md feed this directly.
 
@@ -1340,7 +1343,62 @@ SOURCES.md, under *Found by comparison*.
 - [ ] **Notes, highlights and bookmarks on every device.** iCloud on Apple, so
       nothing needs an account. Flutter platforms need their own answer.
 
-Seen and left out, on purpose: a private document service sold to churches
+Added later on 2026-12-09, from the AI study and sermon tool. Council
+already holds the primary texts of all three of the voices it is built on
+(Luther, Calvin and Wesley; see SOURCES.md), so the gap is in what the app
+does with them, not in the library:
+
+- [ ] **Ask one author.** Choose an author in Ask (Luther, Calvin, Wesley,
+      Owen, Augustine, anyone with works installed) and the answer is built
+      only from that author's own words, quoted and cited, with "this author
+      does not address it in the library" when that is the truth. The same
+      filter as *Search one author or one work* above, carried into Ask.
+      Council never writes *as* the author or says what he "would have"
+      said: it shows what he did say.
+
+- [ ] **Compare side by side.** Pick two to four authors or traditions and
+      a question or a verse, and get one column each, every column made of
+      that voice's own cited passages, then a short note on where they agree
+      and where they part, each claim tied to a citation in the columns. Ask
+      already reserves room for several traditions (`HybridRanker`'s quotas)
+      so that comparison is possible; this gives the comparison a shape a
+      reader can see at a glance. On a verse, the columns are each author's
+      commentary or sermon on that verse, which is where Calvin's
+      commentaries, Wesley's *Notes* and Luther's commentaries and postils
+      meet (the missing halves are in SOURCES.md).
+
+- [ ] **Start from a verse or a passage.** Type a reference such as
+      "Romans 3:28" into Ask or Search and Council opens the verse with what
+      the library says about it (the verse sheet above) and lets the reader
+      ask about it, the way pinning a passage from the reader already does.
+      Pasting a passage of Scripture or of any work finds it and pins it the
+      same way.
+
+- [ ] **Bring your own notes.** Paste or import a document of the reader's
+      own (class notes, a draft lesson, a sermon) and ask the library about
+      it: which passages support it, which qualify it, and which disagree.
+      It stays on the device, is never added to the corpus, and is never
+      mixed into citations as though it were a source.
+
+- [ ] **Gather into an outline, then export it.** A study board for a
+      lesson, talk or sermon: drag passages, notes and Ask answers into an
+      ordered outline, keep every citation attached, and export it as
+      Markdown, PDF or a Word file to teach from. The app can suggest an
+      order for what the reader has gathered, but the writing is the
+      reader's: Council does not draft sermons. Today a single note can be
+      shared (`ShareLink` on Apple) and nothing exports a set.
+
+- [ ] **Read further, under each answer.** After an Ask answer, list the
+      works and chapters its citations came from, with a line on what each
+      covers, so the reader can go to the whole argument and not only the
+      excerpt. Opens in the reader at the cited place.
+
+Seen and left out, on purpose: answers written in a historical figure's
+voice ("in the cadence of Luther"), since a quotation-first library should
+not put new words in a dead author's mouth; AI-drafted sermon manuscripts;
+group study that needs accounts; and early-access pricing.
+
+Seen and left out, on purpose, from the first two: a private document service sold to churches
 and denominations (a different business from a reading app); profiles,
 friends and shared counts on the daily verse (needs accounts and moderation,
 and Council is private and offline by design); a paid tier. Audiobooks are
