@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>ATSApplicationFontsPath</key>
-	<string>fonts</string>
+	<string>.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
@@ -43,13 +43,13 @@
 	<string>Council needs local network access to reach Ollama running on another computer on your network, so your questions are answered without leaving your network. It is only used for the address you enter yourself.</string>
 	<key>UIAppFonts</key>
 	<array>
-		<string>fonts/InstrumentSerif-Regular.ttf</string>
-		<string>fonts/InstrumentSerif-Italic.ttf</string>
-		<string>fonts/Literata-Regular.ttf</string>
-		<string>fonts/Literata-Italic.ttf</string>
-		<string>fonts/Literata-Medium.ttf</string>
-		<string>fonts/Literata-MediumItalic.ttf</string>
-		<string>fonts/Literata-SemiBold.ttf</string>
+		<string>InstrumentSerif-Regular.ttf</string>
+		<string>InstrumentSerif-Italic.ttf</string>
+		<string>Literata-Regular.ttf</string>
+		<string>Literata-Italic.ttf</string>
+		<string>Literata-Medium.ttf</string>
+		<string>Literata-MediumItalic.ttf</string>
+		<string>Literata-SemiBold.ttf</string>
 	</array>
 </dict>
 </plist>
