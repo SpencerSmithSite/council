@@ -3,34 +3,62 @@
 
 part of 'themes.dart';
 
-/// The full theme catalogue, in the order the user gave. "Default" is prepended
-/// by the picker; everything below is a fixed community palette.
+/// The fixed palettes, in picker order. Quiet is not among them: its accent is
+/// the reader's choice (see quiet.dart).
 final List<NamedTheme> kNamedThemes = [
-  // Tokyo Night — Night (dark) + Day (light).
+  // Nord — Polar Night (dark) + Snow Storm (light).
   NamedTheme(
-    id: 'tokyonight',
-    label: 'Tokyo Night',
+    id: 'nord',
+    label: 'Nord',
     light: _palette(
       brightness: Brightness.light,
-      bg: const Color(0xFFE1E2E7),
+      bg: const Color(0xFFECEFF4),
       surface: const Color(0xFFFFFFFF),
-      surface2: const Color(0xFFD5D6DB),
-      text: const Color(0xFF343B58),
-      subtext: const Color(0xFF6172B0),
-      separator: const Color(0xFFCBCED9),
-      accent: const Color(0xFF2E7DE9),
+      surface2: const Color(0xFFE5E9F0),
+      text: const Color(0xFF2E3440),
+      subtext: const Color(0xFF4C566A),
+      separator: const Color(0xFFD8DEE9),
+      accent: const Color(0xFF5E81AC),
       onAccent: const Color(0xFFFFFFFF),
     ),
     dark: _palette(
       brightness: Brightness.dark,
-      bg: const Color(0xFF1A1B26),
-      surface: const Color(0xFF24283B),
-      surface2: const Color(0xFF414868),
-      text: const Color(0xFFC0CAF5),
-      subtext: const Color(0xFF787C99),
-      separator: const Color(0xFF292E42),
-      accent: const Color(0xFF7AA2F7),
-      onAccent: const Color(0xFF1A1B26),
+      bg: const Color(0xFF2E3440),
+      surface: const Color(0xFF3B4252),
+      surface2: const Color(0xFF434C5E),
+      text: const Color(0xFFECEFF4),
+      subtext: const Color(0xFF8FBCBB),
+      separator: const Color(0xFF434C5E),
+      accent: const Color(0xFF88C0D0),
+      onAccent: const Color(0xFF2E3440),
+    ),
+  ),
+
+  // Rosé Pine — Main (dark) + Dawn (light).
+  NamedTheme(
+    id: 'rose-pine',
+    label: 'Rosé Pine',
+    light: _palette(
+      brightness: Brightness.light,
+      bg: const Color(0xFFFAF4ED),
+      surface: const Color(0xFFFFFAF3),
+      surface2: const Color(0xFFF2E9E1),
+      text: const Color(0xFF575279),
+      subtext: const Color(0xFF797593),
+      separator: const Color(0xFFEBE0D6),
+      accent: const Color(0xFF907AA9),
+      onAccent: const Color(0xFFFFFFFF),
+    ),
+    dark: _palette(
+      brightness: Brightness.dark,
+      bg: const Color(0xFF191724),
+      surface: const Color(0xFF1F1D2E),
+      surface2: const Color(0xFF26233A),
+      text: const Color(0xFFE0DEF4),
+      subtext: const Color(0xFF908CAA),
+      separator: const Color(0xFF26233A),
+      accent: const Color(0xFFC4A7E7),
+      onAccent: const Color(0xFF191724),
     ),
   ),
 
@@ -62,31 +90,31 @@ final List<NamedTheme> kNamedThemes = [
     ),
   ),
 
-  // Ayu — dark + light.
+  // Kanagawa — Wave (dark) + Lotus (light).
   NamedTheme(
-    id: 'ayu',
-    label: 'Ayu',
+    id: 'kanagawa',
+    label: 'Kanagawa',
     light: _palette(
       brightness: Brightness.light,
-      bg: const Color(0xFFFCFCFC),
-      surface: const Color(0xFFFFFFFF),
-      surface2: const Color(0xFFF0F0F0),
-      text: const Color(0xFF5C6166),
-      subtext: const Color(0xFF8A9199),
-      separator: const Color(0xFFE7E8E9),
-      accent: const Color(0xFFFF9940),
-      onAccent: const Color(0xFF5C6166),
+      bg: const Color(0xFFF2ECBC),
+      surface: const Color(0xFFE7DBA0),
+      surface2: const Color(0xFFE5DDB0),
+      text: const Color(0xFF545464),
+      subtext: const Color(0xFF8A8980),
+      separator: const Color(0xFFDCD5AC),
+      accent: const Color(0xFF4D699B),
+      onAccent: const Color(0xFFFFFFFF),
     ),
     dark: _palette(
       brightness: Brightness.dark,
-      bg: const Color(0xFF0B0E14),
-      surface: const Color(0xFF0F131A),
-      surface2: const Color(0xFF1C212B),
-      text: const Color(0xFFBFBDB6),
-      subtext: const Color(0xFF565B66),
-      separator: const Color(0xFF1C212B),
-      accent: const Color(0xFFFFB454),
-      onAccent: const Color(0xFF0B0E14),
+      bg: const Color(0xFF1F1F28),
+      surface: const Color(0xFF2A2A37),
+      surface2: const Color(0xFF363646),
+      text: const Color(0xFFDCD7BA),
+      subtext: const Color(0xFF727169),
+      separator: const Color(0xFF363646),
+      accent: const Color(0xFF7E9CD8),
+      onAccent: const Color(0xFF1F1F28),
     ),
   ),
 
@@ -146,6 +174,120 @@ final List<NamedTheme> kNamedThemes = [
     ),
   ),
 
+  // Tokyo Night — Night (dark) + Day (light).
+  NamedTheme(
+    id: 'tokyonight',
+    label: 'Tokyo Night',
+    light: _palette(
+      brightness: Brightness.light,
+      bg: const Color(0xFFE1E2E7),
+      surface: const Color(0xFFFFFFFF),
+      surface2: const Color(0xFFD5D6DB),
+      text: const Color(0xFF343B58),
+      subtext: const Color(0xFF6172B0),
+      separator: const Color(0xFFCBCED9),
+      accent: const Color(0xFF2E7DE9),
+      onAccent: const Color(0xFFFFFFFF),
+    ),
+    dark: _palette(
+      brightness: Brightness.dark,
+      bg: const Color(0xFF1A1B26),
+      surface: const Color(0xFF24283B),
+      surface2: const Color(0xFF414868),
+      text: const Color(0xFFC0CAF5),
+      subtext: const Color(0xFF787C99),
+      separator: const Color(0xFF292E42),
+      accent: const Color(0xFF7AA2F7),
+      onAccent: const Color(0xFF1A1B26),
+    ),
+  ),
+
+  // Solarized: the light and dark halves of one scheme, the same hues flipped.
+  // Was two themes, Solarized Light and Solarized Dark.
+  NamedTheme(
+    id: 'solarized',
+    label: 'Solarized',
+    light: _palette(
+      brightness: Brightness.light,
+      bg: const Color(0xFFFDF6E3),
+      surface: const Color(0xFFEEE8D5),
+      surface2: const Color(0xFFE6DFC4),
+      text: const Color(0xFF657B83),
+      subtext: const Color(0xFF93A1A1),
+      separator: const Color(0xFFDDD6C1),
+      accent: const Color(0xFF268BD2),
+      onAccent: const Color(0xFFFFFFFF),
+    ),
+    dark: _palette(
+      brightness: Brightness.dark,
+      bg: const Color(0xFF002B36),
+      surface: const Color(0xFF073642),
+      surface2: const Color(0xFF094552),
+      text: const Color(0xFF93A1A1),
+      subtext: const Color(0xFF839496),
+      separator: const Color(0xFF094552),
+      accent: const Color(0xFF268BD2),
+      onAccent: const Color(0xFF002B36),
+    ),
+  ),
+
+  // GitHub: its light and dark themes. Was two themes, GitHub Light and GitHub
+  // Dark.
+  NamedTheme(
+    id: 'github',
+    label: 'GitHub',
+    light: _palette(
+      brightness: Brightness.light,
+      bg: const Color(0xFFF6F8FA),
+      surface: const Color(0xFFFFFFFF),
+      surface2: const Color(0xFFEAEEF2),
+      text: const Color(0xFF1F2328),
+      subtext: const Color(0xFF656D76),
+      separator: const Color(0xFFD0D7DE),
+      accent: const Color(0xFF0969DA),
+      onAccent: const Color(0xFFFFFFFF),
+    ),
+    dark: _palette(
+      brightness: Brightness.dark,
+      bg: const Color(0xFF0D1117),
+      surface: const Color(0xFF161B22),
+      surface2: const Color(0xFF21262D),
+      text: const Color(0xFFE6EDF3),
+      subtext: const Color(0xFF8B949E),
+      separator: const Color(0xFF30363D),
+      accent: const Color(0xFF58A6FF),
+      onAccent: const Color(0xFF0D1117),
+    ),
+  ),
+
+  // Ayu — dark + light.
+  NamedTheme(
+    id: 'ayu',
+    label: 'Ayu',
+    light: _palette(
+      brightness: Brightness.light,
+      bg: const Color(0xFFFCFCFC),
+      surface: const Color(0xFFFFFFFF),
+      surface2: const Color(0xFFF0F0F0),
+      text: const Color(0xFF5C6166),
+      subtext: const Color(0xFF8A9199),
+      separator: const Color(0xFFE7E8E9),
+      accent: const Color(0xFFFF9940),
+      onAccent: const Color(0xFF5C6166),
+    ),
+    dark: _palette(
+      brightness: Brightness.dark,
+      bg: const Color(0xFF0B0E14),
+      surface: const Color(0xFF0F131A),
+      surface2: const Color(0xFF1C212B),
+      text: const Color(0xFFBFBDB6),
+      subtext: const Color(0xFF565B66),
+      separator: const Color(0xFF1C212B),
+      accent: const Color(0xFFFFB454),
+      onAccent: const Color(0xFF0B0E14),
+    ),
+  ),
+
   // Gruvbox — medium dark + medium light.
   NamedTheme(
     id: 'gruvbox',
@@ -171,90 +313,6 @@ final List<NamedTheme> kNamedThemes = [
       separator: const Color(0xFF504945),
       accent: const Color(0xFFFE8019),
       onAccent: const Color(0xFF282828),
-    ),
-  ),
-
-  // Kanagawa — Wave (dark) + Lotus (light).
-  NamedTheme(
-    id: 'kanagawa',
-    label: 'Kanagawa',
-    light: _palette(
-      brightness: Brightness.light,
-      bg: const Color(0xFFF2ECBC),
-      surface: const Color(0xFFE7DBA0),
-      surface2: const Color(0xFFE5DDB0),
-      text: const Color(0xFF545464),
-      subtext: const Color(0xFF8A8980),
-      separator: const Color(0xFFDCD5AC),
-      accent: const Color(0xFF4D699B),
-      onAccent: const Color(0xFFFFFFFF),
-    ),
-    dark: _palette(
-      brightness: Brightness.dark,
-      bg: const Color(0xFF1F1F28),
-      surface: const Color(0xFF2A2A37),
-      surface2: const Color(0xFF363646),
-      text: const Color(0xFFDCD7BA),
-      subtext: const Color(0xFF727169),
-      separator: const Color(0xFF363646),
-      accent: const Color(0xFF7E9CD8),
-      onAccent: const Color(0xFF1F1F28),
-    ),
-  ),
-
-  // Nord — Polar Night (dark) + Snow Storm (light).
-  NamedTheme(
-    id: 'nord',
-    label: 'Nord',
-    light: _palette(
-      brightness: Brightness.light,
-      bg: const Color(0xFFECEFF4),
-      surface: const Color(0xFFFFFFFF),
-      surface2: const Color(0xFFE5E9F0),
-      text: const Color(0xFF2E3440),
-      subtext: const Color(0xFF4C566A),
-      separator: const Color(0xFFD8DEE9),
-      accent: const Color(0xFF5E81AC),
-      onAccent: const Color(0xFFFFFFFF),
-    ),
-    dark: _palette(
-      brightness: Brightness.dark,
-      bg: const Color(0xFF2E3440),
-      surface: const Color(0xFF3B4252),
-      surface2: const Color(0xFF434C5E),
-      text: const Color(0xFFECEFF4),
-      subtext: const Color(0xFF8FBCBB),
-      separator: const Color(0xFF434C5E),
-      accent: const Color(0xFF88C0D0),
-      onAccent: const Color(0xFF2E3440),
-    ),
-  ),
-
-  // Matrix — green-on-black, with a synthesised light "terminal paper".
-  NamedTheme(
-    id: 'matrix',
-    label: 'Matrix',
-    light: _palette(
-      brightness: Brightness.light,
-      bg: const Color(0xFFE8F5E9),
-      surface: const Color(0xFFFFFFFF),
-      surface2: const Color(0xFFD3ECD5),
-      text: const Color(0xFF0B3D0B),
-      subtext: const Color(0xFF2E7D32),
-      separator: const Color(0xFFC3E3C6),
-      accent: const Color(0xFF1B5E20),
-      onAccent: const Color(0xFFFFFFFF),
-    ),
-    dark: _palette(
-      brightness: Brightness.dark,
-      bg: const Color(0xFF000000),
-      surface: const Color(0xFF0A0F0A),
-      surface2: const Color(0xFF10210F),
-      text: const Color(0xFF00FF41),
-      subtext: const Color(0xFF00B32C),
-      separator: const Color(0xFF014D01),
-      accent: const Color(0xFF00FF41),
-      onAccent: const Color(0xFF000000),
     ),
   ),
 
@@ -286,205 +344,6 @@ final List<NamedTheme> kNamedThemes = [
     ),
   ),
 
-  // Dracula — dark + Alucard (light).
-  NamedTheme(
-    id: 'dracula',
-    label: 'Dracula',
-    light: _palette(
-      brightness: Brightness.light,
-      bg: const Color(0xFFFFFBEB),
-      surface: const Color(0xFFFFFFFF),
-      surface2: const Color(0xFFF0ECD7),
-      text: const Color(0xFF1F1F1F),
-      subtext: const Color(0xFF6C664B),
-      separator: const Color(0xFFE5E0C8),
-      accent: const Color(0xFF644AC9),
-      onAccent: const Color(0xFFFFFFFF),
-    ),
-    dark: _palette(
-      brightness: Brightness.dark,
-      bg: const Color(0xFF282A36),
-      surface: const Color(0xFF343746),
-      surface2: const Color(0xFF44475A),
-      text: const Color(0xFFF8F8F2),
-      subtext: const Color(0xFF9AA4CC),
-      separator: const Color(0xFF44475A),
-      accent: const Color(0xFFBD93F9),
-      onAccent: const Color(0xFF282A36),
-    ),
-  ),
-
-  // Solarized Dark. The light half of Solarized is Solarized Light — the same
-  // hues, flipped.
-  NamedTheme(
-    id: 'solarized-dark',
-    label: 'Solarized Dark',
-    light: _palette(
-      brightness: Brightness.light,
-      bg: const Color(0xFFFDF6E3),
-      surface: const Color(0xFFEEE8D5),
-      surface2: const Color(0xFFE6DFC4),
-      text: const Color(0xFF657B83),
-      subtext: const Color(0xFF93A1A1),
-      separator: const Color(0xFFDDD6C1),
-      accent: const Color(0xFF268BD2),
-      onAccent: const Color(0xFFFFFFFF),
-    ),
-    dark: _palette(
-      brightness: Brightness.dark,
-      bg: const Color(0xFF002B36),
-      surface: const Color(0xFF073642),
-      surface2: const Color(0xFF094552),
-      text: const Color(0xFF93A1A1),
-      subtext: const Color(0xFF839496),
-      separator: const Color(0xFF094552),
-      accent: const Color(0xFF268BD2),
-      onAccent: const Color(0xFF002B36),
-    ),
-  ),
-
-  // Solarized Light — kept distinct because the user listed both; its dark half
-  // is Solarized Dark, so choosing it and flipping to dark lands where you'd
-  // expect.
-  NamedTheme(
-    id: 'solarized-light',
-    label: 'Solarized Light',
-    light: _palette(
-      brightness: Brightness.light,
-      bg: const Color(0xFFFDF6E3),
-      surface: const Color(0xFFEEE8D5),
-      surface2: const Color(0xFFE6DFC4),
-      text: const Color(0xFF657B83),
-      subtext: const Color(0xFF93A1A1),
-      separator: const Color(0xFFDDD6C1),
-      accent: const Color(0xFF268BD2),
-      onAccent: const Color(0xFFFFFFFF),
-    ),
-    dark: _palette(
-      brightness: Brightness.dark,
-      bg: const Color(0xFF002B36),
-      surface: const Color(0xFF073642),
-      surface2: const Color(0xFF094552),
-      text: const Color(0xFF93A1A1),
-      subtext: const Color(0xFF839496),
-      separator: const Color(0xFF094552),
-      accent: const Color(0xFF268BD2),
-      onAccent: const Color(0xFF002B36),
-    ),
-  ),
-
-  // Monokai — classic dark + a synthesised light.
-  NamedTheme(
-    id: 'monokai',
-    label: 'Monokai',
-    light: _palette(
-      brightness: Brightness.light,
-      bg: const Color(0xFFFAFAFA),
-      surface: const Color(0xFFFFFFFF),
-      surface2: const Color(0xFFF0F0F0),
-      text: const Color(0xFF272822),
-      subtext: const Color(0xFF75715E),
-      separator: const Color(0xFFE0E0E0),
-      accent: const Color(0xFFE5187A),
-      onAccent: const Color(0xFFFFFFFF),
-    ),
-    dark: _palette(
-      brightness: Brightness.dark,
-      bg: const Color(0xFF272822),
-      surface: const Color(0xFF2D2E28),
-      surface2: const Color(0xFF3E3D32),
-      text: const Color(0xFFF8F8F2),
-      subtext: const Color(0xFFA59F85),
-      separator: const Color(0xFF3E3D32),
-      accent: const Color(0xFFF92672),
-      onAccent: const Color(0xFFFFFFFF),
-    ),
-  ),
-
-  // GitHub Dark.
-  NamedTheme(
-    id: 'github-dark',
-    label: 'GitHub Dark',
-    light: _palette(
-      brightness: Brightness.light,
-      bg: const Color(0xFFF6F8FA),
-      surface: const Color(0xFFFFFFFF),
-      surface2: const Color(0xFFEAEEF2),
-      text: const Color(0xFF1F2328),
-      subtext: const Color(0xFF656D76),
-      separator: const Color(0xFFD0D7DE),
-      accent: const Color(0xFF0969DA),
-      onAccent: const Color(0xFFFFFFFF),
-    ),
-    dark: _palette(
-      brightness: Brightness.dark,
-      bg: const Color(0xFF0D1117),
-      surface: const Color(0xFF161B22),
-      surface2: const Color(0xFF21262D),
-      text: const Color(0xFFE6EDF3),
-      subtext: const Color(0xFF8B949E),
-      separator: const Color(0xFF30363D),
-      accent: const Color(0xFF58A6FF),
-      onAccent: const Color(0xFF0D1117),
-    ),
-  ),
-
-  // GitHub Light — listed separately; its dark half is GitHub Dark.
-  NamedTheme(
-    id: 'github-light',
-    label: 'GitHub Light',
-    light: _palette(
-      brightness: Brightness.light,
-      bg: const Color(0xFFF6F8FA),
-      surface: const Color(0xFFFFFFFF),
-      surface2: const Color(0xFFEAEEF2),
-      text: const Color(0xFF1F2328),
-      subtext: const Color(0xFF656D76),
-      separator: const Color(0xFFD0D7DE),
-      accent: const Color(0xFF0969DA),
-      onAccent: const Color(0xFFFFFFFF),
-    ),
-    dark: _palette(
-      brightness: Brightness.dark,
-      bg: const Color(0xFF0D1117),
-      surface: const Color(0xFF161B22),
-      surface2: const Color(0xFF21262D),
-      text: const Color(0xFFE6EDF3),
-      subtext: const Color(0xFF8B949E),
-      separator: const Color(0xFF30363D),
-      accent: const Color(0xFF58A6FF),
-      onAccent: const Color(0xFF0D1117),
-    ),
-  ),
-
-  // Material Theme — Palenight (dark) + Lighter (light).
-  NamedTheme(
-    id: 'material-palenight',
-    label: 'Material Palenight',
-    light: _palette(
-      brightness: Brightness.light,
-      bg: const Color(0xFFFAFAFA),
-      surface: const Color(0xFFFFFFFF),
-      surface2: const Color(0xFFEEEEEE),
-      text: const Color(0xFF546E7A),
-      subtext: const Color(0xFF90A4AE),
-      separator: const Color(0xFFE7EAEC),
-      accent: const Color(0xFF6182B8),
-      onAccent: const Color(0xFFFFFFFF),
-    ),
-    dark: _palette(
-      brightness: Brightness.dark,
-      bg: const Color(0xFF292D3E),
-      surface: const Color(0xFF333747),
-      surface2: const Color(0xFF444267),
-      text: const Color(0xFFA6ACCD),
-      subtext: const Color(0xFF676E95),
-      separator: const Color(0xFF444267),
-      accent: const Color(0xFF82AAFF),
-      onAccent: const Color(0xFF292D3E),
-    ),
-  ),
-
   // Night Owl (dark) + Light Owl (light).
   NamedTheme(
     id: 'night-owl',
@@ -510,34 +369,6 @@ final List<NamedTheme> kNamedThemes = [
       separator: const Color(0xFF1D3B53),
       accent: const Color(0xFF82AAFF),
       onAccent: const Color(0xFF011627),
-    ),
-  ),
-
-  // Rosé Pine — Main (dark) + Dawn (light).
-  NamedTheme(
-    id: 'rose-pine',
-    label: 'Rosé Pine',
-    light: _palette(
-      brightness: Brightness.light,
-      bg: const Color(0xFFFAF4ED),
-      surface: const Color(0xFFFFFAF3),
-      surface2: const Color(0xFFF2E9E1),
-      text: const Color(0xFF575279),
-      subtext: const Color(0xFF797593),
-      separator: const Color(0xFFEBE0D6),
-      accent: const Color(0xFF907AA9),
-      onAccent: const Color(0xFFFFFFFF),
-    ),
-    dark: _palette(
-      brightness: Brightness.dark,
-      bg: const Color(0xFF191724),
-      surface: const Color(0xFF1F1D2E),
-      surface2: const Color(0xFF26233A),
-      text: const Color(0xFFE0DEF4),
-      subtext: const Color(0xFF908CAA),
-      separator: const Color(0xFF26233A),
-      accent: const Color(0xFFC4A7E7),
-      onAccent: const Color(0xFF191724),
     ),
   ),
 
@@ -569,60 +400,31 @@ final List<NamedTheme> kNamedThemes = [
     ),
   ),
 
-  // Horizon — dark + light.
+  // Material Theme — Palenight (dark) + Lighter (light).
   NamedTheme(
-    id: 'horizon',
-    label: 'Horizon',
+    id: 'material-palenight',
+    label: 'Material Palenight',
     light: _palette(
       brightness: Brightness.light,
-      bg: const Color(0xFFFDF0ED),
+      bg: const Color(0xFFFAFAFA),
       surface: const Color(0xFFFFFFFF),
-      surface2: const Color(0xFFFADAD1),
-      text: const Color(0xFF1A1C23),
-      subtext: const Color(0xFF94667E),
-      separator: const Color(0xFFF9D5C9),
-      accent: const Color(0xFFE95379),
+      surface2: const Color(0xFFEEEEEE),
+      text: const Color(0xFF546E7A),
+      subtext: const Color(0xFF90A4AE),
+      separator: const Color(0xFFE7EAEC),
+      accent: const Color(0xFF6182B8),
       onAccent: const Color(0xFFFFFFFF),
     ),
     dark: _palette(
       brightness: Brightness.dark,
-      bg: const Color(0xFF1C1E26),
-      surface: const Color(0xFF232530),
-      surface2: const Color(0xFF2E303E),
-      text: const Color(0xFFD5D8DA),
-      subtext: const Color(0xFF6C6F93),
-      separator: const Color(0xFF2E303E),
-      accent: const Color(0xFFE95678),
-      onAccent: const Color(0xFFFFFFFF),
-    ),
-  ),
-
-  // Cobalt2 — dark; a light counterpart trades the yellow-on-blue (illegible on
-  // white) for a strong blue accent while keeping the deep-blue identity.
-  NamedTheme(
-    id: 'cobalt2',
-    label: 'Cobalt2',
-    light: _palette(
-      brightness: Brightness.light,
-      bg: const Color(0xFFF0F4F8),
-      surface: const Color(0xFFFFFFFF),
-      surface2: const Color(0xFFDBE6EF),
-      text: const Color(0xFF193549),
-      subtext: const Color(0xFF4B6B82),
-      separator: const Color(0xFFCDD9E3),
-      accent: const Color(0xFF0B5CAD),
-      onAccent: const Color(0xFFFFFFFF),
-    ),
-    dark: _palette(
-      brightness: Brightness.dark,
-      bg: const Color(0xFF193549),
-      surface: const Color(0xFF1B3A4B),
-      surface2: const Color(0xFF204D63),
-      text: const Color(0xFFFFFFFF),
-      subtext: const Color(0xFF9FB6C9),
-      separator: const Color(0xFF0D3A58),
-      accent: const Color(0xFFFFC600),
-      onAccent: const Color(0xFF193549),
+      bg: const Color(0xFF292D3E),
+      surface: const Color(0xFF333747),
+      surface2: const Color(0xFF444267),
+      text: const Color(0xFFA6ACCD),
+      subtext: const Color(0xFF676E95),
+      separator: const Color(0xFF444267),
+      accent: const Color(0xFF82AAFF),
+      onAccent: const Color(0xFF292D3E),
     ),
   ),
 
@@ -654,7 +456,12 @@ final List<NamedTheme> kNamedThemes = [
     ),
   ),
 
-  // VS Code High Contrast — Dark + Light. Bright borders are the point.
+  // High Contrast, in Quiet's clothes: the same blue-grey night and white page
+  // and the same slate accent family, with every colour pushed to the far end.
+  // Body text is about 19:1 on dark and 18:1 on light; secondary text and
+  // dividers read as content rather than decoration; the accent clears 7:1 on
+  // both pages. Legibility wins every tie. Listed on its own, under
+  // Accessibility.
   NamedTheme(
     id: 'dark-high-contrast',
     label: 'High Contrast',
@@ -662,23 +469,32 @@ final List<NamedTheme> kNamedThemes = [
       brightness: Brightness.light,
       bg: const Color(0xFFFFFFFF),
       surface: const Color(0xFFFFFFFF),
-      surface2: const Color(0xFFF2F2F2),
+      surface2: const Color(0xFFEEF0F3),
       text: const Color(0xFF000000),
-      subtext: const Color(0xFF292929),
-      separator: const Color(0xFF005FB8),
-      accent: const Color(0xFF0F4A85),
+      subtext: const Color(0xFF2B3038),
+      separator: const Color(0xFF4A5260),
+      accent: const Color(0xFF1B3358),
       onAccent: const Color(0xFFFFFFFF),
     ),
     dark: _palette(
       brightness: Brightness.dark,
-      bg: const Color(0xFF000000),
-      surface: const Color(0xFF0C0C0C),
-      surface2: const Color(0xFF1A1A1A),
+      bg: const Color(0xFF05070A),
+      surface: const Color(0xFF0B0F14),
+      surface2: const Color(0xFF161C24),
       text: const Color(0xFFFFFFFF),
-      subtext: const Color(0xFFD4D4D4),
-      separator: const Color(0xFF6FC3DF),
-      accent: const Color(0xFF3794FF),
-      onAccent: const Color(0xFF000000),
+      subtext: const Color(0xFFD5DCE5),
+      separator: const Color(0xFF8E9AAA),
+      accent: const Color(0xFFB4D0FF),
+      onAccent: const Color(0xFF05070A),
     ),
   ),
 ];
+
+/// Ids of themes that were merged into another, to the theme that took them
+/// over, so a stored former id opens as that theme.
+const Map<String, String> kFormerThemeIds = {
+  'solarized-light': 'solarized',
+  'solarized-dark': 'solarized',
+  'github-light': 'github',
+  'github-dark': 'github',
+};

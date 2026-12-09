@@ -25,6 +25,7 @@ struct ChatHistoryView: View {
         content
             .navigationTitle("Chat History")
             .councilScreenBackground()
+            .quietMeasure()
             .task(id: model.chatHistory != nil) {
                 guard let store = model.chatHistory else { return }
                 await load()
@@ -49,9 +50,9 @@ struct ChatHistoryView: View {
                                    description: Text(loadError))
         } else if let conversations {
             if conversations.isEmpty {
-                ContentUnavailableView(
-                    "No Conversations Yet", systemImage: "bubble.left.and.text.bubble.right",
-                    description: Text("Questions you ask, in the Ask tab or about a passage while reading, are kept here so you can pick them back up."))
+                QuietEmptyState(
+                    "No conversations yet",
+                    message: Text("Questions you ask, in Ask or about a passage while reading, are kept here so you can pick them back up."))
             } else {
                 List(conversations) { conversation in
                     Button {

@@ -39,6 +39,7 @@ struct SourceReaderView: View {
     /// searches: for a section found by its title alone, the only marks.
     @State private var foundInTitle: [Range<Int>] = []
     @State private var reveal = FindReveal()
+    @State private var follow = SpeakingFollow()
 
     init(sourceID: Int, title: String, initialUnitID: Int? = nil, find: SearchHits? = nil) {
         self.sourceID = sourceID
@@ -60,6 +61,16 @@ struct SourceReaderView: View {
             #endif
             .toolbar(id: "reader") { readerToolbar }
             .passageActions(selection)
+            // Read-aloud's controls, while this work is being read. Out of
+            // the way while verses are selected: the selection's own toolbar
+            // takes the bottom edge then.
+            .safeAreaInset(edge: .bottom) {
+                if model.readAloud.sourceID == sourceID, selection.isEmpty {
+                    ReadAloudBar(player: model.readAloud)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.smooth, value: model.readAloud.sourceID == sourceID)
             .passageBookmarkCommand(PassageBookmark(isBookmarked: currentIsBookmarked, toggle: toggleBookmark))
             .sheet(isPresented: $showingContents) {
                 if let contentsIndex {
@@ -105,6 +116,13 @@ struct SourceReaderView: View {
                     selection.update(highlights: section.highlights, forUnit: unitID)
                 }
             }
+            // Read-aloud moved on to another section: bring it on screen,
+            // unless the reader has scrolled away to read elsewhere.
+            .onChange(of: model.readAloud.position?.unitID) { _, unitID in
+                guard let unitID, model.readAloud.sourceID == sourceID, follow.isFollowing,
+                      unitID != reader.currentID, let index = reader.index(of: unitID) else { return }
+                Task { await reader.jump(to: index) }
+            }
             .task(id: model.bookmarksRevision) {
                 bookmarked = Set(model.bookmarks.bookmarks().map(\.contentId))
             }
@@ -114,6 +132,9 @@ struct SourceReaderView: View {
                 guard let index = reader.currentIndex else { return }
                 do { try await Task.sleep(for: .milliseconds(600)) } catch { return }
                 model.readingPositions.setPosition(index, forSource: sourceID)
+                model.noteReading(sourceID: sourceID, title: title, author: reader.author,
+                                  section: reader.sections.indices.contains(index) ? reader.sections[index].title : nil,
+                                  index: index)
             }
     }
 
@@ -147,7 +168,10 @@ struct SourceReaderView: View {
                                   store: model.annotations,
                                   found: section.id == initialUnitID ? found : [],
                                   foundInTitle: section.id == initialUnitID ? foundInTitle : [],
-                                  reveal: reveal)
+                                  reveal: reveal,
+                                  speaking: speaking(in: section.id),
+                                  onSpeaking: { follow.keepInView($0, reader: reader, geometry: reveal.geometry) },
+                                  follow: follow)
                         .padding(.horizontal, style.horizontalMargin)
                         .frame(maxWidth: 720)
                         .frame(maxWidth: .infinity)
@@ -162,7 +186,10 @@ struct SourceReaderView: View {
             reveal.geometry = geometry
         }
         .onScrollPhaseChange { _, phase in
-            if phase == .interacting { reader.userScrolled() }
+            if phase == .interacting {
+                reader.userScrolled()
+                follow.userScrolled()
+            }
         }
     }
 
@@ -215,6 +242,38 @@ struct SourceReaderView: View {
         }
     }
 
+    /// The words being read aloud in section `id`, if it's this work's.
+    private func speaking(in id: Int) -> Range<Int>? {
+        guard let position = model.readAloud.position, position.sourceID == sourceID,
+              position.unitID == id else { return nil }
+        return position.range
+    }
+
+    private var isReadingThis: Bool {
+        model.readAloud.sourceID == sourceID
+    }
+
+    /// Listen: reads this work from the verses selected, else from the
+    /// section at the top. Pauses and resumes once it's reading this work.
+    private func listen() {
+        let player = model.readAloud
+        if isReadingThis, selection.isEmpty {
+            player.togglePlayback()
+            return
+        }
+        guard let library = model.library else { return }
+        var start = reader.currentIndex ?? 0
+        var segment: Int?
+        if let unitID = selection.source?.unitID, let index = reader.index(of: unitID) {
+            start = index
+            segment = selection.indices(inUnit: unitID).min()
+            selection.clear()
+        }
+        follow.resume()
+        player.play(sourceID: sourceID, title: title, sections: reader.sections, start: start,
+                    segment: segment, library: library)
+    }
+
     private var currentTitle: String {
         guard let index = reader.currentIndex else { return "" }
         return reader.sections[index].title ?? "Section \(index + 1)"
@@ -243,6 +302,15 @@ struct SourceReaderView: View {
                     .presentationBackgroundInteraction(.enabled(upThrough: .medium))
                     .presentationCompactAdaptation(.sheet)
             }
+        }
+
+        ToolbarItem(id: "listen", placement: .primaryAction) {
+            let playing = isReadingThis && model.readAloud.isPlaying && selection.isEmpty
+            Button(playing ? "Pause Reading" : "Listen",
+                   systemImage: playing ? "pause.circle" : "play.circle") {
+                listen()
+            }
+            .disabled(reader.phase != .ready)
         }
 
         ToolbarItem(id: "bookmark", placement: .primaryAction) {
@@ -283,6 +351,9 @@ private struct ReaderSection: View {
     let found: [Range<Int>]
     let foundInTitle: [Range<Int>]
     let reveal: FindReveal
+    let speaking: Range<Int>?
+    let onSpeaking: (CGRect) -> Void
+    let follow: SpeakingFollow
 
     @Environment(AppModel.self) private var model
     @Environment(WindowRouter.self) private var router: WindowRouter?
@@ -331,10 +402,13 @@ private struct ReaderSection: View {
             },
             copy: selection.copyCommand,
             found: found,
-            onFoundLayout: found.isEmpty ? nil : { reveal.mark = $0 }
+            onFoundLayout: found.isEmpty ? nil : { reveal.mark = $0 },
+            speaking: speaking,
+            onSpeakingLayout: speaking == nil ? nil : onSpeaking
         )
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { top in
             if !found.isEmpty { reveal.textTop = top }
+            if speaking != nil { follow.textTop = top }
         }
     }
 }
@@ -361,5 +435,108 @@ enum BookmarkPreview {
         let units = Array(cleaned.utf16)
         guard units.count > 100 else { return cleaned }
         return String(decoding: units[0..<100], as: UTF16.self) + "..."
+    }
+}
+
+/// Keeps the words being read aloud on screen as they move down the page,
+/// until the reader scrolls away to read something else: then it lets them
+/// be, and picks up again when they press Listen.
+///
+/// A plain class, not observed, for the reason `FindReveal` is one: the
+/// text's position changes on every frame of a scroll.
+@MainActor
+final class SpeakingFollow {
+    /// The speaking section's text top, in the scroll view's coordinates.
+    var textTop: CGFloat?
+    private(set) var isFollowing = true
+
+    func userScrolled() { isFollowing = false }
+    func resume() { isFollowing = true }
+
+    /// `mark` (in the passage text's coordinates) has moved: scroll it to a
+    /// third of the way down if it has left the comfortable middle of the
+    /// screen, above the player bar.
+    func keepInView(_ mark: CGRect, reader: SourceReaderModel, geometry: ScrollGeometry?) {
+        guard isFollowing, let textTop, let geometry else { return }
+        let visible = geometry.containerSize.height
+        let top = textTop + mark.minY
+        if top >= visible * 0.08, top + mark.height <= visible * 0.72 { return }
+        let shift = top - visible * 0.3
+        reader.scrollPosition.scrollTo(y: geometry.contentOffset.y + geometry.contentInsets.top + shift)
+    }
+}
+
+/// Read-aloud's controls, floating over the foot of the reader in Liquid
+/// Glass: what is being read, back and forward a verse or paragraph, play
+/// and pause, the speed, and stop.
+struct ReadAloudBar: View {
+    let player: ReadAloudPlayer
+    @Environment(\.councilPalette) private var palette
+
+    var body: some View {
+        @Bindable var player = player
+        GlassEffectContainer {
+            HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(player.sectionTitle.isEmpty ? player.workTitle : player.sectionTitle)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(palette.text)
+                    Text(status)
+                        .font(.caption)
+                        .foregroundStyle(palette.secondaryLabel)
+                }
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+
+                Button("Back", systemImage: "backward.fill") { player.skipBack() }
+                    .frame(width: 36, height: 36)
+                Button(player.isPlaying ? "Pause" : "Play",
+                       systemImage: player.isPlaying ? "pause.fill" : "play.fill") {
+                    player.togglePlayback()
+                }
+                .font(.title2)
+                .frame(width: 44, height: 44)
+                .contentTransition(.symbolEffect(.replace))
+                Button("Forward", systemImage: "forward.fill") { player.skipForward() }
+                    .frame(width: 36, height: 36)
+                Menu {
+                    Picker("Speed", selection: $player.rate) {
+                        ForEach(ReadAloudSettings.rates, id: \.self) { rate in
+                            Text(ReadAloudSettings.label(rate)).tag(rate)
+                        }
+                    }
+                } label: {
+                    Text(ReadAloudSettings.label(player.rate))
+                        .font(.subheadline.weight(.medium).monospacedDigit())
+                        .frame(minWidth: 40, minHeight: 36)
+                }
+                .menuIndicator(.hidden)
+                .accessibilityLabel("Speed")
+                .accessibilityValue(ReadAloudSettings.label(player.rate))
+                Button("Stop Reading", systemImage: "xmark") { player.stop() }
+                    .font(.subheadline)
+                    .frame(width: 32, height: 32)
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .tint(palette.accent)
+            .padding(.leading, 18)
+            .padding(.trailing, 10)
+            .padding(.vertical, 6)
+            .glassEffect(.regular.interactive(), in: .capsule)
+        }
+        .frame(maxWidth: 560)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+
+    private var status: String {
+        switch player.status {
+        case .loading: String(localized: "Preparing…")
+        case .paused: String(localized: "Paused")
+        case .failed(let message): message
+        case .playing, .idle: player.voice?.name ?? ""
+        }
     }
 }

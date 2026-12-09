@@ -28,9 +28,12 @@ public enum AppSettings {
         "theme_choice",
         ThemePreferenceKeys.mode,
         ThemePreferenceKeys.themeID,
+        ThemePreferenceKeys.quietAccent,
         ReaderPreferences.Key.fontSize,
         showCitationsKey,
         autoCheckUpdatesKey,
+        ReadAloudSettings.Key.rate,
+        ReadAloudSettings.Key.voice,
     ]
 
     /// The native app's own settings, which Flutter doesn't have: the

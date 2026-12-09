@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import 'glass.dart';
+import 'quiet_widgets.dart';
 
 /// Icons that resolve to Apple's SF-Symbol set on Apple platforms and stay
 /// Material elsewhere.
@@ -32,17 +33,25 @@ class AppIcons {
   static IconData get back =>
       isApplePlatform ? CupertinoIcons.back : Icons.arrow_back;
 
-  // Navigation destinations.
-  static IconData get ask =>
-      isApplePlatform ? CupertinoIcons.bubble_left_bubble_right_fill : Icons.forum;
+  // Navigation destinations, in outline as in the Quiet design.
+  static IconData get home =>
+      isApplePlatform ? CupertinoIcons.house : Icons.home_outlined;
+  static IconData get ask => isApplePlatform
+      ? CupertinoIcons.bubble_left_bubble_right
+      : Icons.forum_outlined;
   static IconData get read =>
-      isApplePlatform ? CupertinoIcons.book_fill : Icons.menu_book;
-  static IconData get browse =>
-      isApplePlatform ? CupertinoIcons.square_stack_3d_up_fill : Icons.library_books;
+      isApplePlatform ? CupertinoIcons.book : Icons.menu_book_outlined;
+  static IconData get browse => isApplePlatform
+      ? CupertinoIcons.square_stack_3d_up
+      : Icons.library_books_outlined;
+  static IconData get account =>
+      isApplePlatform ? CupertinoIcons.person : Icons.person_outline;
 
   // Content and actions.
   static IconData get bookmark =>
       isApplePlatform ? CupertinoIcons.bookmark : Icons.bookmark_outline;
+  static IconData get bookmarkFill =>
+      isApplePlatform ? CupertinoIcons.bookmark_fill : Icons.bookmark;
   static IconData get star =>
       isApplePlatform ? CupertinoIcons.star : Icons.star_border;
   static IconData get starFill =>
@@ -55,8 +64,9 @@ class AppIcons {
       isApplePlatform ? CupertinoIcons.paintbrush_fill : Icons.palette_outlined;
   static IconData get fontSize =>
       isApplePlatform ? CupertinoIcons.textformat_size : Icons.format_size;
-  static IconData get manageContent =>
-      isApplePlatform ? CupertinoIcons.square_stack_3d_up : Icons.library_books_outlined;
+  static IconData get manageContent => isApplePlatform
+      ? CupertinoIcons.square_stack_3d_up
+      : Icons.library_books_outlined;
   static IconData get aiBackend =>
       isApplePlatform ? CupertinoIcons.sparkles : Icons.psychology_outlined;
   static IconData get citations =>
@@ -71,6 +81,26 @@ class AppIcons {
   static IconData get newChat => isApplePlatform
       ? CupertinoIcons.square_pencil
       : Icons.add_comment_outlined;
+  static IconData get listen =>
+      isApplePlatform ? CupertinoIcons.play_circle : Icons.play_circle_outline;
+  static IconData get pauseReading => isApplePlatform
+      ? CupertinoIcons.pause_circle
+      : Icons.pause_circle_outline;
+  static IconData get play =>
+      isApplePlatform ? CupertinoIcons.play_fill : Icons.play_arrow_rounded;
+  static IconData get pause =>
+      isApplePlatform ? CupertinoIcons.pause_fill : Icons.pause_rounded;
+  static IconData get skipBack => isApplePlatform
+      ? CupertinoIcons.backward_fill
+      : Icons.fast_rewind_rounded;
+  static IconData get skipForward => isApplePlatform
+      ? CupertinoIcons.forward_fill
+      : Icons.fast_forward_rounded;
+  static IconData get voice => isApplePlatform
+      ? CupertinoIcons.waveform
+      : Icons.record_voice_over_outlined;
+  static IconData get speed =>
+      isApplePlatform ? CupertinoIcons.speedometer : Icons.speed;
   static IconData get keyboardDismiss => isApplePlatform
       ? CupertinoIcons.keyboard_chevron_compact_down
       : Icons.keyboard_hide_outlined;
@@ -233,10 +263,7 @@ class LargeTitle extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: isApplePlatform ? 0.37 : null,
-                  ),
+              style: Theme.of(context).textTheme.headlineMedium,
             ),
           ),
           if (trailing != null) trailing!,
@@ -349,7 +376,8 @@ class _GlassComposerState extends State<GlassComposer> {
               focusedBorder: InputBorder.none,
               contentPadding: EdgeInsets.zero,
               hintText: widget.hintText,
-              hintStyle: TextStyle(color: scheme.onSurfaceVariant, fontSize: 17),
+              hintStyle:
+                  TextStyle(color: scheme.onSurfaceVariant, fontSize: 17),
             ),
             onChanged: widget.onChanged,
             onSubmitted: (_) => widget.onSubmit?.call(),
@@ -420,7 +448,15 @@ class _GlassComposerState extends State<GlassComposer> {
         // Above the home indicator when idle; above the keyboard when it is up.
         (bottom > 0 ? bottom + 8 : safeBottom + 8),
       ),
-      child: capsule,
+      // On a wide window the capsule keeps to the page's measure rather than
+      // stretching under the whole window, so it sits under what it serves.
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: kQuietMeasure - 2 * 16),
+          child: capsule,
+        ),
+      ),
     );
   }
 }

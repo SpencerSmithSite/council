@@ -10,6 +10,7 @@ class SettingsService {
   // The two current keys: the brightness mode and the named theme.
   static const String _themeModeKey = 'theme_mode';
   static const String _themeIdKey = 'theme_id';
+  static const String _quietAccentKey = 'quiet_accent';
   static const String _fontSizeKey = 'font_size';
   static const String _showCitationsKey = 'show_citations';
   static const String _autoCheckUpdatesKey = 'auto_check_updates';
@@ -37,7 +38,7 @@ class SettingsService {
   }
 
   /// The stored named-theme id, or null if never set (the provider reads that as
-  /// the platform-adaptive Default). The only legacy value that carried a named
+  /// Quiet, the theme a fresh install starts on). The only legacy value that carried a named
   /// palette was `catppuccinMocha`, which becomes the `catppuccin` theme.
   Future<String?> getThemeId() async {
     final prefs = await _prefs;
@@ -62,6 +63,17 @@ class SettingsService {
     final prefs = await _prefs;
     await prefs.setString(_themeIdKey, id);
     await prefs.remove(_themeChoiceKey);
+  }
+
+  /// Quiet's accent by name (`slate`, `sage`, …), or null if never chosen.
+  Future<String?> getQuietAccent() async {
+    final prefs = await _prefs;
+    return prefs.getString(_quietAccentKey);
+  }
+
+  Future<void> setQuietAccent(String name) async {
+    final prefs = await _prefs;
+    await prefs.setString(_quietAccentKey, name);
   }
 
   /// Get font size multiplier (1.0 = default)
@@ -143,8 +155,12 @@ class SettingsService {
     await prefs.remove(_themeChoiceKey);
     await prefs.remove(_themeModeKey);
     await prefs.remove(_themeIdKey);
+    await prefs.remove(_quietAccentKey);
     await prefs.remove(_fontSizeKey);
     await prefs.remove(_showCitationsKey);
     await prefs.remove(_autoCheckUpdatesKey);
+    // Read-aloud's voice and speed (ReadAloudSettings).
+    await prefs.remove('read_aloud_voice');
+    await prefs.remove('read_aloud_rate');
   }
 }

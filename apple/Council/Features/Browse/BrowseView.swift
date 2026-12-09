@@ -15,6 +15,9 @@ import SwiftUI
 /// Content Packs row, from the shelf's "Add More to Your Library" and from
 /// the Ask tab's coverage notice. Pushed copies use a plain
 /// `NavigationLink { BrowseView() }`; the view needs nothing from its caller.
+/// The Collections section passes its search text in (`query:`), so that it
+/// outlives the view: the Mac's sidebar builds a section's view afresh each
+/// time it is chosen. Pushed copies keep their own.
 ///
 /// A grouped `Form`, top to bottom as Flutter lays it out:
 ///
@@ -38,7 +41,16 @@ struct BrowseView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.councilPalette) private var palette
 
-    @State private var query = ""
+    /// The search text when the caller holds it, else the view's own.
+    private let heldQuery: Binding<String>?
+    @State private var ownQuery = ""
+
+    init(query: Binding<String>? = nil) {
+        heldQuery = query
+    }
+
+    private var queryBinding: Binding<String> { heldQuery ?? $ownQuery }
+    private var query: String { queryBinding.wrappedValue }
 
     private var library: PackLibrary { model.packLibrary }
 
@@ -50,9 +62,9 @@ struct BrowseView: View {
 
     var body: some View {
         content
-            .navigationTitle("Browse")
+            .navigationTitle("Collections")
             .councilScreenBackground(grouped: true)
-            .searchable(text: $query, prompt: "Search packs")
+            .searchable(text: queryBinding, prompt: "Search packs")
             // Waits for the pack service, which arrives a moment after the
             // corpus opens on a cold launch.
             .task(id: library.attached) { await library.refresh() }

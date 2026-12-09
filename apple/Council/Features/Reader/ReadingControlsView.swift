@@ -145,8 +145,8 @@ private struct ReadingControlsForm: View {
     }
 }
 
-/// The catalogue's themes as swatches in a row, Default first, as Books lays
-/// out its themes: each a small page in the theme's own background with "Aa"
+/// The themes as swatches in a row, Quiet (in its chosen accent) first, as
+/// Books lays out its themes: each a small page in the theme's own background with "Aa"
 /// in its text colour, for the scheme in effect.
 private struct ThemeSwatches: View {
     @Environment(ThemeStore.self) private var themes
@@ -157,8 +157,10 @@ private struct ThemeSwatches: View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
                 HStack(spacing: 10) {
-                    swatch(id: ThemeCatalogue.defaultThemeID, label: "Default",
-                           palette: .system(Brightness(colorScheme)), selected: themes.isDefault)
+                    let quiet = ThemeCatalogue.quiet(themes.quietAccent)
+                    swatch(id: quiet.id, label: quiet.label,
+                           palette: CouncilPalette(quiet.palette(Brightness(colorScheme))),
+                           selected: themes.isQuiet)
                     ForEach(ThemeCatalogue.named) { theme in
                         swatch(id: theme.id, label: theme.label,
                                palette: CouncilPalette(theme.palette(Brightness(colorScheme))),
@@ -169,7 +171,7 @@ private struct ThemeSwatches: View {
                 .scrollTargetLayout()
             }
             .scrollIndicators(.hidden)
-            .onAppear { proxy.scrollTo(themes.isDefault ? ThemeCatalogue.defaultThemeID : themes.themeID, anchor: .center) }
+            .onAppear { proxy.scrollTo(themes.theme.id, anchor: .center) }
         }
     }
 

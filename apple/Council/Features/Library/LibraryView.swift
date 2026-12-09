@@ -34,8 +34,8 @@ enum LibraryDestination: String, Hashable, CaseIterable, Identifiable {
     }
 }
 
-/// The Library tab: a plain list of the three, as Music's Library tab lists
-/// Playlists, Artists and Albums on iPhone.
+/// The Notes tab on iPhone: a plain list of the three (Notes, Bookmarks, Chat
+/// History), as Music's Library tab lists Playlists, Artists and Albums.
 ///
 /// `path` belongs to `RootView` so that a size-class change can carry the
 /// reader across: Notes selected in the iPad sidebar becomes Library → Notes
@@ -56,7 +56,7 @@ struct LibraryView: View {
                 }
                 .councilListRow()
             }
-            .navigationTitle("Library")
+            .navigationTitle("Notes")
             .councilScreenBackground(grouped: true)
             .onAppear { list = nil }
             .navigationDestination(for: LibraryDestination.self) { destination in

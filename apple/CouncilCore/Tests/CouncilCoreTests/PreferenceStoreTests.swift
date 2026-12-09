@@ -246,7 +246,7 @@ private func good(_ id: Int, _ title: String, _ day: String) -> String {
 
     @Test func theReaderSettingsDefaultWhenNothingIsStored() {
         let preferences = ReaderPreferences(defaults: suite.defaults)
-        #expect(preferences.font == .system)
+        #expect(preferences.font == .literata)
         #expect(preferences.lineSpacing == 1.3)
         #expect(preferences.margins == .standard)
         #expect(preferences.justified == false)
@@ -275,7 +275,7 @@ private func good(_ id: Int, _ title: String, _ day: String) -> String {
     /// would silently reset every reader's choice.
     @Test func theStoredFontAndMarginNamesAreFixed() {
         #expect(ReaderFont.allCases.map(\.rawValue)
-                == ["system", "new_york", "iowan_old_style", "palatino", "georgia", "charter"])
+                == ["literata", "system", "new_york", "iowan_old_style", "palatino", "georgia", "charter"])
         #expect(ReaderMargins.allCases.map(\.rawValue) == ["narrow", "standard", "wide"])
     }
 
@@ -297,7 +297,7 @@ private func good(_ id: Int, _ title: String, _ day: String) -> String {
         suite.defaults.set("wide", forKey: "reader_line_spacing")
         suite.defaults.set("yes", forKey: "reader_justified")
         let preferences = ReaderPreferences(defaults: suite.defaults)
-        #expect(preferences.font == .system)
+        #expect(preferences.font == .literata)
         #expect(preferences.margins == .standard)
         #expect(preferences.lineSpacing == 1.3)
         #expect(preferences.justified == false)
@@ -316,8 +316,9 @@ private func good(_ id: Int, _ title: String, _ day: String) -> String {
 
     @Test func resetClearsSettingsAndKeepsData() {
         let defaults = suite.defaults
-        let cleared = ["dark_mode", "theme_choice", "theme_mode", "theme_id", "font_size",
-                       "show_citations", "auto_check_updates", "reader_font", "reader_line_spacing",
+        let cleared = ["dark_mode", "theme_choice", "theme_mode", "theme_id", "quiet_accent",
+                       "font_size", "show_citations", "auto_check_updates", "read_aloud_rate", "read_aloud_voice",
+                       "reader_font", "reader_line_spacing",
                        "reader_margins", "reader_justified"]
         for key in cleared {
             defaults.set("x", forKey: key)

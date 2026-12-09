@@ -28,9 +28,14 @@ import SwiftUI
 /// screens (ask about a passage, continue a thread from Chat History) arrive
 /// through `request`, which `RootView` fills from `WindowRouter.pendingAsk`.
 /// `path` is the tab's own stack, onto which citations push their passage.
+/// The session and the unsent draft are `RootView`'s too, so the
+/// conversation outlives the view: the Mac's sidebar builds a section's view
+/// afresh each time it is chosen.
 struct ChatView: View {
     @Binding var request: AskRequest?
     @Binding var path: NavigationPath
+    let session: ChatSession
+    @Binding var draft: String
 
     @Environment(AppModel.self) private var model
     @Environment(\.councilPalette) private var palette
@@ -39,8 +44,6 @@ struct ChatView: View {
     /// Latest fades rather than growing.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var session = ChatSession()
-    @State private var draft = ""
     @FocusState private var composerFocused: Bool
 
     @State private var position = ScrollPosition(edge: .bottom)
@@ -164,26 +167,28 @@ struct ChatView: View {
                "How have different traditions read this?", "Where else does Scripture say this?"]
             : ["What is the Trinity?", "Compare views on baptism", "What did Augustine say about grace?",
                "Explain the Nicene Creed"]
-        let unavailable = ContentUnavailableView {
-            Label(anchored ? "Ask About What You Selected" : "Ask a Theological Question",
-                  systemImage: anchored ? "sparkles" : "bubble.left.and.text.bubble.right")
-        } description: {
-            VStack(spacing: 8) {
-                Text(anchored ? "Answered from this passage and the rest of your library."
-                     : "Answered from the passages in your library, with their sources.")
-                if let note = backendNote {
-                    Text(note)
-                        .font(.footnote)
-                }
-            }
-        } actions: {
+        // The question is the page's title, in the display serif as Home's
+        // greeting is, and then the prompts, with nothing in between: no
+        // symbol and no explanation. Whether the backend can answer is said
+        // in the reply when a question is sent (`ChatSession.send`).
+        // Flutter's `_buildEmptyState`.
+        let unavailable = QuietEmptyState(anchored ? "Ask about this passage" : "What would you like to ask?") {
             VStack(spacing: 10) {
                 ForEach(suggestions, id: \.self) { suggestion in
-                    Button(suggestion) { send(suggestion) }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
+                    Button { send(suggestion) } label: {
+                        Text(suggestion)
+                            .font(.subheadline)
+                            .foregroundStyle(palette.text)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 9)
+                            .background(palette.surface, in: .capsule)
+                            .overlay { Capsule().strokeBorder(palette.separator, lineWidth: 0.5) }
+                            .contentShape(.capsule)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
+            .padding(.top, 12)
             .disabled(session.isLoading)
         }
         // Scrolls only when it must: at the largest text sizes the prompts
@@ -192,18 +197,6 @@ struct ChatView: View {
             unavailable
             ScrollView { unavailable }
         }
-    }
-
-    /// Said on the opening screen when the backend won't give an answer as
-    /// such: search-only mode, or a backend that can't answer right now.
-    private var backendNote: String? {
-        if model.inference.backend.id == .none {
-            return "Search-only mode is on, so you’ll get the matching passages rather than an answer."
-        }
-        if let status = model.inference.status, !status.available {
-            return status.detail ?? ChatText.backendUnavailable
-        }
-        return nil
     }
 
     // MARK: - Composer
@@ -353,8 +346,8 @@ extension View {
     }
 }
 
-/// One message: a question as a tinted bubble, an answer on a card with its
-/// sources, and under the first answer a model wrote, the caveat (Flutter's
+/// One message: a question as a soft bubble, an answer as reading text on
+/// the page with its sources, and under the first answer a model wrote, the caveat (Flutter's
 /// `_MessageBubble` and `_ModelCaveat`).
 private struct MessageRow: View {
     let message: ChatSession.Message
@@ -377,11 +370,13 @@ private struct MessageRow: View {
         if message.isUser {
             HStack {
                 Spacer(minLength: 48)
+                // The reader's question in a soft control-coloured bubble; the
+                // answer below is not a bubble but text on the page.
                 Text(message.text)
-                    .foregroundStyle(palette.onAccent)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(palette.accent, in: .rect(cornerRadius: 18))
+                    .foregroundStyle(palette.text)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 11)
+                    .background(palette.surface2, in: .rect(cornerRadius: 20))
                     .copyable(message.text)
             }
         } else {
@@ -397,7 +392,11 @@ private struct MessageRow: View {
             if message.text.isEmpty {
                 ProgressRow(label: "Thinking…")
             } else {
+                // Set in the reading face: an answer is something to read,
+                // not a reply in a chat.
                 MarkdownText(markdown: message.text, citationCount: message.citations.count)
+                    .font(.councilReading())
+                    .lineSpacing(5)
                     .copyable(message.text)
                     // The `[n]` markers, made links by MarkdownText.
                     .environment(\.openURL, OpenURLAction { url in
@@ -416,11 +415,8 @@ private struct MessageRow: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(palette.secondaryLabel)
             } else if !message.citations.isEmpty {
-                Divider().overlay(palette.separator)
-                Text("Sources")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(palette.secondaryLabel)
-                    .accessibilityAddTraits(.isHeader)
+                QuietLabel("Sources")
+                    .padding(.top, 8)
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(Array(message.citations.enumerated()), id: \.offset) { index, citation in
                         CitationRow(number: index + 1, citation: citation) {
@@ -430,9 +426,8 @@ private struct MessageRow: View {
                 }
             }
         }
-        .padding(14)
+        .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.chatCard, in: .rect(cornerRadius: 18))
     }
 }
 
@@ -589,7 +584,9 @@ private struct PassageBanner: View {
         .padding(12)
         .padding(.leading, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.chatCard, in: .rect(cornerRadius: 14))
+        // Pinned over the top of the conversation as it scrolls beneath, so
+        // Liquid Glass, as the bars around it are.
+        .glassEffect(.regular, in: .rect(cornerRadius: 14))
         .overlay(alignment: .leading) {
             UnevenRoundedRectangle(topLeadingRadius: 14, bottomLeadingRadius: 14)
                 .fill(palette.accent)
@@ -633,8 +630,10 @@ extension PinnedPassage {
 #Preview {
     @Previewable @State var request: AskRequest?
     @Previewable @State var path = NavigationPath()
+    @Previewable @State var session = ChatSession()
+    @Previewable @State var draft = ""
     NavigationStack(path: $path) {
-        ChatView(request: $request, path: $path)
+        ChatView(request: $request, path: $path, session: session, draft: $draft)
             .readingDestinations()
     }
     .environment(AppModel())

@@ -13,7 +13,7 @@ import SwiftUI
 ///   with New Window moving to ⌥⌘N as Mail's viewer window does.
 /// - Edit: Search the Library ⌘F, the Search tab with its field focused (on
 ///   the iPad in place of the system's Edit ▸ Find, which also took ⌘F).
-/// - View: the sections ⌘1…⌘6 in sidebar order, then the reading text size
+/// - View: the sections ⌘1…⌘7 in sidebar order, then the reading text size
 ///   as Books and Safari have it (⌘+, ⌘−, ⌘0).
 /// - Bookmarks: Add Bookmark ⌘D and Show Bookmarks ⌥⌘B, as in Safari.
 struct CouncilCommands: Commands {
@@ -118,12 +118,13 @@ struct CouncilCommands: Commands {
 
     /// The sidebar's order. Search isn't numbered: it has ⌘F.
     private static let sections: [SectionItem] = [
-        SectionItem(title: "Ask", section: .ask, shortcut: "1"),
-        SectionItem(title: "Read", section: .read, shortcut: "2"),
-        SectionItem(title: "Browse", section: .browse, shortcut: "3"),
-        SectionItem(title: "Notes", section: .list(.notes), shortcut: "4"),
-        SectionItem(title: "Bookmarks", section: .list(.bookmarks), shortcut: "5"),
-        SectionItem(title: "Chat History", section: .list(.history), shortcut: "6"),
+        SectionItem(title: "Home", section: .home, shortcut: "1"),
+        SectionItem(title: "Library", section: .read, shortcut: "2"),
+        SectionItem(title: "Collections", section: .browse, shortcut: "3"),
+        SectionItem(title: "Ask", section: .ask, shortcut: "4"),
+        SectionItem(title: "Notes", section: .list(.notes), shortcut: "5"),
+        SectionItem(title: "Bookmarks", section: .list(.bookmarks), shortcut: "6"),
+        SectionItem(title: "Chat History", section: .list(.history), shortcut: "7"),
     ]
 }
 

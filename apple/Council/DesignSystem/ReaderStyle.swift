@@ -131,8 +131,8 @@ struct ReaderTypography: Equatable {
     }
 
     /// The face at `size`, in `weight`. Named faces that fail to load (none
-    /// should: each ships with iOS and macOS 26) fall back to the system face
-    /// rather than to nothing.
+    /// should: each ships with iOS and macOS 26 or in the app) fall back to
+    /// the system face rather than to nothing.
     static func platformFont(_ font: ReaderFont, size: CGFloat, bold: Bool = false) -> PlatformFont {
         let weight: PlatformFont.Weight = bold ? .bold : .regular
         let system = PlatformFont.systemFont(ofSize: size, weight: weight)
@@ -160,15 +160,13 @@ struct ReaderTypography: Equatable {
         Self.platformFont(font, size: Self.baseSize(dynamicType) * scale)
     }
 
-    /// The face for a section title: the reading face, larger, so a heading
-    /// reads as part of the page it heads (as in Books) rather than as UI.
+    /// The face for a section title: the Quiet design's display serif,
+    /// Instrument Serif, set large, as a chapter opens in a printed book and
+    /// as Flutter's reader sets it (`headlineLarge`). The same whatever the
+    /// reading face, so the page keeps one voice for its headings; it still
+    /// follows the reader's size, so it stays in proportion to the text.
     func titleFont(_ dynamicType: DynamicTypeSize) -> Font {
-        let size = Self.baseSize(dynamicType) * scale * 1.35
-        switch font {
-        case .system: return .system(size: size, weight: .bold)
-        case .newYork: return .system(size: size, weight: .bold, design: .serif)
-        default: return .custom(font.boldPostScriptName, fixedSize: size)
-        }
+        .custom("InstrumentSerif-Regular", fixedSize: Self.baseSize(dynamicType) * scale * 2.2)
     }
 }
 
@@ -176,6 +174,7 @@ extension ReaderFont {
     /// Shown in the reading controls, each name set in its own face.
     var label: String {
         switch self {
+        case .literata: "Literata"
         case .system: "System"
         case .newYork: "New York"
         case .iowanOldStyle: "Iowan Old Style"
@@ -186,9 +185,11 @@ extension ReaderFont {
     }
 
     /// The regular face's PostScript name, the same on iOS and macOS. Unused
-    /// for System and New York, which are system designs.
+    /// for System and New York, which are system designs. Literata is bundled
+    /// (assets/fonts, registered by Info.plist).
     var postScriptName: String {
         switch self {
+        case .literata: "Literata-Regular"
         case .system, .newYork: ""
         case .iowanOldStyle: "IowanOldStyle-Roman"
         case .palatino: "Palatino-Roman"
@@ -197,8 +198,10 @@ extension ReaderFont {
         }
     }
 
+    /// Literata ships no bold: its semibold is the heaviest face bundled.
     var boldPostScriptName: String {
         switch self {
+        case .literata: "Literata-SemiBold"
         case .system, .newYork: ""
         case .iowanOldStyle: "IowanOldStyle-Bold"
         case .palatino: "Palatino-Bold"

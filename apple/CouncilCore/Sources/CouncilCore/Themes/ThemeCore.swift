@@ -62,17 +62,57 @@ public struct ThemeCore: Sendable, Hashable, Identifiable {
     }
 }
 
-/// The theme catalogue. `named` is generated from shared/themes.json into
-/// ThemeCatalogue.g.swift by tools/generate_themes.py.
+/// The theme catalogue. `named` (the fixed palettes) and Quiet's colours and
+/// accents are generated from shared/themes.json into ThemeCatalogue.g.swift
+/// and QuietCatalogue.g.swift by tools/generate_themes.py.
 public enum ThemeCatalogue {
-    /// The platform look: SwiftUI's own semantic colours and tint. Not in
-    /// `named`, because it has no fixed palette (Flutter's `kDefaultThemeId`).
+    /// The id the platform look ("Default") was stored under. It is no longer
+    /// offered: a stored "default", like any id this build doesn't know,
+    /// opens as Quiet (Flutter's `kDefaultThemeId`).
     public static let defaultThemeID = "default"
 
-    /// A named theme by id; nil for "default" or an id this build doesn't know,
-    /// both of which mean the platform look (Flutter's `namedThemeById`).
-    public static func theme(id: String) -> ThemeCore? {
-        named.first { $0.id == id }
+    /// Quiet, the house theme (Flutter's `kQuietThemeId`).
+    public static let quietThemeID = "quiet"
+
+    /// The theme a fresh install starts on (Flutter's `kInitialThemeId`).
+    public static let initialThemeID = quietThemeID
+
+    /// High Contrast, which the picker lists on its own under Accessibility.
+    public static let highContrastThemeID = "dark-high-contrast"
+
+    /// Quiet in `accent`: its fixed page colours with the reader's accent
+    /// (Flutter's `quietTheme`).
+    public static func quiet(_ accent: QuietAccent) -> ThemeCore {
+        var theme = quietBase
+        theme.light.accent = accent.light
+        theme.dark.accent = accent.dark
+        return theme
+    }
+
+    /// The palettes offered beside Quiet, in picker order: every named theme
+    /// but High Contrast (Flutter's `kPaletteThemes`).
+    public static var palettes: [ThemeCore] {
+        named.filter { $0.id != highContrastThemeID }
+    }
+
+    /// High Contrast.
+    public static var highContrast: ThemeCore? {
+        theme(id: highContrastThemeID)
+    }
+
+    /// A theme by id, with Quiet in `accent`; nil for an id this build doesn't
+    /// know, including the retired "default" (Flutter's `namedThemeById`). A
+    /// merged theme's former id (`formerIDs`) gives the theme that took it over.
+    public static func theme(id: String, accent: QuietAccent = .slate) -> ThemeCore? {
+        if id == quietThemeID { return quiet(accent) }
+        let id = formerIDs[id] ?? id
+        return named.first { $0.id == id }
+    }
+
+    /// The theme to draw with for a stored id: Quiet for anything unknown, as
+    /// Flutter's `resolveThemes` does.
+    public static func resolved(id: String, accent: QuietAccent) -> ThemeCore {
+        theme(id: id, accent: accent) ?? quiet(accent)
     }
 }
 
@@ -113,6 +153,8 @@ public enum ThemeMode: String, Sendable, Hashable, CaseIterable, Identifiable {
 public enum ThemePreferenceKeys {
     /// `system` / `light` / `dark`.
     public static let mode = "theme_mode"
-    /// A `ThemeCore.id`, or `ThemeCatalogue.defaultThemeID`.
+    /// A `ThemeCore.id`, or `ThemeCatalogue.quietThemeID`.
     public static let themeID = "theme_id"
+    /// A `QuietAccent` raw value: Quiet's accent.
+    public static let quietAccent = "quiet_accent"
 }

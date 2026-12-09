@@ -136,6 +136,8 @@ public struct FlutterMigration {
     public static let carriedKeys: Set<String> = [
         ThemePreferenceKeys.mode,
         ThemePreferenceKeys.themeID,
+        ThemePreferenceKeys.quietAccent,
+        RecentReadingStore.key,
         ReaderPreferences.Key.fontSize,
         AppSettings.showCitationsKey,
         AppSettings.autoCheckUpdatesKey,

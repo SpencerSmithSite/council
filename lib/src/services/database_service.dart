@@ -746,6 +746,32 @@ class DatabaseService {
     );
   }
   
+  /// A work's section titles in reading order (null where a section has
+  /// none), for Home's Continue reading progress.
+  Future<List<String?>> getSectionTitles(int sourceId) async {
+    final rows = await database.rawQuery(
+      'SELECT title FROM content_units WHERE source_id = ? ORDER BY sequence',
+      [sourceId],
+    );
+    return [for (final r in rows) r['title'] as String?];
+  }
+
+  /// The authors of the given works, by source id; works with no author are
+  /// left out.
+  Future<Map<int, String>> getAuthors(List<int> sourceIds) async {
+    if (sourceIds.isEmpty) return {};
+    final marks = List.filled(sourceIds.length, '?').join(',');
+    final rows = await database.rawQuery(
+      'SELECT id, author FROM sources WHERE id IN ($marks)',
+      sourceIds,
+    );
+    return {
+      for (final r in rows)
+        if (r['author'] is String && (r['author'] as String).isNotEmpty)
+          r['id'] as int: r['author'] as String,
+    };
+  }
+
   /// Get content units for a source
   Future<List<Map<String, dynamic>>> getContentForSource(int sourceId) async {
     return await database.query(

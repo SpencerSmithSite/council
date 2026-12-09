@@ -3,7 +3,14 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
 import 'palette.dart';
+import 'quiet.dart';
 import 'themes.dart';
+
+/// Titles: large screen titles, the day's verse, the work being read.
+const String kDisplayFontFamily = 'InstrumentSerif';
+
+/// Scripture and every other text read at length.
+const String kReadingFontFamily = 'Literata';
 
 /// The brightness axis of the theme system — one of two the user controls.
 ///
@@ -49,43 +56,29 @@ class ResolvedThemes {
 
 /// Build the light and dark [ThemeData] for a theme id.
 ///
-/// [kDefaultThemeId] (or any unknown id) resolves to the platform-adaptive
-/// look — Apple system colours on a Mac, Fluent on Windows, Material on Android.
-/// Any other id is a fixed community palette from [kNamedThemes], the same on
-/// every platform. Either way the platform *shapes* (Apple's grouped glass, etc)
-/// are kept via [_build]; only the colours change.
-ResolvedThemes resolveThemes(String themeId) {
+/// Any id this build does not know (a retired theme, the old platform
+/// "Default", or one from a newer build) resolves to Quiet, the house theme.
+/// The platform *shapes* (Apple's grouped glass, etc) are kept via [_build];
+/// only the colours come from the theme.
+ResolvedThemes resolveThemes(String themeId,
+    {QuietAccent accent = QuietAccent.slate}) {
   final family = PlatformFamily.current();
-  final named = namedThemeById(themeId);
-  if (named == null) {
-    return ResolvedThemes(
-      _build(_paletteFor(family, Brightness.light), family),
-      _build(_paletteFor(family, Brightness.dark), family),
-    );
-  }
+  final theme =
+      namedThemeById(themeId, accent: accent) ?? quietTheme(accent);
   return ResolvedThemes(
-    _build(named.light, family),
-    _build(named.dark, family),
+    _build(theme.light, family),
+    _build(theme.dark, family),
   );
-}
-
-AppPalette _paletteFor(PlatformFamily family, Brightness brightness) {
-  return switch (family) {
-    PlatformFamily.apple => applePalette(brightness),
-    PlatformFamily.fluent => fluentPalette(brightness),
-    PlatformFamily.material => materialPalette(brightness),
-  };
 }
 
 /// The raw [AppPalette] a theme would use at a given brightness — the colours
 /// only, without building a whole [ThemeData]. The theme picker uses it to paint
 /// a live preview swatch of each option in the mode currently in effect.
-AppPalette previewPalette(String themeId, Brightness brightness) {
-  final named = namedThemeById(themeId);
-  if (named != null) {
-    return brightness == Brightness.dark ? named.dark : named.light;
-  }
-  return _paletteFor(PlatformFamily.current(), brightness);
+AppPalette previewPalette(String themeId, Brightness brightness,
+    {QuietAccent accent = QuietAccent.slate}) {
+  final theme =
+      namedThemeById(themeId, accent: accent) ?? quietTheme(accent);
+  return brightness == Brightness.dark ? theme.dark : theme.light;
 }
 
 /// Turns a palette into a fully-themed [ThemeData].
@@ -145,7 +138,29 @@ ThemeData _build(AppPalette palette, PlatformFamily family) {
     ),
   );
 
+  // Titles are set in Instrument Serif and reading text in Literata, in every
+  // theme: the type is the design, the theme only colours it. Controls and
+  // labels keep the platform's own face, so menus, buttons and settings rows
+  // still read as native. Instrument Serif has one weight, so the title styles
+  // are pinned to regular; a synthesised bold of a display serif looks smeared.
+  TextStyle? display(TextStyle? style, {double? size}) => style?.copyWith(
+        fontFamily: kDisplayFontFamily,
+        fontWeight: FontWeight.w400,
+        fontSize: size,
+        letterSpacing: 0,
+        height: 1.05,
+      );
+  final textTheme = base.textTheme.copyWith(
+    displayLarge: display(base.textTheme.displayLarge),
+    displayMedium: display(base.textTheme.displayMedium),
+    displaySmall: display(base.textTheme.displaySmall),
+    headlineLarge: display(base.textTheme.headlineLarge, size: 40),
+    headlineMedium: display(base.textTheme.headlineMedium, size: 36),
+    headlineSmall: display(base.textTheme.headlineSmall, size: 28),
+  );
+
   return base.copyWith(
+    textTheme: textTheme,
     // Chrome carries the glass on Apple, so nothing underneath may paint an
     // opaque background over it. On other platforms the app bar is a normal
     // surface.

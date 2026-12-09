@@ -16,9 +16,11 @@ import 'src/services/packs/pack_catalogue.dart';
 import 'src/services/packs/pack_provider.dart';
 import 'src/services/packs/pack_service.dart';
 import 'src/services/updates/update_provider.dart';
+import 'src/speech/read_aloud_player.dart';
 import 'src/screens/bookmarks_screen.dart';
 import 'src/screens/chat_history_screen.dart';
 import 'src/screens/chat_screen.dart';
+import 'src/screens/home_screen.dart';
 import 'src/screens/notes_screen.dart';
 import 'src/screens/read_screen.dart';
 import 'src/screens/browse_screen.dart';
@@ -241,10 +243,15 @@ class TheologyApp extends StatelessWidget {
         ChangeNotifierProvider<UpdateProvider>(
           create: (_) => UpdateProvider(),
         ),
+        // One for the app, so listening carries on past the reader.
+        ChangeNotifierProvider<ReadAloudPlayer>(
+          create: (_) => ReadAloudPlayer(),
+        ),
       ],
       child: Consumer<SettingsProvider>(
         builder: (context, settings, _) {
-          final themes = resolveThemes(settings.themeId);
+          final themes =
+              resolveThemes(settings.themeId, accent: settings.quietAccent);
           return MaterialApp(
           title: 'Council',
           theme: themes.light,
@@ -302,22 +309,24 @@ class MainScreen extends StatefulWidget {
 /// of these: on Apple it belongs in the top-right corner, not in the primary
 /// navigation, so it is reached by the floating gear rather than listed here.
 enum _Area {
+  home('Home'),
+  read('Library'),
   ask('Ask'),
-  read('Read'),
-  browse('Browse');
+  notes('Notes');
 
   const _Area(this.title);
   final String title;
 
   IconData get icon => switch (this) {
+        _Area.home => AppIcons.home,
         _Area.ask => AppIcons.ask,
         _Area.read => AppIcons.read,
-        _Area.browse => AppIcons.browse,
+        _Area.notes => AppIcons.notes,
       };
 }
 
 class _MainScreenState extends State<MainScreen> {
-  _Area _area = _Area.ask;
+  _Area _area = _Area.home;
 
   @override
   void initState() {
@@ -344,12 +353,25 @@ class _MainScreenState extends State<MainScreen> {
   /// and so a conversation chosen in the history list can be opened *there*
   /// rather than in a second screen showing the same thread.
   final _chatKey = GlobalKey<ChatScreenState>();
+  final _homeKey = GlobalKey<HomeScreenState>();
+  final _notesKey = GlobalKey<NotesScreenState>();
 
   Widget _screenFor(_Area area) => switch (area) {
+        _Area.home => HomeScreen(
+            key: _homeKey,
+            onOpenLibrary: () => _select(_Area.read),
+          ),
         _Area.ask => ChatScreen(key: _chatKey),
         _Area.read => const ReadScreen(),
-        _Area.browse => const BrowseScreen(embedded: true),
+        _Area.notes => NotesScreen(key: _notesKey, embedded: true),
       };
+
+  void _select(_Area area) {
+    setState(() => _area = area);
+    // Home lists what was read lately, which changes in the other areas.
+    if (area == _Area.home) _homeKey.currentState?.refresh();
+    if (area == _Area.notes) _notesKey.currentState?.reload();
+  }
 
   Future<void> _openHistory() async {
     final id = await Navigator.push<int>(
@@ -375,7 +397,7 @@ class _MainScreenState extends State<MainScreen> {
       drawer: _NavigationDrawer(
         current: _area,
         onSelect: (area) {
-          setState(() => _area = area);
+          _select(area);
           Navigator.pop(context);
         },
         onOpenBookmarks: () {
@@ -385,11 +407,11 @@ class _MainScreenState extends State<MainScreen> {
             MaterialPageRoute(builder: (_) => const BookmarksScreen()),
           );
         },
-        onOpenNotes: () {
+        onOpenCollections: () {
           Navigator.pop(context);
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => const NotesScreen()),
+            MaterialPageRoute(builder: (_) => const BrowseScreen()),
           );
         },
         onOpenHistory: () {
@@ -436,14 +458,16 @@ class _MainScreenState extends State<MainScreen> {
                   ),
                   const SizedBox(width: 8),
                 ],
-                GlassBubble(
-                  icon: AppIcons.settings,
-                  tooltip: 'Settings',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                // Home has Settings beside its greeting instead.
+                if (_area != _Area.home)
+                  GlassBubble(
+                    icon: AppIcons.settings,
+                    tooltip: 'Settings',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -471,14 +495,14 @@ class _NavigationDrawer extends StatelessWidget {
   final _Area current;
   final ValueChanged<_Area> onSelect;
   final VoidCallback onOpenBookmarks;
-  final VoidCallback onOpenNotes;
+  final VoidCallback onOpenCollections;
   final VoidCallback onOpenHistory;
 
   const _NavigationDrawer({
     required this.current,
     required this.onSelect,
     required this.onOpenBookmarks,
-    required this.onOpenNotes,
+    required this.onOpenCollections,
     required this.onOpenHistory,
   });
 
@@ -499,9 +523,7 @@ class _NavigationDrawer extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
               child: Text('Council',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      )),
+                  style: Theme.of(context).textTheme.headlineSmall),
             ),
             const SizedBox(height: 8),
             for (final area in _Area.values)
@@ -522,10 +544,10 @@ class _NavigationDrawer extends StatelessWidget {
               onTap: onOpenBookmarks,
             ),
             _DrawerRow(
-              icon: AppIcons.notes,
-              title: 'Notes',
+              icon: AppIcons.browse,
+              title: 'Collections',
               selected: false,
-              onTap: onOpenNotes,
+              onTap: onOpenCollections,
             ),
             _DrawerRow(
               icon: AppIcons.history,

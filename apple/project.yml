@@ -48,6 +48,10 @@ targets:
       - path: ../assets/pack_catalogue.json
         group: Council/Resources/Shared
         buildPhase: resources
+      # Home's verse of the day (tools/build_daily_verses.py).
+      - path: ../assets/daily_verses.json
+        group: Council/Resources/Shared
+        buildPhase: resources
       # Gitignored (~23 MB) and fetched by tools/fetch_model.sh, so `optional`
       # lets xcodegen run before the fetch, as CI does; the generated project is
       # the same either way. The build itself refuses to go without it: see the
@@ -56,6 +60,42 @@ targets:
         group: Council/Resources/Shared
         buildPhase: resources
         optional: true
+      # The Quiet design's faces, the Flutter app's own copies: Instrument
+      # Serif (display) and Literata (reading), with their OFL licences. Each
+      # file is listed, in the shared group, rather than the folder referenced
+      # once: xcodegen puts a folder reference with no group under a group
+      # named after the checkout's own folder, so the generated project
+      # changed with the folder's name and failed CI's "Project matches
+      # project.yml" check (seen 2026-12-09). Listed, they land at the
+      # bundle's root, where UIAppFonts (iOS) and ATSApplicationFontsPath
+      # (macOS) below find them.
+      - path: ../assets/fonts/InstrumentSerif-Regular.ttf
+        group: Council/Resources/Shared
+        buildPhase: resources
+      - path: ../assets/fonts/InstrumentSerif-Italic.ttf
+        group: Council/Resources/Shared
+        buildPhase: resources
+      - path: ../assets/fonts/Literata-Regular.ttf
+        group: Council/Resources/Shared
+        buildPhase: resources
+      - path: ../assets/fonts/Literata-Italic.ttf
+        group: Council/Resources/Shared
+        buildPhase: resources
+      - path: ../assets/fonts/Literata-Medium.ttf
+        group: Council/Resources/Shared
+        buildPhase: resources
+      - path: ../assets/fonts/Literata-MediumItalic.ttf
+        group: Council/Resources/Shared
+        buildPhase: resources
+      - path: ../assets/fonts/Literata-SemiBold.ttf
+        group: Council/Resources/Shared
+        buildPhase: resources
+      - path: ../assets/fonts/InstrumentSerif-OFL.txt
+        group: Council/Resources/Shared
+        buildPhase: resources
+      - path: ../assets/fonts/Literata-OFL.txt
+        group: Council/Resources/Shared
+        buildPhase: resources
     preBuildScripts:
       # Without the model the app still builds and runs, but SemanticSearch
       # fails to load and search quietly drops to lexical-only: an app that
@@ -83,6 +123,22 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.reference
+        # The bundled faces (assets/fonts, copied to the bundle's root). iOS
+        # reads UIAppFonts and macOS ATSApplicationFontsPath (`.`, the
+        # Resources folder itself); each ignores the other.
+        UIAppFonts:
+          - InstrumentSerif-Regular.ttf
+          - InstrumentSerif-Italic.ttf
+          - Literata-Regular.ttf
+          - Literata-Italic.ttf
+          - Literata-Medium.ttf
+          - Literata-MediumItalic.ttf
+          - Literata-SemiBold.ttf
+        ATSApplicationFontsPath: .
+        # Read-aloud carries on with the screen locked or another app in front
+        # (ReadAloudPlayer). iOS only; macOS ignores the key.
+        UIBackgroundModes:
+          - audio
         NSLocalNetworkUsageDescription: >-
           Council needs local network access to reach Ollama running on another
           computer on your network, so your questions are answered without

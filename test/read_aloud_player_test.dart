@@ -1,0 +1,185 @@
+import 'dart:async';
+
+import 'package:council/src/speech/read_aloud_player.dart';
+import 'package:council/src/speech/speech_voice.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Says each line by waiting until the test lets it finish.
+class FakeEngine extends SpeechEngine {
+  final said = <String>[];
+  Completer<void>? _current;
+  int stops = 0;
+
+  static const voice = SpeechVoice(
+    id: 'fake:one',
+    name: 'One',
+    detail: 'Test',
+    kind: SpeechVoiceKind.system,
+    language: 'en-US',
+  );
+
+  @override
+  Future<List<SpeechVoice>> voices() async => [voice];
+
+  @override
+  bool owns(SpeechVoice voice) => voice.id.startsWith('fake:');
+
+  @override
+  Future<void> speak(String text, SpeechVoice voice, double rate) {
+    said.add(text);
+    return (_current = Completer<void>()).future;
+  }
+
+  @override
+  Future<void> stop() async {
+    stops++;
+    final current = _current;
+    _current = null;
+    if (current != null && !current.isCompleted) current.complete();
+  }
+
+  /// Ends the line being said, as the voice would.
+  Future<void> finish() async {
+    final current = _current;
+    _current = null;
+    current?.complete();
+    await pumpEventQueue();
+  }
+}
+
+const _sections = <ReadAloudSection>[
+  (id: 1, title: 'Psalms 1'),
+  (id: 2, title: 'Psalms 2'),
+];
+
+const _texts = {
+  1: '1. Blessed is the man.\n2. But his delight is in the law.',
+  2: '1. Why do the heathen rage?',
+};
+
+Future<({String? title, String content})?> _fetch(int id) async => (
+      title: _sections.firstWhere((s) => s.id == id).title,
+      content: _texts[id]!
+    );
+
+void main() {
+  late FakeEngine engine;
+  late ReadAloudPlayer player;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    engine = FakeEngine();
+    player = ReadAloudPlayer(engines: [engine]);
+    await player.loadVoices();
+  });
+
+  void play({int start = 0, int? segment}) => player.play(
+        sourceId: 9,
+        title: 'Psalms',
+        sections: _sections,
+        start: start,
+        segment: segment,
+        fetch: _fetch,
+      );
+
+  test('reads the heading, each verse, then on into the next section',
+      () async {
+    play();
+    await pumpEventQueue();
+    expect(engine.said, ['Psalms 1']);
+    expect(player.status, ReadAloudStatus.playing);
+    expect(player.position?.start, isNull);
+
+    await engine.finish();
+    expect(engine.said.last, 'Blessed is the man.');
+    expect(player.position?.unitId, 1);
+    expect(_texts[1]!.substring(player.position!.start!, player.position!.end!),
+        'Blessed is the man.');
+
+    await engine.finish();
+    await engine.finish();
+    expect(engine.said.last, 'Psalms 2');
+    expect(player.sectionTitle, 'Psalms 2');
+
+    await engine.finish();
+    await engine.finish();
+    expect(engine.said.last, 'Why do the heathen rage?');
+    expect(player.status, ReadAloudStatus.idle);
+    expect(player.isActive, isFalse);
+  });
+
+  test('starts at a chosen verse', () async {
+    play(segment: 1);
+    await pumpEventQueue();
+    expect(engine.said, ['But his delight is in the law.']);
+  });
+
+  test('pause stops the voice and resume says the line again', () async {
+    play();
+    await pumpEventQueue();
+    await engine.finish();
+    expect(engine.said.last, 'Blessed is the man.');
+
+    player.pause();
+    await pumpEventQueue();
+    expect(player.status, ReadAloudStatus.paused);
+    expect(engine.stops, greaterThan(0));
+    // The stopped line ending doesn't move the reading on.
+    expect(engine.said.last, 'Blessed is the man.');
+
+    player.resume();
+    await pumpEventQueue();
+    expect(engine.said.last, 'Blessed is the man.');
+    expect(player.status, ReadAloudStatus.playing);
+  });
+
+  test('skips forward and back a verse at a time', () async {
+    play();
+    await pumpEventQueue();
+    player.skipForward();
+    await pumpEventQueue();
+    expect(engine.said.last, 'Blessed is the man.');
+    player.skipForward();
+    await pumpEventQueue();
+    expect(engine.said.last, 'But his delight is in the law.');
+    player.skipBack();
+    await pumpEventQueue();
+    expect(engine.said.last, 'Blessed is the man.');
+    player.skipForward();
+    await pumpEventQueue();
+    player.skipForward();
+    await pumpEventQueue();
+    expect(engine.said.last, 'Psalms 2');
+  });
+
+  test('changing speed while reading says the line again at the new speed',
+      () async {
+    play();
+    await pumpEventQueue();
+    final before = engine.said.length;
+    player.rate = 1.5;
+    await pumpEventQueue();
+    expect(engine.said.length, before + 1);
+    expect(engine.said.last, 'Psalms 1');
+    expect((await SharedPreferences.getInstance()).getDouble('read_aloud_rate'),
+        1.5);
+  });
+
+  test('stop ends the session', () async {
+    play();
+    await pumpEventQueue();
+    player.stop();
+    await pumpEventQueue();
+    expect(player.isActive, isFalse);
+    expect(player.position, isNull);
+    expect(player.status, ReadAloudStatus.idle);
+  });
+
+  test('labels speeds', () {
+    expect(ReadAloudSettings.label(1), '1×');
+    expect(ReadAloudSettings.label(1.25), '1.25×');
+    expect(ReadAloudSettings.label(1.5), '1.5×');
+    expect(ReadAloudSettings.label(0.75), '0.75×');
+  });
+}

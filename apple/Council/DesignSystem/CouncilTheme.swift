@@ -58,6 +58,18 @@ extension View {
     }
 }
 
+extension Font {
+    /// The Quiet design's display face, Instrument Serif (bundled, from
+    /// assets/fonts, as in the Flutter app's `kDisplayFontFamily`), for a
+    /// screen's own large heading in its content. Regular weight only: the
+    /// face has no bold, and its character is in the thin strokes. Scales with
+    /// Dynamic Type relative to `style`. Navigation bar titles stay the
+    /// system's (see the glass rules above).
+    static func councilDisplay(size: CGFloat, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
+        .custom("InstrumentSerif-Regular", size: size, relativeTo: style)
+    }
+}
+
 private struct CouncilThemeModifier: ViewModifier {
     let store: ThemeStore
     @Environment(\.colorScheme) private var systemScheme

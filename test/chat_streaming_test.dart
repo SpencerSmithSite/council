@@ -226,10 +226,10 @@ void main() {
         findsOneWidget);
 
     // The placeholder bubble carries the citation tiles, because the sources are
-    // known before the first token is. So a stray "Sources:" block is the
+    // known before the first token is. So a stray Sources block is the
     // orphaned bubble made visible: an answer that never said anything is
     // offering a bibliography for it.
-    expect(find.text('Sources:'), findsNothing,
+    expect(find.text('SOURCES'), findsNothing,
         reason: 'an answer that failed before saying anything has nothing to '
             'cite');
 
