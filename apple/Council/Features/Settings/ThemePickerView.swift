@@ -2,10 +2,10 @@ import CouncilCore
 import SwiftUI
 
 /// The theme picker: the light/dark mode on top, on the Mac the translucent
-/// window, then Quiet with its accents, the palettes, and High Contrast on its
-/// own, each theme a card with live previews of its light and dark variants.
-/// The native counterpart of lib/src/screens/theme_screen.dart, in catalogue
-/// order (shared/themes.json).
+/// window, Quiet's accents while Quiet is chosen, then every theme as a row
+/// painted in that theme: its page colour, its divider, and its name in its
+/// accent. The native counterpart of lib/src/screens/theme_screen.dart, in
+/// catalogue order (Quiet, shared/themes.json's palettes, High Contrast).
 ///
 /// Reads the `ThemeStore` from the environment, which `.councilTheme` puts
 /// there, so it can be pushed from Settings with no arguments.
@@ -13,14 +13,12 @@ struct ThemePickerView: View {
     @Environment(ThemeStore.self) private var store
     @Environment(\.councilPalette) private var palette
 
-    private let columns = [GridItem(.adaptive(minimum: 160), spacing: 12)]
-
     var body: some View {
         @Bindable var store = store
 
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 28) {
+                VStack(alignment: .leading, spacing: 10) {
                     SectionHeader("Appearance")
                     Picker("Appearance", selection: $store.mode) {
                         ForEach(ThemeMode.allCases) { mode in
@@ -35,29 +33,30 @@ struct ThemePickerView: View {
                 WindowSection()
                 #endif
 
-                QuietSection()
-
-                VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader("Palettes")
-                    LazyVGrid(columns: columns, spacing: 12) {
-                        ForEach(ThemeCatalogue.palettes) { theme in
-                            card(theme)
-                        }
+                // Above the list rather than below it: below twenty rows it
+                // would be out of sight.
+                if store.isQuiet {
+                    VStack(alignment: .leading, spacing: 10) {
+                        SectionHeader("Accent colour")
+                        AccentPicker()
                     }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
                 }
 
-                if let highContrast = ThemeCatalogue.highContrast {
-                    VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader("Accessibility")
-                        LazyVGrid(columns: columns, spacing: 12) {
-                            card(highContrast)
+                VStack(alignment: .leading, spacing: 10) {
+                    SectionHeader("Theme")
+                    VStack(spacing: 8) {
+                        ForEach(themes) { theme in
+                            ThemeRow(theme: theme, selected: store.theme.id == theme.id) {
+                                store.themeID = theme.id
+                            }
                         }
-                        Footnote("The strongest contrast between text and page.")
                     }
                 }
             }
+            .animation(.smooth(duration: 0.25), value: store.isQuiet)
             .padding()
-            .frame(maxWidth: 900)
+            .frame(maxWidth: 640)
             .frame(maxWidth: .infinity)
         }
         .navigationTitle("Theme")
@@ -67,98 +66,14 @@ struct ThemePickerView: View {
         #endif
     }
 
-    private func card(_ theme: ThemeCore) -> some View {
-        ThemeCard(
-            label: theme.label,
-            light: CouncilPalette(theme.palette(.light)),
-            dark: CouncilPalette(theme.palette(.dark)),
-            selected: store.themeID == theme.id
-        ) {
-            store.themeID = theme.id
-        }
+    /// Quiet in its accent, the palettes, then High Contrast.
+    private var themes: [ThemeCore] {
+        [ThemeCatalogue.quiet(store.quietAccent)] + ThemeCatalogue.palettes
+            + [ThemeCatalogue.highContrast].compactMap { $0 }
     }
 }
 
-/// Quiet, the house theme: its card, wide, with the six accents under the
-/// previews. Choosing an accent chooses Quiet too; the accent is remembered
-/// while another theme is in use, and shown unselected then.
-private struct QuietSection: View {
-    @Environment(ThemeStore.self) private var store
-
-    var body: some View {
-        let quiet = ThemeCatalogue.quiet(store.quietAccent)
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHeader("Quiet")
-            VStack(alignment: .leading, spacing: 14) {
-                ThemeCard(
-                    label: quiet.label,
-                    light: CouncilPalette(quiet.palette(.light)),
-                    dark: CouncilPalette(quiet.palette(.dark)),
-                    selected: store.isQuiet
-                ) {
-                    store.themeID = ThemeCatalogue.quietThemeID
-                }
-                .frame(maxWidth: 360)
-
-                AccentPicker()
-            }
-            Footnote("The house theme. Choose its accent colour.")
-        }
-    }
-}
-
-/// Quiet's accents as a row of colour dots, each a 44-point target, the chosen
-/// one ringed. Each dot shows the accent for the scheme in effect.
-private struct AccentPicker: View {
-    @Environment(ThemeStore.self) private var store
-    @Environment(\.councilPalette) private var palette
-
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(QuietAccent.allCases) { accent in
-                let selected = store.isQuiet && store.quietAccent == accent
-                Button {
-                    store.chooseQuiet(accent)
-                } label: {
-                    Circle()
-                        .fill(Color(rgba: palette.brightness == .dark ? accent.dark : accent.light))
-                        .frame(width: 28, height: 28)
-                        .padding(4)
-                        .overlay {
-                            Circle()
-                                .strokeBorder(selected ? palette.text : .clear, lineWidth: 2)
-                        }
-                        .frame(width: 44, height: 44)
-                        .contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .help(accent.label)
-                .accessibilityLabel(accent.label)
-                .accessibilityAddTraits(selected ? .isSelected : [])
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Accent colour")
-    }
-}
-
-private struct Footnote: View {
-    @Environment(\.councilPalette) private var palette
-    let text: LocalizedStringKey
-
-    init(_ text: LocalizedStringKey) {
-        self.text = text
-    }
-
-    var body: some View {
-        Text(text)
-            .font(.footnote)
-            .foregroundStyle(palette.secondaryLabel)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 4)
-    }
-}
-
+/// A section's name above it: small, grey, spaced capitals.
 private struct SectionHeader: View {
     @Environment(\.councilPalette) private var palette
     let title: LocalizedStringKey
@@ -169,9 +84,106 @@ private struct SectionHeader: View {
 
     var body: some View {
         Text(title)
-            .font(.subheadline.weight(.semibold))
+            .textCase(.uppercase)
+            .font(.caption.weight(.medium))
+            .tracking(1.6)
             .foregroundStyle(palette.secondaryLabel)
             .padding(.leading, 4)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Quiet's accents as large dots, the chosen one ringed, with its name
+/// underneath. Each dot shows the accent for the scheme in effect.
+private struct AccentPicker: View {
+    @Environment(ThemeStore.self) private var store
+    @Environment(\.councilPalette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                ForEach(QuietAccent.allCases) { accent in
+                    AccentDot(
+                        colour: Color(rgba: palette.brightness == .dark ? accent.dark : accent.light),
+                        label: accent.label,
+                        selected: store.quietAccent == accent
+                    ) {
+                        store.chooseQuiet(accent)
+                    }
+                }
+            }
+            Text(store.quietAccent.label)
+                .font(.subheadline)
+                .foregroundStyle(palette.secondaryLabel)
+                .padding(.leading, 2)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+private struct AccentDot: View {
+    let colour: Color
+    let label: String
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Circle()
+                .fill(colour)
+                // A hairline a shade darker keeps the pale accents from
+                // dissolving into a light page.
+                .overlay(Circle().strokeBorder(.black.opacity(0.12), lineWidth: 0.75))
+                .padding(selected ? 5 : 3)
+                .overlay {
+                    Circle().strokeBorder(selected ? colour.opacity(0.75) : .clear, lineWidth: 2)
+                }
+                .frame(width: 52, height: 52)
+                .contentShape(.circle)
+                .animation(.easeOut(duration: 0.18), value: selected)
+        }
+        .buttonStyle(.plain)
+        .help(label)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// One theme as a row painted in that theme, in the scheme in effect: its
+/// page colour, edged with its own divider, and its name in its accent. The
+/// chosen row is ringed in its accent and ticked.
+private struct ThemeRow: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let theme: ThemeCore
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        let candidate = CouncilPalette(theme.palette(Brightness(colorScheme)))
+        Button(action: action) {
+            HStack {
+                Text(theme.label)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(candidate.accent)
+                Spacer(minLength: 8)
+                Image(systemName: "checkmark")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(candidate.accent)
+                    .opacity(selected ? 1 : 0)
+            }
+            .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .background(candidate.background, in: .rect(cornerRadius: 14))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14)
+                    .strokeBorder(selected ? candidate.accent : candidate.separator, lineWidth: selected ? 2 : 1)
+            }
+            .contentShape(.rect(cornerRadius: 14))
+            .animation(.easeOut(duration: 0.18), value: selected)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(theme.label)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -278,91 +290,6 @@ private struct SliderRow<Content: View>: View {
 }
 #endif
 
-/// One theme: its light and dark previews side by side, the name, and a check
-/// when chosen. The card itself sits on the *current* theme's surface, so the
-/// grid reads as part of the screen while the previews show the candidates.
-private struct ThemeCard: View {
-    @Environment(\.councilPalette) private var palette
-    let label: String
-    let light: CouncilPalette
-    let dark: CouncilPalette
-    let selected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 6) {
-                    ThemeSwatch(palette: light)
-                    ThemeSwatch(palette: dark)
-                }
-                .accessibilityHidden(true)
-
-                HStack(spacing: 6) {
-                    Text(label)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(palette.text)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Spacer(minLength: 0)
-                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(selected ? palette.accent : palette.secondaryLabel)
-                        .imageScale(.large)
-                }
-            }
-            .padding(10)
-            .background(palette.surface, in: .rect(cornerRadius: 16))
-            .overlay {
-                RoundedRectangle(cornerRadius: 16)
-                    .strokeBorder(selected ? palette.accent : palette.separator, lineWidth: selected ? 2 : 0.5)
-            }
-            .contentShape(.rect(cornerRadius: 16))
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-/// A miniature screen in one variant: the page, a card on it with a line of
-/// body text and a line of secondary text, and the accent as a swatch and a
-/// button. The swatch pins its own colour scheme to show each variant whatever
-/// the window is in.
-private struct ThemeSwatch: View {
-    let palette: CouncilPalette
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            VStack(alignment: .leading, spacing: 4) {
-                Capsule().fill(palette.text).frame(height: 4)
-                    .padding(.trailing, 14)
-                Capsule().fill(palette.secondaryLabel).frame(width: 30, height: 4)
-            }
-            .padding(6)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(palette.surface, in: .rect(cornerRadius: 5))
-            .overlay {
-                RoundedRectangle(cornerRadius: 5).strokeBorder(palette.separator, lineWidth: 0.5)
-            }
-
-            HStack(spacing: 4) {
-                Circle().fill(palette.accent).frame(width: 10, height: 10)
-                Spacer(minLength: 0)
-                Capsule().fill(palette.accent).frame(width: 22, height: 10)
-                    .overlay(Capsule().fill(palette.onAccent).frame(width: 10, height: 2))
-            }
-        }
-        .padding(6)
-        .frame(maxWidth: .infinity, minHeight: 64, alignment: .top)
-        .background(palette.background, in: .rect(cornerRadius: 9))
-        .overlay {
-            RoundedRectangle(cornerRadius: 9).strokeBorder(.separator.opacity(0.6), lineWidth: 0.5)
-        }
-        .environment(\.colorScheme, palette.brightness.colorScheme)
-    }
-}
-
 #Preview("Quiet") {
     NavigationStack {
         ThemePickerView()
@@ -392,10 +319,3 @@ private struct ThemeSwatch: View {
     .councilTheme(.preview(themeID: "catppuccin", mode: .dark, translucency: .wholeApp))
 }
 #endif
-
-#Preview("Solarized Light, light") {
-    NavigationStack {
-        ThemePickerView()
-    }
-    .councilTheme(.preview(themeID: "solarized-light", mode: .light))
-}
