@@ -5,6 +5,7 @@ import '../services/settings_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/inset_group.dart';
 import '../theme/palette.dart';
+import '../theme/quiet.dart';
 import '../theme/glass_controls.dart';
 import '../theme/themes.dart';
 
@@ -33,11 +34,14 @@ class ThemeScreen extends StatelessWidget {
     final settings = context.watch<SettingsProvider>();
     final brightness = _previewBrightness(context, settings.appThemeMode);
 
-    // Default first, then the named catalogue in the order it was defined.
-    final options = <({String id, String label})>[
-      (id: kDefaultThemeId, label: 'Default'),
-      for (final t in kNamedThemes) (id: t.id, label: t.label),
-    ];
+    // Quiet first, with its accents; then the palettes; High Contrast alone.
+    Widget tile(String id, String label) => _ThemeOptionTile(
+          label: label,
+          palette: previewPalette(id, brightness,
+              accent: settings.quietAccent),
+          selected: settings.themeId == id,
+          onTap: () => settings.setThemeId(id),
+        );
 
     final top = MediaQuery.of(context).padding.top;
 
@@ -88,15 +92,32 @@ class ThemeScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 22),
                       InsetGroup(
-                        header: 'Theme',
+                        header: 'Quiet',
+                        footer: 'The house theme. Choose its accent colour.',
                         children: [
-                          for (final option in options)
-                            _ThemeOptionTile(
-                              label: option.label,
-                              palette: previewPalette(option.id, brightness),
-                              selected: settings.themeId == option.id,
-                              onTap: () => settings.setThemeId(option.id),
-                            ),
+                          tile(kQuietThemeId, 'Quiet'),
+                          _AccentPicker(
+                            selected: settings.themeId == kQuietThemeId
+                                ? settings.quietAccent
+                                : null,
+                            brightness: brightness,
+                            onPick: settings.setQuietAccent,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 22),
+                      InsetGroup(
+                        header: 'Palettes',
+                        children: [
+                          for (final t in kPaletteThemes) tile(t.id, t.label),
+                        ],
+                      ),
+                      const SizedBox(height: 22),
+                      InsetGroup(
+                        header: 'Accessibility',
+                        footer: 'The strongest contrast between text and page.',
+                        children: [
+                          tile(kHighContrastThemeId, 'High Contrast'),
                         ],
                       ),
                     ],
@@ -114,6 +135,66 @@ class ThemeScreen extends StatelessWidget {
               onTap: () => Navigator.of(context).maybePop(),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Quiet's accent colours as a row of swatches. [selected] is null while
+/// another theme is in use: no accent is "on" then, and tapping one switches
+/// to Quiet in that colour.
+class _AccentPicker extends StatelessWidget {
+  final QuietAccent? selected;
+  final Brightness brightness;
+  final ValueChanged<QuietAccent> onPick;
+
+  const _AccentPicker({
+    required this.selected,
+    required this.brightness,
+    required this.onPick,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ring = Theme.of(context).colorScheme.onSurface;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+      child: Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          for (final accent in QuietAccent.values)
+            Semantics(
+              button: true,
+              selected: accent == selected,
+              label: accent.label,
+              child: Tooltip(
+                message: accent.label,
+                child: InkResponse(
+                  onTap: () => onPick(accent),
+                  radius: 24,
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: accent.forBrightness(brightness),
+                          shape: BoxShape.circle,
+                          border: accent == selected
+                              ? Border.all(color: ring, width: 2.5)
+                              : null,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

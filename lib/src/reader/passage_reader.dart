@@ -7,6 +7,7 @@ import '../screens/chat_screen.dart';
 import '../screens/note_editor_screen.dart';
 import '../services/annotation_service.dart';
 import '../services/chat_history_service.dart';
+import '../theme/app_theme.dart';
 import '../theme/highlight_colours.dart';
 import 'passage_action_bar.dart';
 import 'passage_segments.dart';
@@ -355,7 +356,10 @@ class _PassageReaderState extends State<PassageReader> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final base = widget.style ?? theme.textTheme.bodyLarge ?? const TextStyle();
+    // Literata whatever style the caller passes: scripture is read at length,
+    // and a face drawn for long reading on screens is the point of it.
+    final base = (widget.style ?? theme.textTheme.bodyLarge ?? const TextStyle())
+        .copyWith(fontFamily: kReadingFontFamily);
 
     if (_passage.isEmpty) return const SizedBox.shrink();
 

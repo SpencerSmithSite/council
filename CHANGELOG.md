@@ -9,6 +9,15 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### New
 
+- **Quiet, the new house theme.** A calm white page in light mode and a
+  blue-grey one in dark, titles set in Instrument Serif and passages in
+  Literata, with one accent colour you choose from six (slate blue, sage,
+  plum, deep teal, old gold and graphite) under Theme > Quiet. Quiet replaces
+  the old platform default and is what new installs open with. In the Apple
+  app Literata is the reader's default face too; the others are still under
+  Reading > Font.
+- **High Contrast matches Quiet:** near-black or pure white pages, strong
+  dividers and a single blue accent.
 - **A translucent window on the Mac.** Settings ▸ Theme has a new Window
   section in the native Mac app: turn on Translucent window and the desktop
   shows through, blurred by macOS. Transparency sets how much of the page
@@ -18,6 +27,12 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   Settings makes the window solid again. It uses the same settings as the
   Windows and Linux version, without its sidebar-only option, since the Mac's
   sidebar is already glass. Off by default, and off looks exactly as before.
+
+### Changed
+
+- **Fewer, calmer palettes.** Matrix, Dracula, Monokai, Horizon and Cobalt2
+  are gone, along with the old Default. If one of them was your theme, Council
+  opens in Quiet.
 
 ### Fixes
 

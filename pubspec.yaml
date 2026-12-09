@@ -128,6 +128,27 @@ flutter_launcher_icons:
 
 flutter:
   uses-material-design: true
+
+  # Quiet's type: Instrument Serif for titles, Literata for reading. Both are
+  # SIL Open Font License 1.1; the licences sit beside the files.
+  fonts:
+    - family: InstrumentSerif
+      fonts:
+        - asset: assets/fonts/InstrumentSerif-Regular.ttf
+        - asset: assets/fonts/InstrumentSerif-Italic.ttf
+          style: italic
+    - family: Literata
+      fonts:
+        - asset: assets/fonts/Literata-Regular.ttf
+        - asset: assets/fonts/Literata-Italic.ttf
+          style: italic
+        - asset: assets/fonts/Literata-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Literata-MediumItalic.ttf
+          weight: 500
+          style: italic
+        - asset: assets/fonts/Literata-SemiBold.ttf
+          weight: 600
   
   assets:
     - assets/theology.db.gz

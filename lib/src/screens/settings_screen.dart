@@ -46,10 +46,8 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
-  /// The name shown on the Theme row: "Default" for the platform-adaptive theme,
-  /// otherwise the chosen palette's name.
-  static String _themeLabel(String id) =>
-      id == kDefaultThemeId ? 'Default' : (namedThemeById(id)?.label ?? 'Default');
+  /// The name shown on the Theme row.
+  static String _themeLabel(String id) => namedThemeById(id)?.label ?? 'Quiet';
 
   @override
   Widget build(BuildContext context) {

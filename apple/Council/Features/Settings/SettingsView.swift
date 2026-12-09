@@ -64,9 +64,9 @@ struct SettingsView: View {
             NavigationLink {
                 ThemePickerView()
             } label: {
-                // Flutter's `_themeLabel`: "Default", or the theme's name.
+                // Flutter's `_themeLabel`: the theme's name, Quiet for an unknown id.
                 LabeledContent {
-                    Text(themeStore.theme?.label ?? "Default")
+                    Text(themeStore.theme.label)
                 } label: {
                     Label("Theme", systemImage: "paintpalette")
                 }
@@ -216,7 +216,8 @@ struct SettingsView: View {
     /// values. `show_citations` is an `@AppStorage` and follows the removal
     /// by itself. User data is never touched: see `AppSettings.clearAll`.
     private func resetAll() {
-        themeStore.themeID = ThemeCatalogue.defaultThemeID
+        themeStore.themeID = ThemeCatalogue.initialThemeID
+        themeStore.quietAccent = .slate
         themeStore.mode = .system
         readerStyle.fontSize = ReaderPreferences.defaultFontSize
         readerStyle.font = ReaderPreferences.defaultFont

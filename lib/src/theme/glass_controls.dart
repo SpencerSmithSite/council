@@ -233,10 +233,7 @@ class LargeTitle extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: isApplePlatform ? 0.37 : null,
-                  ),
+              style: Theme.of(context).textTheme.headlineMedium,
             ),
           ),
           if (trailing != null) trailing!,

@@ -56,6 +56,14 @@ targets:
         group: Council/Resources/Shared
         buildPhase: resources
         optional: true
+      # The Quiet design's faces, the Flutter app's own copies: Instrument
+      # Serif (display) and Literata (reading), with their OFL licences. A
+      # folder reference, so they land in the bundle under fonts/, where
+      # UIAppFonts (iOS) and ATSApplicationFontsPath (macOS) below find them.
+      - path: ../assets/fonts
+        group: Council/Resources/Shared
+        buildPhase: resources
+        type: folder
     preBuildScripts:
       # Without the model the app still builds and runs, but SemanticSearch
       # fails to load and search quietly drops to lexical-only: an app that
@@ -83,6 +91,17 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.reference
+        # The bundled faces (assets/fonts, copied as fonts/). iOS reads
+        # UIAppFonts and macOS ATSApplicationFontsPath; each ignores the other.
+        UIAppFonts:
+          - fonts/InstrumentSerif-Regular.ttf
+          - fonts/InstrumentSerif-Italic.ttf
+          - fonts/Literata-Regular.ttf
+          - fonts/Literata-Italic.ttf
+          - fonts/Literata-Medium.ttf
+          - fonts/Literata-MediumItalic.ttf
+          - fonts/Literata-SemiBold.ttf
+        ATSApplicationFontsPath: fonts
         NSLocalNetworkUsageDescription: >-
           Council needs local network access to reach Ollama running on another
           computer on your network, so your questions are answered without

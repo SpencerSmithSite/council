@@ -43,9 +43,11 @@ public struct ReadingPositionStore: Sendable {
 /// Stored by `rawValue`, a name of this app's own rather than a PostScript
 /// name, so the app can change how a face is loaded (New York is a system
 /// design, not a named font) without rewriting what is saved. Every face here
-/// ships with both iOS/iPadOS 26 and macOS 26, so the choice carries between
-/// a reader's devices.
+/// ships with both iOS/iPadOS 26 and macOS 26, or in the app itself
+/// (Literata, the Quiet design's reading face, which the Flutter app uses
+/// too), so the choice carries between a reader's devices.
 public enum ReaderFont: String, CaseIterable, Sendable, Identifiable {
+    case literata
     case system
     case newYork = "new_york"
     case iowanOldStyle = "iowan_old_style"
@@ -74,7 +76,7 @@ public enum ReaderMargins: String, CaseIterable, Sendable, Identifiable {
 /// | Key | Type | Default | Notes |
 /// |---|---|---|---|
 /// | `font_size` | `Double` | 1.0 | Multiplier on the body size, clamped to `fontSizeRange`; the Flutter app's key |
-/// | `reader_font` | `String` | `system` | A `ReaderFont` raw value; an unknown name reads as the default |
+/// | `reader_font` | `String` | `literata` | A `ReaderFont` raw value; an unknown name reads as the default |
 /// | `reader_line_spacing` | `Double` | 1.3 | Multiple of the face's natural line height, clamped to `lineSpacingRange` |
 /// | `reader_margins` | `String` | `standard` | A `ReaderMargins` raw value; an unknown name reads as the default |
 /// | `reader_justified` | `Bool` | false | Justified (and hyphenated) rather than ragged right |
@@ -101,7 +103,7 @@ public struct ReaderPreferences: Sendable {
     /// `setFontSize`'s clamp in the Dart.
     public static let fontSizeRange: ClosedRange<Double> = 0.8...1.5
 
-    public static let defaultFont = ReaderFont.system
+    public static let defaultFont = ReaderFont.literata
 
     /// 1.3 of a face's natural line height (itself about 1.2 of its size) is
     /// close to the 1.6 line height the Flutter reader sets, so a reader moving

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:council/src/services/settings_provider.dart';
 import 'package:council/src/theme/app_theme.dart';
+import 'package:council/src/theme/quiet.dart';
 import 'package:council/src/theme/themes.dart';
 
 void main() {
@@ -12,13 +13,14 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  test('defaults to system mode, Default theme, 1.0x text, citations on',
+  test('defaults to system mode, Quiet theme, 1.0x text, citations on',
       () async {
     final settings = SettingsProvider();
     await settings.load();
 
     expect(settings.appThemeMode, AppThemeMode.system);
-    expect(settings.themeId, kDefaultThemeId);
+    expect(settings.themeId, kQuietThemeId);
+    expect(settings.quietAccent, QuietAccent.slate);
     expect(settings.themeMode, ThemeMode.system);
     expect(settings.fontScale, 1.0);
     expect(settings.showCitations, isTrue);
@@ -30,7 +32,7 @@ void main() {
     await settings.load();
 
     await settings.setThemeMode(AppThemeMode.dark);
-    await settings.setThemeId('dracula');
+    await settings.setThemeId('nord');
     await settings.setFontScale(1.3);
     await settings.setShowCitations(false);
 
@@ -38,26 +40,26 @@ void main() {
     await reloaded.load();
 
     expect(reloaded.appThemeMode, AppThemeMode.dark);
-    expect(reloaded.themeId, 'dracula');
+    expect(reloaded.themeId, 'nord');
     expect(reloaded.themeMode, ThemeMode.dark);
     expect(reloaded.fontScale, closeTo(1.3, 0.001));
     expect(reloaded.showCitations, isFalse);
   });
 
   test('migrates the legacy dark_mode bool to a brightness mode', () async {
-    // A user who set Dark before named themes existed keeps that appearance,
-    // on the Default theme.
+    // A user who set Dark before named themes existed keeps that brightness,
+    // and, having never picked a palette, gets the theme a fresh install does.
     SharedPreferences.setMockInitialValues({'dark_mode': true});
     final settings = SettingsProvider();
     await settings.load();
     expect(settings.appThemeMode, AppThemeMode.dark);
-    expect(settings.themeId, kDefaultThemeId);
+    expect(settings.themeId, kInitialThemeId);
 
     SharedPreferences.setMockInitialValues({'dark_mode': false});
     final light = SettingsProvider();
     await light.load();
     expect(light.appThemeMode, AppThemeMode.light);
-    expect(light.themeId, kDefaultThemeId);
+    expect(light.themeId, kInitialThemeId);
   });
 
   test('migrates the legacy catppuccinMocha choice to mode+theme', () async {
@@ -70,12 +72,12 @@ void main() {
     expect(settings.themeId, 'catppuccin');
   });
 
-  test('migrates a legacy plain light/dark choice, keeping Default', () async {
+  test('migrates a legacy plain light/dark choice to the initial theme', () async {
     SharedPreferences.setMockInitialValues({'theme_choice': 'dark'});
     final settings = SettingsProvider();
     await settings.load();
     expect(settings.appThemeMode, AppThemeMode.dark);
-    expect(settings.themeId, kDefaultThemeId);
+    expect(settings.themeId, kInitialThemeId);
   });
 
   test('notifies listeners so the widget tree rebuilds', () async {
@@ -114,8 +116,39 @@ void main() {
     await settings.resetAll();
 
     expect(settings.appThemeMode, AppThemeMode.system);
-    expect(settings.themeId, kDefaultThemeId);
+    expect(settings.themeId, kInitialThemeId);
     expect(settings.fontScale, 1.0);
     expect(settings.showCitations, isTrue);
+  });
+
+  test('choosing an accent chooses Quiet, and the accent survives', () async {
+    final settings = SettingsProvider();
+    await settings.load();
+
+    await settings.setThemeId('nord');
+    await settings.setQuietAccent(QuietAccent.sage);
+    expect(settings.themeId, kQuietThemeId);
+
+    await settings.setThemeId('nord');
+    final reloaded = SettingsProvider();
+    await reloaded.load();
+    expect(reloaded.themeId, 'nord');
+    expect(reloaded.quietAccent, QuietAccent.sage);
+  });
+
+  test('a retired theme or the old platform Default opens as Quiet', () async {
+    for (final id in [kDefaultThemeId, 'dracula', 'matrix', 'no-such-theme']) {
+      SharedPreferences.setMockInitialValues({'theme_id': id});
+      final settings = SettingsProvider();
+      await settings.load();
+      expect(settings.themeId, kQuietThemeId, reason: id);
+    }
+  });
+
+  test('every offered palette resolves', () {
+    for (final id in [...kPaletteThemeIds, kHighContrastThemeId]) {
+      expect(namedThemeById(id), isNotNull, reason: id);
+    }
+    expect(kPaletteThemeIds.length + 1, kNamedThemes.length);
   });
 }

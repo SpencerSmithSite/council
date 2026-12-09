@@ -244,7 +244,7 @@ struct OnboardingPage<Content: View>: View {
                 .foregroundStyle(palette.accent)
                 .accessibilityHidden(true)
             Text(title)
-                .font(.largeTitle.bold())
+                .font(.councilDisplay(size: 40))
                 .foregroundStyle(palette.text)
                 .accessibilityAddTraits(.isHeader)
             Text(subtitle)

@@ -131,8 +131,8 @@ struct ReaderTypography: Equatable {
     }
 
     /// The face at `size`, in `weight`. Named faces that fail to load (none
-    /// should: each ships with iOS and macOS 26) fall back to the system face
-    /// rather than to nothing.
+    /// should: each ships with iOS and macOS 26 or in the app) fall back to
+    /// the system face rather than to nothing.
     static func platformFont(_ font: ReaderFont, size: CGFloat, bold: Bool = false) -> PlatformFont {
         let weight: PlatformFont.Weight = bold ? .bold : .regular
         let system = PlatformFont.systemFont(ofSize: size, weight: weight)
@@ -176,6 +176,7 @@ extension ReaderFont {
     /// Shown in the reading controls, each name set in its own face.
     var label: String {
         switch self {
+        case .literata: "Literata"
         case .system: "System"
         case .newYork: "New York"
         case .iowanOldStyle: "Iowan Old Style"
@@ -186,9 +187,11 @@ extension ReaderFont {
     }
 
     /// The regular face's PostScript name, the same on iOS and macOS. Unused
-    /// for System and New York, which are system designs.
+    /// for System and New York, which are system designs. Literata is bundled
+    /// (assets/fonts, registered by Info.plist).
     var postScriptName: String {
         switch self {
+        case .literata: "Literata-Regular"
         case .system, .newYork: ""
         case .iowanOldStyle: "IowanOldStyle-Roman"
         case .palatino: "Palatino-Roman"
@@ -197,8 +200,10 @@ extension ReaderFont {
         }
     }
 
+    /// Literata ships no bold: its semibold is the heaviest face bundled.
     var boldPostScriptName: String {
         switch self {
+        case .literata: "Literata-SemiBold"
         case .system, .newYork: ""
         case .iowanOldStyle: "IowanOldStyle-Bold"
         case .palatino: "Palatino-Bold"

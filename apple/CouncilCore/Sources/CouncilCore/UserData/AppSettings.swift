@@ -28,6 +28,7 @@ public enum AppSettings {
         "theme_choice",
         ThemePreferenceKeys.mode,
         ThemePreferenceKeys.themeID,
+        ThemePreferenceKeys.quietAccent,
         ReaderPreferences.Key.fontSize,
         showCitationsKey,
         autoCheckUpdatesKey,

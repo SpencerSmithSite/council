@@ -2,10 +2,10 @@ import CouncilCore
 import SwiftUI
 
 /// The theme picker: the light/dark mode on top, on the Mac the translucent
-/// window, then every theme as a card
-/// with live previews of its light and dark variants. The native counterpart
-/// of lib/src/screens/theme_screen.dart, with "Default" first and the rest in
-/// catalogue order (shared/themes.json).
+/// window, then Quiet with its accents, the palettes, and High Contrast on its
+/// own, each theme a card with live previews of its light and dark variants.
+/// The native counterpart of lib/src/screens/theme_screen.dart, in catalogue
+/// order (shared/themes.json).
 ///
 /// Reads the `ThemeStore` from the environment, which `.councilTheme` puts
 /// there, so it can be pushed from Settings with no arguments.
@@ -35,27 +35,24 @@ struct ThemePickerView: View {
                 WindowSection()
                 #endif
 
+                QuietSection()
+
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader("Theme")
+                    SectionHeader("Palettes")
                     LazyVGrid(columns: columns, spacing: 12) {
-                        ThemeCard(
-                            label: "Default",
-                            light: .system(.light),
-                            dark: .system(.dark),
-                            selected: store.isDefault
-                        ) {
-                            store.themeID = ThemeCatalogue.defaultThemeID
+                        ForEach(ThemeCatalogue.palettes) { theme in
+                            card(theme)
                         }
-                        ForEach(ThemeCatalogue.named) { theme in
-                            ThemeCard(
-                                label: theme.label,
-                                light: CouncilPalette(theme.palette(.light)),
-                                dark: CouncilPalette(theme.palette(.dark)),
-                                selected: store.themeID == theme.id
-                            ) {
-                                store.themeID = theme.id
-                            }
+                    }
+                }
+
+                if let highContrast = ThemeCatalogue.highContrast {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader("Accessibility")
+                        LazyVGrid(columns: columns, spacing: 12) {
+                            card(highContrast)
                         }
+                        Footnote("The strongest contrast between text and page.")
                     }
                 }
             }
@@ -68,6 +65,97 @@ struct ThemePickerView: View {
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 480)
         #endif
+    }
+
+    private func card(_ theme: ThemeCore) -> some View {
+        ThemeCard(
+            label: theme.label,
+            light: CouncilPalette(theme.palette(.light)),
+            dark: CouncilPalette(theme.palette(.dark)),
+            selected: store.themeID == theme.id
+        ) {
+            store.themeID = theme.id
+        }
+    }
+}
+
+/// Quiet, the house theme: its card, wide, with the six accents under the
+/// previews. Choosing an accent chooses Quiet too; the accent is remembered
+/// while another theme is in use, and shown unselected then.
+private struct QuietSection: View {
+    @Environment(ThemeStore.self) private var store
+
+    var body: some View {
+        let quiet = ThemeCatalogue.quiet(store.quietAccent)
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader("Quiet")
+            VStack(alignment: .leading, spacing: 14) {
+                ThemeCard(
+                    label: quiet.label,
+                    light: CouncilPalette(quiet.palette(.light)),
+                    dark: CouncilPalette(quiet.palette(.dark)),
+                    selected: store.isQuiet
+                ) {
+                    store.themeID = ThemeCatalogue.quietThemeID
+                }
+                .frame(maxWidth: 360)
+
+                AccentPicker()
+            }
+            Footnote("The house theme. Choose its accent colour.")
+        }
+    }
+}
+
+/// Quiet's accents as a row of colour dots, each a 44-point target, the chosen
+/// one ringed. Each dot shows the accent for the scheme in effect.
+private struct AccentPicker: View {
+    @Environment(ThemeStore.self) private var store
+    @Environment(\.councilPalette) private var palette
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(QuietAccent.allCases) { accent in
+                let selected = store.isQuiet && store.quietAccent == accent
+                Button {
+                    store.chooseQuiet(accent)
+                } label: {
+                    Circle()
+                        .fill(Color(rgba: palette.brightness == .dark ? accent.dark : accent.light))
+                        .frame(width: 28, height: 28)
+                        .padding(4)
+                        .overlay {
+                            Circle()
+                                .strokeBorder(selected ? palette.text : .clear, lineWidth: 2)
+                        }
+                        .frame(width: 44, height: 44)
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .help(accent.label)
+                .accessibilityLabel(accent.label)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Accent colour")
+    }
+}
+
+private struct Footnote: View {
+    @Environment(\.councilPalette) private var palette
+    let text: LocalizedStringKey
+
+    init(_ text: LocalizedStringKey) {
+        self.text = text
+    }
+
+    var body: some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundStyle(palette.secondaryLabel)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 4)
     }
 }
 
@@ -239,8 +327,8 @@ private struct ThemeCard: View {
 
 /// A miniature screen in one variant: the page, a card on it with a line of
 /// body text and a line of secondary text, and the accent as a swatch and a
-/// button. Default's system colours are dynamic, so the swatch pins its own
-/// colour scheme to show each variant whatever the window is in.
+/// button. The swatch pins its own colour scheme to show each variant whatever
+/// the window is in.
 private struct ThemeSwatch: View {
     let palette: CouncilPalette
 
@@ -275,11 +363,18 @@ private struct ThemeSwatch: View {
     }
 }
 
-#Preview("Default") {
+#Preview("Quiet") {
     NavigationStack {
         ThemePickerView()
     }
     .councilTheme(.preview())
+}
+
+#Preview("Quiet, sage, dark") {
+    NavigationStack {
+        ThemePickerView()
+    }
+    .councilTheme(.preview(accent: .sage, mode: .dark))
 }
 
 #Preview("Catppuccin, dark") {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'palette.dart';
+import 'quiet.dart';
 
 part 'themes.g.dart';
 
@@ -8,10 +9,9 @@ part 'themes.g.dart';
 ///
 /// This is the second axis of the theme system. The first — [AppThemeMode] in
 /// `app_theme.dart` — decides light vs dark (or follow the system); a
-/// [NamedTheme] decides *which* light and *which* dark. "Default" is the one
-/// exception: it isn't in this catalogue because it follows the platform's own
-/// palette (Apple / Fluent / Material) rather than a fixed community scheme, and
-/// is resolved specially in `resolveThemes`.
+/// [NamedTheme] decides *which* light and *which* dark. Quiet, the house
+/// theme, is the one exception: it isn't in [kNamedThemes] because its accent
+/// is the reader's choice, so [quietTheme] builds it on demand.
 ///
 /// Every theme here defines a full light and dark palette so the brightness
 /// toggle always has something to switch between, even for schemes that were
@@ -31,9 +31,34 @@ class NamedTheme {
   });
 }
 
-/// The id of the platform-adaptive "Default" theme — not in [kNamedThemes]
-/// because it has no fixed palette; it follows the device's own look.
+/// The id the platform-adaptive "Default" theme was stored under. Default is
+/// no longer offered (Quiet replaced it), so a stored `default`, like any id
+/// this build does not know, opens as Quiet.
 const String kDefaultThemeId = 'default';
+
+/// [_palette] for other theme files (Quiet lives in `quiet.dart`).
+AppPalette buildPalette({
+  required Brightness brightness,
+  required Color bg,
+  required Color surface,
+  required Color surface2,
+  required Color text,
+  required Color subtext,
+  required Color separator,
+  required Color accent,
+  required Color onAccent,
+}) =>
+    _palette(
+      brightness: brightness,
+      bg: bg,
+      surface: surface,
+      surface2: surface2,
+      text: text,
+      subtext: subtext,
+      separator: separator,
+      accent: accent,
+      onAccent: onAccent,
+    );
 
 /// Expand a handful of core colours into a full [AppPalette].
 ///
@@ -107,10 +132,27 @@ AppPalette _palette({
 // into themes.g.dart by tools/generate_themes.py. It is a part of this
 // library so it can call the private [_palette] above.
 
-/// Look up a named theme by id, or null when the id is "default" or unknown.
-NamedTheme? namedThemeById(String id) {
+/// Look up a theme by id, or null when the id is unknown (including the
+/// retired "default"). Quiet resolves in the accent given.
+NamedTheme? namedThemeById(String id,
+    {QuietAccent accent = QuietAccent.slate}) {
+  if (id == kQuietThemeId) return quietTheme(accent);
   for (final t in kNamedThemes) {
     if (t.id == id) return t;
   }
   return null;
 }
+
+/// The theme a fresh install starts on.
+const String kInitialThemeId = kQuietThemeId;
+
+/// High Contrast, which the picker lists on its own under Accessibility.
+const String kHighContrastThemeId = 'dark-high-contrast';
+
+/// The palettes offered beside Quiet, in picker order (shared/themes.json's
+/// order): every theme in [kNamedThemes] but High Contrast.
+List<NamedTheme> get kPaletteThemes =>
+    [for (final t in kNamedThemes) if (t.id != kHighContrastThemeId) t];
+
+/// The ids of [kPaletteThemes].
+List<String> get kPaletteThemeIds => [for (final t in kPaletteThemes) t.id];

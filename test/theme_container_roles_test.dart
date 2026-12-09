@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:council/src/theme/palette.dart';
+import 'package:council/src/theme/quiet.dart';
 import 'package:council/src/theme/themes.dart';
 
 /// The status banners on the AI-backend screen paint themselves with the
@@ -29,6 +30,10 @@ void main() {
     for (final t in kNamedThemes) ...{
       '${t.label} (dark)': t.dark,
       '${t.label} (light)': t.light,
+    },
+    for (final a in QuietAccent.values) ...{
+      'Quiet ${a.label} (dark)': quietTheme(a).dark,
+      'Quiet ${a.label} (light)': quietTheme(a).light,
     },
     'Apple (dark)': applePalette(Brightness.dark),
     'Apple (light)': applePalette(Brightness.light),

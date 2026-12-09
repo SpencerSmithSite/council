@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/quiet.dart';
 import '../theme/themes.dart';
 import 'settings_service.dart';
 
@@ -13,7 +14,8 @@ class SettingsProvider extends ChangeNotifier {
   final SettingsService _settings = SettingsService();
 
   AppThemeMode _themeMode = AppThemeMode.system;
-  String _themeId = kDefaultThemeId;
+  String _themeId = kInitialThemeId;
+  QuietAccent _quietAccent = QuietAccent.slate;
   double _fontScale = 1.0;
   bool _showCitations = true;
   bool _autoCheckUpdates = true;
@@ -27,9 +29,16 @@ class SettingsProvider extends ChangeNotifier {
   /// Derived so `MaterialApp` can switch its `theme`/`darkTheme`.
   ThemeMode get themeMode => _themeMode.themeMode;
 
-  /// The chosen named theme, or [kDefaultThemeId] for the platform-adaptive
-  /// Default. `MaterialApp` passes this to `resolveThemes`.
+  /// The chosen theme: Quiet unless the reader picked one of the palettes or
+  /// High Contrast. A stored id this build does not offer (the retired
+  /// platform "Default", or a retired palette) reads as Quiet; the stored
+  /// value is left alone until the reader picks again.
+  /// `MaterialApp` passes this to `resolveThemes`.
   String get themeId => _themeId;
+
+  /// Quiet's accent. Kept when another theme is chosen, so going back to
+  /// Quiet brings back the reader's colour.
+  QuietAccent get quietAccent => _quietAccent;
 
   double get fontScale => _fontScale;
   bool get showCitations => _showCitations;
@@ -55,7 +64,11 @@ class SettingsProvider extends ChangeNotifier {
 
   Future<void> load() async {
     _themeMode = AppThemeMode.fromName(await _settings.getThemeMode());
-    _themeId = await _settings.getThemeId() ?? kDefaultThemeId;
+    final storedTheme = await _settings.getThemeId();
+    _themeId = storedTheme != null && namedThemeById(storedTheme) != null
+        ? storedTheme
+        : kInitialThemeId;
+    _quietAccent = QuietAccent.fromName(await _settings.getQuietAccent());
     _fontScale = await _settings.getFontSize();
     _showCitations = await _settings.getShowCitations();
     _autoCheckUpdates = await _settings.getAutoCheckUpdates();
@@ -74,6 +87,15 @@ class SettingsProvider extends ChangeNotifier {
     _themeId = id;
     notifyListeners();
     await _settings.setThemeId(id);
+  }
+
+  /// Picks Quiet in [accent]: choosing an accent is choosing Quiet.
+  Future<void> setQuietAccent(QuietAccent accent) async {
+    _quietAccent = accent;
+    _themeId = kQuietThemeId;
+    notifyListeners();
+    await _settings.setQuietAccent(accent.name);
+    await _settings.setThemeId(kQuietThemeId);
   }
 
   Future<void> setFontScale(double scale) async {

@@ -2,32 +2,58 @@
 // CI fails when this is stale: python3 tools/generate_themes.py --check
 
 extension ThemeCatalogue {
-    /// The named themes, in picker order. "Default" is not among them: it follows
-    /// the platform's own colours (see `ThemeCatalogue.defaultThemeID`).
+    /// The fixed palettes, in picker order. Quiet is not among them: its accent is
+    /// the reader's choice (see `ThemeCatalogue.quiet(_:)`).
     public static let named: [ThemeCore] = [
-        // Tokyo Night — Night (dark) + Day (light).
+        // Nord — Polar Night (dark) + Snow Storm (light).
         ThemeCore(
-            id: "tokyonight",
-            label: "Tokyo Night",
+            id: "nord",
+            label: "Nord",
             light: ThemeVariant(
-                bg: RGBA(argb: 0xFFE1E2E7),
+                bg: RGBA(argb: 0xFFECEFF4),
                 surface: RGBA(argb: 0xFFFFFFFF),
-                surface2: RGBA(argb: 0xFFD5D6DB),
-                text: RGBA(argb: 0xFF343B58),
-                subtext: RGBA(argb: 0xFF6172B0),
-                separator: RGBA(argb: 0xFFCBCED9),
-                accent: RGBA(argb: 0xFF2E7DE9),
+                surface2: RGBA(argb: 0xFFE5E9F0),
+                text: RGBA(argb: 0xFF2E3440),
+                subtext: RGBA(argb: 0xFF4C566A),
+                separator: RGBA(argb: 0xFFD8DEE9),
+                accent: RGBA(argb: 0xFF5E81AC),
                 onAccent: RGBA(argb: 0xFFFFFFFF)
             ),
             dark: ThemeVariant(
-                bg: RGBA(argb: 0xFF1A1B26),
-                surface: RGBA(argb: 0xFF24283B),
-                surface2: RGBA(argb: 0xFF414868),
-                text: RGBA(argb: 0xFFC0CAF5),
-                subtext: RGBA(argb: 0xFF787C99),
-                separator: RGBA(argb: 0xFF292E42),
-                accent: RGBA(argb: 0xFF7AA2F7),
-                onAccent: RGBA(argb: 0xFF1A1B26)
+                bg: RGBA(argb: 0xFF2E3440),
+                surface: RGBA(argb: 0xFF3B4252),
+                surface2: RGBA(argb: 0xFF434C5E),
+                text: RGBA(argb: 0xFFECEFF4),
+                subtext: RGBA(argb: 0xFF8FBCBB),
+                separator: RGBA(argb: 0xFF434C5E),
+                accent: RGBA(argb: 0xFF88C0D0),
+                onAccent: RGBA(argb: 0xFF2E3440)
+            )
+        ),
+
+        // Rosé Pine — Main (dark) + Dawn (light).
+        ThemeCore(
+            id: "rose-pine",
+            label: "Rosé Pine",
+            light: ThemeVariant(
+                bg: RGBA(argb: 0xFFFAF4ED),
+                surface: RGBA(argb: 0xFFFFFAF3),
+                surface2: RGBA(argb: 0xFFF2E9E1),
+                text: RGBA(argb: 0xFF575279),
+                subtext: RGBA(argb: 0xFF797593),
+                separator: RGBA(argb: 0xFFEBE0D6),
+                accent: RGBA(argb: 0xFF907AA9),
+                onAccent: RGBA(argb: 0xFFFFFFFF)
+            ),
+            dark: ThemeVariant(
+                bg: RGBA(argb: 0xFF191724),
+                surface: RGBA(argb: 0xFF1F1D2E),
+                surface2: RGBA(argb: 0xFF26233A),
+                text: RGBA(argb: 0xFFE0DEF4),
+                subtext: RGBA(argb: 0xFF908CAA),
+                separator: RGBA(argb: 0xFF26233A),
+                accent: RGBA(argb: 0xFFC4A7E7),
+                onAccent: RGBA(argb: 0xFF191724)
             )
         ),
 
@@ -57,29 +83,29 @@ extension ThemeCatalogue {
             )
         ),
 
-        // Ayu — dark + light.
+        // Kanagawa — Wave (dark) + Lotus (light).
         ThemeCore(
-            id: "ayu",
-            label: "Ayu",
+            id: "kanagawa",
+            label: "Kanagawa",
             light: ThemeVariant(
-                bg: RGBA(argb: 0xFFFCFCFC),
-                surface: RGBA(argb: 0xFFFFFFFF),
-                surface2: RGBA(argb: 0xFFF0F0F0),
-                text: RGBA(argb: 0xFF5C6166),
-                subtext: RGBA(argb: 0xFF8A9199),
-                separator: RGBA(argb: 0xFFE7E8E9),
-                accent: RGBA(argb: 0xFFFF9940),
-                onAccent: RGBA(argb: 0xFF5C6166)
+                bg: RGBA(argb: 0xFFF2ECBC),
+                surface: RGBA(argb: 0xFFE7DBA0),
+                surface2: RGBA(argb: 0xFFE5DDB0),
+                text: RGBA(argb: 0xFF545464),
+                subtext: RGBA(argb: 0xFF8A8980),
+                separator: RGBA(argb: 0xFFDCD5AC),
+                accent: RGBA(argb: 0xFF4D699B),
+                onAccent: RGBA(argb: 0xFFFFFFFF)
             ),
             dark: ThemeVariant(
-                bg: RGBA(argb: 0xFF0B0E14),
-                surface: RGBA(argb: 0xFF0F131A),
-                surface2: RGBA(argb: 0xFF1C212B),
-                text: RGBA(argb: 0xFFBFBDB6),
-                subtext: RGBA(argb: 0xFF565B66),
-                separator: RGBA(argb: 0xFF1C212B),
-                accent: RGBA(argb: 0xFFFFB454),
-                onAccent: RGBA(argb: 0xFF0B0E14)
+                bg: RGBA(argb: 0xFF1F1F28),
+                surface: RGBA(argb: 0xFF2A2A37),
+                surface2: RGBA(argb: 0xFF363646),
+                text: RGBA(argb: 0xFFDCD7BA),
+                subtext: RGBA(argb: 0xFF727169),
+                separator: RGBA(argb: 0xFF363646),
+                accent: RGBA(argb: 0xFF7E9CD8),
+                onAccent: RGBA(argb: 0xFF1F1F28)
             )
         ),
 
@@ -135,185 +161,29 @@ extension ThemeCatalogue {
             )
         ),
 
-        // Gruvbox — medium dark + medium light.
+        // Tokyo Night — Night (dark) + Day (light).
         ThemeCore(
-            id: "gruvbox",
-            label: "Gruvbox",
+            id: "tokyonight",
+            label: "Tokyo Night",
             light: ThemeVariant(
-                bg: RGBA(argb: 0xFFFBF1C7),
-                surface: RGBA(argb: 0xFFF2E5BC),
-                surface2: RGBA(argb: 0xFFEBDBB2),
-                text: RGBA(argb: 0xFF3C3836),
-                subtext: RGBA(argb: 0xFF7C6F64),
-                separator: RGBA(argb: 0xFFD5C4A1),
-                accent: RGBA(argb: 0xFFD65D0E),
-                onAccent: RGBA(argb: 0xFFFBF1C7)
-            ),
-            dark: ThemeVariant(
-                bg: RGBA(argb: 0xFF282828),
-                surface: RGBA(argb: 0xFF3C3836),
-                surface2: RGBA(argb: 0xFF504945),
-                text: RGBA(argb: 0xFFEBDBB2),
-                subtext: RGBA(argb: 0xFFA89984),
-                separator: RGBA(argb: 0xFF504945),
-                accent: RGBA(argb: 0xFFFE8019),
-                onAccent: RGBA(argb: 0xFF282828)
-            )
-        ),
-
-        // Kanagawa — Wave (dark) + Lotus (light).
-        ThemeCore(
-            id: "kanagawa",
-            label: "Kanagawa",
-            light: ThemeVariant(
-                bg: RGBA(argb: 0xFFF2ECBC),
-                surface: RGBA(argb: 0xFFE7DBA0),
-                surface2: RGBA(argb: 0xFFE5DDB0),
-                text: RGBA(argb: 0xFF545464),
-                subtext: RGBA(argb: 0xFF8A8980),
-                separator: RGBA(argb: 0xFFDCD5AC),
-                accent: RGBA(argb: 0xFF4D699B),
-                onAccent: RGBA(argb: 0xFFFFFFFF)
-            ),
-            dark: ThemeVariant(
-                bg: RGBA(argb: 0xFF1F1F28),
-                surface: RGBA(argb: 0xFF2A2A37),
-                surface2: RGBA(argb: 0xFF363646),
-                text: RGBA(argb: 0xFFDCD7BA),
-                subtext: RGBA(argb: 0xFF727169),
-                separator: RGBA(argb: 0xFF363646),
-                accent: RGBA(argb: 0xFF7E9CD8),
-                onAccent: RGBA(argb: 0xFF1F1F28)
-            )
-        ),
-
-        // Nord — Polar Night (dark) + Snow Storm (light).
-        ThemeCore(
-            id: "nord",
-            label: "Nord",
-            light: ThemeVariant(
-                bg: RGBA(argb: 0xFFECEFF4),
+                bg: RGBA(argb: 0xFFE1E2E7),
                 surface: RGBA(argb: 0xFFFFFFFF),
-                surface2: RGBA(argb: 0xFFE5E9F0),
-                text: RGBA(argb: 0xFF2E3440),
-                subtext: RGBA(argb: 0xFF4C566A),
-                separator: RGBA(argb: 0xFFD8DEE9),
-                accent: RGBA(argb: 0xFF5E81AC),
+                surface2: RGBA(argb: 0xFFD5D6DB),
+                text: RGBA(argb: 0xFF343B58),
+                subtext: RGBA(argb: 0xFF6172B0),
+                separator: RGBA(argb: 0xFFCBCED9),
+                accent: RGBA(argb: 0xFF2E7DE9),
                 onAccent: RGBA(argb: 0xFFFFFFFF)
             ),
             dark: ThemeVariant(
-                bg: RGBA(argb: 0xFF2E3440),
-                surface: RGBA(argb: 0xFF3B4252),
-                surface2: RGBA(argb: 0xFF434C5E),
-                text: RGBA(argb: 0xFFECEFF4),
-                subtext: RGBA(argb: 0xFF8FBCBB),
-                separator: RGBA(argb: 0xFF434C5E),
-                accent: RGBA(argb: 0xFF88C0D0),
-                onAccent: RGBA(argb: 0xFF2E3440)
-            )
-        ),
-
-        // Matrix — green-on-black, with a synthesised light "terminal paper".
-        ThemeCore(
-            id: "matrix",
-            label: "Matrix",
-            light: ThemeVariant(
-                bg: RGBA(argb: 0xFFE8F5E9),
-                surface: RGBA(argb: 0xFFFFFFFF),
-                surface2: RGBA(argb: 0xFFD3ECD5),
-                text: RGBA(argb: 0xFF0B3D0B),
-                subtext: RGBA(argb: 0xFF2E7D32),
-                separator: RGBA(argb: 0xFFC3E3C6),
-                accent: RGBA(argb: 0xFF1B5E20),
-                onAccent: RGBA(argb: 0xFFFFFFFF)
-            ),
-            dark: ThemeVariant(
-                bg: RGBA(argb: 0xFF000000),
-                surface: RGBA(argb: 0xFF0A0F0A),
-                surface2: RGBA(argb: 0xFF10210F),
-                text: RGBA(argb: 0xFF00FF41),
-                subtext: RGBA(argb: 0xFF00B32C),
-                separator: RGBA(argb: 0xFF014D01),
-                accent: RGBA(argb: 0xFF00FF41),
-                onAccent: RGBA(argb: 0xFF000000)
-            )
-        ),
-
-        // One Dark + One Light.
-        ThemeCore(
-            id: "one-dark",
-            label: "One Dark",
-            light: ThemeVariant(
-                bg: RGBA(argb: 0xFFFAFAFA),
-                surface: RGBA(argb: 0xFFFFFFFF),
-                surface2: RGBA(argb: 0xFFEAEAEB),
-                text: RGBA(argb: 0xFF383A42),
-                subtext: RGBA(argb: 0xFF6A6B73),
-                separator: RGBA(argb: 0xFFDBDBDC),
-                accent: RGBA(argb: 0xFF4078F2),
-                onAccent: RGBA(argb: 0xFFFFFFFF)
-            ),
-            dark: ThemeVariant(
-                bg: RGBA(argb: 0xFF282C34),
-                surface: RGBA(argb: 0xFF2C313C),
-                surface2: RGBA(argb: 0xFF3B4048),
-                text: RGBA(argb: 0xFFABB2BF),
-                subtext: RGBA(argb: 0xFF828997),
-                separator: RGBA(argb: 0xFF3B4048),
-                accent: RGBA(argb: 0xFF61AFEF),
-                onAccent: RGBA(argb: 0xFF282C34)
-            )
-        ),
-
-        // Dracula — dark + Alucard (light).
-        ThemeCore(
-            id: "dracula",
-            label: "Dracula",
-            light: ThemeVariant(
-                bg: RGBA(argb: 0xFFFFFBEB),
-                surface: RGBA(argb: 0xFFFFFFFF),
-                surface2: RGBA(argb: 0xFFF0ECD7),
-                text: RGBA(argb: 0xFF1F1F1F),
-                subtext: RGBA(argb: 0xFF6C664B),
-                separator: RGBA(argb: 0xFFE5E0C8),
-                accent: RGBA(argb: 0xFF644AC9),
-                onAccent: RGBA(argb: 0xFFFFFFFF)
-            ),
-            dark: ThemeVariant(
-                bg: RGBA(argb: 0xFF282A36),
-                surface: RGBA(argb: 0xFF343746),
-                surface2: RGBA(argb: 0xFF44475A),
-                text: RGBA(argb: 0xFFF8F8F2),
-                subtext: RGBA(argb: 0xFF9AA4CC),
-                separator: RGBA(argb: 0xFF44475A),
-                accent: RGBA(argb: 0xFFBD93F9),
-                onAccent: RGBA(argb: 0xFF282A36)
-            )
-        ),
-
-        // Solarized Dark. The light half of Solarized is Solarized Light — the same hues, flipped.
-        ThemeCore(
-            id: "solarized-dark",
-            label: "Solarized Dark",
-            light: ThemeVariant(
-                bg: RGBA(argb: 0xFFFDF6E3),
-                surface: RGBA(argb: 0xFFEEE8D5),
-                surface2: RGBA(argb: 0xFFE6DFC4),
-                text: RGBA(argb: 0xFF657B83),
-                subtext: RGBA(argb: 0xFF93A1A1),
-                separator: RGBA(argb: 0xFFDDD6C1),
-                accent: RGBA(argb: 0xFF268BD2),
-                onAccent: RGBA(argb: 0xFFFFFFFF)
-            ),
-            dark: ThemeVariant(
-                bg: RGBA(argb: 0xFF002B36),
-                surface: RGBA(argb: 0xFF073642),
-                surface2: RGBA(argb: 0xFF094552),
-                text: RGBA(argb: 0xFF93A1A1),
-                subtext: RGBA(argb: 0xFF839496),
-                separator: RGBA(argb: 0xFF094552),
-                accent: RGBA(argb: 0xFF268BD2),
-                onAccent: RGBA(argb: 0xFF002B36)
+                bg: RGBA(argb: 0xFF1A1B26),
+                surface: RGBA(argb: 0xFF24283B),
+                surface2: RGBA(argb: 0xFF414868),
+                text: RGBA(argb: 0xFFC0CAF5),
+                subtext: RGBA(argb: 0xFF787C99),
+                separator: RGBA(argb: 0xFF292E42),
+                accent: RGBA(argb: 0xFF7AA2F7),
+                onAccent: RGBA(argb: 0xFF1A1B26)
             )
         ),
 
@@ -344,55 +214,29 @@ extension ThemeCatalogue {
             )
         ),
 
-        // Monokai — classic dark + a synthesised light.
+        // Solarized Dark. The light half of Solarized is Solarized Light — the same hues, flipped.
         ThemeCore(
-            id: "monokai",
-            label: "Monokai",
+            id: "solarized-dark",
+            label: "Solarized Dark",
             light: ThemeVariant(
-                bg: RGBA(argb: 0xFFFAFAFA),
-                surface: RGBA(argb: 0xFFFFFFFF),
-                surface2: RGBA(argb: 0xFFF0F0F0),
-                text: RGBA(argb: 0xFF272822),
-                subtext: RGBA(argb: 0xFF75715E),
-                separator: RGBA(argb: 0xFFE0E0E0),
-                accent: RGBA(argb: 0xFFE5187A),
+                bg: RGBA(argb: 0xFFFDF6E3),
+                surface: RGBA(argb: 0xFFEEE8D5),
+                surface2: RGBA(argb: 0xFFE6DFC4),
+                text: RGBA(argb: 0xFF657B83),
+                subtext: RGBA(argb: 0xFF93A1A1),
+                separator: RGBA(argb: 0xFFDDD6C1),
+                accent: RGBA(argb: 0xFF268BD2),
                 onAccent: RGBA(argb: 0xFFFFFFFF)
             ),
             dark: ThemeVariant(
-                bg: RGBA(argb: 0xFF272822),
-                surface: RGBA(argb: 0xFF2D2E28),
-                surface2: RGBA(argb: 0xFF3E3D32),
-                text: RGBA(argb: 0xFFF8F8F2),
-                subtext: RGBA(argb: 0xFFA59F85),
-                separator: RGBA(argb: 0xFF3E3D32),
-                accent: RGBA(argb: 0xFFF92672),
-                onAccent: RGBA(argb: 0xFFFFFFFF)
-            )
-        ),
-
-        // GitHub Dark.
-        ThemeCore(
-            id: "github-dark",
-            label: "GitHub Dark",
-            light: ThemeVariant(
-                bg: RGBA(argb: 0xFFF6F8FA),
-                surface: RGBA(argb: 0xFFFFFFFF),
-                surface2: RGBA(argb: 0xFFEAEEF2),
-                text: RGBA(argb: 0xFF1F2328),
-                subtext: RGBA(argb: 0xFF656D76),
-                separator: RGBA(argb: 0xFFD0D7DE),
-                accent: RGBA(argb: 0xFF0969DA),
-                onAccent: RGBA(argb: 0xFFFFFFFF)
-            ),
-            dark: ThemeVariant(
-                bg: RGBA(argb: 0xFF0D1117),
-                surface: RGBA(argb: 0xFF161B22),
-                surface2: RGBA(argb: 0xFF21262D),
-                text: RGBA(argb: 0xFFE6EDF3),
-                subtext: RGBA(argb: 0xFF8B949E),
-                separator: RGBA(argb: 0xFF30363D),
-                accent: RGBA(argb: 0xFF58A6FF),
-                onAccent: RGBA(argb: 0xFF0D1117)
+                bg: RGBA(argb: 0xFF002B36),
+                surface: RGBA(argb: 0xFF073642),
+                surface2: RGBA(argb: 0xFF094552),
+                text: RGBA(argb: 0xFF93A1A1),
+                subtext: RGBA(argb: 0xFF839496),
+                separator: RGBA(argb: 0xFF094552),
+                accent: RGBA(argb: 0xFF268BD2),
+                onAccent: RGBA(argb: 0xFF002B36)
             )
         ),
 
@@ -422,29 +266,107 @@ extension ThemeCatalogue {
             )
         ),
 
-        // Material Theme — Palenight (dark) + Lighter (light).
+        // GitHub Dark.
         ThemeCore(
-            id: "material-palenight",
-            label: "Material Palenight",
+            id: "github-dark",
+            label: "GitHub Dark",
             light: ThemeVariant(
-                bg: RGBA(argb: 0xFFFAFAFA),
+                bg: RGBA(argb: 0xFFF6F8FA),
                 surface: RGBA(argb: 0xFFFFFFFF),
-                surface2: RGBA(argb: 0xFFEEEEEE),
-                text: RGBA(argb: 0xFF546E7A),
-                subtext: RGBA(argb: 0xFF90A4AE),
-                separator: RGBA(argb: 0xFFE7EAEC),
-                accent: RGBA(argb: 0xFF6182B8),
+                surface2: RGBA(argb: 0xFFEAEEF2),
+                text: RGBA(argb: 0xFF1F2328),
+                subtext: RGBA(argb: 0xFF656D76),
+                separator: RGBA(argb: 0xFFD0D7DE),
+                accent: RGBA(argb: 0xFF0969DA),
                 onAccent: RGBA(argb: 0xFFFFFFFF)
             ),
             dark: ThemeVariant(
-                bg: RGBA(argb: 0xFF292D3E),
-                surface: RGBA(argb: 0xFF333747),
-                surface2: RGBA(argb: 0xFF444267),
-                text: RGBA(argb: 0xFFA6ACCD),
-                subtext: RGBA(argb: 0xFF676E95),
-                separator: RGBA(argb: 0xFF444267),
-                accent: RGBA(argb: 0xFF82AAFF),
-                onAccent: RGBA(argb: 0xFF292D3E)
+                bg: RGBA(argb: 0xFF0D1117),
+                surface: RGBA(argb: 0xFF161B22),
+                surface2: RGBA(argb: 0xFF21262D),
+                text: RGBA(argb: 0xFFE6EDF3),
+                subtext: RGBA(argb: 0xFF8B949E),
+                separator: RGBA(argb: 0xFF30363D),
+                accent: RGBA(argb: 0xFF58A6FF),
+                onAccent: RGBA(argb: 0xFF0D1117)
+            )
+        ),
+
+        // Ayu — dark + light.
+        ThemeCore(
+            id: "ayu",
+            label: "Ayu",
+            light: ThemeVariant(
+                bg: RGBA(argb: 0xFFFCFCFC),
+                surface: RGBA(argb: 0xFFFFFFFF),
+                surface2: RGBA(argb: 0xFFF0F0F0),
+                text: RGBA(argb: 0xFF5C6166),
+                subtext: RGBA(argb: 0xFF8A9199),
+                separator: RGBA(argb: 0xFFE7E8E9),
+                accent: RGBA(argb: 0xFFFF9940),
+                onAccent: RGBA(argb: 0xFF5C6166)
+            ),
+            dark: ThemeVariant(
+                bg: RGBA(argb: 0xFF0B0E14),
+                surface: RGBA(argb: 0xFF0F131A),
+                surface2: RGBA(argb: 0xFF1C212B),
+                text: RGBA(argb: 0xFFBFBDB6),
+                subtext: RGBA(argb: 0xFF565B66),
+                separator: RGBA(argb: 0xFF1C212B),
+                accent: RGBA(argb: 0xFFFFB454),
+                onAccent: RGBA(argb: 0xFF0B0E14)
+            )
+        ),
+
+        // Gruvbox — medium dark + medium light.
+        ThemeCore(
+            id: "gruvbox",
+            label: "Gruvbox",
+            light: ThemeVariant(
+                bg: RGBA(argb: 0xFFFBF1C7),
+                surface: RGBA(argb: 0xFFF2E5BC),
+                surface2: RGBA(argb: 0xFFEBDBB2),
+                text: RGBA(argb: 0xFF3C3836),
+                subtext: RGBA(argb: 0xFF7C6F64),
+                separator: RGBA(argb: 0xFFD5C4A1),
+                accent: RGBA(argb: 0xFFD65D0E),
+                onAccent: RGBA(argb: 0xFFFBF1C7)
+            ),
+            dark: ThemeVariant(
+                bg: RGBA(argb: 0xFF282828),
+                surface: RGBA(argb: 0xFF3C3836),
+                surface2: RGBA(argb: 0xFF504945),
+                text: RGBA(argb: 0xFFEBDBB2),
+                subtext: RGBA(argb: 0xFFA89984),
+                separator: RGBA(argb: 0xFF504945),
+                accent: RGBA(argb: 0xFFFE8019),
+                onAccent: RGBA(argb: 0xFF282828)
+            )
+        ),
+
+        // One Dark + One Light.
+        ThemeCore(
+            id: "one-dark",
+            label: "One Dark",
+            light: ThemeVariant(
+                bg: RGBA(argb: 0xFFFAFAFA),
+                surface: RGBA(argb: 0xFFFFFFFF),
+                surface2: RGBA(argb: 0xFFEAEAEB),
+                text: RGBA(argb: 0xFF383A42),
+                subtext: RGBA(argb: 0xFF6A6B73),
+                separator: RGBA(argb: 0xFFDBDBDC),
+                accent: RGBA(argb: 0xFF4078F2),
+                onAccent: RGBA(argb: 0xFFFFFFFF)
+            ),
+            dark: ThemeVariant(
+                bg: RGBA(argb: 0xFF282C34),
+                surface: RGBA(argb: 0xFF2C313C),
+                surface2: RGBA(argb: 0xFF3B4048),
+                text: RGBA(argb: 0xFFABB2BF),
+                subtext: RGBA(argb: 0xFF828997),
+                separator: RGBA(argb: 0xFF3B4048),
+                accent: RGBA(argb: 0xFF61AFEF),
+                onAccent: RGBA(argb: 0xFF282C34)
             )
         ),
 
@@ -474,32 +396,6 @@ extension ThemeCatalogue {
             )
         ),
 
-        // Rosé Pine — Main (dark) + Dawn (light).
-        ThemeCore(
-            id: "rose-pine",
-            label: "Rosé Pine",
-            light: ThemeVariant(
-                bg: RGBA(argb: 0xFFFAF4ED),
-                surface: RGBA(argb: 0xFFFFFAF3),
-                surface2: RGBA(argb: 0xFFF2E9E1),
-                text: RGBA(argb: 0xFF575279),
-                subtext: RGBA(argb: 0xFF797593),
-                separator: RGBA(argb: 0xFFEBE0D6),
-                accent: RGBA(argb: 0xFF907AA9),
-                onAccent: RGBA(argb: 0xFFFFFFFF)
-            ),
-            dark: ThemeVariant(
-                bg: RGBA(argb: 0xFF191724),
-                surface: RGBA(argb: 0xFF1F1D2E),
-                surface2: RGBA(argb: 0xFF26233A),
-                text: RGBA(argb: 0xFFE0DEF4),
-                subtext: RGBA(argb: 0xFF908CAA),
-                separator: RGBA(argb: 0xFF26233A),
-                accent: RGBA(argb: 0xFFC4A7E7),
-                onAccent: RGBA(argb: 0xFF191724)
-            )
-        ),
-
         // Nightfox — Nightfox (dark) + Dayfox (light).
         ThemeCore(
             id: "nightfox",
@@ -526,56 +422,29 @@ extension ThemeCatalogue {
             )
         ),
 
-        // Horizon — dark + light.
+        // Material Theme — Palenight (dark) + Lighter (light).
         ThemeCore(
-            id: "horizon",
-            label: "Horizon",
+            id: "material-palenight",
+            label: "Material Palenight",
             light: ThemeVariant(
-                bg: RGBA(argb: 0xFFFDF0ED),
+                bg: RGBA(argb: 0xFFFAFAFA),
                 surface: RGBA(argb: 0xFFFFFFFF),
-                surface2: RGBA(argb: 0xFFFADAD1),
-                text: RGBA(argb: 0xFF1A1C23),
-                subtext: RGBA(argb: 0xFF94667E),
-                separator: RGBA(argb: 0xFFF9D5C9),
-                accent: RGBA(argb: 0xFFE95379),
+                surface2: RGBA(argb: 0xFFEEEEEE),
+                text: RGBA(argb: 0xFF546E7A),
+                subtext: RGBA(argb: 0xFF90A4AE),
+                separator: RGBA(argb: 0xFFE7EAEC),
+                accent: RGBA(argb: 0xFF6182B8),
                 onAccent: RGBA(argb: 0xFFFFFFFF)
             ),
             dark: ThemeVariant(
-                bg: RGBA(argb: 0xFF1C1E26),
-                surface: RGBA(argb: 0xFF232530),
-                surface2: RGBA(argb: 0xFF2E303E),
-                text: RGBA(argb: 0xFFD5D8DA),
-                subtext: RGBA(argb: 0xFF6C6F93),
-                separator: RGBA(argb: 0xFF2E303E),
-                accent: RGBA(argb: 0xFFE95678),
-                onAccent: RGBA(argb: 0xFFFFFFFF)
-            )
-        ),
-
-        // Cobalt2 — dark; a light counterpart trades the yellow-on-blue (illegible on white) for a
-        // strong blue accent while keeping the deep-blue identity.
-        ThemeCore(
-            id: "cobalt2",
-            label: "Cobalt2",
-            light: ThemeVariant(
-                bg: RGBA(argb: 0xFFF0F4F8),
-                surface: RGBA(argb: 0xFFFFFFFF),
-                surface2: RGBA(argb: 0xFFDBE6EF),
-                text: RGBA(argb: 0xFF193549),
-                subtext: RGBA(argb: 0xFF4B6B82),
-                separator: RGBA(argb: 0xFFCDD9E3),
-                accent: RGBA(argb: 0xFF0B5CAD),
-                onAccent: RGBA(argb: 0xFFFFFFFF)
-            ),
-            dark: ThemeVariant(
-                bg: RGBA(argb: 0xFF193549),
-                surface: RGBA(argb: 0xFF1B3A4B),
-                surface2: RGBA(argb: 0xFF204D63),
-                text: RGBA(argb: 0xFFFFFFFF),
-                subtext: RGBA(argb: 0xFF9FB6C9),
-                separator: RGBA(argb: 0xFF0D3A58),
-                accent: RGBA(argb: 0xFFFFC600),
-                onAccent: RGBA(argb: 0xFF193549)
+                bg: RGBA(argb: 0xFF292D3E),
+                surface: RGBA(argb: 0xFF333747),
+                surface2: RGBA(argb: 0xFF444267),
+                text: RGBA(argb: 0xFFA6ACCD),
+                subtext: RGBA(argb: 0xFF676E95),
+                separator: RGBA(argb: 0xFF444267),
+                accent: RGBA(argb: 0xFF82AAFF),
+                onAccent: RGBA(argb: 0xFF292D3E)
             )
         ),
 
@@ -605,29 +474,33 @@ extension ThemeCatalogue {
             )
         ),
 
-        // VS Code High Contrast — Dark + Light. Bright borders are the point.
+        // High Contrast, in Quiet's clothes: the same blue-grey night and white page and the same
+        // slate accent family, with every colour pushed to the far end. Body text is about 19:1 on
+        // dark and 18:1 on light; secondary text and dividers read as content rather than
+        // decoration; the accent clears 7:1 on both pages. Legibility wins every tie. Listed on its
+        // own, under Accessibility.
         ThemeCore(
             id: "dark-high-contrast",
             label: "High Contrast",
             light: ThemeVariant(
                 bg: RGBA(argb: 0xFFFFFFFF),
                 surface: RGBA(argb: 0xFFFFFFFF),
-                surface2: RGBA(argb: 0xFFF2F2F2),
+                surface2: RGBA(argb: 0xFFEEF0F3),
                 text: RGBA(argb: 0xFF000000),
-                subtext: RGBA(argb: 0xFF292929),
-                separator: RGBA(argb: 0xFF005FB8),
-                accent: RGBA(argb: 0xFF0F4A85),
+                subtext: RGBA(argb: 0xFF2B3038),
+                separator: RGBA(argb: 0xFF4A5260),
+                accent: RGBA(argb: 0xFF1B3358),
                 onAccent: RGBA(argb: 0xFFFFFFFF)
             ),
             dark: ThemeVariant(
-                bg: RGBA(argb: 0xFF000000),
-                surface: RGBA(argb: 0xFF0C0C0C),
-                surface2: RGBA(argb: 0xFF1A1A1A),
+                bg: RGBA(argb: 0xFF05070A),
+                surface: RGBA(argb: 0xFF0B0F14),
+                surface2: RGBA(argb: 0xFF161C24),
                 text: RGBA(argb: 0xFFFFFFFF),
-                subtext: RGBA(argb: 0xFFD4D4D4),
-                separator: RGBA(argb: 0xFF6FC3DF),
-                accent: RGBA(argb: 0xFF3794FF),
-                onAccent: RGBA(argb: 0xFF000000)
+                subtext: RGBA(argb: 0xFFD5DCE5),
+                separator: RGBA(argb: 0xFF8E9AAA),
+                accent: RGBA(argb: 0xFFB4D0FF),
+                onAccent: RGBA(argb: 0xFF05070A)
             )
         )
     ]
