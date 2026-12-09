@@ -5,6 +5,7 @@ import '../services/recent_reading.dart';
 import '../theme/app_theme.dart';
 import '../theme/glass.dart';
 import '../theme/glass_controls.dart';
+import '../theme/quiet_widgets.dart';
 import 'source_reader_screen.dart';
 
 /// Home: the day, a verse set large, where the reader left off, and what they
@@ -97,7 +98,7 @@ class HomeScreenState extends State<HomeScreen> {
                         unitId: verse.unitId),
                   ),
                 const SizedBox(height: 40),
-                const _Label('Continue reading'),
+                const QuietLabel('Continue reading'),
                 if (_recent == null)
                   const SizedBox(height: 72)
                 else if (recent.isEmpty)
@@ -119,7 +120,7 @@ class HomeScreenState extends State<HomeScreen> {
                   ),
                 if (recent.length > 1) ...[
                   const SizedBox(height: 36),
-                  const _Label('Recently'),
+                  const QuietLabel('Recently'),
                   for (final (i, r) in recent.skip(1).take(4).indexed) ...[
                     if (i > 0) Divider(height: 1, color: theme.dividerColor),
                     _RecentRow(
@@ -172,26 +173,6 @@ class HomeScreenState extends State<HomeScreen> {
 }
 
 /// A section's name: small, grey, spaced capitals.
-class _Label extends StatelessWidget {
-  final String text;
-  const _Label(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Text(
-        text.toUpperCase(),
-        style: theme.textTheme.labelMedium?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-          letterSpacing: 1.6,
-        ),
-      ),
-    );
-  }
-}
-
 /// The day's verse, set large in italic Instrument Serif over a faint glow of
 /// the accent, with its reference beneath. Tapping it opens the chapter.
 class _VerseOfTheDay extends StatelessWidget {

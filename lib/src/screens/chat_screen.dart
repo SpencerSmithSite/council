@@ -17,6 +17,8 @@ import '../services/inference/inference_provider.dart';
 import 'content_detail_screen.dart';
 import '../theme/glass.dart';
 import '../theme/glass_controls.dart';
+import '../theme/app_theme.dart';
+import '../theme/quiet_widgets.dart';
 import '../widgets/tail_follower.dart';
 
 export '../services/inference/chat_prompt.dart' show Citation;
@@ -584,7 +586,7 @@ class ChatScreenState extends State<ChatScreen> {
       }
     });
   }
-  
+
   @override
   Widget build(BuildContext context) {
     // Full-bleed content, with the top inset clearing the floating menu and
@@ -694,30 +696,36 @@ class ChatScreenState extends State<ChatScreen> {
                             NotificationListener<ScrollNotification>(
                               onNotification: _onScrollNotification,
                               child: ListView.builder(
-                          controller: _scrollController,
-                          // Dragging the transcript puts the keyboard away. On
-                          // iOS there is otherwise no gesture that does, and a
-                          // multi-line composer's return key inserts rather than
-                          // dismisses — so the keyboard could sit there taking
-                          // half the screen with nothing to tap.
-                          keyboardDismissBehavior:
-                              ScrollViewKeyboardDismissBehavior.onDrag,
-                          padding: EdgeInsets.fromLTRB(
-                            16,
-                            topInset,
-                            16,
-                            floatingBottomInset(context),
-                          ),
-                          itemCount: _messages.length,
-                          itemBuilder: (context, index) {
-                            return _MessageBubble(
-                              message: _messages[index],
-                              // Said once per thread, under the first answer a
-                              // model actually wrote. On every answer it becomes
-                              // furniture people stop reading; never is worse.
-                              showsDisclaimer: index == _disclaimerIndex,
-                            );
-                          },
+                                controller: _scrollController,
+                                // Dragging the transcript puts the keyboard away. On
+                                // iOS there is otherwise no gesture that does, and a
+                                // multi-line composer's return key inserts rather than
+                                // dismisses — so the keyboard could sit there taking
+                                // half the screen with nothing to tap.
+                                keyboardDismissBehavior:
+                                    ScrollViewKeyboardDismissBehavior.onDrag,
+                                // Held to the Quiet measure on a wide window, so an
+                                // answer reads at a book's line length.
+                                padding: EdgeInsets.fromLTRB(
+                                  16 +
+                                      quietExtraInset(
+                                          MediaQuery.sizeOf(context).width),
+                                  topInset,
+                                  16 +
+                                      quietExtraInset(
+                                          MediaQuery.sizeOf(context).width),
+                                  floatingBottomInset(context),
+                                ),
+                                itemCount: _messages.length,
+                                itemBuilder: (context, index) {
+                                  return _MessageBubble(
+                                    message: _messages[index],
+                                    // Said once per thread, under the first answer a
+                                    // model actually wrote. On every answer it becomes
+                                    // furniture people stop reading; never is worse.
+                                    showsDisclaimer: index == _disclaimerIndex,
+                                  );
+                                },
                               ),
                             ),
                             // Only while there is something to miss. Scrolling
@@ -769,54 +777,56 @@ class ChatScreenState extends State<ChatScreen> {
             'Explain the Nicene Creed',
           ];
 
+    final theme = Theme.of(context);
+    // The question is the page's title, set in the display serif as Home's
+    // greeting is; no illustration, so the prompts below are what the eye
+    // lands on next.
     return Center(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(24, 0, 24, floatingBottomInset(context)),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              anchored ? Icons.auto_awesome : Icons.chat_bubble_outline,
-              size: 64,
-              color: Theme.of(context).colorScheme.outline,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              anchored
-                  ? 'Ask about what you selected'
-                  : 'Ask a theological question',
-              style: Theme.of(context).textTheme.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              anchored
-                  ? 'Answered from this passage and the rest of your library.'
-                  : 'Query the database with AI assistance',
-              style: Theme.of(context).textTheme.bodySmall,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                for (final suggestion in suggestions)
-                  _SuggestionChip(suggestion, onTap: _submitSuggestion),
-              ],
-            ),
-          ],
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                anchored
+                    ? 'Ask about this passage'
+                    : 'What would you like to ask?',
+                style: theme.textTheme.headlineMedium
+                    ?.copyWith(color: theme.colorScheme.onSurface),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                anchored
+                    ? 'Answered from this passage and the rest of your library.'
+                    : 'Answers draw on the works in your library.',
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 28),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  for (final suggestion in suggestions)
+                    _SuggestionChip(suggestion, onTap: _submitSuggestion),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
-  
+
   void _submitSuggestion(String text) {
     _messageController.text = text;
     _sendMessage();
   }
-  
 }
 
 /// The passage a conversation is about, kept in view above it.
@@ -1109,7 +1119,8 @@ class _CoverageNoticeState extends State<_CoverageNotice> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline, size: 18, color: scheme.onSurfaceVariant),
+              Icon(Icons.info_outline,
+                  size: 18, color: scheme.onSurfaceVariant),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -1185,18 +1196,31 @@ class _CoverageNoticeState extends State<_CoverageNotice> {
 class _SuggestionChip extends StatelessWidget {
   final String text;
   final Function(String)? onTap;
-  
+
   const _SuggestionChip(this.text, {this.onTap});
-  
+
   @override
   Widget build(BuildContext context) {
-    return ActionChip(
-      label: Text(text),
-      onPressed: () {
-        if (onTap != null) {
-          onTap!(text);
-        }
-      },
+    final theme = Theme.of(context);
+    // A quiet pill: the page's cell colour, a hairline, the question in the
+    // ordinary ink. Material's chip is heavier than anything else on the page.
+    return Material(
+      color: theme.colorScheme.surface,
+      shape: StadiumBorder(
+        side: BorderSide(color: theme.dividerColor, width: 0.5),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap == null ? null : () => onTap!(text),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Text(
+            text,
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(color: theme.colorScheme.onSurface),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1212,42 +1236,59 @@ class _MessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isUser = message.isUser;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
+    // The reader's question sits in a soft control-coloured bubble at the
+    // right; the answer is not a bubble at all but text on the page, set in
+    // the reading face, because it is something to read rather than a reply
+    // in a chat.
+    final reading = theme.textTheme.bodyLarge?.copyWith(
+      fontFamily: kReadingFontFamily,
+      fontSize: 17,
+      height: 1.6,
+      color: scheme.onSurface,
+    );
     final bubble = Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 8),
-        padding: const EdgeInsets.all(12),
+        margin: EdgeInsets.symmetric(vertical: isUser ? 10 : 6),
+        padding: isUser
+            ? const EdgeInsets.symmetric(horizontal: 16, vertical: 11)
+            : const EdgeInsets.symmetric(vertical: 4),
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.8,
+          maxWidth: isUser
+              ? MediaQuery.of(context).size.width * 0.8
+              : double.infinity,
         ),
-        decoration: BoxDecoration(
-          color: isUser
-              ? Theme.of(context).colorScheme.primaryContainer
-              : Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(16),
-        ),
+        decoration: isUser
+            ? BoxDecoration(
+                color: scheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(20),
+              )
+            : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (isUser)
-              Text(message.text)
+              Text(message.text,
+                  style: theme.textTheme.bodyLarge
+                      ?.copyWith(color: scheme.onSurface))
             else
               MarkdownBody(
                 data: message.text,
+                styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
+                  p: reading,
+                  listBullet: reading,
+                  blockquote: reading?.copyWith(fontStyle: FontStyle.italic),
+                  pPadding: const EdgeInsets.only(bottom: 4),
+                ),
               ),
-            
             if (context.watch<SettingsProvider>().showCitations &&
                 message.citations != null &&
                 message.citations!.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              const Divider(),
-              const SizedBox(height: 8),
-              Text(
-                'Sources:',
-                style: Theme.of(context).textTheme.labelSmall,
-              ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 16),
+              const QuietLabel('Sources', padding: EdgeInsets.only(bottom: 4)),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: message.citations!
@@ -1338,6 +1379,7 @@ class ChatMessage {
             : stored.citations.map(Citation.fromJson).toList(),
       );
 }
+
 /// A way back to the end of a streaming answer.
 ///
 /// Exists because following was made conditional: once the reader scrolls up to
@@ -1371,8 +1413,10 @@ class _JumpToLatestButton extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 'Jump to latest',
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: scheme.onSecondaryContainer),
+                style: Theme.of(context)
+                    .textTheme
+                    .labelLarge
+                    ?.copyWith(color: scheme.onSecondaryContainer),
               ),
             ],
           ),

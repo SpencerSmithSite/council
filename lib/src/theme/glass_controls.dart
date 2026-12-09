@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import 'glass.dart';
+import 'quiet_widgets.dart';
 
 /// Icons that resolve to Apple's SF-Symbol set on Apple platforms and stay
 /// Material elsewhere.
@@ -35,16 +36,20 @@ class AppIcons {
   // Navigation destinations.
   static IconData get home =>
       isApplePlatform ? CupertinoIcons.house_fill : Icons.home_outlined;
-  static IconData get ask =>
-      isApplePlatform ? CupertinoIcons.bubble_left_bubble_right_fill : Icons.forum;
+  static IconData get ask => isApplePlatform
+      ? CupertinoIcons.bubble_left_bubble_right_fill
+      : Icons.forum;
   static IconData get read =>
       isApplePlatform ? CupertinoIcons.book_fill : Icons.menu_book;
-  static IconData get browse =>
-      isApplePlatform ? CupertinoIcons.square_stack_3d_up_fill : Icons.library_books;
+  static IconData get browse => isApplePlatform
+      ? CupertinoIcons.square_stack_3d_up_fill
+      : Icons.library_books;
 
   // Content and actions.
   static IconData get bookmark =>
       isApplePlatform ? CupertinoIcons.bookmark : Icons.bookmark_outline;
+  static IconData get bookmarkFill =>
+      isApplePlatform ? CupertinoIcons.bookmark_fill : Icons.bookmark;
   static IconData get star =>
       isApplePlatform ? CupertinoIcons.star : Icons.star_border;
   static IconData get starFill =>
@@ -57,8 +62,9 @@ class AppIcons {
       isApplePlatform ? CupertinoIcons.paintbrush_fill : Icons.palette_outlined;
   static IconData get fontSize =>
       isApplePlatform ? CupertinoIcons.textformat_size : Icons.format_size;
-  static IconData get manageContent =>
-      isApplePlatform ? CupertinoIcons.square_stack_3d_up : Icons.library_books_outlined;
+  static IconData get manageContent => isApplePlatform
+      ? CupertinoIcons.square_stack_3d_up
+      : Icons.library_books_outlined;
   static IconData get aiBackend =>
       isApplePlatform ? CupertinoIcons.sparkles : Icons.psychology_outlined;
   static IconData get citations =>
@@ -348,7 +354,8 @@ class _GlassComposerState extends State<GlassComposer> {
               focusedBorder: InputBorder.none,
               contentPadding: EdgeInsets.zero,
               hintText: widget.hintText,
-              hintStyle: TextStyle(color: scheme.onSurfaceVariant, fontSize: 17),
+              hintStyle:
+                  TextStyle(color: scheme.onSurfaceVariant, fontSize: 17),
             ),
             onChanged: widget.onChanged,
             onSubmitted: (_) => widget.onSubmit?.call(),
@@ -419,7 +426,15 @@ class _GlassComposerState extends State<GlassComposer> {
         // Above the home indicator when idle; above the keyboard when it is up.
         (bottom > 0 ? bottom + 8 : safeBottom + 8),
       ),
-      child: capsule,
+      // On a wide window the capsule keeps to the page's measure rather than
+      // stretching under the whole window, so it sits under what it serves.
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: kQuietMeasure - 2 * 16),
+          child: capsule,
+        ),
+      ),
     );
   }
 }

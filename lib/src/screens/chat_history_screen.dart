@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/quiet_widgets.dart';
 import '../services/chat_history_service.dart';
 import '../util/relative_date.dart';
 
@@ -43,6 +44,9 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView.separated(
+                    padding: EdgeInsets.symmetric(
+                        horizontal:
+                            quietExtraInset(MediaQuery.sizeOf(context).width)),
                     itemCount: conversations.length,
                     separatorBuilder: (_, __) => const Divider(height: 1),
                     itemBuilder: (context, index) =>
@@ -127,28 +131,13 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
   }
 
   Widget _empty(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Center(
+    return const Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.chat_bubble_outline, size: 56, color: scheme.outline),
-            const SizedBox(height: 16),
-            Text('No conversations yet',
-                style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Text(
-              'Questions you ask — from the Ask tab, or about a passage while '
-              'reading — are kept here so you can pick them back up.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ],
+        padding: EdgeInsets.all(32),
+        child: QuietEmptyState(
+          title: 'No conversations yet',
+          message: 'Questions you ask, from Ask or about a passage while '
+              'reading, are kept here so you can pick them back up.',
         ),
       ),
     );
