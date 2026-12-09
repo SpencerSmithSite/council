@@ -35,6 +35,11 @@ struct CouncilApp: App {
     /// (File ▸ New Window) or on a work or passage ("Open in New Window").
     static let mainWindowID = "main"
 
+    #if os(macOS)
+    /// The Mac's Settings window, opened from Council ▸ Settings… (⌘,).
+    static let settingsWindowID = "settings"
+    #endif
+
     var body: some Scene {
         WindowGroup(id: Self.mainWindowID, for: WindowRoute.self) { $route in
             RootView(opening: route)
@@ -47,20 +52,35 @@ struct CouncilApp: App {
 
         #if os(macOS)
         // On the Mac, settings live where Mac apps keep them: the app menu and
-        // Cmd-, — not in the window's navigation.
-        Settings {
+        // Cmd-, (`CouncilCommands`) — not in the window's navigation.
+        //
+        // A plain window rather than a `Settings` scene: the Settings window
+        // keeps the preference-pane toolbar whatever style it's given
+        // (`.windowToolbarStyle(.unified)` and an inline title both tried on
+        // macOS 27), and that toolbar centres its items, so a screen pushed
+        // from Settings had its Back button in the middle of the window,
+        // under the title (FB21374186). This window's toolbar is the main
+        // windows' own: Back at the leading edge, Liquid Glass.
+        Window("Settings", id: Self.settingsWindowID) {
             NavigationStack {
                 SettingsView()
             }
+            // Fixed, as the Settings window was: no resizing, minimising or
+            // full screen. Resizable, a window tiler on the Mac it was
+            // checked on tiled it beside the main window and halved that.
+            .windowFullScreenBehavior(.disabled)
+            .windowMinimizeBehavior(.disabled)
+            .windowResizeBehavior(.disabled)
             .councilTheme(themeStore)
             .environment(readerStyle)
             .environment(model)
         }
-        // The Settings window's own toolbar style is the preference-pane one,
-        // which centres its items (FB21374186): a screen pushed from Settings
-        // had its Back button in the middle of the toolbar, under the title.
-        // The unified style puts it at the leading edge, as in a main window.
-        .windowToolbarStyle(.unified)
+        .defaultSize(width: 760, height: 680)
+        .restorationBehavior(.disabled)
+        // A window that belongs to the app's others, as Settings was.
+        .windowManagerRole(.associated)
+        // Out of the Window menu's list, as the Settings window was.
+        .commandsRemoved()
         #endif
     }
 }

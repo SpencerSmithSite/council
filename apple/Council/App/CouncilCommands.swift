@@ -42,6 +42,14 @@ struct CouncilCommands: Commands {
         }
 
         #if os(macOS)
+        // In place of the `Settings` scene's item: see `CouncilApp`.
+        CommandGroup(replacing: .appSettings) {
+            Button("Settings…") {
+                openWindow(id: CouncilApp.settingsWindowID)
+            }
+            .keyboardShortcut(",")
+        }
+
         CommandGroup(before: .textEditing) {
             searchTheLibrary
             Divider()
