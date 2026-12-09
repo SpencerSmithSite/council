@@ -70,6 +70,9 @@ struct HomeView: View {
             .padding(.bottom, 32)
             .frame(maxWidth: 620, alignment: .leading)
             .frame(maxWidth: .infinity)
+            #if os(macOS)
+            .background(alignment: .topLeading) { SidebarGlow(width: width) }
+            #endif
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .navigationTitle("Home")
@@ -233,6 +236,7 @@ private struct VerseOfTheDay: View {
             .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        #if os(iOS)
         .background(alignment: .topLeading) {
             // The glow: the accent at a whisper, falling off to nothing.
             RadialGradient(
@@ -244,6 +248,7 @@ private struct VerseOfTheDay: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
+        #endif
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
@@ -261,6 +266,39 @@ private struct VerseOfTheDay: View {
     private var glowDiameter: CGFloat { max(560, min(screenWidth * 0.75, 1200)) }
     private var glowScale: CGFloat { glowDiameter / 560 }
 }
+
+#if os(macOS)
+/// The Mac's glow: a light rising from the sidebar's edge level with the
+/// verse and fading across the page to the right, rather than a circle
+/// behind the verse. It scrolls with the page.
+private struct SidebarGlow: View {
+    @Environment(\.councilPalette) private var palette
+    /// The page's width.
+    let width: CGFloat
+
+    var body: some View {
+        RadialGradient(
+            stops: [
+                .init(color: palette.accent.opacity(glow), location: 0),
+                .init(color: palette.accent.opacity(glow * 0.45), location: 0.35),
+                .init(color: palette.accent.opacity(0), location: 1),
+            ],
+            center: .center, startRadius: 0, endRadius: diameter / 2
+        )
+        .frame(width: diameter, height: diameter)
+        // Centred on the page's leading edge, level with the verse, so only
+        // its right half shows.
+        .offset(x: -diameter / 2, y: 240 - diameter / 2)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var glow: Double { palette.brightness == .dark ? 0.26 : 0.15 }
+
+    /// Reaching about nine tenths of the way across the page.
+    private var diameter: CGFloat { min(max(width * 1.8, 1000), 3600) }
+}
+#endif
 
 /// How far through its work a section is: "8 of 16", the eighth chapter of
 /// its book where the work groups its sections into books (a Bible), else
