@@ -231,8 +231,6 @@ public final class SupertonicEngine: SpeechEngine {
             await self.worker?.unload()
         }
     }
-    }
-
 }
 
 // MARK: - Off the main actor

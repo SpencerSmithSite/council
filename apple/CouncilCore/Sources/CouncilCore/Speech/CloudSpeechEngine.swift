@@ -217,7 +217,7 @@ public final class CloudSpeechEngine: SpeechEngine {
     /// Bumped when a key changes, so Settings re-reads `hasKey`.
     public private(set) var keysRevision = 0
 
-    static let cacheLimitBytes: Int64 = 300_000_000
+    nonisolated static let cacheLimitBytes: Int64 = 300_000_000
 
     struct Samples: Sendable {
         let samples: [Float]
