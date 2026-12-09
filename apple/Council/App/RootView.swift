@@ -11,6 +11,18 @@ import SwiftUI
 /// Only standard components, so the tab bar on iPhone, the sidebar on iPad and
 /// Mac, and their Liquid Glass all come from the system.
 ///
+/// ## The Mac's sidebar
+///
+/// On the Mac the sections are a `NavigationSplitView` whose sidebar is a
+/// plain `List`, not the TabView's sidebar: that one always draws its icons
+/// and selection in the system accent, ignoring `.tint` and `.listItemTint`
+/// (tried 2026-12-09 on macOS 27), and the sidebar's icons are to follow the
+/// theme's accent, Quiet's being the one the user picked. The rows and their
+/// order are the TabView's, and ⌘1–⌘7 reach them through the same
+/// `WindowRouter`. The detail shows one section at a time, in a stack bound
+/// to that section's own path, so a section keeps its place (a work open in
+/// Library) across a visit to another.
+///
 /// ## Where the Notes section lives
 ///
 /// Notes, Bookmarks and Chat History are a `TabSection`. Where there's room
@@ -50,6 +62,7 @@ struct RootView: View {
     var opening: WindowRoute?
 
     @Environment(AppModel.self) private var model
+    @Environment(\.councilPalette) private var palette
     @State private var router = WindowRouter()
     @State private var selection: Section = .home
     /// The Search tab's query. Here rather than in `SearchView` so another
@@ -65,6 +78,11 @@ struct RootView: View {
     /// The Ask tab's stack: citations push passages onto it, and an Ask
     /// request pops it back to the transcript.
     @State private var askPath = NavigationPath()
+    /// The conversation on screen in Ask and its unsent draft, kept here so
+    /// that choosing another section doesn't end them (on the Mac each
+    /// section's view is built afresh when it is chosen).
+    @State private var askSession = ChatSession()
+    @State private var askDraft = ""
     /// The Library tab's stack, so a window opened on a work can open it there.
     @State private var readPath = NavigationPath()
     @State private var openedOpening = false
@@ -78,63 +96,13 @@ struct RootView: View {
     /// (Home, Collections, Search and the sidebar's lists), kept here only so that they
     /// survive a trip to another section: see `kept(_:in:)`.
     @State private var otherPaths: [Section: NavigationPath] = [:]
-    #if os(macOS)
-    /// When the section showing last changed, for `kept(_:in:)`.
-    @State private var pathGate = PathGate()
-    #endif
 
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
 
     var body: some View {
-        TabView(selection: tabSelection) {
-            Tab("Home", systemImage: "house", value: .home) {
-                NavigationStack(path: keptPath(for: .home)) { HomeView().settingsToolbar().readingDestinations() }
-            }
-            Tab("Library", systemImage: "books.vertical", value: .read) {
-                NavigationStack(path: kept($readPath, in: .read)) { ReadView().settingsToolbar().readingDestinations() }
-            }
-            // Sidebar only: in the compact tab bar a sixth tab would make a
-            // More tab, so there Collections is reached from the Library.
-            Tab("Collections", systemImage: "square.grid.2x2", value: .browse) {
-                NavigationStack(path: keptPath(for: .browse)) { BrowseView().settingsToolbar().readingDestinations() }
-            }
-            .hidden(isCompact)
-            Tab("Ask", systemImage: "bubble.left.and.text.bubble.right", value: .ask) {
-                NavigationStack(path: kept($askPath, in: .ask)) {
-                    ChatView(request: $askRequest, path: $askPath).settingsToolbar().readingDestinations()
-                }
-            }
-
-            // Compact width only: the tab bar's stand-in for the section below.
-            Tab("Notes", systemImage: "note.text", value: .library) {
-                LibraryView(path: $libraryPath, list: $libraryList)
-            }
-            .hidden(!isCompact)
-
-            // Values spelled out as `Section.x`: TabSection's builder is generic
-            // over its own selection type, so `.list(...)` alone can't be inferred.
-            TabSection("Notes") {
-                ForEach(LibraryDestination.allCases) { destination in
-                    Tab(destination.title, systemImage: destination.systemImage,
-                        value: Section.list(destination)) {
-                        NavigationStack(path: keptPath(for: .list(destination))) { destination.content.settingsToolbar().readingDestinations() }
-                    }
-                    .hidden(isCompact)
-                }
-            }
-
-            Tab(value: .search, role: .search) {
-                NavigationStack(path: keptPath(for: .search)) {
-                    SearchView(query: $searchQuery)
-                        .searchFocused($searchFieldFocused)
-                        .settingsToolbar()
-                        .readingDestinations()
-                }
-            }
-        }
-        .tabViewStyle(.sidebarAdaptable)
+        navigation
         // First-run setup, over the app (OnboardingGate decides who sees it).
         .onboardingPresentation()
         // The once-per-launch update check, and its sheet.
@@ -193,6 +161,144 @@ struct RootView: View {
         #endif
     }
 
+    @ViewBuilder private var navigation: some View {
+        #if os(macOS)
+        splitView
+        #else
+        tabs
+        #endif
+    }
+
+    #if os(iOS)
+    private var tabs: some View {
+        TabView(selection: tabSelection) {
+            Tab("Home", systemImage: "house", value: .home) {
+                NavigationStack(path: keptPath(for: .home)) { HomeView().settingsToolbar().readingDestinations() }
+            }
+            Tab("Library", systemImage: "books.vertical", value: .read) {
+                NavigationStack(path: kept($readPath, in: .read)) { ReadView().settingsToolbar().readingDestinations() }
+            }
+            // Sidebar only: in the compact tab bar a sixth tab would make a
+            // More tab, so there Collections is reached from the Library.
+            Tab("Collections", systemImage: "square.grid.2x2", value: .browse) {
+                NavigationStack(path: keptPath(for: .browse)) { BrowseView().settingsToolbar().readingDestinations() }
+            }
+            .hidden(isCompact)
+            Tab("Ask", systemImage: "bubble.left.and.text.bubble.right", value: .ask) {
+                NavigationStack(path: kept($askPath, in: .ask)) {
+                    ChatView(request: $askRequest, path: $askPath, session: askSession, draft: $askDraft).settingsToolbar().readingDestinations()
+                }
+            }
+
+            // Compact width only: the tab bar's stand-in for the section below.
+            Tab("Notes", systemImage: "note.text", value: .library) {
+                LibraryView(path: $libraryPath, list: $libraryList)
+            }
+            .hidden(!isCompact)
+
+            // Values spelled out as `Section.x`: TabSection's builder is generic
+            // over its own selection type, so `.list(...)` alone can't be inferred.
+            TabSection("Notes") {
+                ForEach(LibraryDestination.allCases) { destination in
+                    Tab(destination.title, systemImage: destination.systemImage,
+                        value: Section.list(destination)) {
+                        NavigationStack(path: keptPath(for: .list(destination))) { destination.content.settingsToolbar().readingDestinations() }
+                    }
+                    .hidden(isCompact)
+                }
+            }
+
+            Tab(value: .search, role: .search) {
+                NavigationStack(path: keptPath(for: .search)) {
+                    SearchView(query: $searchQuery)
+                        .searchFocused($searchFieldFocused)
+                        .settingsToolbar()
+                        .readingDestinations()
+                }
+            }
+        }
+        .tabViewStyle(.sidebarAdaptable)
+    }
+    #endif
+
+    #if os(macOS)
+    /// The Mac's sidebar and the section beside it: see "The Mac's sidebar"
+    /// above.
+    private var splitView: some View {
+        NavigationSplitView {
+            List(selection: sidebarSelection) {
+                sidebarRow("Home", systemImage: "house", section: .home)
+                sidebarRow("Library", systemImage: "books.vertical", section: .read)
+                sidebarRow("Collections", systemImage: "square.grid.2x2", section: .browse)
+                sidebarRow("Ask", systemImage: "bubble.left.and.text.bubble.right", section: .ask)
+                sidebarRow("Search", systemImage: "magnifyingglass", section: .search)
+                SwiftUI.Section("Notes") {
+                    ForEach(LibraryDestination.allCases) { destination in
+                        sidebarRow(destination.title, systemImage: destination.systemImage,
+                                   section: .list(destination))
+                    }
+                }
+            }
+            .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 280)
+        } detail: {
+            NavigationStack(path: sectionPath(visibleSelection)) {
+                sectionRoot(visibleSelection)
+            }
+            // A stack of its own for each section, built on the section's
+            // path, so going back to a section pushes what it had open.
+            .id(visibleSelection)
+        }
+    }
+
+    private func sidebarRow(_ title: LocalizedStringKey, systemImage: String, section: Section) -> some View {
+        Label(title, systemImage: systemImage)
+            // The icon in the theme's accent, Quiet's being the one the user
+            // picked. A sidebar otherwise draws it in the system accent,
+            // whatever the tint, and a tint on the list itself doesn't reach
+            // the rows.
+            .listItemTint(.fixed(palette.accent))
+            .tag(section)
+    }
+
+    /// The list's selection. Never cleared: a click on empty space or a
+    /// heading leaves the section as it was.
+    private var sidebarSelection: Binding<Section?> {
+        Binding { visibleSelection } set: { if let section = $0 { selection = section } }
+    }
+
+    @ViewBuilder private func sectionRoot(_ section: Section) -> some View {
+        switch section {
+        case .home:
+            HomeView().settingsToolbar().readingDestinations()
+        case .read:
+            ReadView().settingsToolbar().readingDestinations()
+        case .browse:
+            BrowseView().settingsToolbar().readingDestinations()
+        case .ask:
+            ChatView(request: $askRequest, path: $askPath, session: askSession, draft: $askDraft).settingsToolbar().readingDestinations()
+        case .search:
+            SearchView(query: $searchQuery)
+                .searchFocused($searchFieldFocused)
+                .settingsToolbar()
+                .readingDestinations()
+        case .list(let destination):
+            destination.content.settingsToolbar().readingDestinations()
+        case .library:
+            // Never shown: `visibleSelection` makes it a list on the Mac.
+            LibraryDestination.notes.content.settingsToolbar().readingDestinations()
+        }
+    }
+
+    /// `section`'s own path. Deaf once another section is showing, so the
+    /// stack being taken down as the section changes can't empty it.
+    private func sectionPath(_ section: Section) -> Binding<NavigationPath> {
+        Binding { currentPath(for: section) } set: { newPath in
+            guard visibleSelection == section else { return }
+            setPath(newPath, for: section)
+        }
+    }
+    #endif
+
     /// Whether the tab bar is the compact one, which gets one Notes tab in
     /// place of the Notes section. Never on the Mac, whose window always has room.
     private var isCompact: Bool {
@@ -233,56 +339,26 @@ struct RootView: View {
         }
     }
 
-    /// `path` for the stack in `section`'s tab, as the stacks can use it.
-    ///
-    /// On the Mac the sidebar's TabView doesn't keep each section's stack to
-    /// its own path: a push in Read (opening a work), the reader's Back and
-    /// the empty path a stack writes as the section changes all came through
-    /// the Ask tab's binding, whichever section was showing (checked
-    /// 2026-12-08 on macOS 27 by logging every read and write). So, bound to
-    /// its own path, Read kept nothing: the reader open in Read was gone
-    /// after a visit to Ask, by the sidebar, the View menu or ⌘2 alike, and
-    /// ignoring the writes while a tab was hidden didn't help. Here every
-    /// stack reads and writes the path of the section showing, whichever
-    /// binding it was given.
-    ///
-    /// As the section changes the stack also writes the path back empty, a
-    /// few milliseconds after the switch, and shows the section's root. That
-    /// write is dropped, and the path the section had is emptied and put
-    /// back a moment later, without animation, so the stack pushes it again.
-    /// A real pop (Back) never comes within a quarter of a second of a
-    /// switch, and this window's own changes to a path (an Ask request
-    /// popping Ask to its transcript, a window opened on a work) set the
-    /// state directly anyway.
-    ///
-    /// On iOS each tab's stack does keep to its own path, so there the
-    /// binding is the path itself, deaf only while its tab isn't showing.
+    #if os(iOS)
+    /// `path` for the stack in `section`'s tab: each tab's stack keeps to its
+    /// own path, deaf only while its tab isn't showing. (The Mac's sidebar
+    /// TabView didn't, which is one reason the Mac has its own sidebar.)
     private func kept(_ path: Binding<NavigationPath>, in section: Section) -> Binding<NavigationPath> {
-        #if os(macOS)
-        Binding {
-            pathGate.note(visibleSelection)
-            return currentPath(for: visibleSelection)
-        } set: { newPath in
-            let visible = visibleSelection
-            if newPath.count < currentPath(for: visible).count, pathGate.justSwitched {
-                if pathGate.claimRepair() {
-                    let kept = currentPath(for: visible)
-                    var quiet = Transaction()
-                    quiet.disablesAnimations = true
-                    withTransaction(quiet) { setPath(NavigationPath(), for: visible) }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { withTransaction(quiet) { setPath(kept, for: visible) } }
-                }
-                return
-            }
-            setPath(newPath, for: visible)
-        }
-        #else
         Binding { path.wrappedValue } set: { newPath in
             guard visibleSelection == section else { return }
             path.wrappedValue = newPath
         }
-        #endif
     }
+
+    /// `kept(_:in:)` for a tab whose stack lives in `otherPaths`.
+    private func keptPath(for section: Section) -> Binding<NavigationPath> {
+        kept(Binding { otherPaths[section] ?? NavigationPath() } set: { otherPaths[section] = $0 }, in: section)
+    }
+
+    private var tabSelection: Binding<Section> {
+        Binding { visibleSelection } set: { selection = $0 }
+    }
+    #endif
 
     #if os(macOS)
     private func currentPath(for section: Section) -> NavigationPath {
@@ -303,15 +379,6 @@ struct RootView: View {
         }
     }
     #endif
-
-    /// `kept(_:in:)` for a tab whose stack lives in `otherPaths`.
-    private func keptPath(for section: Section) -> Binding<NavigationPath> {
-        kept(Binding { otherPaths[section] ?? NavigationPath() } set: { otherPaths[section] = $0 }, in: section)
-    }
-
-    private var tabSelection: Binding<Section> {
-        Binding { visibleSelection } set: { selection = $0 }
-    }
 
     /// After a resize, make the mapping real, so the reader comes back to the
     /// same list at either width: Bookmarks in the sidebar becomes Notes →
@@ -336,33 +403,3 @@ struct RootView: View {
     RootView()
         .environment(AppModel())
 }
-
-#if os(macOS)
-/// Remembers when a window's section last changed, so `RootView.kept(_:in:)`
-/// can tell a stack going away from a pop. A plain class, not observed: it's
-/// noted while the body reads the path, and must not cause another update.
-private final class PathGate {
-    private var visible: RootView.Section?
-    private var switchedAt = Date.distantPast
-    private var repaired = false
-
-    /// True the first time it's asked after a switch: the section's path is
-    /// put back once, not for every empty write that follows.
-    func claimRepair() -> Bool {
-        guard !repaired else { return false }
-        repaired = true
-        return true
-    }
-
-    func note(_ section: RootView.Section) {
-        guard section != visible else { return }
-        if visible != nil { switchedAt = .now; repaired = false }
-        visible = section
-    }
-
-    /// Within a quarter of a second of a switch: the stack's empty write came
-    /// 10 to 20 ms after it in the log; a person's Back can't come this soon.
-    var justSwitched: Bool { Date.now.timeIntervalSince(switchedAt) < 0.25 }
-}
-#endif
-
