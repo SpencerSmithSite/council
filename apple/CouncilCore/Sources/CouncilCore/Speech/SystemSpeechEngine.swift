@@ -12,7 +12,7 @@ import Foundation
 /// does, so a voice Apple opens to apps later turns up by itself.
 @MainActor
 public final class SystemSpeechEngine: NSObject, SpeechEngine {
-    static let prefix = "system:"
+    nonisolated static let prefix = "system:"
 
     private let synthesizer = AVSpeechSynthesizer()
     /// The utterance being said and who is waiting for it to end.
@@ -78,18 +78,19 @@ public final class SystemSpeechEngine: NSObject, SpeechEngine {
     // MARK: - Personal Voice
 
     /// Whether the reader has let Council use their Personal Voice.
-    public static var personalVoiceAuthorized: Bool {
+    nonisolated public static var personalVoiceAuthorized: Bool {
         AVSpeechSynthesizer.personalVoiceAuthorizationStatus == .authorized
     }
 
     /// Whether asking would show the system's prompt; once denied, only
     /// Settings can change it.
-    public static var canRequestPersonalVoice: Bool {
+    nonisolated public static var canRequestPersonalVoice: Bool {
         AVSpeechSynthesizer.personalVoiceAuthorizationStatus == .notDetermined
     }
 
-    /// Asks to use the reader's Personal Voice. True if allowed.
-    public static func requestPersonalVoice() async -> Bool {
+    /// Asks to use the reader's Personal Voice. True if allowed. Not on the
+    /// main actor: the system answers on a queue of its own.
+    nonisolated public static func requestPersonalVoice() async -> Bool {
         await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
             AVSpeechSynthesizer.requestPersonalVoiceAuthorization { status in
                 done.resume(returning: status == .authorized)

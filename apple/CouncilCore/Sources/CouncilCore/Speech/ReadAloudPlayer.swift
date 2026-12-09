@@ -380,29 +380,31 @@ public final class ReadAloudPlayer {
     }
 
     /// Play, pause and skip from the lock screen, Control Center, the Mac's
-    /// media keys and headphones.
+    /// media keys and headphones. The handlers are `@Sendable`, not main-actor
+    /// closures, since MediaPlayer doesn't promise which thread calls them;
+    /// each hops to the main actor itself.
     private func setUpRemoteCommands() {
         #if canImport(MediaPlayer)
         guard !remoteReady else { return }
         remoteReady = true
         let center = MPRemoteCommandCenter.shared()
-        center.playCommand.addTarget { [weak self] _ in
+        center.playCommand.addTarget { @Sendable [weak self] _ in
             Task { @MainActor in self?.resume() }
             return .success
         }
-        center.pauseCommand.addTarget { [weak self] _ in
+        center.pauseCommand.addTarget { @Sendable [weak self] _ in
             Task { @MainActor in self?.pause() }
             return .success
         }
-        center.togglePlayPauseCommand.addTarget { [weak self] _ in
+        center.togglePlayPauseCommand.addTarget { @Sendable [weak self] _ in
             Task { @MainActor in self?.togglePlayback() }
             return .success
         }
-        center.nextTrackCommand.addTarget { [weak self] _ in
+        center.nextTrackCommand.addTarget { @Sendable [weak self] _ in
             Task { @MainActor in self?.skipForward() }
             return .success
         }
-        center.previousTrackCommand.addTarget { [weak self] _ in
+        center.previousTrackCommand.addTarget { @Sendable [weak self] _ in
             Task { @MainActor in self?.skipBack() }
             return .success
         }
