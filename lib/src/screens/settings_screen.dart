@@ -11,6 +11,7 @@ import '../widgets/update_sheet.dart';
 import '../theme/glass_controls.dart';
 import '../theme/inset_group.dart';
 import '../theme/themes.dart';
+import '../theme/quiet_widgets.dart';
 import 'ai_backend_screen.dart';
 import 'onboarding_screen.dart';
 import 'theme_screen.dart';
@@ -65,6 +66,10 @@ class SettingsScreen extends StatelessWidget {
           Positioned.fill(
             child: ListView(
               padding: EdgeInsets.only(
+                  // Held to the Quiet measure on a wide window.
+                  left: quietExtraInset(MediaQuery.sizeOf(context).width),
+                  right: quietExtraInset(MediaQuery.sizeOf(context).width),
+                  
                   bottom: 16 + MediaQuery.of(context).padding.bottom),
               children: [
                 const LargeTitle('Settings'),

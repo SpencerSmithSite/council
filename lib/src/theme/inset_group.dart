@@ -61,7 +61,8 @@ class InsetGroup extends StatelessWidget {
         borderRadius: BorderRadius.circular(apple ? 10 : 12),
         border: apple
             ? null
-            : Border.all(color: theme.dividerTheme.color ?? scheme.outlineVariant,
+            : Border.all(
+                color: theme.dividerTheme.color ?? scheme.outlineVariant,
                 width: 0.5),
       ),
       child: ClipRRect(
@@ -82,13 +83,17 @@ class InsetGroup extends StatelessWidget {
       children: [
         if (header != null)
           Padding(
-            padding: EdgeInsets.fromLTRB(apple ? 16 : 4, 0, 16, 7),
-            child: Text(
-              apple ? header!.toUpperCase() : header!,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: apple ? scheme.onSurfaceVariant : scheme.primary,
-                letterSpacing: apple ? 0.5 : null,
-                fontWeight: apple ? FontWeight.w500 : FontWeight.w600,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            // The Quiet design's section label on every platform: small
+            // spaced capitals in the secondary ink, as on Home.
+            child: Semantics(
+              header: true,
+              child: Text(
+                header!.toUpperCase(),
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  letterSpacing: 1.6,
+                ),
               ),
             ),
           ),

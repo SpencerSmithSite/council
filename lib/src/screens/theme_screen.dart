@@ -7,6 +7,7 @@ import '../theme/palette.dart';
 import '../theme/quiet.dart';
 import '../theme/glass_controls.dart';
 import '../theme/themes.dart';
+import '../theme/quiet_widgets.dart';
 
 /// The theme picker: a brightness mode on top, then the catalogue of themes.
 ///
@@ -53,6 +54,9 @@ class ThemeScreen extends StatelessWidget {
           Positioned.fill(
             child: ListView(
               padding: EdgeInsets.only(
+                  // Held to the Quiet measure on a wide window.
+                  left: quietExtraInset(MediaQuery.sizeOf(context).width),
+                  right: quietExtraInset(MediaQuery.sizeOf(context).width),
                   bottom: 24 + MediaQuery.of(context).padding.bottom),
               children: [
                 const LargeTitle('Theme'),

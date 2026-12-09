@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/glass.dart';
 import '../theme/glass_controls.dart';
+import '../theme/quiet_widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../services/packs/pack_manifest.dart';
@@ -78,6 +79,10 @@ class _BrowseScreenState extends State<BrowseScreen> {
               onRefresh: packs.refresh,
               child: ListView(
                 padding: EdgeInsets.only(
+                  // Held to the Quiet measure on a wide window.
+                  left: quietExtraInset(MediaQuery.sizeOf(context).width),
+                  right: quietExtraInset(MediaQuery.sizeOf(context).width),
+                  
                   bottom: floatingBottomInset(context, extra: 8),
                 ),
                 children: [
