@@ -8,6 +8,8 @@ import '../services/database_service.dart';
 import '../services/settings_provider.dart';
 import '../services/settings_service.dart';
 import '../services/recent_reading.dart';
+import '../speech/read_aloud_player.dart';
+import '../speech/speech_voice.dart';
 import '../theme/glass.dart';
 import '../theme/glass_controls.dart';
 
@@ -55,16 +57,71 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
 
   final SettingsService _settings = SettingsService();
 
+  late final ReadAloudPlayer _player;
+
+  /// The section read-aloud was last heard in, to tell whether the reader is
+  /// following it (still on that section) when it moves on to the next.
+  int? _lastSpokenUnit;
+
   @override
   void initState() {
     super.initState();
+    _player = context.read<ReadAloudPlayer>();
+    _player.addListener(_followReading);
     _load();
   }
 
   @override
   void dispose() {
+    _player.removeListener(_followReading);
     _scroll.dispose();
     super.dispose();
+  }
+
+  bool get _readingThis => _player.sourceId == widget.sourceId;
+
+  /// Read-aloud moved on to another section of this work: turn the page with
+  /// it, unless the reader had already paged elsewhere to read on their own.
+  void _followReading() {
+    final position = _player.position;
+    final sections = _sections;
+    if (position == null || !_readingThis || sections == null) return;
+    final previous = _lastSpokenUnit;
+    _lastSpokenUnit = position.unitId;
+    if (previous == null || previous == position.unitId) return;
+    if (_current?['id'] != previous) return;
+    final index = sections.indexWhere((s) => s['id'] == position.unitId);
+    if (index >= 0) _open(index);
+  }
+
+  /// Listen: reads this work from the section on the page; pauses and
+  /// resumes once it is reading this work.
+  void _listen() {
+    final sections = _sections;
+    if (sections == null || sections.isEmpty) return;
+    if (_readingThis && _player.position?.unitId == _current?['id']) {
+      _player.togglePlayback();
+      return;
+    }
+    final db = context.read<DatabaseService>();
+    _lastSpokenUnit = null;
+    _player.play(
+      sourceId: widget.sourceId,
+      title: widget.title,
+      sections: [
+        for (final s in sections)
+          (id: s['id'] as int, title: s['title'] as String?),
+      ],
+      start: _index,
+      fetch: (id) async {
+        final unit = await db.getContentUnit(id);
+        if (unit == null) return null;
+        return (
+          title: unit['title'] as String?,
+          content: unit['content'] as String? ?? '',
+        );
+      },
+    );
   }
 
   Future<void> _load() async {
@@ -129,6 +186,10 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     final sections = _sections;
     final scale = context.watch<SettingsProvider>().fontScale;
     final theme = Theme.of(context);
+    final player = context.watch<ReadAloudPlayer>();
+    final readingThis = player.sourceId == widget.sourceId;
+    final position = player.position;
+    final speakingHere = readingThis && position?.unitId == _current?['id'];
 
     return Scaffold(
       appBar: AppBar(
@@ -148,6 +209,15 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
         actions: [
           if (sections != null && sections.isNotEmpty)
             IconButton(
+              tooltip:
+                  readingThis && player.isPlaying ? 'Pause reading' : 'Listen',
+              icon: Icon(readingThis && player.isPlaying
+                  ? AppIcons.pauseReading
+                  : AppIcons.listen),
+              onPressed: _listen,
+            ),
+          if (sections != null && sections.isNotEmpty)
+            IconButton(
               tooltip: 'Contents',
               icon: const Icon(Icons.list),
               onPressed: () => _showContents(sections),
@@ -159,12 +229,21 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
       extendBody: true,
       bottomNavigationBar: sections == null || sections.isEmpty
           ? null
-          : _Pager(
-              index: _index,
-              total: sections.length,
-              onPrevious: _index > 0 ? () => _open(_index - 1) : null,
-              onNext:
-                  _index < sections.length - 1 ? () => _open(_index + 1) : null,
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Read-aloud's controls, above the pager while this work is
+                // being read.
+                if (readingThis) _ReadAloudBar(player: player),
+                _Pager(
+                  index: _index,
+                  total: sections.length,
+                  onPrevious: _index > 0 ? () => _open(_index - 1) : null,
+                  onNext: _index < sections.length - 1
+                      ? () => _open(_index + 1)
+                      : null,
+                ),
+              ],
             ),
       body: sections == null
           ? const Center(child: CircularProgressIndicator())
@@ -213,6 +292,8 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                               sections[_index]['title'] as String?,
                           sourceTitle: _current?['source_title'] as String? ??
                               widget.title,
+                          speakingStart: speakingHere ? position?.start : null,
+                          speakingEnd: speakingHere ? position?.end : null,
                           // Clear of the pager floating below. The
                           // selection toolbar is an overlay entry, so it
                           // measures from the true screen edge — hence the
@@ -535,6 +616,128 @@ class _Pager extends StatelessWidget {
         safeBottom + 8,
       ),
       // Held to the page's measure, so it sits under the text it pages.
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: kReadingMeasure + 40),
+          child: capsule,
+        ),
+      ),
+    );
+  }
+}
+
+/// Read-aloud's controls, floating over the foot of the reader in the same
+/// glass capsule as the pager: what is being read, back and forward a verse
+/// or paragraph, play and pause, the speed, and stop.
+class _ReadAloudBar extends StatelessWidget {
+  final ReadAloudPlayer player;
+
+  const _ReadAloudBar({required this.player});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final status = switch (player.status) {
+      ReadAloudStatus.loading => 'Preparing…',
+      ReadAloudStatus.paused => 'Paused',
+      ReadAloudStatus.failed => player.error ?? 'Couldn\'t read aloud',
+      _ => player.voice?.name ?? '',
+    };
+
+    final capsule = floatingGlass(
+      context: context,
+      shape: squircle(
+        26,
+        side: BorderSide(
+          color: (theme.dividerTheme.color ?? scheme.outlineVariant)
+              .withValues(alpha: 0.6),
+          width: 0.5,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 2, 4, 2),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                container: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      player.sectionTitle.isEmpty
+                          ? player.workTitle
+                          : player.sectionTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge,
+                    ),
+                    Text(
+                      status,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Back',
+              icon: Icon(AppIcons.skipBack),
+              onPressed: player.skipBack,
+            ),
+            IconButton(
+              tooltip: player.isPlaying ? 'Pause' : 'Play',
+              iconSize: 30,
+              color: scheme.primary,
+              icon: Icon(player.isPlaying ? AppIcons.pause : AppIcons.play),
+              onPressed: player.togglePlayback,
+            ),
+            IconButton(
+              tooltip: 'Forward',
+              icon: Icon(AppIcons.skipForward),
+              onPressed: player.skipForward,
+            ),
+            PopupMenuButton<double>(
+              tooltip: 'Speed',
+              initialValue: player.rate,
+              onSelected: (rate) => player.rate = rate,
+              itemBuilder: (context) => [
+                for (final rate in ReadAloudSettings.rates)
+                  PopupMenuItem(
+                    value: rate,
+                    child: Text(ReadAloudSettings.label(rate)),
+                  ),
+              ],
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                child: Text(
+                  ReadAloudSettings.label(player.rate),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Stop reading',
+              icon: Icon(AppIcons.close, size: 18),
+              onPressed: player.stop,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          AppleMetrics.edgeInset, 6, AppleMetrics.edgeInset, 0),
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(

@@ -16,6 +16,7 @@ import 'src/services/packs/pack_catalogue.dart';
 import 'src/services/packs/pack_provider.dart';
 import 'src/services/packs/pack_service.dart';
 import 'src/services/updates/update_provider.dart';
+import 'src/speech/read_aloud_player.dart';
 import 'src/screens/bookmarks_screen.dart';
 import 'src/screens/chat_history_screen.dart';
 import 'src/screens/chat_screen.dart';
@@ -241,6 +242,10 @@ class TheologyApp extends StatelessWidget {
         // deliberately something that happens *behind* a usable app.
         ChangeNotifierProvider<UpdateProvider>(
           create: (_) => UpdateProvider(),
+        ),
+        // One for the app, so listening carries on past the reader.
+        ChangeNotifierProvider<ReadAloudPlayer>(
+          create: (_) => ReadAloudPlayer(),
         ),
       ],
       child: Consumer<SettingsProvider>(

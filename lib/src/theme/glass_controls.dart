@@ -81,6 +81,26 @@ class AppIcons {
   static IconData get newChat => isApplePlatform
       ? CupertinoIcons.square_pencil
       : Icons.add_comment_outlined;
+  static IconData get listen =>
+      isApplePlatform ? CupertinoIcons.play_circle : Icons.play_circle_outline;
+  static IconData get pauseReading => isApplePlatform
+      ? CupertinoIcons.pause_circle
+      : Icons.pause_circle_outline;
+  static IconData get play =>
+      isApplePlatform ? CupertinoIcons.play_fill : Icons.play_arrow_rounded;
+  static IconData get pause =>
+      isApplePlatform ? CupertinoIcons.pause_fill : Icons.pause_rounded;
+  static IconData get skipBack => isApplePlatform
+      ? CupertinoIcons.backward_fill
+      : Icons.fast_rewind_rounded;
+  static IconData get skipForward => isApplePlatform
+      ? CupertinoIcons.forward_fill
+      : Icons.fast_forward_rounded;
+  static IconData get voice => isApplePlatform
+      ? CupertinoIcons.waveform
+      : Icons.record_voice_over_outlined;
+  static IconData get speed =>
+      isApplePlatform ? CupertinoIcons.speedometer : Icons.speed;
   static IconData get keyboardDismiss => isApplePlatform
       ? CupertinoIcons.keyboard_chevron_compact_down
       : Icons.keyboard_hide_outlined;

@@ -2,6 +2,7 @@ import 'package:council/src/screens/source_reader_screen.dart';
 import 'package:council/src/services/database_service.dart';
 import 'package:council/src/services/settings_provider.dart';
 import 'package:council/src/services/user_database.dart';
+import 'package:council/src/speech/read_aloud_player.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -125,6 +126,8 @@ void main() {
         Provider<DatabaseService>.value(value: db),
         ChangeNotifierProvider<SettingsProvider>(
             create: (_) => SettingsProvider()),
+        ChangeNotifierProvider<ReadAloudPlayer>(
+            create: (_) => ReadAloudPlayer(engines: [])),
       ],
       child: const MaterialApp(
         home: SourceReaderScreen(

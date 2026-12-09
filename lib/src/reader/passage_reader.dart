@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -38,6 +39,11 @@ class PassageReader extends StatefulWidget {
   /// so the toolbar sits above it rather than on top of it.
   final double toolbarBottomInset;
 
+  /// The words read-aloud is saying, as offsets into [content], marked in the
+  /// accent and kept on screen as they move.
+  final int? speakingStart;
+  final int? speakingEnd;
+
   const PassageReader({
     super.key,
     required this.contentUnitId,
@@ -46,6 +52,8 @@ class PassageReader extends StatefulWidget {
     this.sourceTitle,
     this.style,
     this.toolbarBottomInset = 24,
+    this.speakingStart,
+    this.speakingEnd,
   });
 
   @override
@@ -67,6 +75,13 @@ class _PassageReaderState extends State<PassageReader> {
   /// so it has to stand down rather than cover what it opened.
   bool _toolbarVisible = true;
 
+  /// The text, to find where the words being read aloud are laid out.
+  final _textKey = GlobalKey();
+
+  /// Where the words being read aloud start and end in the laid-out text,
+  /// found while building the spans.
+  TextSelection? _speakingDisplay;
+
   @override
   void initState() {
     super.initState();
@@ -77,6 +92,10 @@ class _PassageReaderState extends State<PassageReader> {
   @override
   void didUpdateWidget(PassageReader oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.speakingStart != widget.speakingStart &&
+        widget.speakingStart != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _revealSpeaking());
+    }
     if (oldWidget.content != widget.content ||
         oldWidget.contentUnitId != widget.contentUnitId) {
       // A new section: nothing from the old one may survive, least of all a
@@ -153,8 +172,7 @@ class _PassageReaderState extends State<PassageReader> {
     return (segments.first.start, segments.last.end);
   }
 
-  String get _reference =>
-      referenceFor(widget.unitTitle, _selectedSegments);
+  String get _reference => referenceFor(widget.unitTitle, _selectedSegments);
 
   String get _quote => quoteFor(_passage, _selected);
 
@@ -358,18 +376,29 @@ class _PassageReaderState extends State<PassageReader> {
     final theme = Theme.of(context);
     // Literata whatever style the caller passes: scripture is read at length,
     // and a face drawn for long reading on screens is the point of it.
-    final base = (widget.style ?? theme.textTheme.bodyLarge ?? const TextStyle())
-        .copyWith(fontFamily: kReadingFontFamily);
+    final base =
+        (widget.style ?? theme.textTheme.bodyLarge ?? const TextStyle())
+            .copyWith(fontFamily: kReadingFontFamily);
 
     if (_passage.isEmpty) return const SizedBox.shrink();
 
     final wash = selectionWash(context);
     final separator = _passage.kind == SegmentKind.verse ? ' ' : '\n\n';
 
+    final speakingStart = widget.speakingStart;
+    final speakingEnd = widget.speakingEnd;
+    final speakingPaint = Paint()
+      ..color = theme.colorScheme.primary
+          .withValues(alpha: theme.brightness == Brightness.dark ? 0.3 : 0.18);
+    _speakingDisplay = null;
+    // Code units laid out so far, to find the spoken words in the text.
+    var laidOut = 0;
+
     final spans = <InlineSpan>[];
     for (final segment in _passage.segments) {
       if (segment.index > 0) {
         spans.add(TextSpan(text: separator, style: base));
+        laidOut += separator.length;
       }
 
       final selected = _selected.contains(segment.index);
@@ -386,6 +415,7 @@ class _PassageReaderState extends State<PassageReader> {
           : base.copyWith(background: Paint()..color = background);
 
       if (segment.number != null) {
+        laidOut += '${segment.number}\u2009'.length;
         spans.add(TextSpan(
           text: '${segment.number} ',
           style: style.copyWith(
@@ -397,19 +427,84 @@ class _PassageReaderState extends State<PassageReader> {
         ));
       }
 
-      spans.add(TextSpan(
-        text: segment.text,
-        style: style,
-        recognizer: _recognizers[segment.index],
-        // Read out as one unit so a screen reader announces a verse at a time
-        // rather than a wall of prose.
-        semanticsLabel: segment.number == null
-            ? null
-            : '${_passage.noun(1)} ${segment.number}. ${segment.text}',
-      ));
+      final semantics = segment.number == null
+          ? null
+          : '${_passage.noun(1)} ${segment.number}. ${segment.text}';
+      // The words being read aloud, if they're in this segment: its text sits
+      // at the end of its range, so offsets into the content map onto it.
+      final textStart = segment.end - segment.text.length;
+      final from = speakingStart == null
+          ? -1
+          : (speakingStart - textStart).clamp(0, segment.text.length);
+      final to = speakingEnd == null
+          ? -1
+          : (speakingEnd - textStart).clamp(0, segment.text.length);
+      if (from >= 0 && to > from) {
+        _speakingDisplay = TextSelection(
+            baseOffset: laidOut + from, extentOffset: laidOut + to);
+        final spoken = style.copyWith(background: speakingPaint);
+        // Three runs of one segment. A tap is handled by the run it lands
+        // on, so each carries the segment's recognizer; a verse's label goes
+        // on the first, so a screen reader still says it once.
+        final recognizer = _recognizers[segment.index];
+        spans.add(TextSpan(children: [
+          TextSpan(
+            text: segment.text.substring(0, from),
+            style: style,
+            recognizer: recognizer,
+            semanticsLabel: semantics,
+          ),
+          TextSpan(
+            text: segment.text.substring(from, to),
+            style: spoken,
+            recognizer: recognizer,
+            semanticsLabel: semantics == null ? null : '',
+          ),
+          TextSpan(
+            text: segment.text.substring(to),
+            style: style,
+            recognizer: recognizer,
+            semanticsLabel: semantics == null ? null : '',
+          ),
+        ]));
+      } else {
+        spans.add(TextSpan(
+          text: segment.text,
+          style: style,
+          recognizer: _recognizers[segment.index],
+          // Read out as one unit so a screen reader announces a verse at a
+          // time rather than a wall of prose.
+          semanticsLabel: semantics,
+        ));
+      }
+      laidOut += segment.text.length;
     }
 
-    return Text.rich(TextSpan(children: spans), style: base);
+    return Text.rich(
+      TextSpan(children: spans),
+      key: _textKey,
+      style: base,
+    );
+  }
+
+  /// Scrolls the words being read aloud into view, if they've left it.
+  void _revealSpeaking() {
+    final selection = _speakingDisplay;
+    final paragraph = _textKey.currentContext?.findRenderObject();
+    if (!mounted || selection == null || paragraph is! RenderParagraph) return;
+    final boxes = paragraph.getBoxesForSelection(selection);
+    if (boxes.isEmpty) return;
+    var rect = boxes.first.toRect();
+    for (final box in boxes.skip(1)) {
+      rect = rect.expandToInclude(box.toRect());
+    }
+    // Room above and below, so the line isn't read at the very edge or
+    // under the player floating at the foot of the page.
+    paragraph.showOnScreen(
+      rect: rect.inflate(96),
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeInOut,
+    );
   }
 
   /// The highlight covering [segment], if any. The last match wins, so a mark
