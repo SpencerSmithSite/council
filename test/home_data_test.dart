@@ -42,6 +42,34 @@ void main() {
     expect(entries.first.sourceId, 19);
   });
 
+  test('recent reading keeps the author, and reads entries without one',
+      () async {
+    final store = RecentReadingStore();
+    await store.note(RecentReading(
+        sourceId: 3,
+        title: 'Institutes',
+        author: 'John Calvin',
+        section: 'Book III',
+        index: 40,
+        at: DateTime(2026)));
+    await store.note(RecentReading(
+        sourceId: 4,
+        title: 'Catechism',
+        author: '',
+        section: null,
+        index: 0,
+        at: DateTime(2026)));
+    final entries = await store.load();
+    expect(entries.last.author, 'John Calvin');
+    expect(entries.first.author, isNull);
+    expect(entries.first.toJson().containsKey('author'), isFalse);
+    expect(
+        RecentReadingStore.decode(jsonEncode([
+          {'sourceId': 970, 'title': 'The Holy Bible', 'index': 0, 'at': 0},
+        ])).single.author,
+        isNull);
+  });
+
   test('recent reading skips malformed entries', () {
     final entries = RecentReadingStore.decode(jsonEncode([
       {

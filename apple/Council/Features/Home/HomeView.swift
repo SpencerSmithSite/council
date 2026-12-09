@@ -56,7 +56,7 @@ struct HomeView: View {
                         ForEach(recent.dropFirst().prefix(4)) { entry in
                             Divider().overlay(palette.separator)
                             NavigationLink(value: ReadingRoute.source(id: entry.sourceID, title: entry.title)) {
-                                RecentRow(entry: entry, author: authors[entry.sourceID])
+                                RecentRow(entry: entry, author: entry.author ?? authors[entry.sourceID])
                             }
                             .buttonStyle(.plain)
                         }
@@ -155,8 +155,10 @@ struct HomeView: View {
         } else {
             progress = nil
         }
+        // History records the author now; entries written before it did
+        // are looked up.
         var found: [Int: String] = [:]
-        for entry in recent.dropFirst().prefix(4) {
+        for entry in recent.dropFirst().prefix(4) where entry.author == nil {
             if let author = try? await library.source(id: entry.sourceID)?.author, !author.isEmpty {
                 found[entry.sourceID] = author
             }

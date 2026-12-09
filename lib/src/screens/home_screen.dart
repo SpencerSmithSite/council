@@ -67,8 +67,12 @@ class HomeScreenState extends State<HomeScreen> {
         final titles = await db.getSectionTitles(recent.first.sourceId);
         progress = ReadingProgress.of(titles, recent.first.index);
       }
-      authors = await db.getAuthors(
-          [for (final r in recent.skip(1).take(4)) r.sourceId]);
+      // History records the author now; entries written before it did are
+      // looked up.
+      authors = await db.getAuthors([
+        for (final r in recent.skip(1).take(4))
+          if (r.author == null) r.sourceId,
+      ]);
     } catch (_) {
       // The library isn't open yet: the rows show without these.
     }
@@ -193,7 +197,7 @@ class HomeScreenState extends State<HomeScreen> {
                     Divider(height: 1, color: theme.dividerColor),
                     _RecentRow(
                       entry: r,
-                      author: _authors[r.sourceId],
+                      author: r.author ?? _authors[r.sourceId],
                       onTap: () => _open(r.sourceId, r.title),
                     ),
                   ],

@@ -27,6 +27,26 @@ import Testing
         #expect(store.entries().first?.sourceID == 19)
     }
 
+    @Test func recentReadingKeepsTheAuthor() {
+        let store = RecentReadingStore(defaults: suite.defaults)
+        store.note(RecentReading(sourceID: 3, title: "Institutes", author: "John Calvin",
+                                 section: "Book III", index: 40))
+        store.note(RecentReading(sourceID: 4, title: "Catechism", author: "", section: nil, index: 0))
+        let entries = store.entries()
+        #expect(entries.last?.author == "John Calvin")
+        // An empty author is no author, and isn't written.
+        #expect(entries.first?.author == nil)
+        #expect(suite.defaults.string(forKey: RecentReadingStore.key)?.contains("\"author\":\"\"") == false)
+    }
+
+    @Test func recentReadingReadsEntriesWrittenBeforeAuthors() {
+        suite.defaults.set(#"[{"sourceId":970,"title":"The Holy Bible","index":0,"at":0}]"#,
+                           forKey: "recent_reading")
+        let entries = RecentReadingStore(defaults: suite.defaults).entries()
+        #expect(entries.count == 1)
+        #expect(entries.first?.author == nil)
+    }
+
     @Test func recentReadingReadsWhatFlutterWrites() {
         // lib/src/services/recent_reading.dart: a JSON array in a string.
         suite.defaults.set(

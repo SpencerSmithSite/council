@@ -32,6 +32,8 @@ final class SourceReaderModel {
 
     let sourceID: Int
     let title: String
+    /// The work's author, for reading history; nil until loaded, or if it has none.
+    private(set) var author: String?
     let initialUnitID: Int?
 
     private(set) var phase: Phase = .loading
@@ -101,6 +103,7 @@ final class SourceReaderModel {
                 return
             }
             self.sections = sections
+            author = try? await library.source(id: sourceID)?.author
             indexByID = Dictionary(sections.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
 
             let asked = initialUnitID.flatMap { indexByID[$0] }

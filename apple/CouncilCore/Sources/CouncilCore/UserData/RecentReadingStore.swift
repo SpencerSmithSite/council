@@ -6,6 +6,9 @@ public struct RecentReading: Sendable, Hashable, Identifiable {
     public let sourceID: Int
     /// The work's title, kept so Home can list it without a database query.
     public let title: String
+    /// The work's author, if it has one, kept for Home's Recently rows. Nil
+    /// in entries written before it was recorded.
+    public let author: String?
     /// The section that was open ("Romans 8"), if it had a title.
     public let section: String?
     /// The section's index in the work's running order, as
@@ -15,9 +18,11 @@ public struct RecentReading: Sendable, Hashable, Identifiable {
 
     public var id: Int { sourceID }
 
-    public init(sourceID: Int, title: String, section: String?, index: Int, at: Date = .now) {
+    public init(sourceID: Int, title: String, author: String? = nil, section: String?, index: Int,
+                at: Date = .now) {
         self.sourceID = sourceID
         self.title = title
+        self.author = author.flatMap { $0.isEmpty ? nil : $0 }
         self.section = section
         self.index = index
         self.at = at
@@ -30,6 +35,7 @@ public struct RecentReading: Sendable, Hashable, Identifiable {
             "index": index,
             "at": Int((at.timeIntervalSince1970 * 1000).rounded()),
         ]
+        if let author { out["author"] = author }
         if let section { out["section"] = section }
         return out
     }
@@ -41,7 +47,8 @@ public struct RecentReading: Sendable, Hashable, Identifiable {
               let index = raw["index"] as? Int,
               let at = raw["at"] as? Int
         else { return nil }
-        self.init(sourceID: id, title: title, section: raw["section"] as? String, index: index,
+        self.init(sourceID: id, title: title, author: raw["author"] as? String,
+                  section: raw["section"] as? String, index: index,
                   at: Date(timeIntervalSince1970: Double(at) / 1000))
     }
 }

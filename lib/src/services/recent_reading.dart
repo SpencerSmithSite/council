@@ -10,6 +10,10 @@ class RecentReading {
   /// The work's title, kept so Home can list it without a database query.
   final String title;
 
+  /// The work's author, if it has one, kept for Home's Recently rows. Null
+  /// in entries written before it was recorded.
+  final String? author;
+
   /// The section that was open ("Romans 8"), if it had a title.
   final String? section;
 
@@ -22,6 +26,7 @@ class RecentReading {
   const RecentReading({
     required this.sourceId,
     required this.title,
+    this.author,
     required this.section,
     required this.index,
     required this.at,
@@ -30,6 +35,7 @@ class RecentReading {
   Map<String, Object?> toJson() => {
         'sourceId': sourceId,
         'title': title,
+        if (author != null && author!.isNotEmpty) 'author': author,
         if (section != null) 'section': section,
         'index': index,
         'at': at.millisecondsSinceEpoch,
@@ -45,9 +51,11 @@ class RecentReading {
       return null;
     }
     final section = raw['section'];
+    final author = raw['author'];
     return RecentReading(
       sourceId: id,
       title: title,
+      author: author is String && author.isNotEmpty ? author : null,
       section: section is String ? section : null,
       index: index,
       at: DateTime.fromMillisecondsSinceEpoch(at),

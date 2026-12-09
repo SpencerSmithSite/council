@@ -116,6 +116,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     await RecentReadingStore().note(RecentReading(
       sourceId: widget.sourceId,
       title: unit?['source_title'] as String? ?? widget.title,
+      author: unit?['source_author'] as String?,
       section:
           unit?['title'] as String? ?? sections[bounded]['title'] as String?,
       index: bounded,

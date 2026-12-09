@@ -171,10 +171,11 @@ final class AppModel {
         }
     }
 
-    /// Records that `title` was open at section `index` (`section`), for
+    /// Records that `title` (by `author`) was open at section `index` (`section`), for
     /// Home's Continue reading and Recently.
-    func noteReading(sourceID: Int, title: String, section: String?, index: Int) {
-        recentReading.note(RecentReading(sourceID: sourceID, title: title, section: section, index: index))
+    func noteReading(sourceID: Int, title: String, author: String?, section: String?, index: Int) {
+        recentReading.note(RecentReading(sourceID: sourceID, title: title, author: author,
+                                         section: section, index: index))
         recentReadingRevision += 1
     }
 
