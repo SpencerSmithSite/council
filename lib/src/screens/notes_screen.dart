@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/annotation_service.dart';
+import '../theme/glass_controls.dart';
 import '../theme/highlight_colours.dart';
 import '../util/relative_date.dart';
 import 'content_detail_screen.dart';
@@ -13,13 +14,17 @@ import 'note_editor_screen.dart';
 /// the page. Mixing them would bury the handful of notes under the marks, since
 /// highlighting is by far the cheaper gesture.
 class NotesScreen extends StatefulWidget {
-  const NotesScreen({super.key});
+  /// Shown as one of the app's areas (the Notes tab) rather than pushed: a
+  /// large title under the floating menu and settings buttons, no app bar.
+  final bool embedded;
+
+  const NotesScreen({super.key, this.embedded = false});
 
   @override
-  State<NotesScreen> createState() => _NotesScreenState();
+  State<NotesScreen> createState() => NotesScreenState();
 }
 
-class _NotesScreenState extends State<NotesScreen>
+class NotesScreenState extends State<NotesScreen>
     with SingleTickerProviderStateMixin {
   final _annotations = AnnotationService();
   late final TabController _tabs = TabController(length: 2, vsync: this);
@@ -39,6 +44,10 @@ class _NotesScreenState extends State<NotesScreen>
     super.dispose();
   }
 
+  /// Reloads the lists; the shell calls this when the Notes tab is shown
+  /// again, since notes are written from the reader in other areas.
+  Future<void> reload() => _load();
+
   Future<void> _load() async {
     final notes = await _annotations.allNotes();
     final highlights = await _annotations.allHighlights();
@@ -51,13 +60,32 @@ class _NotesScreenState extends State<NotesScreen>
 
   @override
   Widget build(BuildContext context) {
+    final tabs = TabBar(
+      controller: _tabs,
+      tabs: const [Tab(text: 'Notes'), Tab(text: 'Highlights')],
+    );
+    if (widget.embedded) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const LargeTitle('Notes'),
+          tabs,
+          Expanded(
+            child: TabBarView(
+              controller: _tabs,
+              children: [
+                _NotesList(notes: _notes, onChanged: _load),
+                _HighlightsList(highlights: _highlights, onChanged: _load),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: const Text('Notes'),
-        bottom: TabBar(
-          controller: _tabs,
-          tabs: const [Tab(text: 'Notes'), Tab(text: 'Highlights')],
-        ),
+        bottom: tabs,
       ),
       body: TabBarView(
         controller: _tabs,

@@ -401,7 +401,7 @@ class _Shelf extends StatelessWidget {
         !_narrowed && sources!.any((s) => !pinned.contains(s['id'] as int));
 
     final header = LargeTitle(
-      'Read',
+      'Library',
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

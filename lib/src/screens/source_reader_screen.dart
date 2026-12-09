@@ -5,6 +5,7 @@ import '../reader/passage_reader.dart';
 import '../services/database_service.dart';
 import '../services/settings_provider.dart';
 import '../services/settings_service.dart';
+import '../services/recent_reading.dart';
 import '../theme/glass.dart';
 import '../theme/glass_controls.dart';
 
@@ -111,6 +112,14 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
     await _settings.setReadingPosition(widget.sourceId, bounded);
+    await RecentReadingStore().note(RecentReading(
+      sourceId: widget.sourceId,
+      title: unit?['source_title'] as String? ?? widget.title,
+      section: unit?['title'] as String? ??
+          sections[bounded]['title'] as String?,
+      index: bounded,
+      at: DateTime.now(),
+    ));
   }
 
   @override

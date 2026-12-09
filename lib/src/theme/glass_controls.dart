@@ -33,6 +33,8 @@ class AppIcons {
       isApplePlatform ? CupertinoIcons.back : Icons.arrow_back;
 
   // Navigation destinations.
+  static IconData get home =>
+      isApplePlatform ? CupertinoIcons.house_fill : Icons.home_outlined;
   static IconData get ask =>
       isApplePlatform ? CupertinoIcons.bubble_left_bubble_right_fill : Icons.forum;
   static IconData get read =>

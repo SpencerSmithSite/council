@@ -81,7 +81,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                   bottom: floatingBottomInset(context, extra: 8),
                 ),
                 children: [
-                  const LargeTitle('Library'),
+                  const LargeTitle('Collections'),
                   if (packs.error != null)
                     Padding(
                       padding: const EdgeInsets.all(16),
