@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../theme/quiet_widgets.dart';
 import '../services/inference/inference_provider.dart';
 import '../services/packs/pack_manifest.dart';
 import '../services/packs/pack_provider.dart';
@@ -153,8 +154,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
 
     return Scaffold(
+      // Held to the Quiet measure on a wide window, like every other screen.
       body: SafeArea(
-        child: Column(
+        child: QuietMeasure(
+          child: Column(
           children: [
             Expanded(
               child: PageView(
@@ -183,6 +186,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               onSkip: () => _finish(download: false),
             ),
           ],
+          ),
         ),
       ),
     );
@@ -446,11 +450,12 @@ class _Page extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 34, color: theme.colorScheme.primary),
-              const SizedBox(height: 14),
+              // No illustration: the serif title carries the step, as every
+              // heading in the Quiet design does.
               Text(title,
-                  style: theme.textTheme.headlineSmall),
-              const SizedBox(height: 8),
+                  style: theme.textTheme.headlineMedium
+                      ?.copyWith(color: theme.colorScheme.onSurface)),
+              const SizedBox(height: 10),
               Text(subtitle,
                   style: theme.textTheme.bodyMedium
                       ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
@@ -540,7 +545,7 @@ class _BottomBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       decoration: BoxDecoration(
         border: Border(
-          top: BorderSide(color: theme.colorScheme.outlineVariant),
+          top: BorderSide(color: theme.dividerColor, width: 0.5),
         ),
       ),
       child: Column(
@@ -684,7 +689,8 @@ class _Choice extends StatelessWidget {
         onChanged: (value) => onChanged(value ?? false),
         title: Row(
           children: [
-            Expanded(child: Text(collection.name)),
+            Expanded(
+                child: Text(collection.name, style: quietWorkTitle(context))),
             if (recommended) ...[
               _StartHereBadge(),
               const SizedBox(width: 8),

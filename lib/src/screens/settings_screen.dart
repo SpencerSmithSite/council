@@ -331,7 +331,7 @@ class _AboutFooter extends StatelessWidget {
       children: [
         Text(
           'Council',
-          style: Theme.of(context).textTheme.titleLarge,
+          style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: 4),
         Text(
@@ -344,8 +344,9 @@ class _AboutFooter extends StatelessWidget {
           builder: (context, snapshot) {
             if (!snapshot.hasData) return const SizedBox(height: 16);
             final stats = snapshot.data!;
+            final sources = stats['sources'];
             return Text(
-              '${stats['sources']} sources • '
+              '$sources ${sources == 1 ? 'source' : 'sources'} · '
               '${stats['content_units']} passages',
               style: outlineStyle,
             );
