@@ -741,16 +741,47 @@ the reader what didn't come across, one alert at a time. 22 tests in
       custom theme's page shows under the toolbar of a key window. CouncilCore
       601 tests (2 known issues), macOS and iOS Simulator builds pass.
       Open:
-      - **The Read tab forgets its place on the Mac:** with the reader open,
+      - ~~**The Read tab forgets its place on the Mac:** with the reader open,
         going to another section and back shows the shelf again, by the
         sidebar, the menu or ⌘2 alike. Also on 1721f82, so not from these
-        fixes. `readPath` is `RootView` state and nothing clears it.
-      - The update offer (`UpdateLaunchOffer`, `launchOfferOwner`) still has
+        fixes. `readPath` is `RootView` state and nothing clears it.~~
+        **Fixed** 2026-12-08 (macOS 27, branch `phase8-leftovers`). Logging
+        every read and write of the stacks' bindings showed the sidebar
+        TabView sends every section's push, pop and switch-time empty write
+        through the Ask tab's binding, so ignoring a hidden tab's writes (the
+        first try) changed nothing, on the base commit or after. Each stack
+        now reads and writes the path of the section showing; the empty
+        write that comes 10–20 ms after a switch is dropped and that
+        section's path put back once, without animation. Checked: the KJV
+        reader stays open in Read after Ask by the sidebar and by View ▸ Ask
+        and View ▸ Read (the ⌘1/⌘2 items); a Search result's reader and
+        Ask's opened citation stay open too, and Ask's transcript and draft
+        survive; Back in the reader returns to the shelf and stays there;
+        the reader's Ask pops Ask to a new conversation with the verse
+        pinned and leaves Read's reader open. Browse pushes nothing, so has
+        no place to keep. iOS keeps the per-tab binding.
+      - ~~The update offer (`UpdateLaunchOffer`, `launchOfferOwner`) still has
         the old problem the migration notice had: if its window closes
         first, the sheet waits for the next launch. Its owner is
-        `@ObservationIgnored`, so the same fix needs it observed.
-      - Settings ▸ Theme on the Mac puts its Back button in the middle of the
-        window's toolbar, under the title, not at the leading edge.
+        `@ObservationIgnored`, so the same fix needs it observed.~~
+        **Fixed** (the owner is observed and handed on) and checked
+        2026-12-08 with `COUNCIL_UPDATE_MANIFEST`: with two windows open
+        and the first, the owner, closed before the check finished (a 12 s
+        delay added for the test only), the sheet came up in the other
+        window; after Not Now, New Window (⌥⌘N) opened without it. While
+        the sheet shows, macOS disables its window's close button and
+        File ▸ Close, so it can't be closed from under the sheet.
+      - ~~Settings ▸ Theme on the Mac puts its Back button in the middle of the
+        window's toolbar, under the title, not at the leading edge.~~
+        **Fixed** 2026-12-08. The `Settings` scene kept its preference-pane
+        toolbar with `.windowToolbarStyle(.unified)` and with an inline
+        title, so Settings is now a `Window` opened by Council ▸ Settings…
+        (⌘,), with the unified Liquid Glass toolbar: Back sits at the leading
+        edge beside the title in Theme, Content Packs and AI Backend. It
+        stays fixed-size (760×680), can't be minimised or made full screen,
+        isn't restored at launch and isn't listed in the Window menu, as the
+        Settings window was; resizable, the Mac's window tiler tiled it
+        beside the main window.
       - Seen once, in an inactive window on Tokyo Night: a hard line under
         the toolbar, where the key window shows the page running under the
         glass. Worth a look on a second Mac.
