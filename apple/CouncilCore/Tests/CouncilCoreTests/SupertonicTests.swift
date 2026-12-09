@@ -108,7 +108,7 @@ struct SupertonicSmokeTests {
             print("Supertonic \(style): \(String(format: "%.2f", seconds)) s of audio in \(elapsed), peak \(peak)")
             #expect(seconds > 2 && seconds < 15)
             #expect(peak > 0.01 && peak <= 1.5)
-            #expect(samples.allSatisfy(\.isFinite))
+            #expect(samples.allSatisfy { $0.isFinite })
 
             let url = FileManager.default.temporaryDirectory.appending(path: "supertonic-\(style).wav")
             try Self.wav(samples, sampleRate: synthesizer.sampleRate).write(to: url)

@@ -102,8 +102,8 @@ final class SupertonicSynthesizer {
             let style = try loadStyle(name)
             let ids = Self.textIDs(Self.preprocess(text), indexer: indexer)
             let n = ids.count
-            let textIDs = try Self.tensor(ids.map(Int64.init), elementType: .int64, shape: [1, n])
-            let textMask = try Self.tensor([Float](repeating: 1, count: n), elementType: .float, shape: [1, 1, n])
+            let textIDs = try Self.tensor(ids.map(Int64.init), elementType: .int64, shape: [1, NSNumber(value: n)])
+            let textMask = try Self.tensor([Float](repeating: 1, count: n), elementType: .float, shape: [1, 1, NSNumber(value: n)])
 
             // How long the line lasts, in seconds.
             let durationOut = try run(durationPredictor, ["text_ids": textIDs, "style_dp": style.dp,
@@ -123,7 +123,7 @@ final class SupertonicSynthesizer {
             let channels = latentDim * chunkCompressFactor
             var latent = Self.gaussian(count: channels * latentLength)
             let latentMask = try Self.tensor([Float](repeating: 1, count: latentLength), elementType: .float,
-                                             shape: [1, 1, latentLength])
+                                             shape: [1, 1, NSNumber(value: latentLength)])
             let latentShape: [NSNumber] = [1, NSNumber(value: channels), NSNumber(value: latentLength)]
             let totalStep = try Self.tensor([Float(Self.steps)], elementType: .float, shape: [1])
 
