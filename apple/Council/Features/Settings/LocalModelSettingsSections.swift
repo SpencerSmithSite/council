@@ -119,7 +119,7 @@ struct LocalModelSettingsSections: View {
     // MARK: - Other models on the device
 
     private var otherModels: [LocalModel] {
-        LocalModel.catalogue.filter { other in
+        LocalModel.known.filter { other in
             other != selected && (downloads.isRunning(other) || (disk[other.id]?.bytesOnDisk ?? 0) > 0)
         }
     }
@@ -362,7 +362,7 @@ struct LocalModelUnavailableSection: View {
                 Text("\(reason) Ollama or an API key will work here.")
                     .foregroundStyle(palette.secondaryLabel)
             }
-            ForEach(LocalModel.catalogue.filter { (disk[$0.id]?.bytesOnDisk ?? 0) > 0 }) { installed in
+            ForEach(LocalModel.known.filter { (disk[$0.id]?.bytesOnDisk ?? 0) > 0 }) { installed in
                 let size = LocalModelDownloads.size(disk[installed.id]?.bytesOnDisk ?? 0)
                 Text("\(installed.name) is downloaded and unused")
                     .foregroundStyle(palette.text)

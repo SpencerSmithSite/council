@@ -123,6 +123,13 @@ final class AppModel {
         if migration.library == nil {
             await onboarding.decide(supportDirectory: try? Self.supportDirectory())
         }
+        // The published model list kept at the last launch, before anything
+        // asks which models exist; then a check for a newer one, kept for the
+        // next launch (LocalModelCatalogue).
+        if let support = try? Self.supportDirectory() {
+            LocalModelCatalogue.loadCached(from: support)
+            Task.detached(priority: .utility) { await LocalModelCatalogue.refresh(into: support) }
+        }
         inference.start()
 
         let corpus: Corpus

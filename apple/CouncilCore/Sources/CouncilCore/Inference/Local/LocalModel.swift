@@ -89,9 +89,13 @@ public struct LocalModel: Sendable, Hashable, Identifiable {
 
     public let note: String
 
+    /// Ids of the models this one supersedes, as published in the remote list
+    /// (`replaces`). Empty for the built-in models.
+    public let replaces: [String]
+
     public init(id: String, name: String, repository: String, revision: String, files: [LocalModelFile],
                 ramMB: Int, minDeviceRAMMB: Int, minPhoneRAMMB: Int?, maxTokens: Int,
-                contextBudgetChars: Int, thinksByDefault: Bool, note: String) {
+                contextBudgetChars: Int, thinksByDefault: Bool, note: String, replaces: [String] = []) {
         self.id = id
         self.name = name
         self.repository = repository
@@ -104,6 +108,7 @@ public struct LocalModel: Sendable, Hashable, Identifiable {
         self.contextBudgetChars = contextBudgetChars
         self.thinksByDefault = thinksByDefault
         self.note = note
+        self.replaces = replaces
     }
 
     /// The whole download, in bytes. Derived from `files`, so it can't drift
@@ -300,15 +305,16 @@ public extension LocalModel {
     /// default when the id is unknown (a model removed in a later version,
     /// such as `gemma3-1b`).
     static func byID(_ id: String, on platform: LocalModelPlatform = .current) -> LocalModel {
-        catalogue.first { $0.id == id } ?? conservativeDefault(on: platform)
+        known.first { $0.id == id } ?? conservativeDefault(on: platform)
     }
 }
 
 // MARK: - The catalogue
 
 public extension LocalModel {
-    /// Every model, smallest first, for resolving a stored id whatever device
-    /// wrote it.
+    /// The models this build ships with, smallest first: what is offered until
+    /// the published list has been fetched once, and whenever it can't be
+    /// used.
     ///
     /// Qwen throughout, and deliberately so: it publishes at every size from
     /// 0.6B to 8B under Apache-2.0 with no gate, so one family can cover a
@@ -316,7 +322,19 @@ public extension LocalModel {
     /// Hugging Face account, which this backend promises readers they won't
     /// need. SmolLM 135M was tried in the Flutter app and removed: it ignored
     /// the retrieved passages entirely.
-    static let catalogue: [LocalModel] = [qwen3_0_6B, qwen3_1_7B, qwen3_4B, qwen3_8B]
+    static let builtIn: [LocalModel] = [qwen3_0_6B, qwen3_1_7B, qwen3_4B, qwen3_8B]
+
+    /// Every model on offer, across all platforms: the published list kept at
+    /// the last launch (`LocalModelCatalogue`), or `builtIn`.
+    static var catalogue: [LocalModel] { LocalModelCatalogue.active ?? builtIn }
+
+    /// Every model this device could have downloaded: `catalogue`, then
+    /// `builtIn`, then anything published once and since dropped. For
+    /// resolving a stored id and finding weights on disk, never for offering.
+    static var known: [LocalModel] {
+        var seen = Set<String>()
+        return (catalogue + builtIn + LocalModelCatalogue.retired).filter { seen.insert($0.id).inserted }
+    }
 
     /// The tokenizer files are byte-identical across all four repositories.
     private static let qwenTokenizerFiles: [LocalModelFile] = [

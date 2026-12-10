@@ -79,7 +79,7 @@ struct AIBackendView: View {
         // last check, and an Ollama host may have come up.
         .task { await inference.refreshStatus() }
         .task(id: inference.downloads.revision) {
-            disk = await inference.downloads.state(of: LocalModel.catalogue)
+            disk = await inference.downloads.state(of: LocalModel.known)
         }
         #if os(macOS)
         .frame(minWidth: 480, minHeight: 480)
