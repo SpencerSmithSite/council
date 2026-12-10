@@ -1498,6 +1498,31 @@ will see; both notes come off once these are settled.
       privacy line names the host the question goes to, as Ollama's does.
       Test against an OpenAI-style server that is not OpenAI before calling
       it done, as their streaming and error replies differ in small ways.
+- [ ] **New tagline: "Bible & Christian Theology Research".** Asked
+      2026-12-10, replacing "Theology research" and its variants everywhere
+      the app describes itself. Where it appears now:
+      - Linux: `linux/packaging/site.spencersmith.council.desktop`
+        (`GenericName=Theology Research`, which launchers show beside the
+        name, and the `Comment`) and the package `Description` in
+        `linux/packaging/build_packages.sh`.
+      - Flutter Settings' About footer: "Christian Theology Research"
+        (`settings_screen.dart`).
+      - Apple Settings' About footer: "Council, for Christian theology
+        research." (`SettingsView.swift`), unless the footer goes altogether
+        under *Drop the little explanatory footers* above; decide together.
+      - `pubspec.yaml` `description` and the opening line of `README.md`.
+      - App Store subtitle: `apple/PLAN.md` already plans "Bible & Christian
+        Theology" (30-character limit; the full tagline is 38), so keep that
+        there or shorten to fit.
+      - The website (spencersmith.site repo): the Council home page's
+        `<title>` "Council — offline theology research", its headline and
+        `og:`/`twitter:` titles "Christian theology research, on your
+        device" (`public/council/index.html`, and the image alt text on
+        `docs`, `download` and `sources`), the share card
+        (`docs/council-share-card.html`) and the project blurb in
+        `lib/projects.ts`.
+      Windows has no tagline in its installer or file description today, so
+      add one there if a place for it exists.
 - [ ] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
