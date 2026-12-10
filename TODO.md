@@ -1293,6 +1293,20 @@ will see; both notes come off once these are settled.
       asked for" promise. This is the Flutter app (Android, Windows, Linux);
       the Apple app's onboarding already offers a Download that carries on
       afterwards, so check it behaves the same way.
+- [ ] **Android: the local model download fails with HTTP 404.** Seen
+      2026-12-10 in onboarding: *Download 500 MB* for Qwen 3 0.6B ends in
+      "DownloadException: Model not found (HTTP 404) ... Use /resolve/main/
+      format, not /blob/main/". On iPhone the same step works (Qwen 3 1.7B
+      downloaded). The URLs in `local_model_backend.dart` already use
+      `/resolve/main/`, so that hint is the download package's stock message,
+      not the cause. The same 0.6B file downloaded fine on the emulator on
+      2026-08-11 (see the Hexagon entry above), so the likeliest cause is that
+      the file was renamed, moved or gated in its `litert-community`
+      repository since. Check every tier's URL against what the repository
+      holds now, not just 0.6B, and show a plain-English error instead of the
+      exception text. The sizes differ by platform (500 MB here, 347 MB on
+      iPhone) because the two apps download different builds of the model, so
+      that part is expected.
 
 ### Features seen elsewhere that Council lacks — added 2026-12-09
 
