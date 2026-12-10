@@ -220,7 +220,7 @@ Checked and **not usable**:
 
 | archive | status | note |
 |---|---|---|
-| quod.lib.umich.edu (EEBO) | 403 | Institutional access required |
+| quod.lib.umich.edu (EEBO) | 403 | Institutional access required. **Out of date as a verdict on EEBO-TCP's texts**, which are now open; see *Found by comparison* below |
 | gameo.org (Mennonite encyclopedia) | 403 | Blocks automated access; approach for permission |
 | anglican.net | no response | Dead or blocking |
 | wesley.nnu.edu | no response | Dead. **Superseded by CCEL's Wesley shelf** — see the Methodist section |
@@ -736,6 +736,156 @@ audit above.
 Once two or three of these land, the pack split should be revisited: the
 boundaries live in `tools/data/packs.json` and re-splitting is an edit and a
 rebuild, not a code change.
+
+---
+
+## Found by comparison — 2026-12-09
+
+Two other projects were looked at for what they hold that Council does not: an
+open library of about 9,300 historic Christian works that AI assistants can
+search, and a Reformed reading app for iPhone. The comparison was by author
+and title, so treat the gaps below as candidates, not a verified list; each
+still goes through the usual checks (`audit_corpus.py`, provenance, rights per
+work).
+
+**Take every work from the archive that holds it, never from another
+project's files.** The open library's own compiled files carry its own terms,
+which require a written licence for use in an app, and its keyed or
+corrected texts are its work. The originals below are public domain or
+openly licensed at their source, and that source is where Council's copy has
+to come from, with its own provenance line.
+
+**More than a third of the open library is uncorrected OCR from
+archive.org scans,** which this corpus refuses. So its size is not the measure of the gap.
+The groups that matter are these.
+
+### 1. EEBO-TCP: the largest opening, and this file had it marked closed
+
+About 2,450 of the open library's works are early English printed books
+(1473–1700) from the Text Creation Partnership. These are **keyed by hand, not
+OCR**, so they meet this corpus's text standard. The 403 recorded under
+*Archives* was the University of Michigan's reading interface, not the texts:
+Phase 1 (about 25,000 texts) was released under a Creative Commons public
+domain dedication in January 2015, and Phase 2 became freely available in
+2020. Check the licence statement on each file as it is ingested, and
+download from the TCP's public releases rather than the Michigan interface.
+
+What it holds that Council lacks is most of the Puritans and the English
+Reformers: Perkins, Sibbes, Thomas Goodwin, Jeremiah Burroughs, Rutherford,
+Thomas Brooks, John Preston, William Bridge, John Cotton, Thomas
+Hooker, Thomas Shepard, Increase and Cotton Mather, Lancelot Andrewes, John
+Jewel, Tyndale, Joseph Hall, Christopher Love, Swinnock, Edward Reynolds,
+James Ussher. **One prerequisite:** the spelling is not modernised (*vertue*,
+*heauen*), so search has to understand old spelling before these go in. That
+is on `TODO.md`'s list.
+
+### 2. Denominational records before 1931
+
+About 570 official documents: disciplines, manuals, constitutions and
+assembly minutes. All are public domain by date; most are archive.org scans,
+so they come in by the two-witness route or not at all. Several are already on
+this file's own wanted list, and this shows where they are:
+
+- **Pentecostal and Holiness:** Assemblies of God General Council minutes
+  1914, 1916 (the *Statement of Fundamental Truths*) and 1917; Church of the
+  Nazarene *Manual* 1923 and 1928; Salvation Army *Doctrines* 1911 and
+  *Handbook of Doctrine* 1923; Christian and Missionary Alliance
+  constitution 1904.
+- **Catholic before 1931:** the Baltimore Catechism, Vatican I's decrees,
+  Pius IX's *Syllabus* (1864), Leo XIII's encyclicals (1903 collection),
+  Waterworth's Trent (1848), the Roman Catechism (Donovan 1829; McHugh and
+  Callan 1923), the 1917 Code (Latin), Denzinger (1911, Latin).
+- **Lutheran:** the Book of Concord (Henkel 1851; Jacobs 1911), Walther's
+  *Law and Gospel* (Dau translation, 1929), synod proceedings from the General
+  Council, Missouri, Ohio and Augustana synods.
+- **Others:** Methodist Episcopal disciplines, Presbyterian (PCUSA, PCUS)
+  assembly minutes, Reformed Church in America, Lambeth Conference
+  resolutions, Southern and Northern Baptist conventions, Moravian, Free
+  Methodist, Congregational councils, and Orthodox material including
+  Nikolaj Velimirović's pre-1931 work.
+
+### 3. Commentaries, which the verse sheet in `TODO.md` would use
+
+Keil and Delitzsch (T&T Clark, 1860s–90s), Ellicott's *Commentary for English
+Readers*, the *Pulpit Commentary* (Spence and Exell), Lange (Schaff's
+American edition), the *International Critical Commentary* volumes published
+by 1930, the *Expositor's Bible*, Alexander Maclaren's *Expositions*, and
+Bengel's *Gnomon*. All public domain by date. Several have keyed texts on CCEL
+or Wikisource, which should be found before any scan is considered.
+
+### 4. Writers from the 1800s and early 1900s
+
+B. B. Warfield, Abraham Kuyper (the 1898 Stone Lectures and other English
+translations by 1930), J. H. Newman, G. K. Chesterton (*Orthodoxy*, 1908;
+*The Everlasting Man*, 1925), George MacDonald's *Unspoken Sermons*, D. L.
+Moody, R. A. Torrey, F. B. Meyer, G. Campbell Morgan, A. B. Simpson, E. M.
+Bounds, Frances Ridley Havergal, Alfred Edersheim, Thomas Chalmers, Charles
+Simeon, Philip Doddridge, Isaac Watts, Alphonsus Liguori, and Teresa of Ávila
+(whose CCEL copy was removed as misattributed; see TODO.md).
+
+Rights need care for two of them. **Herman Bavinck:** the Dutch *Gereformeerde
+Dogmatiek* (1895–1901) and *The Philosophy of Revelation* (1909, English) are
+public domain, but the English *Reformed Dogmatics* (2003–08) is in copyright.
+**A. W. Pink:** he wrote until 1952, so check each title's first publication
+date rather than his name.
+
+Single works the iPhone app shows that Council lacks: Charnock's *Existence
+and Attributes of God*, Gill's *The Cause of God and Truth*, Benjamin Keach's
+*Baptist Catechism* (1693) and *Tropologia*, Beddome's exposition of the
+Baptist Catechism (1752), Calvin's Genevan Catechism (1542), and Aquinas's
+*Summa contra Gentiles* (English Dominican translation, 1923–29, public domain
+by date). Every one is old enough to be public domain; find a clean
+transcription for each.
+
+### 5. Fathers beyond the Ante-Nicene and Nicene sets
+
+Bede, Boethius, Cyril of Alexandria, Ennodius, Sedulius, and Cramer's Greek
+catenae, plus Greek and Latin originals from the Open Greek and Latin
+Project. **Those originals are CC BY-SA**, which obliges anything built from
+them to carry the same licence; decide whether packs can do that before any
+go in.
+
+### 6. Black churches in the American South, 1780–1925
+
+About 190 works from UNC's *Documenting the American South*: Richard Allen,
+Daniel Payne and Henry McNeal Turner of the AME Church, Black Baptist
+association minutes, and the narratives of preachers. **Keyed and encoded
+texts, not OCR**, and UNC offers the bulk data "for use without restriction"
+(it asks for credit). The works themselves are public domain by date. The
+historic Black denominations have no tradition row and no text in the corpus
+today, so this would open one.
+
+### 7. Pietism and reference works
+
+Johann Arndt's *True Christianity*, Spener's *Pia Desideria*, Zinzendorf, and
+Bogatzky. Reference: Strong's *Concordance* (1890), Brown–Driver–Briggs
+(1906), Abbott-Smith's Greek lexicon (1922), McClintock and Strong's
+*Cyclopaedia*, and the *Catholic Encyclopedia* (1907–14), which would also feed
+author pages and the lexicon on the verse sheet.
+
+**Left out:** the open library's Jewish texts (Mishnah translations, Philo,
+Josephus, Abarbanel), Plato, Nietzsche, Hindu philosophy and most of its
+fiction and poetry. They are outside the scope at the top of this file.
+
+### 8. Commentaries and sermons for comparing Luther, Calvin and Wesley
+
+Found the same day, from an AI tool built around those three voices. It names
+no sources of its own, so this is what Council would need to set the three
+side by side on one verse (see *Compare side by side* in `TODO.md`). Calvin
+is covered: the *Institutes* and 45 volumes of commentary are in.
+
+- **Wesley's *Explanatory Notes*** on the New Testament (1755), already
+  marked "next" under the Methodist section above, and on the **Old
+  Testament** (1765), which no list here had. Both public domain; CCEL's
+  `/ccel/wesley/notes` is the first place to check for the Old Testament
+  half too.
+- **Luther in the Lenker edition** (Minneapolis, 1903–10), public domain by
+  date and keyed by Project Gutenberg's volunteers: *Commentary on Genesis*
+  volumes 1 and 2, and *Epistle Sermons* volumes 2 and 3. Lenker's *Church
+  Postil* and the other volumes of the series are the same edition and the
+  same rights; look for keyed copies before any scan.
+- **Luther's *Bondage of the Will*** in Henry Cole's 1823 translation,
+  already on `TODO.md`'s refused list for want of a dated edition.
 
 ---
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../theme/quiet.dart';
 import '../theme/themes.dart';
+import '../theme/window_translucency.dart';
 import 'settings_service.dart';
 
 /// Reactive view over [SettingsService].
@@ -21,6 +22,9 @@ class SettingsProvider extends ChangeNotifier {
   bool _autoCheckUpdates = true;
   bool _isLoaded = false;
   bool _hasOnboarded = false;
+  TranslucencyScope _translucencyScope = TranslucencyScope.off;
+  double _transparency = 0.3;
+  double _blur = 2 / 3;
 
   /// The brightness mode (System / Light / Dark). Paired with [themeId] it fully
   /// describes the appearance. Screens read this; `MaterialApp` reads [themeMode].
@@ -46,6 +50,22 @@ class SettingsProvider extends ChangeNotifier {
   /// Whether to look for a newer Council at launch. On unless turned off — see
   /// [SettingsService.getAutoCheckUpdates] for why that default is deliberate.
   bool get autoCheckUpdates => _autoCheckUpdates;
+
+  /// Which part of the window is see-through. Windows and Linux only; read
+  /// [translucency] rather than this to get [TranslucencyScope.off] elsewhere.
+  TranslucencyScope get translucencyScope => _translucencyScope;
+  double get transparency => _transparency;
+  double get blur => _blur;
+
+  /// The translucency to draw. Always off where the setting is not offered,
+  /// whatever is stored, so an Apple or Android build never turns see-through.
+  WindowTranslucency get translucency => WindowTranslucency.isOffered
+      ? WindowTranslucency(
+          scope: _translucencyScope,
+          transparency: _transparency,
+          blur: _blur,
+        )
+      : WindowTranslucency.off;
 
   /// False on first launch, and only then.
   bool get hasOnboarded => _hasOnboarded;
@@ -74,6 +94,10 @@ class SettingsProvider extends ChangeNotifier {
     _showCitations = await _settings.getShowCitations();
     _autoCheckUpdates = await _settings.getAutoCheckUpdates();
     _hasOnboarded = await _settings.getHasOnboarded();
+    _translucencyScope =
+        TranslucencyScope.fromName(await _settings.getTranslucencyScope());
+    _transparency = await _settings.getTransparency();
+    _blur = await _settings.getBlur();
     _isLoaded = true;
     notifyListeners();
   }
@@ -117,6 +141,24 @@ class SettingsProvider extends ChangeNotifier {
     _autoCheckUpdates = value;
     notifyListeners();
     await _settings.setAutoCheckUpdates(value);
+  }
+
+  Future<void> setTranslucencyScope(TranslucencyScope scope) async {
+    _translucencyScope = scope;
+    notifyListeners();
+    await _settings.setTranslucencyScope(scope.name);
+  }
+
+  Future<void> setTransparency(double value) async {
+    _transparency = value.clamp(0.0, 1.0);
+    notifyListeners();
+    await _settings.setTransparency(_transparency);
+  }
+
+  Future<void> setBlur(double value) async {
+    _blur = value.clamp(0.0, 1.0);
+    notifyListeners();
+    await _settings.setBlur(_blur);
   }
 
   Future<void> resetAll() async {

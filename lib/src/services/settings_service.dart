@@ -14,6 +14,9 @@ class SettingsService {
   static const String _fontSizeKey = 'font_size';
   static const String _showCitationsKey = 'show_citations';
   static const String _autoCheckUpdatesKey = 'auto_check_updates';
+  static const String _translucencyScopeKey = 'window_translucency_scope';
+  static const String _transparencyKey = 'window_transparency';
+  static const String _blurKey = 'window_blur';
 
   Future<SharedPreferences> get _prefs async => await SharedPreferences.getInstance();
 
@@ -148,6 +151,41 @@ class SettingsService {
     await prefs.setBool(_autoCheckUpdatesKey, value);
   }
 
+  /// Which part of the window is see-through (Windows and Linux): a
+  /// [TranslucencyScope] name, or null for never set, which reads as off.
+  Future<String?> getTranslucencyScope() async {
+    final prefs = await _prefs;
+    return prefs.getString(_translucencyScopeKey);
+  }
+
+  Future<void> setTranslucencyScope(String name) async {
+    final prefs = await _prefs;
+    await prefs.setString(_translucencyScopeKey, name);
+  }
+
+  /// How see-through a translucent surface is, 0–1. The default is enough to
+  /// show the effect is on without costing legibility.
+  Future<double> getTransparency() async {
+    final prefs = await _prefs;
+    return (prefs.getDouble(_transparencyKey) ?? 0.3).clamp(0.0, 1.0);
+  }
+
+  Future<void> setTransparency(double value) async {
+    final prefs = await _prefs;
+    await prefs.setDouble(_transparencyKey, value.clamp(0.0, 1.0));
+  }
+
+  /// How strongly a translucent surface blurs what is behind it, 0–1.
+  Future<double> getBlur() async {
+    final prefs = await _prefs;
+    return (prefs.getDouble(_blurKey) ?? 2 / 3).clamp(0.0, 1.0);
+  }
+
+  Future<void> setBlur(double value) async {
+    final prefs = await _prefs;
+    await prefs.setDouble(_blurKey, value.clamp(0.0, 1.0));
+  }
+
   /// Clear all settings
   Future<void> clearAll() async {
     final prefs = await _prefs;
@@ -162,5 +200,8 @@ class SettingsService {
     // Read-aloud's voice and speed (ReadAloudSettings).
     await prefs.remove('read_aloud_voice');
     await prefs.remove('read_aloud_rate');
+    await prefs.remove(_translucencyScopeKey);
+    await prefs.remove(_transparencyKey);
+    await prefs.remove(_blurKey);
   }
 }

@@ -25,6 +25,8 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  backdrop_ = std::make_unique<WindowBackdrop>(
+      flutter_controller_->engine()->messenger(), GetHandle());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -40,6 +42,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  backdrop_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -65,6 +68,14 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
       break;
+    case WM_DWMCOLORIZATIONCOLORCHANGED: {
+      // The base window resets the title bar to the system's light or dark
+      // here, which would undo a backdrop matched to the app's own theme.
+      LRESULT handled =
+          Win32Window::MessageHandler(hwnd, message, wparam, lparam);
+      if (backdrop_) backdrop_->Reapply();
+      return handled;
+    }
   }
 
   return Win32Window::MessageHandler(hwnd, message, wparam, lparam);

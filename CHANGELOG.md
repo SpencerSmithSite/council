@@ -27,6 +27,12 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   Settings makes the window solid again. It uses the same settings as the
   Windows and Linux version, without its sidebar-only option, since the Mac's
   sidebar is already glass. Off by default, and off looks exactly as before.
+- **Transparency and blur on Windows and Linux.** Theme > Transparency makes
+  the sidebar, or the whole window, see-through, with sliders for how much
+  and how blurred. Windows offers four levels of blur behind a window rather
+  than a radius, so in whole-app mode the slider steps through them, up to
+  Mica. On Linux the desktop decides the blur behind the window: KDE Plasma
+  blurs it on X11. Off by default, and off while high contrast is on.
 
 ### Changed
 
