@@ -133,6 +133,11 @@ public enum LocalModelCatalogue {
             guard let model = model(entry, appVersion: appVersion), ids.insert(model.id).inserted else { continue }
             out.append(model)
         }
+        // A model replaced by one this runtime can use is no longer offered
+        // here, though it stays listed for the other app if its successor has
+        // no build there yet. (It stays resolvable through `known`.)
+        let replaced = Set(out.flatMap(\.replaces))
+        out.removeAll { replaced.contains($0.id) }
         guard out.contains(where: { $0.minPhoneRAMMB != nil }) else { return nil }
         return out.sorted { $0.ramMB < $1.ramMB }
     }

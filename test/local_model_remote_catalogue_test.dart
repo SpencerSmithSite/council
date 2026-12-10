@@ -126,6 +126,27 @@ void main() {
     });
   });
 
+  test('a replaced model is offered only where its successor is not', () {
+    // The successor has an Apple build only: Flutter keeps offering the old
+    // model, and would hide it once the successor had a LiteRT build.
+    final c = shipped();
+    final next = json.decode(json.encode((c['models'] as List).first))
+        as Map<String, dynamic>;
+    next['id'] = 'next-small';
+    next['replaces'] = ['qwen3-0.6b'];
+    (next['builds'] as Map).remove('litertlm');
+    (c['models'] as List).add(next);
+    final ids = LocalModelCatalogue.parse(c, appVersion: today)!.map((m) => m.id);
+    expect(ids, contains('qwen3-0.6b'));
+    expect(ids, isNot(contains('next-small')));
+
+    (next['builds'] as Map)['litertlm'] =
+        litert((shipped()['models'] as List).first as Map<String, dynamic>);
+    final both = LocalModelCatalogue.parse(c, appVersion: today)!.map((m) => m.id);
+    expect(both, contains('next-small'));
+    expect(both, isNot(contains('qwen3-0.6b')));
+  });
+
   group('once published', () {
     test('the list replaces the built-in one', () {
       final c = withFirst((m) {

@@ -196,6 +196,11 @@ class LocalModelCatalogue {
       if (model == null || !ids.add(model.id)) continue;
       out.add(model);
     }
+    // A model replaced by one this runtime can use is no longer offered here,
+    // though it stays listed for the other app if its successor has no build
+    // there yet. (It stays resolvable through `known` while it is on disk.)
+    final replaced = {for (final m in out) ...m.replaces};
+    out.removeWhere((m) => replaced.contains(m.id));
     if (!out.any((m) => m.minPhoneRamMb != null)) return null;
     out.sort((a, b) => a.ramMb.compareTo(b.ramMb));
     return out;
