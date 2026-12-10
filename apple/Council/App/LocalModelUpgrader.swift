@@ -108,7 +108,7 @@ extension InferenceModel {
 
 /// True the first time only, so a continuation is resumed once however many
 /// times the path monitor reports.
-private final class Resumed: Sendable {
+private nonisolated final class Resumed: Sendable {
     private let done = Mutex(false)
     func claim() -> Bool {
         done.withLock { done in
