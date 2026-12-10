@@ -1275,6 +1275,14 @@ will see; both notes come off once these are settled.
       context-menu focus ring around the full List row, from the sidebar to
       the window's edge, not around the card. The menu itself works; this is
       cosmetic. Seen on Notes; every `quietListRow()` list will do the same.
+- [ ] **Android: the loading screen shows only a glow, not the app icon.**
+      Seen 2026-12-10 on the onboarding/loading screen: the soft slate glow
+      pulses, but the Quiet app icon that should sit in it is missing. The
+      likely cause, not yet confirmed: `BrandLoader` draws
+      `assets/icon/tile.png`, and `pubspec.yaml` declares only
+      `assets/icon/icon.png`, so the image can't load and the halo is all
+      that is left. The same widget is the cold-start splash
+      (`BrandSplash`), so check Windows and Linux too.
 
 ### Features seen elsewhere that Council lacks — added 2026-12-09
 
