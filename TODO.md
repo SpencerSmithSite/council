@@ -1415,6 +1415,22 @@ will see; both notes come off once these are settled.
       `.primaryAction` item in `ChatView.swift`, so the same placement fix
       should cover both. Settle one rule for every screen's toolbar buttons
       while doing it.
+- [ ] **Replace the accent bar down a quoted passage's left edge.** Asked
+      2026-12-10: Captain doesn't like the coloured rule and wants a
+      different touch of flair in its place. The same bar is on two cards in
+      both apps: the passage at the top of a note (Apple:
+      `NoteEditorView.swift`; Flutter: `note_editor_screen.dart`) and the
+      passage pinned above an Ask conversation (Apple: `ChatView.swift`;
+      Flutter: `_PassageBanner` in `chat_screen.dart`). Change all four
+      together. Ideas that fit Quiet, one accent and lots of space, to choose
+      from when it is built:
+      1. A large opening quotation mark in Instrument Serif, in the accent,
+         set into the card's top-left corner.
+      2. The accent's soft glow (the halo already behind the brand mark)
+         faintly behind the card, so it lifts from the page.
+      3. The passage set in the serif reading face instead of the UI face,
+         with the reference in small caps in the accent below it.
+      Pick one, not several: Captain has turned down busy styles.
 - [ ] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
