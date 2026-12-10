@@ -216,10 +216,28 @@ extension EnvironmentValues {
     /// each row, header and card insets itself by it (`quietListRow()`,
     /// `quietListHeader()`, `QuietPageHeader.listRow()`). Zero elsewhere.
     @Entry var quietMeasureMargin: CGFloat = 0
+    /// On the Mac, how much of the list's width its own scroller takes at
+    /// the trailing edge: a legacy scroller ("Show scroll bars: Always", or
+    /// a mouse) narrows the rows when the list scrolls, and the cards give
+    /// that back from their trailing margin, so a long list's cards end
+    /// where a short one's do. Zero for overlay scrollers.
+    @Entry var quietScrollerInset: CGFloat = 0
 }
 
 private struct QuietMeasureMargins: ViewModifier {
     @State private var width: CGFloat = 0
+    #if os(macOS)
+    /// Whether the list is long enough to scroll, and so has a scroller.
+    @State private var scrolls = false
+
+    /// The width a scroller takes from the rows: none for the overlay
+    /// scrollers a trackpad gets.
+    private static var legacyScrollerWidth: CGFloat {
+        NSScroller.preferredScrollerStyle == .legacy
+            ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
+            : 0
+    }
+    #endif
 
     func body(content: Content) -> some View {
         let margin = max(0, ((width - quietMeasureWidth) / 2).rounded(.down))
@@ -231,7 +249,13 @@ private struct QuietMeasureMargins: ViewModifier {
         // width and its rows, headers and cards inset themselves.
         content
             .environment(\.quietMeasureMargin, margin)
+            .environment(\.quietScrollerInset, scrolls ? Self.legacyScrollerWidth : 0)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentSize.height > geometry.containerSize.height + 0.5
+            } action: { _, overflows in
+                scrolls = overflows
+            }
         #else
         content
             // Safe-area padding, not contentMargins: on iOS a contentMargins
@@ -315,12 +339,14 @@ extension QuietPageHeader {
 private struct QuietHeaderRow<Accessory: View>: View {
     let header: QuietPageHeader<Accessory>
     @Environment(\.quietMeasureMargin) private var margin
+    @Environment(\.quietScrollerInset) private var scrollerInset
 
     var body: some View {
         header
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 0, leading: margin, bottom: 0, trailing: margin))
+            .listRowInsets(EdgeInsets(top: 0, leading: margin, bottom: 0,
+                                      trailing: max(0, margin - scrollerInset)))
     }
 }
 #endif
@@ -436,6 +462,7 @@ private struct QuietListHeaderMargin: ViewModifier {
 private struct QuietCardRow: ViewModifier {
     @Environment(\.councilPalette) private var palette
     @Environment(\.quietMeasureMargin) private var margin
+    @Environment(\.quietScrollerInset) private var scrollerInset
     @State private var hovering = false
 
     func body(content: Content) -> some View {
@@ -455,7 +482,8 @@ private struct QuietCardRow: ViewModifier {
             .contentShape(.quietCard)
             .onHover { hovering = $0 }
             // Half the gap above, half below: cards 6pt apart.
-            .listRowInsets(EdgeInsets(top: 3, leading: margin, bottom: 3, trailing: margin))
+            .listRowInsets(EdgeInsets(top: 3, leading: margin, bottom: 3,
+                                      trailing: max(0, margin - scrollerInset)))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
     }
