@@ -5,7 +5,7 @@ All notable changes to Council will be documented in this file.
 Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 `30.0.0` predate that scheme and are left as they were written.
 
-## [Unreleased]
+## [2026.12.9+9] - 2026-12-09
 
 ### New
 

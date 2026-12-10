@@ -22,8 +22,8 @@ settings:
     # CalVer, as in pubspec.yaml: the release date, then a build counter that
     # only ever goes up and is never reset when the date changes. Keep these in
     # step with pubspec.yaml while both apps ship.
-    MARKETING_VERSION: "2026.10.29"
-    CURRENT_PROJECT_VERSION: "8"
+    MARKETING_VERSION: "2026.12.9"
+    CURRENT_PROJECT_VERSION: "9"
 
 targets:
   Council:
