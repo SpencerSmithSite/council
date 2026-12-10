@@ -74,8 +74,9 @@ struct ReadView: View {
             // customisable toolbar beside the `.searchable` field crashed
             // AppKit, both in View ▸ Customize Toolbar… (snapshotting the
             // search item for the palette) and in toolbar layout on switching
-            // to Read (2026-12-08). The reader and the note editor, which
-            // have no search field, stay customisable.
+            // to Read (2026-12-08). The reader and the note editor are plain
+            // on the Mac too: pushed above a search field, theirs crashed
+            // the same way (2026-12-10).
             .toolbar { toolbarContent }
             // Reloads when the corpus opens and whenever a pack changes what
             // is installed, so a download shows up without a pull to refresh.

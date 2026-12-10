@@ -60,7 +60,14 @@ struct NoteEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .councilScreenBackground()
+            // Plain on the Mac, for the reason the reader's is: pushed onto
+            // Notes' stack, whose root has a search field, a customisable
+            // toolbar is the one that crashed AppKit's toolbar layout.
+            #if os(macOS)
+            .toolbar { toolbarContent }
+            #else
             .toolbar(id: "note-editor") { toolbarContent }
+            #endif
             .confirmationDialog("Delete this note?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
                     Task { await deleteNote() }
@@ -184,7 +191,7 @@ struct NoteEditorView: View {
             .padding(.vertical, 4)
     }
 
-    /// Customisable on the Mac (View ▸ Customize Toolbar…), so each has an id.
+    /// Customisable on iPad (not the Mac: see `body`), so each has an id.
     @ToolbarContentBuilder
     private var toolbarContent: some CustomizableToolbarContent {
         // Always present, disabled until the note has loaded: an item that

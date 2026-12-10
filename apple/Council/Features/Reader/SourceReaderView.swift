@@ -59,7 +59,18 @@ struct SourceReaderView: View {
             // selection toolbar takes the bottom edge while it's up.
             .toolbar(.hidden, for: .tabBar)
             #endif
+            // Customisable on iPad; a plain toolbar on the Mac. Pushed onto
+            // the Library's stack, whose root has a search field, the Mac's
+            // customisable toolbar crashed AppKit in toolbar layout
+            // (NSToolbarItemViewer inserting a nil item) every time a work
+            // was opened, on apple-native as well (2026-12-10): the same
+            // fault as the shelf's own customisable toolbar beside its
+            // search field (see `ReadView`).
+            #if os(macOS)
+            .toolbar { readerToolbar }
+            #else
             .toolbar(id: "reader") { readerToolbar }
+            #endif
             .passageActions(selection)
             // Read-aloud's controls, while this work is being read. Out of
             // the way while verses are selected: the selection's own toolbar
@@ -279,8 +290,8 @@ struct SourceReaderView: View {
         return reader.sections[index].title ?? "Section \(index + 1)"
     }
 
-    /// Each item has an id so the Mac's toolbar can be customised (View ▸
-    /// Customize Toolbar…), and an iPad's with it.
+    /// Each item has an id so an iPad's toolbar can be customised. (Not the
+    /// Mac's: see `body`.)
     @ToolbarContentBuilder
     private var readerToolbar: some CustomizableToolbarContent {
         ToolbarItem(id: "contents", placement: .primaryAction) {
