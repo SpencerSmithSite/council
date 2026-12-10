@@ -31,6 +31,12 @@
               "value": {
                 "solid": "srgb:0.66275,0.76078,0.90196,1.00000"
               }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
             }
           ]
         }
@@ -41,7 +47,7 @@
       },
       "translucency": {
         "enabled": true,
-        "value": 0.4
+        "value": 0.25
       },
       "specular": true
     },
