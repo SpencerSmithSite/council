@@ -1384,6 +1384,16 @@ will see; both notes come off once these are settled.
       backdrop drawn as active, or show a live preview of the effect inside
       the Theme page itself. Check also that the main window redraws at once
       rather than on its next focus.
+- [ ] **Link the Library count in About to the website's Sources page.**
+      Asked 2026-12-10, for every platform. The "55 sources · 5,518
+      passages" value in Settings > About (Apple: `aboutSection` in
+      `SettingsView.swift`; Flutter: `settings_screen.dart`) opens
+      https://www.spencersmith.site/council/sources.html, the page the site's
+      own nav calls Sources (`public/council/sources.html` in the
+      spencersmith.site repo). It should look like a link (accent colour, an
+      arrow), not plain grey text. The app counts what is installed and the
+      page lists the whole catalogue, so the numbers will differ, which is
+      fine as long as nothing implies they match.
 - [ ] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
