@@ -153,6 +153,7 @@ Map<String, Object?> _release(PlatformRelease r) => {
       'version': _versionJson(r.version),
       'bytes': r.bytes,
       'sha256': r.sha256,
+      'minimumOs': r.minimumOs,
       'megabytes': r.megabytes,
       'fileName': r.fileName,
     };

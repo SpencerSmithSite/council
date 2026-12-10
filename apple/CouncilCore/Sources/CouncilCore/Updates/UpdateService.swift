@@ -152,6 +152,8 @@ public final class UpdateService: Sendable {
         guard let manifest = await fetchManifest(), let release = manifest.platforms[platform] else {
             return nil
         }
+        // A release this system can't run is not an update (`minimum_os`).
+        guard release.runs(on: PlatformRelease.runningOSVersion) else { return nil }
         guard release.version > currentVersion else { return nil }
         return AvailableUpdate(release: release, notes: manifest.notes, page: manifest.page)
     }

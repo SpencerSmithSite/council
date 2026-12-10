@@ -58,6 +58,7 @@ struct GoldenManifestCase: Decodable, Sendable, CustomTestStringConvertible {
         let version: GoldenVersion
         let bytes: Int?
         let sha256: String?
+        let minimumOs: [Int]?
         let megabytes: Int
         let fileName: String
     }
@@ -148,6 +149,7 @@ enum GoldenUpdates {
             #expect(GoldenVersion(got.version) == want.version, "\(id)")
             #expect(got.bytes == want.bytes, "\(id)")
             #expect(got.sha256 == want.sha256, "\(id)")
+            #expect(got.minimumOS == want.minimumOs, "\(id)")
             #expect(got.megabytes == want.megabytes, "\(id)")
             #expect(got.fileName == want.fileName, "\(id)")
         }

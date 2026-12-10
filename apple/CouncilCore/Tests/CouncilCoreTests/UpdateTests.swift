@@ -557,3 +557,36 @@ struct LiveUpdateManifestTests {
         }
     }
 }
+
+// `minimum_os` (the Dart's _minimumOsTests): the native app needs OS 26, and an
+// update prompt must not offer a build that won't open.
+@Suite struct MinimumOSTests {
+    private func release(_ minimum: [Int]?) -> PlatformRelease {
+        PlatformRelease(platform: "macos", delivery: .download, url: URL(string: "https://h/Council-macos.dmg")!,
+                        version: v("2026.12.9+9"), minimumOS: minimum)
+    }
+
+    @Test func readsPlainDottedNumbersOnly() {
+        #expect(PlatformRelease.parseOSVersion("26") == [26])
+        #expect(PlatformRelease.parseOSVersion("26.0") == [26, 0])
+        #expect(PlatformRelease.parseOSVersion("26.1.2") == [26, 1, 2])
+        for bad in ["", " 26", "26.", "26.x", "0x1A", "-1", "26.1.2.3"] {
+            #expect(PlatformRelease.parseOSVersion(bad) == nil, "\(bad)")
+        }
+    }
+
+    @Test func aReleaseRunsOnItsMinimumAndLaterNotBefore() {
+        let r = release([26, 0])
+        #expect(r.runs(on: [26]))
+        #expect(r.runs(on: [26, 0, 1]))
+        #expect(r.runs(on: [27, 0]))
+        #expect(!r.runs(on: [15, 7, 2]))
+        #expect(!r.runs(on: [25, 9]))
+        #expect(!release([26, 1]).runs(on: [26]))
+    }
+
+    @Test func unknownOnEitherSideKeepsTheOldBehaviour() {
+        #expect(release(nil).runs(on: [12]))
+        #expect(release([26]).runs(on: nil))
+    }
+}

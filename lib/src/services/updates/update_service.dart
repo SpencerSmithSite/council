@@ -110,7 +110,21 @@ class UpdateService {
     if (manifest == null) return null;
     final release = manifest.forCurrentPlatform();
     if (release == null) return null;
+    if (!release.runsOn(runningOsVersion())) return null;
     return release.version > await currentVersion() ? release : null;
+  }
+
+  /// This system's version as numbers, on macOS and iOS, where a release's
+  /// `minimum_os` applies. Null elsewhere, and when the text can't be read,
+  /// so the check carries on as it did before the field existed.
+  ///
+  /// macOS reports "Version 15.1 (Build 24B83)"; iOS reports "18.1" or
+  /// "Version 18.1 (Build …)". The first dotted number is the version.
+  static List<int>? runningOsVersion() {
+    if (!Platform.isMacOS && !Platform.isIOS) return null;
+    final match = RegExp(r'[0-9]+(\.[0-9]+){0,2}')
+        .firstMatch(Platform.operatingSystemVersion);
+    return match == null ? null : PlatformRelease.parseOsVersion(match[0]!);
   }
 
   /// Where a downloaded installer is staged.

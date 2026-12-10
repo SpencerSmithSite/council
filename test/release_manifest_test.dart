@@ -10,6 +10,7 @@ import 'package:council/src/services/updates/release_manifest.dart';
 /// reason.
 void main() {
   _fileNameTests();
+  _minimumOsTests();
   const sha =
       '03e2015837e4fd29de353dc3db079af3bbdc1bccaf0c76a23b5c6697bbb5d485';
 
@@ -215,6 +216,44 @@ void _fileNameTests() {
     test('an empty path still yields something writable', () {
       expect(releaseFor('https://h').fileName, 'Council-update');
       expect(releaseFor('https://h/d/').fileName, 'Council-update');
+    });
+  });
+}
+
+/// `minimum_os`: the native Apple app needs OS 26, and an update prompt must
+/// not offer a build that won't open.
+void _minimumOsTests() {
+  group('minimum OS', () {
+    PlatformRelease release(List<int>? minimum) => PlatformRelease(
+          platform: 'macos',
+          delivery: ReleaseDelivery.download,
+          url: Uri.parse('https://h/Council-macos.dmg'),
+          version: AppVersion.tryParse('2026.12.9', build: 9)!,
+          minimumOs: minimum,
+        );
+
+    test('reads plain dotted numbers only', () {
+      expect(PlatformRelease.parseOsVersion('26'), [26]);
+      expect(PlatformRelease.parseOsVersion('26.0'), [26, 0]);
+      expect(PlatformRelease.parseOsVersion('26.1.2'), [26, 1, 2]);
+      for (final bad in ['', ' 26', '26.', '26.x', '0x1A', '-1', '26.1.2.3']) {
+        expect(PlatformRelease.parseOsVersion(bad), isNull, reason: bad);
+      }
+    });
+
+    test('a release runs on its minimum and later, not before', () {
+      final r = release([26, 0]);
+      expect(r.runsOn([26]), isTrue);
+      expect(r.runsOn([26, 0, 1]), isTrue);
+      expect(r.runsOn([27, 0]), isTrue);
+      expect(r.runsOn([15, 7, 2]), isFalse);
+      expect(r.runsOn([25, 9]), isFalse);
+      expect(release([26, 1]).runsOn([26]), isFalse);
+    });
+
+    test('unknown on either side keeps the old behaviour', () {
+      expect(release(null).runsOn([12]), isTrue);
+      expect(release([26]).runsOn(null), isTrue);
     });
   });
 }
