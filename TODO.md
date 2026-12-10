@@ -1307,6 +1307,21 @@ will see; both notes come off once these are settled.
       exception text. The sizes differ by platform (500 MB here, 347 MB on
       iPhone) because the two apps download different builds of the model, so
       that part is expected.
+- [ ] **Read translations side by side, and open study tools beside them.**
+      Asked for 2026-12-10. Open two or more Bible translations together and
+      keep them on the same verse as the reader scrolls: in columns side by
+      side on a wide screen, one above the other on a phone. The library
+      already offers the KJV built in plus the WEB, ASV, Douay-Rheims and
+      Brenton's Septuagint as packs, so the texts are there; what is missing is
+      the view. Study resources open the same way: a concordance or a Bible
+      dictionary in the second pane, following the verse or word in the first.
+      None are in the library yet; the public-domain candidates (Strong's
+      *Concordance*, Brown–Driver–Briggs, Abbott-Smith, McClintock and
+      Strong's *Cyclopaedia*) are listed in SOURCES.md. This is a different
+      thing from *Compare side by side* under the features list below, which
+      sets authors' and traditions' passages next to each other; the two can
+      share the same column layout. It also pairs with the verse sheet's
+      lexicon (*Tap a verse to see where the library cites it*).
 
 ### Features seen elsewhere that Council lacks — added 2026-12-09
 
