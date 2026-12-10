@@ -30,6 +30,7 @@
 		5D1A77B9FBEE132BB9470B5C /* CloudSettingsSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B9B0400BAC0E65125AA051 /* CloudSettingsSections.swift */; };
 		5D6F0BCC721B24DC35EA49F9 /* CouncilTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFC8985EF3CFD73DE0784BA1 /* CouncilTheme.swift */; };
 		69E21895B86959DC64964B12 /* Literata-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = CBA6EA2CCDB302CB2616E0D4 /* Literata-OFL.txt */; };
+		73EF72E0CBBF96BF9C63795F /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = E59ACAEC03EF51CCA536D407 /* AppIcon.icon */; };
 		77CD017A4D50FAE93C2A4F35 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8792E859BFD4F6042F579EFF /* ChatView.swift */; };
 		77E5AAEEE45A42B1A4961C6F /* BrowseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AB5E45A1991F3C7B1D85DF0 /* BrowseView.swift */; };
 		796355BD32F4FCDF63A3394C /* AIBackendView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27E01633BB06E9A03B260714 /* AIBackendView.swift */; };
@@ -141,6 +142,7 @@
 		DC68D7699B4EECB7C72841B4 /* InstrumentSerif-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "InstrumentSerif-Regular.ttf"; path = "../../../assets/fonts/InstrumentSerif-Regular.ttf"; sourceTree = "<group>"; };
 		E103FFA10E1734EE439D339E /* BookmarksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarksView.swift; sourceTree = "<group>"; };
 		E4916E4DC07F7D97265EF866 /* OnboardingSteps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingSteps.swift; sourceTree = "<group>"; };
+		E59ACAEC03EF51CCA536D407 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		E68F745F41BC84FEF8D3F37A /* ThemePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemePickerView.swift; sourceTree = "<group>"; };
 		E728E4010391D90887B3816C /* PassageText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassageText.swift; sourceTree = "<group>"; };
 		E9F19CE28AD65C5CAAB081CA /* ReadingControlsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingControlsView.swift; sourceTree = "<group>"; };
@@ -167,6 +169,7 @@
 		0AEE6D7F0DDC7F5D1637F2C4 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				E59ACAEC03EF51CCA536D407 /* AppIcon.icon */,
 				25B8D8CF1C70CCEBCFE6B676 /* Assets.xcassets */,
 				54ECFF44B592ED4BDD0D15BB /* Shared */,
 			);
@@ -475,6 +478,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				73EF72E0CBBF96BF9C63795F /* AppIcon.icon in Resources */,
 				9D4C8D8A64999AF13305AF34 /* Assets.xcassets in Resources */,
 				D52CF164C701C64C57E2EB32 /* InstrumentSerif-Italic.ttf in Resources */,
 				44F85C63F1099CC6491FE044 /* InstrumentSerif-OFL.txt in Resources */,
