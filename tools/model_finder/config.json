@@ -1,0 +1,27 @@
+{
+  "comment": "What the weekly model check (finder.py) looks for. See README.md.",
+  "baseAuthors": ["Qwen", "HuggingFaceTB", "ibm-granite", "microsoft", "allenai", "google", "mistralai"],
+  "licences": ["apache-2.0", "mit"],
+  "maxBillionParameters": 10,
+  "excludeNameWords": ["base", "coder", "math", "guard", "embedding", "reranker", "asr", "tts", "vl", "fp8", "gguf", "awq", "gptq", "int4", "int8", "distill", "thinking", "omni", "audio", "safe", "a3b", "a10b", "a17b"],
+  "runtimes": {
+    "mlx": {
+      "publisher": "mlx-community",
+      "repositoryPattern": "-(MLX-)?4bit$",
+      "architectures": ["qwen3"],
+      "comment": "model_type values the app's pinned mlx-swift-lm can load. Add one only after checking the app runs it."
+    },
+    "litertlm": {
+      "publisher": "litert-community",
+      "engine": "0.14.0",
+      "autoPropose": false,
+      "comment": "The Flutter app ships LiteRT-LM 0.14 (flutter_gemma_litertlm 1.3.1); current litert-community files need 0.18 or newer. Builds are only listed in the report until the engine is updated and a load test exists."
+    }
+  },
+  "evaluation": {
+    "maxDownloadMB": 5000,
+    "sameTierRAMMargin": 1.10,
+    "smallerIfUnder": 0.80,
+    "betterBy": 0.05
+  }
+}

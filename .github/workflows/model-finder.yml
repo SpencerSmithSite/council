@@ -1,0 +1,110 @@
+# The weekly local model check.
+#
+# Looks on Hugging Face for newer local models, scores each one and the model
+# it would replace on Council's grounded-answer test, and opens a pull request
+# that edits models/catalogue.json when a new one earns its place. Merging the
+# pull request is what puts it live: the apps read that file from main through
+# spencersmith.site/council/models.json. See tools/model_finder/README.md.
+#
+# Needs "Allow GitHub Actions to create and approve pull requests" turned on in
+# Settings > Actions > General. Pull requests opened with GITHUB_TOKEN do not
+# start other workflows, so the proposal is checked here (finder.py validate)
+# and the Flutter and Apple tests run when the branch is next pushed or the
+# pull request is closed and reopened.
+
+name: Model check
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays, 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: model-check
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      evaluate: ${{ steps.discover.outputs.evaluate }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - id: discover
+        run: python3 tools/model_finder/finder.py discover --work work
+      - uses: actions/upload-artifact@v4
+        with:
+          name: discover
+          path: work/
+
+  evaluate:
+    needs: discover
+    if: needs.discover.outputs.evaluate == 'true'
+    runs-on: macos-15 # Apple silicon, for MLX
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: discover
+          path: work/
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install mlx-lm huggingface_hub
+      - run: python3 tools/model_finder/eval_mlx.py --models work/eval.json --out work/scores.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scores
+          path: work/scores.json
+          if-no-files-found: ignore
+
+  propose:
+    needs: [discover, evaluate]
+    if: always() && needs.discover.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: discover
+          path: work/
+      - uses: actions/download-artifact@v4
+        if: needs.evaluate.result != 'skipped'
+        continue-on-error: true
+        with:
+          name: scores
+          path: work/
+      - id: propose
+        run: |
+          python3 tools/model_finder/finder.py propose --work work
+          cat work/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Open the pull request
+        if: steps.propose.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ steps.propose.outputs.title }}
+        run: |
+          python3 tools/model_finder/finder.py validate
+          branch="model-check/$(date -u +%Y-%m-%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add models/catalogue.json
+          git commit -m "$TITLE"
+          git push --force origin "$branch"
+          existing=$(gh api "repos/${GITHUB_REPOSITORY}/pulls?head=${GITHUB_REPOSITORY_OWNER}:${branch}&state=open" --jq 'length')
+          if [ "$existing" = "0" ]; then
+            gh api "repos/${GITHUB_REPOSITORY}/pulls" -f title="$TITLE" -f head="$branch" -f base=main \
+              -F body=@work/report.md
+          fi

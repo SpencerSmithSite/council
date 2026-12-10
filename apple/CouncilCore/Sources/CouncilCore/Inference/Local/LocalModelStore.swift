@@ -104,7 +104,7 @@ public final class LocalModelStore: Sendable {
     /// ones not offered on this device: a reader who has one must still be
     /// able to see and delete it.
     public func downloadedModels() -> [LocalModel] {
-        LocalModel.catalogue.filter(isDownloaded)
+        LocalModel.known.filter(isDownloaded)
     }
 
     /// Bytes `model` occupies, complete or partial: what deleting it frees.

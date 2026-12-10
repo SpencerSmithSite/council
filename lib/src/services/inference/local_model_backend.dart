@@ -9,6 +9,7 @@ import 'package:flutter_gemma/flutter_gemma.dart';
 import '../device_memory.dart';
 import '../device_storage.dart';
 import 'inference_backend.dart';
+import 'local_model_catalogue.dart';
 import 'reasoning_filter.dart';
 
 /// A small open-weights model the reader downloads once and then runs locally.
@@ -343,6 +344,10 @@ class LocalModelChoice {
   /// README's advice to use `task` for `.litertlm` predates this enum value.
   final ModelFileType fileType;
 
+  /// Ids of the models this one supersedes, as published in the remote list
+  /// (`replaces`). Empty for the built-in models.
+  final List<String> replaces;
+
   const LocalModelChoice({
     required this.id,
     required this.name,
@@ -360,6 +365,7 @@ class LocalModelChoice {
     required this.modelType,
     required this.fileType,
     this.minPhoneRamMb,
+    this.replaces = const [],
   });
 
   /// Where the file is fetched from: the pinned [revision], never a branch.
@@ -564,17 +570,37 @@ class LocalModelChoice {
         'memory to spare, where it approaches what a hosted model gives you.',
   );
 
-  /// Every model, for resolving a stored id whatever device wrote it.
-  ///
-  /// A reader who picked the 4B on a laptop and opens the same account's
-  /// settings on a phone must not hit a lookup failure; [byId] resolves
-  /// against this and [recommended] decides what is sensible here.
-  static const List<LocalModelChoice> catalogue = [
+  /// The models this build ships with: what is offered until the published
+  /// list has been fetched once, and whenever it can't be used.
+  static const List<LocalModelChoice> builtIn = [
     qwen3_06b,
     qwen3_17b,
     qwen3_4b,
     qwen3_8b,
   ];
+
+  /// Every model on offer, across all platforms: the published list kept at
+  /// the last launch ([LocalModelCatalogue]), or [builtIn].
+  static List<LocalModelChoice> get catalogue =>
+      LocalModelCatalogue.active ?? builtIn;
+
+  /// Every model this device could have downloaded: [catalogue], then
+  /// [builtIn], then anything published once and since dropped. For
+  /// resolving a stored id and for finding weights on disk, never for
+  /// offering: a reader who picked the 4B on a laptop and opens settings on a
+  /// phone, or who downloaded a model the list has since replaced, must not
+  /// hit a lookup failure.
+  static List<LocalModelChoice> get known {
+    final seen = <String>{};
+    return [
+      for (final m in [
+        ...catalogue,
+        ...builtIn,
+        ...LocalModelCatalogue.retired,
+      ])
+        if (seen.add(m.id)) m,
+    ];
+  }
 
   /// What to offer on this device, smallest first.
   ///
@@ -618,7 +644,7 @@ class LocalModelChoice {
   /// choice made on another device is recognised rather than silently reset.
   /// Falls back to what this device would recommend when the id is unknown —
   /// a model removed in a later version, most likely.
-  static LocalModelChoice byId(String id) => catalogue.firstWhere(
+  static LocalModelChoice byId(String id) => known.firstWhere(
         (m) => m.id == id,
         orElse: recommended,
       );
@@ -702,7 +728,7 @@ class LocalModelChoice {
   /// would leave half a gigabyte they can neither use nor reclaim.
   static Future<List<LocalModelChoice>> installedHere() async {
     final found = <LocalModelChoice>[];
-    for (final model in catalogue) {
+    for (final model in known) {
       if (await model.isInstalled()) found.add(model);
     }
     return found;

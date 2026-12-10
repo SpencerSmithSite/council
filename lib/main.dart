@@ -11,6 +11,7 @@ import 'src/services/database_service.dart';
 import 'src/services/settings_provider.dart';
 import 'src/services/inference/inference_provider.dart';
 import 'src/services/inference/local_model_backend.dart';
+import 'src/services/inference/local_model_catalogue.dart';
 import 'src/services/search/semantic_search.dart';
 import 'src/services/packs/pack_catalogue.dart';
 import 'src/services/packs/pack_provider.dart';
@@ -81,6 +82,11 @@ class _CouncilBootstrapState extends State<_CouncilBootstrap> {
     // flash the wrong theme on launch.
     final settings = SettingsProvider();
     await settings.load();
+
+    // The published model list kept at the last launch, before anything asks
+    // which models exist; then a check for a newer one, kept for next launch.
+    await LocalModelCatalogue.loadCached();
+    unawaited(LocalModelCatalogue.refresh());
 
     final inference = InferenceProvider();
     await inference.load();

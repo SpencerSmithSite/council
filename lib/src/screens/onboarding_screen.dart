@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +10,7 @@ import '../services/packs/pack_provider.dart';
 import '../services/settings_provider.dart';
 import '../widgets/brand_loader.dart';
 import '../services/inference/local_model_backend.dart';
+import '../services/inference/local_model_downloads.dart';
 import '../services/inference/platform_llm_backend.dart';
 import 'ai_backend_screen.dart';
 
@@ -754,6 +757,23 @@ class _AiOption extends StatelessWidget {
     required this.selected,
   });
 
+  /// Makes this the backend, and for a downloaded model starts the download
+  /// straight away, in the background, so the model is ready or on its way
+  /// by the end of onboarding. Choosing the option is the ask, so this keeps
+  /// the promise that nothing downloads without being asked for. Progress
+  /// shows in Settings, which watches the same download.
+  Future<void> _choose(BuildContext context) async {
+    final inference = context.read<InferenceProvider>();
+    await inference.setBackend(id);
+    if (id != LocalModelBackend.backendId) return;
+    final model = inference.localModel;
+    if (await model.isInstalled()) return;
+    if (!await model.fitsThisDevice() || !await model.fitsOnDisk()) return;
+    unawaited(LocalModelDownloads.instance
+        .start(model)
+        .then((_) => inference.refreshStatus()));
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -767,7 +787,7 @@ class _AiOption extends StatelessWidget {
         ),
       ),
       child: ListTile(
-        onTap: () => context.read<InferenceProvider>().setBackend(id),
+        onTap: () => _choose(context),
         leading: Icon(icon),
         title: Text(title),
         subtitle: Text(subtitle),
