@@ -1275,6 +1275,53 @@ will see; both notes come off once these are settled.
       context-menu focus ring around the full List row, from the sidebar to
       the window's edge, not around the card. The menu itself works; this is
       cosmetic. Seen on Notes; every `quietListRow()` list will do the same.
+- [ ] **Android: the loading screen shows only a glow, not the app icon.**
+      Seen 2026-12-10 on the onboarding/loading screen: the soft slate glow
+      pulses, but the Quiet app icon that should sit in it is missing. The
+      likely cause, not yet confirmed: `BrandLoader` draws
+      `assets/icon/tile.png`, and `pubspec.yaml` declares only
+      `assets/icon/icon.png`, so the image can't load and the halo is all
+      that is left. The same widget is the cold-start splash
+      (`BrandSplash`), so check Windows and Linux too.
+- [ ] **Onboarding: choosing "local model" should start the download.**
+      Today picking *Download a local model* on the AI step only records the
+      choice, and nothing downloads until the reader goes to Settings and
+      starts it by hand. Choosing it should start the download right then, in
+      the background, so the model is ready or on its way when onboarding
+      ends, with its progress shown in Settings as usual. Picking the option
+      is the ask, so this keeps the screen's "nothing downloaded without being
+      asked for" promise. This is the Flutter app (Android, Windows, Linux);
+      the Apple app's onboarding already offers a Download that carries on
+      afterwards, so check it behaves the same way.
+- [ ] **Android: the local model download fails with HTTP 404.** Seen
+      2026-12-10 in onboarding: *Download 500 MB* for Qwen 3 0.6B ends in
+      "DownloadException: Model not found (HTTP 404) ... Use /resolve/main/
+      format, not /blob/main/". On iPhone the same step works (Qwen 3 1.7B
+      downloaded). The URLs in `local_model_backend.dart` already use
+      `/resolve/main/`, so that hint is the download package's stock message,
+      not the cause. The same 0.6B file downloaded fine on the emulator on
+      2026-08-11 (see the Hexagon entry above), so the likeliest cause is that
+      the file was renamed, moved or gated in its `litert-community`
+      repository since. Check every tier's URL against what the repository
+      holds now, not just 0.6B, and show a plain-English error instead of the
+      exception text. The sizes differ by platform (500 MB here, 347 MB on
+      iPhone) because the two apps download different builds of the model, so
+      that part is expected.
+- [ ] **Read translations side by side, and open study tools beside them.**
+      Asked for 2026-12-10. Open two or more Bible translations together and
+      keep them on the same verse as the reader scrolls: in columns side by
+      side on a wide screen, one above the other on a phone. The library
+      already offers the KJV built in plus the WEB, ASV, Douay-Rheims and
+      Brenton's Septuagint as packs, so the texts are there; what is missing is
+      the view. Study resources open the same way: a concordance or a Bible
+      dictionary in the second pane, following the verse or word in the first.
+      None are in the library yet; the public-domain candidates (Strong's
+      *Concordance*, Brown–Driver–Briggs, Abbott-Smith, McClintock and
+      Strong's *Cyclopaedia*) are listed in SOURCES.md. This is a different
+      thing from *Compare side by side* under the features list below, which
+      sets authors' and traditions' passages next to each other; the two can
+      share the same column layout. It also pairs with the verse sheet's
+      lexicon (*Tap a verse to see where the library cites it*).
 
 ### Features seen elsewhere that Council lacks — added 2026-12-09
 
