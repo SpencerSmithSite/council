@@ -14,7 +14,7 @@ picks the right build for your device. The current release is
 | Platform | Get it | Needs |
 |---|---|---|
 | iPhone & iPad | [TestFlight beta](https://testflight.apple.com/join/JZ1k29YE) | iOS 26 |
-| Mac | [Council-macos.dmg](https://github.com/SpencerSmithSite/council/releases/download/v2026.12.9/Council-macos.dmg) (notarised) | macOS 26, Apple silicon |
+| Mac | [Council-macos.dmg](https://github.com/SpencerSmithSite/council/releases/download/v2026.12.9/Council-macos.dmg) (notarised) | macOS 26 |
 | Android | [Council-android.apk](https://github.com/SpencerSmithSite/council/releases/download/v2026.12.9/Council-android.apk) | Android 7 |
 | Windows | [Council-windows-setup.exe](https://github.com/SpencerSmithSite/council/releases/download/v2026.12.9/Council-windows-setup.exe) | Windows 10, x64 |
 | Linux | [AppImage](https://github.com/SpencerSmithSite/council/releases/download/v2026.12.9/Council-linux-x86_64.AppImage) or [.deb](https://github.com/SpencerSmithSite/council/releases/download/v2026.12.9/Council-linux-amd64.deb) | x64, glibc 2.34 |
