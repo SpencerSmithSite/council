@@ -8,7 +8,7 @@
     "mlx": {
       "publisher": "mlx-community",
       "repositoryPattern": "-(MLX-)?4bit$",
-      "architectures": ["qwen3"],
+      "architectures": ["qwen3", "qwen3_5"],
       "comment": "model_type values the app's pinned mlx-swift-lm can load. Add one only after checking the app runs it."
     },
     "litertlm": {

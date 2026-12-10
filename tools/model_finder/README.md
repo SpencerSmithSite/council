@@ -39,9 +39,9 @@ it is merged.
   listed in the report only. Once the engine is updated, set
   `runtimes.litertlm.autoPropose` and add a load test.
 - **New architectures.** `runtimes.mlx.architectures` lists the model types
-  the app's mlx-swift-lm is known to run. Qwen 3.5, for one, is a new
-  architecture (`qwen3_5`); add it after the app has been updated and checked
-  with it, and the next run will propose it.
+  the app's mlx-swift-lm runs (`qwen3`, and `qwen3_5` for Qwen 3.5, which
+  mlx-swift-lm 3.32.3 supports). Add one only once the app's pinned version
+  supports it, and try the proposed model on a Mac before merging (below).
 
 ## Running it by hand
 
@@ -53,6 +53,19 @@ python3 tools/model_finder/finder.py validate                  # checks the list
 ```
 
 Or run the "Model check" workflow from the Actions tab.
+
+To try a proposed model in the Apple app itself before merging, check out the
+pull request's branch on a Mac and run the opt-in smoke test with its id
+(see `LocalModelSmokeTests.swift`):
+
+```sh
+TEST_RUNNER_COUNCIL_MLX_SMOKE=1 \
+TEST_RUNNER_COUNCIL_MLX_SMOKE_CATALOGUE=$PWD/models/catalogue.json \
+TEST_RUNNER_COUNCIL_MLX_SMOKE_MODEL=<id> \
+xcodebuild test -project apple/Council.xcodeproj -scheme Council \
+  -destination 'platform=macOS' -derivedDataPath apple/.build/DerivedData \
+  CODE_SIGNING_ALLOWED=NO -only-testing:CouncilCoreTests/LocalModelSmokeTests
+```
 
 The workflow needs **Settings > Actions > General > Allow GitHub Actions to
 create and approve pull requests**.
