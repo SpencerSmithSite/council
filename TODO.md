@@ -1224,3 +1224,8 @@ will see; both notes come off once these are settled.
 - [x] ~~Test on macOS~~ — done 2026-07-26. The app builds and runs there, and
       `integration_test/retrieval_test.dart` passes all 24 tests on it against
       the full library with every pack installed.
+- [ ] **Mac: right-clicking a list card rings the whole row.** Since the
+      cards were drawn in the row's content (PR #124), macOS draws its orange
+      context-menu focus ring around the full List row, from the sidebar to
+      the window's edge, not around the card. The menu itself works; this is
+      cosmetic. Seen on Notes; every `quietListRow()` list will do the same.
