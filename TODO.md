@@ -1329,6 +1329,18 @@ will see; both notes come off once these are settled.
       and Linux (`theme_screen.dart`), one per mode. They were not part of
       this ask; the Windows one does explain that Strong is Mica, which
       bears on the Windows blur item above.
+- [ ] **Mac: the Font Size setting doesn't change the app's text.** Seen
+      2026-12-10: moving Settings > Font Size leaves text across the app the
+      same size. The likely cause: on Apple the slider sets `ReaderStyle`'s
+      `fontSize`, and only the reader's passage text and section titles read
+      it (`ReaderTypography.bodyFont`/`titleFont`), so every other screen
+      stays at the system size. The Mac has no Dynamic Type to fall back on,
+      so nothing else moves. The Flutter app scales all text with the same
+      setting (`textScaler` in `main.dart`), which is what a reader expects
+      from a row in Settings. Either scale the whole app on Apple, or move
+      the control to the reader's own Aa controls and say "Reading size".
+      Also confirm the reader itself follows the slider on the Mac, since the
+      report was "not at all".
 - [ ] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
