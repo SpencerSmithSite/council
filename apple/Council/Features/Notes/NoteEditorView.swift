@@ -108,14 +108,19 @@ struct NoteEditorView: View {
             ContentUnavailableView("Note Deleted", systemImage: "note.text",
                                    description: Text("This note is no longer in your library."))
         case .editing(let note):
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: QuietSpace.m) {
                 if let quote = note.quote, !quote.isEmpty {
                     quotation(quote, note: note)
-                        .padding(.horizontal)
-                        .padding(.top, 12)
                 }
                 editor
             }
+            // A column held to the reader's measure and centred, with the
+            // page's margins, as every other screen is: the editor ran to
+            // the window's edges, flush against the Mac's sidebar.
+            .padding(.horizontal, QuietSpace.l)
+            .padding(.top, QuietSpace.m)
+            .frame(maxWidth: 680)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -151,7 +156,7 @@ struct NoteEditorView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
+        .padding(QuietSpace.l)
         .background(palette.surface, in: .quietCard)
         // A rule down the leading edge, as a block quotation is set.
         .overlay(alignment: .leading) {

@@ -303,10 +303,18 @@ extension View {
     /// toolbar, because the page sets it in its own header
     /// (`QuietPageHeader`). Only on a section's own screen: a pushed screen
     /// (a work, a passage) keeps its title in the bar beside Back.
+    ///
+    /// With the title gone a Mac toolbar put a page's search field at its
+    /// leading edge (Notes, Search, Collections) unless something else held
+    /// the trailing end (Library's star), so a flexible space goes first and
+    /// the field stays at the trailing edge on every page.
     func quietNavigationTitle(_ title: LocalizedStringKey) -> some View {
         #if os(macOS)
         navigationTitle(title)
             .toolbar(removing: .title)
+            .toolbar {
+                ToolbarSpacer(.flexible, placement: .automatic)
+            }
         #else
         navigationTitle(title)
         #endif
