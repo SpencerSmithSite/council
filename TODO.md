@@ -1408,6 +1408,13 @@ will see; both notes come off once these are settled.
       any others, test on a Mac whose System Settings accent is not blue,
       with a non-blue Council accent, and look for controls still drawn in
       the system colour (sidebar selection, toggles, sliders, pickers).
+- [ ] **Mac: put Ask's New Conversation button on the right.** Asked
+      2026-12-10. It sits at the left of the toolbar, beside the sidebar
+      button; it belongs at the right, where the Library's buttons are going
+      (see *Library's toolbar buttons float in the middle* above). It is a
+      `.primaryAction` item in `ChatView.swift`, so the same placement fix
+      should cover both. Settle one rule for every screen's toolbar buttons
+      while doing it.
 - [ ] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
