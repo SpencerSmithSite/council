@@ -355,9 +355,15 @@ def render(rows, added, found):
                          f"{mine.get('tokensPerSecond', '–')} tok/s | {mine.get('peakMemoryMB', '–')} MB | "
                          f"{verdict} |")
         lines.append("")
-    if found["skipped"]:
+    # Models with an MLX build that was turned away are worth reading; the
+    # many with no build at all are only counted.
+    refused = [s for s in found["skipped"] if not s["why"].startswith("no mlx-community")]
+    unbuilt = len(found["skipped"]) - len(refused)
+    if refused or unbuilt:
         lines += ["<details><summary>Not considered</summary>", ""]
-        lines += [f"- {s['base']}: {s['why']}" for s in found["skipped"]]
+        lines += [f"- {s['base']}: {s['why']}" for s in refused]
+        if unbuilt:
+            lines.append(f"- {unbuilt} more with no mlx-community 4-bit build")
         lines += ["", "</details>", ""]
     if found["litert"]:
         lines += ["<details><summary>LiteRT-LM builds seen (Android, Windows, Linux)</summary>", "",
