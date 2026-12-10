@@ -1328,6 +1328,21 @@ will see; both notes come off once these are settled.
       sets authors' and traditions' passages next to each other; the two can
       share the same column layout. It also pairs with the verse sheet's
       lexicon (*Tap a verse to see where the library cites it*).
+- [ ] **Windows: the Light and Strong blur settings don't work.** Seen
+      2026-12-10 with Theme > Transparency on Whole app: None and Medium
+      behave, Light and Strong don't. On Windows the blur slider snaps to four
+      system materials (`WindowsBackdrop` in `window_translucency.dart`), so
+      this is two of the four failing in `windows/runner/window_backdrop.cpp`,
+      which was written without a Windows machine and first tried now. Leads,
+      not yet checked: Medium (Acrylic) and Strong (Mica) take the same
+      system-backdrop path, so Strong failing points at Mica itself. Mica only
+      tints with a heavily blurred wallpaper and never shows the windows
+      behind, so it may be drawing but look like nothing through the page. Or
+      the build check that picks that path is wrong. Light (Aero) is the only
+      setting that uses the older accent-policy blur, which recent Windows 11
+      builds may ignore. Note the Windows version and build when testing, and
+      if a material can't be made to show, map the stop to one that can rather
+      than offering a setting that does nothing.
 
 ### Features seen elsewhere that Council lacks — added 2026-12-09
 
