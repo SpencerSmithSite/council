@@ -1275,14 +1275,254 @@ will see; both notes come off once these are settled.
       context-menu focus ring around the full List row, from the sidebar to
       the window's edge, not around the card. The menu itself works; this is
       cosmetic. Seen on Notes; every `quietListRow()` list will do the same.
-- [ ] **Android: the loading screen shows only a glow, not the app icon.**
-      Seen 2026-12-10 on the onboarding/loading screen: the soft slate glow
+- [ ] **Android and Windows: the loading screen shows only a glow, not the
+      app icon.** Seen 2026-12-10 on the onboarding/loading screen, on
+      Android and again on Windows: the soft slate glow
       pulses, but the Quiet app icon that should sit in it is missing. The
       likely cause, not yet confirmed: `BrandLoader` draws
       `assets/icon/tile.png`, and `pubspec.yaml` declares only
       `assets/icon/icon.png`, so the image can't load and the halo is all
       that is left. The same widget is the cold-start splash
-      (`BrandSplash`), so check Windows and Linux too.
+      (`BrandSplash`), so check Linux too.
+- [ ] **Android and Windows: Home shows a person icon where Settings
+      should be.** Seen 2026-12-10: the button at the top right of Home opens
+      Settings (its tooltip says so) but draws a person, not a gear. The
+      likely cause: `home_screen.dart` gives it `AppIcons.account` rather than
+      `AppIcons.settings`, so every Flutter platform shows it, Linux included.
+      Check whether the person was meant for something else before swapping
+      it.
+- [ ] **Windows and Linux: Settings at the bottom of the sidebar.** Asked
+      2026-12-10: like the Mac's sidebar, end the Flutter app's navigation
+      drawer (`_NavigationDrawer` in `main.dart`) with a Settings row pinned
+      to the bottom, so Settings is always one place away. Today it is only a
+      floating gear on each screen and the button beside Home's greeting
+      (which draws a person; see the item above, and do both together). Once
+      the drawer has it, decide whether the floating gears stay. Android
+      shares the drawer, so it gets the row too unless that looks wrong on a
+      phone.
+- [ ] **Calmer, dismissible "leaves this device" warnings.** Asked for
+      2026-12-10. The lines that say a question is sent off the device are
+      drawn in the error red, which reads as something broken. They should
+      still stand out, but in a caution colour rather than red, and the reader
+      should be able to dismiss them once acknowledged so they stop taking
+      space. Where they are: in the Apple app, the line under each off-device
+      choice in Settings > AI Backend (Ollama and *Your own API key*,
+      `privacyLine` in `AIBackendView.swift`, `palette.error`); in the
+      Flutter app, the cloud-key card in `ai_backend_screen.dart`
+      (`errorContainer`, kept red on purpose by an earlier decision this
+      reverses). The line under Ask's composer on Apple is already grey and
+      can stay as it is. Real failures (a download or key that didn't work)
+      keep the red. Once dismissed, a choice should still say where the
+      question goes somewhere quieter, and dismissing should be remembered per
+      destination, so a new server or provider shows the warning again.
+      On the *Your own API key* row the line names only the provider
+      currently chosen ("sent to Grok (api.x.ai)") while the row's title
+      lists all four, which reads as if only Grok sends data. Say "sent to
+      the provider" there instead (`.offDevice(to:)` in
+      `AIBackendView.swift`); the provider's own settings page can still
+      name it. Ollama's line keeps naming the server, since that is the
+      reader's own.
+      Also drop the footer under the AI Backend choices, "The app is
+      offline-first: every option says whether your question leaves this
+      device." It repeats what every row already says. Only the Apple app has
+      it (`AIBackendView.swift`); Flutter has no such footer.
+- [ ] **Mac: Library's toolbar buttons float in the middle.** Seen
+      2026-12-10: Collapse/Expand All and the star filter sit mid-toolbar,
+      apart from each other and from the search field. All three should sit
+      together at the right, the buttons just left of the search field. The
+      likely cause: `ReadView.swift`'s `toolbarContent` places the star as
+      `.primaryAction` and Collapse All as `.secondaryAction`, and macOS lays
+      those out in different regions from `.searchable`'s trailing field.
+      Mind the note there: the shelf uses a plain toolbar, not
+      `.toolbar(id:)`, because the customisable one crashed beside the search
+      field on macOS 27.
+- [ ] **Mac: drop the note under Transparency in Theme settings.** Asked
+      for 2026-12-10. Remove the footnote "The desktop shows through the
+      window, blurred by macOS. The sidebar and toolbar stay Liquid Glass.
+      Reduce Transparency in System Settings makes the window solid." from
+      `ThemePickerView.swift`. The settings above it speak for themselves.
+      Flutter's Theme screen has its own notes under Transparency on Windows
+      and Linux (`theme_screen.dart`), one per mode. They were not part of
+      this ask; the Windows one does explain that Strong is Mica, which
+      bears on the Windows blur item above.
+- [ ] **Mac: the Font Size setting doesn't change the app's text.** Seen
+      2026-12-10: moving Settings > Font Size leaves text across the app the
+      same size. The likely cause: on Apple the slider sets `ReaderStyle`'s
+      `fontSize`, and only the reader's passage text and section titles read
+      it (`ReaderTypography.bodyFont`/`titleFont`), so every other screen
+      stays at the system size. The Mac has no Dynamic Type to fall back on,
+      so nothing else moves. The Flutter app scales all text with the same
+      setting (`textScaler` in `main.dart`), which is what a reader expects
+      from a row in Settings. Either scale the whole app on Apple, or move
+      the control to the reader's own Aa controls and say "Reading size".
+      Also confirm the reader itself follows the slider on the Mac, since the
+      report was "not at all".
+- [ ] **Apple: show Semantic Search in Settings only when it isn't
+      working.** Asked 2026-12-10. The row (`SettingsView.swift`,
+      `semanticStatus`) is a status, not a switch, and nobody needs to turn
+      it off. It reads Loading… for a moment after launch, On once the
+      embedding model loads, and Unavailable only if the model is missing from
+      the bundle or fails to load (`AppModel.loadSemanticSearch`), in which
+      case search quietly falls back to keywords. So hide the row while it
+      is On or Loading, and show it only as Unavailable, with a line saying
+      search is matching words only. The Flutter app has no such row.
+- [ ] **Apple: drop the little explanatory footers in Settings.** Asked
+      2026-12-10. The rule, in line with Quiet's no explanatory subtitles:
+      a section has no footer unless it warns of something or tells the
+      reader what to type. Remove:
+      - Citations: "Citations name the source behind each answer..."
+        (`SettingsView.swift`)
+      - Updates: "Council checks for a new version at launch..."
+        (`UpdateSettingsSection.swift`, `footer`)
+      - About: "Council, for Christian theology research." (`SettingsView`)
+      - Read Aloud: "Press Listen in the reader to hear any work read
+        aloud..." (`SettingsView`)
+      - The AI Backend and Transparency footers, already listed above.
+      Others found on the same screens, to judge by the same rule: "Ten
+      lifelike voices that read on this device..." under Natural Voices,
+      "Supertonic 3, by Supertone..." in the voice picker, the Personal Voice
+      hint, "Stored in your device keychain..." under an API key
+      (`CloudSettingsSections.swift`), and the per-provider voice footer.
+      Keep the ones that are warnings or instructions: download and key
+      failures, "Searching by meaning couldn't start...", Ollama's host help
+      (`OllamaSettingsSections.swift`), and "Gemini and Grok voices appear
+      here once you add a key". Check the Flutter Settings screens for the
+      same kind of text once this is done.
+- [ ] **Mac: show transparency and blur changes live behind Settings.**
+      Asked 2026-12-10. Moving the Transparency or Blur controls should change
+      the main window behind the Settings window as it happens, so the reader
+      can judge the look while choosing it. Both windows already share one
+      `ThemeStore` (`CouncilApp.swift`), so the value does reach the main
+      window. The likely reason it doesn't show: while Settings is the key
+      window, the main window is inactive, and macOS draws an inactive
+      window's materials flatter and less translucent (window materials follow
+      the window's active state by default). Leads: keep the main window's
+      backdrop drawn as active, or show a live preview of the effect inside
+      the Theme page itself. Check also that the main window redraws at once
+      rather than on its next focus.
+- [ ] **Link the Library count in About to the website's Sources page.**
+      Asked 2026-12-10, for every platform. The "55 sources · 5,518
+      passages" value in Settings > About (Apple: `aboutSection` in
+      `SettingsView.swift`; Flutter: `settings_screen.dart`) opens
+      https://www.spencersmith.site/council/sources.html, the page the site's
+      own nav calls Sources (`public/council/sources.html` in the
+      spencersmith.site repo). It should look like a link (accent colour, an
+      arrow), not plain grey text. The app counts what is installed and the
+      page lists the whole catalogue, so the numbers will differ, which is
+      fine as long as nothing implies they match.
+- [ ] **Mac: links use the system's colours, not Council's accent.** Seen
+      2026-12-10 on a work's details (`ContentDetailView.swift`, the source
+      address): the link icon takes the macOS accent colour from System
+      Settings (orange on that Mac) and the address the system's link blue,
+      while everything else follows the accent chosen in Council's Theme.
+      `councilTheme` sets `.tint(palette.customTint)` app-wide, but on macOS
+      a `Link` draws in the system link colour and its icon in the system
+      accent regardless of that tint. Fix by styling links explicitly in
+      `palette.accent`, ideally with one shared link style. The other links
+      that need it: "Get a ... Key" (`CloudSettingsSections.swift`) and "View
+      online" in the Natural Voices licence (`SettingsView.swift`). To find
+      any others, test on a Mac whose System Settings accent is not blue,
+      with a non-blue Council accent, and look for controls still drawn in
+      the system colour (sidebar selection, toggles, sliders, pickers).
+- [ ] **Mac: put Ask's New Conversation button on the right.** Asked
+      2026-12-10. It sits at the left of the toolbar, beside the sidebar
+      button; it belongs at the right, where the Library's buttons are going
+      (see *Library's toolbar buttons float in the middle* above). It is a
+      `.primaryAction` item in `ChatView.swift`, so the same placement fix
+      should cover both. Settle one rule for every screen's toolbar buttons
+      while doing it.
+- [ ] **Replace the accent bar down a quoted passage's left edge.** Asked
+      2026-12-10: Captain doesn't like the coloured rule and wants a
+      different touch of flair in its place. The same bar is on two cards in
+      both apps: the passage at the top of a note (Apple:
+      `NoteEditorView.swift`; Flutter: `note_editor_screen.dart`) and the
+      passage pinned above an Ask conversation (Apple: `ChatView.swift`;
+      Flutter: `_PassageBanner` in `chat_screen.dart`). Change all four
+      together. Ideas that fit Quiet, one accent and lots of space, to choose
+      from when it is built:
+      1. A large opening quotation mark in Instrument Serif, in the accent,
+         set into the card's top-left corner.
+      2. The accent's soft glow (the halo already behind the brand mark)
+         faintly behind the card, so it lifts from the page.
+      3. The passage set in the serif reading face instead of the UI face,
+         with the reference in small caps in the accent below it.
+      Pick one, not several: Captain has turned down busy styles.
+- [ ] **Windows: asking a local model a question crashes the app.** Seen
+      2026-12-10: the 8B downloaded fine, then the first question closed the
+      app. The 4B (2.7 GB), the size the app recommends for this laptop, did
+      the same, so it is not the 8B or its size. The machine: Intel Core i7-8550U (8th generation, 4 cores,
+      1.8 GHz), 16 GB RAM, Intel UHD Graphics 620 (integrated, 128 MB
+      dedicated), 64-bit Windows. Its 16 GB passes the 8B's 14 GB minimum,
+      so the picker offered it. Two models crashing the same way points at
+      the runtime on Windows, not a model file, so local models probably
+      don't answer on Windows at all; the GPU backend on integrated Intel
+      graphics is the likeliest cause. Still worth trying 1.7B and 0.6B, and
+      a machine with a separate graphics card. Likely causes, none checked:
+      - **The runtime is too old for the file.** Flutter runs LiteRT-LM 0.14
+        (`flutter_gemma_litertlm` 1.3.1). The 8B is pinned to commit
+        `0c83ba17`, chosen as a pre-0.18 export, but it was never run on
+        0.14 on Windows; a format or GPU-path mismatch would crash in native
+        code, not throw.
+      - **Memory.** The entry asks for about 6 GB while answering and 14 GB
+        of device RAM (`minDeviceRamMb`), with a 4,096-token context. If the
+        Windows check doesn't hold the 8B back on a smaller machine, or the
+        GPU path allocates on a graphics card with too little memory, the
+        process dies rather than failing cleanly.
+      - **GPU driver.** LiteRT-LM's GPU path on Windows (DirectX/WebGPU) is
+        the least tested; forcing CPU for one run would show whether it is
+        the cause.
+      **Fallback:** if the GPU backend fails to load or answer, retry on the
+      CPU before giving up, and remember the choice for that model.
+      **Picker:** the minimum is RAM alone. Don't offer or recommend the 8B
+      (and probably the 4B) on a machine with only integrated graphics and a
+      low-power laptop CPU like this one; even on CPU it would answer too
+      slowly to use. Weigh the GPU and CPU in the tiers, not just RAM.
+      A crash log would settle it: Windows Event Viewer > Windows Logs >
+      Application, the "Application Error" entry for `council.exe` at that
+      time (it names the faulting module, such as a LiteRT DLL), or run the
+      app from a terminal and copy what it prints. Whatever the cause, a
+      model that can't load should say so and fall back, never take the app
+      down: load it in a way a native crash can't kill the app if the
+      runtime allows, or test-load it once after download before offering it.
+- [ ] **A custom OpenAI-compatible provider.** Asked 2026-12-10, with Maple
+      AI as the example. Neither app can use one today: the API-key options
+      are four providers with fixed addresses (`cloud_backend.dart`,
+      `CloudBackend.swift`), and Ollama takes a custom host but speaks
+      Ollama's own API (`/api/generate`, `/api/tags`), not OpenAI's. Add a
+      fifth choice under *Your own API key*: a name, a base URL, a key
+      (optional, for servers on the reader's own network such as LM Studio
+      or llama.cpp) and a model, picked from the server's `/v1/models` when
+      it answers or typed otherwise. The OpenAI and Grok options already
+      send the `/v1/chat/completions` format, so the request and streaming
+      code can be shared, with only the address and model changing. Its
+      privacy line names the host the question goes to, as Ollama's does.
+      Test against an OpenAI-style server that is not OpenAI before calling
+      it done, as their streaming and error replies differ in small ways.
+- [ ] **New tagline: "Bible & Christian Theology Research".** Asked
+      2026-12-10, replacing "Theology research" and its variants everywhere
+      the app describes itself. Where it appears now:
+      - Linux: `linux/packaging/site.spencersmith.council.desktop`
+        (`GenericName=Theology Research`, which launchers show beside the
+        name, and the `Comment`) and the package `Description` in
+        `linux/packaging/build_packages.sh`.
+      - Flutter Settings' About footer: "Christian Theology Research"
+        (`settings_screen.dart`).
+      - Apple Settings' About footer: "Council, for Christian theology
+        research." (`SettingsView.swift`), unless the footer goes altogether
+        under *Drop the little explanatory footers* above; decide together.
+      - `pubspec.yaml` `description` and the opening line of `README.md`.
+      - App Store subtitle: `apple/PLAN.md` already plans "Bible & Christian
+        Theology" (30-character limit; the full tagline is 35), so keep that
+        there or shorten to fit.
+      - The website (spencersmith.site repo): the Council home page's
+        `<title>` "Council — offline theology research", its headline and
+        `og:`/`twitter:` titles "Christian theology research, on your
+        device" (`public/council/index.html`, and the image alt text on
+        `docs`, `download` and `sources`), the share card
+        (`docs/council-share-card.html`) and the project blurb in
+        `lib/projects.ts`.
+      Windows has no tagline in its installer or file description today, so
+      add one there if a place for it exists.
 - [x] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
@@ -1331,6 +1571,21 @@ will see; both notes come off once these are settled.
       sets authors' and traditions' passages next to each other; the two can
       share the same column layout. It also pairs with the verse sheet's
       lexicon (*Tap a verse to see where the library cites it*).
+- [ ] **Windows: the Light and Strong blur settings don't work.** Seen
+      2026-12-10 on the Theme screen's blur setting: None and Medium behave,
+      Light and Strong don't. On Windows the blur slider snaps to four
+      system materials (`WindowsBackdrop` in `window_translucency.dart`), so
+      this is two of the four failing in `windows/runner/window_backdrop.cpp`,
+      which was written without a Windows machine and first tried now. Leads,
+      not yet checked: Medium (Acrylic) and Strong (Mica) take the same
+      system-backdrop path, so Strong failing points at Mica itself. Mica only
+      tints with a heavily blurred wallpaper and never shows the windows
+      behind, so it may be drawing but look like nothing through the page.
+      Light (Aero) is the only
+      setting that uses the older accent-policy blur, which recent Windows 11
+      builds may ignore. Note the Windows version and build when testing, and
+      if a material can't be made to show, map the stop to one that can rather
+      than offering a setting that does nothing.
 
 ### Features seen elsewhere that Council lacks — added 2026-12-09
 
