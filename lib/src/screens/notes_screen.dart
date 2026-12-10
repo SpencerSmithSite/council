@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../services/annotation_service.dart';
+import '../theme/app_theme.dart';
+import '../theme/glass.dart';
+import '../theme/glass_controls.dart';
+import '../theme/quiet_widgets.dart';
 import '../theme/highlight_colours.dart';
 import '../util/relative_date.dart';
 import 'content_detail_screen.dart';
@@ -13,13 +17,17 @@ import 'note_editor_screen.dart';
 /// the page. Mixing them would bury the handful of notes under the marks, since
 /// highlighting is by far the cheaper gesture.
 class NotesScreen extends StatefulWidget {
-  const NotesScreen({super.key});
+  /// Shown as one of the app's areas (the Notes tab) rather than pushed: a
+  /// large title under the floating menu and settings buttons, no app bar.
+  final bool embedded;
+
+  const NotesScreen({super.key, this.embedded = false});
 
   @override
-  State<NotesScreen> createState() => _NotesScreenState();
+  State<NotesScreen> createState() => NotesScreenState();
 }
 
-class _NotesScreenState extends State<NotesScreen>
+class NotesScreenState extends State<NotesScreen>
     with SingleTickerProviderStateMixin {
   final _annotations = AnnotationService();
   late final TabController _tabs = TabController(length: 2, vsync: this);
@@ -39,6 +47,10 @@ class _NotesScreenState extends State<NotesScreen>
     super.dispose();
   }
 
+  /// Reloads the lists; the shell calls this when the Notes tab is shown
+  /// again, since notes are written from the reader in other areas.
+  Future<void> reload() => _load();
+
   Future<void> _load() async {
     final notes = await _annotations.allNotes();
     final highlights = await _annotations.allHighlights();
@@ -51,13 +63,56 @@ class _NotesScreenState extends State<NotesScreen>
 
   @override
   Widget build(BuildContext context) {
+    final tabs = TabBar(
+      controller: _tabs,
+      tabs: const [Tab(text: 'Notes'), Tab(text: 'Highlights')],
+    );
+    if (widget.embedded) {
+      final theme = Theme.of(context);
+      final extra = quietExtraInset(MediaQuery.sizeOf(context).width);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: extra),
+            child: const LargeTitle('Notes'),
+          ),
+          // Under the large title the two lists are a pair of words, not a
+          // full-width strip of tabs: left-aligned, the chosen one in ink over
+          // a short accent rule, on a hairline.
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: extra + 4),
+            child: TabBar(
+              controller: _tabs,
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              labelColor: theme.colorScheme.onSurface,
+              unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
+              labelStyle: theme.textTheme.titleSmall,
+              unselectedLabelStyle: theme.textTheme.titleSmall,
+              indicatorSize: TabBarIndicatorSize.label,
+              indicatorColor: theme.colorScheme.primary,
+              dividerColor: theme.dividerColor,
+              dividerHeight: 0.5,
+              tabs: const [Tab(text: 'Notes'), Tab(text: 'Highlights')],
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabs,
+              children: [
+                _NotesList(notes: _notes, onChanged: _load),
+                _HighlightsList(highlights: _highlights, onChanged: _load),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: const Text('Notes'),
-        bottom: TabBar(
-          controller: _tabs,
-          tabs: const [Tab(text: 'Notes'), Tab(text: 'Highlights')],
-        ),
+        bottom: tabs,
       ),
       body: TabBarView(
         controller: _tabs,
@@ -83,7 +138,6 @@ class _NotesList extends StatelessWidget {
     }
     if (notes!.isEmpty) {
       return const _Empty(
-        icon: Icons.sticky_note_2_outlined,
         title: 'No notes yet',
         detail: 'While reading, tap a verse or paragraph and choose the note '
             'button to write about it.',
@@ -93,8 +147,9 @@ class _NotesList extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: onChanged,
       child: ListView.separated(
+        padding: _listPadding(context),
         itemCount: notes!.length,
-        separatorBuilder: (_, __) => const Divider(height: 1),
+        separatorBuilder: (_, __) => const _Rule(),
         itemBuilder: (context, index) {
           final note = notes![index];
           return Dismissible(
@@ -112,10 +167,13 @@ class _NotesList extends StatelessWidget {
                 note.body.isEmpty ? '(no text)' : note.body,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyLarge
-                    ?.copyWith(fontWeight: FontWeight.w500),
+                // The reader's own words, in the reading face.
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      fontFamily: kReadingFontFamily,
+                      fontSize: 17,
+                      height: 1.4,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
               ),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,13 +184,17 @@ class _NotesList extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontFamily: kReadingFontFamily,
                             fontStyle: FontStyle.italic,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                     ),
                   const SizedBox(height: 4),
                   Text(
                     _caption(note.reference, note.sourceTitle, note.updatedAt),
-                    style: Theme.of(context).textTheme.labelSmall,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -166,7 +228,6 @@ class _HighlightsList extends StatelessWidget {
     }
     if (highlights!.isEmpty) {
       return const _Empty(
-        icon: Icons.palette_outlined,
         title: 'Nothing highlighted yet',
         detail: 'Tap a verse or paragraph while reading, then choose a colour.',
       );
@@ -177,8 +238,9 @@ class _HighlightsList extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: onChanged,
       child: ListView.separated(
+        padding: _listPadding(context),
         itemCount: highlights!.length,
-        separatorBuilder: (_, __) => const Divider(height: 1),
+        separatorBuilder: (_, __) => const _Rule(),
         itemBuilder: (context, index) {
           final highlight = highlights![index];
           return Dismissible(
@@ -192,26 +254,32 @@ class _HighlightsList extends StatelessWidget {
             },
             child: ListTile(
               leading: Container(
-                width: 12,
-                height: 36,
+                width: 4,
+                height: 40,
                 decoration: BoxDecoration(
                   color: HighlightColour.fromId(highlight.colour)
                       .resolve(brightness),
-                  borderRadius: BorderRadius.circular(3),
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
               title: Text(
                 highlight.quote,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      fontFamily: kReadingFontFamily,
+                      fontSize: 16,
+                      height: 1.45,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
               ),
               subtitle: Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   _caption(highlight.reference, highlight.sourceTitle,
                       highlight.createdAt),
-                  style: Theme.of(context).textTheme.labelSmall,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
               ),
               onTap: () => Navigator.push(
@@ -274,40 +342,39 @@ class _DeleteBackground extends StatelessWidget {
 }
 
 class _Empty extends StatelessWidget {
-  final IconData icon;
   final String title;
   final String detail;
 
-  const _Empty({
-    required this.icon,
-    required this.title,
-    required this.detail,
-  });
+  const _Empty({required this.title, required this.detail});
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 56, color: scheme.outline),
-            const SizedBox(height: 16),
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Text(
-              detail,
-              textAlign: TextAlign.center,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ],
-        ),
+        child: QuietEmptyState(title: title, message: detail),
       ),
     );
   }
+}
+
+/// The hairline between two rows, inset to the text.
+class _Rule extends StatelessWidget {
+  const _Rule();
+
+  @override
+  Widget build(BuildContext context) => Divider(
+        height: 1,
+        thickness: 0.5,
+        indent: 16,
+        endIndent: 16,
+        color: Theme.of(context).dividerColor,
+      );
+}
+
+/// A list's padding: held to the Quiet measure on a wide window, and clear
+/// of the floating chrome at the foot.
+EdgeInsets _listPadding(BuildContext context) {
+  final extra = quietExtraInset(MediaQuery.sizeOf(context).width);
+  return EdgeInsets.fromLTRB(extra, 8, extra, floatingBottomInset(context));
 }

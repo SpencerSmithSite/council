@@ -16,7 +16,7 @@ publish_to: 'none'
 # does nothing — it sets MARKETING_VERSION and CURRENT_PROJECT_VERSION, which
 # nothing in this project references, so an archive built that way ships the
 # pubspec's numbers regardless of what the tab shows.
-version: 2026.10.29+8
+version: 2026.12.9+9
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -84,6 +84,15 @@ dependencies:
   path_provider: ^2.1.6
   liquid_glass_widgets: ^0.22.1
   share_plus: ^12.0.2
+  # Read-aloud's system voices: Android's text-to-speech and Windows'
+  # voices (lib/src/speech/system_speech_engine.dart). Linux has none it can
+  # reach; there read-aloud uses the on-device and cloud voices.
+  flutter_tts: ^4.2.5
+  # Plays the natural voices' audio (lib/src/speech/supertonic_engine.dart)
+  # on every platform; on Linux through GStreamer.
+  audioplayers: ^6.8.1
+  # Unicode NFKD, which Supertonic's text preprocessing starts with.
+  unorm_dart: ^0.3.4
   # Reports the version this build actually is. The update check has to compare
   # against something, and `pubspec.yaml` is not shipped — so the number has to
   # come back from the platform's own bundle metadata, which is where
@@ -113,25 +122,53 @@ dev_dependencies:
   # the one that must never be skipped.
   path_provider_platform_interface: ^2.1.3
 
-# App icon: an open book (scripture and the writings) under a cross, on the
-# app's indigo. Regenerate with: dart run flutter_launcher_icons
+# App icon: Quiet's open book, the gutter between its pages opening into a
+# cross, slate blue on a white page. The Apple apps draw it with Icon Composer
+# (apple/Council/Resources/AppIcon.icon); these are flat renders of the same
+# layers for Android, Windows and Linux (the Linux packages take icon.png
+# directly). Regenerate with: dart run flutter_launcher_icons
 flutter_launcher_icons:
   image_path: "assets/icon/icon.png"
-  ios: true
-  remove_alpha_ios: true
-  macos:
+  # The Flutter iOS and macOS apps are being retired for the native ones,
+  # which have their own icon.
+  ios: false
+  android: "ic_launcher"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/icon/adaptive_foreground.png"
+  adaptive_icon_monochrome: "assets/icon/adaptive_monochrome.png"
+  windows:
     generate: true
     image_path: "assets/icon/icon.png"
-  android: "ic_launcher"
-  adaptive_icon_background: "#3B2E6B"
-  adaptive_icon_foreground: "assets/icon/adaptive_foreground.png"
+    icon_size: 256
 
 flutter:
   uses-material-design: true
+
+  # Quiet's type: Instrument Serif for titles, Literata for reading. Both are
+  # SIL Open Font License 1.1; the licences sit beside the files.
+  fonts:
+    - family: InstrumentSerif
+      fonts:
+        - asset: assets/fonts/InstrumentSerif-Regular.ttf
+        - asset: assets/fonts/InstrumentSerif-Italic.ttf
+          style: italic
+    - family: Literata
+      fonts:
+        - asset: assets/fonts/Literata-Regular.ttf
+        - asset: assets/fonts/Literata-Italic.ttf
+          style: italic
+        - asset: assets/fonts/Literata-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Literata-MediumItalic.ttf
+          weight: 500
+          style: italic
+        - asset: assets/fonts/Literata-SemiBold.ttf
+          weight: 600
   
   assets:
     - assets/theology.db.gz
     - assets/pack_catalogue.json
+    - assets/daily_verses.json
     - assets/model/vocab.txt
     - assets/model/model_quantized.onnx
     - assets/icon/icon.png

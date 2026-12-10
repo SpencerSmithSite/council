@@ -5,16 +5,46 @@ All notable changes to Council will be documented in this file.
 Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 `30.0.0` predate that scheme and are left as they were written.
 
-## [Unreleased]
+## [2026.12.9+9] - 2026-12-09
 
 ### New
 
+- **Quiet, the new house theme.** A calm white page in light mode and a
+  blue-grey one in dark, titles set in Instrument Serif and passages in
+  Literata, with one accent colour you choose from six (slate blue, sage,
+  plum, deep teal, old gold and graphite) under Theme > Quiet. Quiet replaces
+  the old platform default and is what new installs open with. In the Apple
+  app Literata is the reader's default face too; the others are still under
+  Reading > Font.
+- **A new app icon:** an open book whose gutter opens into a cross, slate
+  blue on a white page. On iPhone, iPad and Mac it is a Liquid Glass icon with
+  light, dark, clear and tinted versions; Android gets it as an adaptive icon
+  that follows themed icons. The launch screen is Quiet's page instead of the
+  old indigo.
+- **High Contrast matches Quiet:** near-black or pure white pages, strong
+  dividers and a single blue accent.
+- **A translucent window on the Mac.** Settings ▸ Theme has a new Window
+  section in the native Mac app: turn on Translucent window and the desktop
+  shows through, blurred by macOS. Transparency sets how much of the page
+  lets it through (30% to start); Blur picks one of Apple's five window
+  materials, Ultra thin to Ultra thick. Rows, cards and text stay solid, and
+  the sidebar and toolbar stay Liquid Glass. Reduce Transparency in System
+  Settings makes the window solid again. It uses the same settings as the
+  Windows and Linux version, without its sidebar-only option, since the Mac's
+  sidebar is already glass. Off by default, and off looks exactly as before.
 - **Transparency and blur on Windows and Linux.** Theme > Transparency makes
   the sidebar, or the whole window, see-through, with sliders for how much
   and how blurred. Windows offers four levels of blur behind a window rather
   than a radius, so in whole-app mode the slider steps through them, up to
   Mica. On Linux the desktop decides the blur behind the window: KDE Plasma
   blurs it on X11. Off by default, and off while high contrast is on.
+
+### Changed
+
+- **Fewer, calmer palettes.** Matrix, Dracula, Monokai, Horizon and Cobalt2
+  are gone, along with the old Default. If one of them was your theme, Council
+  opens in Quiet. Solarized and GitHub are one theme each now, light and dark,
+  instead of a Light and a Dark theme that were the same pair.
 
 ### Fixes
 
@@ -26,7 +56,8 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   rows in, which happened to be alphabetical.
 - **Search results that score the same come back in a fixed order.** Every
   retrieval query now breaks ties by passage id, instead of relying on how the
-  bundled SQLite happens to scan.
+  bundled SQLite happens to scan, so the native Apple app can return the same
+  results on the system SQLite.
 - **Collections deliver new branches of the church** along with the traditions
   on them. The merge copied every reference table in a pack but `branches`.
 - **Updating a collection can no longer lose it.** The old copy of a

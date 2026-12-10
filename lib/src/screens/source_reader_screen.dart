@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,6 +7,9 @@ import '../reader/passage_reader.dart';
 import '../services/database_service.dart';
 import '../services/settings_provider.dart';
 import '../services/settings_service.dart';
+import '../services/recent_reading.dart';
+import '../speech/read_aloud_player.dart';
+import '../speech/speech_voice.dart';
 import '../theme/glass.dart';
 import '../theme/glass_controls.dart';
 
@@ -52,16 +57,71 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
 
   final SettingsService _settings = SettingsService();
 
+  late final ReadAloudPlayer _player;
+
+  /// The section read-aloud was last heard in, to tell whether the reader is
+  /// following it (still on that section) when it moves on to the next.
+  int? _lastSpokenUnit;
+
   @override
   void initState() {
     super.initState();
+    _player = context.read<ReadAloudPlayer>();
+    _player.addListener(_followReading);
     _load();
   }
 
   @override
   void dispose() {
+    _player.removeListener(_followReading);
     _scroll.dispose();
     super.dispose();
+  }
+
+  bool get _readingThis => _player.sourceId == widget.sourceId;
+
+  /// Read-aloud moved on to another section of this work: turn the page with
+  /// it, unless the reader had already paged elsewhere to read on their own.
+  void _followReading() {
+    final position = _player.position;
+    final sections = _sections;
+    if (position == null || !_readingThis || sections == null) return;
+    final previous = _lastSpokenUnit;
+    _lastSpokenUnit = position.unitId;
+    if (previous == null || previous == position.unitId) return;
+    if (_current?['id'] != previous) return;
+    final index = sections.indexWhere((s) => s['id'] == position.unitId);
+    if (index >= 0) _open(index);
+  }
+
+  /// Listen: reads this work from the section on the page; pauses and
+  /// resumes once it is reading this work.
+  void _listen() {
+    final sections = _sections;
+    if (sections == null || sections.isEmpty) return;
+    if (_readingThis && _player.position?.unitId == _current?['id']) {
+      _player.togglePlayback();
+      return;
+    }
+    final db = context.read<DatabaseService>();
+    _lastSpokenUnit = null;
+    _player.play(
+      sourceId: widget.sourceId,
+      title: widget.title,
+      sections: [
+        for (final s in sections)
+          (id: s['id'] as int, title: s['title'] as String?),
+      ],
+      start: _index,
+      fetch: (id) async {
+        final unit = await db.getContentUnit(id);
+        if (unit == null) return null;
+        return (
+          title: unit['title'] as String?,
+          content: unit['content'] as String? ?? '',
+        );
+      },
+    );
   }
 
   Future<void> _load() async {
@@ -82,8 +142,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     // change that dropped the passage — falls through to the saved place
     // rather than to nothing.
     final asked = _indexOfUnit(sections) ?? widget.initialIndex;
-    final start =
-        asked ?? await _settings.getReadingPosition(widget.sourceId);
+    final start = asked ?? await _settings.getReadingPosition(widget.sourceId);
     await _open(start.clamp(0, sections.length - 1));
   }
 
@@ -111,6 +170,15 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
     await _settings.setReadingPosition(widget.sourceId, bounded);
+    await RecentReadingStore().note(RecentReading(
+      sourceId: widget.sourceId,
+      title: unit?['source_title'] as String? ?? widget.title,
+      author: unit?['source_author'] as String?,
+      section:
+          unit?['title'] as String? ?? sections[bounded]['title'] as String?,
+      index: bounded,
+      at: DateTime.now(),
+    ));
   }
 
   @override
@@ -118,11 +186,36 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     final sections = _sections;
     final scale = context.watch<SettingsProvider>().fontScale;
     final theme = Theme.of(context);
+    final player = context.watch<ReadAloudPlayer>();
+    final readingThis = player.sourceId == widget.sourceId;
+    final position = player.position;
+    final speakingHere = readingThis && position?.unitId == _current?['id'];
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.title, overflow: TextOverflow.ellipsis),
+        // A running head, as a printed book has: the work's name in small
+        // spaced capitals over the page, quiet enough to read past. The
+        // section's own name is the large serif heading on the page.
+        centerTitle: true,
+        scrolledUnderElevation: 0,
+        title: Text(
+          widget.title.toUpperCase(),
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            letterSpacing: 1.6,
+          ),
+        ),
         actions: [
+          if (sections != null && sections.isNotEmpty)
+            IconButton(
+              tooltip:
+                  readingThis && player.isPlaying ? 'Pause reading' : 'Listen',
+              icon: Icon(readingThis && player.isPlaying
+                  ? AppIcons.pauseReading
+                  : AppIcons.listen),
+              onPressed: _listen,
+            ),
           if (sections != null && sections.isNotEmpty)
             IconButton(
               tooltip: 'Contents',
@@ -136,13 +229,21 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
       extendBody: true,
       bottomNavigationBar: sections == null || sections.isEmpty
           ? null
-          : _Pager(
-              index: _index,
-              total: sections.length,
-              onPrevious: _index > 0 ? () => _open(_index - 1) : null,
-              onNext: _index < sections.length - 1
-                  ? () => _open(_index + 1)
-                  : null,
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Read-aloud's controls, above the pager while this work is
+                // being read.
+                if (readingThis) _ReadAloudBar(player: player),
+                _Pager(
+                  index: _index,
+                  total: sections.length,
+                  onPrevious: _index > 0 ? () => _open(_index - 1) : null,
+                  onNext: _index < sections.length - 1
+                      ? () => _open(_index + 1)
+                      : null,
+                ),
+              ],
             ),
       body: sections == null
           ? const Center(child: CircularProgressIndicator())
@@ -152,60 +253,70 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                   // Inside the body, so the pager's measured height is in
                   // scope. See [floatingBottomInset].
                   builder: (context) => SingleChildScrollView(
-                        controller: _scroll,
-                        padding: EdgeInsets.fromLTRB(
-                          20,
-                          16,
-                          20,
-                          floatingBottomInset(context, extra: 32),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _current?['title'] as String? ??
-                                  sections[_index]['title'] as String? ??
-                                  '',
-                              style: theme.textTheme.titleLarge,
+                    controller: _scroll,
+                    // A book's measure: past it the page grows margins,
+                    // because a line much longer than this is hard to
+                    // find the start of the next one from.
+                    padding: EdgeInsets.fromLTRB(
+                      _readingInset(context),
+                      16,
+                      _readingInset(context),
+                      floatingBottomInset(context, extra: 32),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // The section's name in the display serif, as a
+                        // chapter opens in a printed book.
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            _current?['title'] as String? ??
+                                sections[_index]['title'] as String? ??
+                                '',
+                            style: theme.textTheme.headlineLarge?.copyWith(
+                              color: theme.colorScheme.onSurface,
+                              height: 1.1,
                             ),
-                            const SizedBox(height: 16),
-                            // Keyed on the section so that paging to the next
-                            // one rebuilds the reader from scratch rather than
-                            // carrying a selection across a change of text.
-                            PassageReader(
-                              key: ValueKey(_current?['id'] ?? _index),
-                              contentUnitId:
-                                  (_current?['id'] as int?) ?? -1,
-                              content:
-                                  _current?['content'] as String? ?? '',
-                              unitTitle: _current?['title'] as String? ??
-                                  sections[_index]['title'] as String?,
-                              sourceTitle:
-                                  _current?['source_title'] as String? ??
-                                      widget.title,
-                              // Clear of the pager floating below. The
-                              // selection toolbar is an overlay entry, so it
-                              // measures from the true screen edge — hence the
-                              // safe area is taken back off the body inset,
-                              // which already includes it.
-                              toolbarBottomInset: floatingBottomInset(
-                                    context,
-                                    extra: 8,
-                                  ) -
-                                  MediaQuery.of(context).viewPadding.bottom,
-                              style: theme.textTheme.bodyLarge?.copyWith(
-                                // Reading type, not UI type: a little larger
-                                // and much looser than the default, and it
-                                // honours the font-size setting.
-                                fontSize:
-                                    (theme.textTheme.bodyLarge?.fontSize ?? 16) *
-                                        scale,
-                                height: 1.6,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 24),
+                        // Keyed on the section so that paging to the next
+                        // one rebuilds the reader from scratch rather than
+                        // carrying a selection across a change of text.
+                        PassageReader(
+                          key: ValueKey(_current?['id'] ?? _index),
+                          contentUnitId: (_current?['id'] as int?) ?? -1,
+                          content: _current?['content'] as String? ?? '',
+                          unitTitle: _current?['title'] as String? ??
+                              sections[_index]['title'] as String?,
+                          sourceTitle: _current?['source_title'] as String? ??
+                              widget.title,
+                          speakingStart: speakingHere ? position?.start : null,
+                          speakingEnd: speakingHere ? position?.end : null,
+                          // Clear of the pager floating below. The
+                          // selection toolbar is an overlay entry, so it
+                          // measures from the true screen edge — hence the
+                          // safe area is taken back off the body inset,
+                          // which already includes it.
+                          toolbarBottomInset: floatingBottomInset(
+                                context,
+                                extra: 8,
+                              ) -
+                              MediaQuery.of(context).viewPadding.bottom,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            // Reading type, not UI type: a little larger
+                            // and much looser than the default, and it
+                            // honours the font-size setting.
+                            fontSize:
+                                (theme.textTheme.bodyLarge?.fontSize ?? 16) *
+                                    scale,
+                            height: 1.6,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
     );
   }
@@ -421,10 +532,23 @@ class _ContentsSheetState extends State<_ContentsSheet> {
   /// Inside "Genesis" a chip should read "12", not "Genesis 12".
   String _labelFor(int index, String stem) {
     final title = widget.sections[index]['title'] as String? ?? '';
-    final short = title.substring(stem.length).trim();
+    // The stem comes from the trimmed title, so it is cut from that one: cut
+    // from the title as stored, "  Genesis 12" lost "  Genes" and read "is 12".
+    final trimmed = title.trim();
+    final short =
+        trimmed.startsWith(stem) ? trimmed.substring(stem.length).trim() : '';
     return short.isEmpty ? title : short;
   }
 }
+
+/// The widest a line of the reader's text runs, in logical pixels: about
+/// seventy characters of Literata at the default size.
+const double kReadingMeasure = 680;
+
+/// The reader's side margin: 20 on a phone, more on a window wider than the
+/// measure.
+double _readingInset(BuildContext context) =>
+    math.max(20, (MediaQuery.sizeOf(context).width - kReadingMeasure) / 2);
 
 class _Pager extends StatelessWidget {
   final int index;
@@ -491,7 +615,136 @@ class _Pager extends StatelessWidget {
         AppleMetrics.edgeInset,
         safeBottom + 8,
       ),
-      child: capsule,
+      // Held to the page's measure, so it sits under the text it pages.
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: kReadingMeasure + 40),
+          child: capsule,
+        ),
+      ),
+    );
+  }
+}
+
+/// Read-aloud's controls, floating over the foot of the reader in the same
+/// glass capsule as the pager: what is being read, back and forward a verse
+/// or paragraph, play and pause, the speed, and stop.
+class _ReadAloudBar extends StatelessWidget {
+  final ReadAloudPlayer player;
+
+  const _ReadAloudBar({required this.player});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final status = switch (player.status) {
+      ReadAloudStatus.loading => 'Preparing…',
+      ReadAloudStatus.paused => 'Paused',
+      ReadAloudStatus.failed => player.error ?? 'Couldn\'t read aloud',
+      _ => player.voice?.name ?? '',
+    };
+
+    final capsule = floatingGlass(
+      context: context,
+      shape: squircle(
+        26,
+        side: BorderSide(
+          color: (theme.dividerTheme.color ?? scheme.outlineVariant)
+              .withValues(alpha: 0.6),
+          width: 0.5,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 2, 4, 2),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                container: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      player.sectionTitle.isEmpty
+                          ? player.workTitle
+                          : player.sectionTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge,
+                    ),
+                    Text(
+                      status,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Back',
+              icon: Icon(AppIcons.skipBack),
+              onPressed: player.skipBack,
+            ),
+            IconButton(
+              tooltip: player.isPlaying ? 'Pause' : 'Play',
+              iconSize: 30,
+              color: scheme.primary,
+              icon: Icon(player.isPlaying ? AppIcons.pause : AppIcons.play),
+              onPressed: player.togglePlayback,
+            ),
+            IconButton(
+              tooltip: 'Forward',
+              icon: Icon(AppIcons.skipForward),
+              onPressed: player.skipForward,
+            ),
+            PopupMenuButton<double>(
+              tooltip: 'Speed',
+              initialValue: player.rate,
+              onSelected: (rate) => player.rate = rate,
+              itemBuilder: (context) => [
+                for (final rate in ReadAloudSettings.rates)
+                  PopupMenuItem(
+                    value: rate,
+                    child: Text(ReadAloudSettings.label(rate)),
+                  ),
+              ],
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                child: Text(
+                  ReadAloudSettings.label(player.rate),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Stop reading',
+              icon: Icon(AppIcons.close, size: 18),
+              onPressed: player.stop,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          AppleMetrics.edgeInset, 6, AppleMetrics.edgeInset, 0),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: kReadingMeasure + 40),
+          child: capsule,
+        ),
+      ),
     );
   }
 }

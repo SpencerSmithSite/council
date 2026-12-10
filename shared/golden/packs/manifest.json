@@ -1,0 +1,55 @@
+{
+  "corpusVersion": 16,
+  "idSpace": 2,
+  "embeddingModel": "all-MiniLM-L6-v2-int8-384",
+  "fragments": [
+    {
+      "id": "f-alpha",
+      "file": "f-alpha.db.gz",
+      "bytes": 4208,
+      "sha256": "ae87531146e96377e47bb71667ae6d9a89fe3d411fc938775b5245ff24dd0099",
+      "sources": 1,
+      "units": 2,
+      "chunks": 3
+    },
+    {
+      "id": "f-beta",
+      "file": "f-beta.db.gz",
+      "bytes": 4405,
+      "sha256": "81a1f4f78278bbc3915386136113919159aac5b40ed520832f5ce64796d0a827",
+      "sources": 2,
+      "units": 4,
+      "chunks": 4
+    }
+  ],
+  "collections": [
+    {
+      "id": "golden-alpha",
+      "kind": "author",
+      "name": "Golden Author Alpha",
+      "description": "Fixture collection holding one fragment.",
+      "fragments": [
+        "f-alpha"
+      ]
+    },
+    {
+      "id": "golden-beta",
+      "kind": "author",
+      "name": "Golden Author Beta",
+      "description": "Fixture collection holding the other fragment.",
+      "fragments": [
+        "f-beta"
+      ]
+    },
+    {
+      "id": "golden-all",
+      "kind": "era",
+      "name": "Golden Library",
+      "description": "Fixture collection overlapping golden-alpha.",
+      "fragments": [
+        "f-alpha",
+        "f-beta"
+      ]
+    }
+  ]
+}

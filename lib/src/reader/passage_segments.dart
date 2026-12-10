@@ -87,15 +87,67 @@ final RegExp _versePattern = RegExp(r'^[ \t]*(\d{1,3})\.[ \t]+', multiLine: true
 /// 400 sits in the gap, and the gap is wide.
 const int _maxNumberedRunLength = 400;
 
-/// A sentence end: terminal punctuation, whitespace, then something that can
-/// begin a sentence.
+/// A sentence end: terminal punctuation, optionally one closing quote or
+/// bracket (straight or curly), whitespace, then something that can begin a
+/// sentence.
 ///
-/// The lookahead is what keeps `Gen. 1` and `St. Paul` in one piece — an
-/// abbreviation is followed by a capitalised word too, but the requirement for
-/// whitespace *after* the stop plus a following capital is enough to make the
-/// common cases behave. This is a reading aid, not a parser: an occasional
-/// wrong split costs a reader one extra tap.
-final RegExp _sentenceEnd = RegExp(r'(?<=[.!?][")\]]?)\s+(?=[A-Z"“(\[])');
+/// The lookahead is what keeps `Gen. 1` and `e.g. the` in one piece: a digit
+/// or a lower-case word never begins a sentence. It can't do the same for
+/// `St. Paul`, because an abbreviation is followed by a capitalised word just
+/// as a sentence end is; [_abbreviationBefore] turns those matches down. This
+/// is a reading aid, not a parser: an occasional wrong split costs a reader
+/// one extra tap.
+final RegExp _sentenceEnd = RegExp(r'(?<=[.!?][")\]”’]?)\s+(?=[A-Z"“‘(\[])');
+
+/// Words that take a full stop and are followed by a name rather than by the
+/// next sentence, compared in lower case: titles (`St. Paul`, `Mr. Smith`,
+/// `Rev. Baxter`) and the Latin pointers a theological text cites with
+/// (`cf. Augustine`, `i.e. Christ`).
+const Set<String> _abbreviations = {
+  'mr', 'mrs', 'ms', 'messrs', 'dr', 'st', 'sts', 'rev', 'revd', 'fr', //
+  'prof', 'cf', 'viz', 'e.g', 'i.e',
+};
+
+/// Whether the full stop just before [end] closes an abbreviation rather than
+/// a sentence: one of [_abbreviations], or a lone capital, which is an initial
+/// (`C. S. Lewis`, `J. Calvin`).
+///
+/// The word is the run of ASCII letters and inner stops before the stop, so
+/// `e.g.` is found as `e.g`. Only a stop right before the space counts; after
+/// a closing quote or bracket (`"Dr." Then`) the sentence has ended.
+bool _abbreviationBefore(String text, int end) {
+  if (end < 1 || text.codeUnitAt(end - 1) != 0x2E) return false;
+  var start = end - 1;
+  while (start > 0 && _isAbbreviationUnit(text.codeUnitAt(start - 1))) {
+    start--;
+  }
+  final word = text.substring(start, end - 1);
+  if (word.isEmpty) return false;
+  if (word.length == 1) {
+    final unit = word.codeUnitAt(0);
+    if (unit >= 0x41 && unit <= 0x5A) return true;
+  }
+  return _abbreviations.contains(word.toLowerCase());
+}
+
+/// ASCII letters and `.`, the characters an abbreviation is made of.
+bool _isAbbreviationUnit(int unit) =>
+    (unit >= 0x41 && unit <= 0x5A) ||
+    (unit >= 0x61 && unit <= 0x7A) ||
+    unit == 0x2E;
+
+/// A section number at the head of a paragraph (`1. With regard to…`), as the
+/// patristic and conciliar texts number their paragraphs.
+///
+/// [sentence] is everything from the last boundary to a stop. When that is
+/// nothing but ASCII digits and the stop, the stop numbers what follows
+/// rather than ending anything, and on its own `1.` would be a sentence a
+/// reader could select and nothing else. Only a paragraph's opening number
+/// can be one: [_sentenceEnd] never lets a digit begin a sentence, so a number
+/// further in (`read. 12. The`) stays at the end of the sentence before it,
+/// and a number that ends a sentence of words (`in 358. Then`) still splits.
+bool _isSectionNumber(String sentence) =>
+    RegExp(r'^\d+\.$').hasMatch(sentence.trim());
 
 /// Divide [content] into the pieces a reader can select.
 SegmentedPassage segmentPassage(String content) {
@@ -162,7 +214,24 @@ List<PassageSegment>? _segmentVerses(String content) {
     ));
   }
 
-  if (matches.first.start > 0) add(0, 0, matches.first.start, null);
+  if (matches.first.start > 0) {
+    // A heading stays one segment, starting at 0. Prose above verse 1 that
+    // runs longer than a paragraph may (a preface, an argument) is divided as
+    // any other prose is, or it would be one block a page long to tap.
+    final preface = content.substring(0, matches.first.start);
+    if (preface.trim().length > _paragraphSplitThreshold) {
+      for (final s in _segmentProse(preface).segments) {
+        segments.add(PassageSegment(
+          index: segments.length,
+          start: s.start,
+          end: s.end,
+          text: s.text,
+        ));
+      }
+    } else {
+      add(0, 0, matches.first.start, null);
+    }
+  }
 
   for (var i = 0; i < matches.length; i++) {
     final match = matches[i];
@@ -202,6 +271,9 @@ SegmentedPassage _segmentProse(String content) {
     sawSplitParagraph = true;
     var cursor = block.$1;
     for (final boundary in _sentenceEnd.allMatches(text)) {
+      if (_abbreviationBefore(text, boundary.start)) continue;
+      final sentence = content.substring(cursor, block.$1 + boundary.start);
+      if (_isSectionNumber(sentence)) continue;
       add(cursor, block.$1 + boundary.start);
       cursor = block.$1 + boundary.end;
     }
@@ -225,8 +297,12 @@ SegmentedPassage _segmentProse(String content) {
 
 /// Paragraph spans: runs separated by a blank line, or — when the text has
 /// none — by single newlines.
+///
+/// A blank line may hold a `\r`, so CRLF text (`\r\n\r\n`) divides at its blank
+/// lines too; each paragraph's trailing `\r` is trimmed off with the rest of its
+/// whitespace.
 List<(int, int)> _blocks(String content) {
-  final byBlankLine = _spansSplitBy(content, RegExp(r'\n[ \t]*\n+'));
+  final byBlankLine = _spansSplitBy(content, RegExp(r'\n[ \t\r]*\n+'));
   if (byBlankLine.length > 1) return byBlankLine;
   return _spansSplitBy(content, RegExp(r'\n+'));
 }

@@ -269,4 +269,41 @@ void main() {
       expect(chosen, conversation!.id);
     }, timeout: const Timeout(Duration(seconds: 60)));
   });
+
+  testWidgets('marks the words being read aloud, and a tap still selects',
+      (tester) async {
+    // "God created the heaven" in verse 1, by offset into the content.
+    final start = genesis.indexOf('God created');
+    final end = genesis.indexOf(' and the earth.');
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: PassageReader(
+            contentUnitId: 23558,
+            content: genesis,
+            unitTitle: 'Genesis 1',
+            sourceTitle: 'The Holy Bible: King James Version',
+            speakingStart: start,
+            speakingEnd: end,
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final rich = tester.widget<RichText>(find.byType(RichText).first);
+    final marked = <String>[];
+    rich.text.visitChildren((span) {
+      if (span is TextSpan && span.style?.background != null) {
+        marked.add(span.text ?? '');
+      }
+      return true;
+    });
+    expect(marked, ['God created the heaven']);
+
+    // The marked words still belong to verse 1: a tap on them selects it.
+    await tapVerse(tester, 'created the heaven');
+    expect(find.byType(PassageActionBar), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+  });
 }

@@ -10,16 +10,18 @@ import '../services/packs/pack_provider.dart';
 import 'browse_screen.dart';
 import '../services/chat_history_service.dart';
 import '../services/database_service.dart';
-import '../services/ollama_service.dart';
 import '../services/settings_provider.dart';
+import '../services/inference/chat_prompt.dart';
 import '../services/inference/inference_backend.dart';
 import '../services/inference/inference_provider.dart';
 import 'content_detail_screen.dart';
 import '../theme/glass.dart';
 import '../theme/glass_controls.dart';
+import '../theme/app_theme.dart';
+import '../theme/quiet_widgets.dart';
 import '../widgets/tail_follower.dart';
 
-// ContextPassage is defined in ollama_service.dart
+export '../services/inference/chat_prompt.dart' show Citation;
 
 class ChatScreen extends StatefulWidget {
   /// Pushed as its own route — from a passage, or from the history list —
@@ -127,9 +129,8 @@ class ChatScreenState extends State<ChatScreen> {
   /// assistant's opening words.
   int _epoch = 0;
 
-  /// Built once. The prompt is a constant string, and this used to construct a
-  /// whole OllamaService per question to read it.
-  late final String _systemPrompt = OllamaService().buildSystemPrompt();
+  /// Built once; see ChatPrompt.systemPrompt.
+  late final String _systemPrompt = ChatPrompt.systemPrompt;
 
   late final DatabaseService _databaseService;
 
@@ -339,13 +340,9 @@ class ChatScreenState extends State<ChatScreen> {
     try {
       final retrieved = await _databaseService.searchForRAG(text, limit: 6);
 
-      // The selected passage leads, ahead of anything retrieval found. The
-      // reader is asking about *that* text, so it is the source the answer has
-      // to be about; the rest is context brought in to interpret it.
-      final passages = [
-        if (_passage != null) _pinnedAsPassage(_passage!),
-        ...retrieved,
-      ];
+      // The selected passage leads, ahead of anything retrieval found. See
+      // ChatPrompt.passagesFor.
+      final passages = ChatPrompt.passagesFor(retrieved, pinned: _passage);
 
       if (passages.isEmpty) {
         _addAssistantMessage(
@@ -355,15 +352,7 @@ class ChatScreenState extends State<ChatScreen> {
         return;
       }
 
-      final sources = passages
-          .map((p) => Citation(
-                contentId: p['id'] as int,
-                source: p['source_title'] as String? ?? 'Unknown source',
-                author: p['source_author'] as String?,
-                tradition: p['tradition'] as String?,
-                sourceUrl: p['source_url'] as String?,
-              ))
-          .toList();
+      final sources = ChatPrompt.citationsFor(passages);
 
       // Search-only mode: the retrieved passages *are* the answer.
       if (backend is RetrievalOnlyBackend) {
@@ -388,22 +377,6 @@ class ChatScreenState extends State<ChatScreen> {
       if (mounted) setState(() => _isLoading = false);
     }
   }
-
-  /// The selected passage shaped like a retrieved one, so it can travel
-  /// through the same prompt-building and citation code as everything else.
-  ///
-  /// It carries no `source_url`, which is not an oversight: the citation tile
-  /// reads a missing URL as "origin not recorded", and for a passage quoted out
-  /// of the reader's own screen that is exactly right — the traceable thing is
-  /// the unit it came from, which the citation links to.
-  Map<String, dynamic> _pinnedAsPassage(PinnedPassage passage) => {
-        'id': passage.contentUnitId,
-        'content': passage.quote,
-        'source_title': passage.sourceTitle ?? passage.reference,
-        'source_author': null,
-        'tradition': null,
-        'source_url': null,
-      };
 
   /// Turn a raw exception into something a reader can act on. A dropped
   /// connection almost always means the model was still loading when the
@@ -435,34 +408,15 @@ class ChatScreenState extends State<ChatScreen> {
     List<Map<String, dynamic>> passages,
     List<Citation> sources,
   ) async {
-    // Spend the backend's context budget across the retrieved passages rather
-    // than using one fixed size for every backend — an on-device model and a
-    // cloud model differ by an order of magnitude here.
-    final perPassage =
-        (backend.contextBudgetChars / passages.length).floor().clamp(400, 8000);
-
-    final context = StringBuffer()..writeln('Relevant sources:\n');
-    for (var i = 0; i < passages.length; i++) {
-      final content = passages[i]['content'] as String? ?? '';
-      context
-        ..writeln('[${i + 1}] ${sources[i].promptLabel}')
-        ..writeln(content.length > perPassage
-            ? '${content.substring(0, perPassage).trimRight()}… [truncated]'
-            : content)
-        ..writeln();
-    }
-
-    // When the reader selected a passage, say so plainly. Without it the model
-    // is handed several sources of equal standing and answers about the topic
-    // rather than about the text in front of the person asking.
-    final anchor = _passage == null
-        ? ''
-        : 'The reader is reading ${_passage!.promptLabel}, quoted as source '
-            '[1], and their question is about it. Answer about that passage '
-            'first, using the other sources to illuminate it.\n\n';
-
-    final prompt = '$context\n${anchor}User question: $question\n\n'
-        'Answer using the provided sources. Cite them as [1], [2] and so on.';
+    // The passages share the backend's context budget, and the passage the
+    // reader selected (if any) is named before the question. See ChatPrompt.
+    final prompt = ChatPrompt.promptFor(
+      question: question,
+      passages: passages,
+      citations: sources,
+      anchor: _passage,
+      contextBudgetChars: backend.contextBudgetChars,
+    );
 
     // The transcript this answer belongs to, and where in it the answer goes.
     // Both are only meaningful while the epoch holds; see [_epoch].
@@ -509,6 +463,14 @@ class ChatScreenState extends State<ChatScreen> {
       // thread reopened from history showed something different from the screen.
       if (buffer.isEmpty && stillOurs()) {
         setState(() => _messages.removeAt(index));
+      }
+      // An answer that fails partway keeps what it said on screen, so it is
+      // stored too, ahead of the error the caller stores next. It used not to
+      // be: the screen showed the partial answer and then the error, while the
+      // thread reopened from history showed only the error. Stored against
+      // the thread it was asked in, as a finished answer is.
+      if (buffer.isNotEmpty) {
+        await _persistMessage(thread, bubble(buffer.toString()));
       }
       rethrow;
     }
@@ -624,7 +586,7 @@ class ChatScreenState extends State<ChatScreen> {
       }
     });
   }
-  
+
   @override
   Widget build(BuildContext context) {
     // Full-bleed content, with the top inset clearing the floating menu and
@@ -734,30 +696,36 @@ class ChatScreenState extends State<ChatScreen> {
                             NotificationListener<ScrollNotification>(
                               onNotification: _onScrollNotification,
                               child: ListView.builder(
-                          controller: _scrollController,
-                          // Dragging the transcript puts the keyboard away. On
-                          // iOS there is otherwise no gesture that does, and a
-                          // multi-line composer's return key inserts rather than
-                          // dismisses — so the keyboard could sit there taking
-                          // half the screen with nothing to tap.
-                          keyboardDismissBehavior:
-                              ScrollViewKeyboardDismissBehavior.onDrag,
-                          padding: EdgeInsets.fromLTRB(
-                            16,
-                            topInset,
-                            16,
-                            floatingBottomInset(context),
-                          ),
-                          itemCount: _messages.length,
-                          itemBuilder: (context, index) {
-                            return _MessageBubble(
-                              message: _messages[index],
-                              // Said once per thread, under the first answer a
-                              // model actually wrote. On every answer it becomes
-                              // furniture people stop reading; never is worse.
-                              showsDisclaimer: index == _disclaimerIndex,
-                            );
-                          },
+                                controller: _scrollController,
+                                // Dragging the transcript puts the keyboard away. On
+                                // iOS there is otherwise no gesture that does, and a
+                                // multi-line composer's return key inserts rather than
+                                // dismisses — so the keyboard could sit there taking
+                                // half the screen with nothing to tap.
+                                keyboardDismissBehavior:
+                                    ScrollViewKeyboardDismissBehavior.onDrag,
+                                // Held to the Quiet measure on a wide window, so an
+                                // answer reads at a book's line length.
+                                padding: EdgeInsets.fromLTRB(
+                                  16 +
+                                      quietExtraInset(
+                                          MediaQuery.sizeOf(context).width),
+                                  topInset,
+                                  16 +
+                                      quietExtraInset(
+                                          MediaQuery.sizeOf(context).width),
+                                  floatingBottomInset(context),
+                                ),
+                                itemCount: _messages.length,
+                                itemBuilder: (context, index) {
+                                  return _MessageBubble(
+                                    message: _messages[index],
+                                    // Said once per thread, under the first answer a
+                                    // model actually wrote. On every answer it becomes
+                                    // furniture people stop reading; never is worse.
+                                    showsDisclaimer: index == _disclaimerIndex,
+                                  );
+                                },
                               ),
                             ),
                             // Only while there is something to miss. Scrolling
@@ -809,54 +777,47 @@ class ChatScreenState extends State<ChatScreen> {
             'Explain the Nicene Creed',
           ];
 
+    final theme = Theme.of(context);
+    // The question is the page's title, set in the display serif as Home's
+    // greeting is, and then the prompts, with nothing in between: no
+    // illustration and no explanation.
     return Center(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(24, 0, 24, floatingBottomInset(context)),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              anchored ? Icons.auto_awesome : Icons.chat_bubble_outline,
-              size: 64,
-              color: Theme.of(context).colorScheme.outline,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              anchored
-                  ? 'Ask about what you selected'
-                  : 'Ask a theological question',
-              style: Theme.of(context).textTheme.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              anchored
-                  ? 'Answered from this passage and the rest of your library.'
-                  : 'Query the database with AI assistance',
-              style: Theme.of(context).textTheme.bodySmall,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                for (final suggestion in suggestions)
-                  _SuggestionChip(suggestion, onTap: _submitSuggestion),
-              ],
-            ),
-          ],
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                anchored
+                    ? 'Ask about this passage'
+                    : 'What would you like to ask?',
+                style: theme.textTheme.headlineMedium
+                    ?.copyWith(color: theme.colorScheme.onSurface),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 28),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  for (final suggestion in suggestions)
+                    _SuggestionChip(suggestion, onTap: _submitSuggestion),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
-  
+
   void _submitSuggestion(String text) {
     _messageController.text = text;
     _sendMessage();
   }
-  
 }
 
 /// The passage a conversation is about, kept in view above it.
@@ -1149,7 +1110,8 @@ class _CoverageNoticeState extends State<_CoverageNotice> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline, size: 18, color: scheme.onSurfaceVariant),
+              Icon(Icons.info_outline,
+                  size: 18, color: scheme.onSurfaceVariant),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -1225,18 +1187,31 @@ class _CoverageNoticeState extends State<_CoverageNotice> {
 class _SuggestionChip extends StatelessWidget {
   final String text;
   final Function(String)? onTap;
-  
+
   const _SuggestionChip(this.text, {this.onTap});
-  
+
   @override
   Widget build(BuildContext context) {
-    return ActionChip(
-      label: Text(text),
-      onPressed: () {
-        if (onTap != null) {
-          onTap!(text);
-        }
-      },
+    final theme = Theme.of(context);
+    // A quiet pill: the page's cell colour, a hairline, the question in the
+    // ordinary ink. Material's chip is heavier than anything else on the page.
+    return Material(
+      color: theme.colorScheme.surface,
+      shape: StadiumBorder(
+        side: BorderSide(color: theme.dividerColor, width: 0.5),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap == null ? null : () => onTap!(text),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Text(
+            text,
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(color: theme.colorScheme.onSurface),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1252,42 +1227,59 @@ class _MessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isUser = message.isUser;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
+    // The reader's question sits in a soft control-coloured bubble at the
+    // right; the answer is not a bubble at all but text on the page, set in
+    // the reading face, because it is something to read rather than a reply
+    // in a chat.
+    final reading = theme.textTheme.bodyLarge?.copyWith(
+      fontFamily: kReadingFontFamily,
+      fontSize: 17,
+      height: 1.6,
+      color: scheme.onSurface,
+    );
     final bubble = Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 8),
-        padding: const EdgeInsets.all(12),
+        margin: EdgeInsets.symmetric(vertical: isUser ? 10 : 6),
+        padding: isUser
+            ? const EdgeInsets.symmetric(horizontal: 16, vertical: 11)
+            : const EdgeInsets.symmetric(vertical: 4),
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.8,
+          maxWidth: isUser
+              ? MediaQuery.of(context).size.width * 0.8
+              : double.infinity,
         ),
-        decoration: BoxDecoration(
-          color: isUser
-              ? Theme.of(context).colorScheme.primaryContainer
-              : Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(16),
-        ),
+        decoration: isUser
+            ? BoxDecoration(
+                color: scheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(20),
+              )
+            : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (isUser)
-              Text(message.text)
+              Text(message.text,
+                  style: theme.textTheme.bodyLarge
+                      ?.copyWith(color: scheme.onSurface))
             else
               MarkdownBody(
                 data: message.text,
+                styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
+                  p: reading,
+                  listBullet: reading,
+                  blockquote: reading?.copyWith(fontStyle: FontStyle.italic),
+                  pPadding: const EdgeInsets.only(bottom: 4),
+                ),
               ),
-            
             if (context.watch<SettingsProvider>().showCitations &&
                 message.citations != null &&
                 message.citations!.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              const Divider(),
-              const SizedBox(height: 8),
-              Text(
-                'Sources:',
-                style: Theme.of(context).textTheme.labelSmall,
-              ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 16),
+              const QuietLabel('Sources', padding: EdgeInsets.only(bottom: 4)),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: message.citations!
@@ -1351,70 +1343,6 @@ class _ModelCaveat extends StatelessWidget {
   }
 }
 
-/// A cited passage. Carries the content unit id so the citation can be opened
-/// — a citation the reader cannot follow is not much of a citation.
-/// A passage the answer was built from, described well enough to check.
-///
-/// Tradition is carried because it is the point of the app: an answer about
-/// baptism drawn entirely from Reformed confessions is a different claim from
-/// one spanning four traditions, and until now the citations looked identical
-/// either way.
-///
-/// [sourceUrl] is carried for the same reason in the other direction. The
-/// corpus holds both editions traced to a published text and legacy entries
-/// with no recorded origin, and showing them the same way asserts a confidence
-/// the second kind has not earned.
-class Citation {
-  final int contentId;
-  final String source;
-  final String? author;
-  final String? tradition;
-  final String? sourceUrl;
-
-  const Citation({
-    required this.contentId,
-    required this.source,
-    this.author,
-    this.tradition,
-    this.sourceUrl,
-  });
-
-  bool get isTraceable => sourceUrl != null && sourceUrl!.isNotEmpty;
-
-  /// Stored alongside the message it belongs to, so a reopened conversation
-  /// still shows what its answers were built from. An answer that arrives
-  /// without its sources is the thing this app is trying not to be.
-  Map<String, dynamic> toJson() => {
-        'contentId': contentId,
-        'source': source,
-        'author': author,
-        'tradition': tradition,
-        'sourceUrl': sourceUrl,
-      };
-
-  static Citation fromJson(Map<String, dynamic> json) => Citation(
-        contentId: json['contentId'] as int? ?? 0,
-        source: json['source'] as String? ?? 'Unknown source',
-        author: json['author'] as String?,
-        tradition: json['tradition'] as String?,
-        sourceUrl: json['sourceUrl'] as String?,
-      );
-
-  /// How the passage is described to the model, as opposed to to the reader.
-  ///
-  /// The tradition is included deliberately: a comparative question is exactly
-  /// the case where the model needs to know which camp a passage speaks for,
-  /// and without it the answer attributes positions by guesswork.
-  String get promptLabel {
-    final parts = [
-      source,
-      if (author != null && author!.isNotEmpty) author!,
-      if (tradition != null && tradition!.isNotEmpty) '$tradition tradition',
-    ];
-    return parts.join(' — ');
-  }
-}
-
 class ChatMessage {
   final String text;
   final bool isUser;
@@ -1442,6 +1370,7 @@ class ChatMessage {
             : stored.citations.map(Citation.fromJson).toList(),
       );
 }
+
 /// A way back to the end of a streaming answer.
 ///
 /// Exists because following was made conditional: once the reader scrolls up to
@@ -1475,8 +1404,10 @@ class _JumpToLatestButton extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 'Jump to latest',
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: scheme.onSecondaryContainer),
+                style: Theme.of(context)
+                    .textTheme
+                    .labelLarge
+                    ?.copyWith(color: scheme.onSecondaryContainer),
               ),
             ],
           ),

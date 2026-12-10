@@ -1,0 +1,159 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import 'app_theme.dart';
+
+// The few pieces every screen of the Quiet design is built from, so the
+// Library, Ask, Notes and Search screens read as one book with Home rather
+// than as separate apps: one measure for the page, one kind of section
+// label, one kind of cell, one empty state.
+
+/// The width the content of a screen keeps to on a wide window. Lines of
+/// text and rows of works stop being easy to follow well before a desktop
+/// window's width, so past this the page grows margins instead.
+const double kQuietMeasure = 760;
+
+/// How far content has to come in from each side, beyond its usual 16-point
+/// inset, to keep to [kQuietMeasure] in a window [width] wide. Zero on a
+/// phone.
+double quietExtraInset(double width) =>
+    math.max(0, (width - kQuietMeasure) / 2).floorToDouble();
+
+/// [child], held to the measure in the middle of a wide window.
+///
+/// For a scrolling list, pad the list with [quietExtraInset] instead, so the
+/// whole window still scrolls it.
+class QuietMeasure extends StatelessWidget {
+  final Widget child;
+
+  const QuietMeasure({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: kQuietMeasure),
+          child: child,
+        ),
+      );
+}
+
+/// A section's name: small, grey, spaced capitals, as on Home.
+class QuietLabel extends StatelessWidget {
+  final String text;
+  final EdgeInsetsGeometry padding;
+
+  /// Something at the end of the line, such as a count.
+  final Widget? trailing;
+
+  const QuietLabel(
+    this.text, {
+    super.key,
+    this.padding = const EdgeInsets.only(bottom: 12),
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final label = Text(
+      text.toUpperCase(),
+      style: theme.textTheme.labelMedium?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+        letterSpacing: 1.6,
+      ),
+    );
+    return Semantics(
+      header: true,
+      child: Padding(
+        padding: padding,
+        child: trailing == null
+            ? label
+            : Row(children: [Expanded(child: label), trailing!]),
+      ),
+    );
+  }
+}
+
+/// A cell: the page's white (or, at night, its lifted blue-grey) with a
+/// hairline edge. A [Material], so the ink of a tile inside it shows.
+class QuietCell extends StatelessWidget {
+  final Widget child;
+  final double radius;
+
+  const QuietCell({super.key, required this.child, this.radius = 16});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+        side: BorderSide(color: theme.dividerColor, width: 0.5),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+  }
+}
+
+/// What a screen says when it has nothing to show: a line in the display
+/// serif, a sentence beneath, and at most one way forward. No large icon: the
+/// type carries it.
+class QuietEmptyState extends StatelessWidget {
+  final String title;
+  final String? message;
+  final Widget? action;
+
+  const QuietEmptyState({
+    super.key,
+    required this.title,
+    this.message,
+    this.action,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 440),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall
+                ?.copyWith(color: theme.colorScheme.onSurface),
+          ),
+          if (message != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              message!,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                height: 1.45,
+              ),
+            ),
+          ],
+          if (action != null) ...[
+            const SizedBox(height: 16),
+            action!,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The title of a work as a row shows it: Literata, a little larger than the
+/// interface text around it, so works read as books rather than settings.
+TextStyle? quietWorkTitle(BuildContext context) =>
+    Theme.of(context).textTheme.bodyLarge?.copyWith(
+          fontFamily: kReadingFontFamily,
+          fontSize: 17,
+          fontWeight: FontWeight.w500,
+          color: Theme.of(context).colorScheme.onSurface,
+        );

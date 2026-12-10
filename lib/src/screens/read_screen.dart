@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../theme/glass.dart';
 import '../theme/glass_controls.dart';
+import '../theme/app_theme.dart';
+import '../theme/quiet_widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../services/database_service.dart';
@@ -292,25 +294,25 @@ class _ReadScreenState extends State<ReadScreen> {
         },
       ),
       body: _searching
-                ? const Center(child: CircularProgressIndicator())
-                : _results != null
-                    ? _Results(rows: _results!, problem: _searchError)
-                    : _Shelf(
-                        sources: _filtered,
-                        onRefresh: _loadShelf,
-                        filtered: _query.text.trim().isNotEmpty,
-                        starredOnly: _starredOnly,
-                        anyStarred: _starred.isNotEmpty,
-                        pinned: _pinned,
-                        starred: _starred,
-                        collapsed: _collapsed,
-                        allCollapsed: _allCollapsed,
-                        onTogglePin: _togglePin,
-                        onToggleStar: _toggleStar,
-                        onToggleCollapse: _toggleCollapse,
-                        onToggleCollapseAll: _toggleCollapseAll,
-                        onToggleStarredOnly: _toggleStarredOnly,
-                      ),
+          ? const Center(child: CircularProgressIndicator())
+          : _results != null
+              ? _Results(rows: _results!, problem: _searchError)
+              : _Shelf(
+                  sources: _filtered,
+                  onRefresh: _loadShelf,
+                  filtered: _query.text.trim().isNotEmpty,
+                  starredOnly: _starredOnly,
+                  anyStarred: _starred.isNotEmpty,
+                  pinned: _pinned,
+                  starred: _starred,
+                  collapsed: _collapsed,
+                  allCollapsed: _allCollapsed,
+                  onTogglePin: _togglePin,
+                  onToggleStar: _toggleStar,
+                  onToggleCollapse: _toggleCollapse,
+                  onToggleCollapseAll: _toggleCollapseAll,
+                  onToggleStarredOnly: _toggleStarredOnly,
+                ),
     );
   }
 }
@@ -401,15 +403,14 @@ class _Shelf extends StatelessWidget {
         !_narrowed && sources!.any((s) => !pinned.contains(s['id'] as int));
 
     final header = LargeTitle(
-      'Read',
+      'Library',
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (hasSections)
             IconButton(
               tooltip: allCollapsed ? 'Expand all' : 'Collapse all',
-              icon: Icon(
-                  allCollapsed ? Icons.unfold_more : Icons.unfold_less),
+              icon: Icon(allCollapsed ? Icons.unfold_more : Icons.unfold_less),
               onPressed: onToggleCollapseAll,
             ),
           // Filled and tinted while on: the shelf is hiding most of the library
@@ -450,16 +451,20 @@ class _Shelf extends StatelessWidget {
         children: [
           header,
           Padding(
-            padding: const EdgeInsets.fromLTRB(32, 32, 32, 12),
-            child: Text(message, textAlign: TextAlign.center),
-          ),
-          if (starredOnly)
-            Center(
-              child: TextButton(
-                onPressed: onToggleStarredOnly,
-                child: const Text('Show all works'),
+            padding: const EdgeInsets.fromLTRB(32, 48, 32, 12),
+            child: Center(
+              child: QuietEmptyState(
+                title: starredOnly ? 'Nothing starred here' : 'An empty shelf',
+                message: message,
+                action: starredOnly
+                    ? TextButton(
+                        onPressed: onToggleStarredOnly,
+                        child: const Text('Show all works'),
+                      )
+                    : null,
               ),
             ),
+          ),
         ],
       );
     }
@@ -491,85 +496,102 @@ class _Shelf extends StatelessWidget {
     // Slivers rather than a ListView of boxes: a section's rows have to stay
     // lazily built, or expanding an 82-work tradition would lay out 82 tiles in
     // a single frame — off-screen ones included — and visibly stutter.
+    //
+    // On a wide window the shelf keeps to the Quiet measure, padded in from
+    // both sides rather than boxed, so the whole window still scrolls it.
     return RefreshIndicator(
       onRefresh: onRefresh,
-      child: CustomScrollView(
-        // Dragging the shelf puts the search keyboard away.
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        slivers: [
-          SliverToBoxAdapter(child: header),
-          const SliverToBoxAdapter(child: SizedBox(height: 8)),
-          // Always shown, even empty. Pinning is the shelf's main arrangement
-          // gesture and it is invisible: without a labelled place for pinned
-          // works to land, nothing on screen suggests the gesture exists.
-          SliverToBoxAdapter(
-            child: _SectionHeader(
-              title: 'Pinned',
-              count: pinnedSources.isEmpty ? null : pinnedSources.length,
-            ),
-          ),
-          if (pinnedSources.isEmpty)
-            const SliverToBoxAdapter(child: _EmptyPinnedSlot())
-          else
-            _card(context, pinnedSources),
-          // The gap that separates one tradition from the next is deliberately
-          // larger than the gap between a section's own label and its card, so
-          // "these belong together" and "this is a new group" read differently
-          // at a glance rather than as one undifferentiated run of rows.
-          for (final branch in byBranch.entries) ...[
-            const SliverToBoxAdapter(child: SizedBox(height: 28)),
-            // Suppressed where it would only repeat itself. Some branches hold
-            // a single family of the same name — Eastern Orthodox inside
-            // Eastern Orthodox — and stacking the two headings says nothing
-            // twice. The family's heading is the one kept, because it is the
-            // one carrying the count and the disclosure control.
-            if (_showsBranchHeader(branch))
-              SliverToBoxAdapter(child: _BranchHeader(title: branch.key)),
-            // The branch heading takes over the 28 px gap that used to sit
-            // before every family, so the first family under it is pulled
-            // close. Adding a second full gap cost about fifty vertical pixels
-            // per branch, which on a 320 px phone at the largest font size was
-            // enough to push the first family below the floating search bar.
-            for (final (index, tradition) in branch.value.entries.indexed) ...[
-              SliverToBoxAdapter(
-                child: SizedBox(
-                    height: _showsBranchHeader(branch) && index == 0 ? 10 : 20),
-              ),
-              SliverToBoxAdapter(
-                child: _SectionHeader(
-                  title: tradition.key,
-                  count: tradition.value.length,
-                  collapsed: !_narrowed && collapsed.contains(tradition.key),
-                  // No disclosure control under a filter: the section cannot be
-                  // closed while narrowed, so offering the chevron would be
-                  // offering a control that does nothing.
-                  onToggle:
-                      _narrowed ? null : () => onToggleCollapse(tradition.key),
-                ),
-              ),
-              if (_narrowed || !collapsed.contains(tradition.key))
-                _card(context, tradition.value),
-            ],
-          ],
-          // With Scripture alone the shelf is one book, and the reason is not
-          // obvious from an otherwise working screen.
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                  24, 24, 24, 24 + floatingBottomInset(context, extra: 8)),
-              child: Center(
-                child: TextButton.icon(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const BrowseScreen()),
+      child: LayoutBuilder(
+        builder: (context, constraints) => CustomScrollView(
+          // Dragging the shelf puts the search keyboard away.
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.symmetric(
+                  horizontal: quietExtraInset(constraints.maxWidth)),
+              sliver: SliverMainAxisGroup(slivers: [
+                SliverToBoxAdapter(child: header),
+                const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                // Always shown, even empty. Pinning is the shelf's main arrangement
+                // gesture and it is invisible: without a labelled place for pinned
+                // works to land, nothing on screen suggests the gesture exists.
+                SliverToBoxAdapter(
+                  child: _SectionHeader(
+                    title: 'Pinned',
+                    count: pinnedSources.isEmpty ? null : pinnedSources.length,
                   ),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add more to your library'),
                 ),
-              ),
+                if (pinnedSources.isEmpty)
+                  const SliverToBoxAdapter(child: _EmptyPinnedSlot())
+                else
+                  _card(context, pinnedSources),
+                // The gap that separates one tradition from the next is deliberately
+                // larger than the gap between a section's own label and its card, so
+                // "these belong together" and "this is a new group" read differently
+                // at a glance rather than as one undifferentiated run of rows.
+                for (final branch in byBranch.entries) ...[
+                  const SliverToBoxAdapter(child: SizedBox(height: 28)),
+                  // Suppressed where it would only repeat itself. Some branches hold
+                  // a single family of the same name — Eastern Orthodox inside
+                  // Eastern Orthodox — and stacking the two headings says nothing
+                  // twice. The family's heading is the one kept, because it is the
+                  // one carrying the count and the disclosure control.
+                  if (_showsBranchHeader(branch))
+                    SliverToBoxAdapter(child: _BranchHeader(title: branch.key)),
+                  // The branch heading takes over the 28 px gap that used to sit
+                  // before every family, so the first family under it is pulled
+                  // close. Adding a second full gap cost about fifty vertical pixels
+                  // per branch, which on a 320 px phone at the largest font size was
+                  // enough to push the first family below the floating search bar.
+                  for (final (index, tradition)
+                      in branch.value.entries.indexed) ...[
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                          height: _showsBranchHeader(branch) && index == 0
+                              ? 10
+                              : 20),
+                    ),
+                    SliverToBoxAdapter(
+                      child: _SectionHeader(
+                        title: tradition.key,
+                        count: tradition.value.length,
+                        collapsed:
+                            !_narrowed && collapsed.contains(tradition.key),
+                        // No disclosure control under a filter: the section cannot be
+                        // closed while narrowed, so offering the chevron would be
+                        // offering a control that does nothing.
+                        onToggle: _narrowed
+                            ? null
+                            : () => onToggleCollapse(tradition.key),
+                      ),
+                    ),
+                    if (_narrowed || !collapsed.contains(tradition.key))
+                      _card(context, tradition.value),
+                  ],
+                ],
+                // With Scripture alone the shelf is one book, and the reason is not
+                // obvious from an otherwise working screen.
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(24, 24, 24,
+                        24 + floatingBottomInset(context, extra: 8)),
+                    child: Center(
+                      child: TextButton.icon(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const BrowseScreen()),
+                        ),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Add more to your library'),
+                      ),
+                    ),
+                  ),
+                ),
+              ]),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -599,10 +621,11 @@ class _Shelf extends StatelessWidget {
           // Outlined and barely tinted rather than solidly filled: the outline
           // is enough to bound the row, and a heavier fill would compete with
           // the glass chrome floating over it.
-          color: scheme.surfaceContainerHighest.withValues(alpha: 0.28),
+          // The page's cell colour with a hairline, as Home's cards are.
+          color: scheme.surface,
           shape: squircle(
-            AppleMetrics.cardRadius,
-            side: BorderSide(color: hairline.withValues(alpha: 0.4)),
+            _kShelfCardRadius,
+            side: BorderSide(color: hairline, width: 0.5),
           ),
           // Clipped to its own shape so a tap ripple or the coloured
           // swipe-action background stays inside the corners.
@@ -643,26 +666,17 @@ class _BranchHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title.toUpperCase(),
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: scheme.primary,
-              // Letter-spaced small caps rather than a larger size: the branch
-              // has to outrank the family heading below it without competing
-              // with the screen's own large title.
-              letterSpacing: 0.8,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Divider(height: 1, thickness: 1, color: scheme.primary.withValues(alpha: 0.22)),
+          // Spaced capitals in the secondary ink, as every section label in
+          // the Quiet design is: the branch outranks the family below it by
+          // standing over a rule, not by colour or size.
+          QuietLabel(title, padding: const EdgeInsets.only(bottom: 8)),
+          Divider(height: 1, thickness: 0.5, color: theme.dividerColor),
         ],
       ),
     );
@@ -692,11 +706,31 @@ class _SectionHeader extends StatelessWidget {
       // [SizedBox]s around this widget in [_Shelf]), so it can differ between
       // "new category" and "title to first category". This padding only
       // holds the label close to the card it introduces.
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: onToggle == null
+          ? const EdgeInsets.fromLTRB(16, 0, 16, 8)
+          : const EdgeInsets.fromLTRB(8, 4, 8, 4),
       child: Row(
         children: [
           Expanded(
-            child: Text(title, style: theme.textTheme.titleSmall),
+            // A family is a shelf, so it is named in the display serif; Pinned
+            // is an arrangement rather than a shelf, so it is a plain label.
+            child: onToggle == null
+                ? Text(
+                    title.toUpperCase(),
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      letterSpacing: 1.6,
+                    ),
+                  )
+                : Text(
+                    title,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontFamily: kDisplayFontFamily,
+                      fontWeight: FontWeight.w400,
+                      fontSize: 24,
+                      height: 1.1,
+                    ),
+                  ),
           ),
           if (count != null)
             Padding(
@@ -721,7 +755,16 @@ class _SectionHeader extends StatelessWidget {
     );
 
     if (onToggle == null) return row;
-    return InkWell(onTap: onToggle, child: row);
+    // The hover and press wash keeps to the heading's own rounded shape,
+    // inside the column, rather than a hard band across the shelf.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+      child: InkWell(
+        onTap: onToggle,
+        borderRadius: BorderRadius.circular(10),
+        child: row,
+      ),
+    );
   }
 }
 
@@ -746,8 +789,8 @@ class _EmptyPinnedSlot extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: CustomPaint(
         painter: _DashedOutlinePainter(
-          radius: AppleMetrics.cardRadius,
-          color: hairline.withValues(alpha: 0.45),
+          radius: _kShelfCardRadius,
+          color: hairline,
         ),
         child: SizedBox(
           width: double.infinity,
@@ -756,8 +799,7 @@ class _EmptyPinnedSlot extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(AppIcons.pin,
-                    size: 15, color: scheme.onSurfaceVariant),
+                Icon(AppIcons.pin, size: 15, color: scheme.onSurfaceVariant),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
@@ -801,7 +843,8 @@ class _DashedOutlinePainter extends CustomPainter {
       var distance = 0.0;
       while (distance < metric.length) {
         canvas.drawPath(
-          metric.extractPath(distance, (distance + dash).clamp(0, metric.length)),
+          metric.extractPath(
+              distance, (distance + dash).clamp(0, metric.length)),
           paint,
         );
         distance += dash + gap;
@@ -819,6 +862,10 @@ class _DashedOutlinePainter extends CustomPainter {
 /// deliberately separate from the passage-level bookmarks reached from the
 /// header.) The row springs back after either swipe rather than being dismissed
 /// — the gestures toggle state, they do not remove anything.
+/// The corner of a work's card on the shelf: Home's cards' corner, so the two
+/// screens' cells match.
+const double _kShelfCardRadius = 16;
+
 class _SourceTile extends StatelessWidget {
   final Map<String, dynamic> source;
   final bool isPinned;
@@ -841,7 +888,7 @@ class _SourceTile extends StatelessWidget {
     final title = source['title'] as String? ?? 'Untitled';
 
     final tile = ListTile(
-      title: Text(title),
+      title: Text(title, style: quietWorkTitle(context)),
       subtitle: Text([
         if ((source['author'] as String?)?.isNotEmpty ?? false)
           source['author'] as String,
@@ -857,7 +904,7 @@ class _SourceTile extends StatelessWidget {
               padding: const EdgeInsets.only(right: 6),
               child: Icon(AppIcons.starFill, size: 16, color: scheme.primary),
             ),
-          Icon(AppIcons.chevronRight, size: 18),
+          Icon(AppIcons.chevronRight, size: 18, color: scheme.onSurfaceVariant),
         ],
       ),
       onTap: () => Navigator.push(
@@ -940,34 +987,32 @@ class _Results extends StatelessWidget {
       return Center(
         child: Padding(
           // Centred in the space the search capsule leaves, not behind it.
-          padding: EdgeInsets.fromLTRB(32, 32, 32, floatingBottomInset(context)),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                message ?? 'Nothing found in what you have installed.',
-                textAlign: TextAlign.center,
-              ),
-              if (message == null) ...[
-                const SizedBox(height: 12),
-                TextButton(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const BrowseScreen()),
-                  ),
-                  child: const Text('Browse collections'),
-                ),
-              ],
-            ],
+          padding:
+              EdgeInsets.fromLTRB(32, 32, 32, floatingBottomInset(context)),
+          child: QuietEmptyState(
+            title: message == null ? 'Nothing found' : 'Search went wrong',
+            message: message ?? 'Nothing in what you have installed matches.',
+            action: message == null
+                ? TextButton(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const BrowseScreen()),
+                    ),
+                    child: const Text('Browse collections'),
+                  )
+                : null,
           ),
         ),
       );
     }
 
+    final extra = quietExtraInset(MediaQuery.sizeOf(context).width);
     return ListView.separated(
       padding: EdgeInsets.only(
         top: floatingTopInset(context),
         bottom: floatingBottomInset(context, extra: 8),
+        left: extra,
+        right: extra,
       ),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       itemCount: rows.length,
@@ -976,7 +1021,8 @@ class _Results extends StatelessWidget {
         final row = rows[index];
         final body = (row['content'] as String? ?? '').replaceAll('\n', ' ');
         return ListTile(
-          title: Text(row['title'] as String? ?? 'Untitled'),
+          title: Text(row['title'] as String? ?? 'Untitled',
+              style: quietWorkTitle(context)),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

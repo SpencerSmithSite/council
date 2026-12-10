@@ -11,6 +11,7 @@ import '../services/inference/local_model_backend.dart';
 import '../services/inference/platform_llm_backend.dart';
 import '../services/ollama_service.dart';
 import '../theme/glass_controls.dart';
+import '../theme/quiet_widgets.dart';
 
 /// Choose and configure how answers are generated.
 ///
@@ -32,6 +33,10 @@ class AiBackendScreen extends StatelessWidget {
           Positioned.fill(
             child: ListView(
               padding: EdgeInsets.only(
+                  // Held to the Quiet measure on a wide window.
+                  left: quietExtraInset(MediaQuery.sizeOf(context).width),
+                  right: quietExtraInset(MediaQuery.sizeOf(context).width),
+                  
                   bottom: 16 + MediaQuery.of(context).padding.bottom),
               children: [
                 const LargeTitle('AI Backend'),

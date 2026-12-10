@@ -1,0 +1,553 @@
+import CouncilCore
+import SwiftUI
+
+/// Read a work straight through: every section in one continuous scroll.
+/// Mirrors `SourceReaderScreen` in lib/src/screens/source_reader_screen.dart,
+/// which pages one section at a time; see apple/PLAN.md, Phase 3, for why this
+/// one scrolls.
+///
+/// Each section is its title and its `PassageText`; tapping verses selects
+/// them and brings up the selection toolbar (`passageActions`). The section
+/// at the top of the screen is the reading position: it names the subtitle,
+/// takes the bookmark button, and is saved as Flutter saves it
+/// (`reading_position_<sourceId>`, a section index), so the next visit opens
+/// there.
+struct SourceReaderView: View {
+    let sourceID: Int
+    let title: String
+    /// Open at the section holding this unit. Takes precedence over the saved
+    /// reading position.
+    var initialUnitID: Int?
+    /// The search this was opened from: its words are marked in the opening
+    /// section, and the first is scrolled into view.
+    var find: SearchHits?
+
+    @Environment(AppModel.self) private var model
+    @Environment(ReaderStyle.self) private var style
+
+    @State private var reader: SourceReaderModel
+    @State private var selection = PassageSelection()
+    @State private var contentsIndex: ContentsIndex?
+    @State private var showingContents = false
+    @State private var showingControls = false
+    @State private var bookmarked: Set<Int> = []
+    /// The search's marks in the opening section, cleared when the reader
+    /// starts selecting: by then they've done their job, and a mark over a
+    /// verse being highlighted would hide the colour chosen.
+    @State private var found: [Range<Int>] = []
+    /// The search's words in the opening section's title, which FTS also
+    /// searches: for a section found by its title alone, the only marks.
+    @State private var foundInTitle: [Range<Int>] = []
+    @State private var reveal = FindReveal()
+    @State private var follow = SpeakingFollow()
+
+    init(sourceID: Int, title: String, initialUnitID: Int? = nil, find: SearchHits? = nil) {
+        self.sourceID = sourceID
+        self.title = title
+        self.initialUnitID = initialUnitID
+        self.find = find
+        _reader = State(initialValue: SourceReaderModel(sourceID: sourceID, title: title, initialUnitID: initialUnitID))
+    }
+
+    var body: some View {
+        content
+            .navigationTitle(title)
+            .navigationSubtitle(selection.subtitle(otherwise: currentTitle))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            // The reader is a place to read, not to switch tabs from; the
+            // selection toolbar takes the bottom edge while it's up.
+            .toolbar(.hidden, for: .tabBar)
+            #endif
+            // Customisable on iPad; a plain toolbar on the Mac. Pushed onto
+            // the Library's stack, whose root has a search field, the Mac's
+            // customisable toolbar crashed AppKit in toolbar layout
+            // (NSToolbarItemViewer inserting a nil item) every time a work
+            // was opened, on apple-native as well (2026-12-10): the same
+            // fault as the shelf's own customisable toolbar beside its
+            // search field (see `ReadView`).
+            #if os(macOS)
+            .toolbar { readerToolbar }
+            #else
+            .toolbar(id: "reader") { readerToolbar }
+            #endif
+            .passageActions(selection)
+            // Read-aloud's controls, while this work is being read. Out of
+            // the way while verses are selected: the selection's own toolbar
+            // takes the bottom edge then.
+            .safeAreaInset(edge: .bottom) {
+                if model.readAloud.sourceID == sourceID, selection.isEmpty {
+                    ReadAloudBar(player: model.readAloud)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.smooth, value: model.readAloud.sourceID == sourceID)
+            .passageBookmarkCommand(PassageBookmark(isBookmarked: currentIsBookmarked, toggle: toggleBookmark))
+            .sheet(isPresented: $showingContents) {
+                if let contentsIndex {
+                    ContentsSheet(index: contentsIndex, current: reader.currentIndex) { index in
+                        selection.clear()
+                        Task { await reader.jump(to: index) }
+                    }
+                }
+            }
+            .councilScreenBackground()
+            // Keyed on the library being open, as the shelf and the passage
+            // screen are: a window restored at launch on a work ("Open in New
+            // Window") puts the reader on screen before the corpus is open,
+            // and it waited on its spinner for good.
+            .task(id: model.library != nil) {
+                guard let library = model.library else { return }
+                await reader.load(library: library, annotations: model.annotations, positions: model.readingPositions,
+                                  revision: model.contentRevision)
+                contentsIndex = ContentsIndex(titles: reader.sections.map(\.title))
+                if let find, let unitID = initialUnitID, let unit = reader.loaded[unitID]?.unit {
+                    found = find.ranges(in: unit.content)
+                    foundInTitle = find.ranges(in: unit.title ?? "")
+                }
+                await reader.settle()
+                await revealFound()
+                // A pack change that landed while the work was loading.
+                await contentChanged()
+            }
+            // A pack install, removal or replacement while the work is open:
+            // `contentChanged` re-reads it if the corpus moved on since.
+            .task(id: model.contentRevision) {
+                await contentChanged()
+            }
+            .onChange(of: selection.isEmpty) { _, empty in
+                if !empty {
+                    found = []
+                    foundInTitle = []
+                }
+            }
+            .task(id: model.annotationsRevision) {
+                await reader.reloadHighlights()
+                if let unitID = selection.source?.unitID, let section = reader.loaded[unitID] {
+                    selection.update(highlights: section.highlights, forUnit: unitID)
+                }
+            }
+            // Read-aloud moved on to another section: bring it on screen,
+            // unless the reader has scrolled away to read elsewhere.
+            .onChange(of: model.readAloud.position?.unitID) { _, unitID in
+                guard let unitID, model.readAloud.sourceID == sourceID, follow.isFollowing,
+                      unitID != reader.currentID, let index = reader.index(of: unitID) else { return }
+                Task { await reader.jump(to: index) }
+            }
+            .task(id: model.bookmarksRevision) {
+                bookmarked = Set(model.bookmarks.bookmarks().map(\.contentId))
+            }
+            .task(id: reader.currentIndex) {
+                // Throttled: a fling past fifty chapters shouldn't write fifty
+                // times. Cancelled and restarted by each new position.
+                guard let index = reader.currentIndex else { return }
+                do { try await Task.sleep(for: .milliseconds(600)) } catch { return }
+                model.readingPositions.setPosition(index, forSource: sourceID)
+                model.noteReading(sourceID: sourceID, title: title, author: reader.author,
+                                  section: reader.sections.indices.contains(index) ? reader.sections[index].title : nil,
+                                  index: index)
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch reader.phase {
+        case .loading:
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .empty:
+            ContentUnavailableView("No Sections", systemImage: "book",
+                                   description: Text("This work has no sections."))
+        case .removed:
+            ContentUnavailableView("Work Removed", systemImage: "books.vertical",
+                                   description: Text("This work is no longer in your library."))
+        case .failed(let message):
+            ContentUnavailableView("Couldn't Open This Work", systemImage: "exclamationmark.triangle",
+                                   description: Text(message))
+        case .ready:
+            scroll
+        }
+    }
+
+    private var scroll: some View {
+        @Bindable var reader = reader
+        return ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(reader.sections) { section in
+                    ReaderSection(header: section, loaded: reader.loaded[section.id],
+                                  sourceTitle: title, selection: selection,
+                                  store: model.annotations,
+                                  found: section.id == initialUnitID ? found : [],
+                                  foundInTitle: section.id == initialUnitID ? foundInTitle : [],
+                                  reveal: reveal,
+                                  speaking: speaking(in: section.id),
+                                  onSpeaking: { follow.keepInView($0, reader: reader, geometry: reveal.geometry) },
+                                  follow: follow)
+                        .padding(.horizontal, style.horizontalMargin)
+                        .frame(maxWidth: 720)
+                        .frame(maxWidth: .infinity)
+                        .onAppear { reader.sectionAppeared(section.id) }
+                }
+            }
+            .scrollTargetLayout()
+            .padding(.bottom, 24)
+        }
+        .scrollPosition($reader.scrollPosition, anchor: .top)
+        .onScrollGeometryChange(for: ScrollGeometry.self, of: { $0 }) { _, geometry in
+            reveal.geometry = geometry
+        }
+        .onScrollPhaseChange { _, phase in
+            if phase == .interacting {
+                reader.userScrolled()
+                follow.userScrolled()
+            }
+        }
+    }
+
+    /// Scrolls the first search mark to a quarter of the way down the
+    /// screen, unless it's already comfortably in view (a hit in verse 1) or
+    /// the reader has started scrolling.
+    ///
+    /// By offset, from where the mark was laid out: the scroll position can
+    /// only name sections, and a hit in Psalm 119 is two thousand points
+    /// below the section's top. Waits up to a second for the section's text
+    /// to lay out and report.
+    private func revealFound() async {
+        guard !found.isEmpty else { return }
+        for _ in 0..<20 {
+            guard !reader.scrolledSinceJump else { return }
+            if let mark = reveal.mark, let top = reveal.textTop, let geometry = reveal.geometry {
+                // `containerSize` is the visible area, the bars already left
+                // out, and the `.scrollView` space starts at its top, so the
+                // mark's on-screen position is the text's top plus the mark.
+                let visible = geometry.containerSize.height
+                let markY = top + mark.minY
+                if markY >= 0, markY + mark.height <= visible * 0.7 { return }
+                // `scrollTo(y:)` measures from the top of the visible area,
+                // where `contentOffset` measures from under the bar (it is
+                // minus the top inset at rest): add the inset back, or it
+                // lands that much short (checked: 116 points on an iPhone 17).
+                let shift = markY - visible * 0.25
+                reader.scrollPosition.scrollTo(y: geometry.contentOffset.y + geometry.contentInsets.top + shift)
+                return
+            }
+            do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+        }
+    }
+
+    /// Re-reads the work after a pack change (`SourceReaderModel.reload`).
+    /// A selection or a search's marks only outlast it where the text they
+    /// point into came back the same.
+    private func contentChanged() async {
+        let selectedUnit = selection.source?.unitID
+        let selectedText = selectedUnit.flatMap { reader.loaded[$0]?.unit.content }
+        let foundText = initialUnitID.flatMap { reader.loaded[$0]?.unit.content }
+        guard await reader.reload(revision: model.contentRevision) else { return }
+        contentsIndex = reader.sections.isEmpty ? nil : ContentsIndex(titles: reader.sections.map(\.title))
+        if let selectedUnit, reader.loaded[selectedUnit]?.unit.content != selectedText {
+            selection.clear()
+        }
+        if let initialUnitID, reader.loaded[initialUnitID]?.unit.content != foundText {
+            found = []
+            foundInTitle = []
+        }
+    }
+
+    /// The words being read aloud in section `id`, if it's this work's.
+    private func speaking(in id: Int) -> Range<Int>? {
+        guard let position = model.readAloud.position, position.sourceID == sourceID,
+              position.unitID == id else { return nil }
+        return position.range
+    }
+
+    private var isReadingThis: Bool {
+        model.readAloud.sourceID == sourceID
+    }
+
+    /// Listen: reads this work from the verses selected, else from the
+    /// section at the top. Pauses and resumes once it's reading this work.
+    private func listen() {
+        let player = model.readAloud
+        if isReadingThis, selection.isEmpty {
+            player.togglePlayback()
+            return
+        }
+        guard let library = model.library else { return }
+        var start = reader.currentIndex ?? 0
+        var segment: Int?
+        if let unitID = selection.source?.unitID, let index = reader.index(of: unitID) {
+            start = index
+            segment = selection.indices(inUnit: unitID).min()
+            selection.clear()
+        }
+        follow.resume()
+        player.play(sourceID: sourceID, title: title, sections: reader.sections, start: start,
+                    segment: segment, library: library)
+    }
+
+    private var currentTitle: String {
+        guard let index = reader.currentIndex else { return "" }
+        return reader.sections[index].title ?? "Section \(index + 1)"
+    }
+
+    /// Each item has an id so an iPad's toolbar can be customised. (Not the
+    /// Mac's: see `body`.)
+    @ToolbarContentBuilder
+    private var readerToolbar: some CustomizableToolbarContent {
+        ToolbarItem(id: "contents", placement: .primaryAction) {
+            Button("Contents", systemImage: "list.bullet") {
+                showingContents = true
+            }
+            .disabled(contentsIndex == nil)
+        }
+
+        ToolbarItem(id: "reading-controls", placement: .primaryAction) {
+            Button("Reading Controls", systemImage: "textformat.size") {
+                showingControls = true
+            }
+            .popover(isPresented: $showingControls) {
+                ReadingControlsView()
+                    .presentationDetents([.medium])
+                    // No dimming and the page stays live behind the sheet,
+                    // so each change can be judged on the text, as in Books.
+                    .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                    .presentationCompactAdaptation(.sheet)
+            }
+        }
+
+        ToolbarItem(id: "listen", placement: .primaryAction) {
+            let playing = isReadingThis && model.readAloud.isPlaying && selection.isEmpty
+            Button(playing ? "Pause Reading" : "Listen",
+                   systemImage: playing ? "pause.circle" : "play.circle") {
+                listen()
+            }
+            .disabled(reader.phase != .ready)
+        }
+
+        ToolbarItem(id: "bookmark", placement: .primaryAction) {
+            Button(currentIsBookmarked ? "Remove Bookmark" : "Bookmark",
+                   systemImage: currentIsBookmarked ? "bookmark.fill" : "bookmark") {
+                toggleBookmark()
+            }
+            .disabled(reader.currentID == nil)
+        }
+    }
+
+    private var currentIsBookmarked: Bool {
+        reader.currentID.map(bookmarked.contains) ?? false
+    }
+
+    /// Bookmarks the section at the top, as the passage screen bookmarks a
+    /// passage: the same entry (title, work, a preview), so the Bookmarks list
+    /// can't tell which screen made it.
+    private func toggleBookmark() {
+        guard let id = reader.currentID, let index = reader.index(of: id) else { return }
+        let section = reader.sections[index]
+        let unit = reader.loaded[id]?.unit
+        model.toggleBookmark(contentID: id,
+                             title: unit?.title ?? section.title ?? "Untitled",
+                             source: unit?.sourceTitle ?? title,
+                             preview: unit.map { BookmarkPreview.text($0.content) })
+    }
+}
+
+/// One section: its title, then its text, or a stand-in of fixed height until
+/// the text arrives.
+private struct ReaderSection: View {
+    let header: SectionHeader
+    let loaded: LoadedSection?
+    let sourceTitle: String
+    let selection: PassageSelection
+    let store: AnnotationStore?
+    let found: [Range<Int>]
+    let foundInTitle: [Range<Int>]
+    let reveal: FindReveal
+    let speaking: Range<Int>?
+    let onSpeaking: (CGRect) -> Void
+    let follow: SpeakingFollow
+
+    @Environment(AppModel.self) private var model
+    @Environment(WindowRouter.self) private var router: WindowRouter?
+    @Environment(ReaderStyle.self) private var style
+    @Environment(\.councilPalette) private var palette
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let title = header.title, !title.isEmpty {
+                Text(FindMarks.attributed(title, marks: foundInTitle, dark: colorScheme == .dark))
+                    .font(style.typography.titleFont(dynamicTypeSize))
+                    .foregroundStyle(palette.text)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            if let loaded {
+                passage(loaded)
+            } else {
+                Color.clear
+                    .frame(height: SourceReaderModel.placeholderHeight)
+                    .overlay(alignment: .top) {
+                        ProgressView().padding(.top, 24)
+                    }
+            }
+        }
+        .padding(.top, 28)
+        .padding(.bottom, 12)
+    }
+
+    private func passage(_ loaded: LoadedSection) -> some View {
+        let source = PassageSource(unitID: loaded.unit.id,
+                                   unitTitle: loaded.unit.title ?? header.title,
+                                   sourceTitle: loaded.unit.sourceTitle ?? sourceTitle,
+                                   passage: loaded.passage)
+        return PassageText(
+            passage: loaded.passage,
+            highlights: loaded.highlights,
+            selected: selection.indices(inUnit: loaded.unit.id),
+            onTap: { index in
+                selection.toggle(index, in: source, highlights: loaded.highlights)
+            },
+            menu: { index in
+                selection.include(index, in: source, highlights: loaded.highlights)
+                return selection.menu(store: store, ask: { router?.ask(about: $0) })
+            },
+            copy: selection.copyCommand,
+            found: found,
+            onFoundLayout: found.isEmpty ? nil : { reveal.mark = $0 },
+            speaking: speaking,
+            onSpeakingLayout: speaking == nil ? nil : onSpeaking
+        )
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { top in
+            if !found.isEmpty { reveal.textTop = top }
+            if speaking != nil { follow.textTop = top }
+        }
+    }
+}
+
+/// Where the opening section's first search mark is, for `revealFound`.
+///
+/// A plain class, not observed, on purpose: the scroll geometry and the
+/// text's position change on every frame of a scroll, and nothing should
+/// re-render for them. They're read once, when the reader opens.
+@MainActor
+final class FindReveal {
+    /// The first mark, in the passage text's coordinates.
+    var mark: CGRect?
+    /// The passage text's top, in the scroll view's coordinates.
+    var textTop: CGFloat?
+    var geometry: ScrollGeometry?
+}
+
+/// The preview a bookmark carries: Flutter's `_getPreview`, whitespace
+/// collapsed and cut at 100 characters.
+enum BookmarkPreview {
+    static func text(_ content: String) -> String {
+        let cleaned = content.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let units = Array(cleaned.utf16)
+        guard units.count > 100 else { return cleaned }
+        return String(decoding: units[0..<100], as: UTF16.self) + "..."
+    }
+}
+
+/// Keeps the words being read aloud on screen as they move down the page,
+/// until the reader scrolls away to read something else: then it lets them
+/// be, and picks up again when they press Listen.
+///
+/// A plain class, not observed, for the reason `FindReveal` is one: the
+/// text's position changes on every frame of a scroll.
+@MainActor
+final class SpeakingFollow {
+    /// The speaking section's text top, in the scroll view's coordinates.
+    var textTop: CGFloat?
+    private(set) var isFollowing = true
+
+    func userScrolled() { isFollowing = false }
+    func resume() { isFollowing = true }
+
+    /// `mark` (in the passage text's coordinates) has moved: scroll it to a
+    /// third of the way down if it has left the comfortable middle of the
+    /// screen, above the player bar.
+    func keepInView(_ mark: CGRect, reader: SourceReaderModel, geometry: ScrollGeometry?) {
+        guard isFollowing, let textTop, let geometry else { return }
+        let visible = geometry.containerSize.height
+        let top = textTop + mark.minY
+        if top >= visible * 0.08, top + mark.height <= visible * 0.72 { return }
+        let shift = top - visible * 0.3
+        reader.scrollPosition.scrollTo(y: geometry.contentOffset.y + geometry.contentInsets.top + shift)
+    }
+}
+
+/// Read-aloud's controls, floating over the foot of the reader in Liquid
+/// Glass: what is being read, back and forward a verse or paragraph, play
+/// and pause, the speed, and stop.
+struct ReadAloudBar: View {
+    let player: ReadAloudPlayer
+    @Environment(\.councilPalette) private var palette
+
+    var body: some View {
+        @Bindable var player = player
+        GlassEffectContainer {
+            HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(player.sectionTitle.isEmpty ? player.workTitle : player.sectionTitle)
+                        .font(.quietSecondary.weight(.semibold))
+                        .foregroundStyle(palette.text)
+                    Text(status)
+                        .font(.quietMeta)
+                        .foregroundStyle(palette.secondaryLabel)
+                }
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+
+                Button("Back", systemImage: "backward.fill") { player.skipBack() }
+                    .frame(width: 36, height: 36)
+                Button(player.isPlaying ? "Pause" : "Play",
+                       systemImage: player.isPlaying ? "pause.fill" : "play.fill") {
+                    player.togglePlayback()
+                }
+                .font(.title2)
+                .frame(width: 44, height: 44)
+                .contentTransition(.symbolEffect(.replace))
+                Button("Forward", systemImage: "forward.fill") { player.skipForward() }
+                    .frame(width: 36, height: 36)
+                Menu {
+                    Picker("Speed", selection: $player.rate) {
+                        ForEach(ReadAloudSettings.rates, id: \.self) { rate in
+                            Text(ReadAloudSettings.label(rate)).tag(rate)
+                        }
+                    }
+                } label: {
+                    Text(ReadAloudSettings.label(player.rate))
+                        .font(.quietSecondary.weight(.medium).monospacedDigit())
+                        .frame(minWidth: 40, minHeight: 36)
+                }
+                .menuIndicator(.hidden)
+                .accessibilityLabel("Speed")
+                .accessibilityValue(ReadAloudSettings.label(player.rate))
+                Button("Stop Reading", systemImage: "xmark") { player.stop() }
+                    .font(.quietSecondary)
+                    .frame(width: 32, height: 32)
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .tint(palette.accent)
+            .padding(.leading, 18)
+            .padding(.trailing, 10)
+            .padding(.vertical, 6)
+            .glassEffect(.regular.interactive(), in: .capsule)
+        }
+        .frame(maxWidth: 560)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+
+    private var status: String {
+        switch player.status {
+        case .loading: String(localized: "Preparing…")
+        case .paused: String(localized: "Paused")
+        case .failed(let message): message
+        case .playing, .idle: player.voice?.name ?? ""
+        }
+    }
+}

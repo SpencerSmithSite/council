@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Quiet's dark page for the launch window (see values/colors.xml). -->
+    <color name="launch_page">#101419</color>
+</resources>
