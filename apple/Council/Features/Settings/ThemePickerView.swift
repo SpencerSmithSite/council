@@ -171,7 +171,7 @@ private struct ThemeRow: View {
             }
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-            .contentShape(.rect(cornerRadius: 14))
+            .contentShape(.quietCard)
         }
         .buttonStyle(ThemeRowStyle(candidate: candidate, selected: selected, hovered: hovered))
         .onHover { hovered = $0 }
@@ -194,11 +194,11 @@ private struct ThemeRowStyle: ButtonStyle {
             .font(.body)
             .foregroundStyle(preview ? candidate.accent : palette.text)
             .background {
-                RoundedRectangle(cornerRadius: 14)
+                RoundedRectangle.quietCard
                     .fill(preview ? candidate.background : selected ? palette.surface : .clear)
             }
             .overlay {
-                RoundedRectangle(cornerRadius: 14)
+                RoundedRectangle.quietCard
                     .strokeBorder(preview ? candidate.separator : .clear, lineWidth: 1)
             }
             .animation(.easeOut(duration: 0.16), value: preview)
@@ -259,9 +259,9 @@ private struct WindowSection: View {
                 }
             }
             .padding(12)
-            .background(palette.surface, in: .rect(cornerRadius: 16))
+            .background(palette.surface, in: .quietCard)
             .overlay {
-                RoundedRectangle(cornerRadius: 16).strokeBorder(palette.separator, lineWidth: 0.5)
+                RoundedRectangle.quietCard.strokeBorder(palette.separator, lineWidth: 0.5)
             }
 
             Text("The desktop shows through the window, blurred by macOS. The sidebar and toolbar stay Liquid Glass. Reduce Transparency in System Settings makes the window solid.")

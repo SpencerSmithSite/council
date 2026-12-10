@@ -61,6 +61,12 @@ struct ChatView: View {
             .navigationSubtitle(session.conversation?.title ?? "")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #else
+            // On the opening screen the question set in the display serif is
+            // the page's heading, as every section's is on the Mac, so the
+            // bar gives up its title; in a conversation it keeps "Ask" and
+            // the thread's name, which nothing on the page says.
+            .toolbar(removing: session.messages.isEmpty ? .title : nil)
             #endif
             .councilScreenBackground(grouped: true)
             .safeAreaBar(edge: .top) {
@@ -175,17 +181,8 @@ struct ChatView: View {
         let unavailable = QuietEmptyState(anchored ? "Ask about this passage" : "What would you like to ask?") {
             VStack(spacing: 10) {
                 ForEach(suggestions, id: \.self) { suggestion in
-                    Button { send(suggestion) } label: {
-                        Text(suggestion)
-                            .font(.subheadline)
-                            .foregroundStyle(palette.text)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 9)
-                            .background(palette.surface, in: .capsule)
-                            .overlay { Capsule().strokeBorder(palette.separator, lineWidth: 0.5) }
-                            .contentShape(.capsule)
-                    }
-                    .buttonStyle(.plain)
+                    Button(suggestion) { send(suggestion) }
+                        .buttonStyle(.quietChip)
                 }
             }
             .padding(.top, 12)
@@ -230,7 +227,7 @@ struct ChatView: View {
             if model.inference.sendsDataOffDevice {
                 Label("Questions and the passages found for them are sent to \(model.inference.backend.displayName).",
                       systemImage: "icloud.and.arrow.up")
-                    .font(.caption)
+                    .font(.quietMeta)
                     .foregroundStyle(palette.secondaryLabel)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
@@ -246,7 +243,7 @@ struct ChatView: View {
                         .padding(.horizontal, 16)
                         .padding(.vertical, 11)
                         .frame(minHeight: 44)
-                        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22))
+                        .glassEffect(.regular.interactive(), in: .quietPanel)
                     sendOrStop
                 }
             }
@@ -376,7 +373,7 @@ private struct MessageRow: View {
                     .foregroundStyle(palette.text)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 11)
-                    .background(palette.surface2, in: .rect(cornerRadius: 20))
+                    .background(palette.surface2, in: .quietCard)
                     .copyable(message.text)
             }
         } else {
@@ -412,7 +409,7 @@ private struct MessageRow: View {
                 Divider().overlay(palette.separator)
                 Label(message.citations.count == 1 ? "Drawing on 1 source" : "Drawing on \(message.citations.count) sources",
                       systemImage: "books.vertical")
-                    .font(.footnote.weight(.semibold))
+                    .font(.quietMeta.weight(.semibold))
                     .foregroundStyle(palette.secondaryLabel)
             } else if !message.citations.isEmpty {
                 QuietLabel("Sources")
@@ -449,7 +446,7 @@ private struct CitationRow: View {
                     .foregroundStyle(palette.accent)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(citation.source)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.quietSecondary.weight(.semibold))
                         .foregroundStyle(palette.text)
                         .multilineTextAlignment(.leading)
                     ViewThatFits(in: .horizontal) {
@@ -459,7 +456,7 @@ private struct CitationRow: View {
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.forward")
-                    .font(.footnote.weight(.semibold))
+                    .font(.quietMeta.weight(.semibold))
                     .foregroundStyle(palette.secondaryLabel)
                     .accessibilityHidden(true)
             }
@@ -479,13 +476,13 @@ private struct CitationRow: View {
         }
         if let author = citation.author, !author.isEmpty {
             Text(author)
-                .font(.caption)
+                .font(.quietMeta)
                 .foregroundStyle(palette.secondaryLabel)
         }
         if citation.isTraceable {
             Label("Origin recorded", systemImage: "checkmark.seal")
                 .labelStyle(.iconOnly)
-                .font(.caption)
+                .font(.quietMeta)
                 .foregroundStyle(palette.secondaryLabel)
         } else {
             // Said plainly rather than hidden: a reader comparing traditions
@@ -525,7 +522,7 @@ private struct ModelCaveat: View {
     var body: some View {
         Label("Answers are written by a language model and can be wrong or misattributed. Check them against the sources cited.",
               systemImage: "info.circle")
-            .font(.caption)
+            .font(.quietMeta)
             .foregroundStyle(palette.secondaryLabel)
             .padding(.horizontal, 4)
     }
@@ -540,7 +537,7 @@ private struct ProgressRow: View {
             ProgressView()
                 .controlSize(.small)
             Text(label)
-                .font(.subheadline)
+                .font(.quietSecondary)
                 .foregroundStyle(palette.secondaryLabel)
         }
         .accessibilityElement(children: .combine)
@@ -563,21 +560,21 @@ private struct PassageBanner: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Label(caption, systemImage: "text.quote")
-                    .font(.footnote.weight(.semibold))
+                    .font(.quietMeta.weight(.semibold))
                     .foregroundStyle(palette.secondaryLabel)
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 NavigationLink("Open", value: ReadingRoute.passage(id: passage.contentUnitId))
-                    .font(.footnote.weight(.semibold))
+                    .font(.quietMeta.weight(.semibold))
                     .buttonStyle(.borderless)
                 Button("Unpin Passage", systemImage: "xmark", action: dismiss)
                     .labelStyle(.iconOnly)
-                    .font(.footnote.weight(.semibold))
+                    .font(.quietMeta.weight(.semibold))
                     .buttonStyle(.borderless)
                     .foregroundStyle(palette.secondaryLabel)
             }
             Text(passage.quote)
-                .font(.subheadline)
+                .font(.quietSecondary)
                 .foregroundStyle(palette.text)
                 .lineLimit(3)
         }
@@ -586,9 +583,10 @@ private struct PassageBanner: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         // Pinned over the top of the conversation as it scrolls beneath, so
         // Liquid Glass, as the bars around it are.
-        .glassEffect(.regular, in: .rect(cornerRadius: 14))
+        .glassEffect(.regular, in: .quietCard)
         .overlay(alignment: .leading) {
-            UnevenRoundedRectangle(topLeadingRadius: 14, bottomLeadingRadius: 14)
+            UnevenRoundedRectangle(topLeadingRadius: QuietRadius.card, bottomLeadingRadius: QuietRadius.card,
+                                   style: .continuous)
                 .fill(palette.accent)
                 .frame(width: 4)
         }

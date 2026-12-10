@@ -80,7 +80,7 @@ struct ContentsSheet: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(section == current ? .isSelected : [])
-            .councilListRow()
+            .quietListRow()
             .id(section)
         }
     }
@@ -102,11 +102,11 @@ struct ContentsSheet: View {
                     Text(group.stem.isEmpty ? "Untitled" : group.stem)
                         .foregroundStyle(palette.text)
                     Text(group.members.count == 1 ? "1 section" : "\(group.members.count) sections")
-                        .font(.caption)
+                        .font(.quietMeta)
                         .foregroundStyle(palette.secondaryLabel)
                 }
             }
-            .councilListRow()
+            .quietListRow()
             .id(group.stem)
         }
     }
@@ -123,6 +123,7 @@ struct ContentsSheet: View {
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, minHeight: 32)
         }
+        .buttonBorderShape(.roundedRectangle(radius: QuietRadius.inner))
         .accessibilityLabel(index.title(at: section))
         .accessibilityAddTraits(section == current ? .isSelected : [])
 

@@ -108,6 +108,7 @@ struct ContentDetailView: View {
         return List {
             Section {
                 ProvenanceView(unit: unit)
+                    .quietListRow()
                 if let sourceID = unit.sourceId {
                     // 71 units carry a source_id with no row in `sources`, so
                     // the title can genuinely be missing; the work is still
@@ -118,11 +119,11 @@ struct ContentDetailView: View {
                         Label("Read in Context", systemImage: "book.pages")
                             .foregroundStyle(palette.text)
                     }
+                    .quietListRow()
                 }
             } header: {
-                if let kind = unitLabel(unit) { Text(kind) }
+                if let kind = unitLabel(unit) { QuietLabel(verbatim: kind) }
             }
-            .councilListRow()
 
             Section {
                 PassageText(
@@ -138,12 +139,12 @@ struct ContentDetailView: View {
                     },
                     copy: selection.copyCommand
                 )
-                .padding(.vertical, 6)
+                .padding(.vertical, QuietSpace.xs)
+                .quietListRow()
             }
-            .councilListRow()
 
             if !tags.isEmpty {
-                Section("Topics") {
+                Section {
                     ForEach(tags) { tag in
                         LabeledContent {
                             if let category = nonEmpty(tag.category) {
@@ -154,9 +155,11 @@ struct ContentDetailView: View {
                             Text(tag.name)
                                 .foregroundStyle(palette.text)
                         }
+                        .quietListRow()
                     }
+                } header: {
+                    QuietLabel("Topics")
                 }
-                .councilListRow()
             }
         }
     }
@@ -246,9 +249,9 @@ private struct ProvenanceView: View {
     @Environment(\.councilPalette) private var palette
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: QuietSpace.s) {
             Text(nonEmpty(unit.sourceTitle) ?? "Unknown source")
-                .font(.body.weight(.semibold))
+                .font(.quietRowTitle)
                 .foregroundStyle(palette.text)
 
             if let tradition = nonEmpty(unit.tradition) {
@@ -263,7 +266,7 @@ private struct ProvenanceView: View {
             let facts = [unit.sourceAuthor, unit.dateComposed, unit.license].compactMap(nonEmpty)
             if !facts.isEmpty {
                 Text(facts.joined(separator: " · "))
-                    .font(.subheadline)
+                    .font(.quietSecondary)
                     .foregroundStyle(palette.secondaryLabel)
             }
 
@@ -271,20 +274,20 @@ private struct ProvenanceView: View {
                 if let url = URL(string: address), url.scheme?.hasPrefix("http") == true {
                     Link(destination: url) {
                         Label(address, systemImage: "link")
-                            .font(.footnote)
+                            .font(.quietMeta)
                             .lineLimit(2)
                             .truncationMode(.middle)
                     }
                 } else {
                     Label(address, systemImage: "link")
-                        .font(.footnote)
+                        .font(.quietMeta)
                         .foregroundStyle(palette.secondaryLabel)
                         .textSelection(.enabled)
                 }
             } else {
                 Label("The origin of this text was never recorded, so it can't be checked against a published edition.",
                       systemImage: "questionmark.circle")
-                    .font(.footnote)
+                    .font(.quietMeta)
                     .foregroundStyle(palette.error)
             }
         }

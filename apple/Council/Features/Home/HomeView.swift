@@ -11,9 +11,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.councilPalette) private var palette
-    #if os(macOS)
-    @Environment(\.openSettings) private var openSettings
-    #else
+    #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
 
@@ -38,22 +36,22 @@ struct HomeView: View {
                 if let verse {
                     NavigationLink(value: ReadingRoute.source(id: verse.sourceID, title: "The Holy Bible",
                                                               unitID: verse.unitID)) {
-                        VerseOfTheDay(verse: verse, screenWidth: width)
+                        VerseOfTheDay(verse: verse, screenWidth: width, centred: Self.centred)
                     }
                     .buttonStyle(.plain)
-                    .padding(.top, 48)
+                    .padding(.top, QuietSpace.section)
                     .accessibilityHint("Opens the chapter")
                 }
 
                 QuietLabel("Continue reading")
-                    .padding(.bottom, 14)
-                    .padding(.top, 56)
+                    .padding(.bottom, QuietSpace.m)
+                    .padding(.top, QuietSpace.section + QuietSpace.s)
                 continueReading
 
                 if recent.count > 1 {
                     QuietLabel("Recently")
-                        .padding(.bottom, 14)
-                        .padding(.top, 52)
+                        .padding(.bottom, QuietSpace.m)
+                        .padding(.top, QuietSpace.section)
                     VStack(spacing: 0) {
                         ForEach(recent.dropFirst().prefix(4)) { entry in
                             Divider().overlay(palette.separator)
@@ -65,9 +63,13 @@ struct HomeView: View {
                     }
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 20)
-            .padding(.bottom, 32)
+            .padding(.horizontal, QuietSpace.xl)
+            .padding(.top, QuietSpace.l)
+            .padding(.bottom, QuietSpace.xxl)
+            // One column, centred in the page: in the window when the
+            // sidebar is hidden, and beside the sidebar (not under it) when
+            // it shows, because the scroll view's width is the detail
+            // column's.
             .frame(maxWidth: 620, alignment: .leading)
             .frame(maxWidth: .infinity)
             #if os(macOS)
@@ -75,7 +77,9 @@ struct HomeView: View {
             #endif
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .navigationTitle("Home")
+        // The date and greeting are the page's heading: on the Mac the
+        // toolbar keeps only its glass controls, as on every section.
+        .quietNavigationTitle("Home")
         #if os(iOS)
         // The mockup's front page has no bar on a phone: the date and
         // greeting are the heading, and Settings sits beside them. Pushed
@@ -99,11 +103,25 @@ struct HomeView: View {
         }
     }
 
-    /// The date in small spaced capitals, the greeting in the display serif,
-    /// and Settings beside them.
+    /// Whether the front page is set centred, as a title page: on the Mac,
+    /// where the column sits in a wide window and a left-set heading and a
+    /// short verse left its right half empty, so the page looked off-centre
+    /// beside the sidebar. A phone's column is the screen, so it stays set
+    /// left there.
+    static var centred: Bool {
+        #if os(macOS)
+        true
+        #else
+        false
+        #endif
+    }
+
+    /// The date in small spaced capitals and the greeting in the display
+    /// serif. On iPhone and iPad, Settings beside them (the Mac keeps it at
+    /// the foot of the sidebar).
     private var header: some View {
         HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: Self.centred ? .center : .leading, spacing: QuietSpace.xs) {
                 Text(today, format: .dateTime.weekday(.wide).day().month(.wide))
                     .textCase(.uppercase)
                     .font(.caption.weight(.medium))
@@ -114,27 +132,17 @@ struct HomeView: View {
                     .foregroundStyle(palette.text)
                     .accessibilityAddTraits(.isHeader)
             }
-            Spacer(minLength: 12)
-            // Liquid Glass, as the Settings button in every other tab's bar is.
-            Button("Settings", systemImage: "person") {
-                #if os(macOS)
-                openSettings()
-                #else
+            .frame(maxWidth: .infinity, alignment: Self.centred ? .center : .leading)
+            #if os(iOS)
+            Spacer(minLength: QuietSpace.m)
+            // Liquid Glass, as the Settings button in every other tab's bar
+            // is. A gear, as there: Council has no accounts, so no person.
+            Button("Settings", systemImage: "gearshape") {
                 showingSettings = true
-                #endif
             }
             .labelStyle(.iconOnly)
             .font(.system(size: 17, weight: .regular))
             .foregroundStyle(palette.text)
-            #if os(macOS)
-            // The Mac's glass button style fills with the app's tint; this
-            // is the plain glass of the window's toolbar buttons instead.
-            .buttonStyle(.plain)
-            .frame(width: 34, height: 34)
-            .contentShape(.circle)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .padding(.top, 12)
-            #else
             .buttonStyle(.glass)
             .buttonBorderShape(.circle)
             .controlSize(.large)
@@ -213,29 +221,31 @@ private struct VerseOfTheDay: View {
     /// The Home screen's width. The glow grows with it past a phone's, so a
     /// Mac window or an iPad isn't a small light in a wide page.
     let screenWidth: CGFloat
+    /// Set centred, with the reference between two rules (the Mac).
+    let centred: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: centred ? .center : .leading, spacing: QuietSpace.l) {
             Text(verse.text)
                 .font(.custom("InstrumentSerif-Italic", size: size, relativeTo: .title))
                 .lineSpacing(2)
                 .foregroundStyle(palette.text)
-                .multilineTextAlignment(.leading)
+                .multilineTextAlignment(centred ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: true)
                 // A narrow column, as in the mockup: the verse is a few
                 // short lines set large, not a paragraph.
-                .frame(maxWidth: 320 * glowScale.squareRoot(), alignment: .leading)
-            HStack(spacing: 12) {
-                Rectangle()
-                    .fill(palette.accent)
-                    .frame(width: 24, height: 1)
+                .frame(maxWidth: (centred ? 420 : 320) * glowScale.squareRoot(),
+                       alignment: centred ? .center : .leading)
+            HStack(spacing: QuietSpace.m) {
+                rule
                 Text(verse.reference)
-                    .font(.subheadline)
+                    .font(.quietSecondary)
                     .foregroundStyle(palette.accent)
+                if centred { rule }
             }
-            .padding(.top, 8)
+            .padding(.top, QuietSpace.s)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: centred ? .center : .leading)
         #if os(iOS)
         .background(alignment: .topLeading) {
             // The glow: the accent at a whisper, falling off to nothing.
@@ -251,6 +261,13 @@ private struct VerseOfTheDay: View {
         #endif
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+    }
+
+    private var rule: some View {
+        Rectangle()
+            .fill(palette.accent)
+            .frame(width: 24, height: 1)
+            .accessibilityHidden(true)
     }
 
     /// Longer verses step down a size so a phone shows them whole.
@@ -338,8 +355,8 @@ private struct ContinueReading: View {
     let progress: ReadingProgress?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .lastTextBaseline, spacing: 12) {
+        VStack(alignment: .leading, spacing: QuietSpace.m) {
+            HStack(alignment: .lastTextBaseline, spacing: QuietSpace.m) {
                 Text(title)
                     .font(.councilDisplay(size: 34, relativeTo: .title))
                     .foregroundStyle(palette.text)
@@ -347,7 +364,7 @@ private struct ContinueReading: View {
                 Spacer(minLength: 0)
                 if let progress {
                     Text("\(progress.position) of \(progress.count)")
-                        .font(.subheadline)
+                        .font(.quietSecondary)
                         .monospacedDigit()
                         .foregroundStyle(palette.secondaryLabel)
                         .accessibilityLabel(progress.grouped
@@ -357,9 +374,9 @@ private struct ContinueReading: View {
             }
             if let detail {
                 Text(detail)
-                    .font(.subheadline)
+                    .font(.quietSecondary)
                     .foregroundStyle(palette.secondaryLabel)
-                    .padding(.top, -8)
+                    .padding(.top, -QuietSpace.s)
             }
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
@@ -371,7 +388,7 @@ private struct ContinueReading: View {
             .frame(height: 2)
             .accessibilityHidden(true)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, QuietSpace.xs)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
@@ -385,14 +402,14 @@ private struct RecentRow: View {
     let author: String?
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
+        HStack(spacing: QuietSpace.m) {
+            VStack(alignment: .leading, spacing: QuietSpace.xs) {
                 Text(entry.title)
-                    .font(.councilDisplay(size: 22, relativeTo: .title3))
+                    .font(.quietSectionTitle)
                     .foregroundStyle(palette.text)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.subheadline)
+                        .font(.quietSecondary)
                         .foregroundStyle(palette.secondaryLabel)
                         .lineLimit(1)
                 }
@@ -403,7 +420,7 @@ private struct RecentRow: View {
                 .foregroundStyle(palette.secondaryLabel)
                 .accessibilityHidden(true)
         }
-        .padding(.vertical, 16)
+        .padding(.vertical, QuietSpace.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)

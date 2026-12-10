@@ -60,7 +60,14 @@ struct NoteEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .councilScreenBackground()
+            // Plain on the Mac, for the reason the reader's is: pushed onto
+            // Notes' stack, whose root has a search field, a customisable
+            // toolbar is the one that crashed AppKit's toolbar layout.
+            #if os(macOS)
+            .toolbar { toolbarContent }
+            #else
             .toolbar(id: "note-editor") { toolbarContent }
+            #endif
             .confirmationDialog("Delete this note?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
                     Task { await deleteNote() }
@@ -101,14 +108,19 @@ struct NoteEditorView: View {
             ContentUnavailableView("Note Deleted", systemImage: "note.text",
                                    description: Text("This note is no longer in your library."))
         case .editing(let note):
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: QuietSpace.m) {
                 if let quote = note.quote, !quote.isEmpty {
                     quotation(quote, note: note)
-                        .padding(.horizontal)
-                        .padding(.top, 12)
                 }
                 editor
             }
+            // A column held to the reader's measure and centred, with the
+            // page's margins, as every other screen is: the editor ran to
+            // the window's edges, flush against the Mac's sidebar.
+            .padding(.horizontal, QuietSpace.l)
+            .padding(.top, QuietSpace.m)
+            .frame(maxWidth: 680)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -128,13 +140,13 @@ struct NoteEditorView: View {
                 .joined(separator: " · ")
             if !provenance.isEmpty {
                 Text(provenance)
-                    .font(.footnote)
+                    .font(.quietMeta)
                     .foregroundStyle(palette.secondaryLabel)
             }
             if let unitID = note.contentUnitId {
                 NavigationLink(value: ReadingRoute.passage(id: unitID)) {
                     Label("Open Passage", systemImage: "text.quote")
-                        .font(.subheadline.weight(.medium))
+                        .font(.quietSecondary.weight(.medium))
                 }
                 .buttonStyle(.borderless)
                 .simultaneousGesture(TapGesture().onEnded {
@@ -144,11 +156,12 @@ struct NoteEditorView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(palette.surface, in: .rect(cornerRadius: 12))
+        .padding(QuietSpace.l)
+        .background(palette.surface, in: .quietCard)
         // A rule down the leading edge, as a block quotation is set.
         .overlay(alignment: .leading) {
-            UnevenRoundedRectangle(topLeadingRadius: 12, bottomLeadingRadius: 12)
+            UnevenRoundedRectangle(topLeadingRadius: QuietRadius.card, bottomLeadingRadius: QuietRadius.card,
+                                   style: .continuous)
                 .fill(.tint)
                 .frame(width: 3)
         }
@@ -162,6 +175,11 @@ struct NoteEditorView: View {
             .lineSpacing(4)
             .foregroundStyle(palette.text)
             .scrollContentBackground(.hidden)
+            // No scroller of its own: with "Show scroll bars: Always" the Mac
+            // drew an empty track beside even a one-line note (`.hidden`
+            // gives way to that setting; `.never` doesn't). It still scrolls
+            // with the wheel, trackpad and keyboard, and follows the caret.
+            .scrollIndicators(.never)
             .scrollDismissesKeyboard(.interactively)
             #if os(iOS)
             .textInputAutocapitalization(.sentences)
@@ -183,7 +201,7 @@ struct NoteEditorView: View {
             .padding(.vertical, 4)
     }
 
-    /// Customisable on the Mac (View ▸ Customize Toolbar…), so each has an id.
+    /// Customisable on iPad (not the Mac: see `body`), so each has an id.
     @ToolbarContentBuilder
     private var toolbarContent: some CustomizableToolbarContent {
         // Always present, disabled until the note has loaded: an item that

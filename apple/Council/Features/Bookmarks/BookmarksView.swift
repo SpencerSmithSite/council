@@ -19,7 +19,7 @@ struct BookmarksView: View {
 
     var body: some View {
         content
-            .navigationTitle("Bookmarks")
+            .quietNavigationTitle("Bookmarks")
             .councilScreenBackground()
             .quietMeasure()
             // Reloads after every bookmark change, wherever it was made.
@@ -34,31 +34,43 @@ struct BookmarksView: View {
             if bookmarks.isEmpty {
                 QuietEmptyState("No bookmarks yet",
                                 message: Text("Tap the bookmark on any passage to keep it here."))
+                    .quietPageHeader(pageHeader)
             } else {
-                List(bookmarks) { bookmark in
-                    NavigationLink(value: ReadingRoute.passage(id: bookmark.contentId)) {
-                        BookmarkRow(bookmark: bookmark)
-                    }
-                    .swipeActions(edge: .trailing) {
-                        Button(role: .destructive) {
-                            remove(bookmark)
-                        } label: {
-                            Label("Remove", systemImage: "bookmark.slash")
+                List {
+                    pageHeader.listRow()
+                    ForEach(bookmarks) { bookmark in
+                        NavigationLink(value: ReadingRoute.passage(id: bookmark.contentId)) {
+                            BookmarkRow(bookmark: bookmark)
                         }
-                    }
-                    .contextMenu {
-                        Button(role: .destructive) {
-                            remove(bookmark)
-                        } label: {
-                            Label("Remove Bookmark", systemImage: "bookmark.slash")
+                        .swipeActions(edge: .trailing) {
+                            Button(role: .destructive) {
+                                remove(bookmark)
+                            } label: {
+                                Label("Remove", systemImage: "bookmark.slash")
+                            }
                         }
+                        .contextMenu {
+                            Button(role: .destructive) {
+                                remove(bookmark)
+                            } label: {
+                                Label("Remove Bookmark", systemImage: "bookmark.slash")
+                            }
+                        }
+                        .quietListRow()
                     }
-                    .councilListRow()
                 }
             }
         } else {
             ProgressView()
+                .quietPageHeader(pageHeader)
         }
+    }
+
+    /// The Mac's page header.
+    private var pageHeader: QuietPageHeader<EmptyView> {
+        let count = bookmarks?.count ?? 0
+        return QuietPageHeader("Bookmarks",
+                               subtitle: count == 0 ? nil : Text(count == 1 ? "1 passage" : "\(count) passages"))
     }
 
     private func remove(_ bookmark: Bookmark) {
@@ -75,25 +87,26 @@ private struct BookmarkRow: View {
     @Environment(\.councilPalette) private var palette
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: QuietSpace.xs) {
             Text(bookmark.title)
-                .font(.councilWorkTitle)
+                .font(.quietRowTitle)
                 .foregroundStyle(palette.text)
                 .lineLimit(2)
             if !bookmark.source.isEmpty {
                 Text(bookmark.source)
-                    .font(.subheadline)
+                    .font(.quietMeta)
                     .foregroundStyle(palette.secondaryLabel)
             }
             if let preview = bookmark.preview, !preview.isEmpty {
+                // The passage's opening words, in the reading face, as a
+                // highlight's are in Notes.
                 Text(preview)
-                    .font(.subheadline)
+                    .font(.councilReadingItalic())
                     .foregroundStyle(palette.secondaryLabel)
                     .lineLimit(2)
-                    .padding(.top, 2)
+                    .padding(.top, QuietSpace.xxs)
             }
         }
-        .padding(.vertical, 2)
     }
 }
 
