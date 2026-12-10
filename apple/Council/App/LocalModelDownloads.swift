@@ -84,6 +84,15 @@ final class LocalModelDownloads {
         }
     }
 
+    /// Starts (or joins) `model`'s download and waits for it to end. True
+    /// when it ended with the model downloaded and checked.
+    func downloadAndWait(_ model: LocalModel) async -> Bool {
+        start(model)
+        await tasks[model.id]?.value
+        guard failures[model.id] == nil else { return false }
+        return await state(of: [model])[model.id]?.downloaded ?? false
+    }
+
     /// Stops `model`'s download, keeping what has arrived so the next
     /// `start` resumes from it. Cancelling this task ends the progress
     /// stream, which cancels the store's own download task.

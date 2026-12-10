@@ -1283,7 +1283,7 @@ will see; both notes come off once these are settled.
       `assets/icon/icon.png`, so the image can't load and the halo is all
       that is left. The same widget is the cold-start splash
       (`BrandSplash`), so check Windows and Linux too.
-- [ ] **Onboarding: choosing "local model" should start the download.**
+- [x] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
       starts it by hand. Choosing it should start the download right then, in
@@ -1293,6 +1293,9 @@ will see; both notes come off once these are settled.
       asked for" promise. This is the Flutter app (Android, Windows, Linux);
       the Apple app's onboarding already offers a Download that carries on
       afterwards, so check it behaves the same way.
+      **Done 2026-12-10** (Flutter): choosing it starts the download in the
+      background, through the app-wide `LocalModelDownloads`, so Settings shows
+      its progress.
 - [x] **Android: the local model download fails with HTTP 404.** Seen
       2026-12-10 in onboarding: *Download 500 MB* for Qwen 3 0.6B ends in
       "DownloadException: Model not found (HTTP 404) ... Use /resolve/main/

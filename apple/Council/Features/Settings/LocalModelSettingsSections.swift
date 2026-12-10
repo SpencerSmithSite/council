@@ -32,10 +32,36 @@ struct LocalModelSettingsSections: View {
     /// runs, and the property is a cheap `ProcessInfo` read.
     private var tiers: [LocalModelOption] { LocalModel.tiers(deviceMemoryMB: LocalDeviceMemory.totalMB()) }
 
+    @AppStorage(LocalModelUpgrade.enabledKey) private var keepUpToDate = true
+    @AppStorage(LocalModelUpgrade.upgradedFromKey) private var upgradedFrom: String?
+    @AppStorage(LocalModelUpgrade.upgradedToKey) private var upgradedTo: String?
+
     var body: some View {
         modelSection
         chosenModelSection
+        keepUpToDateSection
         otherModelsSections
+    }
+
+    // MARK: - Keeping it up to date
+
+    /// The switch for `InferenceModel.upgradeLocalModelIfNeeded`, and what
+    /// the last upgrade did, so a model that changed under the reader is
+    /// never a mystery.
+    private var keepUpToDateSection: some View {
+        Section {
+            Toggle("Keep the model up to date", isOn: $keepUpToDate)
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("When a better model of the same size comes out, Council downloads it in the background "
+                     + "(on Wi-Fi on iPhone and iPad) and switches to it once it works. The current one keeps "
+                     + "answering until then.")
+                if let upgradedFrom, let upgradedTo {
+                    Text("Upgraded from \(upgradedFrom) to \(upgradedTo).")
+                }
+            }
+        }
+        .councilListRow()
     }
 
     // MARK: - Choosing a size
@@ -119,7 +145,7 @@ struct LocalModelSettingsSections: View {
     // MARK: - Other models on the device
 
     private var otherModels: [LocalModel] {
-        LocalModel.catalogue.filter { other in
+        LocalModel.known.filter { other in
             other != selected && (downloads.isRunning(other) || (disk[other.id]?.bytesOnDisk ?? 0) > 0)
         }
     }
@@ -362,7 +388,7 @@ struct LocalModelUnavailableSection: View {
                 Text("\(reason) Ollama or an API key will work here.")
                     .foregroundStyle(palette.secondaryLabel)
             }
-            ForEach(LocalModel.catalogue.filter { (disk[$0.id]?.bytesOnDisk ?? 0) > 0 }) { installed in
+            ForEach(LocalModel.known.filter { (disk[$0.id]?.bytesOnDisk ?? 0) > 0 }) { installed in
                 let size = LocalModelDownloads.size(disk[installed.id]?.bytesOnDisk ?? 0)
                 Text("\(installed.name) is downloaded and unused")
                     .foregroundStyle(palette.text)

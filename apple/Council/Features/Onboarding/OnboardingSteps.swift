@@ -199,7 +199,7 @@ struct OnboardingAnswersStep: View {
         // Apple Intelligence may have been switched on since launch.
         .task { await inference.refreshStatus() }
         .task(id: inference.downloads.revision) {
-            disk = await inference.downloads.state(of: LocalModel.catalogue)
+            disk = await inference.downloads.state(of: LocalModel.known)
         }
     }
 

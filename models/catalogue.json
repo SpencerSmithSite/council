@@ -1,0 +1,296 @@
+{
+  "schema": 1,
+  "updated": "2026-12-10",
+  "models": [
+    {
+      "id": "qwen3-0.6b",
+      "name": "Qwen 3 0.6B",
+      "maxTokens": 2048,
+      "contextBudgetChars": 3000,
+      "thinksByDefault": true,
+      "note": "Small enough for any recent phone. Good at summarising and comparing the passages Council retrieves; a hosted model is still better for open-ended questions.",
+      "replaces": [],
+      "builds": {
+        "mlx": {
+          "repository": "mlx-community/Qwen3-0.6B-4bit",
+          "revision": "73e3e38d981303bc594367cd910ea6eb48349da8",
+          "files": [
+            {
+              "path": "config.json",
+              "bytes": 937,
+              "sha256": "15d3ac26c043ae477273ed5802ee0f0b33bb14f18c9d3dd70910c02d906e3f1f"
+            },
+            {
+              "path": "model.safetensors",
+              "bytes": 335450584,
+              "sha256": "392e8d466d56100ada00eb82031fb854297fc9e389b7d303eba3af114e87bce2"
+            },
+            {
+              "path": "model.safetensors.index.json",
+              "bytes": 49731,
+              "sha256": "7b294141456f6904936db03c00bca50fb5f6198f652fe8483f9cd2a1018accfb"
+            },
+            {
+              "path": "tokenizer_config.json",
+              "bytes": 9706,
+              "sha256": "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0"
+            },
+            {
+              "path": "added_tokens.json",
+              "bytes": 707,
+              "sha256": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680"
+            },
+            {
+              "path": "special_tokens_map.json",
+              "bytes": 613,
+              "sha256": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd"
+            },
+            {
+              "path": "tokenizer.json",
+              "bytes": 11422654,
+              "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+            }
+          ],
+          "ramMB": 700,
+          "minDeviceRAMMB": 2600,
+          "minPhoneRAMMB": 2600
+        },
+        "litertlm": {
+          "repository": "litert-community/Qwen3-0.6B",
+          "revision": "8414150f2e9dcc82449bcc9c5abc404b399a4d06",
+          "files": [
+            {
+              "path": "qwen3_0_6b_mixed_int4.litertlm",
+              "bytes": 497664000,
+              "sha256": "b1baab462f6be49d70eada79d715c2c52cd9ece0cad00bddf6a2c097d23498e9"
+            }
+          ],
+          "modelType": "qwen3",
+          "ramMB": 700,
+          "minDeviceRAMMB": 2600,
+          "minPhoneRAMMB": 2600
+        }
+      }
+    },
+    {
+      "id": "qwen3-1.7b",
+      "name": "Qwen 3 1.7B",
+      "maxTokens": 2048,
+      "contextBudgetChars": 4000,
+      "thinksByDefault": true,
+      "note": "Noticeably better reasoning than the 0.6B. Only worth it on a phone with plenty of memory to spare.",
+      "replaces": [],
+      "builds": {
+        "mlx": {
+          "repository": "mlx-community/Qwen3-1.7B-4bit",
+          "revision": "3b1b1768f8f8cf8351c712464f906e86c2b8269e",
+          "files": [
+            {
+              "path": "config.json",
+              "bytes": 937,
+              "sha256": "507a6701220524eb8b283425bf0856a9ae4f21f4052e563896ddd668994b1dc7"
+            },
+            {
+              "path": "model.safetensors",
+              "bytes": 968080210,
+              "sha256": "0e86d9677e519323849eac1bc272caae88567a481ff188c431f70be543d9995f"
+            },
+            {
+              "path": "model.safetensors.index.json",
+              "bytes": 49731,
+              "sha256": "1e3058d4ba4b04e4de35b74467725cbef90ff022198404218e48f21adc9cfa15"
+            },
+            {
+              "path": "tokenizer_config.json",
+              "bytes": 9706,
+              "sha256": "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0"
+            },
+            {
+              "path": "added_tokens.json",
+              "bytes": 707,
+              "sha256": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680"
+            },
+            {
+              "path": "special_tokens_map.json",
+              "bytes": 613,
+              "sha256": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd"
+            },
+            {
+              "path": "tokenizer.json",
+              "bytes": 11422654,
+              "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+            }
+          ],
+          "ramMB": 1400,
+          "minDeviceRAMMB": 5000,
+          "minPhoneRAMMB": 7000
+        },
+        "litertlm": {
+          "repository": "litert-community/Qwen3-1.7B",
+          "revision": "73fbc3fe8271c162a603ee66f6e7ed25b6211195",
+          "files": [
+            {
+              "path": "Qwen3_1.7B.litertlm",
+              "bytes": 2056729520,
+              "sha256": "66064a4e9269cb693e124c4e3040bcb8a446b10bca42663896329495add3861c"
+            }
+          ],
+          "modelType": "qwen3",
+          "ramMB": 2400,
+          "minDeviceRAMMB": 5000,
+          "minPhoneRAMMB": 11000
+        }
+      }
+    },
+    {
+      "id": "qwen3-4b-2507",
+      "name": "Qwen 3 4B Instruct",
+      "maxTokens": 4096,
+      "contextBudgetChars": 6000,
+      "thinksByDefault": false,
+      "note": "The best balance on a desktop. Handles a longer question and more retrieved text than the smaller two.",
+      "replaces": [],
+      "builds": {
+        "mlx": {
+          "repository": "mlx-community/Qwen3-4B-Instruct-2507-4bit",
+          "revision": "50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b",
+          "files": [
+            {
+              "path": "chat_template.jinja",
+              "bytes": 4040,
+              "sha256": "40c21f34cf67d8c760ef72f8ad3ae5afad514299d4b06e91dd9a8d705af7b541"
+            },
+            {
+              "path": "config.json",
+              "bytes": 938,
+              "sha256": "574349e5a343236546fda55e4744a76e181f534182d7dc60ff1bad7e7a502849"
+            },
+            {
+              "path": "generation_config.json",
+              "bytes": 238,
+              "sha256": "835fffe355c9438e7a25be099b3fccaa98350b83451f9fd2d99512e74f1ade48"
+            },
+            {
+              "path": "model.safetensors",
+              "bytes": 2263022417,
+              "sha256": "2a73c6c248601ab904e035548abd8e6abb65ea27dcb5f342fb0a8910eb44173f"
+            },
+            {
+              "path": "model.safetensors.index.json",
+              "bytes": 63964,
+              "sha256": "388d811b8b7c2608dd04cce1bcb04a8bf715d19b42790894e6d3427ff429a777"
+            },
+            {
+              "path": "tokenizer_config.json",
+              "bytes": 5440,
+              "sha256": "4397cc477eb6d79715ccd2000accd6b3531928f30029665832fa1b255f24d2b9"
+            },
+            {
+              "path": "added_tokens.json",
+              "bytes": 707,
+              "sha256": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680"
+            },
+            {
+              "path": "special_tokens_map.json",
+              "bytes": 613,
+              "sha256": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd"
+            },
+            {
+              "path": "tokenizer.json",
+              "bytes": 11422654,
+              "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+            }
+          ],
+          "ramMB": 3000,
+          "minDeviceRAMMB": 7000,
+          "minPhoneRAMMB": null
+        },
+        "litertlm": {
+          "repository": "litert-community/Qwen3-4B-Instruct-2507",
+          "revision": "5862a95566351c2b2350bdc5503e03ee91e9999a",
+          "files": [
+            {
+              "path": "qwen3_4b_instruct_2507_mixed_int4.litertlm",
+              "bytes": 2659057664,
+              "sha256": "9e48b165836256f5344d9d044930607b9c47f6ef34e27f82e96881664f3ba2fd"
+            }
+          ],
+          "modelType": "qwen3",
+          "ramMB": 3200,
+          "minDeviceRAMMB": 7000,
+          "minPhoneRAMMB": null
+        }
+      }
+    },
+    {
+      "id": "qwen3-8b",
+      "name": "Qwen 3 8B",
+      "maxTokens": 4096,
+      "contextBudgetChars": 8000,
+      "thinksByDefault": true,
+      "note": "The most capable option, and the heaviest. For a machine with memory to spare, where it approaches what a hosted model gives you.",
+      "replaces": [],
+      "builds": {
+        "mlx": {
+          "repository": "mlx-community/Qwen3-8B-4bit",
+          "revision": "545dc4251c05440727734bcd94334791f6ab0192",
+          "files": [
+            {
+              "path": "config.json",
+              "bytes": 939,
+              "sha256": "e5485285fd7e289e76e9cffa112f6dc2e3426519082f7db9b69041589f81a218"
+            },
+            {
+              "path": "model.safetensors",
+              "bytes": 4607835174,
+              "sha256": "f2d29621aab300336ad645567ff38c42aac755513006ef4e8a579cf7ef5256d8"
+            },
+            {
+              "path": "model.safetensors.index.json",
+              "bytes": 64065,
+              "sha256": "3fb25463b4078b1fc27159daa605190029c2e965f533bf0b1b594f96cbfceb8a"
+            },
+            {
+              "path": "tokenizer_config.json",
+              "bytes": 9706,
+              "sha256": "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0"
+            },
+            {
+              "path": "added_tokens.json",
+              "bytes": 707,
+              "sha256": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680"
+            },
+            {
+              "path": "special_tokens_map.json",
+              "bytes": 613,
+              "sha256": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd"
+            },
+            {
+              "path": "tokenizer.json",
+              "bytes": 11422654,
+              "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+            }
+          ],
+          "ramMB": 5200,
+          "minDeviceRAMMB": 14000,
+          "minPhoneRAMMB": null
+        },
+        "litertlm": {
+          "repository": "litert-community/Qwen3-8B",
+          "revision": "0c83ba17db1e6dab41d400da0f3bd8e86a690e81",
+          "files": [
+            {
+              "path": "qwen3_8b_mixed_int4.litertlm",
+              "bytes": 4887412736,
+              "sha256": "cb4e6d0de4bbf6656d177812cf0c6a983967dedd17e7f88e84b901c3a9862a42"
+            }
+          ],
+          "modelType": "qwen3",
+          "ramMB": 6000,
+          "minDeviceRAMMB": 14000,
+          "minPhoneRAMMB": null
+        }
+      }
+    }
+  ]
+}

@@ -105,6 +105,7 @@ dependencies:
   # NSWorkspace, which is an out-of-process request to LaunchServices and is
   # allowed.
   url_launcher: ^6.3.2
+  connectivity_plus: ^7.3.2
 
 dev_dependencies:
   flutter_test:
