@@ -268,7 +268,8 @@ class LocalModelCatalogue {
       revision: revision,
       sha256: sha,
       approximateSize: approximateSize(bytes),
-      downloadMb: (bytes + 1048575) ~/ 1048576,
+      // Decimal megabytes, as the built-in entries are measured.
+      downloadMb: bytes ~/ 1000000,
       ramMb: ram,
       minDeviceRamMb: minDevice,
       minPhoneRamMb: minPhone as int?,

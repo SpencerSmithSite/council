@@ -16,11 +16,6 @@
           "revision": "73e3e38d981303bc594367cd910ea6eb48349da8",
           "files": [
             {
-              "path": "added_tokens.json",
-              "bytes": 707,
-              "sha256": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680"
-            },
-            {
               "path": "config.json",
               "bytes": 937,
               "sha256": "15d3ac26c043ae477273ed5802ee0f0b33bb14f18c9d3dd70910c02d906e3f1f"
@@ -36,6 +31,16 @@
               "sha256": "7b294141456f6904936db03c00bca50fb5f6198f652fe8483f9cd2a1018accfb"
             },
             {
+              "path": "tokenizer_config.json",
+              "bytes": 9706,
+              "sha256": "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0"
+            },
+            {
+              "path": "added_tokens.json",
+              "bytes": 707,
+              "sha256": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680"
+            },
+            {
               "path": "special_tokens_map.json",
               "bytes": 613,
               "sha256": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd"
@@ -44,11 +49,6 @@
               "path": "tokenizer.json",
               "bytes": 11422654,
               "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
-            },
-            {
-              "path": "tokenizer_config.json",
-              "bytes": 9706,
-              "sha256": "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0"
             }
           ],
           "ramMB": 700,
@@ -86,11 +86,6 @@
           "revision": "3b1b1768f8f8cf8351c712464f906e86c2b8269e",
           "files": [
             {
-              "path": "added_tokens.json",
-              "bytes": 707,
-              "sha256": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680"
-            },
-            {
               "path": "config.json",
               "bytes": 937,
               "sha256": "507a6701220524eb8b283425bf0856a9ae4f21f4052e563896ddd668994b1dc7"
@@ -106,6 +101,16 @@
               "sha256": "1e3058d4ba4b04e4de35b74467725cbef90ff022198404218e48f21adc9cfa15"
             },
             {
+              "path": "tokenizer_config.json",
+              "bytes": 9706,
+              "sha256": "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0"
+            },
+            {
+              "path": "added_tokens.json",
+              "bytes": 707,
+              "sha256": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680"
+            },
+            {
               "path": "special_tokens_map.json",
               "bytes": 613,
               "sha256": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd"
@@ -114,11 +119,6 @@
               "path": "tokenizer.json",
               "bytes": 11422654,
               "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
-            },
-            {
-              "path": "tokenizer_config.json",
-              "bytes": 9706,
-              "sha256": "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0"
             }
           ],
           "ramMB": 1400,
@@ -156,11 +156,6 @@
           "revision": "50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b",
           "files": [
             {
-              "path": "added_tokens.json",
-              "bytes": 707,
-              "sha256": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680"
-            },
-            {
               "path": "chat_template.jinja",
               "bytes": 4040,
               "sha256": "40c21f34cf67d8c760ef72f8ad3ae5afad514299d4b06e91dd9a8d705af7b541"
@@ -186,6 +181,16 @@
               "sha256": "388d811b8b7c2608dd04cce1bcb04a8bf715d19b42790894e6d3427ff429a777"
             },
             {
+              "path": "tokenizer_config.json",
+              "bytes": 5440,
+              "sha256": "4397cc477eb6d79715ccd2000accd6b3531928f30029665832fa1b255f24d2b9"
+            },
+            {
+              "path": "added_tokens.json",
+              "bytes": 707,
+              "sha256": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680"
+            },
+            {
               "path": "special_tokens_map.json",
               "bytes": 613,
               "sha256": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd"
@@ -194,11 +199,6 @@
               "path": "tokenizer.json",
               "bytes": 11422654,
               "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
-            },
-            {
-              "path": "tokenizer_config.json",
-              "bytes": 5440,
-              "sha256": "4397cc477eb6d79715ccd2000accd6b3531928f30029665832fa1b255f24d2b9"
             }
           ],
           "ramMB": 3000,
@@ -236,11 +236,6 @@
           "revision": "545dc4251c05440727734bcd94334791f6ab0192",
           "files": [
             {
-              "path": "added_tokens.json",
-              "bytes": 707,
-              "sha256": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680"
-            },
-            {
               "path": "config.json",
               "bytes": 939,
               "sha256": "e5485285fd7e289e76e9cffa112f6dc2e3426519082f7db9b69041589f81a218"
@@ -256,6 +251,16 @@
               "sha256": "3fb25463b4078b1fc27159daa605190029c2e965f533bf0b1b594f96cbfceb8a"
             },
             {
+              "path": "tokenizer_config.json",
+              "bytes": 9706,
+              "sha256": "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0"
+            },
+            {
+              "path": "added_tokens.json",
+              "bytes": 707,
+              "sha256": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680"
+            },
+            {
               "path": "special_tokens_map.json",
               "bytes": 613,
               "sha256": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd"
@@ -264,11 +269,6 @@
               "path": "tokenizer.json",
               "bytes": 11422654,
               "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
-            },
-            {
-              "path": "tokenizer_config.json",
-              "bytes": 9706,
-              "sha256": "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0"
             }
           ],
           "ramMB": 5200,
