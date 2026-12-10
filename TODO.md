@@ -1291,6 +1291,25 @@ will see; both notes come off once these are settled.
       `AppIcons.settings`, so every Flutter platform shows it, Linux included.
       Check whether the person was meant for something else before swapping
       it.
+- [ ] **Calmer, dismissible "leaves this device" warnings.** Asked for
+      2026-12-10. The lines that say a question is sent off the device are
+      drawn in the error red, which reads as something broken. They should
+      still stand out, but in a caution colour rather than red, and the reader
+      should be able to dismiss them once acknowledged so they stop taking
+      space. Where they are: in the Apple app, the line under each off-device
+      choice in Settings > AI Backend (Ollama and *Your own API key*,
+      `privacyLine` in `AIBackendView.swift`, `palette.error`); in the
+      Flutter app, the cloud-key card in `ai_backend_screen.dart`
+      (`errorContainer`, kept red on purpose by an earlier decision this
+      reverses). The line under Ask's composer on Apple is already grey and
+      can stay as it is. Real failures (a download or key that didn't work)
+      keep the red. Once dismissed, a choice should still say where the
+      question goes somewhere quieter, and dismissing should be remembered per
+      destination, so a new server or provider shows the warning again.
+      Also drop the footer under the AI Backend choices, "The app is
+      offline-first: every option says whether your question leaves this
+      device." It repeats what every row already says. Only the Apple app has
+      it (`AIBackendView.swift`); Flutter has no such footer.
 - [ ] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
