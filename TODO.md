@@ -1350,6 +1350,28 @@ will see; both notes come off once these are settled.
       case search quietly falls back to keywords. So hide the row while it
       is On or Loading, and show it only as Unavailable, with a line saying
       search is matching words only. The Flutter app has no such row.
+- [ ] **Apple: drop the little explanatory footers in Settings.** Asked
+      2026-12-10. The rule, in line with Quiet's no explanatory subtitles:
+      a section has no footer unless it warns of something or tells the
+      reader what to type. Remove:
+      - Citations: "Citations name the source behind each answer..."
+        (`SettingsView.swift`)
+      - Updates: "Council checks for a new version at launch..."
+        (`UpdateSettingsSection.swift`, `footer`)
+      - About: "Council, for Christian theology research." (`SettingsView`)
+      - Read Aloud: "Press Listen in the reader to hear any work read
+        aloud..." (`SettingsView`)
+      - The AI Backend and Transparency footers, already listed above.
+      Others found on the same screens, to judge by the same rule: "Ten
+      lifelike voices that read on this device..." under Natural Voices,
+      "Supertonic 3, by Supertone..." in the voice picker, the Personal Voice
+      hint, "Stored in your device keychain..." under an API key
+      (`CloudSettingsSections.swift`), and the per-provider voice footer.
+      Keep the ones that are warnings or instructions: download and key
+      failures, "Searching by meaning couldn't start...", Ollama's host help
+      (`OllamaSettingsSections.swift`), and "Gemini and Grok voices appear
+      here once you add a key". Check the Flutter Settings screens for the
+      same kind of text once this is done.
 - [ ] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
