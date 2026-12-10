@@ -77,6 +77,7 @@ struct RootView: View {
     #if os(macOS)
     /// Whether the Mac's sidebar has keyboard focus, for its arrow keys.
     @FocusState private var sidebarFocused: Bool
+    @Environment(\.openWindow) private var openWindow
     #endif
     /// What the Ask tab has been asked to do (`WindowRouter.pendingAsk`),
     /// held here for the same reason as `searchQuery`: the request has to
@@ -289,6 +290,21 @@ struct RootView: View {
                 default: break
                 }
             }
+            // Settings at the foot of the sidebar, where a Mac app without
+            // accounts keeps it (Council ▸ Settings… and ⌘, open it too).
+            // Pinned there rather than a row of the list, so it stays put
+            // however far the list scrolls. Not a section: choosing it opens
+            // the Settings window and leaves the section showing.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                MacSidebarRow(title: "Settings", systemImage: "gearshape", selected: false) {
+                    openWindow(id: CouncilApp.settingsWindowID)
+                }
+                .help("Settings (⌘,)")
+                // The list's own rows sit this far in from the column's edge.
+                .padding(.horizontal, 16)
+                .padding(.top, QuietSpace.s)
+                .padding(.bottom, QuietSpace.m)
+            }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 280)
         } detail: {
             NavigationStack(path: sectionPath(visibleSelection)) {
@@ -494,7 +510,7 @@ private struct MacSidebarRow: View {
                     // Out past the row's content by as much as the system's
                     // own selection is (measured against it on macOS 27),
                     // so the rows sit where the list would put them.
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle.quietInner
                         .fill(appearsActive
                               ? AnyShapeStyle(palette.accent)
                               : AnyShapeStyle(Color(nsColor: .unemphasizedSelectedContentBackgroundColor)))

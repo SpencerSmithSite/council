@@ -61,10 +61,11 @@ struct ReadView: View {
 
     var body: some View {
         content
-            .navigationTitle("Library")
+            .quietNavigationTitle("Library")
             // Said under the title too, because where the toolbar is short of
             // room (beside the iPad's floating tab bar) the filter button can
             // move into the overflow menu, taking its filled star with it.
+            // (The Mac says it in the page's header.)
             .navigationSubtitle(starredOnly ? "Starred works" : "")
             .councilScreenBackground(grouped: true)
             .quietMeasure()
@@ -103,25 +104,47 @@ struct ReadView: View {
             if let loadError {
                 ContentUnavailableView("Shelf Unavailable", systemImage: "exclamationmark.triangle",
                                        description: Text(loadError))
+                    .quietPageHeader(pageHeader)
             } else if let sources {
                 let visible = filtered(sources)
                 if visible.isEmpty {
                     emptyState(installed: !sources.isEmpty)
+                        .quietPageHeader(pageHeader)
                 } else {
                     shelfList(visible)
                 }
             } else {
                 ProgressView()
+                    .quietPageHeader(pageHeader)
             }
         }
+    }
+
+    /// The Mac's page header: the shelf's name, and how much is on it or
+    /// that it is showing only the starred works.
+    private var pageHeader: QuietPageHeader<EmptyView> {
+        QuietPageHeader("Library", subtitle: shelfSubtitle)
+    }
+
+    private var shelfSubtitle: Text? {
+        if starredOnly { return Text("Starred works") }
+        guard let count = sources?.count, count > 0 else { return nil }
+        return Text(count == 1 ? "1 work on your shelf" : "\(count) works on your shelf")
     }
 
     private func shelfList(_ visible: [ShelfSource]) -> some View {
         let layout = ShelfLayout(visible, pinned: pinned)
         return List {
+            pageHeader.listRow()
+
             if !trimmedQuery.isEmpty {
-                Section { searchPassagesButton }
-                    .councilListRow()
+                Section {
+                    searchPassagesButton
+                        // A row, not a push button (the Mac's default in a list).
+                        .buttonStyle(.plain)
+                        .foregroundStyle(palette.accent)
+                        .quietListRow()
+                }
             }
 
             // Always shown when unfiltered, even empty: pinning is the shelf's
@@ -132,7 +155,7 @@ struct ReadView: View {
                 Section {
                     if layout.pinned.isEmpty {
                         PinnedPlaceholder()
-                            .councilListRow()
+                            .quietListRow()
                     } else {
                         ForEach(layout.pinned) { row($0) }
                     }
@@ -180,8 +203,8 @@ struct ReadView: View {
                         Label("Add More to Your Library", systemImage: "plus")
                             .foregroundStyle(palette.accent)
                     }
+                    .quietListRow()
                 }
-                .councilListRow()
             }
         }
         .listStyle(.sidebar)
@@ -209,7 +232,7 @@ struct ReadView: View {
             starButton(source.id, isStarred: isStarred)
             OpenInNewWindowButton(route: .source(id: source.id, title: source.title))
         }
-        .councilListRow()
+        .quietListRow()
     }
 
     private func pinButton(_ id: Int, isPinned: Bool) -> some View {
@@ -464,7 +487,7 @@ private struct ShelfSectionHeader: View {
         HStack(alignment: .firstTextBaseline) {
             if isShelf {
                 Text(title)
-                    .font(.councilDisplay(size: 22, relativeTo: .title3))
+                    .font(.quietSectionTitle)
                     .foregroundStyle(palette.text)
             } else {
                 Text(title)
@@ -476,6 +499,7 @@ private struct ShelfSectionHeader: View {
             Spacer(minLength: 8)
             if let count {
                 Text(count, format: .number)
+                    .font(.quietSecondary)
                     .monospacedDigit()
                     .foregroundStyle(palette.secondaryLabel)
                     .accessibilityLabel(count == 1 ? "1 work" : "\(count) works")
@@ -511,7 +535,7 @@ private struct PinnedPlaceholder: View {
         } icon: {
             Image(systemName: "pin")
         }
-        .font(.subheadline)
+        .font(.quietSecondary)
         .foregroundStyle(palette.secondaryLabel)
     }
 }
@@ -524,19 +548,19 @@ private struct ShelfRow: View {
     @Environment(\.councilPalette) private var palette
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .firstTextBaseline, spacing: QuietSpace.s) {
+            VStack(alignment: .leading, spacing: QuietSpace.xs) {
                 Text(source.title.isEmpty ? "Untitled" : source.title)
-                    .font(.councilWorkTitle)
+                    .font(.quietRowTitle)
                     .foregroundStyle(palette.text)
                 Text(details)
-                    .font(.subheadline)
+                    .font(.quietSecondary)
                     .foregroundStyle(palette.secondaryLabel)
             }
             Spacer(minLength: 0)
             if isStarred {
                 Image(systemName: "star.fill")
-                    .font(.footnote)
+                    .font(.quietMeta)
                     .foregroundStyle(.tint)
                     .accessibilityLabel("Starred")
             }

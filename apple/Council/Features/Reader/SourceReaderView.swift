@@ -479,10 +479,10 @@ struct ReadAloudBar: View {
             HStack(spacing: 6) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(player.sectionTitle.isEmpty ? player.workTitle : player.sectionTitle)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.quietSecondary.weight(.semibold))
                         .foregroundStyle(palette.text)
                     Text(status)
-                        .font(.caption)
+                        .font(.quietMeta)
                         .foregroundStyle(palette.secondaryLabel)
                 }
                 .lineLimit(1)
@@ -508,14 +508,14 @@ struct ReadAloudBar: View {
                     }
                 } label: {
                     Text(ReadAloudSettings.label(player.rate))
-                        .font(.subheadline.weight(.medium).monospacedDigit())
+                        .font(.quietSecondary.weight(.medium).monospacedDigit())
                         .frame(minWidth: 40, minHeight: 36)
                 }
                 .menuIndicator(.hidden)
                 .accessibilityLabel("Speed")
                 .accessibilityValue(ReadAloudSettings.label(player.rate))
                 Button("Stop Reading", systemImage: "xmark") { player.stop() }
-                    .font(.subheadline)
+                    .font(.quietSecondary)
                     .frame(width: 32, height: 32)
             }
             .labelStyle(.iconOnly)

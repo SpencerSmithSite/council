@@ -128,13 +128,13 @@ struct NoteEditorView: View {
                 .joined(separator: " · ")
             if !provenance.isEmpty {
                 Text(provenance)
-                    .font(.footnote)
+                    .font(.quietMeta)
                     .foregroundStyle(palette.secondaryLabel)
             }
             if let unitID = note.contentUnitId {
                 NavigationLink(value: ReadingRoute.passage(id: unitID)) {
                     Label("Open Passage", systemImage: "text.quote")
-                        .font(.subheadline.weight(.medium))
+                        .font(.quietSecondary.weight(.medium))
                 }
                 .buttonStyle(.borderless)
                 .simultaneousGesture(TapGesture().onEnded {
@@ -145,10 +145,11 @@ struct NoteEditorView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(palette.surface, in: .rect(cornerRadius: 12))
+        .background(palette.surface, in: .quietCard)
         // A rule down the leading edge, as a block quotation is set.
         .overlay(alignment: .leading) {
-            UnevenRoundedRectangle(topLeadingRadius: 12, bottomLeadingRadius: 12)
+            UnevenRoundedRectangle(topLeadingRadius: QuietRadius.card, bottomLeadingRadius: QuietRadius.card,
+                                   style: .continuous)
                 .fill(.tint)
                 .frame(width: 3)
         }

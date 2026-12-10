@@ -62,8 +62,9 @@ struct BrowseView: View {
 
     var body: some View {
         content
-            .navigationTitle("Collections")
+            .quietNavigationTitle("Collections")
             .councilScreenBackground(grouped: true)
+            .quietMeasure()
             .searchable(text: queryBinding, prompt: "Search packs")
             // Waits for the pack service, which arrives a moment after the
             // corpus opens on a cold launch.
@@ -81,95 +82,125 @@ struct BrowseView: View {
             } actions: {
                 ProgressView()
             }
+            .quietPageHeader(pageHeader)
         case .failed(let message):
             ContentUnavailableView("Library Unavailable", systemImage: "exclamationmark.triangle",
                                    description: Text(message))
+                .quietPageHeader(pageHeader)
         case .ready:
             form
         }
     }
 
+    /// The Mac's page header.
+    private var pageHeader: QuietPageHeader<EmptyView> {
+        QuietPageHeader("Collections", subtitle: Text("Add scripture, creeds, the Fathers and more to your library."))
+    }
+
     // MARK: - The list
 
-    private var form: some View {
+    /// A grouped form on iPhone and iPad. On the Mac a list of cards, as
+    /// every other section's page is, under the page's header: a Mac form
+    /// draws its groups as boxes of its own, which beside the Library's
+    /// and Notes' cards read as a second design.
+    @ViewBuilder
+    private var container: some View {
+        #if os(macOS)
+        List {
+            pageHeader.listRow()
+            sections
+        }
+        #else
         Form {
-            if let error = library.error {
-                Section {
-                    Label {
-                        Text(error).foregroundStyle(palette.error)
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(palette.error)
-                    }
-                    .font(.subheadline)
-                }
-                .councilListRow()
-            }
-
-            if !searching {
-                Section {
-                    BundledNotice()
-                }
-                .councilListRow()
-            }
-
-            if let manifest = library.manifest {
-                ForEach(CollectionGroup.grouping(manifest.collections.filter { $0.matches(query) })) { group in
-                    Section(group.heading) {
-                        ForEach(group.collections, id: \.id) { collection in
-                            CollectionRow(
-                                id: collection.id,
-                                name: collection.name,
-                                description: collection.description,
-                                bytesToInstall: library.bytesToInstall(collection),
-                                install: { Task { await library.install(collection) } }
-                            )
-                        }
-                    }
-                    .councilListRow()
-                }
-                if manifest.collections.isEmpty, !searching {
-                    Section {
-                        Text("No additional content is published yet.")
-                            .foregroundStyle(palette.secondaryLabel)
-                    }
-                    .councilListRow()
-                }
-            } else if library.loading {
-                Section {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                }
-                .councilListRow()
-            } else if !offlineInstalled.isEmpty {
-                // No manifest (offline, or the catalogue is down): what is
-                // installed, from the local record, so it can still be removed.
-                Section {
-                    ForEach(offlineInstalled, id: \.id) { entry in
-                        CollectionRow(id: entry.id, name: entry.name, description: "",
-                                      bytesToInstall: 0, install: nil)
-                    }
-                } header: {
-                    Text("Installed")
-                } footer: {
-                    Text("Connect to the internet to see what else can be added.")
-                }
-                .councilListRow()
-            }
+            sections
         }
         .formStyle(.grouped)
-        .refreshable { await library.refresh() }
-        .overlay {
-            if searching, nothingMatches {
-                ContentUnavailableView {
-                    Label("No Results", systemImage: "magnifyingglass")
-                } description: {
-                    Text("No packs match “\(trimmedQuery)”.")
+        #endif
+    }
+
+    private var form: some View {
+        container
+            .refreshable { await library.refresh() }
+            .overlay {
+                if searching, nothingMatches {
+                    ContentUnavailableView {
+                        Label("No Results", systemImage: "magnifyingglass")
+                    } description: {
+                        Text("No packs match “\(trimmedQuery)”.")
+                    }
                 }
             }
+            #if os(macOS)
+            .frame(minWidth: 480, minHeight: 480)
+            #endif
+    }
+
+    @ViewBuilder
+    private var sections: some View {
+        if let error = library.error {
+            Section {
+                Label {
+                    Text(error).foregroundStyle(palette.error)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(palette.error)
+                }
+                .font(.quietSecondary)
+            }
+            .quietListRow()
         }
-        #if os(macOS)
-        .frame(minWidth: 480, minHeight: 480)
-        #endif
+
+        if !searching {
+            Section {
+                BundledNotice()
+            }
+            .quietListRow()
+        }
+
+        if let manifest = library.manifest {
+            ForEach(CollectionGroup.grouping(manifest.collections.filter { $0.matches(query) })) { group in
+                Section {
+                    ForEach(group.collections, id: \.id) { collection in
+                        CollectionRow(
+                            id: collection.id,
+                            name: collection.name,
+                            description: collection.description,
+                            bytesToInstall: library.bytesToInstall(collection),
+                            install: { Task { await library.install(collection) } }
+                        )
+                        .quietListRow()
+                    }
+                } header: {
+                    QuietLabel(verbatim: group.heading)
+                }
+            }
+            if manifest.collections.isEmpty, !searching {
+                Section {
+                    Text("No additional content is published yet.")
+                        .foregroundStyle(palette.secondaryLabel)
+                }
+                .quietListRow()
+            }
+        } else if library.loading {
+            Section {
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+            }
+            .quietListRow()
+        } else if !offlineInstalled.isEmpty {
+            // No manifest (offline, or the catalogue is down): what is
+            // installed, from the local record, so it can still be removed.
+            Section {
+                ForEach(offlineInstalled, id: \.id) { entry in
+                    CollectionRow(id: entry.id, name: entry.name, description: "",
+                                  bytesToInstall: 0, install: nil)
+                        .quietListRow()
+                }
+            } header: {
+                QuietLabel("Installed")
+            } footer: {
+                Text("Connect to the internet to see what else can be added.")
+            }
+        }
     }
 
     /// Installed collections by name, for the list shown without a manifest.
@@ -203,7 +234,7 @@ private struct BundledNotice: View {
             Image(systemName: "book")
                 .foregroundStyle(palette.secondaryLabel)
         }
-        .font(.footnote)
+        .font(.quietMeta)
     }
 }
 
@@ -244,16 +275,16 @@ private struct CollectionRow: View {
     private var blocked: Bool { library.busyID != nil && !busy }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: QuietSpace.s) {
             header
             if !description.isEmpty {
                 Text(description)
-                    .font(.subheadline)
+                    .font(.quietSecondary)
                     .foregroundStyle(palette.secondaryLabel)
+                    .lineSpacing(2)
             }
             action
         }
-        .padding(.vertical, 4)
         .confirmationDialog("Remove \(name)?", isPresented: $confirmingRemoval, titleVisibility: .visible) {
             Button("Remove", role: .destructive) {
                 Task { await library.uninstall(id) }
@@ -271,7 +302,7 @@ private struct CollectionRow: View {
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
         return layout {
             Text(name)
-                .font(.headline)
+                .font(.quietRowTitle)
                 .foregroundStyle(palette.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if installed {
@@ -285,7 +316,7 @@ private struct CollectionRow: View {
                 // needs, and quoting a download that won't happen would be a
                 // routine small lie.
                 Text(bytesToInstall == 0 ? "Already downloaded" : PackManifest.formatBytes(bytesToInstall))
-                    .font(.subheadline)
+                    .font(.quietMeta)
                     .monospacedDigit()
                     .foregroundStyle(palette.secondaryLabel)
             }
@@ -300,7 +331,7 @@ private struct CollectionRow: View {
                     ProgressView().controlSize(.small)
                     Text("Removing…").foregroundStyle(palette.secondaryLabel)
                 }
-                .font(.footnote)
+                .font(.quietMeta)
                 .frame(maxWidth: .infinity, alignment: .trailing)
             } else if library.progress > 0 {
                 ProgressView(value: library.progress) {
@@ -309,7 +340,7 @@ private struct CollectionRow: View {
                     Text(library.progress, format: .percent.precision(.fractionLength(0)))
                         .foregroundStyle(palette.secondaryLabel)
                 }
-                .font(.footnote)
+                .font(.quietMeta)
                 .padding(.top, 4)
             } else {
                 // A spinner rather than an indeterminate bar: iOS draws that
@@ -318,7 +349,7 @@ private struct CollectionRow: View {
                     ProgressView().controlSize(.small)
                     Text("Downloading…").foregroundStyle(palette.secondaryLabel)
                 }
-                .font(.footnote)
+                .font(.quietMeta)
                 .padding(.top, 4)
             }
         } else if installed {
@@ -326,6 +357,7 @@ private struct CollectionRow: View {
                 confirmingRemoval = true
             }
             .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
             // The red for the fill and for the symbol: a `Form` row draws a
             // label's icon in the accent, so without the foreground style
             // only the title would be red.
@@ -336,6 +368,7 @@ private struct CollectionRow: View {
         } else if let install, bytesToInstall > 0 {
             Button("Download", systemImage: "arrow.down.circle", action: install)
                 .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
                 .tint(palette.accent)
                 .disabled(blocked)
                 .frame(maxWidth: .infinity, alignment: .trailing)

@@ -44,7 +44,7 @@ struct CoverageNotice: View {
                 Image(systemName: "info.circle")
                     .foregroundStyle(palette.secondaryLabel)
             }
-            .font(.footnote)
+            .font(.quietMeta)
 
             if busy {
                 VStack(alignment: .leading, spacing: 6) {
@@ -54,7 +54,7 @@ struct CoverageNotice: View {
                         ProgressView().progressViewStyle(.linear)
                     }
                     Text("Downloading — your question will be answered again automatically.")
-                        .font(.caption)
+                        .font(.quietMeta)
                         .foregroundStyle(palette.secondaryLabel)
                 }
             } else {
@@ -78,7 +78,7 @@ struct CoverageNotice: View {
         .padding(12)
         // It floats in the composer's bar over the conversation, so it is
         // Liquid Glass like the composer, not a card of the page.
-        .glassEffect(.regular, in: .rect(cornerRadius: 14))
+        .glassEffect(.regular, in: .quietCard)
         .accessibilityElement(children: .contain)
     }
 
