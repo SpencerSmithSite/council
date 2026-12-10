@@ -1440,15 +1440,17 @@ will see; both notes come off once these are settled.
       3. The passage set in the serif reading face instead of the UI face,
          with the reference in small caps in the accent below it.
       Pick one, not several: Captain has turned down busy styles.
-- [ ] **Windows: asking Qwen 3 8B a question crashes the app.** Seen
+- [ ] **Windows: asking a local model a question crashes the app.** Seen
       2026-12-10: the 8B downloaded fine, then the first question closed the
-      app. The machine: Intel Core i7-8550U (8th generation, 4 cores,
+      app. The 4B (2.7 GB), the size the app recommends for this laptop, did
+      the same, so it is not the 8B or its size. The machine: Intel Core i7-8550U (8th generation, 4 cores,
       1.8 GHz), 16 GB RAM, Intel UHD Graphics 620 (integrated, 128 MB
       dedicated), 64-bit Windows. Its 16 GB passes the 8B's 14 GB minimum,
-      so the picker offered it. Not yet known whether the smaller models
-      answer on the same machine; try 1.7B first, since that tells a runtime
-      bug from a size problem. Likely causes, none checked (the GPU one is
-      the likeliest on this machine):
+      so the picker offered it. Two models crashing the same way points at
+      the runtime on Windows, not a model file, so local models probably
+      don't answer on Windows at all; the GPU backend on integrated Intel
+      graphics is the likeliest cause. Still worth trying 1.7B and 0.6B, and
+      a machine with a separate graphics card. Likely causes, none checked:
       - **The runtime is too old for the file.** Flutter runs LiteRT-LM 0.14
         (`flutter_gemma_litertlm` 1.3.1). The 8B is pinned to commit
         `0c83ba17`, chosen as a pre-0.18 export, but it was never run on
