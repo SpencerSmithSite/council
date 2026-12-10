@@ -217,3 +217,17 @@ Re-run it after any corpus rebuild and commit the JSON in the site repository.
 Each card is built from the provenance already recorded against the source plus
 **an excerpt of that work's own opening text** — never a written summary, for the
 reason set out in `SOURCES.md`.
+
+## Licence
+
+Council is free and open source software, released under the
+[GNU General Public License v3.0](LICENSE) (GPL-3.0-or-later). Anyone may use,
+study, change and share the code, but anything built from it and distributed
+must be released under the same licence, with its source. It cannot be taken
+closed source.
+
+The licence covers Council's own code. Everything else keeps its own terms:
+third-party libraries and the on-device embedding model under their own
+licences, the fonts under the SIL Open Font License (the licence files sit
+beside them in `assets/fonts/`), and the texts in the library, which are public
+domain as set out in [`SOURCES.md`](SOURCES.md).
