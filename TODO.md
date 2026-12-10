@@ -1372,6 +1372,18 @@ will see; both notes come off once these are settled.
       (`OllamaSettingsSections.swift`), and "Gemini and Grok voices appear
       here once you add a key". Check the Flutter Settings screens for the
       same kind of text once this is done.
+- [ ] **Mac: show transparency and blur changes live behind Settings.**
+      Asked 2026-12-10. Moving the Transparency or Blur controls should change
+      the main window behind the Settings window as it happens, so the reader
+      can judge the look while choosing it. Both windows already share one
+      `ThemeStore` (`CouncilApp.swift`), so the value does reach the main
+      window. The likely reason it doesn't show: while Settings is the key
+      window, the main window is inactive, and macOS draws an inactive
+      window's materials flatter and less translucent (window materials follow
+      the window's active state by default). Leads: keep the main window's
+      backdrop drawn as active, or show a live preview of the effect inside
+      the Theme page itself. Check also that the main window redraws at once
+      rather than on its next focus.
 - [ ] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
