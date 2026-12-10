@@ -1341,6 +1341,15 @@ will see; both notes come off once these are settled.
       the control to the reader's own Aa controls and say "Reading size".
       Also confirm the reader itself follows the slider on the Mac, since the
       report was "not at all".
+- [ ] **Apple: show Semantic Search in Settings only when it isn't
+      working.** Asked 2026-12-10. The row (`SettingsView.swift`,
+      `semanticStatus`) is a status, not a switch, and nobody needs to turn
+      it off. It reads Loading… for a moment after launch, On once the
+      embedding model loads, and Unavailable only if the model is missing from
+      the bundle or fails to load (`AppModel.loadSemanticSearch`), in which
+      case search quietly falls back to keywords. So hide the row while it
+      is On or Loading, and show it only as Unavailable, with a line saying
+      search is matching words only. The Flutter app has no such row.
 - [ ] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
