@@ -16,6 +16,11 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   the old platform default and is what new installs open with. In the Apple
   app Literata is the reader's default face too; the others are still under
   Reading > Font.
+- **A new app icon:** an open book whose gutter opens into a cross, slate
+  blue on a white page. On iPhone, iPad and Mac it is a Liquid Glass icon with
+  light, dark, clear and tinted versions; Android gets it as an adaptive icon
+  that follows themed icons. The launch screen is Quiet's page instead of the
+  old indigo.
 - **High Contrast matches Quiet:** near-black or pure white pages, strong
   dividers and a single blue accent.
 - **A translucent window on the Mac.** Settings ▸ Theme has a new Window
