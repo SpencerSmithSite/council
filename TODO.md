@@ -1291,6 +1291,15 @@ will see; both notes come off once these are settled.
       `AppIcons.settings`, so every Flutter platform shows it, Linux included.
       Check whether the person was meant for something else before swapping
       it.
+- [ ] **Windows and Linux: Settings at the bottom of the sidebar.** Asked
+      2026-12-10: like the Mac's sidebar, end the Flutter app's navigation
+      drawer (`_NavigationDrawer` in `main.dart`) with a Settings row pinned
+      to the bottom, so Settings is always one place away. Today it is only a
+      floating gear on each screen and the button beside Home's greeting
+      (which draws a person; see the item above, and do both together). Once
+      the drawer has it, decide whether the floating gears stay. Android
+      shares the drawer, so it gets the row too unless that looks wrong on a
+      phone.
 - [ ] **Calmer, dismissible "leaves this device" warnings.** Asked for
       2026-12-10. The lines that say a question is sent off the device are
       drawn in the error red, which reads as something broken. They should
