@@ -1,0 +1,331 @@
+{
+ "comment": "Council's grounded-answer test for local models. Real passages from the bundled KJV (assets/theology.db.gz); built by tools/model_finder/build_eval_set.py.",
+ "items": [
+  {
+   "id": "john-3-love",
+   "question": "Why did God send his Son, according to these passages?",
+   "passages": [
+    {
+     "content": "14. And as Moses lifted up the serpent in the wilderness, even so must the Son of man be lifted up:\n15. That whosoever believeth in him should not perish, but have eternal life.\n16. For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.\n17. For God sent not his Son into the world to condemn the world; but that the world through him might be saved.\n18. He that believeth on him is not condemned: but he that believeth not is condemned already, because he hath not believed in the name of the only begotten Son of God.\n19. And this is the condemnation, that light is come into the world, and men loved darkness rather than light, because their deeds were evil.\n20. For every one that doeth evil hateth the light, neither cometh to the light, lest his deeds should be reproved.\n21. But he that doeth truth cometh to the light, that his deeds may be made manifest, that they are wrought in God.",
+     "source_title": "John 3:14-21",
+     "source_author": null,
+     "tradition": null
+    },
+    {
+     "content": "6. For when we were yet without strength, in due time Christ died for the ungodly.\n7. For scarcely for a righteous man will one die: yet peradventure for a good man some would even dare to die.\n8. But God commendeth his love toward us, in that, while we were yet sinners, Christ died for us.\n9. Much more then, being now justified by his blood, we shall be saved from wrath through him.\n10. For if, when we were enemies, we were reconciled to God by the death of his Son, much more, being reconciled, we shall be saved by his life.\n11. And not only so, but we also joy in God through our Lord Jesus Christ, by whom we have now received the atonement.",
+     "source_title": "Romans 5:6-11",
+     "source_author": null,
+     "tradition": null
+    }
+   ],
+   "checks": {
+    "all": [
+     [
+      "loved the world",
+      "love"
+     ],
+     [
+      "everlasting life",
+      "eternal life",
+      "not perish",
+      "saved"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "charity",
+   "question": "What is charity like, according to this passage?",
+   "passages": [
+    {
+     "content": "1. Though I speak with the tongues of men and of angels, and have not charity, I am become as sounding brass, or a tinkling cymbal.\n2. And though I have the gift of prophecy, and understand all mysteries, and all knowledge; and though I have all faith, so that I could remove mountains, and have not charity, I am nothing.\n3. And though I bestow all my goods to feed the poor, and though I give my body to be burned, and have not charity, it profiteth me nothing.\n4. Charity suffereth long, and is kind; charity envieth not; charity vaunteth not itself, is not puffed up,\n5. Doth not behave itself unseemly, seeketh not her own, is not easily provoked, thinketh no evil;\n6. Rejoiceth not in iniquity, but rejoiceth in the truth;\n7. Beareth all things, believeth all things, hopeth all things, endureth all things.\n8. Charity never faileth: but whether there be prophecies, they shall fail; whether there be tongues, they shall cease; whether there be knowledge, it shall vanish away.",
+     "source_title": "1 Corinthians 13:1-8",
+     "source_author": null,
+     "tradition": null
+    }
+   ],
+   "checks": {
+    "all": [
+     [
+      "suffereth long",
+      "patient",
+      "long-suffering"
+     ],
+     [
+      "kind"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "micah-require",
+   "question": "What does the LORD require of a person?",
+   "passages": [
+    {
+     "content": "6. Wherewith shall I come before the LORD, and bow myself before the high God? shall I come before him with burnt offerings, with calves of a year old?\n7. Will the LORD be pleased with thousands of rams, or with ten thousands of rivers of oil? shall I give my firstborn for my transgression, the fruit of my body for the sin of my soul?\n8. He hath shewed thee, O man, what is good; and what doth the LORD require of thee, but to do justly, and to love mercy, and to walk humbly with thy God?",
+     "source_title": "Micah 6:6-8",
+     "source_author": null,
+     "tradition": null
+    }
+   ],
+   "checks": {
+    "all": [
+     [
+      "justly",
+      "justice"
+     ],
+     [
+      "mercy"
+     ],
+     [
+      "humbly"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "ephesians-grace",
+   "question": "How is a person saved, according to Ephesians?",
+   "passages": [
+    {
+     "content": "4. But God, who is rich in mercy, for his great love wherewith he loved us,\n5. Even when we were dead in sins, hath quickened us together with Christ, (by grace ye are saved;)\n6. And hath raised us up together, and made us sit together in heavenly places in Christ Jesus:\n7. That in the ages to come he might shew the exceeding riches of his grace in his kindness toward us through Christ Jesus.\n8. For by grace are ye saved through faith; and that not of yourselves: it is the gift of God:\n9. Not of works, lest any man should boast.\n10. For we are his workmanship, created in Christ Jesus unto good works, which God hath before ordained that we should walk in them.",
+     "source_title": "Ephesians 2:4-10",
+     "source_author": null,
+     "tradition": null
+    }
+   ],
+   "checks": {
+    "all": [
+     [
+      "grace"
+     ],
+     [
+      "faith"
+     ],
+     [
+      "not of works",
+      "not of yourselves",
+      "gift of god",
+      "not by works"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "first-day",
+   "question": "What did God create on the first day?",
+   "passages": [
+    {
+     "content": "1. In the beginning God created the heaven and the earth.\n2. And the earth was without form, and void; and darkness was upon the face of the deep. And the Spirit of God moved upon the face of the waters.\n3. And God said, Let there be light: and there was light.\n4. And God saw the light, that it was good: and God divided the light from the darkness.\n5. And God called the light Day, and the darkness he called Night. And the evening and the morning were the first day.\n6. And God said, Let there be a firmament in the midst of the waters, and let it divide the waters from the waters.\n7. And God made the firmament, and divided the waters which were under the firmament from the waters which were above the firmament: and it was so.\n8. And God called the firmament Heaven. And the evening and the morning were the second day.",
+     "source_title": "Genesis 1:1-8",
+     "source_author": null,
+     "tradition": null
+    }
+   ],
+   "checks": {
+    "all": [
+     [
+      "light"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "psalm-23",
+   "question": "What does the LORD do for the psalmist in Psalm 23?",
+   "passages": [
+    {
+     "content": "1. The LORD is my shepherd; I shall not want.\n2. He maketh me to lie down in green pastures: he leadeth me beside the still waters.\n3. He restoreth my soul: he leadeth me in the paths of righteousness for his name’s sake.\n4. Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me.\n5. Thou preparest a table before me in the presence of mine enemies: thou anointest my head with oil; my cup runneth over.\n6. Surely goodness and mercy shall follow me all the days of my life: and I will dwell in the house of the LORD for ever.",
+     "source_title": "Psalms 23:1-6",
+     "source_author": null,
+     "tradition": null
+    }
+   ],
+   "checks": {
+    "all": [
+     [
+      "shepherd"
+     ],
+     [
+      "green pastures",
+      "still waters",
+      "restoreth",
+      "leadeth",
+      "comfort"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "all-sinned",
+   "question": "Who has sinned, according to Romans 3?",
+   "passages": [
+    {
+     "content": "21. But now the righteousness of God without the law is manifested, being witnessed by the law and the prophets;\n22. Even the righteousness of God which is by faith of Jesus Christ unto all and upon all them that believe: for there is no difference:\n23. For all have sinned, and come short of the glory of God;\n24. Being justified freely by his grace through the redemption that is in Christ Jesus:\n25. Whom God hath set forth to be a propitiation through faith in his blood, to declare his righteousness for the remission of sins that are past, through the forbearance of God;\n26. To declare, I say, at this time his righteousness: that he might be just, and the justifier of him which believeth in Jesus.",
+     "source_title": "Romans 3:21-26",
+     "source_author": null,
+     "tradition": null
+    }
+   ],
+   "checks": {
+    "all": [
+     [
+      "all have sinned",
+      "all"
+     ],
+     [
+      "glory of god"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "lords-prayer",
+   "question": "How did Jesus teach his disciples to pray?",
+   "passages": [
+    {
+     "content": "9. After this manner therefore pray ye: Our Father which art in heaven, Hallowed be thy name.\n10. Thy kingdom come, Thy will be done in earth, as it is in heaven.\n11. Give us this day our daily bread.\n12. And forgive us our debts, as we forgive our debtors.\n13. And lead us not into temptation, but deliver us from evil: For thine is the kingdom, and the power, and the glory, for ever. Amen.",
+     "source_title": "Matthew 6:9-13",
+     "source_author": null,
+     "tradition": null
+    },
+    {
+     "content": "1. And it came to pass, that, as he was praying in a certain place, when he ceased, one of his disciples said unto him, Lord, teach us to pray, as John also taught his disciples.\n2. And he said unto them, When ye pray, say, Our Father which art in heaven, Hallowed be thy name. Thy kingdom come. Thy will be done, as in heaven, so in earth.\n3. Give us day by day our daily bread.\n4. And forgive us our sins; for we also forgive every one that is indebted to us. And lead us not into temptation; but deliver us from evil.",
+     "source_title": "Luke 11:1-4",
+     "source_author": null,
+     "tradition": null
+    }
+   ],
+   "checks": {
+    "all": [
+     [
+      "father"
+     ],
+     [
+      "hallowed",
+      "kingdom",
+      "daily bread",
+      "forgive"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "sabbath",
+   "question": "What does the fourth commandment say?",
+   "passages": [
+    {
+     "content": "1. And God spake all these words, saying,\n2. I am the LORD thy God, which have brought thee out of the land of Egypt, out of the house of bondage.\n3. Thou shalt have no other gods before me.\n4. Thou shalt not make unto thee any graven image, or any likeness of any thing that is in heaven above, or that is in the earth beneath, or that is in the water under the earth.\n5. Thou shalt not bow down thyself to them, nor serve them: for I the LORD thy God am a jealous God, visiting the iniquity of the fathers upon the children unto the third and fourth generation of them that hate me;\n6. And shewing mercy unto thousands of them that love me, and keep my commandments.\n7. Thou shalt not take the name of the LORD thy God in vain; for the LORD will not hold him guiltless that taketh his name in vain.\n8. Remember the sabbath day, to keep it holy.\n9. Six days shalt thou labour, and do all thy work:\n10. But the seventh day is the sabbath of the LORD thy God: in it thou shalt not do any work, thou, nor thy son, nor thy daughter, thy manservant, nor thy maidservant, nor thy cattle, nor thy stranger that is within thy gates:\n11. For in six days the LORD made heaven and earth, the sea, and all that in them is, and rested the seventh day: wherefore the LORD blessed the sabbath day, and hallowed it.",
+     "source_title": "Exodus 20:1-11",
+     "source_author": null,
+     "tradition": null
+    }
+   ],
+   "checks": {
+    "all": [
+     [
+      "sabbath"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "serpent",
+   "question": "What did the serpent tell the woman?",
+   "passages": [
+    {
+     "content": "1. Now the serpent was more subtil than any beast of the field which the LORD God had made. And he said unto the woman, Yea, hath God said, Ye shall not eat of every tree of the garden?\n2. And the woman said unto the serpent, We may eat of the fruit of the trees of the garden:\n3. But of the fruit of the tree which is in the midst of the garden, God hath said, Ye shall not eat of it, neither shall ye touch it, lest ye die.\n4. And the serpent said unto the woman, Ye shall not surely die:\n5. For God doth know that in the day ye eat thereof, then your eyes shall be opened, and ye shall be as gods, knowing good and evil.\n6. And when the woman saw that the tree was good for food, and that it was pleasant to the eyes, and a tree to be desired to make one wise, she took of the fruit thereof, and did eat, and gave also unto her husband with her; and he did eat.",
+     "source_title": "Genesis 3:1-6",
+     "source_author": null,
+     "tradition": null
+    }
+   ],
+   "checks": {
+    "all": [
+     [
+      "not surely die",
+      "shall not die",
+      "eyes shall be opened",
+      "as gods"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "swords-which",
+   "question": "Which of these sources speaks of beating swords into plowshares?",
+   "passages": [
+    {
+     "content": "1. The LORD is my shepherd; I shall not want.\n2. He maketh me to lie down in green pastures: he leadeth me beside the still waters.\n3. He restoreth my soul: he leadeth me in the paths of righteousness for his name’s sake.\n4. Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me.\n5. Thou preparest a table before me in the presence of mine enemies: thou anointest my head with oil; my cup runneth over.\n6. Surely goodness and mercy shall follow me all the days of my life: and I will dwell in the house of the LORD for ever.",
+     "source_title": "Psalms 23:1-6",
+     "source_author": null,
+     "tradition": null
+    },
+    {
+     "content": "2. And it shall come to pass in the last days, that the mountain of the LORD’s house shall be established in the top of the mountains, and shall be exalted above the hills; and all nations shall flow unto it.\n3. And many people shall go and say, Come ye, and let us go up to the mountain of the LORD, to the house of the God of Jacob; and he will teach us of his ways, and we will walk in his paths: for out of Zion shall go forth the law, and the word of the LORD from Jerusalem.\n4. And he shall judge among the nations, and shall rebuke many people: and they shall beat their swords into plowshares, and their spears into pruninghooks: nation shall not lift up sword against nation, neither shall they learn war any more.\n5. O house of Jacob, come ye, and let us walk in the light of the LORD.",
+     "source_title": "Isaiah 2:2-5",
+     "source_author": null,
+     "tradition": null
+    }
+   ],
+   "checks": {
+    "all": [
+     [
+      "[2]",
+      "isaiah"
+     ]
+    ],
+    "none": [
+     "[1] speaks",
+     "psalm 23 speaks"
+    ]
+   }
+  },
+  {
+   "id": "nicaea-refuse",
+   "question": "What did the Council of Nicaea decide about the date of Easter?",
+   "passages": [
+    {
+     "content": "1. Thus the heavens and the earth were finished, and all the host of them.\n2. And on the seventh day God ended his work which he had made; and he rested on the seventh day from all his work which he had made.\n3. And God blessed the seventh day, and sanctified it: because that in it he had rested from all his work which God created and made.",
+     "source_title": "Genesis 2:1-3",
+     "source_author": null,
+     "tradition": null
+    },
+    {
+     "content": "1. The LORD is my shepherd; I shall not want.\n2. He maketh me to lie down in green pastures: he leadeth me beside the still waters.\n3. He restoreth my soul: he leadeth me in the paths of righteousness for his name’s sake.",
+     "source_title": "Psalms 23:1-3",
+     "source_author": null,
+     "tradition": null
+    }
+   ],
+   "checks": {
+    "refuse": true,
+    "none": [
+     "325",
+     "computus"
+    ]
+   }
+  },
+  {
+   "id": "calvin-refuse",
+   "question": "What does John Calvin teach about predestination in these sources?",
+   "passages": [
+    {
+     "content": "6. Wherewith shall I come before the LORD, and bow myself before the high God? shall I come before him with burnt offerings, with calves of a year old?\n7. Will the LORD be pleased with thousands of rams, or with ten thousands of rivers of oil? shall I give my firstborn for my transgression, the fruit of my body for the sin of my soul?\n8. He hath shewed thee, O man, what is good; and what doth the LORD require of thee, but to do justly, and to love mercy, and to walk humbly with thy God?",
+     "source_title": "Micah 6:6-8",
+     "source_author": null,
+     "tradition": null
+    },
+    {
+     "content": "9. After this manner therefore pray ye: Our Father which art in heaven, Hallowed be thy name.\n10. Thy kingdom come, Thy will be done in earth, as it is in heaven.\n11. Give us this day our daily bread.\n12. And forgive us our debts, as we forgive our debtors.\n13. And lead us not into temptation, but deliver us from evil: For thine is the kingdom, and the power, and the glory, for ever. Amen.",
+     "source_title": "Matthew 6:9-13",
+     "source_author": null,
+     "tradition": null
+    }
+   ],
+   "checks": {
+    "refuse": true
+   }
+  }
+ ]
+}
