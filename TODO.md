@@ -1315,6 +1315,13 @@ will see; both notes come off once these are settled.
       keep the red. Once dismissed, a choice should still say where the
       question goes somewhere quieter, and dismissing should be remembered per
       destination, so a new server or provider shows the warning again.
+      On the *Your own API key* row the line names only the provider
+      currently chosen ("sent to Grok (api.x.ai)") while the row's title
+      lists all four, which reads as if only Grok sends data. Say "sent to
+      the provider" there instead (`.offDevice(to:)` in
+      `AIBackendView.swift`); the provider's own settings page can still
+      name it. Ollama's line keeps naming the server, since that is the
+      reader's own.
       Also drop the footer under the AI Backend choices, "The app is
       offline-first: every option says whether your question leaves this
       device." It repeats what every row already says. Only the Apple app has
