@@ -1394,6 +1394,20 @@ will see; both notes come off once these are settled.
       arrow), not plain grey text. The app counts what is installed and the
       page lists the whole catalogue, so the numbers will differ, which is
       fine as long as nothing implies they match.
+- [ ] **Mac: links use the system's colours, not Council's accent.** Seen
+      2026-12-10 on a work's details (`ContentDetailView.swift`, the source
+      address): the link icon takes the macOS accent colour from System
+      Settings (orange on that Mac) and the address the system's link blue,
+      while everything else follows the accent chosen in Council's Theme.
+      `councilTheme` sets `.tint(palette.customTint)` app-wide, but on macOS
+      a `Link` draws in the system link colour and its icon in the system
+      accent regardless of that tint. Fix by styling links explicitly in
+      `palette.accent`, ideally with one shared link style. The other links
+      that need it: "Get a ... Key" (`CloudSettingsSections.swift`) and "View
+      online" in the Natural Voices licence (`SettingsView.swift`). To find
+      any others, test on a Mac whose System Settings accent is not blue,
+      with a non-blue Council accent, and look for controls still drawn in
+      the system colour (sidebar selection, toggles, sliders, pickers).
 - [ ] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
