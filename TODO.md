@@ -1310,6 +1310,16 @@ will see; both notes come off once these are settled.
       offline-first: every option says whether your question leaves this
       device." It repeats what every row already says. Only the Apple app has
       it (`AIBackendView.swift`); Flutter has no such footer.
+- [ ] **Mac: Library's toolbar buttons float in the middle.** Seen
+      2026-12-10: Collapse/Expand All and the star filter sit mid-toolbar,
+      apart from each other and from the search field. All three should sit
+      together at the right, the buttons just left of the search field. The
+      likely cause: `ReadView.swift`'s `toolbarContent` places the star as
+      `.primaryAction` and Collapse All as `.secondaryAction`, and macOS lays
+      those out in different regions from `.searchable`'s trailing field.
+      Mind the note there: the shelf uses a plain toolbar, not
+      `.toolbar(id:)`, because the customisable one crashed beside the search
+      field on macOS 27.
 - [ ] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
