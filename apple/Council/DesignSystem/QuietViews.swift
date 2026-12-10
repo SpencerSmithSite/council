@@ -369,9 +369,10 @@ private struct QuietHeaderStack<Accessory: View, Content: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-                // Where a Mac list puts its rows' edges, so the title doesn't
-                // move when a list empties to this.
-                .padding(.horizontal, QuietSpace.xl - QuietSpace.xs + margin)
+                // Where a Mac list puts its first row, so the title doesn't
+                // move when a list empties to this (measured, 2026-12-10).
+                .padding(.horizontal, QuietSpace.l + margin)
+                .padding(.top, 10)
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -426,12 +427,12 @@ private struct QuietListHeaderMargin: ViewModifier {
     }
 }
 
-/// How far in from a row's background a Mac list sets the row's content
-/// and its section headers (measured on macOS 27, 2026-12-10). The cards
-/// are drawn in the row's background, so they are inset by it too, to stand
-/// on the same edge as the page's title and the section headers.
-private let macListContentInset: CGFloat = 7
-
+/// The card is drawn in the row's own content, not its `listRowBackground`:
+/// a Mac list sets a row's background and its content (and its section
+/// headers) by different insets, which differ again between list styles, so
+/// a card in the background never quite stood on the page title's edge
+/// (8 to 17pt off, measured 2026-12-10). In the content, card and title are
+/// placed by the same row insets, so they share both edges in every list.
 private struct QuietCardRow: ViewModifier {
     @Environment(\.councilPalette) private var palette
     @Environment(\.quietMeasureMargin) private var margin
@@ -439,26 +440,24 @@ private struct QuietCardRow: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .padding(.horizontal, QuietSpace.l)
+            .padding(.vertical, QuietSpace.m)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(.rect)
-            .onHover { hovering = $0 }
-            .listRowInsets(EdgeInsets(top: QuietSpace.m + QuietSpace.xs,
-                                      leading: QuietSpace.l + margin + macListContentInset,
-                                      bottom: QuietSpace.m + QuietSpace.xs,
-                                      trailing: QuietSpace.l + margin + macListContentInset))
-            .listRowSeparator(.hidden)
-            .listRowBackground(
+            .background {
                 RoundedRectangle.quietCard
                     .fill(fill)
                     .overlay {
                         RoundedRectangle.quietCard
                             .fill(palette.text.opacity(hovering ? 0.045 : 0))
                     }
-                    // Half the gap above, half below: rows 6pt apart.
-                    .padding(.vertical, 3)
-                    .padding(.horizontal, margin + macListContentInset)
                     .animation(.easeOut(duration: 0.12), value: hovering)
-            )
+            }
+            .contentShape(.quietCard)
+            .onHover { hovering = $0 }
+            // Half the gap above, half below: cards 6pt apart.
+            .listRowInsets(EdgeInsets(top: 3, leading: margin, bottom: 3, trailing: margin))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
     }
 
     /// The theme's surface; Default's is the system's own faint fill.
