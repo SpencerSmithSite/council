@@ -1293,7 +1293,7 @@ will see; both notes come off once these are settled.
       asked for" promise. This is the Flutter app (Android, Windows, Linux);
       the Apple app's onboarding already offers a Download that carries on
       afterwards, so check it behaves the same way.
-- [ ] **Android: the local model download fails with HTTP 404.** Seen
+- [x] **Android: the local model download fails with HTTP 404.** Seen
       2026-12-10 in onboarding: *Download 500 MB* for Qwen 3 0.6B ends in
       "DownloadException: Model not found (HTTP 404) ... Use /resolve/main/
       format, not /blob/main/". On iPhone the same step works (Qwen 3 1.7B
@@ -1307,6 +1307,12 @@ will see; both notes come off once these are settled.
       exception text. The sizes differ by platform (500 MB here, 347 MB on
       iPhone) because the two apps download different builds of the model, so
       that part is expected.
+      **Fixed 2026-12-10.** `litert-community` deleted
+      `qwen3_0_6b_mixed_int4.litertlm` from `main` on 2026-11-06, and on
+      2026-10-31 swapped `Qwen3_1.7B.litertlm` for an export the app's
+      LiteRT-LM 0.14 can't run. Every Flutter download is now pinned to a
+      commit (the files the app was tested with) and a failed download says
+      what happened in plain words.
 - [ ] **Read translations side by side, and open study tools beside them.**
       Asked for 2026-12-10. Open two or more Bible translations together and
       keep them on the same verse as the reader scrolls: in columns side by

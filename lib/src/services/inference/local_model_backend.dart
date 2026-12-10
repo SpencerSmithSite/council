@@ -258,7 +258,27 @@ class LocalModelChoice {
   final String id;
   final String name;
   final String fileName;
-  final String url;
+
+  /// The Hugging Face repository, e.g. `litert-community/Qwen3-0.6B`.
+  final String repository;
+
+  /// The commit the file is fetched from. Never `main`.
+  ///
+  /// `main` is whatever the publisher last pushed, and `litert-community`
+  /// pushes often: on 2026-11-06 it deleted `qwen3_0_6b_mixed_int4.litertlm`
+  /// from `main` (every Android download of the 0.6B then ended in HTTP 404),
+  /// and on 2026-10-31 it replaced `Qwen3_1.7B.litertlm` under the same name
+  /// with an export whose GPU path needs LiteRT-LM 0.19, while the app ships
+  /// 0.14. A pinned commit is immutable, so neither can happen to a reader
+  /// again; moving to a newer file is a deliberate change here instead. The
+  /// Apple app pins the same way (`LocalModel.revision`).
+  final String revision;
+
+  /// The file's SHA-256 as Hugging Face publishes it (its LFS object id), in
+  /// lowercase hex. Recorded so the pinned file is identified exactly, and for
+  /// checking a download once the model list moves to a remote catalogue.
+  final String sha256;
+
   final String approximateSize;
 
   /// The download, in megabytes, for checking it will fit on disk.
@@ -327,7 +347,9 @@ class LocalModelChoice {
     required this.id,
     required this.name,
     required this.fileName,
-    required this.url,
+    required this.repository,
+    required this.revision,
+    required this.sha256,
     required this.approximateSize,
     required this.downloadMb,
     required this.ramMb,
@@ -339,6 +361,10 @@ class LocalModelChoice {
     required this.fileType,
     this.minPhoneRamMb,
   });
+
+  /// Where the file is fetched from: the pinned [revision], never a branch.
+  String get url =>
+      'https://huggingface.co/$repository/resolve/$revision/$fileName';
 
   Future<bool> isInstalled() async {
     try {
@@ -372,9 +398,10 @@ class LocalModelChoice {
             .install();
         if (!progress.isClosed) progress.add(100);
       } catch (e) {
+        if (kDebugMode) debugPrint('[local_model] install failed: $e');
         if (!progress.isClosed) {
           progress.addError(
-            InferenceException('Could not install $name: $e'),
+            InferenceException(installFailureMessage(name, e)),
           );
         }
       } finally {
@@ -382,6 +409,25 @@ class LocalModelChoice {
       }
     }();
     return progress.stream;
+  }
+
+  /// What to tell the reader when a download fails, in place of the raw
+  /// exception.
+  ///
+  /// The download package's own text ends in advice about `/resolve/main/`
+  /// URLs, which is about how the app is written and was shown to a reader as
+  /// if it were something they could act on. Pure, so it can be tested.
+  static String installFailureMessage(String name, Object error) {
+    final text = error.toString();
+    if (RegExp(r'\b(404|410)\b').hasMatch(text)) {
+      return 'Could not download $name: the file is no longer where Council '
+          'expects it. Updating Council should fix this.';
+    }
+    if (RegExp(r'\b(401|403)\b').hasMatch(text)) {
+      return 'Could not download $name: the server refused the download. '
+          'Try again later, or update Council.';
+    }
+    return 'Could not download $name. Check your connection and try again.';
   }
 
   /// Smallest first, so the default recommendation is the one most devices can
@@ -410,10 +456,10 @@ class LocalModelChoice {
   /// only engine covering desktop as well as phones. MediaPipe reads `.task`
   /// and is Android and iOS only.
   ///
-  /// Qwen 3 rather than 3.5 or 3.6, which do exist upstream: neither has a
-  /// LiteRT build, and 3.5 starts at 4B while 3.6 starts at 27B, so even
-  /// converted they would miss the phone end entirely. Worth re-checking when
-  /// `litert-community` catches up.
+  /// Qwen 3 rather than 3.5. As of 2026-12-10 `litert-community` does
+  /// publish Qwen 3.5 at 0.8B, 2B, 4B and 9B, but those builds need
+  /// LiteRT-LM 0.18 or newer and the app ships 0.14, so the engine has to be
+  /// updated before they can be offered.
   ///
   /// SmolLM 135M was offered here as a 170 MB option for older phones and was
   /// removed after being tried on a device: asked what baptism is, with the
@@ -424,8 +470,12 @@ class LocalModelChoice {
     id: 'qwen3-0.6b',
     name: 'Qwen 3 0.6B',
     fileName: 'qwen3_0_6b_mixed_int4.litertlm',
-    url: 'https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/'
-        'qwen3_0_6b_mixed_int4.litertlm',
+    repository: 'litert-community/Qwen3-0.6B',
+    // 2026-08-05, the file this was verified with on 2026-08-11. Later
+    // commits rewrote its metadata for LiteRT-LM 0.18 and then removed it.
+    revision: '8414150f2e9dcc82449bcc9c5abc404b399a4d06',
+    sha256:
+        'b1baab462f6be49d70eada79d715c2c52cd9ece0cad00bddf6a2c097d23498e9',
     approximateSize: '500 MB',
     downloadMb: 497,
     ramMb: 700,
@@ -446,8 +496,13 @@ class LocalModelChoice {
     id: 'qwen3-1.7b',
     name: 'Qwen 3 1.7B',
     fileName: 'Qwen3_1.7B.litertlm',
-    url: 'https://huggingface.co/litert-community/Qwen3-1.7B/resolve/main/'
-        'Qwen3_1.7B.litertlm',
+    repository: 'litert-community/Qwen3-1.7B',
+    // 2026-08-31, the last commit before the file's metadata was rewritten
+    // for LiteRT-LM 0.18 (2026-10-11) and the file itself replaced
+    // (2026-10-31).
+    revision: '73fbc3fe8271c162a603ee66f6e7ed25b6211195',
+    sha256:
+        '66064a4e9269cb693e124c4e3040bcb8a446b10bca42663896329495add3861c',
     approximateSize: '2.1 GB',
     downloadMb: 2056,
     ramMb: 2400,
@@ -468,8 +523,11 @@ class LocalModelChoice {
     id: 'qwen3-4b-2507',
     name: 'Qwen 3 4B Instruct',
     fileName: 'qwen3_4b_instruct_2507_mixed_int4.litertlm',
-    url: 'https://huggingface.co/litert-community/Qwen3-4B-Instruct-2507/'
-        'resolve/main/qwen3_4b_instruct_2507_mixed_int4.litertlm',
+    repository: 'litert-community/Qwen3-4B-Instruct-2507',
+    // The file is unchanged since 2026-06-05; this is main on 2026-12-10.
+    revision: '5862a95566351c2b2350bdc5503e03ee91e9999a',
+    sha256:
+        '9e48b165836256f5344d9d044930607b9c47f6ef34e27f82e96881664f3ba2fd',
     approximateSize: '2.7 GB',
     downloadMb: 2659,
     ramMb: 3200,
@@ -488,8 +546,11 @@ class LocalModelChoice {
     id: 'qwen3-8b',
     name: 'Qwen 3 8B',
     fileName: 'qwen3_8b_mixed_int4.litertlm',
-    url: 'https://huggingface.co/litert-community/Qwen3-8B/resolve/main/'
-        'qwen3_8b_mixed_int4.litertlm',
+    repository: 'litert-community/Qwen3-8B',
+    // The file is unchanged since 2026-06-05; this is main on 2026-12-10.
+    revision: '0c83ba17db1e6dab41d400da0f3bd8e86a690e81',
+    sha256:
+        'cb4e6d0de4bbf6656d177812cf0c6a983967dedd17e7f88e84b901c3a9862a42',
     approximateSize: '4.9 GB',
     downloadMb: 4887,
     ramMb: 6000,
