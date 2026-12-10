@@ -1408,3 +1408,40 @@ and denominations (a different business from a reading app); profiles,
 friends and shared counts on the daily verse (needs accounts and moderation,
 and Council is private and offline by design); a paid tier. Audiobooks are
 already on the list above as offline text-to-speech.
+
+### Found while filming the promo — 2026-12-10
+
+Seen in the native app (main `33c3a0c`) on the iPhone 18 Pro Max Simulator,
+iOS 27.2, and the Mac, while capturing footage. Left for later.
+
+Text:
+
+- [ ] **Heidelberg Catechism, Question 1 is missing words.** The answer reads
+      without "am not my own", "precious blood" and "has fully satisfied", so
+      words were lost at ingest. Check the rest of the catechism against its
+      source while there.
+- [ ] **Spurgeon's *Morning and Evening* carries website leftovers.** It opens
+      with "set your browser start page to…", and section titles keep link
+      text such as "[59]Go To Evening Reading".
+- [ ] **Stray spaces before punctuation** in *Confessions* and *On the
+      Incarnation* ("in You .", "God ;"). Likely others from the same source;
+      worth one pass across the corpus.
+
+Search and Ask:
+
+- [ ] **Search missed a famous line.** "He was made man that we might be made
+      God" did not put *On the Incarnation* on the first screen of results,
+      though the line is in §54.
+- [ ] **Ask missed *Confessions* for a close paraphrase.** "What does Augustine
+      mean when he says our heart is restless?" did not retrieve it; "Why does
+      Augustine say our hearts are restless until they rest in God?" does.
+
+Layout on iPhone:
+
+- [ ] The "Augustine" suggestion on the empty Search screen hyphenates as
+      "Augus-tine".
+- [ ] The highlight colour dots are hard to see in dark mode.
+- [ ] After scrolling back from Romans 9 into Romans 8, the reader's title
+      still says Romans 9 until you scroll further.
+- [ ] Long section titles run to six lines under notes and highlights from
+      *On the Incarnation*; clamp them to two.
