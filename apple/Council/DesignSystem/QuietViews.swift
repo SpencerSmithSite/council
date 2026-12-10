@@ -445,11 +445,21 @@ extension View {
 }
 
 #if os(macOS)
+/// A Mac list lays its section headers across the whole list, under the
+/// scroller, but its rows only beside it. The cards make that up by giving
+/// the scroller's width back from their trailing margin, which works until
+/// the margin is narrower than the scroller: then the cards end at the
+/// scroller and a header ran on past them (11pt in a narrow window,
+/// measured 2026-12-10). So a header's trailing padding is never less than
+/// the scroller's width, and it ends where the cards do at every width.
 private struct QuietListHeaderMargin: ViewModifier {
     @Environment(\.quietMeasureMargin) private var margin
+    @Environment(\.quietScrollerInset) private var scrollerInset
 
     func body(content: Content) -> some View {
-        content.padding(.horizontal, margin)
+        content
+            .padding(.leading, margin)
+            .padding(.trailing, max(margin, scrollerInset))
     }
 }
 
