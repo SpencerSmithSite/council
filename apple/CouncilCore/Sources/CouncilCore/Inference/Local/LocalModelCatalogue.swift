@@ -209,3 +209,31 @@ public enum LocalModelCatalogue {
         return number.intValue
     }
 }
+
+/// Which model replaces which, from the published list's `replaces`.
+/// Mirrors `LocalModelUpgrade.successor` in
+/// lib/src/services/inference/local_model_upgrade.dart.
+public enum LocalModelUpgrade {
+    /// Settings' "Keep the model up to date". On unless turned off.
+    public static let enabledKey = "local_model_auto_upgrade"
+    /// The names of the models the last upgrade replaced and installed, for
+    /// one line in Settings.
+    public static let upgradedFromKey = "local_model_upgraded_from"
+    public static let upgradedToKey = "local_model_upgraded_to"
+    /// Successors that failed to download or to answer, so a broken one isn't
+    /// fetched at every launch.
+    public static let failedKey = "local_model_upgrade_failed"
+
+    /// What the reader's model `id` should become, following `replaces`
+    /// through any number of generations, or nil when nothing replaces it.
+    public static func successor(of id: String, in catalogue: [LocalModel]) -> LocalModel? {
+        var found: LocalModel?
+        var current = id
+        var seen: Set<String> = [id]
+        while let next = catalogue.first(where: { $0.replaces.contains(current) }), seen.insert(next.id).inserted {
+            found = next
+            current = next.id
+        }
+        return found
+    }
+}

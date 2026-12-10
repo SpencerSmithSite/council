@@ -131,6 +131,9 @@ final class AppModel {
             Task.detached(priority: .utility) { await LocalModelCatalogue.refresh(into: support) }
         }
         inference.start()
+        // After start, so the stored backend has been resolved. Not awaited:
+        // a download can take minutes and must never hold up the library.
+        Task { await inference.upgradeLocalModelIfNeeded() }
 
         let corpus: Corpus
         let directory: URL

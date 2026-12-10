@@ -32,10 +32,36 @@ struct LocalModelSettingsSections: View {
     /// runs, and the property is a cheap `ProcessInfo` read.
     private var tiers: [LocalModelOption] { LocalModel.tiers(deviceMemoryMB: LocalDeviceMemory.totalMB()) }
 
+    @AppStorage(LocalModelUpgrade.enabledKey) private var keepUpToDate = true
+    @AppStorage(LocalModelUpgrade.upgradedFromKey) private var upgradedFrom: String?
+    @AppStorage(LocalModelUpgrade.upgradedToKey) private var upgradedTo: String?
+
     var body: some View {
         modelSection
         chosenModelSection
+        keepUpToDateSection
         otherModelsSections
+    }
+
+    // MARK: - Keeping it up to date
+
+    /// The switch for `InferenceModel.upgradeLocalModelIfNeeded`, and what
+    /// the last upgrade did, so a model that changed under the reader is
+    /// never a mystery.
+    private var keepUpToDateSection: some View {
+        Section {
+            Toggle("Keep the model up to date", isOn: $keepUpToDate)
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("When a better model of the same size comes out, Council downloads it in the background "
+                     + "(on Wi-Fi on iPhone and iPad) and switches to it once it works. The current one keeps "
+                     + "answering until then.")
+                if let upgradedFrom, let upgradedTo {
+                    Text("Upgraded from \(upgradedFrom) to \(upgradedTo).")
+                }
+            }
+        }
+        .councilListRow()
     }
 
     // MARK: - Choosing a size
