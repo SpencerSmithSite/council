@@ -135,4 +135,27 @@ import Testing
             #expect(!LocalModelCatalogue.isSafePath(bad), "\(bad)")
         }
     }
+
+    // MARK: - Successors
+
+    func model(_ id: String, replaces: [String] = []) -> LocalModel {
+        LocalModel(id: id, name: id, repository: "mlx-community/\(id)", revision: String(repeating: "a", count: 40),
+                   files: [], ramMB: 1, minDeviceRAMMB: 1, minPhoneRAMMB: 1, maxTokens: 1, contextBudgetChars: 1,
+                   thinksByDefault: false, note: "", replaces: replaces)
+    }
+
+    @Test func aModelNothingReplacesHasNoSuccessor() {
+        #expect(LocalModelUpgrade.successor(of: "a", in: [model("a"), model("b")]) == nil)
+    }
+
+    @Test func theSuccessorSkipsGenerationsAReaderMissed() {
+        let list = [model("b", replaces: ["a"]), model("c", replaces: ["b"])]
+        #expect(LocalModelUpgrade.successor(of: "a", in: list)?.id == "c")
+        #expect(LocalModelUpgrade.successor(of: "b", in: list)?.id == "c")
+    }
+
+    @Test func aCircleInTheListEnds() {
+        let list = [model("b", replaces: ["a"]), model("a", replaces: ["b"])]
+        #expect(LocalModelUpgrade.successor(of: "a", in: list)?.id == "b")
+    }
 }
