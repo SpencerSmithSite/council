@@ -1440,6 +1440,31 @@ will see; both notes come off once these are settled.
       3. The passage set in the serif reading face instead of the UI face,
          with the reference in small caps in the accent below it.
       Pick one, not several: Captain has turned down busy styles.
+- [ ] **Windows: asking Qwen 3 8B a question crashes the app.** Seen
+      2026-12-10: the 8B downloaded fine, then the first question closed the
+      app. Not yet known whether the smaller models answer on the same
+      machine; try 1.7B first, since that tells a runtime bug from a size
+      problem. Likely causes, none checked:
+      - **The runtime is too old for the file.** Flutter runs LiteRT-LM 0.14
+        (`flutter_gemma_litertlm` 1.3.1). The 8B is pinned to commit
+        `0c83ba17`, chosen as a pre-0.18 export, but it was never run on
+        0.14 on Windows; a format or GPU-path mismatch would crash in native
+        code, not throw.
+      - **Memory.** The entry asks for about 6 GB while answering and 14 GB
+        of device RAM (`minDeviceRamMb`), with a 4,096-token context. If the
+        Windows check doesn't hold the 8B back on a smaller machine, or the
+        GPU path allocates on a graphics card with too little memory, the
+        process dies rather than failing cleanly.
+      - **GPU driver.** LiteRT-LM's GPU path on Windows (DirectX/WebGPU) is
+        the least tested; forcing CPU for one run would show whether it is
+        the cause.
+      A crash log would settle it: Windows Event Viewer > Windows Logs >
+      Application, the "Application Error" entry for `council.exe` at that
+      time (it names the faulting module, such as a LiteRT DLL), or run the
+      app from a terminal and copy what it prints. Whatever the cause, a
+      model that can't load should say so and fall back, never take the app
+      down: load it in a way a native crash can't kill the app if the
+      runtime allows, or test-load it once after download before offering it.
 - [ ] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
