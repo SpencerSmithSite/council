@@ -1325,8 +1325,10 @@ will see; both notes come off once these are settled.
       window, blurred by macOS. The sidebar and toolbar stay Liquid Glass.
       Reduce Transparency in System Settings makes the window solid." from
       `ThemePickerView.swift`. The settings above it speak for themselves.
-      Check whether Flutter's Theme screen has a matching note on Windows
-      and Linux.
+      Flutter's Theme screen has its own notes under Transparency on Windows
+      and Linux (`theme_screen.dart`), one per mode. They were not part of
+      this ask; the Windows one does explain that Strong is Mica, which
+      bears on the Windows blur item above.
 - [ ] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
