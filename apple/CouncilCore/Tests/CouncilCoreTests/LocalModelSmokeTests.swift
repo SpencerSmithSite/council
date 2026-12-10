@@ -16,6 +16,12 @@ import Testing
 ///       CODE_SIGNING_ALLOWED=NO -only-testing:CouncilCoreTests/LocalModelSmokeTests
 ///
 /// The model is left where the store put it, so the app finds it downloaded.
+///
+/// To try a model from the published list instead (one the weekly model check
+/// proposes, before merging it), also pass the list and the model's id:
+///
+///     TEST_RUNNER_COUNCIL_MLX_SMOKE_CATALOGUE=$PWD/models/catalogue.json \
+///     TEST_RUNNER_COUNCIL_MLX_SMOKE_MODEL=qwen3.5-0.8b ...
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["COUNCIL_MLX_SMOKE"] == "1"), .serialized)
 struct LocalModelSmokeTests {
     static let system = """
@@ -31,6 +37,19 @@ struct LocalModelSmokeTests {
 
         Question: What is justification, according to these passages?
         """
+
+    /// Qwen3 0.6B, or the model named by COUNCIL_MLX_SMOKE_MODEL in the list
+    /// at COUNCIL_MLX_SMOKE_CATALOGUE, read as the app reads it.
+    static func model() throws -> LocalModel {
+        let env = ProcessInfo.processInfo.environment
+        guard let path = env["COUNCIL_MLX_SMOKE_CATALOGUE"], let id = env["COUNCIL_MLX_SMOKE_MODEL"] else {
+            return .qwen3_0_6B
+        }
+        let list = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path))) as? [String: Any]
+        let entry = (list?["models"] as? [[String: Any]])?.first { $0["id"] as? String == id }
+        return try #require(entry.flatMap { LocalModelCatalogue.model($0, appVersion: nil) },
+                            "\(id) is not in \(path), or the app would refuse it")
+    }
 
     /// Resuming depends on Hugging Face's CDN honouring `Range` after the
     /// redirect from /resolve/, which only the real network can show.
@@ -52,10 +71,11 @@ struct LocalModelSmokeTests {
     }
 
     @Test(.timeLimit(.minutes(30))) func downloadsLoadsAndAnswersOnThisMac() async throws {
-        let model = LocalModel.qwen3_0_6B
+        let model = try Self.model()
         // The app's own directory, not xctest's, so the app finds it downloaded.
         let store = LocalModelStore(root: try LocalModelStore.defaultRoot(bundleIdentifier: "site.spencersmith.council"))
-        var lines = ["model directory: \(store.directory(for: model).path)"]
+        var lines = ["model: \(model.name) (\(model.repository)@\(model.revision.prefix(8)))",
+                     "model directory: \(store.directory(for: model).path)"]
 
         if !store.isDownloaded(model) {
             let start = ContinuousClock.now
@@ -83,14 +103,18 @@ struct LocalModelSmokeTests {
         lines.append(String(format: "load %.2f s", (ContinuousClock.now - loadStart).seconds))
         #expect(await runtime.loadedModelID == model.id)
 
-        // The thinking switch reaches the template: Qwen3's opens the answer
-        // with an empty think block when enable_thinking is false.
+        // The thinking switch reaches the template: Qwen's opens the answer
+        // with an empty think block when enable_thinking is false. A model
+        // that never thinks gets no switch and no block.
         let tokenizer = await container.tokenizer
         let rendered = tokenizer.decode(tokenIds: try tokenizer.applyChatTemplate(
             messages: [["role": "system", "content": Self.system], ["role": "user", "content": Self.prompt]],
             tools: nil, additionalContext: LocalModelBackend.thinkingContext(for: model)))
         #expect(rendered.hasPrefix("<|im_start|>system\nYou are Council"))
-        #expect(rendered.hasSuffix("<|im_start|>assistant\n<think>\n\n</think>\n\n"), "\(rendered.suffix(80))")
+        if model.thinksByDefault {
+            #expect(rendered.hasSuffix("<|im_start|>assistant\n<think>\n\n</think>\n\n"), "\(rendered.suffix(80))")
+        }
+        lines.append("prompt ends: \(rendered.suffix(60).debugDescription)")
 
         // The real path: the backend, streaming.
         let start = ContinuousClock.now

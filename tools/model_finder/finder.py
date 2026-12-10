@@ -172,8 +172,14 @@ def ram_mb(build, max_tokens):
     heads = c.get("num_attention_heads", 1)
     kv = c.get("num_key_value_heads", heads)
     head = c.get("head_dim") or (c.get("hidden_size", 0) // max(heads, 1))
-    kv_bytes = layers * kv * head * 4 * max_tokens
-    return round(weights / 1048576 + kv_bytes / 1048576 + 150)
+    # Hybrid models (Qwen 3.5) keep a cache only in their full-attention
+    # layers; the rest hold a fixed-size recurrent state instead.
+    types = c.get("layer_types") or []
+    attention = sum(t == "full_attention" for t in types) if types else layers
+    state_bytes = (layers - attention) * c.get("linear_num_value_heads", 0) \
+        * c.get("linear_key_head_dim", 0) * c.get("linear_value_head_dim", 0) * 4
+    kv_bytes = attention * kv * head * 4 * max_tokens
+    return round(weights / 1048576 + (kv_bytes + state_bytes) / 1048576 + 150)
 
 
 # MARK: - The catalogue
