@@ -1442,9 +1442,13 @@ will see; both notes come off once these are settled.
       Pick one, not several: Captain has turned down busy styles.
 - [ ] **Windows: asking Qwen 3 8B a question crashes the app.** Seen
       2026-12-10: the 8B downloaded fine, then the first question closed the
-      app. Not yet known whether the smaller models answer on the same
-      machine; try 1.7B first, since that tells a runtime bug from a size
-      problem. Likely causes, none checked:
+      app. The machine: Intel Core i7-8550U (8th generation, 4 cores,
+      1.8 GHz), 16 GB RAM, Intel UHD Graphics 620 (integrated, 128 MB
+      dedicated), 64-bit Windows. Its 16 GB passes the 8B's 14 GB minimum,
+      so the picker offered it. Not yet known whether the smaller models
+      answer on the same machine; try 1.7B first, since that tells a runtime
+      bug from a size problem. Likely causes, none checked (the GPU one is
+      the likeliest on this machine):
       - **The runtime is too old for the file.** Flutter runs LiteRT-LM 0.14
         (`flutter_gemma_litertlm` 1.3.1). The 8B is pinned to commit
         `0c83ba17`, chosen as a pre-0.18 export, but it was never run on
@@ -1458,6 +1462,12 @@ will see; both notes come off once these are settled.
       - **GPU driver.** LiteRT-LM's GPU path on Windows (DirectX/WebGPU) is
         the least tested; forcing CPU for one run would show whether it is
         the cause.
+      **Fallback:** if the GPU backend fails to load or answer, retry on the
+      CPU before giving up, and remember the choice for that model.
+      **Picker:** the minimum is RAM alone. Don't offer or recommend the 8B
+      (and probably the 4B) on a machine with only integrated graphics and a
+      low-power laptop CPU like this one; even on CPU it would answer too
+      slowly to use. Weigh the GPU and CPU in the tiers, not just RAM.
       A crash log would settle it: Windows Event Viewer > Windows Logs >
       Application, the "Application Error" entry for `council.exe` at that
       time (it names the faulting module, such as a LiteRT DLL), or run the
