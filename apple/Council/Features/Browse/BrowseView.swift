@@ -171,6 +171,7 @@ struct BrowseView: View {
                     }
                 } header: {
                     QuietLabel(verbatim: group.heading)
+                        .quietListHeader()
                 }
             }
             if manifest.collections.isEmpty, !searching {
@@ -197,8 +198,10 @@ struct BrowseView: View {
                 }
             } header: {
                 QuietLabel("Installed")
+                    .quietListHeader()
             } footer: {
                 Text("Connect to the internet to see what else can be added.")
+                    .quietListHeader()
             }
         }
     }

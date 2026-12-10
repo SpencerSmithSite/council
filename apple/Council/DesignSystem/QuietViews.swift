@@ -211,19 +211,36 @@ extension View {
     }
 }
 
+extension EnvironmentValues {
+    /// On the Mac, the side margin `quietMeasure()` wants inside a list:
+    /// each row, header and card insets itself by it (`quietListRow()`,
+    /// `quietListHeader()`, `QuietPageHeader.listRow()`). Zero elsewhere.
+    @Entry var quietMeasureMargin: CGFloat = 0
+}
+
 private struct QuietMeasureMargins: ViewModifier {
     @State private var width: CGFloat = 0
 
     func body(content: Content) -> some View {
         let margin = max(0, ((width - quietMeasureWidth) / 2).rounded(.down))
+        #if os(macOS)
+        // Handed to the rows rather than set as safe-area padding: a Mac
+        // list's scroller sits at the edge of its safe area, so with the
+        // margin there it stood inside the column, beside the cards, rather
+        // than at the window's edge (2026-12-10). The list stays the full
+        // width and its rows, headers and cards inset themselves.
         content
-            // Safe-area padding, not contentMargins: a macOS List (an
-            // NSTableView) ignores contentMargins, and on iOS a contentMargins
+            .environment(\.quietMeasureMargin, margin)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        #else
+        content
+            // Safe-area padding, not contentMargins: on iOS a contentMargins
             // of zero replaces the list's own inset, so a narrow screen's rows
             // ran to its edges. Safe-area padding adds to the list's inset and
             // is nothing at all when the margin is zero (seen 2026-12-09).
             .safeAreaPadding(.horizontal, margin)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        #endif
     }
 }
 
@@ -287,15 +304,26 @@ extension QuietPageHeader {
     @ViewBuilder
     func listRow() -> some View {
         #if os(macOS)
-        self
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+        QuietHeaderRow(header: self)
         #else
         EmptyView()
         #endif
     }
 }
+
+#if os(macOS)
+private struct QuietHeaderRow<Accessory: View>: View {
+    let header: QuietPageHeader<Accessory>
+    @Environment(\.quietMeasureMargin) private var margin
+
+    var body: some View {
+        header
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 0, leading: margin, bottom: 0, trailing: margin))
+    }
+}
+#endif
 
 extension View {
     /// The screen's title: the navigation title everywhere (the window's
@@ -325,20 +353,32 @@ extension View {
     /// title while its list isn't there to carry it. Nothing elsewhere.
     func quietPageHeader<Accessory: View>(_ header: QuietPageHeader<Accessory>) -> some View {
         #if os(macOS)
-        VStack(spacing: 0) {
-            header
-                // Where a Mac list puts its rows' edges, so the title doesn't
-                // move when a list empties to this.
-                .padding(.horizontal, QuietSpace.xl - QuietSpace.xs)
-            self
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        QuietHeaderStack(header: header) { self }
         #else
         self
         #endif
     }
 }
+
+#if os(macOS)
+private struct QuietHeaderStack<Accessory: View, Content: View>: View {
+    let header: QuietPageHeader<Accessory>
+    @ViewBuilder let content: Content
+    @Environment(\.quietMeasureMargin) private var margin
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+                // Where a Mac list puts its rows' edges, so the title doesn't
+                // move when a list empties to this.
+                .padding(.horizontal, QuietSpace.xl - QuietSpace.xs + margin)
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+#endif
 
 // MARK: - Rows and cards
 
@@ -359,6 +399,16 @@ extension View {
         #endif
     }
 
+    /// A section header in a list of `quietListRow()` cards: on the Mac,
+    /// held to the measure with the cards. Nothing elsewhere.
+    func quietListHeader() -> some View {
+        #if os(macOS)
+        modifier(QuietListHeaderMargin())
+        #else
+        self
+        #endif
+    }
+
     /// Something resting on the page outside a list (a notice, a panel):
     /// padded, on the surface colour, with `QuietRadius.card` corners and a
     /// hairline edge.
@@ -368,8 +418,17 @@ extension View {
 }
 
 #if os(macOS)
+private struct QuietListHeaderMargin: ViewModifier {
+    @Environment(\.quietMeasureMargin) private var margin
+
+    func body(content: Content) -> some View {
+        content.padding(.horizontal, margin)
+    }
+}
+
 private struct QuietCardRow: ViewModifier {
     @Environment(\.councilPalette) private var palette
+    @Environment(\.quietMeasureMargin) private var margin
     @State private var hovering = false
 
     func body(content: Content) -> some View {
@@ -377,8 +436,8 @@ private struct QuietCardRow: ViewModifier {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)
             .onHover { hovering = $0 }
-            .listRowInsets(EdgeInsets(top: QuietSpace.m + QuietSpace.xs, leading: QuietSpace.l,
-                                      bottom: QuietSpace.m + QuietSpace.xs, trailing: QuietSpace.l))
+            .listRowInsets(EdgeInsets(top: QuietSpace.m + QuietSpace.xs, leading: QuietSpace.l + margin,
+                                      bottom: QuietSpace.m + QuietSpace.xs, trailing: QuietSpace.l + margin))
             .listRowSeparator(.hidden)
             .listRowBackground(
                 RoundedRectangle.quietCard
@@ -389,6 +448,7 @@ private struct QuietCardRow: ViewModifier {
                     }
                     // Half the gap above, half below: rows 6pt apart.
                     .padding(.vertical, 3)
+                    .padding(.horizontal, margin)
                     .animation(.easeOut(duration: 0.12), value: hovering)
             )
     }

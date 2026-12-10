@@ -175,6 +175,11 @@ struct NoteEditorView: View {
             .lineSpacing(4)
             .foregroundStyle(palette.text)
             .scrollContentBackground(.hidden)
+            // No scroller of its own: with "Show scroll bars: Always" the Mac
+            // drew an empty track beside even a one-line note (`.hidden`
+            // gives way to that setting; `.never` doesn't). It still scrolls
+            // with the wheel, trackpad and keyboard, and follows the caret.
+            .scrollIndicators(.never)
             .scrollDismissesKeyboard(.interactively)
             #if os(iOS)
             .textInputAutocapitalization(.sentences)

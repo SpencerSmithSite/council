@@ -506,6 +506,7 @@ private struct ShelfSectionHeader: View {
                     .accessibilityLabel(count == 1 ? "1 work" : "\(count) works")
             }
         }
+        .quietListHeader()
     }
 }
 
@@ -518,6 +519,7 @@ private struct BranchHeader: View {
 
     var body: some View {
         QuietLabel(verbatim: title)
+            .quietListHeader()
     }
 }
 

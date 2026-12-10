@@ -73,6 +73,7 @@ struct ChatHistoryView: View {
                             }
                         } header: {
                             QuietLabel(group.period.title)
+                                .quietListHeader()
                         }
                     }
                 }

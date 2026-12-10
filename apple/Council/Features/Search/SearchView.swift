@@ -217,6 +217,7 @@ struct SearchView: View {
                     .foregroundStyle(palette.accent)
                     .textCase(nil)
                 }
+                .quietListHeader()
             }
         }
     }
@@ -373,6 +374,7 @@ private struct SearchGroupHeader: View {
         }
         .textCase(nil)
         .padding(.top, QuietSpace.s)
+        .quietListHeader()
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
