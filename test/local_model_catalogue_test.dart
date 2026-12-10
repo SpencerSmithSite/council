@@ -34,6 +34,34 @@ void main() {
       }
     });
 
+    test('every download is pinned to a commit, never a branch', () {
+      // Fetching from `main` is how the 0.6B started failing with HTTP 404:
+      // the publisher deleted the file from `main` on 2026-11-06.
+      for (final m in LocalModelChoice.catalogue) {
+        expect(m.revision, matches(RegExp(r'^[0-9a-f]{40}$')), reason: m.id);
+        expect(m.url,
+            'https://huggingface.co/${m.repository}/resolve/${m.revision}/'
+            '${m.fileName}');
+        expect(m.url, isNot(contains('/resolve/main/')));
+        expect(m.sha256, matches(RegExp(r'^[0-9a-f]{64}$')), reason: m.id);
+      }
+    });
+
+    test('a failed download is explained, not dumped', () {
+      final moved = LocalModelChoice.installFailureMessage(
+          'Qwen 3 0.6B',
+          Exception('DownloadException: Model not found (HTTP 404) at '
+              'https://huggingface.co/x. Use /resolve/main/ format, not '
+              '/blob/main/'));
+      expect(moved, contains('Qwen 3 0.6B'));
+      expect(moved, contains('Updating Council'));
+      expect(moved, isNot(contains('/resolve/main/')));
+
+      final offline = LocalModelChoice.installFailureMessage(
+          'Qwen 3 0.6B', const SocketException('Failed host lookup'));
+      expect(offline, contains('Check your connection'));
+    });
+
     test('ids are unique, since preferences are stored by id', () {
       final ids = LocalModelChoice.catalogue.map((m) => m.id).toList();
       expect(ids.toSet().length, ids.length);
