@@ -1512,7 +1512,7 @@ will see; both notes come off once these are settled.
         under *Drop the little explanatory footers* above; decide together.
       - `pubspec.yaml` `description` and the opening line of `README.md`.
       - App Store subtitle: `apple/PLAN.md` already plans "Bible & Christian
-        Theology" (30-character limit; the full tagline is 38), so keep that
+        Theology" (30-character limit; the full tagline is 35), so keep that
         there or shorten to fit.
       - The website (spencersmith.site repo): the Council home page's
         `<title>` "Council — offline theology research", its headline and
