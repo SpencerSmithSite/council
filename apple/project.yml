@@ -112,6 +112,32 @@ targets:
             echo "error: Embedding model missing: assets/model/model_quantized.onnx. Run tools/fetch_model.sh from the repo root, then build again. Without it the app would ship with lexical-only search."
             exit 1
           fi
+    postBuildScripts:
+      # App Store Connect rejects an iOS upload whose embedded framework says a
+      # different minimum OS in its Info.plist than its binary was built for
+      # ("Invalid Bundle ... onnxruntime.framework does not support the
+      # minimum OS Version", seen on 2026.12.9's first upload). The vendored
+      # ONNX Runtime keeps the pod archive's MinimumOSVersion 15.1 while the
+      # embedded binary says the app's 26.0. Make the plist say what the
+      # binary says, then re-sign the framework, whose seal covers its plist.
+      # Runs after Embed Frameworks and before the app itself is signed.
+      - name: Match ONNX Runtime's MinimumOSVersion to its binary
+        basedOnDependencyAnalysis: false
+        script: |
+          case "$PLATFORM_NAME" in iphoneos|iphonesimulator) ;; *) exit 0 ;; esac
+          fw="${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/onnxruntime.framework"
+          plist="$fw/Info.plist"
+          [ -f "$plist" ] || exit 0
+          want="$(xcrun vtool -show-build "$fw/onnxruntime" 2>/dev/null | awk '$1 == "minos" { print $2; exit }')"
+          [ -n "$want" ] || want="${IPHONEOS_DEPLOYMENT_TARGET}"
+          have="$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$plist" 2>/dev/null || true)"
+          [ "$have" = "$want" ] && exit 0
+          echo "onnxruntime.framework: MinimumOSVersion ${have:-unset} -> $want"
+          /usr/libexec/PlistBuddy -c "Set :MinimumOSVersion $want" "$plist" 2>/dev/null ||
+            /usr/libexec/PlistBuddy -c "Add :MinimumOSVersion string $want" "$plist"
+          if [ "${CODE_SIGNING_ALLOWED:-NO}" = YES ] && [ -n "${EXPANDED_CODE_SIGN_IDENTITY:-}" ]; then
+            codesign --force --sign "$EXPANDED_CODE_SIGN_IDENTITY" --preserve-metadata=identifier,flags "$fw"
+          fi
     dependencies:
       - package: CouncilCore
     info:
