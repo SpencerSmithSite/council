@@ -19,6 +19,11 @@ on:
         description: "Existing release tag to attach the installers to"
         required: true
         default: v2026.7.27
+      platforms:
+        description: "Which installers to build (to redo one that failed)"
+        type: choice
+        options: [all, windows, linux]
+        default: all
 
 permissions:
   contents: write
@@ -30,6 +35,7 @@ env:
 jobs:
   windows:
     name: Windows installer
+    if: inputs.platforms != 'linux'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -95,6 +101,7 @@ jobs:
     # newer image raises that floor and silently drops older distributions — if
     # you bump this, update the `requires` line for Linux on the download page to
     # match (ubuntu-22.04 is glibc 2.35).
+    if: inputs.platforms != 'windows'
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -102,6 +109,11 @@ jobs:
       - name: Install build and packaging dependencies
         run: |
           sudo apt-get update
+          # The image carries LLVM's libunwind-14-dev, which conflicts with
+          # the libunwind-dev that libgstreamer1.0-dev needs, and apt gives up
+          # with "held broken packages" (Launchpad bug 1989124; seen on
+          # 2026.12.9's run). Nothing here uses LLVM's copy.
+          sudo apt-get remove -y libunwind-14-dev || true
           sudo apt-get install -y \
             clang cmake ninja-build pkg-config \
             libgtk-3-dev liblzma-dev libstdc++-12-dev \
