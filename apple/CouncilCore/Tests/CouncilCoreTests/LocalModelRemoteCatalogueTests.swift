@@ -96,8 +96,7 @@ import Testing
             #expect(!parsed.map(\.id).contains("qwen3-0.6b"))
             #expect(parsed.count == LocalModel.builtIn.count - 1)
         }
-        let noMLX = try withFirst({ ($0["builds"] as? [String: Any]).map { _ in } ; $0["builds"] = ["litertlm": [:]] },
-                                  toModel: true)
+        let noMLX = try withFirst({ $0["builds"] = ["litertlm": ["repository": "x/y"]] }, toModel: true)
         #expect(LocalModelCatalogue.parse(noMLX, appVersion: today)?.map(\.id).contains("qwen3-0.6b") == false)
     }
 
