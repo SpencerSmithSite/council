@@ -426,6 +426,12 @@ private struct QuietListHeaderMargin: ViewModifier {
     }
 }
 
+/// How far in from a row's background a Mac list sets the row's content
+/// and its section headers (measured on macOS 27, 2026-12-10). The cards
+/// are drawn in the row's background, so they are inset by it too, to stand
+/// on the same edge as the page's title and the section headers.
+private let macListContentInset: CGFloat = 7
+
 private struct QuietCardRow: ViewModifier {
     @Environment(\.councilPalette) private var palette
     @Environment(\.quietMeasureMargin) private var margin
@@ -436,8 +442,10 @@ private struct QuietCardRow: ViewModifier {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)
             .onHover { hovering = $0 }
-            .listRowInsets(EdgeInsets(top: QuietSpace.m + QuietSpace.xs, leading: QuietSpace.l + margin,
-                                      bottom: QuietSpace.m + QuietSpace.xs, trailing: QuietSpace.l + margin))
+            .listRowInsets(EdgeInsets(top: QuietSpace.m + QuietSpace.xs,
+                                      leading: QuietSpace.l + margin + macListContentInset,
+                                      bottom: QuietSpace.m + QuietSpace.xs,
+                                      trailing: QuietSpace.l + margin + macListContentInset))
             .listRowSeparator(.hidden)
             .listRowBackground(
                 RoundedRectangle.quietCard
@@ -448,7 +456,7 @@ private struct QuietCardRow: ViewModifier {
                     }
                     // Half the gap above, half below: rows 6pt apart.
                     .padding(.vertical, 3)
-                    .padding(.horizontal, margin)
+                    .padding(.horizontal, margin + macListContentInset)
                     .animation(.easeOut(duration: 0.12), value: hovering)
             )
     }
