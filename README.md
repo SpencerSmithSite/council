@@ -1,6 +1,26 @@
 # Council
 
-An offline-first Flutter app for Christian theology research. Browse a curated library of primary sources, search with full-text search, and ask theological questions with AI-powered answers grounded in the texts — all running locally on your device.
+An offline-first app for Christian theology research. Browse a curated library of primary sources, search with full-text search, and ask theological questions with AI-powered answers grounded in the texts — all running locally on your device.
+
+It is a native SwiftUI app on iPhone, iPad and Mac (`apple/`), and a Flutter
+app on Android, Windows and Linux.
+
+## Download
+
+**[spencersmith.site/council/download.html](https://www.spencersmith.site/council/download.html)**
+picks the right build for your device. The current release is
+**[2026.12.9](https://github.com/SpencerSmithSite/council/releases/tag/v2026.12.9)**:
+
+| Platform | Get it | Needs |
+|---|---|---|
+| iPhone & iPad | [TestFlight beta](https://testflight.apple.com/join/JZ1k29YE) | iOS 26 |
+| Mac | [Council-macos.dmg](https://github.com/SpencerSmithSite/council/releases/download/v2026.12.9/Council-macos.dmg) (notarised) | macOS 26 |
+| Android | [Council-android.apk](https://github.com/SpencerSmithSite/council/releases/download/v2026.12.9/Council-android.apk) | Android 7 |
+| Windows | [Council-windows-setup.exe](https://github.com/SpencerSmithSite/council/releases/download/v2026.12.9/Council-windows-setup.exe) | Windows 10, x64 |
+| Linux | [AppImage](https://github.com/SpencerSmithSite/council/releases/download/v2026.12.9/Council-linux-x86_64.AppImage) or [.deb](https://github.com/SpencerSmithSite/council/releases/download/v2026.12.9/Council-linux-amd64.deb) | x64, glibc 2.34 |
+
+App releases are marked pre-release on purpose: the repository's "latest"
+release is the library's content packs, which the app downloads from.
 
 ## What it does
 
