@@ -149,6 +149,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.reference
+        # Only the system's HTTPS: exempt, so TestFlight needs no export-compliance answer per build.
+        ITSAppUsesNonExemptEncryption: false
         # The bundled faces (assets/fonts, copied to the bundle's root). iOS
         # reads UIAppFonts and macOS ATSApplicationFontsPath (`.`, the
         # Resources folder itself); each ignores the other.

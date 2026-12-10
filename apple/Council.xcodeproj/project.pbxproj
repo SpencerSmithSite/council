@@ -423,6 +423,7 @@
 				83DB6BE6A568136A7B50BE2D /* Sources */,
 				7720D06002693832BEDB62FA /* Resources */,
 				05F15D0EE0A74A033C047E3F /* Frameworks */,
+				373E52E1D86D9363A02AE9BD /* Match ONNX Runtime's MinimumOSVersion to its binary */,
 			);
 			buildRules = (
 			);
@@ -500,6 +501,25 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		373E52E1D86D9363A02AE9BD /* Match ONNX Runtime's MinimumOSVersion to its binary */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Match ONNX Runtime's MinimumOSVersion to its binary";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "case \"$PLATFORM_NAME\" in iphoneos|iphonesimulator) ;; *) exit 0 ;; esac\nfw=\"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/onnxruntime.framework\"\nplist=\"$fw/Info.plist\"\n[ -f \"$plist\" ] || exit 0\nwant=\"$(xcrun vtool -show-build \"$fw/onnxruntime\" 2>/dev/null | awk '$1 == \"minos\" { print $2; exit }')\"\n[ -n \"$want\" ] || want=\"${IPHONEOS_DEPLOYMENT_TARGET}\"\nhave=\"$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' \"$plist\" 2>/dev/null || true)\"\n[ \"$have\" = \"$want\" ] && exit 0\necho \"onnxruntime.framework: MinimumOSVersion ${have:-unset} -> $want\"\n/usr/libexec/PlistBuddy -c \"Set :MinimumOSVersion $want\" \"$plist\" 2>/dev/null ||\n  /usr/libexec/PlistBuddy -c \"Add :MinimumOSVersion string $want\" \"$plist\"\nif [ \"${CODE_SIGNING_ALLOWED:-NO}\" = YES ] && [ -n \"${EXPANDED_CODE_SIGN_IDENTITY:-}\" ]; then\n  codesign --force --sign \"$EXPANDED_CODE_SIGN_IDENTITY\" --preserve-metadata=identifier,flags \"$fw\"\nfi\n";
+		};
 		63B4E9AD390F10F74DAC3F56 /* Check embedding model */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
