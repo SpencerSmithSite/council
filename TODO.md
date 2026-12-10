@@ -1275,14 +1275,22 @@ will see; both notes come off once these are settled.
       context-menu focus ring around the full List row, from the sidebar to
       the window's edge, not around the card. The menu itself works; this is
       cosmetic. Seen on Notes; every `quietListRow()` list will do the same.
-- [ ] **Android: the loading screen shows only a glow, not the app icon.**
-      Seen 2026-12-10 on the onboarding/loading screen: the soft slate glow
+- [ ] **Android and Windows: the loading screen shows only a glow, not the
+      app icon.** Seen 2026-12-10 on the onboarding/loading screen, on
+      Android and again on Windows: the soft slate glow
       pulses, but the Quiet app icon that should sit in it is missing. The
       likely cause, not yet confirmed: `BrandLoader` draws
       `assets/icon/tile.png`, and `pubspec.yaml` declares only
       `assets/icon/icon.png`, so the image can't load and the halo is all
       that is left. The same widget is the cold-start splash
-      (`BrandSplash`), so check Windows and Linux too.
+      (`BrandSplash`), so check Linux too.
+- [ ] **Android and Windows: Home shows a person icon where Settings
+      should be.** Seen 2026-12-10: the button at the top right of Home opens
+      Settings (its tooltip says so) but draws a person, not a gear. The
+      likely cause: `home_screen.dart` gives it `AppIcons.account` rather than
+      `AppIcons.settings`, so every Flutter platform shows it, Linux included.
+      Check whether the person was meant for something else before swapping
+      it.
 - [ ] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
