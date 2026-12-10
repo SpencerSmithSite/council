@@ -35,11 +35,19 @@ import Testing
         return c
     }
 
-    @Test func theListInTheRepositoryIsExactlyWhatTheAppShipsWith() throws {
-        // So publishing the file unchanged changes nothing for any reader, and
-        // the built-in list is a faithful fallback for it.
+    @Test func thePublishedListKeepsFaithWithTheBuiltInOne() throws {
+        // The site serves models/catalogue.json from main. Every built-in
+        // model must either be in it exactly as the app has it, or be named in
+        // some published model's `replaces`.
         let parsed = try #require(LocalModelCatalogue.parse(try shipped(), appVersion: today))
-        #expect(parsed == LocalModel.builtIn)
+        let replaced = Set(parsed.flatMap(\.replaces))
+        for model in LocalModel.builtIn {
+            if let published = parsed.first(where: { $0.id == model.id }) {
+                #expect(published == model, "\(model.id) differs from the built-in entry")
+            } else {
+                #expect(replaced.contains(model.id), "\(model.id) dropped unreplaced")
+            }
+        }
     }
 
     @Test func aListForALaterAppIsIgnored() throws {

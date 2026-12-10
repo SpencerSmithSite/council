@@ -28,14 +28,19 @@ void main() {
 
   tearDown(() => LocalModelCatalogue.debugSet(active: null));
 
-  test('the list in the repository is exactly what the app ships with', () {
-    // So publishing the file unchanged changes nothing for any reader, and
-    // the built-in list is a faithful fallback for it.
+  test('the published list keeps faith with the built-in one', () {
+    // The site serves models/catalogue.json from main. Every built-in model
+    // must either be in it exactly as the app has it, or be named in some
+    // published model's `replaces`, so no reader's choice is dropped silently.
     final parsed = LocalModelCatalogue.parse(shipped(), appVersion: today)!;
-    expect(parsed.map((m) => m.id), LocalModelChoice.builtIn.map((m) => m.id));
-    for (var i = 0; i < parsed.length; i++) {
-      final a = parsed[i];
-      final b = LocalModelChoice.builtIn[i];
+    final byId = {for (final m in parsed) m.id: m};
+    final replaced = {for (final m in parsed) ...m.replaces};
+    for (final b in LocalModelChoice.builtIn) {
+      final a = byId[b.id];
+      if (a == null) {
+        expect(replaced, contains(b.id), reason: '${b.id} dropped unreplaced');
+        continue;
+      }
       expect(a.name, b.name);
       expect(a.fileName, b.fileName);
       expect(a.url, b.url);
