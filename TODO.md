@@ -1283,6 +1283,16 @@ will see; both notes come off once these are settled.
       `assets/icon/icon.png`, so the image can't load and the halo is all
       that is left. The same widget is the cold-start splash
       (`BrandSplash`), so check Windows and Linux too.
+- [ ] **Onboarding: choosing "local model" should start the download.**
+      Today picking *Download a local model* on the AI step only records the
+      choice, and nothing downloads until the reader goes to Settings and
+      starts it by hand. Choosing it should start the download right then, in
+      the background, so the model is ready or on its way when onboarding
+      ends, with its progress shown in Settings as usual. Picking the option
+      is the ask, so this keeps the screen's "nothing downloaded without being
+      asked for" promise. This is the Flutter app (Android, Windows, Linux);
+      the Apple app's onboarding already offers a Download that carries on
+      afterwards, so check it behaves the same way.
 
 ### Features seen elsewhere that Council lacks — added 2026-12-09
 
