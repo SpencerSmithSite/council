@@ -1475,6 +1475,20 @@ will see; both notes come off once these are settled.
       model that can't load should say so and fall back, never take the app
       down: load it in a way a native crash can't kill the app if the
       runtime allows, or test-load it once after download before offering it.
+- [ ] **A custom OpenAI-compatible provider.** Asked 2026-12-10, with Maple
+      AI as the example. Neither app can use one today: the API-key options
+      are four providers with fixed addresses (`cloud_backend.dart`,
+      `CloudBackend.swift`), and Ollama takes a custom host but speaks
+      Ollama's own API (`/api/generate`, `/api/tags`), not OpenAI's. Add a
+      fifth choice under *Your own API key*: a name, a base URL, a key
+      (optional, for servers on the reader's own network such as LM Studio
+      or llama.cpp) and a model, picked from the server's `/v1/models` when
+      it answers or typed otherwise. The OpenAI and Grok options already
+      send the `/v1/chat/completions` format, so the request and streaming
+      code can be shared, with only the address and model changing. Its
+      privacy line names the host the question goes to, as Ollama's does.
+      Test against an OpenAI-style server that is not OpenAI before calling
+      it done, as their streaming and error replies differ in small ways.
 - [ ] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
