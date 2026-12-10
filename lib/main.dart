@@ -172,7 +172,7 @@ class _CouncilBootstrapState extends State<_CouncilBootstrap> {
         if (snapshot.hasData) return snapshot.data!;
 
         // The splash needs the basic app scaffolding (Directionality, a media
-        // query) around it, but not a theme — it paints its own indigo.
+        // query) around it, but not a theme — it paints Quiet's page itself.
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           home: snapshot.hasError

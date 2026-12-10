@@ -11,8 +11,9 @@ import 'package:flutter/material.dart';
 /// One [AnimationController] drives all of it, so it is cheap enough to sit on
 /// a cold-start splash on a slow device.
 ///
-/// The logo already carries its own indigo tile, so the widget looks right on
-/// any background — the branded splash, or the light/dark "Downloading…" view.
+/// The logo carries its own white tile, edged with Quiet's rule colour, so the
+/// widget looks right on any background — the splash, or the light/dark
+/// "Downloading…" view.
 class BrandLoader extends StatefulWidget {
   /// Side length of the (square) mark in logical pixels.
   final double size;
@@ -63,7 +64,7 @@ class _BrandLoaderState extends State<BrandLoader>
           return Stack(
             alignment: Alignment.center,
             children: [
-              // A soft halo in the logo's own indigo, breathing with the mark.
+              // A soft halo in Quiet's slate accent, breathing with the mark.
               Container(
                 width: size * 0.82,
                 height: size * 0.82,
@@ -71,8 +72,8 @@ class _BrandLoaderState extends State<BrandLoader>
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF3B2E6B)
-                          .withValues(alpha: 0.35 * glow),
+                      color: const Color(0xFF3D5A80)
+                          .withValues(alpha: 0.28 * glow),
                       blurRadius: size * (0.22 + 0.10 * glow),
                       spreadRadius: size * 0.02,
                     ),
@@ -100,12 +101,23 @@ class _BrandLoaderState extends State<BrandLoader>
                         stops: const [0.0, 0.5, 1.0],
                       ).createShader(rect);
                     },
-                    child: Image.asset(
-                      'assets/icon/icon.png',
-                      width: size,
-                      height: size,
-                      fit: BoxFit.cover,
-                      filterQuality: FilterQuality.medium,
+                    child: DecoratedBox(
+                      position: DecorationPosition.foreground,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(radius),
+                        border: Border.all(
+                          color: const Color(0xFF1A1D22)
+                              .withValues(alpha: 0.10),
+                          width: 1,
+                        ),
+                      ),
+                      child: Image.asset(
+                        'assets/icon/tile.png',
+                        width: size,
+                        height: size,
+                        fit: BoxFit.cover,
+                        filterQuality: FilterQuality.medium,
+                      ),
                     ),
                   ),
                 ),
@@ -118,9 +130,10 @@ class _BrandLoaderState extends State<BrandLoader>
   }
 }
 
-/// A full-screen branded loading view: the animated mark on the logo's own
-/// indigo, with an optional caption. Used as the cold-start splash while the
-/// database, model and library load.
+/// A full-screen branded loading view: the animated mark on Quiet's page,
+/// light or dark with the device, with an optional caption. Used as the
+/// cold-start splash while the database, model and library load, before any
+/// theme exists, so it carries Quiet's colours itself.
 class BrandSplash extends StatelessWidget {
   final String? message;
 
@@ -128,47 +141,42 @@ class BrandSplash extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+    // Quiet's page, ink and secondary text (shared/themes.json "quiet").
+    final page = dark ? const Color(0xFF101419) : const Color(0xFFF7F6F3);
+    final ink = dark ? const Color(0xFFE6EAF0) : const Color(0xFF1A1D22);
+    final secondary = dark ? const Color(0xFF97A1AE) : const Color(0xFF646A73);
     // A Scaffold (Material) is what gives the text a real DefaultTextStyle —
-    // without one, Flutter paints the debug yellow-underlined fallback. The
-    // gradient container fills over the Scaffold's own background.
+    // without one, Flutter paints the debug yellow-underlined fallback.
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF5140A0), Color(0xFF291F4E)],
-          ),
-        ),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const BrandLoader(size: 132),
-              const SizedBox(height: 28),
+      backgroundColor: page,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const BrandLoader(size: 132),
+            const SizedBox(height: 28),
+            Text(
+              'Council',
+              style: TextStyle(
+                fontFamily: 'InstrumentSerif',
+                color: ink,
+                fontSize: 34,
+                decoration: TextDecoration.none,
+              ),
+            ),
+            if (message != null) ...[
+              const SizedBox(height: 6),
               Text(
-                'Council',
+                message!,
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.95),
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.5,
+                  color: secondary,
+                  fontSize: 14,
                   decoration: TextDecoration.none,
                 ),
               ),
-              if (message != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  message!,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.7),
-                    fontSize: 14,
-                    decoration: TextDecoration.none,
-                  ),
-                ),
-              ],
             ],
-          ),
+          ],
         ),
       ),
     );

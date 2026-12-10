@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The launch window the OS shows before Flutter's first frame. Brand indigo,
-     matching the Flutter BrandSplash, so there is no white flash on cold start —
-     the animated logo materialises on the same indigo field. -->
+<!-- The launch window the OS shows before Flutter's first frame. Quiet's
+     page (light or dark through values-night), matching the Flutter
+     BrandSplash, so there is no flash on cold start: the animated logo
+     materialises on the same page. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/brand_indigo" />
+    <item android:drawable="@color/launch_page" />
 </layer-list>

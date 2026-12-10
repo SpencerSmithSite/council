@@ -122,18 +122,24 @@ dev_dependencies:
   # the one that must never be skipped.
   path_provider_platform_interface: ^2.1.3
 
-# App icon: an open book (scripture and the writings) under a cross, on the
-# app's indigo. Regenerate with: dart run flutter_launcher_icons
+# App icon: Quiet's open book, the gutter between its pages opening into a
+# cross, slate blue on a white page. The Apple apps draw it with Icon Composer
+# (apple/Council/Resources/AppIcon.icon); these are flat renders of the same
+# layers for Android, Windows and Linux (the Linux packages take icon.png
+# directly). Regenerate with: dart run flutter_launcher_icons
 flutter_launcher_icons:
   image_path: "assets/icon/icon.png"
-  ios: true
-  remove_alpha_ios: true
-  macos:
+  # The Flutter iOS and macOS apps are being retired for the native ones,
+  # which have their own icon.
+  ios: false
+  android: "ic_launcher"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/icon/adaptive_foreground.png"
+  adaptive_icon_monochrome: "assets/icon/adaptive_monochrome.png"
+  windows:
     generate: true
     image_path: "assets/icon/icon.png"
-  android: "ic_launcher"
-  adaptive_icon_background: "#3B2E6B"
-  adaptive_icon_foreground: "assets/icon/adaptive_foreground.png"
+    icon_size: 256
 
 flutter:
   uses-material-design: true
