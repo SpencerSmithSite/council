@@ -1320,6 +1320,13 @@ will see; both notes come off once these are settled.
       Mind the note there: the shelf uses a plain toolbar, not
       `.toolbar(id:)`, because the customisable one crashed beside the search
       field on macOS 27.
+- [ ] **Mac: drop the note under Transparency in Theme settings.** Asked
+      for 2026-12-10. Remove the footnote "The desktop shows through the
+      window, blurred by macOS. The sidebar and toolbar stay Liquid Glass.
+      Reduce Transparency in System Settings makes the window solid." from
+      `ThemePickerView.swift`. The settings above it speak for themselves.
+      Check whether Flutter's Theme screen has a matching note on Windows
+      and Linux.
 - [ ] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
