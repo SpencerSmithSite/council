@@ -34,14 +34,54 @@ public struct PlatformRelease: Sendable, Hashable {
     /// the app can't verify is one it declines to install.
     public let sha256: String?
 
+    /// The oldest operating system the release runs on, as its dotted numbers
+    /// (`"26.0"` is `[26, 0]`), or nil when the manifest names none. The
+    /// Dart's `minimumOs`: an update prompt has no business offering a build
+    /// that won't open.
+    public let minimumOS: [Int]?
+
     public init(platform: String, delivery: ReleaseDelivery, url: URL, version: AppVersion,
-                bytes: Int? = nil, sha256: String? = nil) {
+                bytes: Int? = nil, sha256: String? = nil, minimumOS: [Int]? = nil) {
         self.platform = platform
         self.delivery = delivery
         self.url = url
         self.version = version
         self.bytes = bytes
         self.sha256 = sha256
+        self.minimumOS = minimumOS
+    }
+
+    /// Whether a system at `osVersion` can run this release. True when either
+    /// side is unknown, as in the Dart's `runsOn`.
+    public func runs(on osVersion: [Int]?) -> Bool {
+        guard let minimum = minimumOS, let osVersion else { return true }
+        for index in 0..<max(minimum.count, osVersion.count) {
+            let have = index < osVersion.count ? osVersion[index] : 0
+            let need = index < minimum.count ? minimum[index] : 0
+            if have != need { return have > need }
+        }
+        return true
+    }
+
+    /// The running system's version, which `minimum_os` is compared against.
+    public static var runningOSVersion: [Int] {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        return [version.majorVersion, version.minorVersion, version.patchVersion]
+    }
+
+    /// `"26"`, `"26.1"` or `"26.1.2"` as numbers; nil for anything else. ASCII
+    /// digits only, one to four per part, as the Dart's pattern
+    /// `^[0-9]{1,4}(\.[0-9]{1,4}){0,2}$`.
+    public static func parseOSVersion(_ text: String) -> [Int]? {
+        let parts = text.split(separator: ".", omittingEmptySubsequences: false)
+        guard (1...3).contains(parts.count) else { return nil }
+        var numbers: [Int] = []
+        for part in parts {
+            guard (1...4).contains(part.utf8.count), part.utf8.allSatisfy({ (0x30...0x39).contains($0) }),
+                  let number = Int(part) else { return nil }
+            numbers.append(number)
+        }
+        return numbers
     }
 
     /// Size in whole megabytes (MiB, rounded down), for telling a reader what
@@ -215,9 +255,20 @@ public struct ReleaseManifest: Sendable {
             }
         }
 
+        // An unreadable minimum, or one of the wrong type, drops the entry;
+        // null or absent is no minimum. Never fatal, as in the Dart.
+        var minimumOS: [Int]?
+        switch value["minimum_os"] {
+        case nil, .null?: minimumOS = nil
+        case .string(let text)?:
+            guard let parsed = PlatformRelease.parseOSVersion(text) else { return nil }
+            minimumOS = parsed
+        default: return nil
+        }
+
         let ownVersion = AppVersion(parsing: try string(value["version"], "version"), build: integer(value["build"]))
         return PlatformRelease(platform: id, delivery: delivery, url: url, version: ownVersion ?? version,
-                               bytes: bytes, sha256: sha)
+                               bytes: bytes, sha256: sha, minimumOS: minimumOS)
     }
 
     /// `URL(string:)` with the scheme and host lower-cased, as Dart's

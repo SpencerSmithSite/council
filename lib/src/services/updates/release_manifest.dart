@@ -36,6 +36,15 @@ class PlatformRelease {
   /// one it installs hopefully.
   final String? sha256;
 
+  /// The oldest operating system the release runs on, as its dotted numbers
+  /// (`"26.0"` is `[26, 0]`), or null when the manifest names none.
+  ///
+  /// The native Apple app needs macOS 26 and iOS 26, which the Flutter app
+  /// before it didn't, and an update prompt has no business offering a build
+  /// that won't open. Only the Apple platforms read it ([runsOn]); elsewhere
+  /// the manifest doesn't set it.
+  final List<int>? minimumOs;
+
   const PlatformRelease({
     required this.platform,
     required this.delivery,
@@ -43,7 +52,31 @@ class PlatformRelease {
     required this.version,
     this.bytes,
     this.sha256,
+    this.minimumOs,
   });
+
+  /// Whether a system at [osVersion] can run this release. True when either
+  /// side is unknown, so a manifest without a minimum, or a system whose
+  /// version can't be read, behaves as before.
+  bool runsOn(List<int>? osVersion) {
+    final minimum = minimumOs;
+    if (minimum == null || osVersion == null) return true;
+    for (var i = 0; i < minimum.length || i < osVersion.length; i++) {
+      final have = i < osVersion.length ? osVersion[i] : 0;
+      final need = i < minimum.length ? minimum[i] : 0;
+      if (have != need) return have > need;
+    }
+    return true;
+  }
+
+  /// `"26"`, `"26.1"` or `"26.1.2"` as numbers; null for anything else.
+  /// Digits only: no sign, no spaces, no hex, which `int.tryParse` would take.
+  static List<int>? parseOsVersion(String text) {
+    if (!RegExp(r'^[0-9]{1,4}(\.[0-9]{1,4}){0,2}$').hasMatch(text)) {
+      return null;
+    }
+    return [for (final part in text.split('.')) int.parse(part)];
+  }
 
   /// Size in whole megabytes, for showing a reader what they are about to pull
   /// down. Zero when unknown.
@@ -175,6 +208,19 @@ class ReleaseManifest {
         if (sha == null || !RegExp(r'^[0-9a-f]{64}$').hasMatch(sha)) return;
       }
 
+      // An unreadable minimum drops the entry rather than being ignored: a
+      // release that says it needs something the app can't check is one it
+      // declines to offer. A value of the wrong type is dropped too, not
+      // fatal, so the field can't stop an older build checking at all.
+      final rawMinimum = entry['minimum_os'];
+      List<int>? minimumOs;
+      if (rawMinimum != null) {
+        minimumOs = rawMinimum is String
+            ? PlatformRelease.parseOsVersion(rawMinimum)
+            : null;
+        if (minimumOs == null) return;
+      }
+
       platforms[id] = PlatformRelease(
         platform: id,
         delivery: delivery,
@@ -184,6 +230,7 @@ class ReleaseManifest {
             version,
         bytes: bytes is int ? bytes : null,
         sha256: sha,
+        minimumOs: minimumOs,
       );
     });
 

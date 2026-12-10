@@ -799,6 +799,7 @@
       },
       "bytes": 160671657,
       "sha256": "7f32c540da4225f3d9e62e41b1a2bb79eb00f768e9d7ad24968d0516505f1675",
+      "minimumOs": null,
       "megabytes": 153,
       "fileName": "Council-android.apk"
      },
@@ -818,6 +819,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      },
@@ -837,6 +839,7 @@
       },
       "bytes": 68733432,
       "sha256": "aac10ff07b55ffadb8d12b4e386045d0baa74b0aa835e4d5ef6dd756c46fbc70",
+      "minimumOs": null,
       "megabytes": 65,
       "fileName": "Council-linux-x86_64.AppImage"
      },
@@ -856,6 +859,7 @@
       },
       "bytes": 59460393,
       "sha256": "d87bf940eba99f1f9ca399675db36b169119969d122d1534ca5471eb2c71b5b4",
+      "minimumOs": null,
       "megabytes": 56,
       "fileName": "Council-macos.dmg"
      },
@@ -875,6 +879,7 @@
       },
       "bytes": 76114540,
       "sha256": "79d6607069aa34ec704dbfc13e6680ab8b95247ae9dccf3d530112284f0f670d",
+      "minimumOs": null,
       "megabytes": 72,
       "fileName": "Council-windows-setup.exe"
      }
@@ -914,6 +919,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      },
@@ -933,6 +939,7 @@
       },
       "bytes": 59382899,
       "sha256": "03e2015837e4fd29de353dc3db079af3bbdc1bccaf0c76a23b5c6697bbb5d485",
+      "minimumOs": null,
       "megabytes": 56,
       "fileName": "Council-macos.dmg"
      }
@@ -972,6 +979,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -1011,6 +1019,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      },
@@ -1030,6 +1039,7 @@
       },
       "bytes": 59382899,
       "sha256": "03e2015837e4fd29de353dc3db079af3bbdc1bccaf0c76a23b5c6697bbb5d485",
+      "minimumOs": null,
       "megabytes": 56,
       "fileName": "Council-macos.dmg"
      }
@@ -1069,6 +1079,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -1108,6 +1119,7 @@
       },
       "bytes": 59382899,
       "sha256": "03e2015837e4fd29de353dc3db079af3bbdc1bccaf0c76a23b5c6697bbb5d485",
+      "minimumOs": null,
       "megabytes": 56,
       "fileName": "Council-macos.dmg"
      }
@@ -1147,6 +1159,7 @@
       },
       "bytes": 59382899,
       "sha256": "03e2015837e4fd29de353dc3db079af3bbdc1bccaf0c76a23b5c6697bbb5d485",
+      "minimumOs": null,
       "megabytes": 56,
       "fileName": "Council-macos.dmg"
      }
@@ -1186,6 +1199,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -1225,6 +1239,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -1264,6 +1279,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -1303,6 +1319,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -1342,6 +1359,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -1381,6 +1399,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -1420,6 +1439,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -1489,6 +1509,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -1528,6 +1549,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -1567,6 +1589,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -1611,6 +1634,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -1650,6 +1674,7 @@
       },
       "bytes": 59382899,
       "sha256": "03e2015837e4fd29de353dc3db079af3bbdc1bccaf0c76a23b5c6697bbb5d485",
+      "minimumOs": null,
       "megabytes": 56,
       "fileName": "Council.dmg"
      }
@@ -1689,6 +1714,7 @@
       },
       "bytes": 59382899,
       "sha256": "03e2015837e4fd29de353dc3db079af3bbdc1bccaf0c76a23b5c6697bbb5d485",
+      "minimumOs": null,
       "megabytes": 56,
       "fileName": "Council.dmg"
      }
@@ -1728,6 +1754,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -1767,6 +1794,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -1806,6 +1834,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -1845,6 +1874,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -1889,6 +1919,7 @@
       },
       "bytes": 59382899,
       "sha256": "03e2015837e4fd29de353dc3db079af3bbdc1bccaf0c76a23b5c6697bbb5d485",
+      "minimumOs": null,
       "megabytes": 56,
       "fileName": "Council.dmg"
      }
@@ -1928,6 +1959,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -1967,6 +1999,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2006,6 +2039,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2045,6 +2079,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2084,6 +2119,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2123,6 +2159,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2162,6 +2199,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2201,6 +2239,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2240,6 +2279,7 @@
       },
       "bytes": 59382899,
       "sha256": "03e2015837e4fd29de353dc3db079af3bbdc1bccaf0c76a23b5c6697bbb5d485",
+      "minimumOs": null,
       "megabytes": 56,
       "fileName": "Council-macos.dmg"
      }
@@ -2279,6 +2319,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2323,6 +2364,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2362,6 +2404,7 @@
       },
       "bytes": 12,
       "sha256": "deadbeef",
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2406,6 +2449,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2445,6 +2489,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2484,6 +2529,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2523,6 +2569,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2567,6 +2614,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2606,6 +2654,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2645,6 +2694,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2684,6 +2734,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2728,6 +2779,7 @@
       },
       "bytes": 59382899,
       "sha256": "03e2015837e4fd29de353dc3db079af3bbdc1bccaf0c76a23b5c6697bbb5d485",
+      "minimumOs": null,
       "megabytes": 56,
       "fileName": "Council-macos.dmg"
      },
@@ -2747,6 +2799,7 @@
       },
       "bytes": null,
       "sha256": null,
+      "minimumOs": null,
       "megabytes": 0,
       "fileName": "JZ1k29YE"
      }
@@ -2762,6 +2815,155 @@
    "id": "null",
    "json": "null",
    "result": null
+  },
+  {
+   "id": "minimum OS: read on every entry that states one",
+   "json": "{\n  \"schema\": 1,\n  \"version\": \"2026.12.9\",\n  \"build\": 9,\n  \"platforms\": {\n    \"ios\": {\n      \"kind\": \"store\",\n      \"url\": \"https://testflight.apple.com/join/JZ1k29YE\",\n      \"minimum_os\": \"26.0\"\n    },\n    \"macos\": {\n      \"kind\": \"download\",\n      \"url\": \"https://example.com/Council-macos.dmg\",\n      \"bytes\": 100,\n      \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"minimum_os\": \"26\"\n    },\n    \"linux\": {\n      \"kind\": \"download\",\n      \"url\": \"https://example.com/Council.AppImage\",\n      \"bytes\": 100,\n      \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"minimum_os\": \"2.34.1\"\n    },\n    \"windows\": {\n      \"kind\": \"download\",\n      \"url\": \"https://example.com/Council-setup.exe\",\n      \"bytes\": 100,\n      \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n    }\n  }\n}",
+   "result": {
+    "version": {
+     "parts": [
+      2026,
+      12,
+      9
+     ],
+     "build": 9,
+     "name": "2026.12.9",
+     "string": "2026.12.9+9"
+    },
+    "notes": null,
+    "page": null,
+    "platforms": {
+     "ios": {
+      "platform": "ios",
+      "delivery": "store",
+      "url": "https://testflight.apple.com/join/JZ1k29YE",
+      "version": {
+       "parts": [
+        2026,
+        12,
+        9
+       ],
+       "build": 9,
+       "name": "2026.12.9",
+       "string": "2026.12.9+9"
+      },
+      "bytes": null,
+      "sha256": null,
+      "minimumOs": [
+       26,
+       0
+      ],
+      "megabytes": 0,
+      "fileName": "JZ1k29YE"
+     },
+     "linux": {
+      "platform": "linux",
+      "delivery": "download",
+      "url": "https://example.com/Council.AppImage",
+      "version": {
+       "parts": [
+        2026,
+        12,
+        9
+       ],
+       "build": 9,
+       "name": "2026.12.9",
+       "string": "2026.12.9+9"
+      },
+      "bytes": 100,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "minimumOs": [
+       2,
+       34,
+       1
+      ],
+      "megabytes": 0,
+      "fileName": "Council.AppImage"
+     },
+     "macos": {
+      "platform": "macos",
+      "delivery": "download",
+      "url": "https://example.com/Council-macos.dmg",
+      "version": {
+       "parts": [
+        2026,
+        12,
+        9
+       ],
+       "build": 9,
+       "name": "2026.12.9",
+       "string": "2026.12.9+9"
+      },
+      "bytes": 100,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "minimumOs": [
+       26
+      ],
+      "megabytes": 0,
+      "fileName": "Council-macos.dmg"
+     },
+     "windows": {
+      "platform": "windows",
+      "delivery": "download",
+      "url": "https://example.com/Council-setup.exe",
+      "version": {
+       "parts": [
+        2026,
+        12,
+        9
+       ],
+       "build": 9,
+       "name": "2026.12.9",
+       "string": "2026.12.9+9"
+      },
+      "bytes": 100,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "minimumOs": null,
+      "megabytes": 0,
+      "fileName": "Council-setup.exe"
+     }
+    }
+   }
+  },
+  {
+   "id": "minimum OS: an unreadable one drops its entry, null is no minimum",
+   "json": "{\n  \"schema\": 1,\n  \"version\": \"2026.12.9\",\n  \"build\": 9,\n  \"platforms\": {\n    \"ios\": {\n      \"kind\": \"store\",\n      \"url\": \"https://testflight.apple.com/join/JZ1k29YE\",\n      \"minimum_os\": 26\n    },\n    \"macos\": {\n      \"kind\": \"download\",\n      \"url\": \"https://example.com/Council-macos.dmg\",\n      \"bytes\": 100,\n      \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"minimum_os\": \"26.x\"\n    },\n    \"windows\": {\n      \"kind\": \"download\",\n      \"url\": \"https://example.com/Council-setup.exe\",\n      \"bytes\": 100,\n      \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"minimum_os\": \" 26\"\n    },\n    \"linux\": {\n      \"kind\": \"download\",\n      \"url\": \"https://example.com/Council.AppImage\",\n      \"bytes\": 100,\n      \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"minimum_os\": \"0x1A\"\n    },\n    \"android\": {\n      \"kind\": \"download\",\n      \"url\": \"https://example.com/Council.apk\",\n      \"bytes\": 100,\n      \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n      \"minimum_os\": null\n    }\n  }\n}",
+   "result": {
+    "version": {
+     "parts": [
+      2026,
+      12,
+      9
+     ],
+     "build": 9,
+     "name": "2026.12.9",
+     "string": "2026.12.9+9"
+    },
+    "notes": null,
+    "page": null,
+    "platforms": {
+     "android": {
+      "platform": "android",
+      "delivery": "download",
+      "url": "https://example.com/Council.apk",
+      "version": {
+       "parts": [
+        2026,
+        12,
+        9
+       ],
+       "build": 9,
+       "name": "2026.12.9",
+       "string": "2026.12.9+9"
+      },
+      "bytes": 100,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "minimumOs": null,
+      "megabytes": 0,
+      "fileName": "Council.apk"
+     }
+    }
+   }
   }
  ]
 }
