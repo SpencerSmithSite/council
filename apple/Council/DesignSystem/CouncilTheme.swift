@@ -170,6 +170,12 @@ private struct ScreenBackground: ViewModifier {
         // which changes nothing, so the layout stays exactly as it was.
         let fill: CGFloat? = backdrop.isTranslucent ? .infinity : nil
         content
+            // The soft edge under the toolbar, as on iPhone: the Mac's
+            // automatic one is the hard edge, a near-opaque band with a ruled
+            // line beneath the toolbar, which cut Home's glow off in a
+            // straight line under the window's top (2026-12-10). Soft lets
+            // the page run up under the toolbar's glass and fade there.
+            .scrollEdgeEffectStyle(.soft, for: .top)
             .scrollContentBackground(backdrop.paintsPage(palette) ? .hidden : .automatic)
             .frame(maxWidth: fill, maxHeight: fill)
             .background(AnyShapeStyle(style.opacity(backdrop.pageOpacity)), ignoresSafeAreaEdges: .all)

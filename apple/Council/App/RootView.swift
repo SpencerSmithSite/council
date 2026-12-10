@@ -77,6 +77,8 @@ struct RootView: View {
     #if os(macOS)
     /// Whether the Mac's sidebar has keyboard focus, for its arrow keys.
     @FocusState private var sidebarFocused: Bool
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.sidebarRowSize) private var sidebarRowSize
     #endif
     /// What the Ask tab has been asked to do (`WindowRouter.pendingAsk`),
     /// held here for the same reason as `searchQuery`: the request has to
@@ -289,6 +291,29 @@ struct RootView: View {
                 default: break
                 }
             }
+            // Settings at the foot of the sidebar, where a Mac app without
+            // accounts keeps it (Council ▸ Settings… and ⌘, open it too).
+            // Pinned there rather than a row of the list, so it stays put
+            // however far the list scrolls. Not a section: choosing it opens
+            // the Settings window and leaves the section showing.
+            //
+            // In a sidebar list of its own, so its icon, type and insets are
+            // the sidebar's (which follow System Settings' sidebar icon
+            // size) exactly as the rows above's are: drawn outside a list,
+            // the row came out smaller and 8pt left of them.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                List {
+                    MacSidebarRow(title: "Settings", systemImage: "gearshape", selected: false) {
+                        openWindow(id: CouncilApp.settingsWindowID)
+                    }
+                    .help("Settings (⌘,)")
+                }
+                .listStyle(.sidebar)
+                .scrollDisabled(true)
+                .scrollContentBackground(.hidden)
+                .defaultScrollAnchor(.bottom, for: .alignment)
+                .frame(height: settingsRowHeight)
+            }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 280)
         } detail: {
             NavigationStack(path: sectionPath(visibleSelection)) {
@@ -297,6 +322,16 @@ struct RootView: View {
             // A stack of its own for each section, built on the section's
             // path, so going back to a section pushes what it had open.
             .id(visibleSelection)
+        }
+    }
+
+    /// Room for the Settings row's list at the sidebar's foot: one row at
+    /// the sidebar's row size, and the list's own margins.
+    private var settingsRowHeight: CGFloat {
+        switch sidebarRowSize {
+        case .small: 40
+        case .large: 56
+        default: 48
         }
     }
 
@@ -494,7 +529,7 @@ private struct MacSidebarRow: View {
                     // Out past the row's content by as much as the system's
                     // own selection is (measured against it on macOS 27),
                     // so the rows sit where the list would put them.
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle.quietInner
                         .fill(appearsActive
                               ? AnyShapeStyle(palette.accent)
                               : AnyShapeStyle(Color(nsColor: .unemphasizedSelectedContentBackgroundColor)))

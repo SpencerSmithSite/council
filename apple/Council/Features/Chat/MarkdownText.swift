@@ -236,7 +236,7 @@ private struct MarkdownBlockView: View {
                     .padding(10)
             }
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            .background(palette.surface2, in: .rect(cornerRadius: 10))
+            .background(palette.surface2, in: .quietInner)
         case .rule:
             Divider()
                 .overlay(palette.separator)

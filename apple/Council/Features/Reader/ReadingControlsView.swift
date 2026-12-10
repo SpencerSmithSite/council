@@ -185,9 +185,9 @@ private struct ThemeSwatches: View {
                     .foregroundStyle(candidate.text)
                     .frame(width: 58, height: 58)
                     .background(candidate.isSystem ? AnyShapeStyle(.background) : AnyShapeStyle(candidate.background),
-                                in: .rect(cornerRadius: 14))
+                                in: .quietCard)
                     .overlay {
-                        RoundedRectangle(cornerRadius: 14)
+                        RoundedRectangle.quietCard
                             .strokeBorder(selected ? palette.accent : palette.separator, lineWidth: selected ? 2.5 : 0.5)
                     }
                     .overlay(alignment: .bottomTrailing) {
@@ -234,7 +234,7 @@ private struct FontList: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(style.font == font ? .isSelected : [])
-            .councilListRow()
+            .quietListRow()
         }
         .navigationTitle("Font")
         #if os(iOS)

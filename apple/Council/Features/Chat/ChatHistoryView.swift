@@ -23,7 +23,7 @@ struct ChatHistoryView: View {
 
     var body: some View {
         content
-            .navigationTitle("Chat History")
+            .quietNavigationTitle("Chat History")
             .councilScreenBackground()
             .quietMeasure()
             .task(id: model.chatHistory != nil) {
@@ -41,40 +41,81 @@ struct ChatHistoryView: View {
             switch model.state {
             case .preparing:
                 ProgressView()
+                    .quietPageHeader(pageHeader)
             default:
                 ContentUnavailableView("Chat History Unavailable", systemImage: "exclamationmark.triangle",
                                        description: Text("Your conversations couldn’t be opened."))
+                    .quietPageHeader(pageHeader)
             }
         } else if let loadError {
             ContentUnavailableView("Chat History Unavailable", systemImage: "exclamationmark.triangle",
                                    description: Text(loadError))
+                .quietPageHeader(pageHeader)
         } else if let conversations {
             if conversations.isEmpty {
                 QuietEmptyState(
                     "No conversations yet",
-                    message: Text("Questions you ask, in Ask or about a passage while reading, are kept here so you can pick them back up."))
+                    message: Text("Questions you ask, in Ask or about a passage while reading, are kept here so you can pick them back up.")) {
+                    Button("Ask a Question") { router?.newConversation() }
+                        .buttonStyle(.quietChip)
+                }
+                .quietPageHeader(pageHeader)
             } else {
-                List(conversations) { conversation in
-                    Button {
-                        router?.continueConversation(conversation.id)
-                    } label: {
-                        ConversationRow(conversation: conversation)
+                List {
+                    pageHeader.listRow()
+                    // By when they were last added to, as Mail and Notes
+                    // group: today's thread is found by its day before its
+                    // title.
+                    ForEach(ConversationPeriod.grouping(conversations, now: .now)) { group in
+                        Section {
+                            ForEach(group.conversations) { conversation in
+                                row(conversation)
+                            }
+                        } header: {
+                            QuietLabel(group.period.title)
+                                .quietListHeader()
+                        }
                     }
-                    #if os(macOS)
-                    // A Mac list otherwise draws each row as a push button.
-                    .buttonStyle(.plain)
-                    #endif
-                    .deleteWithConfirmation(title: "Delete this conversation?",
-                                            message: "The whole thread will be removed.") {
-                        await delete(conversation)
-                    }
-                    .councilListRow()
                 }
                 .refreshable { await load() }
             }
         } else {
             ProgressView()
+                .quietPageHeader(pageHeader)
         }
+    }
+
+    private func row(_ conversation: Conversation) -> some View {
+        Button {
+            router?.continueConversation(conversation.id)
+        } label: {
+            ConversationRow(conversation: conversation)
+        }
+        // A row, not a push button (the Mac's default in a list).
+        .buttonStyle(.plain)
+        .deleteWithConfirmation(title: "Delete this conversation?",
+                                message: "The whole thread will be removed.") {
+            await delete(conversation)
+        }
+        .quietListRow()
+    }
+
+    /// The Mac's page header: how many threads there are, and a way to
+    /// start another.
+    private var pageHeader: QuietPageHeader<some View> {
+        QuietPageHeader("Chat History", subtitle: subtitle) {
+            if conversations?.isEmpty == false {
+                Button("New Conversation", systemImage: "square.and.pencil") {
+                    router?.newConversation()
+                }
+                .buttonStyle(.quietChip)
+            }
+        }
+    }
+
+    private var subtitle: Text? {
+        guard let count = conversations?.count, count > 0 else { return nil }
+        return Text(count == 1 ? "1 conversation" : "\(count) conversations")
     }
 
     private func load() async {
@@ -107,34 +148,41 @@ private struct ConversationRow: View {
     @Environment(\.councilPalette) private var palette
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        HStack(alignment: .firstTextBaseline, spacing: QuietSpace.m) {
             Image(systemName: conversation.passage == nil ? "bubble.left" : "text.quote")
-                .foregroundStyle(palette.secondaryLabel)
-                .frame(width: 22)
+                .foregroundStyle(palette.accent)
+                .frame(width: 20)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(conversation.title)
-                    .font(.headline)
-                    .foregroundStyle(palette.text)
-                    .lineLimit(1)
+            VStack(alignment: .leading, spacing: QuietSpace.xs) {
+                HStack(alignment: .firstTextBaseline, spacing: QuietSpace.s) {
+                    Text(conversation.title)
+                        .font(.quietRowTitle)
+                        .foregroundStyle(palette.text)
+                        .lineLimit(1)
+                    Spacer(minLength: QuietSpace.s)
+                    Text(caption)
+                        .font(.quietMeta)
+                        .monospacedDigit()
+                        .foregroundStyle(palette.secondaryLabel)
+                        .lineLimit(1)
+                        .layoutPriority(1)
+                }
                 if let reference {
                     Text(reference)
-                        .font(.subheadline)
+                        .font(.quietSecondary)
                         .foregroundStyle(palette.accent)
                         .lineLimit(1)
                 }
                 if !preview.isEmpty {
                     Text(preview)
-                        .font(.subheadline)
+                        .font(.quietSecondary)
                         .foregroundStyle(palette.secondaryLabel)
+                        .lineSpacing(2)
                         .lineLimit(2)
                 }
-                Text(caption)
-                    .font(.caption)
-                    .foregroundStyle(palette.secondaryLabel)
             }
         }
-        .padding(.vertical, 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
     }
 
@@ -170,6 +218,49 @@ private struct ConversationRow: View {
     private var caption: String {
         let count = conversation.messageCount
         return "\(RelativeDate.format(conversation.updatedAt)) · \(count) \(count == 1 ? "message" : "messages")"
+    }
+}
+
+/// When a thread was last added to, for the list's sections.
+enum ConversationPeriod: Int, CaseIterable, Identifiable {
+    case today, yesterday, thisWeek, thisMonth, earlier
+
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .today: "Today"
+        case .yesterday: "Yesterday"
+        case .thisWeek: "Previous 7 days"
+        case .thisMonth: "Previous 30 days"
+        case .earlier: "Earlier"
+        }
+    }
+
+    static func of(_ date: Date, now: Date, calendar: Calendar = .current) -> ConversationPeriod {
+        if calendar.isDate(date, inSameDayAs: now) { return .today }
+        if calendar.isDateInYesterday(date) { return .yesterday }
+        let startOfToday = calendar.startOfDay(for: now)
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: startOfToday).day ?? 0
+        if days < 7 { return .thisWeek }
+        if days < 30 { return .thisMonth }
+        return .earlier
+    }
+
+    struct Group: Identifiable {
+        let period: ConversationPeriod
+        let conversations: [Conversation]
+        var id: ConversationPeriod { period }
+    }
+
+    /// `conversations` (newest first) in their periods, keeping their order
+    /// and leaving out the empty periods.
+    static func grouping(_ conversations: [Conversation], now: Date) -> [Group] {
+        let byPeriod = Dictionary(grouping: conversations) { of($0.updatedAt, now: now) }
+        return allCases.compactMap { period in
+            guard let members = byPeriod[period], !members.isEmpty else { return nil }
+            return Group(period: period, conversations: members)
+        }
     }
 }
 

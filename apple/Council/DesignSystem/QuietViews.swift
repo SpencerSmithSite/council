@@ -4,12 +4,111 @@ import SwiftUI
 // Search read as one book with Home. The native counterparts of
 // lib/src/theme/quiet_widgets.dart. Lists and toolbars stay the system's
 // (their Liquid Glass comes from it); these are only what sits on the page.
+//
+// ## Tokens
+//
+// Every screen takes its type sizes, corner radii and spacing from here, so
+// the app reads as one design rather than a set of screens each measured on
+// its own (the Mac had six corner radii, three sizes of row title and rows
+// drawn square, 2026-12-10).
+//
+// * Corners are continuous (the Mac's and iPhone's own squircle), in three
+//   sizes that nest: `inner` for a highlight or chip inside something,
+//   `card` for anything resting on the page (a row, a card, a question's
+//   bubble, a notice), and `panel` for a floating glass field. A shape
+//   inside another is inset by the difference, so the curves stay parallel.
+//   Round things that are controls (a toolbar button, a chip) are capsules
+//   or circles, as the system draws them.
+// * Spacing is a 4pt grid (`QuietSpace`).
+// * Type is a short scale: the display serif for a page's title and a
+//   section's, Literata for a thing to be read (a work, a note, a
+//   conversation), and the system face for everything that is interface.
+//   The Mac's text styles run smaller than the iPhone's (its body is 13pt),
+//   so the Mac steps are set to sit together the way the iPhone's do.
+
+/// The spacing scale: a 4pt grid.
+enum QuietSpace {
+    static let xxs: CGFloat = 2
+    static let xs: CGFloat = 4
+    static let s: CGFloat = 8
+    static let m: CGFloat = 12
+    static let l: CGFloat = 16
+    static let xl: CGFloat = 24
+    static let xxl: CGFloat = 32
+    /// Between a page's sections, as on Home.
+    static let section: CGFloat = 48
+}
+
+/// Corner radii, always drawn continuous. See "Tokens" above.
+enum QuietRadius {
+    /// Inside a card or a sidebar: a selection, a hover, a swatch, a code
+    /// block. `card` less the 4pt it is inset by.
+    static let inner: CGFloat = 8
+    /// Anything resting on the page: a row, a card, a notice, a bubble. The
+    /// same as the system's grouped form sections on macOS 26, so Settings
+    /// and Collections agree with the rest.
+    static let card: CGFloat = 12
+    /// A floating glass field (Ask's composer): a capsule while it is one
+    /// line tall, a rounded panel as it grows.
+    static let panel: CGFloat = 22
+}
+
+extension Shape where Self == RoundedRectangle {
+    /// `QuietRadius.card`, continuous.
+    static var quietCard: RoundedRectangle {
+        RoundedRectangle(cornerRadius: QuietRadius.card, style: .continuous)
+    }
+
+    /// `QuietRadius.inner`, continuous.
+    static var quietInner: RoundedRectangle {
+        RoundedRectangle(cornerRadius: QuietRadius.inner, style: .continuous)
+    }
+
+    /// `QuietRadius.panel`, continuous.
+    static var quietPanel: RoundedRectangle {
+        RoundedRectangle(cornerRadius: QuietRadius.panel, style: .continuous)
+    }
+}
 
 extension Font {
-    /// A work's title in a row: Literata, a little above body size, so works
-    /// read as books rather than settings.
-    static var councilWorkTitle: Font {
+    /// A screen's own title at the top of its page, in the display serif,
+    /// as Home's greeting is (a little smaller, being a name not a greeting).
+    static var quietPageTitle: Font {
+        .councilDisplay(size: 40, relativeTo: .largeTitle)
+    }
+
+    /// A section of a page that is a thing in itself (a tradition on the
+    /// shelf, a work in Search's results), in the display serif.
+    static var quietSectionTitle: Font {
+        .councilDisplay(size: 24, relativeTo: .title3)
+    }
+
+    /// The name of a thing in a row: a work, a conversation, a collection,
+    /// a search result. Literata, so they read as books rather than settings.
+    static var quietRowTitle: Font {
+        #if os(macOS)
+        .custom("Literata-Medium", size: 16, relativeTo: .body)
+        #else
         .custom("Literata-Medium", size: 17, relativeTo: .body)
+        #endif
+    }
+
+    /// The line under a row's title, a description, a page's subtitle.
+    static var quietSecondary: Font {
+        #if os(macOS)
+        .callout
+        #else
+        .subheadline
+        #endif
+    }
+
+    /// The smallest line: when, how many, where.
+    static var quietMeta: Font {
+        #if os(macOS)
+        .subheadline
+        #else
+        .footnote
+        #endif
     }
 
     /// Reading text outside the reader (an answer, a note, a highlight):
@@ -70,23 +169,23 @@ struct QuietEmptyState<Actions: View>: View {
     }
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: QuietSpace.s) {
             title
                 .font(.councilDisplay(size: 30, relativeTo: .title))
                 .foregroundStyle(palette.text)
                 .accessibilityAddTraits(.isHeader)
             if let message {
                 message
-                    .font(.subheadline)
+                    .font(.quietSecondary)
                     .foregroundStyle(palette.secondaryLabel)
                     .lineSpacing(2)
             }
             actions
-                .padding(.top, 6)
+                .padding(.top, QuietSpace.s)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: 440)
-        .padding(32)
+        .padding(QuietSpace.xxl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -112,18 +211,334 @@ extension View {
     }
 }
 
+extension EnvironmentValues {
+    /// On the Mac, the side margin `quietMeasure()` wants inside a list:
+    /// each row, header and card insets itself by it (`quietListRow()`,
+    /// `quietListHeader()`, `QuietPageHeader.listRow()`). Zero elsewhere.
+    @Entry var quietMeasureMargin: CGFloat = 0
+    /// On the Mac, how much of the list's width its own scroller takes at
+    /// the trailing edge: a legacy scroller ("Show scroll bars: Always", or
+    /// a mouse) narrows the rows when the list scrolls, and the cards give
+    /// that back from their trailing margin, so a long list's cards end
+    /// where a short one's do. Zero for overlay scrollers.
+    @Entry var quietScrollerInset: CGFloat = 0
+}
+
 private struct QuietMeasureMargins: ViewModifier {
     @State private var width: CGFloat = 0
+    #if os(macOS)
+    /// Whether the list is long enough to scroll, and so has a scroller.
+    @State private var scrolls = false
+
+    /// The width a scroller takes from the rows: none for the overlay
+    /// scrollers a trackpad gets.
+    private static var legacyScrollerWidth: CGFloat {
+        NSScroller.preferredScrollerStyle == .legacy
+            ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
+            : 0
+    }
+    #endif
 
     func body(content: Content) -> some View {
         let margin = max(0, ((width - quietMeasureWidth) / 2).rounded(.down))
+        #if os(macOS)
+        // Handed to the rows rather than set as safe-area padding: a Mac
+        // list's scroller sits at the edge of its safe area, so with the
+        // margin there it stood inside the column, beside the cards, rather
+        // than at the window's edge (2026-12-10). The list stays the full
+        // width and its rows, headers and cards inset themselves.
         content
-            // Safe-area padding, not contentMargins: a macOS List (an
-            // NSTableView) ignores contentMargins, and on iOS a contentMargins
+            .environment(\.quietMeasureMargin, margin)
+            .environment(\.quietScrollerInset, scrolls ? Self.legacyScrollerWidth : 0)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentSize.height > geometry.containerSize.height + 0.5
+            } action: { _, overflows in
+                scrolls = overflows
+            }
+        #else
+        content
+            // Safe-area padding, not contentMargins: on iOS a contentMargins
             // of zero replaces the list's own inset, so a narrow screen's rows
             // ran to its edges. Safe-area padding adds to the list's inset and
             // is nothing at all when the margin is zero (seen 2026-12-09).
             .safeAreaPadding(.horizontal, margin)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        #endif
     }
+}
+
+// MARK: - Page header
+
+/// A screen's title at the top of its page, in the display serif, with a
+/// line beneath and room at the trailing edge for the page's own control
+/// (Notes' Notes/Highlights switch). The Mac only: there the window's
+/// toolbar keeps its glass controls and gives up the title
+/// (`quietNavigationTitle`), so every section opens as Home does, with its
+/// name set on the page rather than in system type in the bar. On iPhone and
+/// iPad the system's large title already does this, so the header is
+/// nothing there.
+struct QuietPageHeader<Accessory: View>: View {
+    @Environment(\.councilPalette) private var palette
+    let title: Text
+    let subtitle: Text?
+    let accessory: Accessory
+
+    init(_ title: LocalizedStringKey, subtitle: Text? = nil, @ViewBuilder accessory: () -> Accessory) {
+        self.title = Text(title)
+        self.subtitle = subtitle
+        self.accessory = accessory()
+    }
+
+    var body: some View {
+        #if os(macOS)
+        HStack(alignment: .lastTextBaseline, spacing: QuietSpace.l) {
+            VStack(alignment: .leading, spacing: QuietSpace.xs) {
+                title
+                    .font(.quietPageTitle)
+                    .foregroundStyle(palette.text)
+                    .accessibilityAddTraits(.isHeader)
+                if let subtitle {
+                    subtitle
+                        .font(.quietSecondary)
+                        .foregroundStyle(palette.secondaryLabel)
+                }
+            }
+            Spacer(minLength: 0)
+            accessory
+        }
+        .padding(.top, QuietSpace.s)
+        .padding(.bottom, QuietSpace.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        #else
+        EmptyView()
+        #endif
+    }
+}
+
+extension QuietPageHeader where Accessory == EmptyView {
+    init(_ title: LocalizedStringKey, subtitle: Text? = nil) {
+        self.init(title, subtitle: subtitle) { EmptyView() }
+    }
+}
+
+extension QuietPageHeader {
+    /// The header as the first row of a `List`, scrolling with it: no
+    /// background, no separator, and its edges on the cards' edges.
+    @ViewBuilder
+    func listRow() -> some View {
+        #if os(macOS)
+        QuietHeaderRow(header: self)
+        #else
+        EmptyView()
+        #endif
+    }
+}
+
+#if os(macOS)
+private struct QuietHeaderRow<Accessory: View>: View {
+    let header: QuietPageHeader<Accessory>
+    @Environment(\.quietMeasureMargin) private var margin
+    @Environment(\.quietScrollerInset) private var scrollerInset
+
+    var body: some View {
+        header
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 0, leading: margin, bottom: 0,
+                                      trailing: max(0, margin - scrollerInset)))
+    }
+}
+#endif
+
+extension View {
+    /// The screen's title: the navigation title everywhere (the window's
+    /// name, the iPhone's large title), and on the Mac taken out of the
+    /// toolbar, because the page sets it in its own header
+    /// (`QuietPageHeader`). Only on a section's own screen: a pushed screen
+    /// (a work, a passage) keeps its title in the bar beside Back.
+    ///
+    /// With the title gone a Mac toolbar put a page's search field at its
+    /// leading edge (Notes, Search, Collections) unless something else held
+    /// the trailing end (Library's star), so a flexible space goes first and
+    /// the field stays at the trailing edge on every page.
+    func quietNavigationTitle(_ title: LocalizedStringKey) -> some View {
+        #if os(macOS)
+        navigationTitle(title)
+            .toolbar(removing: .title)
+            .toolbar {
+                ToolbarSpacer(.flexible, placement: .automatic)
+            }
+        #else
+        navigationTitle(title)
+        #endif
+    }
+
+    /// On the Mac, `header` over this view: for a state with nothing to
+    /// scroll (an empty list, a load in progress), so the page keeps its
+    /// title while its list isn't there to carry it. Nothing elsewhere.
+    func quietPageHeader<Accessory: View>(_ header: QuietPageHeader<Accessory>) -> some View {
+        #if os(macOS)
+        QuietHeaderStack(header: header) { self }
+        #else
+        self
+        #endif
+    }
+}
+
+#if os(macOS)
+private struct QuietHeaderStack<Accessory: View, Content: View>: View {
+    let header: QuietPageHeader<Accessory>
+    @ViewBuilder let content: Content
+    @Environment(\.quietMeasureMargin) private var margin
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+                // Where a Mac list puts its first row, so the title doesn't
+                // move when a list empties to this (measured, 2026-12-10).
+                .padding(.horizontal, QuietSpace.l + margin)
+                .padding(.top, 10)
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+#endif
+
+// MARK: - Rows and cards
+
+extension View {
+    /// A row of a `List` of things (works, notes, conversations, results):
+    /// on the Mac a card of its own, rounded with `QuietRadius.card`, a
+    /// little apart from the next and lit a shade on hover, in place of the
+    /// square full-width fill a Mac list otherwise draws behind a row. On
+    /// iPhone and iPad the inset-grouped list already rounds its sections,
+    /// so this is `councilListRow()` there.
+    ///
+    /// Not for a `Form`: a grouped form draws its sections as cards already.
+    func quietListRow() -> some View {
+        #if os(macOS)
+        modifier(QuietCardRow())
+        #else
+        councilListRow()
+        #endif
+    }
+
+    /// A section header in a list of `quietListRow()` cards: on the Mac,
+    /// held to the measure with the cards. Nothing elsewhere.
+    func quietListHeader() -> some View {
+        #if os(macOS)
+        modifier(QuietListHeaderMargin())
+        #else
+        self
+        #endif
+    }
+
+    /// Something resting on the page outside a list (a notice, a panel):
+    /// padded, on the surface colour, with `QuietRadius.card` corners and a
+    /// hairline edge.
+    func quietCard(padding: CGFloat = QuietSpace.l) -> some View {
+        modifier(QuietCardBackground(padding: padding))
+    }
+}
+
+#if os(macOS)
+/// A Mac list lays its section headers across the whole list, under the
+/// scroller, but its rows only beside it. The cards make that up by giving
+/// the scroller's width back from their trailing margin, which works until
+/// the margin is narrower than the scroller: then the cards end at the
+/// scroller and a header ran on past them (11pt in a narrow window,
+/// measured 2026-12-10). So a header's trailing padding is never less than
+/// the scroller's width, and it ends where the cards do at every width.
+private struct QuietListHeaderMargin: ViewModifier {
+    @Environment(\.quietMeasureMargin) private var margin
+    @Environment(\.quietScrollerInset) private var scrollerInset
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.leading, margin)
+            .padding(.trailing, max(margin, scrollerInset))
+    }
+}
+
+/// The card is drawn in the row's own content, not its `listRowBackground`:
+/// a Mac list sets a row's background and its content (and its section
+/// headers) by different insets, which differ again between list styles, so
+/// a card in the background never quite stood on the page title's edge
+/// (8 to 17pt off, measured 2026-12-10). In the content, card and title are
+/// placed by the same row insets, so they share both edges in every list.
+private struct QuietCardRow: ViewModifier {
+    @Environment(\.councilPalette) private var palette
+    @Environment(\.quietMeasureMargin) private var margin
+    @Environment(\.quietScrollerInset) private var scrollerInset
+    @State private var hovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, QuietSpace.l)
+            .padding(.vertical, QuietSpace.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                RoundedRectangle.quietCard
+                    .fill(fill)
+                    .overlay {
+                        RoundedRectangle.quietCard
+                            .fill(palette.text.opacity(hovering ? 0.045 : 0))
+                    }
+                    .animation(.easeOut(duration: 0.12), value: hovering)
+            }
+            .contentShape(.quietCard)
+            .onHover { hovering = $0 }
+            // Half the gap above, half below: cards 6pt apart.
+            .listRowInsets(EdgeInsets(top: 3, leading: margin, bottom: 3,
+                                      trailing: max(0, margin - scrollerInset)))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+    }
+
+    /// The theme's surface; Default's is the system's own faint fill.
+    private var fill: Color {
+        palette.isSystem ? Color(nsColor: .quaternarySystemFill) : palette.surface
+    }
+}
+#endif
+
+private struct QuietCardBackground: ViewModifier {
+    @Environment(\.councilPalette) private var palette
+    let padding: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .padding(padding)
+            .background(palette.surface, in: .quietCard)
+            .overlay { RoundedRectangle.quietCard.strokeBorder(palette.separator, lineWidth: 0.5) }
+    }
+}
+
+/// A suggestion to tap (Ask's opening questions, Search's starting words):
+/// a capsule on the surface colour with a hairline edge.
+struct QuietChipButtonStyle: ButtonStyle {
+    @Environment(\.councilPalette) private var palette
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.quietSecondary)
+            .foregroundStyle(palette.text)
+            .padding(.horizontal, QuietSpace.l)
+            .padding(.vertical, QuietSpace.s + QuietSpace.xxs)
+            .background(palette.surface, in: .capsule)
+            .overlay {
+                Capsule().fill(palette.text.opacity(configuration.isPressed ? 0.08 : 0))
+            }
+            .overlay { Capsule().strokeBorder(palette.separator, lineWidth: 0.5) }
+            .contentShape(.capsule)
+            .opacity(isEnabled ? 1 : 0.5)
+    }
+}
+
+extension ButtonStyle where Self == QuietChipButtonStyle {
+    static var quietChip: QuietChipButtonStyle { QuietChipButtonStyle() }
 }

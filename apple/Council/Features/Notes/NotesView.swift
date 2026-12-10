@@ -45,21 +45,17 @@ struct NotesView: View {
 
     var body: some View {
         content
-            .navigationTitle("Notes")
+            .quietNavigationTitle("Notes")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .councilScreenBackground()
             .quietMeasure()
+            #if os(iOS)
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Picker("Show", selection: $kind) {
-                        ForEach(Kind.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .fixedSize()
-                }
+                ToolbarItem(placement: .principal) { kindPicker }
             }
+            #endif
             .searchable(text: $query, prompt: kind == .notes ? "Search notes" : "Search highlights")
             // Every highlight or note write, from any screen, moves the
             // revision, so a note edited in the reader's sheet or deleted in
@@ -69,6 +65,40 @@ struct NotesView: View {
             }
     }
 
+    /// Notes or Highlights. In the bar's centre on iPhone and iPad; on the
+    /// Mac beside the page's title, where it is the page's own control
+    /// rather than a third shape in the toolbar beside the search field and
+    /// the sidebar button, which it was shorter than.
+    private var kindPicker: some View {
+        Picker("Show", selection: $kind) {
+            ForEach(Kind.allCases) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+    }
+
+    /// The Mac's page header, with the Notes/Highlights switch.
+    private var pageHeader: QuietPageHeader<some View> {
+        QuietPageHeader("Notes", subtitle: subtitle) {
+            #if os(macOS)
+            kindPicker
+                .controlSize(.large)
+            #endif
+        }
+    }
+
+    private var subtitle: Text? {
+        switch kind {
+        case .notes:
+            guard let count = notes?.count, count > 0 else { return nil }
+            return Text(count == 1 ? "1 note" : "\(count) notes")
+        case .highlights:
+            guard let count = highlights?.count, count > 0 else { return nil }
+            return Text(count == 1 ? "1 highlight" : "\(count) highlights")
+        }
+    }
+
     @ViewBuilder
     private var content: some View {
         if model.annotations == nil {
@@ -76,13 +106,16 @@ struct NotesView: View {
             switch model.state {
             case .preparing:
                 ProgressView()
+                    .quietPageHeader(pageHeader)
             default:
                 ContentUnavailableView("Notes Unavailable", systemImage: "exclamationmark.triangle",
                                        description: Text("Your notes and highlights couldn’t be opened."))
+                    .quietPageHeader(pageHeader)
             }
         } else if let loadError {
             ContentUnavailableView("Notes Unavailable", systemImage: "exclamationmark.triangle",
                                    description: Text(loadError))
+                .quietPageHeader(pageHeader)
         } else {
             switch kind {
             case .notes: notesList
@@ -98,23 +131,29 @@ struct NotesView: View {
             if notes.isEmpty {
                 QuietEmptyState("No notes yet",
                                 message: Text("While reading, tap a verse or paragraph and choose Note to write about it."))
+                    .quietPageHeader(pageHeader)
             } else if shown.isEmpty {
                 QuietEmptyState("Nothing found",
                                 message: Text("Nothing here matches “\(trimmedQuery)”."))
+                    .quietPageHeader(pageHeader)
             } else {
-                List(shown) { note in
-                    NavigationLink(value: ReadingRoute.note(id: note.id)) {
-                        NoteRow(note: note)
+                List {
+                    pageHeader.listRow()
+                    ForEach(shown) { note in
+                        NavigationLink(value: ReadingRoute.note(id: note.id)) {
+                            NoteRow(note: note)
+                        }
+                        .deleteWithConfirmation(title: "Delete this note?") {
+                            await delete(note: note)
+                        }
+                        .quietListRow()
                     }
-                    .deleteWithConfirmation(title: "Delete this note?") {
-                        await delete(note: note)
-                    }
-                    .councilListRow()
                 }
                 .refreshable { await load() }
             }
         } else {
             ProgressView()
+                .quietPageHeader(pageHeader)
         }
     }
 
@@ -125,23 +164,29 @@ struct NotesView: View {
             if highlights.isEmpty {
                 QuietEmptyState("Nothing highlighted yet",
                                 message: Text("Tap a verse or paragraph while reading, then choose a colour."))
+                    .quietPageHeader(pageHeader)
             } else if shown.isEmpty {
                 QuietEmptyState("Nothing found",
                                 message: Text("Nothing here matches “\(trimmedQuery)”."))
+                    .quietPageHeader(pageHeader)
             } else {
-                List(shown) { highlight in
-                    NavigationLink(value: ReadingRoute.passage(id: highlight.contentUnitId)) {
-                        HighlightRow(highlight: highlight)
+                List {
+                    pageHeader.listRow()
+                    ForEach(shown) { highlight in
+                        NavigationLink(value: ReadingRoute.passage(id: highlight.contentUnitId)) {
+                            HighlightRow(highlight: highlight)
+                        }
+                        .deleteWithConfirmation(title: "Delete this highlight?") {
+                            await delete(highlight: highlight)
+                        }
+                        .quietListRow()
                     }
-                    .deleteWithConfirmation(title: "Delete this highlight?") {
-                        await delete(highlight: highlight)
-                    }
-                    .councilListRow()
                 }
                 .refreshable { await load() }
             }
         } else {
             ProgressView()
+                .quietPageHeader(pageHeader)
         }
     }
 
@@ -206,7 +251,7 @@ private struct NoteRow: View {
     @Environment(\.councilPalette) private var palette
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: QuietSpace.xs + QuietSpace.xxs) {
             // The reader's own words, in the reading face.
             Text(note.body.isEmpty ? "No text" : note.body)
                 .font(.councilReading())
@@ -219,10 +264,9 @@ private struct NoteRow: View {
                     .lineLimit(2)
             }
             Text(caption(reference: note.reference, source: note.sourceTitle, date: note.updatedAt))
-                .font(.caption)
+                .font(.quietMeta)
                 .foregroundStyle(palette.secondaryLabel)
         }
-        .padding(.vertical, 2)
     }
 }
 
@@ -233,28 +277,27 @@ private struct HighlightRow: View {
     @ScaledMetric(relativeTo: .body) private var swatchHeight = 36
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: QuietSpace.m) {
             let colour = HighlightColour.fromID(highlight.colour)
-            RoundedRectangle(cornerRadius: 3)
+            Capsule()
                 .fill(Color(rgba: colour.resolve(dark: palette.brightness == .dark)))
                 // A hairline so the pale light-mode washes still show on a
                 // white row.
                 .strokeBorder(palette.separator, lineWidth: 0.5)
                 .frame(width: 4, height: swatchHeight)
                 .accessibilityLabel(colour.label)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: QuietSpace.xs + QuietSpace.xxs) {
                 Text(highlight.quote)
                     .font(.councilReading(size: 16))
                     .foregroundStyle(palette.text)
                     .lineLimit(3)
                 Text(caption(reference: highlight.reference, source: highlight.sourceTitle,
                              date: highlight.createdAt))
-                    .font(.caption)
+                    .font(.quietMeta)
                     .foregroundStyle(palette.secondaryLabel)
             }
         }
         .accessibilityElement(children: .combine)
-        .padding(.vertical, 2)
     }
 }
 

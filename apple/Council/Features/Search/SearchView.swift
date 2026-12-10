@@ -41,7 +41,7 @@ struct SearchView: View {
 
     var body: some View {
         content
-            .navigationTitle("Search")
+            .quietNavigationTitle("Search")
             .councilScreenBackground(grouped: true)
             .quietMeasure()
             #if os(iOS)
@@ -83,14 +83,19 @@ struct SearchView: View {
             } actions: {
                 ProgressView()
             }
+            .quietPageHeader(pageHeader)
         case .failed(let message):
             ContentUnavailableView("Library Unavailable", systemImage: "exclamationmark.triangle",
                                    description: Text(message))
+                .quietPageHeader(pageHeader)
         case .ready:
             if trimmedQuery.isEmpty {
                 if recents.isEmpty {
                     QuietEmptyState("Search the library",
-                                    message: Text("Find passages by word, phrase, author or work."))
+                                    message: Text("Find passages by word, phrase, author or work.")) {
+                        suggestions
+                    }
+                    .quietPageHeader(pageHeader)
                 } else {
                     recentList
                 }
@@ -99,15 +104,49 @@ struct SearchView: View {
                 // not a query that found nothing.
                 ContentUnavailableView("Search Failed", systemImage: "exclamationmark.triangle",
                                        description: Text(errorMessage))
+                    .quietPageHeader(pageHeader)
             } else if let results, !results.groups.isEmpty {
                 resultList(results)
             } else if let results, results.query == trimmedQuery {
                 noResults
+                    .quietPageHeader(pageHeader)
             } else {
                 ProgressView()
+                    .quietPageHeader(pageHeader)
             }
         }
     }
+
+    /// The Mac's page header: what the page is for, or what was found.
+    private var pageHeader: QuietPageHeader<EmptyView> {
+        QuietPageHeader("Search", subtitle: subtitle)
+    }
+
+    private var subtitle: Text {
+        if let results, results.query == trimmedQuery, !trimmedQuery.isEmpty, !results.groups.isEmpty {
+            let passages = results.groups.reduce(0) { $0 + $1.results.count }
+            let works = results.groups.count
+            return Text("\(passages == 1 ? "1 passage" : "\(passages) passages") in \(works == 1 ? "1 work" : "\(works) works")")
+        }
+        return Text("Every word of everything in your library.")
+    }
+
+    /// A few ways in for a reader who hasn't searched yet: a word, a phrase,
+    /// a name and a teaching, each one tap from a result.
+    private var suggestions: some View {
+        HStack(spacing: QuietSpace.s) {
+            ForEach(Self.suggestedSearches, id: \.self) { suggestion in
+                Button(suggestion) {
+                    query = suggestion
+                    remember(suggestion)
+                }
+                .buttonStyle(.quietChip)
+            }
+        }
+        .padding(.top, QuietSpace.xs)
+    }
+
+    private static let suggestedSearches = ["grace", "the Word was God", "Augustine", "baptism"]
 
     /// Flutter's empty `_Results`: the search only reaches what is installed,
     /// so finding nothing may mean the library is missing the text rather
@@ -123,6 +162,7 @@ struct SearchView: View {
 
     private func resultList(_ results: SearchResults) -> some View {
         List {
+            pageHeader.listRow()
             ForEach(results.groups) { group in
                 Section {
                     ForEach(group.results) { result in
@@ -130,7 +170,7 @@ struct SearchView: View {
                                                                   unitID: result.id, find: results.hits)) {
                             SearchResultRow(result: result)
                         }
-                        .councilListRow()
+                        .quietListRow()
                     }
                 } header: {
                     SearchGroupHeader(group: group)
@@ -142,35 +182,49 @@ struct SearchView: View {
 
     private var recentList: some View {
         List {
+            pageHeader.listRow()
             Section {
                 ForEach(recents, id: \.self) { recent in
                     Button {
                         query = recent
                     } label: {
-                        Label(recent, systemImage: "clock.arrow.circlepath")
-                            .foregroundStyle(palette.text)
+                        RecentSearchRow(text: recent)
                     }
+                    // A row, not a push button (the Mac's default in a list).
+                    .buttonStyle(.plain)
                     .swipeActions {
                         Button("Remove", systemImage: "trash", role: .destructive) {
-                            model.recentSearches.remove(recent)
-                            recents = model.recentSearches.all()
+                            removeRecent(recent)
                         }
                     }
-                    .councilListRow()
+                    .contextMenu {
+                        Button("Remove from Recent Searches", systemImage: "trash", role: .destructive) {
+                            removeRecent(recent)
+                        }
+                    }
+                    .quietListRow()
                 }
             } header: {
-                HStack {
-                    Text("Recent")
+                HStack(alignment: .firstTextBaseline) {
+                    QuietLabel("Recent searches")
                     Spacer()
                     Button("Clear") {
                         model.recentSearches.clear()
                         recents = []
                     }
-                    .font(.subheadline)
+                    .buttonStyle(.plain)
+                    .font(.quietSecondary)
+                    .foregroundStyle(palette.accent)
                     .textCase(nil)
                 }
+                .quietListHeader()
             }
         }
+    }
+
+    private func removeRecent(_ recent: String) {
+        model.recentSearches.remove(recent)
+        recents = model.recentSearches.all()
     }
 
     private func remember(_ query: String) {
@@ -276,18 +330,51 @@ private struct SearchResult: Sendable, Identifiable {
 
 // MARK: - Rows
 
-private struct SearchGroupHeader: View {
-    let group: SearchGroup
+/// A recent search: the words, set as they were typed, with the clock
+/// that says what kind of row this is and the arrow that says it runs again.
+private struct RecentSearchRow: View {
+    let text: String
+    @Environment(\.councilPalette) private var palette
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: QuietSpace.m) {
+            Image(systemName: "clock.arrow.circlepath")
+                .foregroundStyle(palette.secondaryLabel)
+                .frame(width: 20)
+                .accessibilityHidden(true)
+            Text(text)
+                .foregroundStyle(palette.text)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            Image(systemName: "arrow.up.left")
+                .font(.quietMeta)
+                .foregroundStyle(palette.secondaryLabel)
+                .accessibilityHidden(true)
+        }
+        .contentShape(.rect)
+    }
+}
+
+/// A work in the results: its title in the display serif, as a shelf is
+/// named in the Library, with its author and tradition beneath.
+private struct SearchGroupHeader: View {
+    let group: SearchGroup
+    @Environment(\.councilPalette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: QuietSpace.xxs) {
             Text(group.title)
+                .font(.quietSectionTitle)
+                .foregroundStyle(palette.text)
             if let detail {
                 Text(detail)
-                    .font(.caption)
-                    .textCase(nil)
+                    .font(.quietMeta)
+                    .foregroundStyle(palette.secondaryLabel)
             }
         }
+        .textCase(nil)
+        .padding(.top, QuietSpace.s)
+        .quietListHeader()
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
@@ -308,18 +395,18 @@ private struct SearchResultRow: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: QuietSpace.xs) {
             // Words found in the title carry the reader's find mark rather
-            // than bold, which a headline already is. A section found by its
+            // than bold, which a title already is. A section found by its
             // title alone shows its opening below, nothing in it marked.
             Text(FindMarks.attributed(result.title, marks: result.titleHits, dark: colorScheme == .dark))
-                .font(.headline)
+                .font(.quietRowTitle)
                 .foregroundStyle(palette.text)
             Text(snippet)
-                .font(.subheadline)
+                .font(.quietSecondary)
+                .lineSpacing(2)
                 .lineLimit(4)
         }
-        .padding(.vertical, 2)
     }
 
     /// The matching verse: its number in the accent, the text in the
@@ -331,7 +418,7 @@ private struct SearchResultRow: View {
         if let number = snippet.number {
             var marker = AttributedString("\(number) ")
             marker.foregroundColor = palette.accent
-            marker.font = .subheadline.weight(.bold)
+            marker.font = Font.quietSecondary.weight(.bold)
             out += marker
         }
         if snippet.leadingEllipsis { out += plain("…") }
@@ -342,7 +429,7 @@ private struct SearchResultRow: View {
             out += plain(String(decoding: units[cursor..<hit.lowerBound], as: UTF16.self))
             var word = AttributedString(String(decoding: units[hit], as: UTF16.self))
             word.foregroundColor = palette.text
-            word.font = .subheadline.weight(.semibold)
+            word.font = Font.quietSecondary.weight(.semibold)
             out += word
             cursor = hit.upperBound
         }
