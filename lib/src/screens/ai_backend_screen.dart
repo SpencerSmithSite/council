@@ -3,11 +3,14 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/inference/cloud_backend.dart';
 import '../services/inference/inference_provider.dart';
 import '../services/device_storage.dart';
 import '../services/inference/local_model_backend.dart';
+import '../services/inference/local_model_downloads.dart';
+import '../services/inference/local_model_upgrade.dart';
 import '../services/inference/platform_llm_backend.dart';
 import '../services/ollama_service.dart';
 import '../theme/glass_controls.dart';
@@ -712,9 +715,13 @@ class _LocalModelSettings extends StatefulWidget {
 }
 
 class _LocalModelSettingsState extends State<_LocalModelSettings> {
-  StreamSubscription<int>? _install;
-  int? _progress;
+  final LocalModelDownloads _downloads = LocalModelDownloads.instance;
   String? _error;
+
+  /// The selected model's download, which may have been started here, in
+  /// onboarding or by a background upgrade.
+  int? get _progress => _downloads
+      .progressOf(context.read<InferenceProvider>().localModel.id);
 
   /// Bumped whenever the weights appear or disappear, to re-run the
   /// installed-check that decides which buttons this card shows.
@@ -727,9 +734,29 @@ class _LocalModelSettingsState extends State<_LocalModelSettings> {
       _tiers = LocalModelChoice.tiersHere();
 
   @override
+  void initState() {
+    super.initState();
+    _downloads.addListener(_downloadsChanged);
+  }
+
+  /// Not cancelled when the card closes: the download belongs to the app,
+  /// and carries on.
+  @override
   void dispose() {
-    _install?.cancel();
+    _downloads.removeListener(_downloadsChanged);
     super.dispose();
+  }
+
+  int _seenGeneration = LocalModelDownloads.instance.generation;
+
+  void _downloadsChanged() {
+    if (!mounted) return;
+    setState(() {
+      if (_downloads.generation != _seenGeneration) {
+        _seenGeneration = _downloads.generation;
+        _installChanged++;
+      }
+    });
   }
 
   /// Free space, and whether this model fits in it.
@@ -761,26 +788,10 @@ class _LocalModelSettingsState extends State<_LocalModelSettings> {
       return;
     }
     if (!mounted) return;
-    setState(() {
-      _progress = 0;
-      _error = null;
-    });
-    _install?.cancel();
-    _install = choice.install().listen(
-      (p) => setState(() => _progress = p),
-      onError: (Object e) => setState(() {
-        _error = e.toString();
-        _progress = null;
-      }),
-      onDone: () {
-        if (!mounted) return;
-        setState(() {
-          _progress = null;
-          _installChanged++;
-        });
-        context.read<InferenceProvider>().refreshStatus();
-      },
-    );
+    setState(() => _error = null);
+    final inference = context.read<InferenceProvider>();
+    await _downloads.start(choice);
+    await inference.refreshStatus();
   }
 
   /// Delete the weights, after asking.
@@ -874,7 +885,7 @@ class _LocalModelSettingsState extends State<_LocalModelSettings> {
                   // mid-download would leave the finished file attached to the
                   // wrong choice.
                   onChanged: (v) {
-                    if (_progress != null) return;
+                    if (_downloads.anyRunning) return;
                     context
                         .read<InferenceProvider>()
                         .setLocalModel(v ?? selected.id);
@@ -982,16 +993,75 @@ class _LocalModelSettingsState extends State<_LocalModelSettings> {
                   );
                 },
               ),
-            if (_error != null) ...[
+            if ((_error ?? _downloads.errorOf(selected.id)) != null) ...[
               const SizedBox(height: 8),
-              Text(_error!,
+              Text((_error ?? _downloads.errorOf(selected.id))!,
                   style: TextStyle(
                       color: Theme.of(context).colorScheme.error,
                       fontSize: 12)),
             ],
+            const _KeepModelUpToDate(),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The switch for [LocalModelUpgrade], and a line saying what the last
+/// upgrade did, so a model that changed under the reader is never a mystery.
+class _KeepModelUpToDate extends StatefulWidget {
+  const _KeepModelUpToDate();
+
+  @override
+  State<_KeepModelUpToDate> createState() => _KeepModelUpToDateState();
+}
+
+class _KeepModelUpToDateState extends State<_KeepModelUpToDate> {
+  bool _enabled = true;
+  String? _from;
+  String? _to;
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((prefs) {
+      if (!mounted) return;
+      setState(() {
+        _enabled = prefs.getBool(LocalModelUpgrade.enabledKey) ?? true;
+        _from = prefs.getString(LocalModelUpgrade.lastFromKey);
+        _to = prefs.getString(LocalModelUpgrade.lastToKey);
+      });
+    });
+  }
+
+  Future<void> _set(bool value) async {
+    setState(() => _enabled = value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(LocalModelUpgrade.enabledKey, value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final small = Theme.of(context).textTheme.bodySmall;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 8),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _enabled,
+          onChanged: _set,
+          title: const Text('Keep the model up to date'),
+          subtitle: const Text(
+            'When a better model of the same size comes out, download it in '
+            'the background on Wi-Fi and switch to it once it works. The '
+            'current one keeps answering until then.',
+          ),
+        ),
+        if (_from != null && _to != null)
+          Text('Upgraded from $_from to $_to.', style: small),
+      ],
     );
   }
 }

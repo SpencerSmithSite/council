@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'cloud_backend.dart';
 import 'inference_backend.dart';
 import 'local_model_backend.dart';
+import 'local_model_upgrade.dart';
 import 'ollama_backend.dart';
 import 'platform_llm_backend.dart';
 
@@ -136,6 +137,12 @@ class InferenceProvider extends ChangeNotifier {
     _isLoaded = true;
     notifyListeners();
     unawaited(refreshStatus());
+    unawaited(LocalModelUpgrade.run(
+      currentId: _localModelId,
+      inUse: _backendId == LocalModelBackend.backendId,
+      select: setLocalModel,
+      onChange: notifyListeners,
+    ));
   }
 
   /// Where a reader who has never chosen a backend begins.
