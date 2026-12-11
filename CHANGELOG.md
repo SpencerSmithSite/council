@@ -26,6 +26,10 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Fixes
 
+- **No more "isn't 16 KB compatible" warning on Android.** The search
+  engine's runtime is now a current build made for Android's larger memory
+  pages, so Council runs normally on newer Android phones instead of in
+  compatibility mode.
 - **Choosing a local model in setup downloads it.** On Android, Windows and
   Linux, "Download a local model" is already selected on the AI step, and
   carrying on with it selected didn't download anything until you went to

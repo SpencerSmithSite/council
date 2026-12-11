@@ -23,18 +23,17 @@ set -euo pipefail
 
 APK="${1:-build/app/outputs/flutter-apk/app-release.apk}"
 
-# Known and accepted, each with the reason it is not simply fixed.
+# Known and accepted, each with the reason it is not simply fixed. Empty now:
+# libonnxruntime.so was the last, and the unmaintained onnxruntime plugin's 4 KB
+# build of it is replaced with Microsoft's 16 KB-aligned one at build time (see
+# android/build.gradle.kts).
 #
-#   libonnxruntime.so     the embedding runtime, pub release 1.4.1 (2024-03-27)
-#                         and unmaintained. PLAN.md holds the exit: flutter_gemma
-#                         is the destination, gated on re-embedding the corpus.
 # The four Qualcomm Hexagon DSP skeletons used to be here and are now excluded
 # from the APK entirely (see android/app/build.gradle.kts). They are deliberately
 # *not* listed below: if a change puts them back, this should fail rather than
 # wave through 42 MB and four misaligned libraries that were already decided
 # about once.
 ALLOWED=(
-  libonnxruntime.so
 )
 
 # 16 KB. A library aligned to more (the Flutter engine uses 64 KB) is fine.
@@ -66,7 +65,7 @@ unzip -q -o "$APK" 'lib/*' -d "$WORK"
 
 allowed() {
   local name="$1" entry
-  for entry in "${ALLOWED[@]}"; do [[ "$entry" == "$name" ]] && return 0; done
+  for entry in ${ALLOWED[@]+"${ALLOWED[@]}"}; do [[ "$entry" == "$name" ]] && return 0; done
   return 1
 }
 
