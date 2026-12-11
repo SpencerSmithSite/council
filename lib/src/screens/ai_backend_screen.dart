@@ -95,7 +95,8 @@ class AiBackendScreen extends StatelessWidget {
                               'A one-time download that then runs entirely on '
                               'this device, with no account and no key. You '
                               'choose the size — from '
-                              '${inference.localModel.approximateSize} upward.',
+                              '${LocalModelChoice.all.first.approximateSize} '
+                              'upward.',
                           icon: Icons.download_outlined,
                           selected: inference.backendId ==
                               LocalModelBackend.backendId,
@@ -794,11 +795,26 @@ class _LocalModelSettingsState extends State<LocalModelSettings> {
       ? '${(mb / 1024).toStringAsFixed(1)} GB'
       : '$mb MB';
 
-  Future<void> _download(LocalModelChoice choice) async {
+  Future<void> _download(LocalModelChoice choice,
+      {Future<bool> Function()? onlyIf}) async {
     // Checked here as well as shown above, so the refusal holds however the
     // button was reached — and checked at the moment of pressing, because the
-    // reader may have freed space since the screen was drawn.
-    if (!await choice.fitsOnDisk()) {
+    // reader may have freed space since the screen was drawn. Through
+    // startIf, so the card shows the download starting while they run.
+    setState(() => _error = null);
+    var roomy = true;
+    final inference = context.read<InferenceProvider>();
+    final started = await _downloads.startIf(choice, () async {
+      if (onlyIf != null && !await onlyIf()) return false;
+      roomy = await choice.fitsOnDisk();
+      return roomy;
+    });
+    if (started != null) {
+      await started;
+      await inference.refreshStatus();
+      return;
+    }
+    if (!roomy) {
       final free = await DeviceStorage.freeMb();
       if (!mounted) return;
       setState(() => _error =
@@ -806,13 +822,7 @@ class _LocalModelSettingsState extends State<LocalModelSettings> {
           '${choice.approximateSize} plus ${_gb(DeviceStorage.headroomMb)} '
           'to spare'
           '${free == null ? '' : ', and this device has ${_gb(free)} free'}.');
-      return;
     }
-    if (!mounted) return;
-    setState(() => _error = null);
-    final inference = context.read<InferenceProvider>();
-    await _downloads.start(choice);
-    await inference.refreshStatus();
   }
 
   /// Onboarding: make [id] the model and download it, stopping any other
@@ -828,12 +838,14 @@ class _LocalModelSettingsState extends State<LocalModelSettings> {
     for (final running in _downloads.runningIds.toList()) {
       if (running != id) _downloads.cancel(running);
     }
-    await inference.setLocalModel(id);
-    if (!mounted) return;
     final next = offered.firstWhere((m) => m.id == id);
-    if (await next.isInstalled()) return;
-    if (!await next.fitsThisDevice()) return;
-    await _download(next);
+    // Selected before anything is awaited, so the card shows this size
+    // starting at once instead of its Download button for the seconds the
+    // checks take.
+    final selecting = inference.setLocalModel(id);
+    await _download(next, onlyIf: () async =>
+        !await next.isInstalled() && await next.fitsThisDevice());
+    await selecting;
   }
 
   /// Delete the weights, after asking.

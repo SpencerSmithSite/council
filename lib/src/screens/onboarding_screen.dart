@@ -831,7 +831,13 @@ Future<void> startChosenLocalModel(InferenceProvider inference) async {
   final model = inference.localModel;
   final downloads = LocalModelDownloads.instance;
   if (downloads.isRunning(model.id)) return;
-  if (await model.isInstalled()) return;
-  if (!await model.fitsThisDevice() || !await model.fitsOnDisk()) return;
-  unawaited(downloads.start(model).then((_) => inference.refreshStatus()));
+  final started = await downloads.startIf(
+      model,
+      () async =>
+          !await model.isInstalled() &&
+          await model.fitsThisDevice() &&
+          await model.fitsOnDisk());
+  if (started != null) {
+    unawaited(started.then((_) => inference.refreshStatus()));
+  }
 }

@@ -123,4 +123,24 @@ void main() {
     expect(await done, isFalse);
     expect(downloads.errorOf('a'), contains('stopped before it finished'));
   });
+
+  test('startIf shows the download starting while its checks run', () async {
+    final checks = Completer<bool>();
+    final pending = downloads.startIf(model('a'), () => checks.future);
+    await pumpEventQueue();
+    expect(downloads.progressOf('a'), 0);
+    expect(started, isEmpty);
+    checks.complete(true);
+    final done = await pending;
+    expect(done, isNotNull);
+    expect(downloads.isRunning('a'), isTrue);
+    await started['a']!.controller.close();
+    expect(await done!, isTrue);
+  });
+
+  test('startIf starts nothing, and clears the start, when told no', () async {
+    expect(await downloads.startIf(model('a'), () async => false), isNull);
+    expect(downloads.progressOf('a'), isNull);
+    expect(started, isEmpty);
+  });
 }

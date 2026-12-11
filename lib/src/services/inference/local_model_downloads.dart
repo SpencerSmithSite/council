@@ -113,6 +113,32 @@ class LocalModelDownloads extends ChangeNotifier {
     return done.future;
   }
 
+  /// Like [start], but runs [allowed] first (the installed, memory and
+  /// disk checks, which take a few seconds on a phone or a laptop) while
+  /// the download already shows as starting, so a screen that asked for it
+  /// shows progress at once rather than its Download button. Null, with
+  /// nothing started, when [allowed] says no; otherwise [start]'s future.
+  Future<Future<bool>?> startIf(
+      LocalModelChoice choice, Future<bool> Function() allowed) async {
+    final running = _running[choice.id];
+    if (running != null && !_cancelled.contains(choice.id)) return running;
+    final shown = !_progress.containsKey(choice.id);
+    if (shown) {
+      _progress[choice.id] = 0;
+      notifyListeners();
+    }
+    var ok = false;
+    try {
+      ok = await allowed();
+    } finally {
+      if (shown && !_running.containsKey(choice.id)) {
+        _progress.remove(choice.id);
+        if (!ok) notifyListeners();
+      }
+    }
+    return ok ? start(choice) : null;
+  }
+
   /// Stops [id]'s download, if one is running. Its future completes false,
   /// with no error recorded, once the download has wound down.
   void cancel(String id) {
