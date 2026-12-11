@@ -693,13 +693,19 @@ private struct QuietQuotationMark: ViewModifier {
             // space between it and the passage.
             .padding(.leading, pointSize * 0.38)
             .overlay(alignment: .topLeading) {
-                Text(verbatim: "\u{201C}")
+                // After a space: the mark's ink starts a little before its
+                // own origin, and Text cut that sliver off (a flat left edge,
+                // 1.7pt on an iPhone). The space (0.17 of the size) puts the
+                // ink inside the text's bounds; the offset takes it back.
+                Text(verbatim: " \u{201C}")
                     .font(.custom("InstrumentSerif-Regular", fixedSize: pointSize))
                     .foregroundStyle(palette.accent)
                     // The ink starts 0.2 of the size below the line's top
                     // (ascent 0.99, top of the mark 0.79): lift it so its top
-                    // meets the top of the passage's first line.
-                    .offset(y: -pointSize * 0.19)
+                    // meets the top of the passage's first line, which sits a
+                    // little below the passage's own top (0.165, measured on
+                    // an iPhone at two text sizes).
+                    .offset(x: -pointSize * 0.15, y: -pointSize * 0.165)
                     .fixedSize()
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)

@@ -189,8 +189,9 @@ class QuietQuoted extends StatelessWidget {
           left: 0,
           // The ink starts 0.2 of the size below the line's top (ascent 0.99,
           // top of the mark 0.79): lift it so its top meets the top of the
-          // passage's first line.
-          top: -size * 0.19,
+          // passage's first line, which sits a little below the passage's own
+          // top (0.165, as measured in the Apple app).
+          top: -size * 0.165,
           child: ExcludeSemantics(
             child: IgnorePointer(
               child: Text(
