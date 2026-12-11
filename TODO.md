@@ -1813,10 +1813,10 @@ Search and Ask:
 
 Layout on iPhone:
 
-- [ ] The "Augustine" suggestion on the empty Search screen hyphenates as
+- [x] The "Augustine" suggestion on the empty Search screen hyphenates as
       "Augus-tine".
-- [ ] The highlight colour dots are hard to see in dark mode.
-- [ ] After scrolling back from Romans 9 into Romans 8, the reader's title
+- [x] The highlight colour dots are hard to see in dark mode.
+- [x] After scrolling back from Romans 9 into Romans 8, the reader's title
       still says Romans 9 until you scroll further.
-- [ ] Long section titles run to six lines under notes and highlights from
+- [x] Long section titles run to six lines under notes and highlights from
       *On the Incarnation*; clamp them to two.

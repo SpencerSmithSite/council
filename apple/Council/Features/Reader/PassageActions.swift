@@ -91,7 +91,7 @@ private struct PassageActionButtons: View {
                     Label {
                         Text(colour.label)
                     } icon: {
-                        colour.swatch(dark: colorScheme == .dark)
+                        colour.swatchImage(dark: colorScheme == .dark)
                     }
                     .tag(Optional(colour))
                     #else
