@@ -117,6 +117,14 @@ struct CouncilWindowBackdrop: Equatable {
     /// The page's paint over the window: 1 opaque (as when not translucent),
     /// 0 none, leaving the bare material.
     var pageOpacity = 1.0
+    /// Draw the material as in a key window even when the window isn't one.
+    /// A Mac window's material goes flat and nearly opaque while another
+    /// window is in front, which is always the case while the Settings
+    /// window is: so the main window showed no change as Transparency and
+    /// Blur moved (2026-12-10). On only while Settings is open
+    /// (`ThemeStore.previewsWindowBackdrop`); otherwise an inactive window
+    /// looks inactive, as every Mac window does.
+    var appearsActive = false
 
     /// Whether Council paints the page rather than leaving it to the system's
     /// scroll views. A custom theme always paints its own; Default paints the
@@ -133,13 +141,14 @@ struct CouncilWindowBackdrop: Equatable {
     /// every window's view identity.
     var windowStyle: AnyShapeStyle {
         guard isTranslucent else { return AnyShapeStyle(.windowBackground) }
-        return switch material {
-        case .ultraThin: AnyShapeStyle(.ultraThinMaterial)
-        case .thin: AnyShapeStyle(.thinMaterial)
-        case .regular: AnyShapeStyle(.regularMaterial)
-        case .thick: AnyShapeStyle(.thickMaterial)
-        case .ultraThick: AnyShapeStyle(.ultraThickMaterial)
+        let style: Material = switch material {
+        case .ultraThin: .ultraThinMaterial
+        case .thin: .thinMaterial
+        case .regular: .regularMaterial
+        case .thick: .thickMaterial
+        case .ultraThick: .ultraThickMaterial
         }
+        return AnyShapeStyle(style.materialActiveAppearance(appearsActive ? .active : .automatic))
     }
     #endif
 }

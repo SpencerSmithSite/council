@@ -76,6 +76,12 @@ final class ThemeStore {
             windowBlur = translucency.blur
         }
     }
+
+    /// While the Settings window is open, the main windows behind it keep
+    /// their material drawn as active, so moving Transparency or Blur shows
+    /// there as it happens. Not stored: set by the Settings window as it
+    /// opens and closes.
+    var previewsWindowBackdrop = false
     #endif
 
     /// The theme in effect: Quiet for an id this build doesn't know.
@@ -127,7 +133,8 @@ final class ThemeStore {
         return CouncilWindowBackdrop(
             isTranslucent: translucent,
             material: WindowMaterial(blur: windowBlur),
-            pageOpacity: translucent ? 1 - windowTransparency : 1
+            pageOpacity: translucent ? 1 - windowTransparency : 1,
+            appearsActive: previewsWindowBackdrop
         )
         #else
         return CouncilWindowBackdrop()
