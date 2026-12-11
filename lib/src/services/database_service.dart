@@ -67,7 +67,10 @@ class DatabaseService {
   /// one that reshapes a table a pack carries, since the merge copies columns
   /// by position. Space 2 was that: `traditions` gained four columns with the
   /// branch taxonomy, and an app on space 1 would refuse every new fragment.
-  static const int idSpace = 2;
+  /// Space 3 corrected the text of 385 settled sources where they stand
+  /// (`tools/correct_in_place.py`): the ids kept their meaning, so readers'
+  /// annotations stay put, but their text changed under them.
+  static const int idSpace = 3;
 
   /// The embedding model this build encodes queries with.
   ///

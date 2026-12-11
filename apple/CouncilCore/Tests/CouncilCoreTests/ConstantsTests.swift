@@ -6,7 +6,7 @@ import Testing
 // users' devices; a change here has to be deliberate on both sides.
 
 @Test func corpusConstantsMatchFlutter() {
-    #expect(CorpusConstants.idSpace == 2)
+    #expect(CorpusConstants.idSpace == 3)
     #expect(CorpusConstants.embeddingModel == "all-MiniLM-L6-v2-int8-384")
 }
 
