@@ -919,6 +919,18 @@ cases you are in:
 The bundled core (`assets/theology.db.gz`) is inside the binary, so a change to
 it always needs a release regardless — bump `DatabaseService.corpusVersion`.
 
+**A correction to text already in the corpus** goes through
+`tools/correct_in_place.py` instead of the loader, after re-parsing:
+
+```bash
+python3 tools/correct_in_place.py --units tools/data/<whatever>_units.json        # report
+python3 tools/correct_in_place.py --units tools/data/<whatever>_units.json --write
+```
+
+It updates units where they stand, so readers' annotations stay attached, and
+then the same chunk, embedding and pack steps follow. It is a rewrite of
+settled ids, so expect the id space to bump.
+
 ## Performance — one fix deferred, deliberately
 
 - [ ] **Store chunk vectors as contiguous blocks rather than 434,764 rows.**
@@ -1727,22 +1739,56 @@ iOS 27.2, and the Mac, while capturing footage. Left for later.
 
 Text:
 
-- [ ] **Heidelberg Catechism, Question 1 is missing words.** The answer reads
-      without "am not my own", "precious blood" and "has fully satisfied", so
-      words were lost at ingest. Check the rest of the catechism against its
-      source while there.
-- [ ] **Spurgeon's *Morning and Evening* carries website leftovers.** It opens
-      with "set your browser start page to…", and section titles keep link
-      text such as "[59]Go To Evening Reading".
-- [ ] **Stray spaces before punctuation** in *Confessions* and *On the
-      Incarnation* ("in You .", "God ;"). Likely others from the same source;
-      worth one pass across the corpus.
+- [x] **Heidelberg Catechism, Question 1 is missing words.** Fixed in
+      `ingest_ccel.py`, 2026-12-11. Footnote bodies were dropped by the
+      *line*, and a wrapped line of an answer can open with a marker too
+      ("[6] but belong unto my faithful Saviour…"), so 56 of the 129 answers
+      had lines cut out of the middle. They are now dropped by the paragraph,
+      and all 129 answers match the CCEL export word for word. The Lord's Day
+      and Part headings no longer trail onto the answer before them ("…for
+      such deliverance. The First Part--Of The Misery Of Man Lord's Day 2"),
+      nor Dordt's head-of-doctrine titles onto its articles.
+- [x] **Spurgeon's *Morning and Evening* carries website leftovers.** Fixed
+      in `ingest_reformation.py`: the bracketed "set your browser start page"
+      note is dropped (`is_site_note`), and the "[33]Go To Evening Reading"
+      link ends a heading instead of being part of it (`NAV_LINK`), so all 731
+      readings are titled "Morning, January 1" and so on. No other CCEL work
+      changes.
+- [x] **Stray spaces before punctuation** in *Confessions* and *On the
+      Incarnation* ("in You .", "God ;"). One pass across the corpus found
+      375,000, nearly all from one cause: the HTML ingesters replaced every
+      tag with a space, and New Advent links almost every noun, so a space
+      landed before each comma or stop after a link. `tools/html_text.py` now
+      deletes inline tags (keeping a space only where a tag is all that parts
+      two words) and closes up the old printers' spaced punctuation. New
+      Advent 287,635 → 13, the Summa 80,657 → 0, Philaret 491 → 20. Unit
+      boundaries do not move (see `units_from_paragraphs`). Two finds on the
+      way: eleven New Advent passages had lost up to a paragraph each to a
+      stray "<baptized" in the page, and Philaret's question 288 had been run
+      into the answer to 287; both are back.
+      **Not yet in the published packs.** `tools/correct_in_place.py` writes
+      the corrected text over the stored units, keeping their ids, so
+      highlights, notes and bookmarks stay on their passages (a highlight
+      inside a corrected passage can sit a few characters off until
+      re-anchoring below exists). Tried on a copy of the corpus: 385 sources,
+      27,843 units, 86,923 chunks to re-embed. Because settled ids change
+      their text, `build_packs.py` bumps the id space to 3, so the packs must
+      ship *with* an app release that raises `DatabaseService.idSpace` and
+      `CorpusConstants.idSpace` to 3 — not before it.
+- [ ] **Wikisource has the same stray spaces, about 3,000** (Menno Simons, *The
+      Nestorians and their Rituals*, *De Ecclesia*). Left out of the pass
+      above because Wikisource units are cut by length (`split_oversized`), so
+      shorter text moves unit boundaries in six works; it needs the same
+      legacy-length grouping New Advent got before it can be corrected in
+      place.
 
 Search and Ask:
 
 - [ ] **Search missed a famous line.** "He was made man that we might be made
       God" did not put *On the Incarnation* on the first screen of results,
       though the line is in §54.
+      Not the stray spaces: the line was intact apart from "God ;", and the
+      full-text index ignores punctuation. A ranking question.
 - [ ] **Ask missed *Confessions* for a close paraphrase.** "What does Augustine
       mean when he says our heart is restless?" did not retrieve it; "Why does
       Augustine say our hearts are restless until they rest in God?" does.

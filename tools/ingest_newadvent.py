@@ -25,6 +25,9 @@ import subprocess
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from html_text import drop_inline_tags, tidy_punctuation  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "newadvent"
 MANIFEST = ROOT / "tools" / "data" / "newadvent_manifest.json"
@@ -70,6 +73,8 @@ MIN_PART_CHARS = 80
 # Paragraph-chunking target for works with no section headings.
 CHUNK_TARGET_CHARS = 2500
 TAG_RE = re.compile(r"<[^>]+>")
+# A word written where a link was meant to open; see `clean_text`.
+BOGUS_TAG_RE = re.compile(r"<(?=baptiz)", re.I)
 WS_RE = re.compile(r"[ \t ]+")
 
 
@@ -105,11 +110,26 @@ def cached_get(url, cache_path):
     return body, False
 
 
-def clean_text(fragment):
-    """HTML fragment -> plain text, entities resolved, whitespace normalised."""
-    text = TAG_RE.sub(" ", fragment)
+def clean_text(fragment, legacy=False):
+    """HTML fragment -> plain text, entities resolved, whitespace normalised.
+
+    `legacy` reproduces the text as it was extracted before inline tags were
+    deleted rather than spaced. Only its *length* is used — see
+    `units_from_paragraphs`.
+    """
+    if not legacy:
+        # A handful of New Advent pages write the word itself where a link was
+        # meant to open — "the apostles were <baptized, as Clement…" — and the
+        # tag pattern then read everything up to the next ">" as a tag. Up to
+        # a paragraph of text vanished each time (eleven passages, in Ephrem,
+        # Aphrahat, Gregory Nazianzen and others). The stray bracket goes; the
+        # word stays.
+        fragment = BOGUS_TAG_RE.sub("", fragment)
+    text = TAG_RE.sub(" ", fragment if legacy else drop_inline_tags(fragment))
     text = html.unescape(text)
     text = WS_RE.sub(" ", text)
+    if not legacy:
+        text = tidy_punctuation(text)
     return re.sub(r"\s*\n\s*", "\n", text).strip()
 
 
@@ -357,12 +377,14 @@ CHROME_RE = re.compile(
 )
 
 
-def paragraphs_of(fragment):
-    return [
-        text
-        for text in (clean_text(p) for p in re.split(r"</?p[^>]*>", fragment))
-        if len(text) > 1 and not CHROME_RE.search(text)
-    ]
+def paragraphs_of(fragment, with_legacy_length=False):
+    kept = []
+    for p in re.split(r"</?p[^>]*>", fragment):
+        text = clean_text(p)
+        if len(text) > 1 and not CHROME_RE.search(text):
+            kept.append((text, len(clean_text(p, legacy=True)))
+                        if with_legacy_length else text)
+    return kept
 
 
 def units_from_sections(region):
@@ -416,9 +438,15 @@ def units_from_paragraphs(region, work_title):
             }
         )
 
-    for para in paragraphs_of(region):
+    # Measured at the length each paragraph had before inline tags stopped
+    # leaving a space behind. The cleaner text is about 1% shorter, and
+    # measuring that instead moves the boundary between units in 18 works —
+    # and a unit boundary is what a reader's highlights and notes hang on.
+    # Grouping by the old length keeps every unit where it was, so the
+    # corrected text can replace the old in place.
+    for para, legacy_length in paragraphs_of(region, with_legacy_length=True):
         chunk.append(para)
-        size += len(para)
+        size += legacy_length
         if size >= CHUNK_TARGET_CHARS:
             flush()
             chunk, size = [], 0
