@@ -147,8 +147,11 @@ struct RetrievalGoldenTests {
     func ragLexical(_ golden: GoldenQuery) async throws {
         let rag = try await RetrievalRuns.shared.rag(golden)
         #expect(rag.lexical.map(\.id) == golden.rag.lexical)
-        // "The ids of the last entry in lexicalCalls."
-        #expect(rag.lexical.map(\.id) == (rag.lexicalCalls.last?.ids ?? []))
+        // A scoped query that held is fused as it came back; otherwise what
+        // fused is `lexicalSearch`'s merge of its phrase, near and OR calls.
+        if let last = rag.lexicalCalls.last, last.kind == .ftsScoped {
+            #expect(rag.lexical.map(\.id) == last.ids)
+        }
     }
 
     @Test(arguments: GoldenSearch.queries)

@@ -21,6 +21,10 @@ import Foundation
 ///   of a word, compared the way the `unicode61` tokenizer compares: case
 ///   folded and diacritics removed, so "gregoire" marks "Grégoire" and "grac"
 ///   marks "grace" and "gracious". The whole word is marked.
+///   When the search also asked for the exact phrase (`QueryShaping.phrases`)
+///   and a passage holds it, the phrase is marked whole instead, word for
+///   word, so the snippet opens on the line the reader typed rather than on
+///   the first "God" in the passage.
 /// - **LIKE**: the trimmed query as one phrase, anywhere, case-insensitively.
 ///   SQLite's LIKE folds ASCII case only, so this can mark a non-ASCII
 ///   case variant LIKE didn't match; it never misses one LIKE did.
@@ -34,18 +38,23 @@ public struct SearchHits: Sendable, Hashable {
     }
 
     public let mode: Mode
+    /// Exact phrases to mark whole where a passage holds one, each as its
+    /// folded words; only consulted in `prefixes` mode.
+    public let phrases: [[String]]
 
-    public init(mode: Mode) {
+    public init(mode: Mode, phrases: [String] = []) {
         self.mode = mode
+        self.phrases = phrases.map { Self.words(in: $0).map { Self.fold($0.text) } }.filter { !$0.isEmpty }
     }
 
     /// The hits for `query` as the search that ran answered it: the path of
     /// the last query `search` ran (`like` after an FTS query found nothing).
     public init(query: String, search: LexicalSearch) {
         if search.calls.last?.kind == .like {
-            mode = .phrase(DartText.trimmed(query))
+            self.init(mode: .phrase(DartText.trimmed(query)))
         } else {
-            mode = .prefixes(QueryShaping.ftsTerms(query))
+            let phrases = search.calls.contains { $0.kind == .phrase } ? QueryShaping.phrases(query) : []
+            self.init(mode: .prefixes(QueryShaping.ftsTerms(query)), phrases: phrases)
         }
     }
 
@@ -60,9 +69,12 @@ public struct SearchHits: Sendable, Hashable {
     public func ranges(in content: String) -> [Range<Int>] {
         switch mode {
         case .prefixes(let terms):
+            let words = Self.words(in: content)
+            let phraseHits = Self.phraseRanges(phrases, in: words)
+            if !phraseHits.isEmpty { return phraseHits }
             let folded = terms.map(Self.fold).filter { !$0.isEmpty }
             guard !folded.isEmpty else { return [] }
-            return Self.words(in: content).filter { word in
+            return words.filter { word in
                 let token = Self.fold(word.text)
                 return folded.contains { token.hasPrefix($0) }
             }.map(\.range)
@@ -80,6 +92,29 @@ public struct SearchHits: Sendable, Hashable {
             }
             return out
         }
+    }
+
+    /// Each place one of `phrases` occurs in `words`, word for word, from the
+    /// start of its first word to the end of its last: in order, not
+    /// overlapping.
+    static func phraseRanges(_ phrases: [[String]], in words: [(text: String, range: Range<Int>)]) -> [Range<Int>] {
+        guard !phrases.isEmpty, !words.isEmpty else { return [] }
+        let folded = words.map { fold($0.text) }
+        var out: [Range<Int>] = []
+        var index = 0
+        while index < words.count {
+            let match = phrases.first { phrase in
+                index + phrase.count <= words.count
+                    && phrase.indices.allSatisfy { folded[index + $0] == phrase[$0] }
+            }
+            if let match {
+                out.append(words[index].range.lowerBound..<words[index + match.count - 1].range.upperBound)
+                index += match.count
+            } else {
+                index += 1
+            }
+        }
+        return out
     }
 
     // MARK: - Words

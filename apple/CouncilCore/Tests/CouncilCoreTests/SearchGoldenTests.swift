@@ -48,7 +48,7 @@ struct SearchGoldenTests {
         #expect(fixture.parameters.maxTokens == WordPieceTokenizer.maxTokens)
         #expect(fixture.parameters.dims == VectorIndex.dims)
         #expect(fixture.parameters.vectorTopLimit == fixture.parameters.semanticLimit * 6)
-        #expect(fixture.queries.count == 37)
+        #expect(fixture.queries.count == 40)
     }
 
     @Test func indexHoldsEveryEmbeddedChunk() {
@@ -66,6 +66,20 @@ struct SearchGoldenTests {
         let built = QueryShaping.ftsMatchQuery(golden.query)
         #expect(Array(built.unicodeScalars) == Array(golden.ftsMatch.unicodeScalars),
                 "\(built) != \(golden.ftsMatch)")
+    }
+
+    @Test(arguments: GoldenSearch.queries)
+    func phraseMatch(_ golden: GoldenQuery) {
+        let built = QueryShaping.phraseMatchQuery(golden.query)
+        #expect(Array(built.unicodeScalars) == Array(golden.phraseMatch.unicodeScalars),
+                "\(built) != \(golden.phraseMatch)")
+    }
+
+    @Test(arguments: GoldenSearch.queries)
+    func nearMatch(_ golden: GoldenQuery) {
+        let built = QueryShaping.nearMatchQuery(golden.query)
+        #expect(Array(built.unicodeScalars) == Array(golden.nearMatch.unicodeScalars),
+                "\(built) != \(golden.nearMatch)")
     }
 
     @Test(arguments: GoldenSearch.queries)

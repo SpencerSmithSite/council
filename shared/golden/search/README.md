@@ -64,17 +64,19 @@ The fields appear in pipeline order.
 | `vector` | The 384 float32 values of the L2-normalised, mean-pooled query embedding. Each float32 is written as the shortest decimal that round-trips its exact value, so parse it as a Double and convert to Float. | `QueryEncoder.encode` |
 | `vectorTop` | The top `vectorTopLimit` chunks for `vector`, as `[chunkId, contentUnitId, score]` sorted by score descending. | `VectorIndex.search(vector, limit: 144)` |
 | `entities` | `sourceIds` and `traditionIds` (each sorted ascending) and `labels` (in the order the code produced them). | `EntityRecogniser.recognise`, loaded via `DatabaseService.recogniser` |
-| `ftsMatch` | The FTS5 MATCH expression. An empty string means no FTS query is run. | `DatabaseService.ftsMatchQuery` |
+| `ftsMatch` | The FTS5 MATCH expression for any of the query's words. An empty string means no FTS query is run. | `DatabaseService.ftsMatchQuery` |
+| `phraseMatch` | The exact-phrase expression: the quoted parts of the query, or the whole query when it has 2 to 64 words. Empty means no phrase query. | `DatabaseService.phraseMatchQuery` |
+| `nearMatch` | The NEAR expression: each distinct term of `ftsMatch` within `terms + 6` tokens of the others. Empty with fewer than 2 or more than 16 terms. | `DatabaseService.nearMatchQuery` |
 | `tags` | Tag slugs, in the order the code produced them. | `DatabaseService.extractTags` |
-| `read` | **Read tab**, lexical only. `path` lists the queries that ran (`fts`, then `like` if FTS found nothing). `ids` holds the unit ids returned, and `ranks` holds each row's FTS5 `rank` (bm25), or `null` for rows from the LIKE fallback. | `DatabaseService.search(query, limit: 40)` |
+| `read` | **Read tab**, lexical only. `path` lists the queries that ran: `phrase`, `near` and `fts`, each only when its expression is non-empty and the rows so far leave room under the limit, then `like` if none found anything. `ids` holds the unit ids returned, in that order (a row keeps the place of the first query that found it), and `ranks` holds each row's FTS5 `rank` (bm25) from that query, or `null` for rows from the LIKE fallback. | `DatabaseService.search(query, limit: 40)` |
 | `rag` | **Chat retrieval**: the stages of `searchForRAG(query, limit: 6)`, described below. | `DatabaseService.searchForRAG` |
 
 ### `rag`
 
 | Field | Meaning |
 |---|---|
-| `lexicalCalls` | Every lexical query `searchForRAG` ran before fusion, in order, each as `{kind, limit, ids, ranks}`. `kind` is `ftsScoped` (the FTS query restricted to the recognised scope, `limit` 24), `fts` (the unscoped `search`, `limit` 12) or `like` (its LIKE fallback). A scoped query that returns fewer than 2 rows falls back to `fts`, which can fall back to `like`. |
-| `lexical` | The lexical ranking that was fused: the ids of the last entry in `lexicalCalls`. |
+| `lexicalCalls` | Every lexical query `searchForRAG` ran before fusion, in order, each as `{kind, limit, ids, ranks}`. `kind` is `ftsScoped` (the FTS query restricted to the recognised scope, `limit` 24), `phrase`, `near` and `fts` (the unscoped `search`, `limit` 12), or `like` (its LIKE fallback). A scoped query that returns fewer than 2 rows falls back to the unscoped `search`, which can fall back to `like`. The test tells `search`'s three FTS queries apart by their MATCH argument, since their SQL is the same. |
+| `lexical` | The lexical ranking that was fused: the ids of the scoped query when it was the last to run, otherwise the rows `search(query, limit: 12)` returned (its phrase, near and OR rows merged, or its LIKE rows). |
 | `tagIds` | The tag-engine ranking (`searchByTags(tags, limit: 6)`). It is empty when `tags` is empty. |
 | `semanticLimit` | The `limit` passed to `SemanticSearch.rankedUnits` (24). |
 | `allowedUnitIds` | The scope passed to semantic search, as sorted inclusive `[start, end]` id runs. `null` means unscoped. `[]` means the scope admits no units, so semantic returns nothing. |

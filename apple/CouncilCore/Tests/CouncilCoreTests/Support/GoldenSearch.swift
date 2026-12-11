@@ -37,6 +37,8 @@ struct GoldenQuery: Decodable, Sendable, CustomTestStringConvertible {
     let vectorTop: [VectorHit]
     let entities: Entities
     let ftsMatch: String
+    let phraseMatch: String
+    let nearMatch: String
     let tags: [String]
     let read: Read
     let rag: Rag

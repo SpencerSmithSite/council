@@ -34,6 +34,36 @@ struct SearchHitsTests {
         #expect(marked("Give 100% — 100% is all.", hits) == ["100%", "100%"])
     }
 
+    @Test("An exact phrase is marked whole where the passage holds it")
+    func exactPhrase() {
+        let hits = SearchHits(mode: .prefixes(QueryShaping.ftsTerms("made man that we might be made God")),
+                              phrases: QueryShaping.phrases("made man that we might be made God"))
+        let content = "God made all things. For He was made man that we might be made God; and He manifested"
+        #expect(marked(content, hits) == ["made man that we might be made God"])
+        // Without the phrase, the words are marked one by one.
+        #expect(marked("God made all things.", hits) == ["God", "made"])
+    }
+
+    @Test("Quoted parts are the phrases; curly quotes count")
+    func quotedPhrases() {
+        #expect(QueryShaping.phrases("where is \u{201C}the bread of life\u{201D}") == ["the bread of life"])
+        #expect(QueryShaping.phraseMatchQuery("\"faith alone\" or \"grace alone\"")
+                == "\"faith alone\" OR \"grace alone\"")
+        #expect(QueryShaping.phraseMatchQuery("grace") == "")
+        #expect(QueryShaping.phraseMatchQuery("say \"hi") == "\"say \"\"hi\"")
+        #expect(QueryShaping.nearMatchQuery("light from light, true God from true God")
+                == "NEAR(\"light\"* \"true\"* \"God\"*, 9)")
+    }
+
+    @Test("A search that asked for the phrase marks it")
+    func phrasePath() {
+        let search = LexicalSearch(rows: [], calls: [LexicalCall(kind: .phrase, limit: 40, rows: []),
+                                                     LexicalCall(kind: .fts, limit: 40, rows: [])])
+        let hits = SearchHits(query: "lamb of God", search: search)
+        #expect(hits.phrases == [["lamb", "of", "god"]])
+        #expect(SearchHits(query: "lamb of God", search: LexicalSearch(rows: [], calls: [])).phrases.isEmpty)
+    }
+
     @Test("The path follows the last query the search ran")
     func path() {
         let fts = LexicalSearch(rows: [], calls: [LexicalCall(kind: .fts, limit: 40, rows: [])])

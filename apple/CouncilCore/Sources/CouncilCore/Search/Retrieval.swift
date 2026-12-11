@@ -20,7 +20,11 @@ import os
 /// FTS expression or an empty LIKE needle runs nothing and records nothing.
 public struct LexicalCall: Sendable, Hashable {
     public enum Kind: String, Sendable, Hashable {
-        /// The unscoped FTS5 query (`search`).
+        /// The exact phrase (`phraseMatchQuery`), first of `search`'s three.
+        case phrase
+        /// Every term close together (`nearMatchQuery`).
+        case near
+        /// The unscoped FTS5 query (`search`): any term.
         case fts
         /// FTS5 restricted to recognised sources or traditions (`_searchScoped`).
         case ftsScoped
@@ -38,8 +42,10 @@ public struct LexicalCall: Sendable, Hashable {
 /// The Read tab's search: the rows, and the queries that produced them.
 public struct LexicalSearch: Sendable {
     public let rows: [ContentUnitRow]
-    /// `fts`, then `like` if FTS found nothing; just `like` when the query has
-    /// no FTS terms; empty when it has nothing to search for at all.
+    /// `phrase`, `near` and `fts`, each when it has an expression and the
+    /// rows so far leave room, then `like` if they found nothing; just `like`
+    /// when the query has no FTS terms; empty when it has nothing to search
+    /// for at all.
     public let calls: [LexicalCall]
 }
 
@@ -190,8 +196,13 @@ public actor Retrieval {
 
     /// `search`, with the queries it ran.
     ///
-    /// FTS5 first; LIKE when the question has no FTS terms or FTS finds
-    /// nothing.
+    /// Three FTS5 queries, best first, each filling the list until it holds
+    /// `limit` rows: the exact phrase (`QueryShaping.phraseMatchQuery`), then
+    /// every term close together (`nearMatchQuery`), then any term
+    /// (`ftsMatchQuery`). A row an earlier query found keeps its place and its
+    /// `rank`. Each runs only while there is room, so a phrase with 40
+    /// matches costs one query. LIKE runs when the question has no FTS terms
+    /// or none of them finds anything.
     ///
     /// Every retrieval query here ends its ORDER BY with `cu.id`. bm25 ties
     /// are real (a Genesis or Psalm query has several), and without a
@@ -203,7 +214,30 @@ public actor Retrieval {
         let ftsTerms = QueryShaping.ftsMatchQuery(query)
         if ftsTerms.isEmpty { return try await searchLike(query, limit: limit, after: []) }
 
-        let rows = try await database.read { db in
+        let tiers: [(LexicalCall.Kind, String)] = [
+            (.phrase, QueryShaping.phraseMatchQuery(query)),
+            (.near, QueryShaping.nearMatchQuery(query)),
+            (.fts, ftsTerms),
+        ]
+        var rows: [ContentUnitRow] = []
+        var seen = Set<Int>()
+        var calls: [LexicalCall] = []
+        for (kind, match) in tiers where !match.isEmpty && rows.count < limit {
+            let found = try await searchFTS(match, limit: limit)
+            calls.append(LexicalCall(kind: kind, limit: limit, rows: found))
+            for row in found where seen.insert(row.id).inserted {
+                rows.append(row)
+            }
+        }
+
+        // FTS5 found nothing: fall back to LIKE.
+        if rows.isEmpty { return try await searchLike(query, limit: limit, after: calls) }
+        return LexicalSearch(rows: Array(rows.prefix(limit)), calls: calls)
+    }
+
+    /// One unscoped FTS5 query, best bm25 first.
+    private nonisolated func searchFTS(_ match: String, limit: Int) async throws -> [ContentUnitRow] {
+        try await database.read { db in
             try Self.fetchRows(db, sql: """
                 SELECT \(ContentUnitRow.columns), fts.rank
                 FROM content_fts fts
@@ -214,13 +248,8 @@ public actor Retrieval {
                 WHERE content_fts MATCH ?
                 ORDER BY fts.rank, cu.id
                 LIMIT ?
-                """, arguments: [ftsTerms, limit])
+                """, arguments: [match, limit])
         }
-        let fts = LexicalCall(kind: .fts, limit: limit, rows: rows)
-
-        // FTS5 found nothing: fall back to LIKE.
-        if rows.isEmpty { return try await searchLike(query, limit: limit, after: [fts]) }
-        return LexicalSearch(rows: rows, calls: [fts])
     }
 
     /// The LIKE fallback, for a query FTS5 found nothing for.
