@@ -113,4 +113,14 @@ void main() {
     expect(await done, isFalse);
     expect(downloads.errorOf('a'), contains('Could not download a.'));
   });
+
+  test('a download stopped by something else says so', () async {
+    final done = downloads.start(model('a'));
+    started['a']!
+        .controller
+        .addError(DownloadCancelledException('system', StackTrace.current));
+    await started['a']!.controller.close();
+    expect(await done, isFalse);
+    expect(downloads.errorOf('a'), contains('stopped before it finished'));
+  });
 }

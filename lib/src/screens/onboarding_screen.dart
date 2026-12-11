@@ -367,10 +367,19 @@ class _AiPage extends StatelessWidget {
               subtitle:
                   'A one-time download that then runs entirely on this device, '
                   'with no account and no key. You choose the size — '
-                  'from ${inference.localModel.approximateSize} upward.',
+                  'from ${LocalModelChoice.all.first.approximateSize} upward.',
               icon: Icons.download_outlined,
               selected: selected == LocalModelBackend.backendId,
             ),
+            // The sizes and the download, right under the choice, as the
+            // Apple app's onboarding shows them: the download picking the
+            // option started (or Get started will start) is visible here
+            // without scrolling, and the size can still be changed while it
+            // runs.
+            if (selected == LocalModelBackend.backendId) ...[
+              const SizedBox(height: 8),
+              const LocalModelSettings(inOnboarding: true),
+            ],
             const SizedBox(height: 10),
           ],
           _AiOption(
@@ -399,15 +408,6 @@ class _AiPage extends StatelessWidget {
             icon: Icons.vpn_key_outlined,
             selected: selected == 'cloud',
           ),
-          // The sizes and the download, right under the choice, as the
-          // Apple app's onboarding shows them: the download picking the
-          // option started (or Get started will start) is visible here, and
-          // the size can still be changed while it runs.
-          if (selected == LocalModelBackend.backendId &&
-              inference.offersLocalModel) ...[
-            const SizedBox(height: 16),
-            const LocalModelSettings(inOnboarding: true),
-          ],
           if (selected == 'ollama' || selected == 'cloud') ...[
             const SizedBox(height: 16),
             SizedBox(

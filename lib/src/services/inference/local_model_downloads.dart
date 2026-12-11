@@ -89,8 +89,14 @@ class LocalModelDownloads extends ChangeNotifier {
       },
       onError: (Object e) {
         // Stopped on purpose, so there is nothing to tell the reader.
-        if (_cancelled.contains(choice.id) || CancelToken.isCancel(e)) return;
-        _errors[choice.id] = e.toString();
+        if (_cancelled.contains(choice.id)) return;
+        // Stopped by something else (the system, the download service):
+        // said plainly, so the card offers the download again with a reason
+        // rather than going quiet.
+        _errors[choice.id] = CancelToken.isCancel(e)
+            ? 'The download of ${choice.name} stopped before it finished. '
+                'Try again.'
+            : e.toString();
       },
       onDone: () {
         final ok = !_errors.containsKey(choice.id) &&

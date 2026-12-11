@@ -173,9 +173,21 @@ class _StatusBanner extends StatelessWidget {
   const _StatusBanner({required this.inference});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: LocalModelDownloads.instance,
+        builder: _build,
+      );
+
+  Widget _build(BuildContext context, Widget? _) {
     final status = inference.status;
     if (status == null) return const SizedBox.shrink();
+    // "Not downloaded yet" in red, above a card showing it downloading, reads
+    // as a failure. The card below says how far it has got.
+    if (!status.available &&
+        inference.backendId == LocalModelBackend.backendId &&
+        LocalModelDownloads.instance.isRunning(inference.localModel.id)) {
+      return const SizedBox.shrink();
+    }
 
     final ok = status.available;
     final scheme = Theme.of(context).colorScheme;
@@ -791,8 +803,9 @@ class _LocalModelSettingsState extends State<LocalModelSettings> {
       if (!mounted) return;
       setState(() => _error =
           'Not enough free space for ${choice.name}. It needs '
-          '${choice.approximateSize}'
-          '${free == null ? '' : ' and this device has ${_gb(free)} free'}.');
+          '${choice.approximateSize} plus ${_gb(DeviceStorage.headroomMb)} '
+          'to spare'
+          '${free == null ? '' : ', and this device has ${_gb(free)} free'}.');
       return;
     }
     if (!mounted) return;
@@ -802,20 +815,24 @@ class _LocalModelSettingsState extends State<LocalModelSettings> {
     await inference.refreshStatus();
   }
 
-  /// Onboarding: make [id] the model, and if a download was already going,
-  /// stop it and download [id] instead. The reader asked for a model by
-  /// picking the option; which size is still theirs to change while it
-  /// downloads.
+  /// Onboarding: make [id] the model and download it, stopping any other
+  /// model's download. Picking a size under "Download a local model" is
+  /// asking for that download, as picking the option is, so the size stays
+  /// the reader's to change while one runs.
+  ///
+  /// Not conditional on a download already running: on the emulator, one
+  /// switch in four found nothing running at that instant and so started
+  /// nothing, leaving the new size selected with no download.
   Future<void> _switchDownload(Iterable<LocalModelChoice> offered, String id) async {
     final inference = context.read<InferenceProvider>();
-    final wasDownloading = _downloads.anyRunning;
     for (final running in _downloads.runningIds.toList()) {
       if (running != id) _downloads.cancel(running);
     }
     await inference.setLocalModel(id);
-    if (!wasDownloading || !mounted) return;
+    if (!mounted) return;
     final next = offered.firstWhere((m) => m.id == id);
     if (await next.isInstalled()) return;
+    if (!await next.fitsThisDevice()) return;
     await _download(next);
   }
 
@@ -967,7 +984,9 @@ class _LocalModelSettingsState extends State<LocalModelSettings> {
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     'Not enough free space for ${selected.name}: it needs '
-                    '${selected.approximateSize} and this device has '
+                    '${selected.approximateSize} plus '
+                    '${_gb(DeviceStorage.headroomMb)} to spare, and this '
+                    'device has '
                     '${disk.freeMb == null ? "less" : _gb(disk.freeMb!)} '
                     'free. Free some up, or choose a smaller model.',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(

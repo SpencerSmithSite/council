@@ -211,6 +211,9 @@ class _LocalModelRuntime {
     final backend = await LocalModelAccelerator.instance.starting();
     if (_model != null && _loadedId == choice.id) return _model!;
     await _model?.close();
+    _model = null;
+    _loadedId = null;
+    await choice.makeActive();
     _model = await FlutterGemmaPlugin.instance.createModel(
       modelType: choice.modelType,
       fileType: choice.fileType,
@@ -496,6 +499,23 @@ class LocalModelChoice {
     } catch (_) {
       return false;
     }
+  }
+
+  /// Points the engine at this model's weights.
+  ///
+  /// `createModel` loads whichever model flutter_gemma last installed, not
+  /// the one Council has chosen. Those differ whenever more than one is on
+  /// disk: a reader who switches back to a size downloaded earlier, an
+  /// upgrade that downloaded its successor, or (seen on the emulator) a
+  /// cancelled download that the system finished anyway. Installing an
+  /// installed model downloads nothing and only makes it the active one.
+  /// Does nothing when the weights aren't here, so it can never start a
+  /// download.
+  Future<void> makeActive() async {
+    if (!await isInstalled()) return;
+    await FlutterGemma.installModel(modelType: modelType, fileType: fileType)
+        .fromNetwork(url)
+        .install();
   }
 
   /// Delete the downloaded weights.
