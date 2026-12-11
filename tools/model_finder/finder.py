@@ -353,13 +353,15 @@ def render(rows, added, found):
         lines += ["Nothing earned a place this week.", ""]
     if rows:
         lines += ["## Scores on Council's grounded-answer test", "",
-                  "| Candidate | Competes with | Score | Theirs | Speed | Memory | Verdict |",
-                  "|---|---|---|---|---|---|---|"]
+                  "Each column gives the candidate, then the model it would replace.", "",
+                  "| Candidate | Competes with | Score | Speed (tok/s) | Peak memory (MB) | Verdict |",
+                  "|---|---|---|---|---|---|"]
+
+        def pair(key):
+            return f"{mine.get(key, '–')} vs {theirs.get(key, '–')}"
         for c, tier, mine, theirs, verdict in rows:
             lines.append(f"| {c['base']['id']} ({c['base']['licence']}) | {tier['name']} | "
-                         f"{mine.get('score', '–')} | {theirs.get('score', '–')} | "
-                         f"{mine.get('tokensPerSecond', '–')} tok/s | {mine.get('peakMemoryMB', '–')} MB | "
-                         f"{verdict} |")
+                         f"{pair('score')} | {pair('tokensPerSecond')} | {pair('peakMemoryMB')} | {verdict} |")
         lines.append("")
     # Models with an MLX build that was turned away are worth reading; the
     # many with no build at all are only counted.
