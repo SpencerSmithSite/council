@@ -187,6 +187,16 @@ struct SourceReaderView: View {
                         .frame(maxWidth: 720)
                         .frame(maxWidth: .infinity)
                         .onAppear { reader.sectionAppeared(section.id) }
+                        // The sections lie edge to edge, so exactly one runs
+                        // across the top of the visible area (`.scrollView`
+                        // space starts there, below the bars): that one is
+                        // the reading position.
+                        .onGeometryChange(for: Bool.self) { proxy in
+                            let frame = proxy.frame(in: .scrollView)
+                            return frame.minY <= Self.readingLine && frame.maxY > Self.readingLine
+                        } action: { atTop in
+                            if atTop { reader.sectionCrossedTop(section.id) }
+                        }
                 }
             }
             .scrollTargetLayout()
@@ -203,6 +213,11 @@ struct SourceReaderView: View {
             }
         }
     }
+
+    /// How far below the top of the visible area a section must reach to be
+    /// the one being read: a hair, so a heading that has just gone under
+    /// the bar has taken over.
+    private static let readingLine: CGFloat = 1
 
     /// Scrolls the first search mark to a quarter of the way down the
     /// screen, unless it's already comfortably in view (a hit in verse 1) or

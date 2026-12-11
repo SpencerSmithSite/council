@@ -133,14 +133,19 @@ struct SearchView: View {
 
     /// A few ways in for a reader who hasn't searched yet: a word, a phrase,
     /// a name and a teaching, each one tap from a result.
+    ///
+    /// The chips wrap onto a second line rather than squeeze: in one row on
+    /// an iPhone each was narrowed until "Augustine" broke as "Augus-tine".
     private var suggestions: some View {
-        HStack(spacing: QuietSpace.s) {
+        ChipFlow(spacing: QuietSpace.s) {
             ForEach(Self.suggestedSearches, id: \.self) { suggestion in
                 Button(suggestion) {
                     query = suggestion
                     remember(suggestion)
                 }
                 .buttonStyle(.quietChip)
+                .lineLimit(1)
+                .fixedSize()
             }
         }
         .padding(.top, QuietSpace.xs)
@@ -442,6 +447,57 @@ private struct SearchResultRow: View {
         var run = AttributedString(text)
         run.foregroundColor = palette.secondaryLabel
         return run
+    }
+}
+
+/// Chips laid out like words in a centred paragraph: as many to a line as
+/// fit at their natural width, each line centred, the next line below.
+private struct ChipFlow: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let lines = lines(for: subviews, width: proposal.width ?? .infinity)
+        let width = lines.map(\.width).max() ?? 0
+        let height = lines.map(\.height).reduce(0, +) + spacing * CGFloat(max(lines.count - 1, 0))
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for line in lines(for: subviews, width: bounds.width) {
+            var x = bounds.minX + (bounds.width - line.width) / 2
+            for index in line.indices {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y + (line.height - size.height) / 2),
+                                      proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += line.height + spacing
+        }
+    }
+
+    private struct Line {
+        var indices: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func lines(for subviews: Subviews, width: CGFloat) -> [Line] {
+        var lines: [Line] = []
+        var line = Line()
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let needed = line.indices.isEmpty ? size.width : line.width + spacing + size.width
+            if !line.indices.isEmpty, needed > width {
+                lines.append(line)
+                line = Line()
+            }
+            line.width = line.indices.isEmpty ? size.width : line.width + spacing + size.width
+            line.height = max(line.height, size.height)
+            line.indices.append(index)
+        }
+        if !line.indices.isEmpty { lines.append(line) }
+        return lines
     }
 }
 

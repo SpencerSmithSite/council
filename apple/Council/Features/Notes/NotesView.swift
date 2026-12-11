@@ -243,6 +243,15 @@ private func caption(reference: String?, source: String?, date: Date) -> String 
         .joined(separator: " · ")
 }
 
+private extension View {
+    /// Two lines at most. Some works' section titles are whole sentences
+    /// (*On the Incarnation* ran to six lines), so the cut falls in the
+    /// middle of the last line, keeping the work and the date at its end.
+    func captionClamp() -> some View {
+        lineLimit(2).truncationMode(.middle)
+    }
+}
+
 /// A note: what the reader wrote, the quotation it's about, and where and
 /// when. The reader's own words lead, because they're what the list is
 /// scanned for.
@@ -266,6 +275,7 @@ private struct NoteRow: View {
             Text(caption(reference: note.reference, source: note.sourceTitle, date: note.updatedAt))
                 .font(.quietMeta)
                 .foregroundStyle(palette.secondaryLabel)
+                .captionClamp()
         }
     }
 }
@@ -280,7 +290,7 @@ private struct HighlightRow: View {
         HStack(alignment: .top, spacing: QuietSpace.m) {
             let colour = HighlightColour.fromID(highlight.colour)
             Capsule()
-                .fill(Color(rgba: colour.resolve(dark: palette.brightness == .dark)))
+                .fill(colour.color(dark: palette.brightness == .dark))
                 // A hairline so the pale light-mode washes still show on a
                 // white row.
                 .strokeBorder(palette.separator, lineWidth: 0.5)
@@ -295,6 +305,7 @@ private struct HighlightRow: View {
                              date: highlight.createdAt))
                     .font(.quietMeta)
                     .foregroundStyle(palette.secondaryLabel)
+                    .captionClamp()
             }
         }
         .accessibilityElement(children: .combine)
