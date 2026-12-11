@@ -46,7 +46,7 @@ struct CouncilApp: App {
         WindowGroup(id: Self.mainWindowID, for: WindowRoute.self) { $route in
             RootView(opening: route)
                 .councilTheme(themeStore)
-                .councilTextScale(readerStyle)
+                .councilTextScale()
                 .environment(readerStyle)
                 .environment(model)
                 .task { await model.start() }
@@ -75,7 +75,7 @@ struct CouncilApp: App {
             .windowMinimizeBehavior(.disabled)
             .windowResizeBehavior(.disabled)
             .councilTheme(themeStore)
-            .councilTextScale(readerStyle)
+            .councilTextScale()
             .environment(readerStyle)
             .environment(model)
         }

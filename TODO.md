@@ -1380,9 +1380,10 @@ will see; both notes come off once these are settled.
       font tokens multiply by the size (`Font.councilScale`), the system
       text styles go through `Font.councilStyle`, and text with no font of
       its own gets a scaled body face. On iPhone and iPad the size moves
-      Dynamic Type a few steps from the system's own setting
-      (`councilTextScale`), and the reader sizes itself from the system's
-      step so it isn't scaled twice. Use `.councilStyle(.caption)` rather
+      Dynamic Type one step per tenth from the system's own setting
+      (`councilTextScale`, applied again inside every sheet and popover, as
+      iOS presentations start again from the system's size), and the reader
+      sizes itself from the system's step so it isn't scaled twice. Use `.councilStyle(.caption)` rather
       than `.caption` in new Apple code.
 - [x] **Apple: show Semantic Search in Settings only when it isn't
       working.** Asked 2026-12-10. The row (`SettingsView.swift`,

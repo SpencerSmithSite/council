@@ -55,8 +55,10 @@ struct PassageText: View {
     @Environment(ReaderStyle.self) private var style
     @Environment(\.councilPalette) private var palette
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var currentDynamicTypeSize
     // The system's own step: the reader applies its size itself.
-    @Environment(\.councilSystemDynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.councilSystemDynamicTypeSize) private var systemDynamicTypeSize
+    private var dynamicTypeSize: DynamicTypeSize { systemDynamicTypeSize ?? currentDynamicTypeSize }
 
     var body: some View {
         PassageTextView(rendering: rendering, onTap: onTap, menu: menu, copy: copy, onFound: onFoundLayout,

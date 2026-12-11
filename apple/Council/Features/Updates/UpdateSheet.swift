@@ -259,6 +259,7 @@ private struct UpdateLaunchOffer: ViewModifier {
             }
             .sheet(isPresented: offerBinding) {
                 UpdateSheet()
+                    .councilTextScale()
             }
     }
 

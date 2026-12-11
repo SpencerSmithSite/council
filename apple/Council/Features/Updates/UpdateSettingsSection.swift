@@ -45,6 +45,7 @@ struct UpdateSettingsSection: View {
         .councilListRow()
         .sheet(isPresented: $showingOffer) {
             UpdateSheet()
+                .councilTextScale()
         }
     }
 

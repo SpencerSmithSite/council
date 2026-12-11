@@ -57,6 +57,7 @@ private struct PassageActionsModifier: ViewModifier {
             }
             .sheet(item: $selection.editingNote) { note in
                 NoteSheet(noteID: note.id)
+                    .councilTextScale()
             }
     }
 }
