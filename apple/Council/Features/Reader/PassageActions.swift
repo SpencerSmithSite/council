@@ -57,6 +57,7 @@ private struct PassageActionsModifier: ViewModifier {
             }
             .sheet(item: $selection.editingNote) { note in
                 NoteSheet(noteID: note.id)
+                    .councilTextScale()
             }
     }
 }
@@ -90,7 +91,7 @@ private struct PassageActionButtons: View {
                     Label {
                         Text(colour.label)
                     } icon: {
-                        colour.swatch(dark: colorScheme == .dark)
+                        colour.swatchImage(dark: colorScheme == .dark)
                     }
                     .tag(Optional(colour))
                     #else

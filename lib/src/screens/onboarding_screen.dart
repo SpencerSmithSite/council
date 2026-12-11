@@ -403,8 +403,9 @@ class _AiPage extends StatelessWidget {
           _AiOption(
             id: 'cloud',
             title: 'Your own API key',
-            subtitle: 'Claude, ChatGPT, Gemini or Grok, billed to your own '
-                'account. Questions are sent to that provider.',
+            subtitle: 'Claude, ChatGPT, Gemini, Grok or any OpenAI-compatible '
+                'service, billed to your own account. Questions are sent to '
+                'that provider.',
             icon: Icons.vpn_key_outlined,
             selected: selected == 'cloud',
           ),

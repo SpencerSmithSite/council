@@ -148,7 +148,7 @@ class HomeScreenState extends State<HomeScreen> {
                       padding: const EdgeInsets.only(top: 12),
                       child: IconButton(
                         tooltip: 'Settings',
-                        icon: Icon(AppIcons.account,
+                        icon: Icon(AppIcons.settings,
                             size: 22, color: scheme.onSurface),
                         onPressed: () => Navigator.push(
                           context,

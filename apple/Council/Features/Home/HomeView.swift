@@ -124,7 +124,7 @@ struct HomeView: View {
             VStack(alignment: Self.centred ? .center : .leading, spacing: QuietSpace.xs) {
                 Text(today, format: .dateTime.weekday(.wide).day().month(.wide))
                     .textCase(.uppercase)
-                    .font(.caption.weight(.medium))
+                    .font(.councilStyle(.caption).weight(.medium))
                     .tracking(1.6)
                     .foregroundStyle(palette.secondaryLabel)
                 Text(Self.greeting(for: today))
@@ -227,7 +227,7 @@ private struct VerseOfTheDay: View {
     var body: some View {
         VStack(alignment: centred ? .center : .leading, spacing: QuietSpace.l) {
             Text(verse.text)
-                .font(.custom("InstrumentSerif-Italic", size: size, relativeTo: .title))
+                .font(.custom("InstrumentSerif-Italic", size: size * Font.councilScale, relativeTo: .title))
                 .lineSpacing(2)
                 .foregroundStyle(palette.text)
                 .multilineTextAlignment(centred ? .center : .leading)
@@ -416,7 +416,7 @@ private struct RecentRow: View {
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
-                .font(.body.weight(.regular))
+                .font(.councilStyle(.body).weight(.regular))
                 .foregroundStyle(palette.secondaryLabel)
                 .accessibilityHidden(true)
         }

@@ -7,6 +7,23 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ## [Unreleased]
 
+### Changes
+
+- **Font Size changes the whole app on iPhone, iPad and Mac,** not only the
+  reader's text. On iPhone and iPad it moves the system's text size up or
+  down from where you have it.
+- **Settings is quieter.** The little explanations under its sections are
+  gone in both apps; what is left warns of something or says what to type.
+  Semantic Search shows only if it couldn't start.
+- **Calmer privacy warnings.** The lines saying a question leaves your
+  device are amber rather than error red, say "the provider" rather than
+  naming one, and can be dismissed. Reset All Settings brings them back.
+- **The library count in About links to the full list of sources** on the
+  Council website.
+- **Settings in the sidebar** on Android, Windows and Linux, at its foot, and
+  a gear rather than a person beside Home's greeting.
+- **A new tagline:** Bible & Christian Theology Research.
+
 ### Fixes
 
 - **Choosing a local model in setup downloads it.** On Android, Windows and
@@ -15,7 +32,10 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   Settings. Now Get started starts the download, which keeps going after
   setup. The step shows the model sizes for your device and how far the
   download has got, and you can change the size while it downloads.
-
+- **The loading screen shows the app icon again** on Android, Windows and
+  Linux, not just its glow.
+- **Links on the Mac follow your Council accent,** not the colour set in
+  System Settings.
 - **Downloaded models no longer crash the Windows app.** Asking any downloaded
   model a question closed the app on Windows, the recommended 4B included,
   because the AI engine tried the graphics chip first and its graphics path is
@@ -25,6 +45,17 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 - **The model picker knows how much memory a Windows PC has.** It couldn't
   read it before, so every Windows machine was offered every model and told
   the 4B was the one to pick.
+- **Light and Strong blur work on Windows.** Light filled the window with a
+  flat grey (near black in dark mode) instead of blurring; it blurs now.
+  Strong was Mica, which on most wallpapers looks like a solid window; it is
+  now Mica Alt, which carries more of the wallpaper's colour.
+- **On the Mac, Transparency and Blur show behind Settings as they move.** The
+  main window kept its flat, inactive look while Settings was in front, so
+  the sliders seemed to do nothing until you went back to it.
+- **Ask's New Conversation button sits at the right of the Mac toolbar**, not
+  beside the sidebar button.
+- **No orange ring across the whole window when you right-click a card** in a
+  Mac list; the card's own highlight shows which one the menu is for.
 - **No update offers for a build your system can't run.** A release can now
   name the oldest iOS or macOS it needs, and the update check stays quiet on
   anything older, instead of offering a download that won't open.

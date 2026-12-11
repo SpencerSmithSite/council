@@ -52,13 +52,8 @@ struct LocalModelSettingsSections: View {
         Section {
             Toggle("Keep the model up to date", isOn: $keepUpToDate)
         } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("When a better model of the same size comes out, Council downloads it in the background "
-                     + "(on Wi-Fi on iPhone and iPad) and switches to it once it works. The current one keeps "
-                     + "answering until then.")
-                if let upgradedFrom, let upgradedTo {
-                    Text("Upgraded from \(upgradedFrom) to \(upgradedTo).")
-                }
+            if let upgradedFrom, let upgradedTo {
+                Text("Upgraded from \(upgradedFrom) to \(upgradedTo).")
             }
         }
         .councilListRow()
@@ -198,16 +193,16 @@ private struct TierRow: View {
                 stateBadge
             }
             Text("\(model.name) · \(model.approximateSize)")
-                .font(.subheadline)
+                .font(.councilStyle(.subheadline))
                 .foregroundStyle(palette.secondaryLabel)
             Text(tier?.rationale ?? model.note)
-                .font(.footnote)
+                .font(.councilStyle(.footnote))
                 .foregroundStyle(palette.secondaryLabel)
             // RAM rather than only disk, because RAM decides whether it runs:
             // the corpus's vector index is already resident beside it.
             InlineIconText("Uses about \(Self.gigabytes(model.ramMB)) of memory while answering",
                            systemImage: "memorychip")
-                .font(.footnote)
+                .font(.councilStyle(.footnote))
                 .foregroundStyle(palette.secondaryLabel)
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -219,15 +214,15 @@ private struct TierRow: View {
         case .downloaded:
             Label("Downloaded", systemImage: "checkmark.circle.fill")
                 .labelStyle(.titleAndIcon)
-                .font(.caption)
+                .font(.councilStyle(.caption))
                 .foregroundStyle(palette.secondaryLabel)
         case .downloading(let percent):
             Text("\(percent)%")
-                .font(.caption.monospacedDigit())
+                .font(.councilStyle(.caption).monospacedDigit())
                 .foregroundStyle(palette.secondaryLabel)
         case .partial:
             Text("Paused")
-                .font(.caption)
+                .font(.councilStyle(.caption))
                 .foregroundStyle(palette.secondaryLabel)
         case .unknown, .notDownloaded:
             EmptyView()

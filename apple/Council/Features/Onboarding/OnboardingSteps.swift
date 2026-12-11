@@ -37,7 +37,7 @@ struct OnboardingScriptureStep: View {
                         Text("King James Bible")
                             .foregroundStyle(palette.text)
                         Text("Included — works offline")
-                            .font(.subheadline)
+                            .font(.councilStyle(.subheadline))
                             .foregroundStyle(palette.secondaryLabel)
                     }
                 } icon: {
@@ -168,16 +168,9 @@ struct OnboardingAnswersStep: View {
             skip: { flow.skip(model.onboarding) }
         ) {
             Section {
-                Picker("Answers", selection: Binding(
-                    get: { selected },
-                    set: { inference.settings.setBackend($0) }
-                )) {
-                    ForEach(choices) { choice in
-                        BackendChoiceRow(choice: choice).tag(choice.id)
-                    }
+                BackendChoicePicker(choices: choices, selected: selected) {
+                    inference.settings.setBackend($0)
                 }
-                .pickerStyle(.inline)
-                .labelsHidden()
             } footer: {
                 InlineIconText("You can change this any time in Settings. Search-only stays fully offline; the cloud option is governed by that provider's own privacy and data-retention terms.",
                                systemImage: "lock")
@@ -193,7 +186,10 @@ struct OnboardingAnswersStep: View {
                 OllamaSettingsSections(host: ollama.host, model: ollama.model)
                     .id(ollama.host)
             } else if let cloud = inference.backend as? CloudBackend {
-                CloudSettingsSections(provider: cloud.provider, model: cloud.model)
+                CloudSettingsSections(provider: cloud.provider, model: cloud.model, baseURL: cloud.baseURL)
+                    // Fresh drafts per provider: one provider's model name means
+                    // nothing to another.
+                    .id(cloud.provider)
             }
         }
         // Apple Intelligence may have been switched on since launch.
@@ -235,11 +231,17 @@ struct OnboardingAnswersStep: View {
             summary: "A model on this machine or one you reach over your network — private, and set up in a moment.",
             systemImage: "server.rack",
             privacy: .ollama(host: (inference.backend as? OllamaBackend)?.host ?? inference.settings.ollamaHost)))
-        let provider = (inference.backend as? CloudBackend)?.provider ?? inference.settings.cloudProvider
+        // The built-in providers are "the provider"; a reader's own server
+        // is named, and on this machine or their own network isn't warned of.
+        let cloud = inference.backend as? CloudBackend
+        let provider = cloud?.provider ?? inference.settings.cloudProvider
+        let cloudPrivacy: BackendChoice.Privacy = provider == .custom
+            ? .server(address: cloud?.baseURL ?? inference.settings.customBaseURL)
+            : .provider(provider)
         list.append(BackendChoice(
             id: .cloud, title: "Your Own API Key",
-            summary: "Claude, ChatGPT, Gemini or Grok, billed to your own account.",
-            systemImage: "key", privacy: .offDevice(to: "\(provider.label) (\(provider.host))")))
+            summary: "Claude, ChatGPT, Gemini, Grok or any OpenAI-compatible service, billed to your own account.",
+            systemImage: "key", privacy: cloudPrivacy))
         return list
     }
 
@@ -326,7 +328,7 @@ private struct CollectionInstallRow: View {
                     .foregroundStyle(palette.text)
                 Spacer(minLength: 8)
                 status
-                    .font(.subheadline)
+                    .font(.councilStyle(.subheadline))
             }
             if state == .installing {
                 ProgressView(value: progress)
@@ -334,7 +336,7 @@ private struct CollectionInstallRow: View {
             }
             if case .failed(let message) = state {
                 Text(message)
-                    .font(.footnote)
+                    .font(.councilStyle(.footnote))
                     .foregroundStyle(palette.error)
             }
         }

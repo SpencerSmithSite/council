@@ -269,21 +269,38 @@ struct PassageMenu {
 }
 
 extension HighlightColour {
-    /// The swatch colour for the current appearance.
+    /// The swatch colour for the current appearance: the dot in the
+    /// Highlight menus and the bar beside a highlight in Notes.
+    ///
+    /// Not the wash itself in dark mode. The dark washes are deep on purpose,
+    /// so light text stays readable on them, and a dot that deep all but
+    /// vanished on a dark menu. The dark swatches are the same hues at a
+    /// middle lightness instead, bright enough to see and still told apart.
     func color(dark: Bool) -> Color {
-        Color(rgba: resolve(dark: dark))
+        Color(rgba: swatch(dark: dark))
     }
 
     func platformColor(dark: Bool) -> PlatformColor {
-        let rgba = resolve(dark: dark)
+        let rgba = swatch(dark: dark)
         return PlatformColor(red: rgba.red, green: rgba.green, blue: rgba.blue, alpha: rgba.alpha)
+    }
+
+    private func swatch(dark: Bool) -> RGBA {
+        guard dark else { return light }
+        switch self {
+        case .yellow: return RGBA(argb: 0xFFE3_BE45)
+        case .green: return RGBA(argb: 0xFF7C_BC72)
+        case .blue: return RGBA(argb: 0xFF6C_A4DC)
+        case .pink: return RGBA(argb: 0xFFE2_86A2)
+        case .purple: return RGBA(argb: 0xFFA8_8BDA)
+        }
     }
 
     #if os(iOS)
     /// The swatch for the palette picker: a filled circle as an image that
     /// keeps its colour (not a template the menu recolours), as the context
     /// menu's are.
-    func swatch(dark: Bool) -> Image {
+    func swatchImage(dark: Bool) -> Image {
         let image = UIImage(systemName: "circle.fill")?
             .withTintColor(platformColor(dark: dark), renderingMode: .alwaysOriginal) ?? UIImage()
         return Image(uiImage: image)

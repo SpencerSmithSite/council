@@ -14,14 +14,14 @@ import SwiftUI
 ///   bound to the same `ReaderStyle` the reader's Aa sheet changes, so the
 ///   two always agree.
 /// - **Library**: Content Packs (Flutter's "Manage content", pushing
-///   `BrowseView`) and whether semantic search is running.
+///   `BrowseView`), and Semantic Search only when it couldn't start.
 /// - **Read Aloud**: the voice (pushes `VoicePickerView`) and the speed.
 /// - **AI**: the backend (pushes `AIBackendView`) and Show Citations
 ///   (`show_citations`), which the Ask tab reads to hide the sources under
 ///   each answer.
 /// - **Updates**: `UpdateSettingsSection`, owned by the updates feature.
-/// - **About**: the version and how much the library holds (Flutter's
-///   footer under the last group).
+/// - **About**: the version and how much the library holds, linked to the
+///   website's Sources page.
 /// - **Show Onboarding** (`OnboardingGate.replay`) and **Reset All
 ///   Settings**, confirmed as Flutter confirms it.
 struct SettingsView: View {
@@ -91,7 +91,11 @@ struct SettingsView: View {
                     Label("Content Packs", systemImage: "shippingbox")
                 }
             }
-            LabeledContent("Semantic Search", value: semanticStatus)
+            // A status, not a switch: shown only when searching by meaning
+            // failed, as there is nothing to say while it works.
+            if model.semantic == .unavailable {
+                LabeledContent("Semantic Search", value: String(localized: "Unavailable"))
+            }
         } header: {
             Text("Library")
         } footer: {
@@ -107,14 +111,6 @@ struct SettingsView: View {
     private var installedSummary: String {
         let count = model.packLibrary.installed.count
         return count == 0 ? String(localized: "None") : String(localized: "\(count) Installed")
-    }
-
-    private var semanticStatus: String {
-        switch model.semantic {
-        case .loading: String(localized: "Loading…")
-        case .available: String(localized: "On")
-        case .unavailable: String(localized: "Unavailable")
-        }
     }
 
     // MARK: - Read Aloud
@@ -140,8 +136,6 @@ struct SettingsView: View {
             }
         } header: {
             Text("Read Aloud")
-        } footer: {
-            Text("Press Listen in the reader to hear any work read aloud, from the verse you select or the top of the page.")
         }
         .councilListRow()
         .task { if player.voices.isEmpty { await player.loadVoices() } }
@@ -167,26 +161,34 @@ struct SettingsView: View {
             }
         } header: {
             Text("AI")
-        } footer: {
-            Text("Citations name the source behind each answer, with its tradition and provenance.")
         }
         .councilListRow()
     }
 
     // MARK: - About
 
-    /// Flutter's `_AboutFooter`: what the app is, and how much of the
-    /// library is installed, counted again whenever a pack changes it.
+    /// The version, and how much of the library is installed, counted again
+    /// whenever a pack changes it. The count links to the website's Sources
+    /// page, which lists the whole catalogue: it counts what is installed
+    /// here, so the two needn't match, and nothing says they do.
     private var aboutSection: some View {
         Section {
             LabeledContent("Version", value: Self.version)
             if let stats {
-                LabeledContent("Library", value: Self.describe(stats))
+                LabeledContent("Library") {
+                    Link(destination: Self.sourcesURL) {
+                        HStack(spacing: 4) {
+                            Text(Self.describe(stats))
+                            Image(systemName: "arrow.up.forward")
+                                .imageScale(.small)
+                        }
+                    }
+                    .councilLink()
+                    .accessibilityHint("Opens the list of every source on the Council website")
+                }
             }
         } header: {
             Text("About")
-        } footer: {
-            Text("Council, for Christian theology research.")
         }
         .councilListRow()
         .task(id: StatsKey(ready: model.library != nil, revision: model.contentRevision)) {
@@ -194,6 +196,9 @@ struct SettingsView: View {
             stats = try? await library.stats()
         }
     }
+
+    /// The website's page listing every source in the catalogue.
+    static let sourcesURL = URL(string: "https://www.spencersmith.site/council/sources.html")!
 
     /// "112 sources · 108,623 passages".
     private static func describe(_ stats: LibraryStats) -> String {
@@ -367,8 +372,6 @@ struct VoicePickerView: View {
                             await player.loadVoices()
                         }
                     }
-                } footer: {
-                    Text("If you've made a Personal Voice in Accessibility settings, Council can read to you in it.")
                 }
                 .councilListRow()
             }
@@ -417,7 +420,7 @@ private struct VoiceRow: View {
                         Text(voice.name)
                             .foregroundStyle(palette.text)
                         Text(voice.detail)
-                            .font(.caption)
+                            .font(.councilStyle(.caption))
                             .foregroundStyle(palette.secondaryLabel)
                     }
                     Spacer(minLength: 8)
@@ -436,7 +439,7 @@ private struct VoiceRow: View {
                 preview()
             }
             .labelStyle(.iconOnly)
-            .font(.title3)
+            .font(.councilStyle(.title3))
             .buttonStyle(.borderless)
             .tint(palette.accent)
         }
@@ -480,13 +483,8 @@ private struct NaturalVoicesSection: View {
                 .accessibilityElement(children: .combine)
                 Button("Stop Download", role: .cancel) { engine.cancelDownload() }
             } else {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Natural Voices")
-                        .foregroundStyle(palette.text)
-                    Text("Ten lifelike voices that read on this device, with no account and no internet once downloaded.")
-                        .font(.caption)
-                        .foregroundStyle(palette.secondaryLabel)
-                }
+                Text("Natural Voices")
+                    .foregroundStyle(palette.text)
                 Button(engine.bytesOnDisk > 0 ? "Resume Download (\(engine.model.approximateSize))"
                                               : "Download (\(engine.model.approximateSize))",
                        systemImage: "arrow.down.circle") {
@@ -495,14 +493,12 @@ private struct NaturalVoicesSection: View {
                 .tint(palette.accent)
                 if let failure = engine.failure ?? deleteFailure {
                     Text(failure)
-                        .font(.caption)
+                        .font(.councilStyle(.caption))
                         .foregroundStyle(.red)
                 }
             }
         } header: {
             Text("On This Device")
-        } footer: {
-            Text("Supertonic 3, by Supertone. Each line is made on this device as you listen.")
         }
         .councilListRow()
         .confirmationDialog("Delete the natural voices?", isPresented: $confirmingDelete, titleVisibility: .visible) {
@@ -533,9 +529,9 @@ private struct NaturalVoicesLicenceView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Link("View online", destination: SupertonicModel.licenseURL)
-                    .tint(palette.accent)
+                    .councilLink()
                 Text(engine.licenseText() ?? "")
-                    .font(.footnote.monospaced())
+                    .font(.councilStyle(.footnote).monospaced())
                     .foregroundStyle(palette.text)
                     .textSelection(.enabled)
             }
@@ -602,7 +598,7 @@ private struct CloudVoicesSections: View {
                 .disabled(elevenLabsKey.trimmingCharacters(in: .whitespaces).isEmpty)
                 .tint(palette.accent)
             if let keyFailure {
-                Text(keyFailure).font(.caption).foregroundStyle(.red)
+                Text(keyFailure).font(.councilStyle(.caption)).foregroundStyle(.red)
             }
         }
     }

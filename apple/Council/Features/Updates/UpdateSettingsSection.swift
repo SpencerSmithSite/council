@@ -28,7 +28,7 @@ struct UpdateSettingsSection: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Version")
                         Text(versionText)
-                            .font(.footnote)
+                            .font(.councilStyle(.footnote))
                             .foregroundStyle(palette.secondaryLabel)
                     }
                 } icon: {
@@ -41,12 +41,11 @@ struct UpdateSettingsSection: View {
             }
         } header: {
             Text("Updates")
-        } footer: {
-            Text(footer)
         }
         .councilListRow()
         .sheet(isPresented: $showingOffer) {
             UpdateSheet()
+                .councilTextScale()
         }
     }
 
@@ -57,17 +56,6 @@ struct UpdateSettingsSection: View {
         let version = updates.flow.currentVersion
         if version == .impossiblyNew { return String(localized: "Unknown") }
         return version.build == 0 ? version.name : String(localized: "\(version.name) (build \(version.build))")
-    }
-
-    /// Named rather than vague, as in Flutter: on iPhone and iPad the app
-    /// can't install anything, and saying so saves a reader wondering why
-    /// their Mac updates itself and their iPhone sends them to TestFlight.
-    private var footer: String {
-        #if os(iOS)
-        String(localized: "Council checks for a new version at launch and offers to open TestFlight. Apps on iPhone and iPad cannot install updates themselves.")
-        #else
-        String(localized: "Council checks for a new version at launch. Nothing is downloaded until you say so, and every download is checked against the published checksum and its developer's signature before it is installed.")
-        #endif
     }
 
     private func checkNow() {

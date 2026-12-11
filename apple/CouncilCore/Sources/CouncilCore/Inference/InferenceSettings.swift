@@ -19,6 +19,8 @@ import Foundation
 /// | `ollama_model` | `String` | empty | Trimmed when set; blank on purpose (`OllamaBackend.defaultModel`) |
 /// | `cloud_provider` | `String` | `anthropic` | A `CloudProvider` raw value; an unknown one reads as `anthropic` |
 /// | `cloud_model` | `String` | the provider's `defaultModel` | Reset to the new provider's default when the provider changes |
+/// | `cloud_custom_url` | `String` | empty | The custom provider's address, trimmed |
+/// | `cloud_custom_model` | `String` | empty | The custom provider's model, trimmed; kept apart from `cloud_model` so switching providers doesn't lose it |
 /// | `local_model` | `String` | none stored | The downloaded model's id; unset means "whatever the catalogue recommends for this device" |
 /// | `has_onboarded` | `Bool` | false | Read only, by `openingBackend`; the onboarding flow owns it |
 ///
@@ -35,6 +37,8 @@ public struct InferenceSettings: Sendable {
         public static let ollamaModel = "ollama_model"
         public static let cloudProvider = "cloud_provider"
         public static let cloudModel = "cloud_model"
+        public static let customBaseURL = "cloud_custom_url"
+        public static let customModel = "cloud_custom_model"
         public static let localModel = "local_model"
         /// Owned by onboarding (Flutter's `SettingsService`); read here, as
         /// the Dart reads it directly rather than ordering one load after the
@@ -128,19 +132,44 @@ public struct InferenceSettings: Sendable {
         CloudProvider(id: (defaults.object(forKey: Key.cloudProvider) as? String) ?? CloudProvider.anthropic.id)
     }
 
+    /// The model for the current provider: for a custom service, its own
+    /// (`customModel`).
     public var cloudModel: String {
-        (defaults.object(forKey: Key.cloudModel) as? String) ?? cloudProvider.defaultModel
+        if cloudProvider == .custom { return customModel }
+        return (defaults.object(forKey: Key.cloudModel) as? String) ?? cloudProvider.defaultModel
     }
 
     /// Switches provider and resets the model to the new provider's default:
-    /// a Claude model name means nothing to Gemini.
+    /// a Claude model name means nothing to Gemini. A custom service keeps
+    /// its own address and model, so switching away and back loses nothing.
     public func setCloudProvider(_ provider: CloudProvider) {
         defaults.set(provider.id, forKey: Key.cloudProvider)
-        defaults.set(provider.defaultModel, forKey: Key.cloudModel)
+        defaults.set(provider == .custom ? customModel : provider.defaultModel, forKey: Key.cloudModel)
     }
 
     public func setCloudModel(_ model: String) {
+        if cloudProvider == .custom { defaults.set(DartText.trimmed(model), forKey: Key.customModel) }
         defaults.set(model, forKey: Key.cloudModel)
+    }
+
+    /// The address of the reader's OpenAI-compatible service, as typed.
+    public var customBaseURL: String {
+        (defaults.object(forKey: Key.customBaseURL) as? String) ?? ""
+    }
+
+    public var customModel: String {
+        (defaults.object(forKey: Key.customModel) as? String) ?? ""
+    }
+
+    /// Where the stored cloud choice sends questions (`CloudBackend.destination`),
+    /// for the privacy line when the cloud backend isn't the current one.
+    public var cloudDestination: String {
+        CloudBackend(provider: cloudProvider, model: cloudModel, apiKey: "",
+                     baseURL: cloudProvider == .custom ? customBaseURL : "").destination
+    }
+
+    public func setCustomBaseURL(_ url: String) {
+        defaults.set(DartText.trimmed(url), forKey: Key.customBaseURL)
     }
 
     // MARK: - Local model
@@ -185,7 +214,7 @@ public struct InferenceSettings: Sendable {
         case .cloud:
             let provider = cloudProvider
             return CloudBackend(provider: provider, model: cloudModel, apiKey: secrets.apiKey(for: provider),
-                                transport: transport)
+                                baseURL: provider == .custom ? customBaseURL : "", transport: transport)
         }
     }
 }

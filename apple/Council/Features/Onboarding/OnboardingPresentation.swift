@@ -40,6 +40,7 @@ private struct OnboardingPresentation: ViewModifier {
 
     private var onboarding: some View {
         OnboardingView(onFinish: { model.onboarding.finish() })
+            .councilTextScale()
             // Swiping it away would be a Skip nobody chose; Skip is on every
             // step.
             .interactiveDismissDisabled()

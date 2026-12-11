@@ -28,7 +28,12 @@ struct CouncilApp: App {
         model.migration = migrated
         _model = State(initialValue: model)
         _themeStore = State(initialValue: ThemeStore())
-        _readerStyle = State(initialValue: ReaderStyle())
+        #if os(macOS)
+        QuietListMenuHighlight.suppress()
+        #endif
+        let readerStyle = ReaderStyle()
+        ReaderStyle.app = readerStyle
+        _readerStyle = State(initialValue: readerStyle)
     }
 
     /// The app's windows: each the whole app, opened on nothing in particular
@@ -44,6 +49,7 @@ struct CouncilApp: App {
         WindowGroup(id: Self.mainWindowID, for: WindowRoute.self) { $route in
             RootView(opening: route)
                 .councilTheme(themeStore)
+                .councilTextScale()
                 .environment(readerStyle)
                 .environment(model)
                 .task { await model.start() }
@@ -65,6 +71,11 @@ struct CouncilApp: App {
             NavigationStack {
                 SettingsView()
             }
+            // The main windows keep their translucent backdrop drawn as
+            // active while this one is open, so Transparency and Blur show
+            // behind it as they move (`CouncilWindowBackdrop.appearsActive`).
+            .onAppear { themeStore.previewsWindowBackdrop = true }
+            .onDisappear { themeStore.previewsWindowBackdrop = false }
             // Fixed, as the Settings window was: no resizing, minimising or
             // full screen. Resizable, a window tiler on the Mac it was
             // checked on tiled it beside the main window and halved that.
@@ -72,6 +83,7 @@ struct CouncilApp: App {
             .windowMinimizeBehavior(.disabled)
             .windowResizeBehavior(.disabled)
             .councilTheme(themeStore)
+            .councilTextScale()
             .environment(readerStyle)
             .environment(model)
         }

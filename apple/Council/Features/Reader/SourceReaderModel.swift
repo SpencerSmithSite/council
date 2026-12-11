@@ -72,8 +72,22 @@ final class SourceReaderModel {
     }
 
     /// The id of the section at the top of the screen.
+    ///
+    /// Told by the sections themselves (`sectionCrossedTop`) where it can be:
+    /// the scroll position's own view id lagged when scrolling back, still
+    /// naming Romans 9 with the end of Romans 8 filling the screen.
     var currentID: Int? {
-        scrollPosition.viewID(type: Int.self) ?? openingID
+        if let topID, indexByID[topID] != nil { return topID }
+        return scrollPosition.viewID(type: Int.self) ?? openingID
+    }
+
+    /// The section last seen across the top edge of the visible area; nil
+    /// after a jump until the section landed on reports in.
+    private(set) var topID: Int?
+
+    /// Section `id` now runs across the top edge of the visible area.
+    func sectionCrossedTop(_ id: Int) {
+        if topID != id { topID = id }
     }
 
     var currentIndex: Int? {
@@ -146,6 +160,7 @@ final class SourceReaderModel {
                 indexByID = [:]
                 loaded = [:]
                 openingID = nil
+                topID = nil
                 // So nothing (the bookmark button) still names a section.
                 scrollPosition = ScrollPosition(idType: Int.self)
                 phase = .removed
@@ -167,6 +182,7 @@ final class SourceReaderModel {
                 phase = .ready
             } else if kept == nil {
                 openingID = fresh[start].id
+                topID = nil
                 scrollPosition.scrollTo(id: fresh[start].id, anchor: .top)
             }
         } catch {
@@ -183,6 +199,7 @@ final class SourceReaderModel {
         guard sections.indices.contains(index) else { return }
         await fetch(window(around: index))
         openingID = sections[index].id
+        topID = nil
         scrollPosition.scrollTo(id: sections[index].id, anchor: .top)
         await settle()
     }
