@@ -243,12 +243,34 @@ private func caption(reference: String?, source: String?, date: Date) -> String 
         .joined(separator: " · ")
 }
 
-private extension View {
-    /// Two lines at most. Some works' section titles are whole sentences
-    /// (*On the Incarnation* ran to six lines), so the cut falls in the
-    /// middle of the last line, keeping the work and the date at its end.
-    func captionClamp() -> some View {
-        lineLimit(2).truncationMode(.middle)
+/// Where and when, in at most two lines. On one line when it fits; else the
+/// section title has the first line to itself, cut short if it must, and
+/// the work and the date take the second. Some works' section titles are
+/// whole sentences (*On the Incarnation*'s ran to six lines), and cutting
+/// the caption as one piece lost the work's name instead.
+private struct EntryCaption: View {
+    let reference: String?
+    let source: String?
+    let date: Date
+    @Environment(\.councilPalette) private var palette
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Text(caption(reference: reference, source: source, date: date))
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: QuietSpace.xxs) {
+                if let reference, !reference.isEmpty {
+                    Text(reference)
+                        .lineLimit(1)
+                }
+                Text(caption(reference: nil, source: source, date: date))
+                    .lineLimit(1)
+            }
+        }
+        .font(.quietMeta)
+        .foregroundStyle(palette.secondaryLabel)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -272,10 +294,7 @@ private struct NoteRow: View {
                     .foregroundStyle(palette.secondaryLabel)
                     .lineLimit(2)
             }
-            Text(caption(reference: note.reference, source: note.sourceTitle, date: note.updatedAt))
-                .font(.quietMeta)
-                .foregroundStyle(palette.secondaryLabel)
-                .captionClamp()
+            EntryCaption(reference: note.reference, source: note.sourceTitle, date: note.updatedAt)
         }
     }
 }
@@ -301,11 +320,8 @@ private struct HighlightRow: View {
                     .font(.councilReading(size: 16))
                     .foregroundStyle(palette.text)
                     .lineLimit(3)
-                Text(caption(reference: highlight.reference, source: highlight.sourceTitle,
-                             date: highlight.createdAt))
-                    .font(.quietMeta)
-                    .foregroundStyle(palette.secondaryLabel)
-                    .captionClamp()
+                EntryCaption(reference: highlight.reference, source: highlight.sourceTitle,
+                             date: highlight.createdAt)
             }
         }
         .accessibilityElement(children: .combine)
