@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Council
-GenericName=Theology Research
-Comment=Offline-first theology research with search and optional AI
+GenericName=Bible & Christian Theology Research
+Comment=Bible & Christian Theology Research, offline-first, with search and optional AI
 Exec=council %U
 Icon=site.spencersmith.council
 Terminal=false

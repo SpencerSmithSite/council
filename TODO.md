@@ -1282,12 +1282,15 @@ will see; both notes come off once these are settled.
 - [x] ~~Test on macOS~~ — done 2026-07-26. The app builds and runs there, and
       `integration_test/retrieval_test.dart` passes all 24 tests on it against
       the full library with every pack installed.
-- [ ] **Mac: right-clicking a list card rings the whole row.** Since the
+- [x] ~~**Mac: right-clicking a list card rings the whole row.**~~ Done
+      2026-12-11 (PR #143): the table's context-menu ring is turned off at
+      launch (`QuietListMenuHighlight`); the card's hover shade marks the row.
+      Since the
       cards were drawn in the row's content (PR #124), macOS draws its orange
       context-menu focus ring around the full List row, from the sidebar to
       the window's edge, not around the card. The menu itself works; this is
       cosmetic. Seen on Notes; every `quietListRow()` list will do the same.
-- [ ] **Android and Windows: the loading screen shows only a glow, not the
+- [x] **Android and Windows: the loading screen shows only a glow, not the
       app icon.** Seen 2026-12-10 on the onboarding/loading screen, on
       Android and again on Windows: the soft slate glow
       pulses, but the Quiet app icon that should sit in it is missing. The
@@ -1296,14 +1299,20 @@ will see; both notes come off once these are settled.
       `assets/icon/icon.png`, so the image can't load and the halo is all
       that is left. The same widget is the cold-start splash
       (`BrandSplash`), so check Linux too.
-- [ ] **Android and Windows: Home shows a person icon where Settings
+      **Done 2026-12-11**: that was the cause. `pubspec.yaml` now declares
+      `tile.png`, which fixes the splash and onboarding on every Flutter
+      platform at once. The Apple app's onboarding never used it.
+- [x] **Android and Windows: Home shows a person icon where Settings
       should be.** Seen 2026-12-10: the button at the top right of Home opens
       Settings (its tooltip says so) but draws a person, not a gear. The
       likely cause: `home_screen.dart` gives it `AppIcons.account` rather than
       `AppIcons.settings`, so every Flutter platform shows it, Linux included.
       Check whether the person was meant for something else before swapping
       it.
-- [ ] **Windows and Linux: Settings at the bottom of the sidebar.** Asked
+      **Done 2026-12-11**: a gear now, on every Flutter platform. The person
+      was never anything but Settings (Council has no accounts), so
+      `AppIcons.account` is gone.
+- [x] **Windows and Linux: Settings at the bottom of the sidebar.** Asked
       2026-12-10: like the Mac's sidebar, end the Flutter app's navigation
       drawer (`_NavigationDrawer` in `main.dart`) with a Settings row pinned
       to the bottom, so Settings is always one place away. Today it is only a
@@ -1312,7 +1321,10 @@ will see; both notes come off once these are settled.
       the drawer has it, decide whether the floating gears stay. Android
       shares the drawer, so it gets the row too unless that looks wrong on a
       phone.
-- [ ] **Calmer, dismissible "leaves this device" warnings.** Asked for
+      **Done 2026-12-11**: the drawer ends with Settings pinned to its foot on
+      Android, Windows and Linux, with the rows above it scrolling on a short
+      window. The floating gears stay for now.
+- [x] **Calmer, dismissible "leaves this device" warnings.** Asked for
       2026-12-10. The lines that say a question is sent off the device are
       drawn in the error red, which reads as something broken. They should
       still stand out, but in a caution colour rather than red, and the reader
@@ -1338,6 +1350,18 @@ will see; both notes come off once these are settled.
       offline-first: every option says whether your question leaves this
       device." It repeats what every row already says. Only the Apple app has
       it (`AIBackendView.swift`); Flutter has no such footer.
+      **Done 2026-12-11**: amber caution (`CouncilPalette.caution`,
+      `cautionColor` in Flutter) in place of red, with a dismiss button. The
+      Apple backend list is now rows rather than an inline `Picker`, so the
+      button can be pressed; a dismissed line stays in grey ("Sent to the
+      provider"). Dismissals are kept per destination under
+      `privacy_notices_dismissed`, which Reset All Settings clears. The
+      cloud privacy card (both apps) is amber and dismissible too. The
+      footer is gone.
+      A server on the reader's own network (Ollama or Custom at a private
+      address or a .local name) now reads "Stays on your own network" in
+      grey rather than warning; one on this machine, "Nothing leaves your
+      device".
 - [ ] **Mac: Library's toolbar buttons float in the middle.** Seen
       2026-12-10: Collapse/Expand All and the star filter sit mid-toolbar,
       apart from each other and from the search field. All three should sit
@@ -1348,7 +1372,7 @@ will see; both notes come off once these are settled.
       Mind the note there: the shelf uses a plain toolbar, not
       `.toolbar(id:)`, because the customisable one crashed beside the search
       field on macOS 27.
-- [ ] **Mac: drop the note under Transparency in Theme settings.** Asked
+- [x] **Mac: drop the note under Transparency in Theme settings.** Asked
       for 2026-12-10. Remove the footnote "The desktop shows through the
       window, blurred by macOS. The sidebar and toolbar stay Liquid Glass.
       Reduce Transparency in System Settings makes the window solid." from
@@ -1357,7 +1381,9 @@ will see; both notes come off once these are settled.
       and Linux (`theme_screen.dart`), one per mode. They were not part of
       this ask; the Windows one does explain that Strong is Mica, which
       bears on the Windows blur item above.
-- [ ] **Mac: the Font Size setting doesn't change the app's text.** Seen
+      **Done 2026-12-11**, with Flutter's notes on Windows and Linux too, as
+      the clean-up was asked for on every platform.
+- [x] **Mac: the Font Size setting doesn't change the app's text.** Seen
       2026-12-10: moving Settings > Font Size leaves text across the app the
       same size. The likely cause: on Apple the slider sets `ReaderStyle`'s
       `fontSize`, and only the reader's passage text and section titles read
@@ -1369,7 +1395,16 @@ will see; both notes come off once these are settled.
       the control to the reader's own Aa controls and say "Reading size".
       Also confirm the reader itself follows the slider on the Mac, since the
       report was "not at all".
-- [ ] **Apple: show Semantic Search in Settings only when it isn't
+      **Done 2026-12-11**: the whole app scales on Apple now. On the Mac the
+      font tokens multiply by the size (`Font.councilScale`), the system
+      text styles go through `Font.councilStyle`, and text with no font of
+      its own gets a scaled body face. On iPhone and iPad the size moves
+      Dynamic Type one step per tenth from the system's own setting
+      (`councilTextScale`, applied again inside every sheet and popover, as
+      iOS presentations start again from the system's size), and the reader
+      sizes itself from the system's step so it isn't scaled twice. Use `.councilStyle(.caption)` rather
+      than `.caption` in new Apple code.
+- [x] **Apple: show Semantic Search in Settings only when it isn't
       working.** Asked 2026-12-10. The row (`SettingsView.swift`,
       `semanticStatus`) is a status, not a switch, and nobody needs to turn
       it off. It reads Loading… for a moment after launch, On once the
@@ -1378,7 +1413,8 @@ will see; both notes come off once these are settled.
       case search quietly falls back to keywords. So hide the row while it
       is On or Loading, and show it only as Unavailable, with a line saying
       search is matching words only. The Flutter app has no such row.
-- [ ] **Apple: drop the little explanatory footers in Settings.** Asked
+      **Done 2026-12-11.**
+- [x] **Apple: drop the little explanatory footers in Settings.** Asked
       2026-12-10. The rule, in line with Quiet's no explanatory subtitles:
       a section has no footer unless it warns of something or tells the
       reader what to type. Remove:
@@ -1400,7 +1436,16 @@ will see; both notes come off once these are settled.
       (`OllamaSettingsSections.swift`), and "Gemini and Grok voices appear
       here once you add a key". Check the Flutter Settings screens for the
       same kind of text once this is done.
-- [ ] **Mac: show transparency and blur changes live behind Settings.**
+      **Done 2026-12-11** in both apps. Also removed: Natural Voices'
+      description and Supertonic credit, the Personal Voice hint, the
+      keychain note, "Models installed on this host", and the local model's
+      auto-update explanation (its "Upgraded from" line stays). Kept, as
+      warnings or instructions: the system voices' download tip, the
+      per-provider billing line, and the ones listed above.
+- [x] ~~**Mac: show transparency and blur changes live behind Settings.**~~
+      Done 2026-12-11 (PR #143): while the Settings window is open, the
+      window material is drawn as active
+      (`materialActiveAppearance(.active)`, `ThemeStore.previewsWindowBackdrop`).
       Asked 2026-12-10. Moving the Transparency or Blur controls should change
       the main window behind the Settings window as it happens, so the reader
       can judge the look while choosing it. Both windows already share one
@@ -1412,7 +1457,7 @@ will see; both notes come off once these are settled.
       backdrop drawn as active, or show a live preview of the effect inside
       the Theme page itself. Check also that the main window redraws at once
       rather than on its next focus.
-- [ ] **Link the Library count in About to the website's Sources page.**
+- [x] **Link the Library count in About to the website's Sources page.**
       Asked 2026-12-10, for every platform. The "55 sources · 5,518
       passages" value in Settings > About (Apple: `aboutSection` in
       `SettingsView.swift`; Flutter: `settings_screen.dart`) opens
@@ -1422,7 +1467,8 @@ will see; both notes come off once these are settled.
       arrow), not plain grey text. The app counts what is installed and the
       page lists the whole catalogue, so the numbers will differ, which is
       fine as long as nothing implies they match.
-- [ ] **Mac: links use the system's colours, not Council's accent.** Seen
+      **Done 2026-12-11** in both apps, in the accent with an arrow.
+- [x] **Mac: links use the system's colours, not Council's accent.** Seen
       2026-12-10 on a work's details (`ContentDetailView.swift`, the source
       address): the link icon takes the macOS accent colour from System
       Settings (orange on that Mac) and the address the system's link blue,
@@ -1436,7 +1482,12 @@ will see; both notes come off once these are settled.
       any others, test on a Mac whose System Settings accent is not blue,
       with a non-blue Council accent, and look for controls still drawn in
       the system colour (sidebar selection, toggles, sliders, pickers).
-- [ ] **Mac: put Ask's New Conversation button on the right.** Asked
+      **Done 2026-12-11** for the links: one shared style, `.councilLink()`
+      (`QuietViews.swift`), on all three and on About's new link.
+- [x] ~~**Mac: put Ask's New Conversation button on the right.**~~ Done
+      2026-12-11 (PR #143): an automatic item after a flexible space on the
+      Mac (`ChatView.actionPlacement`); Library's buttons can follow the same
+      rule. Asked
       2026-12-10. It sits at the left of the toolbar, beside the sidebar
       button; it belongs at the right, where the Library's buttons are going
       (see *Library's toolbar buttons float in the middle* above). It is a
@@ -1496,7 +1547,7 @@ will see; both notes come off once these are settled.
       model that can't load should say so and fall back, never take the app
       down: load it in a way a native crash can't kill the app if the
       runtime allows, or test-load it once after download before offering it.
-- [ ] **A custom OpenAI-compatible provider.** Asked 2026-12-10, with Maple
+- [x] **A custom OpenAI-compatible provider.** Asked 2026-12-10, with Maple
       AI as the example. Neither app can use one today: the API-key options
       are four providers with fixed addresses (`cloud_backend.dart`,
       `CloudBackend.swift`), and Ollama takes a custom host but speaks
@@ -1510,7 +1561,22 @@ will see; both notes come off once these are settled.
       privacy line names the host the question goes to, as Ollama's does.
       Test against an OpenAI-style server that is not OpenAI before calling
       it done, as their streaming and error replies differ in small ways.
-- [ ] **New tagline: "Bible & Christian Theology Research".** Asked
+      **Done 2026-12-11** (both apps): *Custom* is the fifth provider. It
+      takes an address (`…/v1`, with or without `/chat/completions`; http
+      only for this machine or the local network), an optional key and a
+      model, typed or chosen from `…/models` after *Test connection*. No
+      separate name field: messages and the privacy line use the address's
+      host, which is what the reader recognises. Its address and model are
+      stored apart from the named providers' (`cloud_custom_url`,
+      `cloud_custom_model`), so switching away and back loses nothing; its
+      answers go through the reasoning filter, as Ollama's do; and it gets a
+      24,000-character context budget rather than 60,000, since it may be a
+      small model with a short context.
+      The off-device warning for it follows the others (amber, dismissible),
+      and an address on this machine or the reader's own network gets no
+      warning at all: "Nothing leaves your device" or "Stays on your own
+      network" (`BackendChoice.Privacy.server`; Flutter hides its card).
+- [x] **New tagline: "Bible & Christian Theology Research".** Asked
       2026-12-10, replacing "Theology research" and its variants everywhere
       the app describes itself. Where it appears now:
       - Linux: `linux/packaging/site.spencersmith.council.desktop`
@@ -1535,6 +1601,13 @@ will see; both notes come off once these are settled.
         `lib/projects.ts`.
       Windows has no tagline in its installer or file description today, so
       add one there if a place for it exists.
+      **Done 2026-12-11**: Linux desktop entry and package, Flutter About,
+      `pubspec.yaml`, `README.md`, the Windows installer (setup file
+      description, Installed apps comment, Start menu tooltip; the exe's own
+      FileDescription stays "Council", as Task Manager shows it as the
+      app's name), and the website. The Apple About footer went with the
+      other footers. The App Store subtitle stays "Bible & Christian
+      Theology" for its 30-character limit.
 - [x] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
@@ -1583,7 +1656,12 @@ will see; both notes come off once these are settled.
       sets authors' and traditions' passages next to each other; the two can
       share the same column layout. It also pairs with the verse sheet's
       lexicon (*Tap a verse to see where the library cites it*).
-- [ ] **Windows: the Light and Strong blur settings don't work.** Seen
+- [x] ~~**Windows: the Light and Strong blur settings don't work.**~~ Done
+      2026-12-11 (PR #143), checked on Windows 11 25H2 (build 26200): Light's
+      Aero blur asked for the whole-window tint flag, with which Windows 11
+      drops the blur and paints flat grey, so it now sets no tint; Strong's
+      Mica was drawing but read as an opaque window, so Strong is Mica Alt,
+      which takes more of the wallpaper's colour. Seen
       2026-12-10 on the Theme screen's blur setting: None and Medium behave,
       Light and Strong don't. On Windows the blur slider snaps to four
       system materials (`WindowsBackdrop` in `window_translucency.dart`), so
@@ -1795,10 +1873,10 @@ Search and Ask:
 
 Layout on iPhone:
 
-- [ ] The "Augustine" suggestion on the empty Search screen hyphenates as
+- [x] The "Augustine" suggestion on the empty Search screen hyphenates as
       "Augus-tine".
-- [ ] The highlight colour dots are hard to see in dark mode.
-- [ ] After scrolling back from Romans 9 into Romans 8, the reader's title
+- [x] The highlight colour dots are hard to see in dark mode.
+- [x] After scrolling back from Romans 9 into Romans 8, the reader's title
       still says Romans 9 until you scroll further.
-- [ ] Long section titles run to six lines under notes and highlights from
+- [x] Long section titles run to six lines under notes and highlights from
       *On the Incarnation*; clamp them to two.

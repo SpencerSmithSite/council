@@ -11,6 +11,12 @@ public enum CloudProvider: String, CaseIterable, Sendable, Identifiable {
     case openai
     case gemini
     case xai
+    /// Any other service that speaks OpenAI's chat completions API (Maple AI,
+    /// OpenRouter, Together, LM Studio and the like), at an address the
+    /// reader enters. Its address and model are stored separately
+    /// (`InferenceSettings.customBaseURL`, `customModel`), since nothing
+    /// about them can be known in advance.
+    case custom
 
     public var id: String { rawValue }
 
@@ -27,6 +33,15 @@ public enum CloudProvider: String, CaseIterable, Sendable, Identifiable {
         case .openai: "ChatGPT"
         case .gemini: "Gemini"
         case .xai: "Grok"
+        case .custom: "Custom"
+        }
+    }
+
+    /// Whether requests and replies take OpenAI's chat completions shape.
+    public var isOpenAICompatible: Bool {
+        switch self {
+        case .openai, .xai, .custom: true
+        case .anthropic, .gemini: false
         }
     }
 
@@ -37,6 +52,8 @@ public enum CloudProvider: String, CaseIterable, Sendable, Identifiable {
         case .openai: "https://api.openai.com/v1/chat/completions"
         case .gemini: "https://generativelanguage.googleapis.com/v1beta/models"
         case .xai: "https://api.x.ai/v1/chat/completions"
+        // The reader's own address: see `customEndpoint(_:)`.
+        case .custom: ""
         }
     }
 
@@ -46,6 +63,7 @@ public enum CloudProvider: String, CaseIterable, Sendable, Identifiable {
         case .openai: "gpt-4o"
         case .gemini: "gemini-2.0-flash"
         case .xai: "grok-2-latest"
+        case .custom: ""
         }
     }
 
@@ -56,22 +74,64 @@ public enum CloudProvider: String, CaseIterable, Sendable, Identifiable {
         case .openai: ["gpt-4o", "gpt-4o-mini"]
         case .gemini: ["gemini-2.0-flash", "gemini-1.5-pro"]
         case .xai: ["grok-2-latest"]
+        // Whatever the service lists (`CloudBackend.listModels()`), or a
+        // name the reader types.
+        case .custom: []
         }
     }
 
-    /// Where the reader goes to create a key, shown in Settings.
-    public var keyURL: URL {
+    /// Where the reader goes to create a key, shown in Settings. None for a
+    /// custom service: only the reader knows where theirs is.
+    public var keyURL: URL? {
         switch self {
         case .anthropic: URL(string: "https://console.anthropic.com/settings/keys")!
         case .openai: URL(string: "https://platform.openai.com/api-keys")!
         case .gemini: URL(string: "https://aistudio.google.com/app/apikey")!
         case .xai: URL(string: "https://console.x.ai")!
+        case .custom: nil
         }
     }
 
     /// The host questions are sent to, named in the privacy disclosure.
+    /// Empty for a custom service, whose host is in its address
+    /// (`CloudBackend.host`).
     public var host: String {
         URL(string: endpoint)?.host() ?? endpoint
+    }
+
+    // MARK: - A custom service's address
+
+    /// The chat completions URL for the address a reader typed, or nil if it
+    /// isn't an http(s) address with a host.
+    ///
+    /// Services document their address in different ways, so all of these
+    /// are taken as the same thing: `https://api.example.com/v1`, the same
+    /// with a trailing slash, and the full
+    /// `https://api.example.com/v1/chat/completions`. Plain http is allowed
+    /// for a server on this machine or the local network (Maple's proxy, LM
+    /// Studio); App Transport Security refuses it for anything further away.
+    public static func customEndpoint(_ base: String) -> URL? {
+        guard let root = customRoot(base) else { return nil }
+        return URL(string: root + "/chat/completions")
+    }
+
+    /// The model list URL for the address a reader typed (`GET …/models`).
+    public static func customModelsURL(_ base: String) -> URL? {
+        guard let root = customRoot(base) else { return nil }
+        return URL(string: root + "/models")
+    }
+
+    /// The address with any trailing slashes and `/chat/completions` taken
+    /// off: the root that OpenAI's paths hang from.
+    static func customRoot(_ base: String) -> String? {
+        var root = DartText.trimmed(base)
+        while root.hasSuffix("/") { root.removeLast() }
+        if root.lowercased().hasSuffix("/chat/completions") { root.removeLast("/chat/completions".count) }
+        while root.hasSuffix("/") { root.removeLast() }
+        guard let url = URL(string: root), let scheme = url.scheme?.lowercased(),
+              ["http", "https"].contains(scheme), let host = url.host(), !host.isEmpty
+        else { return nil }
+        return root
     }
 }
 
@@ -85,22 +145,26 @@ public struct CloudBackend: InferenceBackend {
     public let provider: CloudProvider
     public let model: String
     public let apiKey: String
+    /// The address the reader entered for a custom service, as they typed it;
+    /// empty for the four named providers.
+    public let baseURL: String
     let transport: any HTTPTransport
     let firstByteTimeout: Duration
     let idleTimeout: Duration
 
-    public init(provider: CloudProvider, model: String, apiKey: String,
+    public init(provider: CloudProvider, model: String, apiKey: String, baseURL: String = "",
                 transport: any HTTPTransport = URLSessionTransport()) {
-        self.init(provider: provider, model: model, apiKey: apiKey, transport: transport,
+        self.init(provider: provider, model: model, apiKey: apiKey, baseURL: baseURL, transport: transport,
                   firstByteTimeout: .seconds(60), idleTimeout: .seconds(60))
     }
 
     /// With the timeouts shortened, for tests.
-    init(provider: CloudProvider, model: String, apiKey: String, transport: any HTTPTransport,
-         firstByteTimeout: Duration, idleTimeout: Duration) {
+    init(provider: CloudProvider, model: String, apiKey: String, baseURL: String = "",
+         transport: any HTTPTransport, firstByteTimeout: Duration, idleTimeout: Duration) {
         self.provider = provider
         self.model = model
         self.apiKey = apiKey
+        self.baseURL = baseURL
         self.transport = transport
         self.firstByteTimeout = firstByteTimeout
         self.idleTimeout = idleTimeout
@@ -109,30 +173,125 @@ public struct CloudBackend: InferenceBackend {
     /// `cloud`, as Flutter stores the choice; the provider is stored
     /// separately (`InferenceSettings.cloudProvider`).
     public var id: InferenceBackendID { .cloud }
-    public var displayName: String { provider.label }
+    public var displayName: String { name }
+
+    /// What messages call the service: the provider's product name, or for a
+    /// custom service its host ("enclave.trymaple.ai"), which is the one
+    /// thing the reader is sure to recognise. "Your provider" until an
+    /// address is entered.
+    public var name: String {
+        guard provider == .custom else { return provider.label }
+        return host.isEmpty ? "Your provider" : host
+    }
+
+    /// The host questions are sent to, named in the privacy disclosure.
+    public var host: String {
+        guard provider == .custom else { return provider.host }
+        return CloudProvider.customEndpoint(baseURL)?.host() ?? ""
+    }
+
+    /// Where questions go, for the privacy line under each choice:
+    /// "Claude (api.anthropic.com)", or a custom service's host.
+    public var destination: String {
+        guard provider == .custom else { return "\(provider.label) (\(provider.host))" }
+        return host.isEmpty ? "the provider you set up" : host
+    }
+
     public var summary: String {
-        "Uses your own \(provider.label) API key. Questions and the retrieved passages are sent to "
-            + "\(provider.host), where \(provider.label)'s own privacy policy and data-retention terms apply — "
-            + "not this app's. Council cannot control how long they keep your questions or what they do with them."
+        guard provider == .custom else {
+            return "Uses your own \(provider.label) API key. Questions and the retrieved passages are sent to "
+                + "\(provider.host), where \(provider.label)'s own privacy policy and data-retention terms apply — "
+                + "not this app's. Council cannot control how long they keep your questions or what they do with them."
+        }
+        let destination = host.isEmpty ? "the provider you set up" : host
+        return "Uses an OpenAI-compatible service you set up. Questions and the retrieved passages are sent to "
+            + "\(destination), where that provider's own privacy policy and data-retention terms apply — not "
+            + "this app's. Council cannot control how long they keep your questions or what they do with them."
     }
 
     /// Explicitly not private: this is the one backend that leaves the device.
     public var isPrivate: Bool { false }
 
     /// Cloud models have very large context windows, so retrieval can be far
-    /// more generous here than with an on-device model.
-    public var contextBudgetChars: Int { 60000 }
+    /// more generous here than with an on-device model. A custom service gets
+    /// less: it may be a smaller open model, or a server on this machine with
+    /// a short context, which would refuse or silently cut a 60,000-character
+    /// prompt.
+    public var contextBudgetChars: Int { provider == .custom ? 24000 : 60000 }
 
     /// Available when a key is saved; no request is made, so a wrong key shows
     /// up on the first question as the provider's own rejection.
+    ///
+    /// A custom service needs an address and a model instead, and its key is
+    /// optional: a server on this machine (LM Studio, say) may not ask for one.
     public func checkStatus() async -> BackendStatus {
+        if provider == .custom {
+            if CloudProvider.customEndpoint(baseURL) == nil {
+                return .unavailable("No address for your OpenAI-compatible provider. Add one in Settings.")
+            }
+            if DartText.trimmed(model).isEmpty {
+                return .unavailable("No model chosen for \(name). Choose one in Settings.")
+            }
+            return .available(DartText.trimmed(apiKey).isEmpty ? "Using \(name)" : "Using your \(name) key")
+        }
         if DartText.trimmed(apiKey).isEmpty {
             return .unavailable("No \(provider.label) API key saved. Add one in Settings.")
         }
         return .available("Using your \(provider.label) key")
     }
 
-    public func availableModels() async -> [String] { provider.models }
+    /// The fixed list for a named provider; for a custom service, what it
+    /// lists (none if it can't be reached).
+    public func availableModels() async -> [String] {
+        guard provider == .custom else { return provider.models }
+        return (try? await listModels()) ?? []
+    }
+
+    /// A custom service's models, from `GET …/models` (OpenAI's
+    /// `{"data":[{"id":…}]}`), sorted. Throws an `InferenceError` that says
+    /// what went wrong, for Settings' connection test. Ten seconds.
+    public func listModels() async throws -> [String] {
+        guard let url = CloudProvider.customModelsURL(baseURL) else {
+            throw InferenceError("Enter an address starting with http:// or https://, such as "
+                + "https://api.example.com/v1.")
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        if !DartText.trimmed(apiKey).isEmpty {
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        }
+        request.timeoutInterval = 10
+        let finished = request
+        let name = name
+        let model = model
+        let result: (Int, Data)?
+        do {
+            result = try await withTimeLimit(.seconds(10)) { [transport] in
+                let response = try await transport.send(finished)
+                return (response.statusCode, try await response.collect())
+            }
+        } catch {
+            throw InferenceError("Could not reach \(name). Check the address and your connection.")
+        }
+        guard let result else {
+            throw InferenceError("\(name) did not respond within ten seconds.")
+        }
+        let (status, body) = result
+        if status == 404 {
+            throw InferenceError("Nothing was found at that address. Check it ends where the service's API "
+                + "begins (often /v1).")
+        }
+        guard status == 200 else {
+            throw InferenceError(Self.describeError(name: name, model: model, status: status,
+                                                    body: String(decoding: body, as: UTF8.self)))
+        }
+        guard let entries = (try? OrderedJSON.parse(body))?["data"]?.arrayValue else {
+            throw InferenceError("\(name) answered, but not with an OpenAI-style model list. Check the address "
+                + "ends where the service's API begins (often /v1).")
+        }
+        return entries.compactMap { $0["id"]?.stringValue }.filter { !$0.isEmpty }
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
 
     /// Streams the answer.
     ///
@@ -153,10 +312,24 @@ public struct CloudBackend: InferenceBackend {
     /// message when it sends one (almost always more useful than a status
     /// code), otherwise a sentence for the status. The error body gets a
     /// minute of its own; if it doesn't come, the status alone is described.
+    ///
+    /// A custom service's answer has reasoning removed, as Ollama's has: the
+    /// open models such services host (DeepSeek R1, Qwen 3) may think out
+    /// loud in `<think>` markers. The named providers never do.
     public func generate(prompt: String, system: String?) -> AsyncThrowingStream<String, any Error> {
+        guard provider == .custom else { return rawStream(prompt: prompt, system: system) }
+        guard CloudProvider.customEndpoint(baseURL) != nil else {
+            return AsyncThrowingStream { $0.finish(throwing: InferenceError(
+                "No address for your OpenAI-compatible provider. Add one in Settings.")) }
+        }
+        return ReasoningFilter.strip(rawStream(prompt: prompt, system: system))
+    }
+
+    private func rawStream(prompt: String, system: String?) -> AsyncThrowingStream<String, any Error> {
         let request = makeRequest(prompt: prompt, system: system)
         let transport = transport
         let provider = provider
+        let name = name
         let model = model
         let firstByte = firstByteTimeout
         let idle = idleTimeout
@@ -165,30 +338,30 @@ public struct CloudBackend: InferenceBackend {
                 do {
                     guard let response = try await withTimeLimit(firstByte, { try await transport.send(request) })
                     else {
-                        throw InferenceError("\(provider.label) did not respond within a minute. Check your "
+                        throw InferenceError("\(name) did not respond within a minute. Check your "
                             + "connection and try again.")
                     }
                     guard response.statusCode == 200 else {
                         let body = try await withTimeLimit(firstByte) { try await response.collect() } ?? Data()
                         throw InferenceError(Self.describeError(
-                            provider: provider, model: model, status: response.statusCode,
+                            name: name, model: model, status: response.statusCode,
                             body: String(decoding: body, as: UTF8.self)))
                     }
                     // The headers are in, so the idle allowance applies from
                     // the start of the body.
                     let watchdog = Watchdog(first: idle, idle: idle)
                     try await watchdog.run(timeout: { _ in
-                        InferenceError("The answer from \(provider.label) stopped arriving partway through. "
+                        InferenceError("The answer from \(name) stopped arriving partway through. "
                             + "Check your connection and ask again.")
                     }) {
                         var lines = LineAssembler()
                         for try await chunk in response.body {
                             watchdog.touch()
                             for line in lines.feed(chunk) {
-                                if let text = try Self.sseText(line, provider: provider) { continuation.yield(text) }
+                                if let text = try Self.sseText(line, provider: provider, name: name) { continuation.yield(text) }
                             }
                         }
-                        if let tail = lines.finish(), let text = try Self.sseText(tail, provider: provider) {
+                        if let tail = lines.finish(), let text = try Self.sseText(tail, provider: provider, name: name) {
                             continuation.yield(text)
                         }
                     }
@@ -214,6 +387,11 @@ public struct CloudBackend: InferenceBackend {
             request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
         case .openai, .xai:
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        case .custom:
+            // Optional: a server on this machine may not ask for one.
+            if !DartText.trimmed(apiKey).isEmpty {
+                request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+            }
         case .gemini:
             break  // The key travels in the query string.
         }
@@ -225,6 +403,11 @@ public struct CloudBackend: InferenceBackend {
     }
 
     var url: URL {
+        if provider == .custom {
+            // `generate` refuses an invalid address before it gets here; the
+            // placeholder only keeps this non-optional.
+            return CloudProvider.customEndpoint(baseURL) ?? URL(string: "http://invalid.invalid")!
+        }
         guard provider == .gemini else { return URL(string: provider.endpoint)! }
         // Gemini puts the model in the path and the key in the query string.
         // Percent-encoded, which changes nothing for a real key (letters,
@@ -255,7 +438,7 @@ public struct CloudBackend: InferenceBackend {
             // models reject sampling parameters with a 400.
             return .object(members)
 
-        case .openai, .xai:
+        case .openai, .xai, .custom:
             var messages: [OrderedJSON] = []
             if let system { messages.append(.object([("role", .string("system")), ("content", .string(system))])) }
             messages.append(.object([("role", .string("user")), ("content", .string(prompt))]))
@@ -290,13 +473,13 @@ public struct CloudBackend: InferenceBackend {
     /// after the reply has started) throws an `InferenceError` with the
     /// provider's message. Dart ignores these, so an answer cut off by an
     /// overloaded server is stored as if it were complete.
-    static func sseText(_ line: String, provider: CloudProvider) throws -> String? {
+    static func sseText(_ line: String, provider: CloudProvider, name: String? = nil) throws -> String? {
         let trimmed = DartText.trimmed(line)
         guard DartText.hasPrefix(trimmed, "data:") else { return nil }
         let payload = DartText.trimmed(String(trimmed.dropFirst(5)))
         guard !payload.isEmpty, payload != "[DONE]", let data = OrderedJSON.parse(payload) else { return nil }
         if let message = errorMessage(in: data) {
-            throw InferenceError("\(provider.label): \(message)")
+            throw InferenceError("\(name ?? provider.label): \(message)")
         }
         let text: String?
         switch provider {
@@ -305,7 +488,7 @@ public struct CloudBackend: InferenceBackend {
                   let delta = data["delta"], delta["type"]?.stringValue == "text_delta"
             else { return nil }
             text = delta["text"]?.stringValue
-        case .openai, .xai:
+        case .openai, .xai, .custom:
             text = data["choices"]?.arrayValue?.first?["delta"]?["content"]?.stringValue
         case .gemini:
             text = data["candidates"]?.arrayValue?.first?["content"]?["parts"]?.arrayValue?.first?["text"]?.stringValue
@@ -329,19 +512,23 @@ public struct CloudBackend: InferenceBackend {
     /// carries one (`error.message`, or a top-level `message`), otherwise a
     /// sentence for the status.
     static func describeError(provider: CloudProvider, model: String, status: Int, body: String) -> String {
+        describeError(name: provider.label, model: model, status: status, body: body)
+    }
+
+    static func describeError(name: String, model: String, status: Int, body: String) -> String {
         if let decoded = OrderedJSON.parse(body), decoded.isObject {
             // `error` may be the message itself, as some OpenAI-shaped APIs send it. Dart
             // reads `decoded['error']?['message']`, which throws a type error
             // on a string, so that reply reached the reader as a type error.
             let message = decoded["error"]?["message"]?.stringValue ?? decoded["error"]?.stringValue
                 ?? decoded["message"]?.stringValue
-            if let message, !message.isEmpty { return "\(provider.label): \(message)" }
+            if let message, !message.isEmpty { return "\(name): \(message)" }
         }
         switch status {
-        case 401, 403: return "\(provider.label) rejected the API key. Check it in Settings."
-        case 404: return "\(provider.label) does not recognise the model \"\(model)\"."
-        case 429: return "\(provider.label) rate limit reached. Try again shortly."
-        default: return "\(provider.label) request failed (HTTP \(status))."
+        case 401, 403: return "\(name) rejected the API key. Check it in Settings."
+        case 404: return "\(name) does not recognise the model \"\(model)\"."
+        case 429: return "\(name) rate limit reached. Try again shortly."
+        default: return "\(name) request failed (HTTP \(status))."
         }
     }
 }

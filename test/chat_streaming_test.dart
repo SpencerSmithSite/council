@@ -217,7 +217,7 @@ void main() {
     await show(tester);
     await ask(tester, 'What is baptism?');
 
-    tokens.addError(InferenceException(
+    tokens.addError(const InferenceException(
         'Claude did not respond within a minute. Check your connection and '
         'try again.'));
     await settle(tester);
@@ -255,7 +255,7 @@ void main() {
 
     tokens.add('Baptism is the sign');
     await settle(tester);
-    tokens.addError(InferenceException('Ollama: out of memory'));
+    tokens.addError(const InferenceException('Ollama: out of memory'));
     await settle(tester);
 
     // On screen: what arrived, then the error.

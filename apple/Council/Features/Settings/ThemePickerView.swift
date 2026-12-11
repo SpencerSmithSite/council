@@ -85,7 +85,7 @@ private struct SectionHeader: View {
     var body: some View {
         Text(title)
             .textCase(.uppercase)
-            .font(.caption.weight(.medium))
+            .font(.councilStyle(.caption).weight(.medium))
             .tracking(1.6)
             .foregroundStyle(palette.secondaryLabel)
             .padding(.leading, 4)
@@ -113,7 +113,7 @@ private struct AccentPicker: View {
                 }
             }
             Text(store.quietAccent.label)
-                .font(.subheadline)
+                .font(.councilStyle(.subheadline))
                 .foregroundStyle(palette.secondaryLabel)
                 .padding(.leading, 2)
                 .accessibilityHidden(true)
@@ -191,7 +191,7 @@ private struct ThemeRowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let preview = hovered || configuration.isPressed
         configuration.label
-            .font(.body)
+            .font(.councilStyle(.body))
             .foregroundStyle(preview ? candidate.accent : palette.text)
             .background {
                 RoundedRectangle.quietCard
@@ -264,11 +264,6 @@ private struct WindowSection: View {
                 RoundedRectangle.quietCard.strokeBorder(palette.separator, lineWidth: 0.5)
             }
 
-            Text("The desktop shows through the window, blurred by macOS. The sidebar and toolbar stay Liquid Glass. Reduce Transparency in System Settings makes the window solid.")
-                .font(.footnote)
-                .foregroundStyle(palette.secondaryLabel)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 4)
         }
     }
 

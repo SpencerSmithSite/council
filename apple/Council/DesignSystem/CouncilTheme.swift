@@ -63,10 +63,11 @@ extension Font {
     /// assets/fonts, as in the Flutter app's `kDisplayFontFamily`), for a
     /// screen's own large heading in its content. Regular weight only: the
     /// face has no bold, and its character is in the thin strokes. Scales with
-    /// Dynamic Type relative to `style`. Navigation bar titles stay the
+    /// Dynamic Type relative to `style` (on the Mac, with Settings ▸ Font
+    /// Size: `councilScale`). Navigation bar titles stay the
     /// system's (see the glass rules above).
     static func councilDisplay(size: CGFloat, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
-        .custom("InstrumentSerif-Regular", size: size, relativeTo: style)
+        .custom("InstrumentSerif-Regular", size: size * councilScale, relativeTo: style)
     }
 }
 
@@ -116,6 +117,14 @@ struct CouncilWindowBackdrop: Equatable {
     /// The page's paint over the window: 1 opaque (as when not translucent),
     /// 0 none, leaving the bare material.
     var pageOpacity = 1.0
+    /// Draw the material as in a key window even when the window isn't one.
+    /// A Mac window's material goes flat and nearly opaque while another
+    /// window is in front, which is always the case while the Settings
+    /// window is: so the main window showed no change as Transparency and
+    /// Blur moved (2026-12-10). On only while Settings is open
+    /// (`ThemeStore.previewsWindowBackdrop`); otherwise an inactive window
+    /// looks inactive, as every Mac window does.
+    var appearsActive = false
 
     /// Whether Council paints the page rather than leaving it to the system's
     /// scroll views. A custom theme always paints its own; Default paints the
@@ -132,13 +141,14 @@ struct CouncilWindowBackdrop: Equatable {
     /// every window's view identity.
     var windowStyle: AnyShapeStyle {
         guard isTranslucent else { return AnyShapeStyle(.windowBackground) }
-        return switch material {
-        case .ultraThin: AnyShapeStyle(.ultraThinMaterial)
-        case .thin: AnyShapeStyle(.thinMaterial)
-        case .regular: AnyShapeStyle(.regularMaterial)
-        case .thick: AnyShapeStyle(.thickMaterial)
-        case .ultraThick: AnyShapeStyle(.ultraThickMaterial)
+        let style: Material = switch material {
+        case .ultraThin: .ultraThinMaterial
+        case .thin: .thinMaterial
+        case .regular: .regularMaterial
+        case .thick: .thickMaterial
+        case .ultraThick: .ultraThickMaterial
         }
+        return AnyShapeStyle(style.materialActiveAppearance(appearsActive ? .active : .automatic))
     }
     #endif
 }
@@ -217,7 +227,7 @@ private struct ThemedSampleScreen: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(title).foregroundStyle(palette.text)
                             Text("Last read yesterday")
-                                .font(.footnote)
+                                .font(.councilStyle(.footnote))
                                 .foregroundStyle(palette.secondaryLabel)
                         }
                         .councilListRow()

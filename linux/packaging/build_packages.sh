@@ -49,7 +49,7 @@ Architecture: amd64
 Depends: libc6, libgtk-3-0, libglib2.0-0, libstdc++6, liblzma5, libgstreamer1.0-0, libgstreamer-plugins-base1.0-0, gstreamer1.0-plugins-good
 Maintainer: Spencer Smith <council@spencersmith.site>
 Homepage: https://spencersmith.site/council/
-Description: Offline-first theology research app
+Description: Bible & Christian Theology Research
  Council is a research tool for theological texts. The King James Version is
  built in, together with a search index and an on-device embedding model, so it
  works with no network connection and no account. Further works are downloaded

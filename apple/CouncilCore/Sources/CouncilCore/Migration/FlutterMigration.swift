@@ -152,6 +152,8 @@ public struct FlutterMigration {
         InferenceSettings.Key.ollamaModel,
         InferenceSettings.Key.cloudProvider,
         InferenceSettings.Key.cloudModel,
+        InferenceSettings.Key.customBaseURL,
+        InferenceSettings.Key.customModel,
         InferenceSettings.Key.localModel,
     ]
     /// Per-work reading positions, `reading_position_<source id>`.

@@ -43,8 +43,11 @@ constexpr DWORD kDwmMicaEffect = 1029;
 // DWMWA_SYSTEMBACKDROP_TYPE values.
 // Auto is the default every window starts with: no backdrop for a Win32 app.
 constexpr int kBackdropAuto = 0;
-constexpr int kBackdropMica = 2;
 constexpr int kBackdropAcrylic = 3;
+// Mica Alt, made for tabbed windows. Takes more of the wallpaper's colour
+// than plain Mica, which over most wallpapers is close to a flat grey and
+// reads as an opaque window rather than a material.
+constexpr int kBackdropMicaAlt = 4;
 
 // The builds that matter: Windows 11, and the Windows 11 build that made
 // system backdrops a documented attribute.
@@ -66,14 +69,17 @@ DWORD WindowsBuild() {
   return build;
 }
 
-void SetAccent(HWND window, AccentState state, DWORD gradient_color) {
+// Flag 2 draws the gradient colour over the whole window rather than only its
+// border.
+constexpr DWORD kAccentTintWholeWindow = 2;
+
+void SetAccent(HWND window, AccentState state, DWORD gradient_color,
+               DWORD flags = kAccentTintWholeWindow) {
   static auto set_attribute = reinterpret_cast<SetWindowCompositionAttributeFn>(
       ::GetProcAddress(::GetModuleHandleW(L"user32.dll"),
                        "SetWindowCompositionAttribute"));
   if (!set_attribute) return;
-  // Flag 2 draws the gradient colour over the whole window rather than only
-  // its border.
-  AccentPolicy policy = {state, 2, gradient_color, 0};
+  AccentPolicy policy = {state, flags, gradient_color, 0};
   WindowCompositionAttribData data = {kWcaAccentPolicy, &policy,
                                       sizeof(policy)};
   set_attribute(window, &data);
@@ -185,7 +191,7 @@ void WindowBackdrop::Apply(const std::string& kind, bool dark) {
     MARGINS margins = {-1};
     ::DwmExtendFrameIntoClientArea(window_, &margins);
     if (build >= kSystemBackdropBuild) {
-      int type = effective == "mica" ? kBackdropMica : kBackdropAcrylic;
+      int type = effective == "mica" ? kBackdropMicaAlt : kBackdropAcrylic;
       ::DwmSetWindowAttribute(window_, kDwmSystemBackdropType, &type,
                               sizeof(type));
     } else {
@@ -202,7 +208,10 @@ void WindowBackdrop::Apply(const std::string& kind, bool dark) {
   if (effective == "acrylic") {
     SetAccent(window_, ACCENT_ENABLE_ACRYLICBLURBEHIND, tint);
   } else if (effective == "aero") {
-    SetAccent(window_, ACCENT_ENABLE_BLURBEHIND, tint);
+    // No tint at all. With the whole-window tint flag, Windows 11 drops the
+    // blur and fills the window with a flat grey, and the app's translucent
+    // text drops out with it. The page's own opacity is tint enough.
+    SetAccent(window_, ACCENT_ENABLE_BLURBEHIND, 0, 0);
   } else {
     SetAccent(window_, ACCENT_ENABLE_TRANSPARENTGRADIENT, 0);
   }

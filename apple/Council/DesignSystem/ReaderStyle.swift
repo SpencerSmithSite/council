@@ -91,6 +91,81 @@ final class ReaderStyle {
 }
 
 extension ReaderStyle {
+    /// The process's style, the one `CouncilApp` makes, so the app's font
+    /// tokens (`Font.councilScale`) can follow its size. Nil in previews and
+    /// tests, where the tokens keep the platform's own sizes.
+    static var app: ReaderStyle?
+}
+
+extension View {
+    /// Sets the whole window's text at the size chosen in Settings ▸ Font
+    /// Size, as the Flutter app's `textScaler` does, not only the reader's.
+    ///
+    /// On iOS and iPadOS the size moves Dynamic Type from the system's
+    /// setting, one step for each tenth (`DynamicTypeSize.scaled`), so every
+    /// text style and layout that follows Dynamic Type follows it. The reader
+    /// sizes its text itself from the system's own step
+    /// (`councilSystemDynamicTypeSize`) times the multiplier, so it isn't
+    /// scaled twice. On the Mac, which has no Dynamic Type, the font tokens
+    /// multiply their sizes (`Font.councilScale`) and text with no font of
+    /// its own gets a body face at the new size.
+    ///
+    /// Applied at each window's root and again inside each sheet, popover
+    /// and cover: on iOS a presentation takes Dynamic Type from the system
+    /// again rather than from the view it was presented from. Applied twice
+    /// in one hierarchy it is harmless, as it always starts from the
+    /// system's step.
+    func councilTextScale() -> some View {
+        modifier(CouncilTextScaleModifier())
+    }
+}
+
+private struct CouncilTextScaleModifier: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var currentSize
+    /// Set by a `councilTextScale` further up, inherited into presentations.
+    @Environment(\.councilSystemDynamicTypeSize) private var inheritedSystemSize
+
+    private var fontSize: Double {
+        ReaderStyle.app?.fontSize ?? ReaderPreferences.defaultFontSize
+    }
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        let systemSize = inheritedSystemSize ?? currentSize
+        content
+            .environment(\.councilSystemDynamicTypeSize, systemSize)
+            .dynamicTypeSize(systemSize.scaled(by: fontSize))
+        #else
+        // Nil at the normal size, so nothing changes from the system's own.
+        content
+            .font(fontSize == ReaderPreferences.defaultFontSize ? nil : Font.councilStyle(.body))
+        #endif
+    }
+}
+
+extension EnvironmentValues {
+    /// The Dynamic Type size the system set, before `councilTextScale`
+    /// moved it: what the reader sizes its text from. Nil outside any
+    /// `councilTextScale` (previews).
+    @Entry var councilSystemDynamicTypeSize: DynamicTypeSize? = nil
+}
+
+extension DynamicTypeSize {
+    /// One Dynamic Type step for each tenth of `factor` away from 1, up or
+    /// down from this step, kept inside the steps there are: 1.2 is two steps
+    /// larger. By steps rather than by nearest size, so every stop on the
+    /// slider looks different: the steps above xxxLarge are far apart (23 to
+    /// 28 points for body), and rounding to the nearest left 1.3, 1.4 and 1.5
+    /// all at xxxLarge.
+    func scaled(by factor: Double) -> DynamicTypeSize {
+        let steps = Int(((factor - 1) * 10).rounded())
+        let all = Array(Self.allCases)
+        guard steps != 0, let index = all.firstIndex(of: self) else { return self }
+        return all[min(max(index + steps, 0), all.count - 1)]
+    }
+}
+
+extension ReaderStyle {
     /// A style over throwaway defaults, for previews.
     static func preview() -> ReaderStyle {
         let suite = "council.preview.reader"

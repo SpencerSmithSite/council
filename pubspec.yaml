@@ -1,5 +1,5 @@
 name: council
-description: Christian Theology AI Research App - Offline-first theological content with AI-powered Q&A
+description: Council - Bible & Christian Theology Research
 publish_to: 'none'
 # The release date, then a build counter. There are no feature "versions" to
 # name here — the app ships when it ships — so the date says the one thing a
@@ -178,3 +178,6 @@ flutter:
     - assets/model/vocab.txt
     - assets/model/model_quantized.onnx
     - assets/icon/icon.png
+    # The mark on its tile, which BrandLoader draws on the splash and
+    # onboarding. Undeclared, the loader showed only its glow.
+    - assets/icon/tile.png

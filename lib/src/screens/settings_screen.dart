@@ -1,7 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../services/database_service.dart';
 import '../services/settings_provider.dart';
@@ -175,8 +174,6 @@ class SettingsScreen extends StatelessWidget {
 
           InsetGroup(
             header: 'AI Chat',
-            footer: 'Citations name the source behind each answer, with its '
-                'tradition and provenance.',
             children: [
               ListTile(
                 leading: Icon(AppIcons.aiBackend),
@@ -286,16 +283,6 @@ class _UpdatesGroupState extends State<_UpdatesGroup> {
 
     return InsetGroup(
       header: 'Updates',
-      // Named rather than vague: on iOS the app cannot install anything, and
-      // saying so here saves a reader wondering why their Mac updates itself
-      // and their iPhone sends them to TestFlight.
-      footer: Platform.isIOS
-          ? 'Council checks for a new version at launch and offers to open '
-              'TestFlight. Apps on iPhone and iPad cannot install updates '
-              'themselves.'
-          : 'Council checks for a new version at launch. Nothing is downloaded '
-              'until you say so, and every download is checked against the '
-              'published checksum before it is installed.',
       children: [
         SwitchListTile.adaptive(
           secondary: const Icon(Icons.system_update_outlined),
@@ -328,15 +315,23 @@ class _UpdatesGroupState extends State<_UpdatesGroup> {
   }
 }
 
-/// Library counts, read from the database rather than hardcoded — the previous
-/// hardcoded figures had drifted well out of date.
+/// The website's page listing every source in the catalogue, which the
+/// library count links to.
+final Uri _sourcesPage =
+    Uri.parse('https://www.spencersmith.site/council/sources.html');
+
+/// The app's name and tagline, and the library counts, read from the database
+/// rather than hardcoded — the previous hardcoded figures had drifted well out
+/// of date. The counts link to the website's Sources page: they count what is
+/// installed here and the page lists the whole catalogue, so the two needn't
+/// match, and nothing here says they do.
 class _AboutFooter extends StatelessWidget {
   const _AboutFooter();
 
   @override
   Widget build(BuildContext context) {
-    final outlineStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: Theme.of(context).colorScheme.outline,
+    final linkStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.primary,
         );
 
     return Column(
@@ -347,7 +342,7 @@ class _AboutFooter extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          'Christian Theology Research',
+          'Bible & Christian Theology Research',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
@@ -357,10 +352,32 @@ class _AboutFooter extends StatelessWidget {
             if (!snapshot.hasData) return const SizedBox(height: 16);
             final stats = snapshot.data!;
             final sources = stats['sources'];
-            return Text(
-              '$sources ${sources == 1 ? 'source' : 'sources'} · '
-              '${stats['content_units']} passages',
-              style: outlineStyle,
+            return Semantics(
+              link: true,
+              hint: 'Opens the list of every source on the Council website',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: () => launchUrl(_sourcesPage,
+                    mode: LaunchMode.externalApplication),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '$sources ${sources == 1 ? 'source' : 'sources'} · '
+                        '${stats['content_units']} passages',
+                        style: linkStyle,
+                      ),
+                      const SizedBox(width: 3),
+                      Icon(Icons.north_east,
+                          size: (linkStyle?.fontSize ?? 12) + 1,
+                          color: linkStyle?.color),
+                    ],
+                  ),
+                ),
+              ),
             );
           },
         ),
@@ -421,7 +438,6 @@ class _ReadAloudGroupState extends State<_ReadAloudGroup> {
     final player = context.watch<ReadAloudPlayer>();
     return InsetGroup(
       header: 'Read Aloud',
-      footer: 'Press Listen in the reader to hear any work read aloud.',
       children: [
         ListTile(
           leading: Icon(AppIcons.voice),
