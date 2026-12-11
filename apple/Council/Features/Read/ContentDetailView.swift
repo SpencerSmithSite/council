@@ -256,7 +256,7 @@ private struct ProvenanceView: View {
 
             if let tradition = nonEmpty(unit.tradition) {
                 Text(tradition)
-                    .font(.caption.weight(.medium))
+                    .font(.councilStyle(.caption).weight(.medium))
                     .foregroundStyle(palette.onAccentContainer)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 2)
@@ -278,6 +278,7 @@ private struct ProvenanceView: View {
                             .lineLimit(2)
                             .truncationMode(.middle)
                     }
+                    .councilLink()
                 } else {
                     Label(address, systemImage: "link")
                         .font(.quietMeta)

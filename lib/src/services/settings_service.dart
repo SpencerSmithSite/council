@@ -203,5 +203,7 @@ class SettingsService {
     await prefs.remove(_translucencyScopeKey);
     await prefs.remove(_transparencyKey);
     await prefs.remove(_blurKey);
+    // The dismissed "sent off this device" warnings come back.
+    await prefs.remove('privacy_notices_dismissed');
   }
 }

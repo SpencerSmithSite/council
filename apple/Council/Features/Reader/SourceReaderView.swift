@@ -89,6 +89,7 @@ struct SourceReaderView: View {
                         selection.clear()
                         Task { await reader.jump(to: index) }
                     }
+                    .councilTextScale()
                 }
             }
             .councilScreenBackground()
@@ -187,6 +188,16 @@ struct SourceReaderView: View {
                         .frame(maxWidth: 720)
                         .frame(maxWidth: .infinity)
                         .onAppear { reader.sectionAppeared(section.id) }
+                        // The sections lie edge to edge, so exactly one runs
+                        // across the top of the visible area (`.scrollView`
+                        // space starts there, below the bars): that one is
+                        // the reading position.
+                        .onGeometryChange(for: Bool.self) { proxy in
+                            let frame = proxy.frame(in: .scrollView)
+                            return frame.minY <= Self.readingLine && frame.maxY > Self.readingLine
+                        } action: { atTop in
+                            if atTop { reader.sectionCrossedTop(section.id) }
+                        }
                 }
             }
             .scrollTargetLayout()
@@ -203,6 +214,11 @@ struct SourceReaderView: View {
             }
         }
     }
+
+    /// How far below the top of the visible area a section must reach to be
+    /// the one being read: a hair, so a heading that has just gone under
+    /// the bar has taken over.
+    private static let readingLine: CGFloat = 1
 
     /// Scrolls the first search mark to a quarter of the way down the
     /// screen, unless it's already comfortably in view (a hit in verse 1) or
@@ -307,6 +323,7 @@ struct SourceReaderView: View {
             }
             .popover(isPresented: $showingControls) {
                 ReadingControlsView()
+                    .councilTextScale()
                     .presentationDetents([.medium])
                     // No dimming and the page stays live behind the sheet,
                     // so each change can be judged on the text, as in Books.
@@ -371,7 +388,10 @@ private struct ReaderSection: View {
     @Environment(ReaderStyle.self) private var style
     @Environment(\.councilPalette) private var palette
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.dynamicTypeSize) private var currentDynamicTypeSize
+    // The system's own step: the reader applies its size itself.
+    @Environment(\.councilSystemDynamicTypeSize) private var systemDynamicTypeSize
+    private var dynamicTypeSize: DynamicTypeSize { systemDynamicTypeSize ?? currentDynamicTypeSize }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -506,7 +526,7 @@ struct ReadAloudBar: View {
                        systemImage: player.isPlaying ? "pause.fill" : "play.fill") {
                     player.togglePlayback()
                 }
-                .font(.title2)
+                .font(.councilStyle(.title2))
                 .frame(width: 44, height: 44)
                 .contentTransition(.symbolEffect(.replace))
                 Button("Forward", systemImage: "forward.fill") { player.skipForward() }

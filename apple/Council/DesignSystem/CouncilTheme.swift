@@ -63,10 +63,11 @@ extension Font {
     /// assets/fonts, as in the Flutter app's `kDisplayFontFamily`), for a
     /// screen's own large heading in its content. Regular weight only: the
     /// face has no bold, and its character is in the thin strokes. Scales with
-    /// Dynamic Type relative to `style`. Navigation bar titles stay the
+    /// Dynamic Type relative to `style` (on the Mac, with Settings ▸ Font
+    /// Size: `councilScale`). Navigation bar titles stay the
     /// system's (see the glass rules above).
     static func councilDisplay(size: CGFloat, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
-        .custom("InstrumentSerif-Regular", size: size, relativeTo: style)
+        .custom("InstrumentSerif-Regular", size: size * councilScale, relativeTo: style)
     }
 }
 
@@ -226,7 +227,7 @@ private struct ThemedSampleScreen: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(title).foregroundStyle(palette.text)
                             Text("Last read yesterday")
-                                .font(.footnote)
+                                .font(.councilStyle(.footnote))
                                 .foregroundStyle(palette.secondaryLabel)
                         }
                         .councilListRow()

@@ -152,6 +152,11 @@ private struct ThemeSwatches: View {
     @Environment(ThemeStore.self) private var themes
     @Environment(\.councilPalette) private var palette
     @Environment(\.colorScheme) private var colorScheme
+    /// The tile and its name grow with the text, so a large Font Size
+    /// doesn't cut the names short ("Ros…"). On the Mac, where these don't
+    /// follow Dynamic Type, `Font.councilScale` does it.
+    @ScaledMetric(relativeTo: .title3) private var tileSide: CGFloat = 58
+    @ScaledMetric(relativeTo: .caption2) private var nameWidth: CGFloat = 66
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -181,9 +186,9 @@ private struct ThemeSwatches: View {
         } label: {
             VStack(spacing: 6) {
                 Text("Aa")
-                    .font(.system(.title3, design: .serif).weight(.semibold))
+                    .font(.councilStyle(.title3, design: .serif).weight(.semibold))
                     .foregroundStyle(candidate.text)
-                    .frame(width: 58, height: 58)
+                    .frame(width: tileSide * Font.councilScale, height: tileSide * Font.councilScale)
                     .background(candidate.isSystem ? AnyShapeStyle(.background) : AnyShapeStyle(candidate.background),
                                 in: .quietCard)
                     .overlay {
@@ -194,10 +199,11 @@ private struct ThemeSwatches: View {
                         Circle().fill(candidate.accent).frame(width: 10, height: 10).padding(6)
                     }
                 Text(label)
-                    .font(.caption2)
+                    .font(.councilStyle(.caption2))
                     .foregroundStyle(selected ? palette.text : palette.secondaryLabel)
                     .lineLimit(1)
-                    .frame(width: 66)
+                    .minimumScaleFactor(0.8)
+                    .frame(width: nameWidth * Font.councilScale)
             }
             .contentShape(.rect)
         }

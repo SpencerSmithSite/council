@@ -31,7 +31,9 @@ struct CouncilApp: App {
         #if os(macOS)
         QuietListMenuHighlight.suppress()
         #endif
-        _readerStyle = State(initialValue: ReaderStyle())
+        let readerStyle = ReaderStyle()
+        ReaderStyle.app = readerStyle
+        _readerStyle = State(initialValue: readerStyle)
     }
 
     /// The app's windows: each the whole app, opened on nothing in particular
@@ -47,6 +49,7 @@ struct CouncilApp: App {
         WindowGroup(id: Self.mainWindowID, for: WindowRoute.self) { $route in
             RootView(opening: route)
                 .councilTheme(themeStore)
+                .councilTextScale()
                 .environment(readerStyle)
                 .environment(model)
                 .task { await model.start() }
@@ -80,6 +83,7 @@ struct CouncilApp: App {
             .windowMinimizeBehavior(.disabled)
             .windowResizeBehavior(.disabled)
             .councilTheme(themeStore)
+            .councilTextScale()
             .environment(readerStyle)
             .environment(model)
         }

@@ -439,6 +439,13 @@ class _MainScreenState extends State<MainScreen> {
           Navigator.pop(context);
           _openHistory();
         },
+        onOpenSettings: () {
+          Navigator.pop(context);
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const SettingsScreen()),
+          );
+        },
       ),
       // Full-bleed: the content paints edge to edge so the glass controls have
       // something to refract, and so a list scrolls under them rather than
@@ -499,7 +506,7 @@ class _MainScreenState extends State<MainScreen> {
 }
 
 /// The navigation sidebar: the three primary areas, then the reader's own
-/// material below a rule.
+/// material below a rule, and Settings pinned to the foot.
 ///
 /// Bookmarks, Notes and Chat history are deliberately *not* areas. An area is a
 /// place the app can sit in; these three are lists you go into, take something
@@ -518,6 +525,7 @@ class _NavigationDrawer extends StatelessWidget {
   final VoidCallback onOpenBookmarks;
   final VoidCallback onOpenCollections;
   final VoidCallback onOpenHistory;
+  final VoidCallback onOpenSettings;
 
   const _NavigationDrawer({
     required this.current,
@@ -525,6 +533,7 @@ class _NavigationDrawer extends StatelessWidget {
     required this.onOpenBookmarks,
     required this.onOpenCollections,
     required this.onOpenHistory,
+    required this.onOpenSettings,
   });
 
   @override
@@ -550,40 +559,60 @@ class _NavigationDrawer extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-                child: Text('Council',
-                    style: Theme.of(context).textTheme.headlineSmall),
-              ),
-              const SizedBox(height: 8),
-              for (final area in _Area.values)
-                _DrawerRow(
-                  icon: area.icon,
-                  title: area.title,
-                  selected: area == current,
-                  onTap: () => onSelect(area),
+              // Scrolls if a short window can't fit every row, so Settings
+              // below stays pinned to the foot.
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+                      child: Text('Council',
+                          style: Theme.of(context).textTheme.headlineSmall),
+                    ),
+                    const SizedBox(height: 8),
+                    for (final area in _Area.values)
+                      _DrawerRow(
+                        icon: area.icon,
+                        title: area.title,
+                        selected: area == current,
+                        onTap: () => onSelect(area),
+                      ),
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(20, 12, 20, 8),
+                      child: Divider(height: 1),
+                    ),
+                    _DrawerRow(
+                      icon: AppIcons.bookmark,
+                      title: 'Bookmarks',
+                      selected: false,
+                      onTap: onOpenBookmarks,
+                    ),
+                    _DrawerRow(
+                      icon: AppIcons.browse,
+                      title: 'Collections',
+                      selected: false,
+                      onTap: onOpenCollections,
+                    ),
+                    _DrawerRow(
+                      icon: AppIcons.history,
+                      title: 'Chat history',
+                      selected: false,
+                      onTap: onOpenHistory,
+                    ),
+                  ],
                 ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 12, 20, 8),
-                child: Divider(height: 1),
               ),
-              _DrawerRow(
-                icon: AppIcons.bookmark,
-                title: 'Bookmarks',
-                selected: false,
-                onTap: onOpenBookmarks,
-              ),
-              _DrawerRow(
-                icon: AppIcons.browse,
-                title: 'Collections',
-                selected: false,
-                onTap: onOpenCollections,
-              ),
-              _DrawerRow(
-                icon: AppIcons.history,
-                title: 'Chat history',
-                selected: false,
-                onTap: onOpenHistory,
+              // Settings at the foot of the sidebar, as on the Mac, so it is
+              // always one place away whatever screen is showing.
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _DrawerRow(
+                  icon: AppIcons.settings,
+                  title: 'Settings',
+                  selected: false,
+                  onTap: onOpenSettings,
+                ),
               ),
             ],
           ),

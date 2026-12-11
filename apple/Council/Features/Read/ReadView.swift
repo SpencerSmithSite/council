@@ -493,7 +493,7 @@ private struct ShelfSectionHeader: View {
             } else {
                 Text(title)
                     .textCase(.uppercase)
-                    .font(.caption.weight(.medium))
+                    .font(.councilStyle(.caption).weight(.medium))
                     .tracking(1.6)
                     .foregroundStyle(palette.secondaryLabel)
             }

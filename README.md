@@ -1,6 +1,6 @@
 # Council
 
-An offline-first app for Christian theology research. Browse a curated library of primary sources, search with full-text search, and ask theological questions with AI-powered answers grounded in the texts — all running locally on your device.
+Bible & Christian Theology Research. Council is an offline-first app: browse a curated library of primary sources, search with full-text search, and ask theological questions with AI-powered answers grounded in the texts — all running locally on your device.
 
 It is a native SwiftUI app on iPhone, iPad and Mac (`apple/`), and a Flutter
 app on Android, Windows and Linux.

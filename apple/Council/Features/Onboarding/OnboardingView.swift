@@ -250,7 +250,7 @@ struct OnboardingPage<Content: View>: View {
             Text(subtitle)
                 // Spelled out: as a Mac section header it would otherwise
                 // take the header's bold.
-                .font(.body.weight(.regular))
+                .font(.councilStyle(.body).weight(.regular))
                 .foregroundStyle(palette.secondaryLabel)
         }
         .multilineTextAlignment(.center)
@@ -262,7 +262,7 @@ struct OnboardingPage<Content: View>: View {
         VStack(spacing: 12) {
             if let summary {
                 Text(summary)
-                    .font(.footnote)
+                    .font(.councilStyle(.footnote))
                     .foregroundStyle(palette.secondaryLabel)
                     .multilineTextAlignment(.center)
                     .contentTransition(.numericText())
@@ -334,7 +334,7 @@ struct CollectionToggle: View {
                     .foregroundStyle(palette.text)
                 if !collection.description.isEmpty {
                     Text(collection.description)
-                        .font(.subheadline)
+                        .font(.councilStyle(.subheadline))
                         .foregroundStyle(palette.secondaryLabel)
                 }
                 HStack(spacing: 6) {
@@ -350,7 +350,7 @@ struct CollectionToggle: View {
                     Text(bytes == 0 ? String(localized: "Already installed") : PackManifest.formatBytes(bytes))
                         .monospacedDigit()
                 }
-                .font(.footnote)
+                .font(.councilStyle(.footnote))
                 .foregroundStyle(palette.secondaryLabel)
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -376,7 +376,7 @@ struct CatalogueStateSection: View {
                     Text("The catalogue could not be reached. You can add collections later from Browse.")
                         .foregroundStyle(palette.text)
                     Text(error)
-                        .font(.footnote)
+                        .font(.councilStyle(.footnote))
                         .foregroundStyle(palette.secondaryLabel)
                 }
                 Button("Try Again", systemImage: "arrow.clockwise") {

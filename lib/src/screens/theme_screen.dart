@@ -448,22 +448,7 @@ class _TranslucencySectionState extends State<_TranslucencySection> {
         ? WindowsBackdrop.forBlur(settings.blur).label
         : _percent(settings.blur);
 
-    final footer = switch (scope) {
-      TranslucencyScope.off => windowSupported
-          ? 'Let the sidebar, or the whole window, show what is behind it.'
-          : 'Let the sidebar show the page behind it.',
-      TranslucencyScope.sidebar =>
-        'The sidebar frosts the page it slides over.',
-      TranslucencyScope.wholeApp => windows
-          ? 'Your desktop shows through the page. Windows offers four levels '
-              'of blur; Strong is Mica, which tints the window with your '
-              'wallpaper rather than showing the windows behind it.'
-          : 'Your desktop shows through the page. Any blur behind the window '
-              'comes from your desktop (KDE Plasma on X11 blurs it), so the '
-              'Blur slider sets the sidebar.',
-    };
-
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    // No note under the controls: they speak for themselves, as on the Mac.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -505,16 +490,6 @@ class _TranslucencySectionState extends State<_TranslucencySection> {
             onChanged: settings.setBlur,
           ),
         ],
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
-          child: Text(
-            footer,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: muted, height: 1.4),
-          ),
-        ),
       ],
     );
   }

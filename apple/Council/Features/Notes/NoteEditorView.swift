@@ -171,7 +171,7 @@ struct NoteEditorView: View {
     private var editor: some View {
         TextEditor(text: $text)
             .focused($bodyFocused)
-            .font(.body)
+            .font(.councilStyle(.body))
             .lineSpacing(4)
             .foregroundStyle(palette.text)
             .scrollContentBackground(.hidden)
