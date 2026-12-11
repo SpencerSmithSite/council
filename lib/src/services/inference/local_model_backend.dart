@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../device_memory.dart';
 import '../device_storage.dart';
@@ -99,11 +100,15 @@ class LocalModelBackend implements InferenceBackend {
       model = await _LocalModelRuntime.instance.model(choice);
       session = await model.openSession();
     } catch (e) {
+      // Nothing crashed: the engine said no. Not evidence against the
+      // graphics chip, so the guard is stood down rather than tripped.
+      await LocalModelAccelerator.instance.finished(succeeded: false);
       // Loading sat outside the try below, so anything the engine threw while
       // opening the weights reached the reader verbatim.
       throw InferenceException('The downloaded model could not be loaded: $e');
     }
 
+    var completed = false;
     try {
       // The system prompt is prepended rather than sent separately: these
       // models are small and inconsistent about honouring a separate system
@@ -132,10 +137,15 @@ class LocalModelBackend implements InferenceBackend {
             'and never reached a conclusion. Ask again, or try a narrower '
             'question.';
       }
+      completed = true;
     } catch (e) {
       throw InferenceException('The downloaded model failed to answer: $e');
     } finally {
       await session.close();
+      await LocalModelAccelerator.instance.finished(
+        succeeded: completed,
+        ranOn: model.activeBackend,
+      );
     }
   }
 
@@ -171,6 +181,11 @@ class LocalModelBackend implements InferenceBackend {
     });
   }
 
+  /// The processor the loaded model is running on, as the engine reports it.
+  /// Null when nothing is loaded. For diagnostics and the smoke test.
+  static PreferredBackend? get loadedOn =>
+      _LocalModelRuntime.instance._model?.activeBackend;
+
   @override
   Future<List<String>> availableModels() async =>
       LocalModelChoice.all.map((m) => m.name).toList();
@@ -191,17 +206,25 @@ class _LocalModelRuntime {
   String? _loadedId;
 
   Future<InferenceModel> model(LocalModelChoice choice) async {
+    // Asked before every answer, not only before a load: the window the guard
+    // watches is the whole answer, and the model stays loaded between them.
+    final backend = await LocalModelAccelerator.instance.starting();
     if (_model != null && _loadedId == choice.id) return _model!;
     await _model?.close();
     _model = await FlutterGemmaPlugin.instance.createModel(
       modelType: choice.modelType,
       fileType: choice.fileType,
       maxTokens: choice.maxTokens,
+      preferredBackend: backend,
       // Capped because a second KV cache beside a multi-gigabyte model is how
       // a phone runs out of memory mid-answer.
       maxConcurrentSessions: 1,
     );
     _loadedId = choice.id;
+    if (kDebugMode) {
+      debugPrint('[local_model] ${choice.id} loaded on '
+          '${_model!.activeBackend?.name ?? 'an unreported backend'}');
+    }
     return _model!;
   }
 
@@ -209,6 +232,101 @@ class _LocalModelRuntime {
     await _model?.close();
     _model = null;
     _loadedId = null;
+  }
+}
+
+/// Which processor runs a downloaded model: the graphics chip, or the main
+/// processor (CPU).
+///
+/// The engine's own default is to try the graphics chip first and fall back
+/// to the processor if that *throws*. That fallback cannot help when the
+/// graphics driver takes the whole process down instead, and that is what
+/// happens on Windows: LiteRT-LM 0.14's graphics path (WebGPU on Dawn over
+/// Direct3D 12) crashes the app at the first question, on the Intel UHD 620
+/// laptop it was reported from and, per the engine package's own notes, on
+/// discrete Windows GPUs too (LiteRT-LM issue #2957). Even the recommended
+/// model crashed, so local AI was broken for most Windows readers.
+///
+/// So there are two rules here:
+///
+/// * **Windows always uses the processor.** Known broken in this engine
+///   version, and a crash cannot be recovered from in-process.
+/// * **Everywhere else, a crash on the graphics chip is remembered.** Before
+///   an answer that will use the graphics chip, a marker is written; it is
+///   cleared when the answer ends, however it ends, short of the app dying.
+///   Finding the marker still set at the next answer means the last one took
+///   the app down, so from then on this device uses the processor. Once the
+///   graphics chip has finished an answer here, it is trusted and the marker
+///   is no longer written, so a reader who quits mid-answer later on is not
+///   moved to the slower path for it.
+///
+/// Slower, but an answer. The processor path reads the same `.litertlm`
+/// files and is the engine's tested route on Windows.
+class LocalModelAccelerator {
+  LocalModelAccelerator({bool? isWindows})
+      : _isWindows = isWindows ?? Platform.isWindows;
+
+  static LocalModelAccelerator instance = LocalModelAccelerator();
+
+  final bool _isWindows;
+
+  /// An answer on the graphics chip is underway, or the app died during one.
+  static const pendingKey = 'local_model_gpu_pending';
+
+  /// The graphics chip has finished an answer on this device.
+  static const provenKey = 'local_model_gpu_proven';
+
+  /// The graphics chip took the app down here, so the processor is used.
+  static const unsafeKey = 'local_model_gpu_unsafe';
+
+  /// What to ask the engine for. Null is the engine's default: graphics chip
+  /// first, processor if that throws. Pure, so each case can be asserted.
+  static PreferredBackend? choose({
+    required bool isWindows,
+    required bool graphicsCrashedHere,
+  }) =>
+      isWindows || graphicsCrashedHere ? PreferredBackend.cpu : null;
+
+  /// Call before an answer. Returns the backend to load the model on, and
+  /// arms the guard if that may be the graphics chip.
+  Future<PreferredBackend?> starting() async {
+    final prefs = await SharedPreferences.getInstance();
+    final proven = prefs.getBool(provenKey) ?? false;
+    var crashed = prefs.getBool(unsafeKey) ?? false;
+
+    if (!crashed && !proven && (prefs.getBool(pendingKey) ?? false)) {
+      // The previous answer on the graphics chip never reached its end.
+      crashed = true;
+      await prefs.setBool(unsafeKey, true);
+      await prefs.remove(pendingKey);
+      if (kDebugMode) {
+        debugPrint('[local_model] the last answer on the graphics chip did '
+            'not finish; using the processor from now on');
+      }
+    }
+
+    final backend = choose(isWindows: _isWindows, graphicsCrashedHere: crashed);
+    if (backend != PreferredBackend.cpu && !proven) {
+      await prefs.setBool(pendingKey, true);
+    }
+    return backend;
+  }
+
+  /// Call when an answer ends without the app dying, whether or not it
+  /// produced anything. [ranOn] is the backend the engine reports it actually
+  /// used, which is the processor when the graphics chip threw at load.
+  Future<void> finished({required bool succeeded, PreferredBackend? ranOn}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(pendingKey);
+    if (succeeded && ranOn == PreferredBackend.gpu) {
+      await prefs.setBool(provenKey, true);
+    }
+  }
+
+  /// Whether this device has been moved to the processor after a crash.
+  Future<bool> graphicsCrashedHere() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(unsafeKey) ?? false;
   }
 }
 
