@@ -165,7 +165,7 @@ struct AIBackendView: View {
         list.append(BackendChoice(
             id: .cloud, title: "Your own API key",
             summary: "Claude, ChatGPT, Gemini or Grok, billed to your own account.",
-            systemImage: "key", privacy: .offDevice(to: "\(provider.label) (\(provider.host))")))
+            systemImage: "key", privacy: .provider(provider)))
         return list
     }
 
@@ -178,21 +178,11 @@ struct AIBackendView: View {
 
     private var choiceSection: some View {
         Section {
-            Picker("Backend", selection: Binding(
-                get: { selected },
-                set: { inference.settings.setBackend($0) }
-            )) {
-                ForEach(choices) { choice in
-                    BackendChoiceRow(choice: choice).tag(choice.id)
-                }
+            BackendChoicePicker(choices: choices, selected: selected) {
+                inference.settings.setBackend($0)
             }
-            .pickerStyle(.inline)
-            .labelsHidden()
         } header: {
             Text("Answers")
-        } footer: {
-            Text("The app is offline-first: every option says whether your question leaves this device.")
-                .foregroundStyle(palette.secondaryLabel)
         }
         .councilListRow()
     }
@@ -206,18 +196,28 @@ struct BackendChoice: Identifiable {
     enum Privacy {
         case onDevice
         /// Sent to someone else's computer, or across the network to the
-        /// reader's own: named, so the line says where.
-        case offDevice(to: String)
+        /// reader's own: `destination` says where, and `key` names it for
+        /// remembering that the reader has read the warning, so a different
+        /// server or provider warns again.
+        case offDevice(to: String, key: String)
 
         /// Ollama at `host`. On this machine everything stays on the device;
         /// on another one the question crosses the network to it, which is
-        /// worth saying even though it is the reader's own server.
+        /// worth saying even though it is the reader's own server, so it is
+        /// named.
         static func ollama(host: String) -> Privacy {
             let name = URL(string: host)?.host() ?? host
             if ["localhost", "127.0.0.1", "::1", "[::1]"].contains(name.lowercased()) {
                 return .onDevice
             }
-            return .offDevice(to: "your Ollama server at \(name)")
+            return .offDevice(to: String(localized: "your Ollama server at \(name)"), key: "ollama:\(name.lowercased())")
+        }
+
+        /// A cloud provider. "The provider", not its name: the row lists all
+        /// four, and naming only the one chosen read as if only it sent
+        /// anything. The provider's own settings say which it is.
+        static func provider(_ provider: CloudProvider) -> Privacy {
+            .offDevice(to: String(localized: "the provider"), key: "cloud:\(provider.rawValue)")
         }
     }
 
@@ -236,6 +236,8 @@ struct BackendChoiceRow: View {
     @Environment(\.councilPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let choice: BackendChoice
+    /// The off-device warnings the reader has dismissed (`PrivacyNotices`).
+    var notices = PrivacyNotices()
 
     var body: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
@@ -250,10 +252,10 @@ struct BackendChoiceRow: View {
                 Text(choice.title)
                     .foregroundStyle(palette.text)
                 Text(choice.summary)
-                    .font(.subheadline)
+                    .font(.councilStyle(.subheadline))
                     .foregroundStyle(palette.secondaryLabel)
                 privacyLine
-                    .font(.footnote)
+                    .font(.councilStyle(.footnote))
             }
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -263,15 +265,93 @@ struct BackendChoiceRow: View {
     /// An inline icon and text rather than a `Label`: inside a list row a
     /// `Label` reserves the row's icon column, which leaves a wide gap in a
     /// secondary line like this one.
+    ///
+    /// Off the device, the line is a caution, in amber rather than the error
+    /// red (nothing is wrong), until the reader dismisses it; after that it
+    /// still says where the question goes, in grey.
     @ViewBuilder private var privacyLine: some View {
         switch choice.privacy {
         case .onDevice:
             InlineIconText("Nothing leaves your device", systemImage: "lock")
                 .foregroundStyle(palette.secondaryLabel)
-        case .offDevice(let destination):
-            InlineIconText("Your question and the passages are sent to \(destination)",
-                           systemImage: "arrow.up.forward.circle")
-                .foregroundStyle(palette.error)
+        case .offDevice(let destination, let key):
+            if notices.dismissed(key) {
+                InlineIconText("Sent to \(destination)", systemImage: "arrow.up.forward.circle")
+                    .foregroundStyle(palette.secondaryLabel)
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    InlineIconText("Your question and the passages are sent to \(destination)",
+                                   systemImage: "arrow.up.forward.circle")
+                    if notices.canDismiss {
+                        Button("Dismiss", systemImage: "xmark") { notices.dismiss(key) }
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(.borderless)
+                            .imageScale(.small)
+                            .accessibilityLabel("Dismiss warning")
+                            .help("Dismiss")
+                    }
+                }
+                .foregroundStyle(palette.caution)
+            }
+        }
+    }
+}
+
+/// The off-device warnings a reader has dismissed, one per destination
+/// (`BackendChoice.Privacy.offDevice`'s key), kept in `UserDefaults` as
+/// lines of one string under `privacy_notices_dismissed`, which Reset All
+/// Settings clears.
+struct PrivacyNotices {
+    static let storageKey = AppSettings.privacyNoticesDismissedKey
+
+    /// The stored lines; empty, nothing is dismissed.
+    var stored = ""
+    /// Writes a new value back; nil, the warnings can't be dismissed (a
+    /// preview, or a row shown somewhere without storage).
+    var store: ((String) -> Void)?
+
+    var canDismiss: Bool { store != nil }
+
+    func dismissed(_ key: String) -> Bool {
+        stored.split(separator: "\n").contains { $0 == key }
+    }
+
+    func dismiss(_ key: String) {
+        guard let store, !dismissed(key) else { return }
+        store(stored.isEmpty ? key : stored + "\n" + key)
+    }
+}
+
+/// The backends as a list to choose one from, a checkmark on the chosen one,
+/// for Settings ▸ AI Backend and onboarding's AI step.
+///
+/// Rows rather than an inline `Picker`: a picker's row is a button, so the
+/// off-device warning's dismiss button inside it couldn't be pressed.
+struct BackendChoicePicker: View {
+    @Environment(\.councilPalette) private var palette
+    @AppStorage(PrivacyNotices.storageKey) private var dismissedNotices = ""
+    let choices: [BackendChoice]
+    let selected: InferenceBackendID
+    let select: (InferenceBackendID) -> Void
+
+    var body: some View {
+        let notices = PrivacyNotices(stored: dismissedNotices) { dismissedNotices = $0 }
+        ForEach(choices) { choice in
+            let chosen = choice.id == selected
+            HStack(alignment: .center, spacing: QuietSpace.m) {
+                BackendChoiceRow(choice: choice, notices: notices)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "checkmark")
+                    .font(.councilStyle(.body).weight(.semibold))
+                    .foregroundStyle(palette.accent)
+                    .opacity(chosen ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(.rect)
+            .onTapGesture { select(choice.id) }
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { select(choice.id) }
         }
     }
 }

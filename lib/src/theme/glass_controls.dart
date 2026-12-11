@@ -44,8 +44,6 @@ class AppIcons {
   static IconData get browse => isApplePlatform
       ? CupertinoIcons.square_stack_3d_up
       : Icons.library_books_outlined;
-  static IconData get account =>
-      isApplePlatform ? CupertinoIcons.person : Icons.person_outline;
 
   // Content and actions.
   static IconData get bookmark =>

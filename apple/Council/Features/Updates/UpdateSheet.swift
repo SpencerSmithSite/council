@@ -74,15 +74,15 @@ struct UpdateSheet: View {
     private func header(_ release: PlatformRelease) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Council \(release.version.name) is available")
-                .font(.title2.bold())
+                .font(.councilStyle(.title2).bold())
                 .foregroundStyle(palette.text)
             Text("You have \(flow.currentVersion.name).")
-                .font(.subheadline)
+                .font(.councilStyle(.subheadline))
                 .foregroundStyle(palette.secondaryLabel)
             if release.bytes != nil {
                 // Stated up front, before anything downloads.
                 Label(UpdateFlow.sizeText(megabytes: release.megabytes), systemImage: "arrow.down.circle")
-                    .font(.subheadline)
+                    .font(.councilStyle(.subheadline))
                     .foregroundStyle(palette.secondaryLabel)
                     .padding(.top, 8)
             }
@@ -101,12 +101,12 @@ struct UpdateSheet: View {
                 if let progress = flow.progress {
                     ProgressView(value: progress)
                     Text("Downloading… \(Int((progress * 100).rounded()))%")
-                        .font(.footnote)
+                        .font(.councilStyle(.footnote))
                         .foregroundStyle(palette.secondaryLabel)
                 } else {
                     ProgressView().progressViewStyle(.linear)
                     Text("Downloading…")
-                        .font(.footnote)
+                        .font(.councilStyle(.footnote))
                         .foregroundStyle(palette.secondaryLabel)
                 }
             }

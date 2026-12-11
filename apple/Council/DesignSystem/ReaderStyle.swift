@@ -91,6 +91,83 @@ final class ReaderStyle {
 }
 
 extension ReaderStyle {
+    /// The process's style, the one `CouncilApp` makes, so the app's font
+    /// tokens (`Font.councilScale`) can follow its size. Nil in previews and
+    /// tests, where the tokens keep the platform's own sizes.
+    static var app: ReaderStyle?
+}
+
+extension View {
+    /// Sets the whole window's text at the size chosen in Settings ▸ Font
+    /// Size, as the Flutter app's `textScaler` does, not only the reader's.
+    ///
+    /// On iOS and iPadOS the size moves Dynamic Type from the system's
+    /// setting by as many steps as come nearest (`DynamicTypeSize.scaled`),
+    /// so every text style and layout that follows Dynamic Type follows it.
+    /// The reader sizes its text itself from the system's own step
+    /// (`councilSystemDynamicTypeSize`) times the multiplier, so it isn't
+    /// scaled twice. On the Mac, which has no Dynamic Type, the font tokens
+    /// multiply their sizes (`Font.councilScale`) and text with no font of
+    /// its own gets a body face at the new size.
+    func councilTextScale(_ style: ReaderStyle) -> some View {
+        modifier(CouncilTextScaleModifier(style: style))
+    }
+}
+
+private struct CouncilTextScaleModifier: ViewModifier {
+    let style: ReaderStyle
+    @Environment(\.dynamicTypeSize) private var systemSize
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content
+            .environment(\.councilSystemDynamicTypeSize, systemSize)
+            .dynamicTypeSize(systemSize.scaled(by: style.fontSize))
+        #else
+        // Nil at the normal size, so nothing changes from the system's own.
+        content
+            .font(style.fontSize == ReaderPreferences.defaultFontSize ? nil : Font.councilStyle(.body))
+        #endif
+    }
+}
+
+extension EnvironmentValues {
+    /// The Dynamic Type size the system set, before `councilTextScale`
+    /// moved it: what the reader sizes its text from.
+    @Entry var councilSystemDynamicTypeSize: DynamicTypeSize = .large
+}
+
+extension DynamicTypeSize {
+    /// iOS's body size at each step, the scale `scaled(by:)` measures on.
+    private var bodyPointSize: CGFloat {
+        switch self {
+        case .xSmall: 14
+        case .small: 15
+        case .medium: 16
+        case .large: 17
+        case .xLarge: 19
+        case .xxLarge: 21
+        case .xxxLarge: 23
+        case .accessibility1: 28
+        case .accessibility2: 33
+        case .accessibility3: 40
+        case .accessibility4: 47
+        case .accessibility5: 53
+        @unknown default: 17
+        }
+    }
+
+    /// The step whose body size is nearest this one's times `factor`.
+    func scaled(by factor: Double) -> DynamicTypeSize {
+        guard factor != 1 else { return self }
+        let target = bodyPointSize * CGFloat(factor)
+        return Self.allCases.min {
+            abs($0.bodyPointSize - target) < abs($1.bodyPointSize - target)
+        } ?? self
+    }
+}
+
+extension ReaderStyle {
     /// A style over throwaway defaults, for previews.
     static func preview() -> ReaderStyle {
         let suite = "council.preview.reader"

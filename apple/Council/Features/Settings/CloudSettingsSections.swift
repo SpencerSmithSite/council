@@ -24,6 +24,8 @@ struct CloudSettingsSections: View {
     @State private var hasKey: Bool?
     @State private var confirmingRemove = false
     @State private var failure: String?
+    /// The warnings dismissed (`PrivacyNotices`), this section's among them.
+    @AppStorage(PrivacyNotices.storageKey) private var dismissedNotices = ""
     @FocusState private var keyFocused: Bool
 
     private var inference: InferenceModel { app.inference }
@@ -32,7 +34,9 @@ struct CloudSettingsSections: View {
     var body: some View {
         providerSection
         keySection
-        warningSection
+        if !notices.dismissed(Self.warningKey) {
+            warningSection
+        }
     }
 
     // MARK: - Provider and model
@@ -109,6 +113,7 @@ struct CloudSettingsSections: View {
             Link(destination: provider.keyURL) {
                 Label("Get a \(provider.label) Key", systemImage: "arrow.up.forward.square")
             }
+            .councilLink()
 
             if let failure {
                 Label(failure, systemImage: "exclamationmark.circle")
@@ -116,9 +121,6 @@ struct CloudSettingsSections: View {
             }
         } header: {
             Text("API Key")
-        } footer: {
-            Text("Stored in your device keychain, never in the app database or in plain text.")
-                .foregroundStyle(palette.secondaryLabel)
         }
         .councilListRow()
     }
@@ -152,10 +154,18 @@ struct CloudSettingsSections: View {
 
     // MARK: - Off the device
 
-    /// Kept in the error tone, as Flutter keeps its card, because this is the
-    /// one option that sends a reader's questions off the device: the app's
-    /// central promise reversed. A standing caution, read once, rather than
-    /// something broken. Flutter's wording.
+    private var notices: PrivacyNotices {
+        PrivacyNotices(stored: dismissedNotices) { dismissedNotices = $0 }
+    }
+
+    /// The `PrivacyNotices` key for this section: one for every provider, as
+    /// its words are about all of them.
+    private static let warningKey = "cloud:terms"
+
+    /// The one option that sends a reader's questions off the device: the
+    /// app's central promise reversed. A caution, in amber, not the error red
+    /// (nothing is broken), read once and then dismissed; the backend's row
+    /// still says the question goes to the provider. Flutter's wording.
     private var warningSection: some View {
         Section {
             Label {
@@ -168,13 +178,15 @@ struct CloudSettingsSections: View {
                          + "models. Council cannot see, control, or undo any of that — check the terms of "
                          + "whichever provider you use.")
                 }
-                .font(.subheadline)
+                .font(.councilStyle(.subheadline))
                 .foregroundStyle(palette.text)
                 .fixedSize(horizontal: false, vertical: true)
             } icon: {
                 Image(systemName: "icloud.and.arrow.up")
-                    .foregroundStyle(palette.error)
+                    .foregroundStyle(palette.caution)
             }
+            Button("Dismiss") { notices.dismiss(Self.warningKey) }
+                .tint(palette.accent)
         } header: {
             Text("Privacy")
         }

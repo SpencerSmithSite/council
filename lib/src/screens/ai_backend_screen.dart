@@ -415,7 +415,6 @@ class _OllamaSettingsState extends State<_OllamaSettings> {
               hint: const Text('Choose a model'),
               decoration: const InputDecoration(
                 labelText: 'Model',
-                helperText: 'Models installed on this host.',
                 border: OutlineInputBorder(),
               ),
               items: models
@@ -492,6 +491,37 @@ class _CloudSettingsState extends State<_CloudSettings> {
   final _key = TextEditingController();
   bool _obscured = true;
 
+  /// The [privacyNoticesDismissedKey] entry for the card below: one for every
+  /// provider, as its words are about all of them.
+  static const _warningKey = 'cloud:terms';
+
+  /// Whether the reader has dismissed the card; null until read, when it is
+  /// left out rather than flashed in and then taken away.
+  bool? _warningDismissed;
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((prefs) {
+      final dismissed =
+          prefs.getStringList(privacyNoticesDismissedKey) ?? const [];
+      if (mounted) {
+        setState(() => _warningDismissed = dismissed.contains(_warningKey));
+      }
+    });
+  }
+
+  Future<void> _dismissWarning() async {
+    setState(() => _warningDismissed = true);
+    final prefs = await SharedPreferences.getInstance();
+    final dismissed =
+        prefs.getStringList(privacyNoticesDismissedKey) ?? const <String>[];
+    if (!dismissed.contains(_warningKey)) {
+      await prefs.setStringList(
+          privacyNoticesDismissedKey, [...dismissed, _warningKey]);
+    }
+  }
+
   @override
   void dispose() {
     _key.dispose();
@@ -502,6 +532,7 @@ class _CloudSettingsState extends State<_CloudSettings> {
   Widget build(BuildContext context) {
     final inference = context.watch<InferenceProvider>();
     final provider = inference.cloudProvider;
+    final caution = cautionColor(Theme.of(context).brightness);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -560,8 +591,6 @@ class _CloudSettingsState extends State<_CloudSettings> {
               labelText: inference.hasCloudKey
                   ? '${provider.label} key saved — enter a new one to replace'
                   : '${provider.label} API key',
-              helperText: 'Stored in your device keychain, never in the app '
-                  'database or in plain text.',
               border: const OutlineInputBorder(),
               suffixIcon: IconButton(
                 icon: Icon(
@@ -599,47 +628,54 @@ class _CloudSettingsState extends State<_CloudSettings> {
             ],
           ),
 
-          const SizedBox(height: 16),
-          Card(
-            color: Theme.of(context).colorScheme.errorContainer,
-            // Kept in the error tone because it is the one option that sends a
-            // reader's questions off the device, which is the app's central
-            // promise reversed. Tinted rather than filled, so it reads as a
-            // standing caution to be read once — not as something broken.
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(
-                color: Theme.of(context)
-                    .colorScheme
-                    .error
-                    .withValues(alpha: 0.45),
+          // The one option that sends a reader's questions off the device,
+          // the app's central promise reversed. A caution in amber, not the
+          // error red (nothing is broken), to be read once and dismissed.
+          if (_warningDismissed == false) ...[
+            const SizedBox(height: 16),
+            Card(
+              color: caution.withValues(alpha: 0.10),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: caution.withValues(alpha: 0.45)),
               ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  Icon(Icons.cloud_upload,
-                      size: 20, color: Theme.of(context).colorScheme.error),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text(
-                      'With a cloud key, your questions and the passages '
-                      'retrieved for them are sent to that provider. Every '
-                      'other option keeps them on your device.\n\n'
-                      'What happens to them after that is governed by that '
-                      "provider's privacy policy and data-retention terms, "
-                      'not by this app. Depending on your account and their '
-                      'current terms, they may retain your questions, have '
-                      'staff review them, or use them to train models. '
-                      'Council cannot see, control, or undo any of that — '
-                      'check the terms of whichever provider you use.',
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Icon(Icons.cloud_upload_outlined,
+                          size: 20, color: caution),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Text(
+                        'With a cloud key, your questions and the passages '
+                        'retrieved for them are sent to that provider. Every '
+                        'other option keeps them on your device.\n\n'
+                        'What happens to them after that is governed by that '
+                        "provider's privacy policy and data-retention terms, "
+                        'not by this app. Depending on your account and their '
+                        'current terms, they may retain your questions, have '
+                        'staff review them, or use them to train models. '
+                        'Council cannot see, control, or undo any of that — '
+                        'check the terms of whichever provider you use.',
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, size: 18),
+                      tooltip: 'Dismiss',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: _dismissWarning,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

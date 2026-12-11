@@ -45,6 +45,16 @@ struct CouncilPalette: Equatable {
     /// The tint to apply, or nil to keep the system tint.
     var customTint: Color? { isSystem ? nil : accent }
 
+    /// A caution: something to know before going on, not something broken
+    /// (that is `error`). The same amber in every theme, as the Flutter app's
+    /// `cautionColor`, deep enough to read on a light page and lighter on a
+    /// dark one.
+    var caution: Color {
+        brightness == .dark
+            ? Color(red: 0xE3 / 255, green: 0xB3 / 255, blue: 0x41 / 255)
+            : Color(red: 0x8A / 255, green: 0x5A / 255, blue: 0x00 / 255)
+    }
+
     init(_ palette: ResolvedPalette) {
         resolved = palette
         brightness = palette.brightness

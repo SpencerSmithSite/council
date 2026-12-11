@@ -147,10 +147,11 @@ struct OllamaSettingsSections: View {
         } header: {
             Text("Model")
         } footer: {
-            Text(models?.isEmpty == false
-                 ? "Models installed on this host."
-                 : "Leave this blank — connect first, then pick from the models the host reports.")
-                .foregroundStyle(palette.secondaryLabel)
+            // Only the instruction: a list of models speaks for itself.
+            if models?.isEmpty != false {
+                Text("Leave this blank — connect first, then pick from the models the host reports.")
+                    .foregroundStyle(palette.secondaryLabel)
+            }
         }
         .councilListRow()
     }

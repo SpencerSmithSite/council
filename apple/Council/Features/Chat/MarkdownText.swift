@@ -231,7 +231,7 @@ private struct MarkdownBlockView: View {
         case .code:
             ScrollView(.horizontal) {
                 Text(block.content)
-                    .font(.system(.callout, design: .monospaced))
+                    .font(.councilStyle(.callout, design: .monospaced))
                     .fixedSize()
                     .padding(10)
             }
@@ -304,10 +304,10 @@ private struct MarkdownBlockView: View {
 
     private func headingFont(_ level: Int) -> Font {
         switch level {
-        case 1: .title2.bold()
-        case 2: .title3.bold()
-        case 3: .headline
-        default: .subheadline.bold()
+        case 1: .councilStyle(.title2).bold()
+        case 2: .councilStyle(.title3).bold()
+        case 3: .councilStyle(.headline)
+        default: .councilStyle(.subheadline).bold()
         }
     }
 }

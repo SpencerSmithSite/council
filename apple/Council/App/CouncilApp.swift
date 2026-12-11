@@ -28,7 +28,9 @@ struct CouncilApp: App {
         model.migration = migrated
         _model = State(initialValue: model)
         _themeStore = State(initialValue: ThemeStore())
-        _readerStyle = State(initialValue: ReaderStyle())
+        let readerStyle = ReaderStyle()
+        ReaderStyle.app = readerStyle
+        _readerStyle = State(initialValue: readerStyle)
     }
 
     /// The app's windows: each the whole app, opened on nothing in particular
@@ -44,6 +46,7 @@ struct CouncilApp: App {
         WindowGroup(id: Self.mainWindowID, for: WindowRoute.self) { $route in
             RootView(opening: route)
                 .councilTheme(themeStore)
+                .councilTextScale(readerStyle)
                 .environment(readerStyle)
                 .environment(model)
                 .task { await model.start() }
@@ -72,6 +75,7 @@ struct CouncilApp: App {
             .windowMinimizeBehavior(.disabled)
             .windowResizeBehavior(.disabled)
             .councilTheme(themeStore)
+            .councilTextScale(readerStyle)
             .environment(readerStyle)
             .environment(model)
         }

@@ -181,7 +181,7 @@ private struct ThemeSwatches: View {
         } label: {
             VStack(spacing: 6) {
                 Text("Aa")
-                    .font(.system(.title3, design: .serif).weight(.semibold))
+                    .font(.councilStyle(.title3, design: .serif).weight(.semibold))
                     .foregroundStyle(candidate.text)
                     .frame(width: 58, height: 58)
                     .background(candidate.isSystem ? AnyShapeStyle(.background) : AnyShapeStyle(candidate.background),
@@ -194,7 +194,7 @@ private struct ThemeSwatches: View {
                         Circle().fill(candidate.accent).frame(width: 10, height: 10).padding(6)
                     }
                 Text(label)
-                    .font(.caption2)
+                    .font(.councilStyle(.caption2))
                     .foregroundStyle(selected ? palette.text : palette.secondaryLabel)
                     .lineLimit(1)
                     .frame(width: 66)

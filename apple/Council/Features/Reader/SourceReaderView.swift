@@ -371,7 +371,8 @@ private struct ReaderSection: View {
     @Environment(ReaderStyle.self) private var style
     @Environment(\.councilPalette) private var palette
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    // The system's own step: the reader applies its size itself.
+    @Environment(\.councilSystemDynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -506,7 +507,7 @@ struct ReadAloudBar: View {
                        systemImage: player.isPlaying ? "pause.fill" : "play.fill") {
                     player.togglePlayback()
                 }
-                .font(.title2)
+                .font(.councilStyle(.title2))
                 .frame(width: 44, height: 44)
                 .contentTransition(.symbolEffect(.replace))
                 Button("Forward", systemImage: "forward.fill") { player.skipForward() }

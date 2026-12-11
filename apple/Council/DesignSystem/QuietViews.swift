@@ -1,4 +1,5 @@
 import SwiftUI
+import CouncilCore
 
 // The few pieces the Quiet design's screens share, so Library, Ask, Notes and
 // Search read as one book with Home. The native counterparts of
@@ -71,6 +72,55 @@ extension Shape where Self == RoundedRectangle {
 }
 
 extension Font {
+    /// How much bigger or smaller than the platform's own sizes the app's
+    /// text is set: Settings ▸ Font Size (`ReaderStyle.fontSize`).
+    ///
+    /// On the Mac, which has no Dynamic Type, every font below multiplies by
+    /// it; reading it inside a view's body (as `.font(.quietMeta)` does)
+    /// makes that view redraw when the size changes. On iOS and iPadOS it is
+    /// always 1: there the size moves Dynamic Type itself a few steps
+    /// (`councilTextScale`), so text keeps following the system's setting.
+    static var councilScale: CGFloat {
+        #if os(macOS)
+        CGFloat(ReaderStyle.app?.fontSize ?? ReaderPreferences.defaultFontSize)
+        #else
+        1
+        #endif
+    }
+
+    /// The system face in a text style, at the app's text size. Use it in
+    /// place of `.body`, `.caption` and the rest, which on the Mac never
+    /// change size.
+    static func councilStyle(_ style: Font.TextStyle, design: Font.Design? = nil) -> Font {
+        #if os(macOS)
+        let scale = councilScale
+        if scale != 1 {
+            return .system(size: macPointSize(style) * scale,
+                           weight: style == .headline ? .bold : nil,
+                           design: design)
+        }
+        #endif
+        return .system(style, design: design)
+    }
+
+    #if os(macOS)
+    /// The Mac's own size for each text style (the Human Interface
+    /// Guidelines' macOS type table), the base `councilStyle` scales.
+    private static func macPointSize(_ style: Font.TextStyle) -> CGFloat {
+        switch style {
+        case .largeTitle: 26
+        case .title: 22
+        case .title2: 17
+        case .title3: 15
+        case .headline, .body: 13
+        case .callout: 12
+        case .subheadline: 11
+        case .footnote, .caption, .caption2: 10
+        default: 13
+        }
+    }
+    #endif
+
     /// A screen's own title at the top of its page, in the display serif,
     /// as Home's greeting is (a little smaller, being a name not a greeting).
     static var quietPageTitle: Font {
@@ -87,7 +137,7 @@ extension Font {
     /// a search result. Literata, so they read as books rather than settings.
     static var quietRowTitle: Font {
         #if os(macOS)
-        .custom("Literata-Medium", size: 16, relativeTo: .body)
+        .custom("Literata-Medium", size: 16 * councilScale, relativeTo: .body)
         #else
         .custom("Literata-Medium", size: 17, relativeTo: .body)
         #endif
@@ -96,7 +146,7 @@ extension Font {
     /// The line under a row's title, a description, a page's subtitle.
     static var quietSecondary: Font {
         #if os(macOS)
-        .callout
+        .councilStyle(.callout)
         #else
         .subheadline
         #endif
@@ -105,7 +155,7 @@ extension Font {
     /// The smallest line: when, how many, where.
     static var quietMeta: Font {
         #if os(macOS)
-        .subheadline
+        .councilStyle(.subheadline)
         #else
         .footnote
         #endif
@@ -114,12 +164,35 @@ extension Font {
     /// Reading text outside the reader (an answer, a note, a highlight):
     /// Literata at `size`, scaling with Dynamic Type.
     static func councilReading(size: CGFloat = 17, relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom("Literata-Regular", size: size, relativeTo: style)
+        .custom("Literata-Regular", size: size * councilScale, relativeTo: style)
     }
 
     /// Italic reading text, for a quotation.
     static func councilReadingItalic(size: CGFloat = 15, relativeTo style: Font.TextStyle = .subheadline) -> Font {
-        .custom("Literata-Italic", size: size, relativeTo: style)
+        .custom("Literata-Italic", size: size * councilScale, relativeTo: style)
+    }
+}
+
+extension View {
+    /// A `Link` drawn in Council's accent, icon and words alike. On the Mac a
+    /// link otherwise takes the system's link blue for its words and the
+    /// accent colour from System Settings for its icon, whatever the theme's
+    /// tint, so it is the one thing on the page in someone else's colour.
+    func councilLink() -> some View {
+        modifier(CouncilLinkModifier())
+    }
+}
+
+private struct CouncilLinkModifier: ViewModifier {
+    @Environment(\.councilPalette) private var palette
+
+    func body(content: Content) -> some View {
+        content
+            .buttonStyle(.plain)
+            .foregroundStyle(palette.accent)
+            #if os(macOS)
+            .pointerStyle(.link)
+            #endif
     }
 }
 
@@ -139,7 +212,7 @@ struct QuietLabel: View {
     var body: some View {
         title
             .textCase(.uppercase)
-            .font(.caption.weight(.medium))
+            .font(.councilStyle(.caption).weight(.medium))
             .tracking(1.6)
             .foregroundStyle(palette.secondaryLabel)
             .accessibilityAddTraits(.isHeader)

@@ -210,8 +210,6 @@ class _NaturalVoicesGroup extends StatelessWidget {
           children = [
             const ListTile(
               title: Text('Natural voices'),
-              subtitle: Text('Ten lifelike voices that read on this device, '
-                  'with no account and no internet once downloaded.'),
             ),
             ListTile(
               leading: Icon(Icons.download_rounded, color: scheme.primary),
@@ -231,8 +229,6 @@ class _NaturalVoicesGroup extends StatelessWidget {
         }
         return InsetGroup(
           header: 'On this device',
-          footer: 'Supertonic 3, by Supertone. Each line is made on this '
-              'device as you listen.',
           children: children,
         );
       },
