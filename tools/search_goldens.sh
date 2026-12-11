@@ -4,11 +4,15 @@
 #   tools/search_goldens.sh            # assert the Dart code reproduces search.json
 #   tools/search_goldens.sh --update   # rewrite search.json from the Dart code
 #
-# Runs integration_test/search_golden_test.dart on macOS against the bundled
-# core corpus. The macOS debug build is sandboxed, so the test can neither read
-# nor write the repository: this script serves the fixture to it over loopback
-# HTTP for verification, and in update mode decodes the fixture the test prints
+# Runs integration_test/search_golden_test.dart on the Linux desktop build
+# against the bundled core corpus. The test does not touch the repository
+# itself: this script serves the fixture to it over loopback HTTP for
+# verification, and in update mode decodes the fixture the test prints
 # (gzip + base64, between SEARCH_GOLDEN_BEGIN/END markers) back into the file.
+# That kept it working when it ran in the sandboxed macOS build, which the
+# Flutter project no longer has.
+#
+# On a machine with no display, run it under xvfb-run.
 #
 # FLUTTER overrides the toolchain; it defaults to the CI-pinned one.
 set -euo pipefail
@@ -37,7 +41,7 @@ trap cleanup EXIT
 cd "$ROOT"
 
 if [[ "${1:-}" == "--update" ]]; then
-  "$FLUTTER" test "$TEST" -d macos --dart-define=UPDATE_GOLDENS=true 2>&1 | tee "$LOG"
+  "$FLUTTER" test "$TEST" -d linux --dart-define=UPDATE_GOLDENS=true 2>&1 | tee "$LOG"
   if ! grep -q 'SEARCH_GOLDEN_END' "$LOG"; then
     echo "the test did not print a fixture; see the output above" >&2
     exit 1
@@ -68,5 +72,5 @@ for _ in $(seq 1 50); do
   sleep 0.1
 done
 
-"$FLUTTER" test "$TEST" -d macos \
+"$FLUTTER" test "$TEST" -d linux \
   --dart-define=SEARCH_GOLDEN_URL="http://127.0.0.1:$PORT/search.json"

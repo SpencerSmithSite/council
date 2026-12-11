@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../services/annotation_service.dart';
 import '../theme/app_theme.dart';
-import '../theme/glass.dart';
-import '../theme/glass_controls.dart';
+import '../theme/floating_insets.dart';
+import '../theme/floating_controls.dart';
 import '../theme/quiet_widgets.dart';
 import '../theme/highlight_colours.dart';
 import '../util/relative_date.dart';

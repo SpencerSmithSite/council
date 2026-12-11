@@ -77,10 +77,10 @@ Developer ID DMG and not through the Mac App Store.
 
 ## Mac release
 
-`scripts/release-mac.sh` builds the Mac DMG. For the native app it replaces
-the hand-done macOS step of today's release process, where the ad hoc signed
-`flutter build macos` output was re-signed framework by framework and the DMG
-went out without notarisation. It:
+`scripts/release-mac.sh` builds the Mac DMG. It replaced the hand-done macOS
+step of the old release process, where the ad hoc signed `flutter build macos`
+output was re-signed framework by framework and the DMG went out without
+notarisation. The whole release, every platform, is in `../RELEASING.md`. It:
 
 1. archives the `Council` scheme in Release (`apple/.build/DerivedData`);
 2. exports it with Developer ID signing (`scripts/export-options-developer-id.plist`:

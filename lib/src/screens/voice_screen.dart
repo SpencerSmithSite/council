@@ -8,7 +8,7 @@ import '../speech/cloud_speech_engine.dart';
 import '../speech/speech_voice.dart';
 import '../speech/supertonic_engine.dart';
 import '../speech/supertonic_model.dart';
-import '../theme/glass_controls.dart';
+import '../theme/floating_controls.dart';
 import '../theme/inset_group.dart';
 import '../theme/quiet_widgets.dart';
 
@@ -144,8 +144,8 @@ class _VoiceScreenState extends State<VoiceScreen> {
           ),
           Positioned(
             top: top + 8,
-            left: AppleMetrics.edgeInset,
-            child: GlassBubble(
+            left: ChromeMetrics.edgeInset,
+            child: FloatingBubble(
               icon: AppIcons.back,
               tooltip: 'Back',
               onTap: () => Navigator.of(context).maybePop(),

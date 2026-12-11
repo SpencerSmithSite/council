@@ -3,6 +3,11 @@
 Written 2026-07-21, after the corpus rebuild. Numbers here are measured against
 the current 95 MB / 18,231-unit corpus, not estimated.
 
+> **Since 2026-12-11** this is history for the platform sections. The Flutter
+> project builds Android, Windows and Linux only. iPhone, iPad and Mac are the
+> native SwiftUI app in `apple/` (see `apple/PLAN.md`), and the Flutter `ios/`
+> and `macos/` folders are gone.
+
 The goal: an installable app on phone *and* computer, holding the writings and
 council statements of every major branch of Christianity, where the user asks a
 question and gets a short synopsis backed by several real sources.

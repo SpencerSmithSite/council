@@ -7,7 +7,7 @@ import '../services/settings_provider.dart';
 import '../services/inference/inference_provider.dart';
 import '../services/updates/update_provider.dart';
 import '../widgets/update_sheet.dart';
-import '../theme/glass_controls.dart';
+import '../theme/floating_controls.dart';
 import '../theme/inset_group.dart';
 import '../theme/themes.dart';
 import '../theme/quiet_widgets.dart';
@@ -89,8 +89,8 @@ class SettingsScreen extends StatelessWidget {
           ),
           Positioned(
             top: top + 8,
-            left: AppleMetrics.edgeInset,
-            child: GlassBubble(
+            left: ChromeMetrics.edgeInset,
+            child: FloatingBubble(
               icon: AppIcons.back,
               tooltip: 'Back',
               onTap: () => Navigator.of(context).maybePop(),
@@ -191,9 +191,7 @@ class SettingsScreen extends StatelessWidget {
                 title: const Text('Show Citations'),
                 value: settings.showCitations,
                 onChanged: settings.setShowCitations,
-                // The adaptive switch is a Cupertino switch on Apple, whose
-                // "on" track defaults to system green and ignores the palette.
-                // Pin it to the theme accent so it matches the chosen theme.
+                // Pinned to the theme accent so it matches the chosen theme.
                 activeTrackColor: scheme.primary,
               ),
             ],
@@ -289,8 +287,7 @@ class _UpdatesGroupState extends State<_UpdatesGroup> {
           title: const Text('Check for updates automatically'),
           value: settings.autoCheckUpdates,
           onChanged: settings.setAutoCheckUpdates,
-          // The adaptive switch is a Cupertino switch on Apple, whose "on"
-          // track defaults to system green and ignores the palette.
+          // Pinned to the theme accent so it matches the chosen theme.
           activeTrackColor: scheme.primary,
         ),
         ListTile(

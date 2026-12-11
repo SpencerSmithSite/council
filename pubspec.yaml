@@ -5,17 +5,13 @@ publish_to: 'none'
 # name here — the app ships when it ships — so the date says the one thing a
 # version number is actually asked in practice: which build is this.
 #
-# Written unpadded (7, not 07) because Apple treats these as plain integers.
-# The counter after the + is what App Store Connect requires to differ on every
-# upload; it only ever goes up, and is never reset when the date changes,
-# because Android's versionCode has to increase regardless of the date.
-# The single source of truth for the version on every platform. iOS reads it
-# through Info.plist's $(FLUTTER_BUILD_NAME)/$(FLUTTER_BUILD_NUMBER), which
-# `flutter build` writes into ios/Flutter/Generated.xcconfig; Android reads it as
-# flutter.versionName/versionCode. Editing the version in Xcode's General tab
-# does nothing — it sets MARKETING_VERSION and CURRENT_PROJECT_VERSION, which
-# nothing in this project references, so an archive built that way ships the
-# pubspec's numbers regardless of what the tab shows.
+# Written unpadded (7, not 07) to match the Apple apps, which share the
+# version. The counter after the + only ever goes up, and is never reset when
+# the date changes, because Android's versionCode has to increase regardless of
+# the date. Android reads it as flutter.versionName/versionCode; Windows and
+# Linux get it from `flutter build`. The native Apple apps in apple/ carry the
+# same numbers in apple/project.yml (MARKETING_VERSION and
+# CURRENT_PROJECT_VERSION): change both together.
 version: 2026.12.9+9
 
 environment:
@@ -87,7 +83,6 @@ dependencies:
   # Packs are stored outside the sqflite databases directory, which is not a
   # documented place to keep arbitrary files.
   path_provider: ^2.1.6
-  liquid_glass_widgets: ^0.22.1
   share_plus: ^12.0.2
   # Read-aloud's system voices: Android's text-to-speech and Windows'
   # voices (lib/src/speech/system_speech_engine.dart). Linux has none it can
@@ -104,11 +99,7 @@ dependencies:
   # `flutter build` writes it.
   package_info_plus: ^9.0.1
 
-  # Opens TestFlight on iOS, where an app cannot install anything — itself
-  # least of all — and opens the downloaded disk image on macOS. The Mac build
-  # is sandboxed, so spawning `/usr/bin/open` is not reliable; this goes through
-  # NSWorkspace, which is an out-of-process request to LaunchServices and is
-  # allowed.
+  # Opens links (Get a Key, release notes) in the system browser.
   url_launcher: ^6.3.2
   connectivity_plus: ^7.3.2
 
@@ -135,8 +126,7 @@ dev_dependencies:
 # directly). Regenerate with: dart run flutter_launcher_icons
 flutter_launcher_icons:
   image_path: "assets/icon/icon.png"
-  # The Flutter iOS and macOS apps are being retired for the native ones,
-  # which have their own icon.
+  # iPhone, iPad and Mac are the native apps in apple/, with their own icon.
   ios: false
   android: "ic_launcher"
   adaptive_icon_background: "#FFFFFF"

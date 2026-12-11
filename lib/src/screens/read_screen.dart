@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../theme/glass.dart';
-import '../theme/glass_controls.dart';
+import '../theme/floating_insets.dart';
+import '../theme/floating_controls.dart';
 import '../theme/app_theme.dart';
 import '../theme/quiet_widgets.dart';
 import 'package:provider/provider.dart';
@@ -281,7 +281,7 @@ class _ReadScreenState extends State<ReadScreen> {
       // shelf live, return runs a full-text search inside the passages. It
       // hovers over the shelf, which passes behind it.
       extendBody: true,
-      bottomNavigationBar: GlassComposer(
+      bottomNavigationBar: FloatingComposer(
         controller: _query,
         hintText: 'Search the library',
         leadingIcon: AppIcons.search,
@@ -620,7 +620,7 @@ class _Shelf extends StatelessWidget {
         itemBuilder: (context, i) => Material(
           // Outlined and barely tinted rather than solidly filled: the outline
           // is enough to bound the row, and a heavier fill would compete with
-          // the glass chrome floating over it.
+          // the chrome floating over it.
           // The page's cell colour with a hairline, as Home's cards are.
           color: scheme.surface,
           shape: squircle(

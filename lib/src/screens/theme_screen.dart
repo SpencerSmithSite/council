@@ -7,7 +7,7 @@ import '../services/settings_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import '../theme/quiet.dart';
-import '../theme/glass_controls.dart';
+import '../theme/floating_controls.dart';
 import '../theme/themes.dart';
 import '../theme/quiet_widgets.dart';
 import '../theme/window_translucency.dart';
@@ -134,8 +134,8 @@ class ThemeScreen extends StatelessWidget {
           ),
           Positioned(
             top: top + 8,
-            left: AppleMetrics.edgeInset,
-            child: GlassBubble(
+            left: ChromeMetrics.edgeInset,
+            child: FloatingBubble(
               icon: AppIcons.back,
               tooltip: 'Back',
               onTap: () => Navigator.of(context).maybePop(),

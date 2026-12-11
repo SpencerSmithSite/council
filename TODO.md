@@ -1101,27 +1101,30 @@ will see; both notes come off once these are settled.
       being too strict is silently hiding the feature from someone who could
       use it.
 
-- [ ] **Download and run a model on a desktop, by hand.** macOS builds, launches
-      with LiteRT-LM registered, and the desktop half of the catalogue is
-      covered by host-run tests — but nobody has actually fetched the 2.1 GB
-      1.7B on a Mac and asked it a question. Windows and Linux have not been
-      built at all since the engine changed, and Windows carries a known
+- [ ] **Download and run a model on a desktop, by hand.** The desktop half of
+      the catalogue is covered by host-run tests, but nobody has fetched the
+      2.1 GB 1.7B on Windows or Linux and asked it a question. (The Flutter
+      macOS build this item began with is gone.) Windows carries a known
       upstream regression: discrete GPUs crash in the WebGPU/Dawn stack, so it
       may need `PreferredBackend.cpu` there.
 
-- [ ] **Check Apple Intelligence still works on iOS after the shared-file
-      change.** The bridge is now one file compiled into both runners, and only
+- [x] ~~**Check Apple Intelligence still works on iOS after the shared-file
+      change.**~~ The bridge is now one file compiled into both runners, and only
       the macOS half has been exercised since. The conditional imports and the
       `messenger` method-versus-property split are compile-time, so a green iOS
       build is most of the evidence — but the iOS registration path was edited
       and has not been run.
+      **Dropped 2026-12-11:** the Flutter project no longer builds for iOS or
+      macOS; iPhone, iPad and Mac are the native apps in `apple/`.
 
-- [ ] **Try the downloaded model on iOS.** Only Android has been run end to
+- [x] ~~**Try the downloaded model on iOS.**~~ Only Android has been run end to
       end. The engine, the weights and the Dart are shared, but the download
       path is not: iOS has its own background-download behaviour and its own
       memory ceiling, and even the 0.6B wants ~700 MB beside the ~170 MB vector
       index. Apple Intelligence covers the newest iPhones, so this path is for
       exactly the older ones with least headroom.
+      **Dropped 2026-12-11:** the Flutter project no longer builds for iOS or
+      macOS; iPhone, iPad and Mac are the native apps in `apple/`.
 
 - [ ] **Re-check Qwen 3.5 / 3.6 in LiteRT format.** Both exist upstream and
       neither has a LiteRT or MediaPipe conversion, which is the only reason
@@ -1133,11 +1136,13 @@ will see; both notes come off once these are settled.
       `litert-community` files need LiteRT-LM 0.18+, and the app is on 0.14,
       so the engine bump (`flutter_edge_ai_litertlm`) comes first.
 
-- [ ] **`LiteRtTopKMetalSampler` is not bundled on macOS.** The Podfile phase
+- [x] ~~**`LiteRtTopKMetalSampler` is not bundled on macOS.**~~ The Podfile phase
       the package requires copies three accelerator dylibs; upstream ships only
       two, so that one logs a warning and is skipped. Nothing has visibly
       failed, but it means a sampling path is falling back. Worth checking
       whether it matters once a model has actually been run on a Mac.
+      **Dropped 2026-12-11:** the Flutter project no longer builds for iOS or
+      macOS; iPhone, iPad and Mac are the native apps in `apple/`.
 
 - [x] **Audit the rest of the chat screen at a narrow width** — done
       2026-08-06, and it found two more, both only at the largest font size on
@@ -1182,11 +1187,13 @@ will see; both notes come off once these are settled.
       suite, but the hand-off is the part with no test — and on Windows the
       failure mode is the app quitting without an installer appearing.
 
-- [ ] **Open TestFlight from a real iPhone.** The simulator has no TestFlight,
+- [x] ~~**Open TestFlight from a real iPhone.**~~ The simulator has no TestFlight,
       so the store branch has been exercised only as far as the check: the
       manifest parses, the iOS entry is found, and the button says "Open
       TestFlight". Whether `launchUrl` reaches the app rather than Safari is
       untested on hardware.
+      **Dropped 2026-12-11:** the Flutter project no longer builds for iOS or
+      macOS; iPhone, iPad and Mac are the native apps in `apple/`.
 
 - [x] **The Android APK is signed with a real release key** — done 2026-08-06.
       `build.gradle.kts` reads `android/key.properties` (git-ignored; see

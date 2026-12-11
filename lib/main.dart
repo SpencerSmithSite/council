@@ -28,8 +28,7 @@ import 'src/screens/browse_screen.dart';
 import 'src/screens/settings_screen.dart';
 import 'src/screens/onboarding_screen.dart';
 import 'src/theme/app_theme.dart';
-import 'src/theme/glass.dart';
-import 'src/theme/glass_controls.dart';
+import 'src/theme/floating_controls.dart';
 import 'src/theme/window_translucency.dart';
 import 'src/widgets/brand_loader.dart';
 import 'src/widgets/update_sheet.dart';
@@ -326,9 +325,9 @@ class MainScreen extends StatefulWidget {
 /// The three primary areas.
 ///
 /// Asking is what the app is for, so Ask is first. Browse, Search and Bookmarks
-/// collapsed into Read — three routes into one act. Settings is no longer one
-/// of these: on Apple it belongs in the top-right corner, not in the primary
-/// navigation, so it is reached by the floating gear rather than listed here.
+/// collapsed into Read — three routes into one act. Settings is not one of
+/// these: it sits at the foot of the drawer and behind the floating gear,
+/// not in the primary navigation.
 enum _Area {
   home('Home'),
   read('Library'),
@@ -406,11 +405,9 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // On Apple the navigation is a left drawer opened from a floating bubble,
-    // with settings floating top-right and the content full-bleed behind both —
-    // the iOS 26 pattern where chrome hovers over content as detached glass
-    // rather than sitting in solid bars. Elsewhere the same drawer serves, with
-    // plain circular buttons.
+    // The navigation is a left drawer opened from a floating bubble, with
+    // settings floating top-right and the content full-bleed behind both, so
+    // the chrome hovers over the content rather than sitting in solid bars.
     final top = MediaQuery.of(context).padding.top;
 
     return Scaffold(
@@ -447,9 +444,8 @@ class _MainScreenState extends State<MainScreen> {
           );
         },
       ),
-      // Full-bleed: the content paints edge to edge so the glass controls have
-      // something to refract, and so a list scrolls under them rather than
-      // stopping at a bar.
+      // Full-bleed: the content paints edge to edge, so a list scrolls under
+      // the floating controls rather than stopping at a bar.
       body: Stack(
         children: [
           Positioned.fill(
@@ -462,8 +458,8 @@ class _MainScreenState extends State<MainScreen> {
           // Top-left: open the navigation drawer.
           Positioned(
             top: top + 8,
-            left: AppleMetrics.edgeInset,
-            child: GlassBubble(
+            left: ChromeMetrics.edgeInset,
+            child: FloatingBubble(
               icon: AppIcons.menu,
               tooltip: 'Menu',
               onTap: () => _scaffoldKey.currentState?.openDrawer(),
@@ -475,11 +471,11 @@ class _MainScreenState extends State<MainScreen> {
           // current one away mid-session and starting over.
           Positioned(
             top: top + 8,
-            right: AppleMetrics.edgeInset,
+            right: ChromeMetrics.edgeInset,
             child: Row(
               children: [
                 if (_area == _Area.ask) ...[
-                  GlassBubble(
+                  FloatingBubble(
                     icon: AppIcons.newChat,
                     tooltip: 'New conversation',
                     onTap: () => _chatKey.currentState?.startNewConversation(),
@@ -488,7 +484,7 @@ class _MainScreenState extends State<MainScreen> {
                 ],
                 // Home has Settings beside its greeting instead.
                 if (_area != _Area.home)
-                  GlassBubble(
+                  FloatingBubble(
                     icon: AppIcons.settings,
                     tooltip: 'Settings',
                     onTap: () => Navigator.push(
@@ -548,10 +544,6 @@ class _NavigationDrawer extends StatelessWidget {
     return Drawer(
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
-      shape: isApplePlatform
-          ? const RoundedRectangleBorder(
-              borderRadius: BorderRadius.horizontal(right: Radius.circular(0)))
-          : null,
       child: TranslucentPanel(
         translucency: translucency,
         color: scheme.surface,

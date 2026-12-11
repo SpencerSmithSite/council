@@ -2,9 +2,10 @@
 # release.
 #
 # Flutter does not cross-compile desktop targets — `flutter build windows` and
-# `flutter build linux` refuse to run anywhere but Windows and Linux. macOS and
-# Android are built and signed locally instead, so this workflow deliberately
-# covers only the two platforms that cannot be produced on a Mac.
+# `flutter build linux` refuse to run anywhere but Windows and Linux. Android
+# and the native Mac app (apple/scripts/release-mac.sh) are built and signed
+# locally instead, so this workflow deliberately covers only the two platforms
+# that cannot be produced on a Mac.
 #
 # Run it from the Actions tab, giving the tag of an existing release. It attaches
 # the installers to that release; it never creates one, and it is not triggered by
@@ -29,7 +30,7 @@ permissions:
   contents: write
 
 env:
-  # Matches the toolchain the macOS and Android builds of 2026.7.27 were cut with.
+  # The CI-pinned toolchain, which the Android build is cut with too.
   FLUTTER_VERSION: "3.44.8"
 
 jobs:

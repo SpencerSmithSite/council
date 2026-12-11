@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/glass_controls.dart';
+import '../theme/floating_controls.dart';
 import '../theme/quiet_widgets.dart';
 import '../services/bookmark_service.dart';
 import 'content_detail_screen.dart';

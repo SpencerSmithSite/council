@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/glass.dart';
 import '../theme/highlight_colours.dart';
 
 /// What the reader picked in the highlight sheet.
@@ -106,7 +105,7 @@ class PassageActionBar extends StatelessWidget {
             ),
             _Separator(colour: onBar),
             _Action(
-              icon: isApplePlatform ? Icons.copy_rounded : Icons.content_copy,
+              icon: Icons.content_copy,
               tooltip: 'Copy',
               colour: onBar,
               onTap: onCopy,

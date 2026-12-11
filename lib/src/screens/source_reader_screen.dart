@@ -10,8 +10,8 @@ import '../services/settings_service.dart';
 import '../services/recent_reading.dart';
 import '../speech/read_aloud_player.dart';
 import '../speech/speech_voice.dart';
-import '../theme/glass.dart';
-import '../theme/glass_controls.dart';
+import '../theme/floating_insets.dart';
+import '../theme/floating_controls.dart';
 
 /// Read a work straight through, one section at a time.
 ///
@@ -225,7 +225,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
         ],
       ),
       // The pager floats over the page rather than closing it off, so the last
-      // lines of a section pass behind the glass instead of stopping at it.
+      // lines of a section pass behind it instead of stopping at it.
       extendBody: true,
       bottomNavigationBar: sections == null || sections.isEmpty
           ? null
@@ -572,7 +572,7 @@ class _Pager extends StatelessWidget {
     // the thing being read, and a solid strip bolted across the bottom of it
     // ends the page early. Held off the edges to the same margin as every other
     // floating control, so the chrome shares one rhythm.
-    final capsule = floatingGlass(
+    final capsule = floatingSurface(
       context: context,
       shape: squircle(
         26,
@@ -610,9 +610,9 @@ class _Pager extends StatelessWidget {
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        AppleMetrics.edgeInset,
+        ChromeMetrics.edgeInset,
         6,
-        AppleMetrics.edgeInset,
+        ChromeMetrics.edgeInset,
         safeBottom + 8,
       ),
       // Held to the page's measure, so it sits under the text it pages.
@@ -628,7 +628,7 @@ class _Pager extends StatelessWidget {
 }
 
 /// Read-aloud's controls, floating over the foot of the reader in the same
-/// glass capsule as the pager: what is being read, back and forward a verse
+/// capsule as the pager: what is being read, back and forward a verse
 /// or paragraph, play and pause, the speed, and stop.
 class _ReadAloudBar extends StatelessWidget {
   final ReadAloudPlayer player;
@@ -646,7 +646,7 @@ class _ReadAloudBar extends StatelessWidget {
       _ => player.voice?.name ?? '',
     };
 
-    final capsule = floatingGlass(
+    final capsule = floatingSurface(
       context: context,
       shape: squircle(
         26,
@@ -737,7 +737,7 @@ class _ReadAloudBar extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-          AppleMetrics.edgeInset, 6, AppleMetrics.edgeInset, 0),
+          ChromeMetrics.edgeInset, 6, ChromeMetrics.edgeInset, 0),
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(
