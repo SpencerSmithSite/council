@@ -576,7 +576,7 @@ private struct PassageBanner: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Label(caption, systemImage: "text.quote")
+                Text(caption)
                     .font(.quietMeta.weight(.semibold))
                     .foregroundStyle(palette.secondaryLabel)
                     .lineLimit(1)
@@ -595,18 +595,12 @@ private struct PassageBanner: View {
                 .foregroundStyle(palette.text)
                 .lineLimit(3)
         }
-        .padding(12)
-        .padding(.leading, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .quietQuotationMark(.banner)
+        .padding(12)
         // Pinned over the top of the conversation as it scrolls beneath, so
         // Liquid Glass, as the bars around it are.
         .glassEffect(.regular, in: .quietCard)
-        .overlay(alignment: .leading) {
-            UnevenRoundedRectangle(topLeadingRadius: QuietRadius.card, bottomLeadingRadius: QuietRadius.card,
-                                   style: .continuous)
-                .fill(palette.accent)
-                .frame(width: 4)
-        }
         .padding(.horizontal)
         .padding(.vertical, 6)
         .frame(maxWidth: 760)

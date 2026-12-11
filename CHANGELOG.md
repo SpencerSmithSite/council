@@ -23,6 +23,9 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 - **Settings in the sidebar** on Android, Windows and Linux, at its foot, and
   a gear rather than a person beside Home's greeting.
 - **A new tagline:** Bible & Christian Theology Research.
+- **A quotation mark in place of the coloured bar** beside a quoted passage:
+  the passage at the top of a note and the one pinned above Ask now open
+  with a large “ in the title serif, in your accent colour, in both apps.
 
 ### Fixes
 
