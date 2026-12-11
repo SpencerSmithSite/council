@@ -1002,10 +1002,15 @@ the reader what didn't come across, one alert at a time. 22 tests in
       Count: 20 ported (3 of them on 2026-11-13, checked in the iPhone 18
       Pro simulator; the Mac built, not looked at), 0 missing, 10
       different.
-- [ ] TestFlight beta on iPhone, iPad and Mac.
+- [x] TestFlight beta on iPhone and iPad: build 2026.12.9 (9) uploaded
+      2026-12-10 (PR #127 fixed the first upload's ONNX Runtime minimum-OS
+      mismatch). The Mac is deliberately not on TestFlight: it ships as a
+      notarised DMG with its own updater, unsandboxed, and Mac TestFlight
+      would need a sandboxed App Store build.
 - [ ] Submit as the next version of the existing App Store app. Re-enter the
       subtitle ("Bible & Christian Theology"), since a new version can clear it.
-- [ ] Notarised DMG release; `updates.json` and the site download page updated.
+- [x] Notarised DMG release; `updates.json` and the site download page
+      updated. Done with 2026.12.9 (2026-12-10).
 - [ ] Remove `ios/` and `macos/` from the Flutter project and its CI, delete
       `GlassSurface` and the Apple-imitation theme code, and update the release
       process docs.
