@@ -72,13 +72,13 @@ class DeviceStorage {
   /// than letting one fail the way it already did.
   static Future<bool> hasRoomFor(int requiredMb) async {
     final free = await freeMb();
-    return free == null || free >= requiredMb + _headroomMb;
+    return free == null || free >= requiredMb + headroomMb;
   }
 
   /// Filling a disk to the last megabyte breaks the OS, not just this app, and
   /// the model is not the only thing being written — the download lands as a
   /// file and is then installed.
-  static const int _headroomMb = 500;
+  static const int headroomMb = 500;
 
   /// Test seam. [debugUnknownFree] is separate from a null [debugFreeMb],
   /// and has to be: null merely means "no override", and on a real machine the

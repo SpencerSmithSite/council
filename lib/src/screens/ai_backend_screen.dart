@@ -96,7 +96,8 @@ class AiBackendScreen extends StatelessWidget {
                               'A one-time download that then runs entirely on '
                               'this device, with no account and no key. You '
                               'choose the size — from '
-                              '${inference.localModel.approximateSize} upward.',
+                              '${LocalModelChoice.all.first.approximateSize} '
+                              'upward.',
                           icon: Icons.download_outlined,
                           selected: inference.backendId ==
                               LocalModelBackend.backendId,
@@ -104,7 +105,7 @@ class AiBackendScreen extends StatelessWidget {
                         if (inference.backendId == LocalModelBackend.backendId)
                           const Padding(
                             padding: EdgeInsets.only(top: 12),
-                            child: _LocalModelSettings(),
+                            child: LocalModelSettings(),
                           ),
                         const SizedBox(height: 12),
                       ] else ...[
@@ -175,9 +176,21 @@ class _StatusBanner extends StatelessWidget {
   const _StatusBanner({required this.inference});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: LocalModelDownloads.instance,
+        builder: _build,
+      );
+
+  Widget _build(BuildContext context, Widget? _) {
     final status = inference.status;
     if (status == null) return const SizedBox.shrink();
+    // "Not downloaded yet" in red, above a card showing it downloading, reads
+    // as a failure. The card below says how far it has got.
+    if (!status.available &&
+        inference.backendId == LocalModelBackend.backendId &&
+        LocalModelDownloads.instance.isRunning(inference.localModel.id)) {
+      return const SizedBox.shrink();
+    }
 
     final ok = status.available;
     final scheme = Theme.of(context).colorScheme;
@@ -1007,14 +1020,22 @@ class _PlatformLlmNotice extends StatelessWidget {
 /// Shows RAM rather than only disk, because RAM is what decides whether it
 /// runs: the corpus vector index is already resident and the model has to fit
 /// beside it.
-class _LocalModelSettings extends StatefulWidget {
-  const _LocalModelSettings();
+///
+/// Also shown in onboarding, under "Download a local model", as the Apple
+/// app's onboarding shows its model sizes and Download under the choice.
+class LocalModelSettings extends StatefulWidget {
+  /// In onboarding the download was asked for by picking the option, so
+  /// picking another size moves the download to it rather than being refused
+  /// until it finishes, and the update switch is left for Settings.
+  final bool inOnboarding;
+
+  const LocalModelSettings({super.key, this.inOnboarding = false});
 
   @override
-  State<_LocalModelSettings> createState() => _LocalModelSettingsState();
+  State<LocalModelSettings> createState() => _LocalModelSettingsState();
 }
 
-class _LocalModelSettingsState extends State<_LocalModelSettings> {
+class _LocalModelSettingsState extends State<LocalModelSettings> {
   final LocalModelDownloads _downloads = LocalModelDownloads.instance;
   String? _error;
 
@@ -1074,24 +1095,57 @@ class _LocalModelSettingsState extends State<_LocalModelSettings> {
       ? '${(mb / 1024).toStringAsFixed(1)} GB'
       : '$mb MB';
 
-  Future<void> _download(LocalModelChoice choice) async {
+  Future<void> _download(LocalModelChoice choice,
+      {Future<bool> Function()? onlyIf}) async {
     // Checked here as well as shown above, so the refusal holds however the
     // button was reached — and checked at the moment of pressing, because the
-    // reader may have freed space since the screen was drawn.
-    if (!await choice.fitsOnDisk()) {
+    // reader may have freed space since the screen was drawn. Through
+    // startIf, so the card shows the download starting while they run.
+    setState(() => _error = null);
+    var roomy = true;
+    final inference = context.read<InferenceProvider>();
+    final started = await _downloads.startIf(choice, () async {
+      if (onlyIf != null && !await onlyIf()) return false;
+      roomy = await choice.fitsOnDisk();
+      return roomy;
+    });
+    if (started != null) {
+      await started;
+      await inference.refreshStatus();
+      return;
+    }
+    if (!roomy) {
       final free = await DeviceStorage.freeMb();
       if (!mounted) return;
       setState(() => _error =
           'Not enough free space for ${choice.name}. It needs '
-          '${choice.approximateSize}'
-          '${free == null ? '' : ' and this device has ${_gb(free)} free'}.');
-      return;
+          '${choice.approximateSize} plus ${_gb(DeviceStorage.headroomMb)} '
+          'to spare'
+          '${free == null ? '' : ', and this device has ${_gb(free)} free'}.');
     }
-    if (!mounted) return;
-    setState(() => _error = null);
+  }
+
+  /// Onboarding: make [id] the model and download it, stopping any other
+  /// model's download. Picking a size under "Download a local model" is
+  /// asking for that download, as picking the option is, so the size stays
+  /// the reader's to change while one runs.
+  ///
+  /// Not conditional on a download already running: on the emulator, one
+  /// switch in four found nothing running at that instant and so started
+  /// nothing, leaving the new size selected with no download.
+  Future<void> _switchDownload(Iterable<LocalModelChoice> offered, String id) async {
     final inference = context.read<InferenceProvider>();
-    await _downloads.start(choice);
-    await inference.refreshStatus();
+    for (final running in _downloads.runningIds.toList()) {
+      if (running != id) _downloads.cancel(running);
+    }
+    final next = offered.firstWhere((m) => m.id == id);
+    // Selected before anything is awaited, so the card shows this size
+    // starting at once instead of its Download button for the seconds the
+    // checks take.
+    final selecting = inference.setLocalModel(id);
+    await _download(next, onlyIf: () async =>
+        !await next.isInstalled() && await next.fitsThisDevice());
+    await selecting;
   }
 
   /// Delete the weights, after asking.
@@ -1185,10 +1239,13 @@ class _LocalModelSettingsState extends State<_LocalModelSettings> {
                   // mid-download would leave the finished file attached to the
                   // wrong choice.
                   onChanged: (v) {
+                    if (v == null || v == selected.id) return;
+                    if (widget.inOnboarding) {
+                      _switchDownload(tiers.map((t) => t.model), v);
+                      return;
+                    }
                     if (_downloads.anyRunning) return;
-                    context
-                        .read<InferenceProvider>()
-                        .setLocalModel(v ?? selected.id);
+                    context.read<InferenceProvider>().setLocalModel(v);
                   },
                   child: Column(
                     children: [
@@ -1239,7 +1296,9 @@ class _LocalModelSettingsState extends State<_LocalModelSettings> {
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     'Not enough free space for ${selected.name}: it needs '
-                    '${selected.approximateSize} and this device has '
+                    '${selected.approximateSize} plus '
+                    '${_gb(DeviceStorage.headroomMb)} to spare, and this '
+                    'device has '
                     '${disk.freeMb == null ? "less" : _gb(disk.freeMb!)} '
                     'free. Free some up, or choose a smaller model.',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -1254,6 +1313,15 @@ class _LocalModelSettingsState extends State<_LocalModelSettings> {
               const SizedBox(height: 8),
               Text('Downloading ${selected.name}… $_progress%',
                   style: Theme.of(context).textTheme.bodySmall),
+              if (widget.inOnboarding) ...[
+                const SizedBox(height: 2),
+                Text(
+                  'It keeps going after you finish here, and Settings shows '
+                  'how far it has got.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+              ],
             ] else
               FutureBuilder<bool>(
                 // Keyed on the removal counter so deleting the weights
@@ -1300,7 +1368,7 @@ class _LocalModelSettingsState extends State<_LocalModelSettings> {
                       color: Theme.of(context).colorScheme.error,
                       fontSize: 12)),
             ],
-            const _KeepModelUpToDate(),
+            if (!widget.inOnboarding) const _KeepModelUpToDate(),
           ],
         ),
       ),

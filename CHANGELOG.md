@@ -26,6 +26,12 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Fixes
 
+- **Choosing a local model in setup downloads it.** On Android, Windows and
+  Linux, "Download a local model" is already selected on the AI step, and
+  carrying on with it selected didn't download anything until you went to
+  Settings. Now Get started starts the download, which keeps going after
+  setup. The step shows the model sizes for your device and how far the
+  download has got, and you can change the size while it downloads.
 - **The loading screen shows the app icon again** on Android, Windows and
   Linux, not just its glow.
 - **Links on the Mac follow your Council accent,** not the colour set in

@@ -211,6 +211,9 @@ class _LocalModelRuntime {
     final backend = await LocalModelAccelerator.instance.starting();
     if (_model != null && _loadedId == choice.id) return _model!;
     await _model?.close();
+    _model = null;
+    _loadedId = null;
+    await choice.makeActive();
     _model = await FlutterGemmaPlugin.instance.createModel(
       modelType: choice.modelType,
       fileType: choice.fileType,
@@ -498,6 +501,23 @@ class LocalModelChoice {
     }
   }
 
+  /// Points the engine at this model's weights.
+  ///
+  /// `createModel` loads whichever model flutter_gemma last installed, not
+  /// the one Council has chosen. Those differ whenever more than one is on
+  /// disk: a reader who switches back to a size downloaded earlier, an
+  /// upgrade that downloaded its successor, or (seen on the emulator) a
+  /// cancelled download that the system finished anyway. Installing an
+  /// installed model downloads nothing and only makes it the active one.
+  /// Does nothing when the weights aren't here, so it can never start a
+  /// download.
+  Future<void> makeActive() async {
+    if (!await isInstalled()) return;
+    await FlutterGemma.installModel(modelType: modelType, fileType: fileType)
+        .fromNetwork(url)
+        .install();
+  }
+
   /// Delete the downloaded weights.
   ///
   /// Half a gigabyte the reader can no longer account for is not something to
@@ -511,19 +531,27 @@ class LocalModelChoice {
   }
 
   /// Download and install, reporting progress 0-100.
-  Stream<int> install() {
+  ///
+  /// [cancelToken] stops it part-way, for a reader who picks another size
+  /// in onboarding while the first is still downloading. A cancelled download
+  /// ends with a [DownloadCancelledException] rather than a message for the
+  /// reader, since nothing went wrong.
+  Stream<int> install({CancelToken? cancelToken}) {
     final progress = StreamController<int>();
     () async {
       try {
-        await FlutterGemma.installModel(
+        var builder = FlutterGemma.installModel(
                 modelType: modelType, fileType: fileType)
             .fromNetwork(url)
-            .withProgress(progress.add)
-            .install();
+            .withProgress(progress.add);
+        if (cancelToken != null) builder = builder.withCancelToken(cancelToken);
+        await builder.install();
         if (!progress.isClosed) progress.add(100);
       } catch (e) {
         if (kDebugMode) debugPrint('[local_model] install failed: $e');
-        if (!progress.isClosed) {
+        if (CancelToken.isCancel(e)) {
+          if (!progress.isClosed) progress.addError(e);
+        } else if (!progress.isClosed) {
           progress.addError(
             InferenceException(installFailureMessage(name, e)),
           );

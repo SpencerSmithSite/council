@@ -90,7 +90,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _finish({required bool download}) async {
     final settings = context.read<SettingsProvider>();
     final packs = context.read<PackProvider>();
+    final inference = context.read<InferenceProvider>();
     final navigator = Navigator.of(context);
+
+    if (download) await startChosenLocalModel(inference);
 
     if (download && _chosen.isNotEmpty) {
       setState(() => _installing = true);
@@ -149,6 +152,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   style: theme.textTheme.bodySmall,
                   textAlign: TextAlign.center,
                 ),
+                if (LocalModelDownloads.instance.anyRunning) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Your AI model keeps downloading after that, and '
+                    'Settings shows how far it has got.',
+                    style: theme.textTheme.bodySmall,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               ],
             ),
           ),
@@ -355,10 +367,19 @@ class _AiPage extends StatelessWidget {
               subtitle:
                   'A one-time download that then runs entirely on this device, '
                   'with no account and no key. You choose the size — '
-                  'from ${inference.localModel.approximateSize} upward.',
+                  'from ${LocalModelChoice.all.first.approximateSize} upward.',
               icon: Icons.download_outlined,
               selected: selected == LocalModelBackend.backendId,
             ),
+            // The sizes and the download, right under the choice, as the
+            // Apple app's onboarding shows them: the download picking the
+            // option started (or Get started will start) is visible here
+            // without scrolling, and the size can still be changed while it
+            // runs.
+            if (selected == LocalModelBackend.backendId) ...[
+              const SizedBox(height: 8),
+              const LocalModelSettings(inOnboarding: true),
+            ],
             const SizedBox(height: 10),
           ],
           _AiOption(
@@ -388,7 +409,7 @@ class _AiPage extends StatelessWidget {
             icon: Icons.vpn_key_outlined,
             selected: selected == 'cloud',
           ),
-          if (selected != 'none') ...[
+          if (selected == 'ollama' || selected == 'cloud') ...[
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
@@ -766,13 +787,7 @@ class _AiOption extends StatelessWidget {
   Future<void> _choose(BuildContext context) async {
     final inference = context.read<InferenceProvider>();
     await inference.setBackend(id);
-    if (id != LocalModelBackend.backendId) return;
-    final model = inference.localModel;
-    if (await model.isInstalled()) return;
-    if (!await model.fitsThisDevice() || !await model.fitsOnDisk()) return;
-    unawaited(LocalModelDownloads.instance
-        .start(model)
-        .then((_) => inference.refreshStatus()));
+    await startChosenLocalModel(inference);
   }
 
   @override
@@ -799,5 +814,31 @@ class _AiOption extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Starts downloading the local model when it is the chosen backend, in the
+/// background, unless it is already here, already downloading, or would not
+/// fit. Called when the reader picks "Download a local model", and again on
+/// Get started, because a reader who leaves it selected as it opened (it is
+/// preselected where the device has no built-in model) and carries on has
+/// chosen it just the same. The model is the one selected for this device,
+/// [LocalModelChoice.recommendedHere] unless the reader picked another size,
+/// so it respects how much memory the machine has. Skip does not call this.
+@visibleForTesting
+Future<void> startChosenLocalModel(InferenceProvider inference) async {
+  if (inference.backendId != LocalModelBackend.backendId) return;
+  if (!inference.offersLocalModel) return;
+  final model = inference.localModel;
+  final downloads = LocalModelDownloads.instance;
+  if (downloads.isRunning(model.id)) return;
+  final started = await downloads.startIf(
+      model,
+      () async =>
+          !await model.isInstalled() &&
+          await model.fitsThisDevice() &&
+          await model.fitsOnDisk());
+  if (started != null) {
+    unawaited(started.then((_) => inference.refreshStatus()));
   }
 }
