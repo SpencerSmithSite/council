@@ -207,10 +207,24 @@ struct BackendChoice: Identifiable {
         /// named.
         static func ollama(host: String) -> Privacy {
             let name = URL(string: host)?.host() ?? host
-            if ["localhost", "127.0.0.1", "::1", "[::1]"].contains(name.lowercased()) {
-                return .onDevice
-            }
+            if isLoopback(name) { return .onDevice }
             return .offDevice(to: String(localized: "your Ollama server at \(name)"), key: "ollama:\(name.lowercased())")
+        }
+
+        /// An OpenAI-compatible server at `address`, which the reader chose
+        /// themselves: on this machine nothing leaves the device, so no
+        /// warning; anywhere else it is named, as Ollama's is, and its
+        /// warning is dismissed per server.
+        static func server(address: String) -> Privacy {
+            let name = URL(string: address)?.host() ?? address
+            if isLoopback(name) { return .onDevice }
+            return .offDevice(to: String(localized: "the server at \(name)"), key: "server:\(name.lowercased())")
+        }
+
+        /// This machine, by name or address.
+        static func isLoopback(_ host: String) -> Bool {
+            let name = host.lowercased()
+            return ["localhost", "::1", "[::1]"].contains(name) || name.hasPrefix("127.")
         }
 
         /// A cloud provider. "The provider", not its name: the row lists all
