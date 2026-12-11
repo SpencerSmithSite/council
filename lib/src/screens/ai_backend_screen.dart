@@ -103,7 +103,7 @@ class AiBackendScreen extends StatelessWidget {
                         if (inference.backendId == LocalModelBackend.backendId)
                           const Padding(
                             padding: EdgeInsets.only(top: 12),
-                            child: _LocalModelSettings(),
+                            child: LocalModelSettings(),
                           ),
                         const SizedBox(height: 12),
                       ] else ...[
@@ -707,14 +707,22 @@ class _PlatformLlmNotice extends StatelessWidget {
 /// Shows RAM rather than only disk, because RAM is what decides whether it
 /// runs: the corpus vector index is already resident and the model has to fit
 /// beside it.
-class _LocalModelSettings extends StatefulWidget {
-  const _LocalModelSettings();
+///
+/// Also shown in onboarding, under "Download a local model", as the Apple
+/// app's onboarding shows its model sizes and Download under the choice.
+class LocalModelSettings extends StatefulWidget {
+  /// In onboarding the download was asked for by picking the option, so
+  /// picking another size moves the download to it rather than being refused
+  /// until it finishes, and the update switch is left for Settings.
+  final bool inOnboarding;
+
+  const LocalModelSettings({super.key, this.inOnboarding = false});
 
   @override
-  State<_LocalModelSettings> createState() => _LocalModelSettingsState();
+  State<LocalModelSettings> createState() => _LocalModelSettingsState();
 }
 
-class _LocalModelSettingsState extends State<_LocalModelSettings> {
+class _LocalModelSettingsState extends State<LocalModelSettings> {
   final LocalModelDownloads _downloads = LocalModelDownloads.instance;
   String? _error;
 
@@ -792,6 +800,23 @@ class _LocalModelSettingsState extends State<_LocalModelSettings> {
     final inference = context.read<InferenceProvider>();
     await _downloads.start(choice);
     await inference.refreshStatus();
+  }
+
+  /// Onboarding: make [id] the model, and if a download was already going,
+  /// stop it and download [id] instead. The reader asked for a model by
+  /// picking the option; which size is still theirs to change while it
+  /// downloads.
+  Future<void> _switchDownload(Iterable<LocalModelChoice> offered, String id) async {
+    final inference = context.read<InferenceProvider>();
+    final wasDownloading = _downloads.anyRunning;
+    for (final running in _downloads.runningIds.toList()) {
+      if (running != id) _downloads.cancel(running);
+    }
+    await inference.setLocalModel(id);
+    if (!wasDownloading || !mounted) return;
+    final next = offered.firstWhere((m) => m.id == id);
+    if (await next.isInstalled()) return;
+    await _download(next);
   }
 
   /// Delete the weights, after asking.
@@ -885,10 +910,13 @@ class _LocalModelSettingsState extends State<_LocalModelSettings> {
                   // mid-download would leave the finished file attached to the
                   // wrong choice.
                   onChanged: (v) {
+                    if (v == null || v == selected.id) return;
+                    if (widget.inOnboarding) {
+                      _switchDownload(tiers.map((t) => t.model), v);
+                      return;
+                    }
                     if (_downloads.anyRunning) return;
-                    context
-                        .read<InferenceProvider>()
-                        .setLocalModel(v ?? selected.id);
+                    context.read<InferenceProvider>().setLocalModel(v);
                   },
                   child: Column(
                     children: [
@@ -954,6 +982,15 @@ class _LocalModelSettingsState extends State<_LocalModelSettings> {
               const SizedBox(height: 8),
               Text('Downloading ${selected.name}… $_progress%',
                   style: Theme.of(context).textTheme.bodySmall),
+              if (widget.inOnboarding) ...[
+                const SizedBox(height: 2),
+                Text(
+                  'It keeps going after you finish here, and Settings shows '
+                  'how far it has got.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+              ],
             ] else
               FutureBuilder<bool>(
                 // Keyed on the removal counter so deleting the weights
@@ -1000,7 +1037,7 @@ class _LocalModelSettingsState extends State<_LocalModelSettings> {
                       color: Theme.of(context).colorScheme.error,
                       fontSize: 12)),
             ],
-            const _KeepModelUpToDate(),
+            if (!widget.inOnboarding) const _KeepModelUpToDate(),
           ],
         ),
       ),

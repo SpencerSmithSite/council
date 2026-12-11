@@ -511,19 +511,27 @@ class LocalModelChoice {
   }
 
   /// Download and install, reporting progress 0-100.
-  Stream<int> install() {
+  ///
+  /// [cancelToken] stops it part-way, for a reader who picks another size
+  /// in onboarding while the first is still downloading. A cancelled download
+  /// ends with a [DownloadCancelledException] rather than a message for the
+  /// reader, since nothing went wrong.
+  Stream<int> install({CancelToken? cancelToken}) {
     final progress = StreamController<int>();
     () async {
       try {
-        await FlutterGemma.installModel(
+        var builder = FlutterGemma.installModel(
                 modelType: modelType, fileType: fileType)
             .fromNetwork(url)
-            .withProgress(progress.add)
-            .install();
+            .withProgress(progress.add);
+        if (cancelToken != null) builder = builder.withCancelToken(cancelToken);
+        await builder.install();
         if (!progress.isClosed) progress.add(100);
       } catch (e) {
         if (kDebugMode) debugPrint('[local_model] install failed: $e');
-        if (!progress.isClosed) {
+        if (CancelToken.isCancel(e)) {
+          if (!progress.isClosed) progress.addError(e);
+        } else if (!progress.isClosed) {
           progress.addError(
             InferenceException(installFailureMessage(name, e)),
           );

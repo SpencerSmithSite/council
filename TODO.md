@@ -1536,6 +1536,16 @@ will see; both notes come off once these are settled.
       **Done 2026-12-10** (Flutter): choosing it starts the download in the
       background, through the app-wide `LocalModelDownloads`, so Settings shows
       its progress.
+      **Finished 2026-12-11.** That only covered tapping the option, and on
+      Android, Windows and Linux "Download a local model" is already selected
+      when the step opens, so a reader who left it selected and pressed Get
+      started still got nothing. Get started now starts it too (Skip doesn't),
+      and the step shows the sizes for this device and the download's progress
+      right under the choice, as the Apple app does. The size is still the
+      reader's to change while it downloads: picking another stops the first
+      and downloads the new one. The model is whichever the picker recommends
+      for this device's memory (Windows reads it since 2026-12-11). The local
+      option no longer shows an "Add your API key" button.
 - [x] **Android: the local model download fails with HTTP 404.** Seen
       2026-12-10 in onboarding: *Download 500 MB* for Qwen 3 0.6B ends in
       "DownloadException: Model not found (HTTP 404) ... Use /resolve/main/
