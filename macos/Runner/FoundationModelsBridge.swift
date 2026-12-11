@@ -1,1 +1,0 @@
-../../ios/Runner/FoundationModelsBridge.swift

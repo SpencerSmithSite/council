@@ -149,11 +149,15 @@ The **Ask** tab uses RAG (retrieval-augmented generation): your question is matc
 
 ## Running the app
 
-All you need is [Flutter](https://flutter.dev/docs/get-started/install) (3.x+):
+On Android, Windows and Linux, all you need is
+[Flutter](https://flutter.dev/docs/get-started/install) (3.x+):
 
 ```bash
-flutter run -d macos    # or ios, android, linux, windows
+flutter run -d linux    # or android, windows
 ```
+
+On iPhone, iPad and Mac, open the native app in Xcode. `apple/README.md` has
+the details. The Flutter project no longer builds for iOS or macOS.
 
 Nothing else is required to read. The King James Version is bundled, search is
 local, and the app works offline with no AI configured at all.

@@ -23,6 +23,9 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 - **Settings in the sidebar** on Android, Windows and Linux, at its foot, and
   a gear rather than a person beside Home's greeting.
 - **A new tagline:** Bible & Christian Theology Research.
+- **iPhone, iPad and Mac are native only.** The old Flutter builds for them
+  are retired, since the native apps replaced them in 2026.12.9. Android,
+  Windows and Linux look and work as before.
 
 ### Fixes
 

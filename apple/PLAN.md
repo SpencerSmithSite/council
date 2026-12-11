@@ -1011,9 +1011,18 @@ the reader what didn't come across, one alert at a time. 22 tests in
       subtitle ("Bible & Christian Theology"), since a new version can clear it.
 - [x] Notarised DMG release; `updates.json` and the site download page
       updated. Done with 2026.12.9 (2026-12-10).
-- [ ] Remove `ios/` and `macos/` from the Flutter project and its CI, delete
+- [x] Remove `ios/` and `macos/` from the Flutter project and its CI, delete
       `GlassSurface` and the Apple-imitation theme code, and update the release
-      process docs.
+      process docs. Done 2026-12-11, after TestFlight approved 2026.12.9 (9):
+      the folders, the `liquid_glass_widgets` dependency, `GlassSurface`, the
+      Cupertino icons and page transitions and the Apple branches of the theme
+      are gone (`glass.dart` is now `floating_insets.dart`, `glass_controls.dart`
+      is `floating_controls.dart`, and `GlassBubble`, `GlassComposer` and
+      `AppleMetrics` are `FloatingBubble`, `FloatingComposer` and
+      `ChromeMetrics`). `applePalette` stays, for the theme golden. CI never
+      built Flutter for iOS or macOS, so no workflow changed beyond comments.
+      The search goldens now run on the Linux desktop build. The release steps
+      for every platform are in `RELEASING.md`.
 
 ## Ongoing rule after launch
 

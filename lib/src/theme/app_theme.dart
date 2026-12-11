@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
@@ -58,16 +57,15 @@ class ResolvedThemes {
 ///
 /// Any id this build does not know (a retired theme, the old platform
 /// "Default", or one from a newer build) resolves to Quiet, the house theme.
-/// The platform *shapes* (Apple's grouped glass, etc) are kept via [_build];
-/// only the colours come from the theme.
+/// The platform *shapes* are kept via [_build]; only the colours come from the
+/// theme.
 ResolvedThemes resolveThemes(String themeId,
     {QuietAccent accent = QuietAccent.slate}) {
-  final family = PlatformFamily.current();
   final theme =
       namedThemeById(themeId, accent: accent) ?? quietTheme(accent);
   return ResolvedThemes(
-    _build(theme.light, family),
-    _build(theme.dark, family),
+    _build(theme.light),
+    _build(theme.dark),
   );
 }
 
@@ -85,28 +83,20 @@ AppPalette previewPalette(String themeId, Brightness brightness,
 ///
 /// The platform-specific styling lives here rather than in each screen, so a
 /// screen can keep using `Card`, `ListTile` and `Scaffold` and still read as
-/// native. Two families are treated specially:
-///
-/// * **Apple** gets the grouped-table look — a page a shade behind its cells,
-///   hairline separators, square-cornered edge-to-edge sections rather than
-///   floating rounded cards, and no Material selection pill in the tab bar.
-/// * Everything else keeps Material's own conventions, which *are* native on
-///   Android and close enough on Fluent.
-ThemeData _build(AppPalette palette, PlatformFamily family) {
+/// native. Material's own conventions *are* native on Android and close enough
+/// on Fluent, so both keep them.
+ThemeData _build(AppPalette palette) {
   final scheme = palette.scheme;
-  final apple = family.isApple;
 
   final base = ThemeData(
     colorScheme: scheme,
     useMaterial3: true,
     scaffoldBackgroundColor: palette.groupedBackground,
-    // SF on Apple, Roboto on Android, Segoe-ish on Windows — resolved from the
-    // target platform rather than shipped uniformly.
+    // Roboto on Android, Segoe-ish on Windows — resolved from the target
+    // platform rather than shipped uniformly.
     typography: Typography.material2021(platform: defaultTargetPlatform),
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
         TargetPlatform.android: ZoomPageTransitionsBuilder(),
         TargetPlatform.windows: ZoomPageTransitionsBuilder(),
         TargetPlatform.linux: ZoomPageTransitionsBuilder(),
@@ -131,8 +121,7 @@ ThemeData _build(AppPalette palette, PlatformFamily family) {
     ),
     dividerTheme: DividerThemeData(
       color: palette.separator,
-      // A hairline. Material's default 1.0 reads as a rule; Apple's separators
-      // are the thinnest the screen can draw.
+      // A hairline. Material's default 1.0 reads as a rule.
       thickness: 0.5,
       space: 0.5,
     ),
@@ -161,73 +150,40 @@ ThemeData _build(AppPalette palette, PlatformFamily family) {
 
   return base.copyWith(
     textTheme: textTheme,
-    // Chrome carries the glass on Apple, so nothing underneath may paint an
-    // opaque background over it. On other platforms the app bar is a normal
-    // surface.
     appBarTheme: AppBarTheme(
-      backgroundColor: apple ? Colors.transparent : palette.groupedBackground,
+      backgroundColor: palette.groupedBackground,
       surfaceTintColor: Colors.transparent,
       foregroundColor: scheme.onSurface,
       elevation: 0,
-      scrolledUnderElevation: apple ? 0 : 2,
-      centerTitle: apple,
+      scrolledUnderElevation: 2,
+      centerTitle: false,
       titleTextStyle: base.textTheme.titleLarge?.copyWith(
         color: scheme.onSurface,
         fontWeight: FontWeight.w600,
       ),
     ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: apple ? Colors.transparent : null,
+    navigationBarTheme: const NavigationBarThemeData(
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      // The Material selection pill is the loudest "this is Android" tell on an
-      // iOS tab bar, which tints the selected item and draws no highlight.
-      indicatorColor: apple ? Colors.transparent : null,
-      labelTextStyle: apple
-          ? WidgetStateProperty.resolveWith((states) {
-              final selected = states.contains(WidgetState.selected);
-              return TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w500,
-                color: selected ? scheme.primary : palette.secondaryLabel,
-              );
-            })
-          : null,
-      iconTheme: apple
-          ? WidgetStateProperty.resolveWith((states) {
-              final selected = states.contains(WidgetState.selected);
-              return IconThemeData(
-                color: selected ? scheme.primary : palette.secondaryLabel,
-              );
-            })
-          : null,
     ),
-    // Cells. On Apple: no elevation, no rounded floating corners by default —
-    // the grouped-list widgets round the outer corners of a whole section
-    // instead. On other platforms Material's filled card is correct.
+    // Cells: Material's filled card, flat, with a hairline edge.
     cardTheme: CardThemeData(
       color: scheme.surface,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(apple ? 10 : 12),
-        side: apple
-            ? BorderSide.none
-            : BorderSide(color: palette.separator, width: 0.5),
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: palette.separator, width: 0.5),
       ),
     ),
     listTileTheme: ListTileThemeData(
-      iconColor: apple ? scheme.primary : scheme.onSurfaceVariant,
+      iconColor: scheme.onSurfaceVariant,
       textColor: scheme.onSurface,
       subtitleTextStyle: base.textTheme.bodySmall?.copyWith(
         color: palette.secondaryLabel,
       ),
     ),
-    // Adaptive controls draw the Cupertino switch/slider on Apple automatically.
-    switchTheme: apple ? null : base.switchTheme,
-    dialogTheme: DialogThemeData(
-      backgroundColor: apple ? scheme.surface : null,
-    ),
+    switchTheme: base.switchTheme,
     // A segmented / filled selection accent that stays on-brand across palettes.
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(

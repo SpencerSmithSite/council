@@ -15,8 +15,8 @@ import '../services/inference/chat_prompt.dart';
 import '../services/inference/inference_backend.dart';
 import '../services/inference/inference_provider.dart';
 import 'content_detail_screen.dart';
-import '../theme/glass.dart';
-import '../theme/glass_controls.dart';
+import '../theme/floating_insets.dart';
+import '../theme/floating_controls.dart';
 import '../theme/app_theme.dart';
 import '../theme/quiet_widgets.dart';
 import '../widgets/tail_follower.dart';
@@ -608,7 +608,7 @@ class ChatScreenState extends State<ChatScreen> {
             )
           : null,
       // The composer floats over the transcript rather than standing on it, so
-      // the last answer passes behind the glass instead of being cut off at it.
+      // the last answer passes behind it instead of being cut off at it.
       extendBody: true,
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
@@ -669,7 +669,7 @@ class ChatScreenState extends State<ChatScreen> {
               ),
             ),
 
-          GlassComposer(
+          FloatingComposer(
             controller: _messageController,
             hintText: _passage == null
                 ? 'Ask a theological question…'

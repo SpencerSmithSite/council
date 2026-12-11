@@ -1,27 +1,14 @@
 import 'package:flutter/material.dart';
 
-import 'glass.dart';
-
-/// A grouped list section that reads as an inset-grouped table on Apple and a
-/// filled card elsewhere.
-///
-/// iOS and macOS settings are built from *sections*: several rows joined inside
-/// one rounded rectangle, separated by hairlines that begin at the text rather
-/// than the edge, under a small grey header. The app's screens were a stack of
-/// separate `Card`s with gaps between every row — a Material idiom that is one
-/// of the clearest signs, on an iPhone, that an app was drawn for Android.
-///
-/// This joins the rows. On non-Apple platforms it falls back to a single filled
-/// card with plain dividers, which is Material's own correct look, so the same
-/// call site serves both.
+/// A grouped list section: several rows joined inside one filled card with
+/// plain dividers, under a small header, rather than a stack of separate
+/// `Card`s with gaps between every row.
 class InsetGroup extends StatelessWidget {
-  /// A small header above the section. Upper-cased on Apple, matching the
-  /// platform; left as written elsewhere.
+  /// A small header above the section, in spaced capitals.
   final String? header;
 
-  /// Explanatory text below the section, in the platform's muted footnote
-  /// style. iOS uses these constantly to explain a toggle without cluttering
-  /// the row.
+  /// Explanatory text below the section, in a muted footnote style, to explain
+  /// a toggle without cluttering the row.
   final String? footer;
 
   final List<Widget> children;
@@ -37,7 +24,6 @@ class InsetGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final apple = isApplePlatform;
 
     final separated = <Widget>[];
     for (var i = 0; i < children.length; i++) {
@@ -46,10 +32,7 @@ class InsetGroup extends StatelessWidget {
         separated.add(Divider(
           height: 0.5,
           thickness: 0.5,
-          // Inset to the text on Apple, so the line starts under the title and
-          // not under the leading icon — the detail that makes a joined section
-          // read as one table rather than as stacked rows.
-          indent: apple ? 52 : 0,
+          indent: 0,
           color: theme.dividerTheme.color,
         ));
       }
@@ -58,15 +41,13 @@ class InsetGroup extends StatelessWidget {
     final section = DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(apple ? 10 : 12),
-        border: apple
-            ? null
-            : Border.all(
-                color: theme.dividerTheme.color ?? scheme.outlineVariant,
-                width: 0.5),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+            color: theme.dividerTheme.color ?? scheme.outlineVariant,
+            width: 0.5),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(apple ? 10 : 12),
+        borderRadius: BorderRadius.circular(12),
         // A transparent Material sitting *above* the section's opaque fill, so
         // the ink splashes of the rows (ListTiles, InkWells) paint on it and
         // stay visible. Without it their nearest Material is the Scaffold,
