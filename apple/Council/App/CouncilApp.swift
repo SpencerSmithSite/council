@@ -28,6 +28,9 @@ struct CouncilApp: App {
         model.migration = migrated
         _model = State(initialValue: model)
         _themeStore = State(initialValue: ThemeStore())
+        #if os(macOS)
+        QuietListMenuHighlight.suppress()
+        #endif
         _readerStyle = State(initialValue: ReaderStyle())
     }
 
@@ -65,6 +68,11 @@ struct CouncilApp: App {
             NavigationStack {
                 SettingsView()
             }
+            // The main windows keep their translucent backdrop drawn as
+            // active while this one is open, so Transparency and Blur show
+            // behind it as they move (`CouncilWindowBackdrop.appearsActive`).
+            .onAppear { themeStore.previewsWindowBackdrop = true }
+            .onDisappear { themeStore.previewsWindowBackdrop = false }
             // Fixed, as the Settings window was: no resizing, minimising or
             // full screen. Resizable, a window tiler on the Mac it was
             // checked on tiled it beside the main window and halved that.

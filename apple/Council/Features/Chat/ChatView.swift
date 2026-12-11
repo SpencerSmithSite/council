@@ -78,7 +78,14 @@ struct ChatView: View {
             }
             .safeAreaBar(edge: .bottom) { composerBar }
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
+                #if os(macOS)
+                // At the trailing end, where a Mac window keeps its actions:
+                // as `.primaryAction` it sat at the leading edge beside the
+                // sidebar button (macOS puts primary actions there), and the
+                // space holds it at the end with or without the title.
+                ToolbarSpacer(.flexible, placement: .automatic)
+                #endif
+                ToolbarItem(placement: Self.actionPlacement) {
                     Button("New Conversation", systemImage: "square.and.pencil") {
                         Task { await session.startNewConversation(app: model) }
                         draft = ""
@@ -95,6 +102,16 @@ struct ChatView: View {
                 request = nil
                 Task { await handle(new) }
             }
+    }
+
+    /// The trailing end of the toolbar on the Mac; the primary action's
+    /// place, at the trailing end too, on iPhone and iPad.
+    private static var actionPlacement: ToolbarItemPlacement {
+        #if os(macOS)
+        .automatic
+        #else
+        .primaryAction
+        #endif
     }
 
     // MARK: - Transcript

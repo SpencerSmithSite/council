@@ -505,6 +505,36 @@ private struct QuietCardRow: ViewModifier {
 }
 #endif
 
+#if os(macOS)
+/// Right-clicking a row of a Mac `List` rings the whole table row in the
+/// system accent colour while its menu is open. A `quietListRow()` card is
+/// drawn inside the row, inset by the measure's margins, so the ring ran from
+/// the sidebar to the window's edge around the card rather than round it, in
+/// the system's colour rather than Council's (seen on Notes, 2026-12-10). The
+/// card's hover shade already marks the row the menu belongs to, so the ring
+/// is turned off for the app's tables.
+///
+/// AppKit offers no setting for it: `NSTableView` draws it in
+/// `drawContextMenuHighlightForRow:`, which tables override to change it
+/// (it has been the way to since Mac OS X 10.5). SwiftUI's lists are tables
+/// of their own making, so the method is given an empty body on
+/// `NSTableView` itself, once, at launch. If a future macOS drops the
+/// method, nothing is changed and the ring simply comes back.
+@MainActor
+enum QuietListMenuHighlight {
+    private static var installed = false
+
+    static func suppress() {
+        guard !installed else { return }
+        installed = true
+        let selector = NSSelectorFromString("drawContextMenuHighlightForRow:")
+        guard let method = class_getInstanceMethod(NSTableView.self, selector) else { return }
+        let nothing: @convention(block) (NSTableView, Int) -> Void = { _, _ in }
+        method_setImplementation(method, imp_implementationWithBlock(nothing))
+    }
+}
+#endif
+
 private struct QuietCardBackground: ViewModifier {
     @Environment(\.councilPalette) private var palette
     let padding: CGFloat
