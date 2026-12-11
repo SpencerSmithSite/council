@@ -1515,7 +1515,7 @@ will see; both notes come off once these are settled.
       3. The passage set in the serif reading face instead of the UI face,
          with the reference in small caps in the accent below it.
       Pick one, not several: Captain has turned down busy styles.
-      **Done 2026-12-11** with idea 1, Captain's pick from mock-ups of all
+      **Done 2026-12-11** with idea 1, after mock-ups of all
       three: Apple `quietQuotationMark()` (`QuietViews.swift`), Flutter
       `QuietQuoted` (`quiet_widgets.dart`). The mark's ink is set about one
       and a half lines of the passage tall, its top level with the first
