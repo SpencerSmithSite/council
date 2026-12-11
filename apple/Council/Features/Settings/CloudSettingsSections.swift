@@ -140,6 +140,10 @@ struct CloudSettingsSections: View {
                         guard !chosen.isEmpty else { return }
                         modelDraft = chosen
                         inference.settings.setCloudModel(chosen)
+                        // Drop the "Now choose one below" prompt once chosen.
+                        if result?.ok == true {
+                            result = (true, Self.availableMessage(models.count))
+                        }
                     }
                 )) {
                     // Unset until the reader picks, unless the stored model
@@ -249,9 +253,14 @@ struct CloudSettingsSections: View {
             models = found
             let count = found.count == 1 ? "1 model" : "\(found.count) models"
             result = (true, chosen != nil
-                ? String(localized: "Connected — \(count) available.")
+                ? Self.availableMessage(found.count)
                 : String(localized: "Connected — \(count) found. Now choose one below."))
         }
+    }
+
+    private static func availableMessage(_ found: Int) -> String {
+        let count = found == 1 ? "1 model" : "\(found) models"
+        return String(localized: "Connected — \(count) available.")
     }
 
     private enum ProbeOutcome: Sendable {
