@@ -1,5 +1,7 @@
+import 'dart:ffi';
 import 'dart:io';
 
+import 'package:ffi/ffi.dart';
 import 'package:flutter/services.dart';
 
 /// How much physical memory this device has.
@@ -16,7 +18,10 @@ import 'package:flutter/services.dart';
 /// Dart cannot read this portably, so it comes from the platform:
 /// `ProcessInfo.processInfo.physicalMemory` on Apple, `ActivityManager
 /// .MemoryInfo.totalMem` on Android, `sysctl hw.memsize` / `/proc/meminfo` on
-/// desktop.
+/// macOS and Linux, and `GlobalMemoryStatusEx` on Windows.
+///
+/// Windows had no source at all until 2026-12, so every Windows machine was
+/// "unknown", offered every model and recommended the 4B whatever it held.
 class DeviceMemory {
   static const MethodChannel _channel =
       MethodChannel('site.spencersmith.council/device');
@@ -39,6 +44,10 @@ class DeviceMemory {
     // exist for platforms where a shell call is exact.
     if (Platform.isMacOS || Platform.isLinux) {
       final fromHost = await _desktopTotalMb();
+      if (fromHost != null) return _cachedMb = fromHost;
+    }
+    if (Platform.isWindows) {
+      final fromHost = _windowsTotalMb();
       if (fromHost != null) return _cachedMb = fromHost;
     }
 
@@ -68,6 +77,32 @@ class DeviceMemory {
       return kb == null ? null : kb ~/ 1024;
     } catch (_) {
       return null;
+    }
+  }
+
+  /// Physical memory as Windows reports it, through `GlobalMemoryStatusEx`.
+  ///
+  /// Called directly rather than through a shell: no console window flashes
+  /// up, and `wmic` is gone from current Windows 11. The figure is usable
+  /// memory, a little under what the machine is sold as (15.8 GB on a 16 GB
+  /// laptop), which the thresholds already allow for.
+  static int? _windowsTotalMb() {
+    // MEMORYSTATUSEX: DWORD dwLength, DWORD dwMemoryLoad, then seven
+    // DWORDLONGs, of which ullTotalPhys is the first. 64 bytes in all.
+    const size = 64;
+    final status = calloc<Uint8>(size);
+    try {
+      final globalMemoryStatusEx = DynamicLibrary.open('kernel32.dll')
+          .lookupFunction<Int32 Function(Pointer<Uint8>),
+              int Function(Pointer<Uint8>)>('GlobalMemoryStatusEx');
+      status.cast<Uint32>().value = size;
+      if (globalMemoryStatusEx(status) == 0) return null;
+      final bytes = (status + 8).cast<Uint64>().value;
+      return bytes <= 0 ? null : bytes ~/ (1024 * 1024);
+    } catch (_) {
+      return null;
+    } finally {
+      calloc.free(status);
     }
   }
 

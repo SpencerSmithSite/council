@@ -9,6 +9,15 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Fixes
 
+- **Downloaded models no longer crash the Windows app.** Asking any downloaded
+  model a question closed the app on Windows, the recommended 4B included,
+  because the AI engine tried the graphics chip first and its graphics path is
+  broken on Windows. Windows now runs models on the processor. On every other
+  platform, if the graphics chip ever takes the app down mid-answer, Council
+  remembers and uses the processor from then on.
+- **The model picker knows how much memory a Windows PC has.** It couldn't
+  read it before, so every Windows machine was offered every model and told
+  the 4B was the one to pick.
 - **No update offers for a build your system can't run.** A release can now
   name the oldest iOS or macOS it needs, and the update check stays quiet on
   anything older, instead of offering a download that won't open.
