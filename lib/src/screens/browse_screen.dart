@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../theme/glass.dart';
-import '../theme/glass_controls.dart';
+import '../theme/floating_insets.dart';
+import '../theme/floating_controls.dart';
 import '../theme/quiet_widgets.dart';
 import 'package:provider/provider.dart';
 
@@ -142,7 +142,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
       backgroundColor: widget.embedded ? Colors.transparent : null,
       // The search capsule floats over the shelf; the packs pass behind it.
       extendBody: true,
-      bottomNavigationBar: GlassComposer(
+      bottomNavigationBar: FloatingComposer(
         controller: _query,
         hintText: 'Search packs',
         leadingIcon: AppIcons.search,
@@ -159,8 +159,8 @@ class _BrowseScreenState extends State<BrowseScreen> {
                 Positioned.fill(child: content),
                 Positioned(
                   top: top + 8,
-                  left: AppleMetrics.edgeInset,
-                  child: GlassBubble(
+                  left: ChromeMetrics.edgeInset,
+                  child: FloatingBubble(
                     icon: AppIcons.back,
                     tooltip: 'Back',
                     onTap: () => Navigator.of(context).maybePop(),

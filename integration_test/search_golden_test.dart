@@ -27,11 +27,11 @@ import 'package:council/src/services/search/wordpiece_tokenizer.dart';
 ///     tools/search_goldens.sh            # verify
 ///     tools/search_goldens.sh --update   # regenerate
 ///
-/// The macOS debug build is sandboxed (macos/Runner/DebugProfile.entitlements),
-/// so the test can neither read nor write the repository. The helper serves the
-/// fixture to it over loopback HTTP (SEARCH_GOLDEN_URL), and in update mode the
-/// test prints the new fixture between markers, gzip+base64 encoded, for the
-/// helper to decode back into the file.
+/// The test neither reads nor writes the repository, which it could not do in
+/// the sandboxed macOS build it first ran in. The helper serves the fixture to
+/// it over loopback HTTP (SEARCH_GOLDEN_URL), and in update mode the test
+/// prints the new fixture between markers, gzip+base64 encoded, for the helper
+/// to decode back into the file. It now runs on the Linux desktop build.
 ///
 /// Every stage comes from the real classes. The two stages that live in private
 /// methods of [DatabaseService] — the scoped FTS query and the unit set a scope
@@ -165,7 +165,7 @@ void main() {
 
     final service = DatabaseService()..useForTesting(recorded);
     final realSemantic = await SemanticSearch.tryLoad(raw);
-    expect(realSemantic, isNotNull, reason: 'the model must load on macOS');
+    expect(realSemantic, isNotNull, reason: 'the model must load');
     service.semantic = _RecordingSemantic(realSemantic!, calls);
 
     final tokenizer = await WordPieceTokenizer.load();
@@ -498,11 +498,10 @@ class _RecordingSemantic implements SemanticSearch {
   }
 }
 
-/// The checked-in fixture, served to the sandboxed test by the helper script.
+/// The checked-in fixture, served to the test by the helper script.
 Future<String> _loadExpected() async {
   if (_goldenUrl.isEmpty) {
-    fail('No SEARCH_GOLDEN_URL. The macOS debug build is sandboxed and cannot '
-        'read the repository, so run this test through '
+    fail('No SEARCH_GOLDEN_URL. Run this test through '
         'tools/search_goldens.sh, which serves the fixture to it.');
   }
   final client = HttpClient();

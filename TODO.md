@@ -1056,42 +1056,26 @@ will see; both notes come off once these are settled.
       reads it per platform and the download is refused before any bytes move.
       Verified on the emulator by filling `/data` to 421 MB free.
 
-- [ ] **Five libraries are not 16 KB aligned — measured, 2026-08-11.** The
-      compatibility dialog Android shows is not evidence of which: it named
-      twenty libraries, and nineteen of those lines read "Unknown error", which
-      means the checker could not read the file rather than that the file is
-      wrong. `libflutter.so`, `libsqlite3.so`, `libLiteRtLm.so` and every LiteRT
-      accelerator it complained about are aligned.
+- [x] **Every 64-bit library is 16 KB aligned** — done 2026-12-11. Measured
+      2026-08-11 with `tools/check_alignment.sh`, which reads the ELF headers
+      rather than trusting Android's compatibility dialog (it named twenty
+      libraries, nineteen as "Unknown error"). Five were at 4 KB: the four
+      Hexagon skeletons, since excluded (above), and `libonnxruntime.so`.
 
-      `tools/check_alignment.sh` reads the ELF headers instead. It found five at
-      4 KB out of 25 arm64 libraries; **four of them were the Hexagon skeletons,
-      now excluded from the APK entirely** (see above), which leaves one:
+      The last one came from the `onnxruntime` plugin (pub 1.4.1, 2024-03-27,
+      unmaintained), which bundles a 4 KB-linked ONNX Runtime 1.15.1. A prebuilt
+      library cannot be realigned, and there is no newer plugin, so
+      `android/build.gradle.kts` now points the plugin's `jniLibs` at Microsoft's
+      own build from Maven Central: `onnxruntime-android` 1.24.2, the version the
+      Apple app runs, linked for 16 KB pages (1.20.0 was the first). The plugin
+      reaches the library only through the C API by FFI, which serves older API
+      versions, so its Dart code is unchanged. Cost: the newer runtime is larger,
+      about 20 MB more across arm64 and armv7.
 
-      | library | size | why it is not simply fixed |
-      |---|---:|---|
-      | `libonnxruntime.so` | 13.5 MB | pub 1.4.1, 2024-03-27, unmaintained |
-
-      Alignment is set at link time by whoever compiled the binary, so a
-      prebuilt library cannot be realigned here — the only fixes are a newer
-      upstream or dropping the dependency. There is no newer `onnxruntime` on
-      pub, so this one waits on the exit PLAN.md already holds: `flutter_gemma`
-      as the destination, gated on re-embedding the corpus, with the
-      `embeddingModel` guard already in place so the switch cannot silently
-      corrupt retrieval.
-
-      Still not urgent — page-size compatible mode is a warning and a small
-      performance cost, not a crash, and Google Play is not planned. What has
-      changed is that it is now measured rather than guessed at, and
-      `.github/workflows/android-libraries.yml` fails on a *new* misaligned
-      library whenever a dependency or the Android build moves. The guarantee
-      worth having is not "everything is aligned" but "nothing is misaligned
-      that we have not already decided about".
-
-      **Seen again 2026-12-11** on the Pixel_10 emulator while checking the
-      onboarding download (PR #144): Android's 16 KB page-size warning, and
-      `libonnxruntime.so` is still the only 4 KB-aligned library. Google Play
-      requires 16 KB alignment for new apps, so this has to be settled before
-      any Play listing.
+      `ALLOWED` in the checker is now empty, so `android-libraries.yml` fails on
+      any 4 KB library at all. The plugin itself is still unmaintained; PLAN.md's
+      exit (`flutter_gemma`, gated on re-embedding) still stands, it is just no
+      longer forced by alignment.
 
 - [ ] **Check the memory thresholds against real phones.** They are calibrated
       against what the OS reports rather than what the device is sold as, which
@@ -1101,27 +1085,30 @@ will see; both notes come off once these are settled.
       being too strict is silently hiding the feature from someone who could
       use it.
 
-- [ ] **Download and run a model on a desktop, by hand.** macOS builds, launches
-      with LiteRT-LM registered, and the desktop half of the catalogue is
-      covered by host-run tests — but nobody has actually fetched the 2.1 GB
-      1.7B on a Mac and asked it a question. Windows and Linux have not been
-      built at all since the engine changed, and Windows carries a known
+- [ ] **Download and run a model on a desktop, by hand.** The desktop half of
+      the catalogue is covered by host-run tests, but nobody has fetched the
+      2.1 GB 1.7B on Windows or Linux and asked it a question. (The Flutter
+      macOS build this item began with is gone.) Windows carries a known
       upstream regression: discrete GPUs crash in the WebGPU/Dawn stack, so it
       may need `PreferredBackend.cpu` there.
 
-- [ ] **Check Apple Intelligence still works on iOS after the shared-file
-      change.** The bridge is now one file compiled into both runners, and only
+- [x] ~~**Check Apple Intelligence still works on iOS after the shared-file
+      change.**~~ The bridge is now one file compiled into both runners, and only
       the macOS half has been exercised since. The conditional imports and the
       `messenger` method-versus-property split are compile-time, so a green iOS
       build is most of the evidence — but the iOS registration path was edited
       and has not been run.
+      **Dropped 2026-12-11:** the Flutter project no longer builds for iOS or
+      macOS; iPhone, iPad and Mac are the native apps in `apple/`.
 
-- [ ] **Try the downloaded model on iOS.** Only Android has been run end to
+- [x] ~~**Try the downloaded model on iOS.**~~ Only Android has been run end to
       end. The engine, the weights and the Dart are shared, but the download
       path is not: iOS has its own background-download behaviour and its own
       memory ceiling, and even the 0.6B wants ~700 MB beside the ~170 MB vector
       index. Apple Intelligence covers the newest iPhones, so this path is for
       exactly the older ones with least headroom.
+      **Dropped 2026-12-11:** the Flutter project no longer builds for iOS or
+      macOS; iPhone, iPad and Mac are the native apps in `apple/`.
 
 - [ ] **Re-check Qwen 3.5 / 3.6 in LiteRT format.** Both exist upstream and
       neither has a LiteRT or MediaPipe conversion, which is the only reason
@@ -1133,11 +1120,13 @@ will see; both notes come off once these are settled.
       `litert-community` files need LiteRT-LM 0.18+, and the app is on 0.14,
       so the engine bump (`flutter_edge_ai_litertlm`) comes first.
 
-- [ ] **`LiteRtTopKMetalSampler` is not bundled on macOS.** The Podfile phase
+- [x] ~~**`LiteRtTopKMetalSampler` is not bundled on macOS.**~~ The Podfile phase
       the package requires copies three accelerator dylibs; upstream ships only
       two, so that one logs a warning and is skipped. Nothing has visibly
       failed, but it means a sampling path is falling back. Worth checking
       whether it matters once a model has actually been run on a Mac.
+      **Dropped 2026-12-11:** the Flutter project no longer builds for iOS or
+      macOS; iPhone, iPad and Mac are the native apps in `apple/`.
 
 - [x] **Audit the rest of the chat screen at a narrow width** — done
       2026-08-06, and it found two more, both only at the largest font size on
@@ -1182,11 +1171,13 @@ will see; both notes come off once these are settled.
       suite, but the hand-off is the part with no test — and on Windows the
       failure mode is the app quitting without an installer appearing.
 
-- [ ] **Open TestFlight from a real iPhone.** The simulator has no TestFlight,
+- [x] ~~**Open TestFlight from a real iPhone.**~~ The simulator has no TestFlight,
       so the store branch has been exercised only as far as the check: the
       manifest parses, the iOS entry is found, and the button says "Open
       TestFlight". Whether `launchUrl` reaches the app rather than Safari is
       untested on hardware.
+      **Dropped 2026-12-11:** the Flutter project no longer builds for iOS or
+      macOS; iPhone, iPad and Mac are the native apps in `apple/`.
 
 - [x] **The Android APK is signed with a real release key** — done 2026-08-06.
       `build.gradle.kts` reads `android/key.properties` (git-ignored; see

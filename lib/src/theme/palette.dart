@@ -1,29 +1,4 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/material.dart';
-
-/// Which platform's visual language the app should borrow.
-///
-/// The app is one Flutter codebase, so it draws every pixel itself and inherits
-/// nothing from the OS. Looking native therefore means *choosing* a platform's
-/// colours and shapes deliberately, and the first decision is which one.
-///
-/// Linux rides with Windows: both get the Fluent palette, because inventing a
-/// third look for a desktop Linux build nobody has asked to differ is cost
-/// without benefit.
-enum PlatformFamily {
-  apple,
-  material,
-  fluent;
-
-  static PlatformFamily current() {
-    if (Platform.isIOS || Platform.isMacOS) return PlatformFamily.apple;
-    if (Platform.isAndroid || Platform.isFuchsia) return PlatformFamily.material;
-    return PlatformFamily.fluent; // windows, linux
-  }
-
-  bool get isApple => this == PlatformFamily.apple;
-}
 
 /// A container and its foreground: [role] laid over [surface] at low opacity,
 /// with a text colour that stays readable on it.
@@ -192,6 +167,11 @@ class AppPalette {
 
 /// Apple's semantic system colours, taken from the platform's own values so the
 /// app matches Settings, Notes and Messages rather than approximating them.
+///
+/// No Flutter build draws with these any more: iPhone, iPad and Mac are the
+/// native apps. [applePalette] stays because its derived container tints are
+/// recorded in `shared/golden/themes/derived.json`, which the native app's
+/// theme tests check against.
 ///
 /// The pairs matter: `systemGroupedBackground` is what a grouped table sits on,
 /// `secondarySystemGroupedBackground` is the cell. In light mode the page is

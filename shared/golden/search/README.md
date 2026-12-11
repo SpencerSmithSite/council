@@ -19,13 +19,15 @@ tools/search_goldens.sh            # verify: the Dart code must reproduce search
 tools/search_goldens.sh --update   # regenerate search.json from the Dart code
 ```
 
-Both commands need macOS and the ONNX model (`tools/fetch_model.sh`). The script
-uses the CI-pinned Flutter at `~/development/flutter-3.44.8`; set `FLUTTER=` to
-use a different one. A run takes about 20 seconds once the macOS build is cached.
+Both commands need Linux (the Flutter desktop build, under `xvfb-run` on a
+machine with no display) and the ONNX model (`tools/fetch_model.sh`). The
+script uses the CI-pinned Flutter at `~/development/flutter-3.44.8`; set
+`FLUTTER=` to use a different one. The Flutter project used to run this on
+macOS, and has no macOS build any more.
 
-The test can't read or write the repository directly because the macOS debug
-build is sandboxed (`macos/Runner/DebugProfile.entitlements`). The script works
-around this in two ways:
+The test doesn't read or write the repository directly, a habit from when it
+ran in the sandboxed macOS debug build. The script passes the fixture in and
+out in two ways:
 
 - **Verify:** it serves this directory on a loopback port and passes the URL as
   `--dart-define=SEARCH_GOLDEN_URL=...`.
@@ -33,7 +35,7 @@ around this in two ways:
   `SEARCH_GOLDEN:` lines between `SEARCH_GOLDEN_BEGIN` and `SEARCH_GOLDEN_END`.
   The script decodes those lines back into `search.json`.
 
-Running `flutter test integration_test/search_golden_test.dart -d macos`
+Running `flutter test integration_test/search_golden_test.dart -d linux`
 directly (with no define) fails and tells you to use the script.
 
 The test unpacks the bundled asset into a fresh temporary file instead of

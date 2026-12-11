@@ -23,12 +23,19 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 - **Settings in the sidebar** on Android, Windows and Linux, at its foot, and
   a gear rather than a person beside Home's greeting.
 - **A new tagline:** Bible & Christian Theology Research.
+- **iPhone, iPad and Mac are native only.** The old Flutter builds for them
+  are retired, since the native apps replaced them in 2026.12.9. Android,
+  Windows and Linux look and work as before.
 - **A quotation mark in place of the coloured bar** beside a quoted passage:
   the passage at the top of a note and the one pinned above Ask now open
   with a large “ in the title serif, in your accent colour, in both apps.
 
 ### Fixes
 
+- **No more "isn't 16 KB compatible" warning on Android.** The search
+  engine's runtime is now a current build made for Android's larger memory
+  pages, so Council runs normally on newer Android phones instead of in
+  compatibility mode.
 - **Choosing a local model in setup downloads it.** On Android, Windows and
   Linux, "Download a local model" is already selected on the AI step, and
   carrying on with it selected didn't download anything until you went to
