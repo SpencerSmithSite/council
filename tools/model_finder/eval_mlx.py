@@ -108,6 +108,9 @@ def run(model_spec, items, max_tokens=400):
     # The pinned commit, exactly as the app would fetch it.
     path = snapshot_download(model_spec["repository"], revision=model_spec["revision"],
                              allow_patterns=["*.json", "*.safetensors", "*.jinja", "*.txt", "*.model"])
+    # Peak memory is per model: MLX keeps one high-water mark per process.
+    reset = getattr(mx, "reset_peak_memory", None) or mx.metal.reset_peak_memory
+    reset()
     model, tokenizer = load(path)
     results, passed, total, tokens, seconds = [], 0, 0, 0, 0.0
     for item in items:

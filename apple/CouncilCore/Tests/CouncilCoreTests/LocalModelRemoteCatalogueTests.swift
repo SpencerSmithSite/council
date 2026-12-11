@@ -91,10 +91,11 @@ import Testing
             },
             { $0["ramMB"] = true },
         ]
+        let whole = try #require(LocalModelCatalogue.parse(try shipped(), appVersion: today)).count
         for edit in edits {
             let parsed = try #require(LocalModelCatalogue.parse(try withFirst(edit), appVersion: today))
             #expect(!parsed.map(\.id).contains("qwen3-0.6b"))
-            #expect(parsed.count == LocalModel.builtIn.count - 1)
+            #expect(parsed.count == whole - 1)
         }
         let noMLX = try withFirst({ $0["builds"] = ["litertlm": ["repository": "x/y"]] }, toModel: true)
         #expect(LocalModelCatalogue.parse(noMLX, appVersion: today)?.map(\.id).contains("qwen3-0.6b") == false)

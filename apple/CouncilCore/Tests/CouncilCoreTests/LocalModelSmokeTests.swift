@@ -85,7 +85,7 @@ struct LocalModelSmokeTests {
                 print("download \(progress.percent)% (\(progress.completedBytes) of \(progress.totalBytes) bytes)")
             }
             let seconds = (ContinuousClock.now - start).seconds
-            lines.append(String(format: "downloaded %d bytes in %.1f s (%.1f MB/s)", model.downloadBytes, seconds,
+            lines.append(String(format: "downloaded %lld bytes in %.1f s (%.1f MB/s)", model.downloadBytes, seconds,
                                 Double(model.downloadBytes) / 1_000_000 / seconds))
         } else {
             lines.append("already downloaded")
