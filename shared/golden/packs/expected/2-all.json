@@ -118,8 +118,8 @@
     "installed_collections": {
       "columns": ["id", "name", "corpus_version"],
       "rows": [
-        ["golden-all", "Golden Library", 2],
-        ["golden-alpha", "Golden Author Alpha", 2]
+        ["golden-all", "Golden Library", 3],
+        ["golden-alpha", "Golden Author Alpha", 3]
       ]
     },
     "collection_fragments": {
@@ -133,8 +133,8 @@
     "installed_fragments": {
       "columns": ["id", "bytes", "units", "sha256"],
       "rows": [
-        ["f-alpha", 4208, 2, "ae87531146e96377e47bb71667ae6d9a89fe3d411fc938775b5245ff24dd0099"],
-        ["f-beta", 4405, 4, "81a1f4f78278bbc3915386136113919159aac5b40ed520832f5ce64796d0a827"]
+        ["f-alpha", 4208, 2, "ace4fc7cd526a824585fa53deb59db2e4f52af38593603d09fa5221061339251"],
+        ["f-beta", 4404, 4, "d25f1e24ae635d6d840096c85bd292cfa0cf3f64728127538b4fde9429bfeec1"]
       ]
     },
     "fragment_sources": {

@@ -1,6 +1,6 @@
 {
   "corpusVersion": 16,
-  "idSpace": 2,
+  "idSpace": 3,
   "embeddingModel": "all-MiniLM-L6-v2-int8-384",
   "generator": "integration_test/search_golden_test.dart against assets/theology.db.gz (core only, no packs). Regenerate with tools/search_goldens.sh --update; never edit by hand.",
   "corpus": {"sources":1,"contentUnits":1189,"chunks":3919,"embeddings":3919,"vectorIndexLength":3919},
