@@ -672,6 +672,12 @@ class _CloudSettingsState extends State<_CloudSettings> {
               if (value != null) {
                 _model.text = value;
                 inference.setCloudModel(value);
+                // Drop the "Now choose one below" prompt once chosen.
+                if (_testOk) {
+                  setState(() => _testMessage =
+                      'Connected — ${models.length} '
+                      'model${models.length == 1 ? '' : 's'} available.');
+                }
               }
             },
           )
