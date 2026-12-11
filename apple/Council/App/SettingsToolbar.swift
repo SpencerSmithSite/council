@@ -53,6 +53,9 @@ private struct SettingsSheet: ViewModifier {
                             }
                         }
                 }
+                // Dynamic Type likewise: on iOS a sheet starts again from
+                // the system's, so Settings ▸ Font Size is applied again.
+                .councilTextScale()
                 // A presentation takes its colour scheme from its own content,
                 // not the window's, so a forced light or dark theme is applied
                 // again here. Without it, switching between Light and Dark in

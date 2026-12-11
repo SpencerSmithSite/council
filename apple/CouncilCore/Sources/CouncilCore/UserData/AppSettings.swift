@@ -20,6 +20,11 @@ public enum AppSettings {
     /// does.
     public static let autoCheckUpdatesKey = "auto_check_updates"
 
+    /// The "sent off this device" warnings the reader has dismissed, one per
+    /// destination (a cloud provider, an Ollama server), so a new one warns
+    /// again. A reset brings them all back.
+    public static let privacyNoticesDismissedKey = "privacy_notices_dismissed"
+
     /// Exactly what `SettingsService.clearAll` removes, legacy theme keys
     /// included (`dark_mode`, `theme_choice`), so a reset leaves the same
     /// preferences behind in both apps.
@@ -32,6 +37,7 @@ public enum AppSettings {
         ReaderPreferences.Key.fontSize,
         showCitationsKey,
         autoCheckUpdatesKey,
+        privacyNoticesDismissedKey,
         ReadAloudSettings.Key.rate,
         ReadAloudSettings.Key.voice,
     ]

@@ -157,3 +157,16 @@ TextStyle? quietWorkTitle(BuildContext context) =>
           fontWeight: FontWeight.w500,
           color: Theme.of(context).colorScheme.onSurface,
         );
+
+/// A caution: something to know before going on, not something broken (that
+/// is the error colour). The same amber in every theme, matching the Apple
+/// app's `CouncilPalette.caution`: deep enough to read on a light page and
+/// lighter on a dark one.
+Color cautionColor(Brightness brightness) => brightness == Brightness.dark
+    ? const Color(0xFFE3B341)
+    : const Color(0xFF8A5A00);
+
+/// The "sent off this device" warnings the reader has dismissed, one key per
+/// destination, so a new one warns again. Settings' Reset All clears it
+/// (`SettingsService.clearAll`). The Apple app uses the same key.
+const String privacyNoticesDismissedKey = 'privacy_notices_dismissed';

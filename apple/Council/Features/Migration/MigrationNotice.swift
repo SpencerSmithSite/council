@@ -56,6 +56,7 @@ private struct MigrationNotice: ViewModifier {
                             }
                         }
                 }
+                .councilTextScale()
                 #if os(macOS)
                 .frame(minWidth: 520, minHeight: 560)
                 #endif

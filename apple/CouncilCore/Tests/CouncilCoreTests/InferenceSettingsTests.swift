@@ -118,6 +118,32 @@ import Testing
         #expect(settings.cloudModel == "gpt-4o")
     }
 
+    /// A custom service keeps its own address and model across a switch to
+    /// another provider and back.
+    @Test func aCustomServiceKeepsItsAddressAndModel() {
+        let scratch = ScratchDefaults()
+        let settings = InferenceSettings(defaults: scratch.defaults)
+        settings.setCloudProvider(.custom)
+        #expect(settings.cloudModel == "")
+        settings.setCustomBaseURL("  http://localhost:8080/v1 ")
+        settings.setCloudModel(" llama-3.3-70b ")
+        #expect(scratch.defaults.string(forKey: "cloud_custom_url") == "http://localhost:8080/v1")
+        #expect(scratch.defaults.string(forKey: "cloud_custom_model") == "llama-3.3-70b")
+        #expect(settings.cloudDestination == "localhost")
+        settings.setCloudProvider(.gemini)
+        #expect(settings.cloudModel == "gemini-2.0-flash")
+        #expect(settings.cloudDestination == "Gemini (generativelanguage.googleapis.com)")
+        settings.setCloudProvider(.custom)
+        #expect(settings.cloudModel == "llama-3.3-70b")
+
+        let cloud = settings.backend(for: .cloud, secrets: InMemorySecretStore(["custom": "mk"]),
+                                     transport: FakeTransport()) { _ in RetrievalOnlyBackend() } as? CloudBackend
+        #expect(cloud?.provider == .custom)
+        #expect(cloud?.baseURL == "http://localhost:8080/v1")
+        #expect(cloud?.model == "llama-3.3-70b")
+        #expect(cloud?.apiKey == "mk")
+    }
+
     @Test func backendsAreBuiltFromTheSettings() {
         let scratch = ScratchDefaults(["ollama_host": "http://h:1", "ollama_model": "m", "cloud_provider": "xai",
                                        "local_model": "qwen3-0.6b"])
@@ -176,7 +202,7 @@ import Testing
     @Test func fluttersKeychainNamesAreRecordedForMigration() {
         #expect(KeychainSecretStore.flutterService == "flutter_secure_storage_service")
         #expect(CloudProvider.allCases.map(KeychainSecretStore.flutterAccount(for:))
-            == ["api_key_anthropic", "api_key_openai", "api_key_gemini", "api_key_xai"])
+            == ["api_key_anthropic", "api_key_openai", "api_key_gemini", "api_key_xai", "api_key_custom"])
         #expect(KeychainSecretStore().service == "site.spencersmith.council.cloud")
     }
 

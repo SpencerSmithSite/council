@@ -442,7 +442,7 @@ private struct CitationRow: View {
         Button(action: open) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("[\(number)]")
-                    .font(.footnote.monospacedDigit())
+                    .font(.councilStyle(.footnote).monospacedDigit())
                     .foregroundStyle(palette.accent)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(citation.source)
@@ -505,7 +505,7 @@ private struct Badge: View {
 
     var body: some View {
         Text(text)
-            .font(.caption2.weight(.medium))
+            .font(.councilStyle(.caption2).weight(.medium))
             .foregroundStyle(foreground)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)

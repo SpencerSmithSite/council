@@ -89,6 +89,7 @@ struct SourceReaderView: View {
                         selection.clear()
                         Task { await reader.jump(to: index) }
                     }
+                    .councilTextScale()
                 }
             }
             .councilScreenBackground()
@@ -307,6 +308,7 @@ struct SourceReaderView: View {
             }
             .popover(isPresented: $showingControls) {
                 ReadingControlsView()
+                    .councilTextScale()
                     .presentationDetents([.medium])
                     // No dimming and the page stays live behind the sheet,
                     // so each change can be judged on the text, as in Books.
@@ -371,7 +373,10 @@ private struct ReaderSection: View {
     @Environment(ReaderStyle.self) private var style
     @Environment(\.councilPalette) private var palette
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.dynamicTypeSize) private var currentDynamicTypeSize
+    // The system's own step: the reader applies its size itself.
+    @Environment(\.councilSystemDynamicTypeSize) private var systemDynamicTypeSize
+    private var dynamicTypeSize: DynamicTypeSize { systemDynamicTypeSize ?? currentDynamicTypeSize }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -506,7 +511,7 @@ struct ReadAloudBar: View {
                        systemImage: player.isPlaying ? "pause.fill" : "play.fill") {
                     player.togglePlayback()
                 }
-                .font(.title2)
+                .font(.councilStyle(.title2))
                 .frame(width: 44, height: 44)
                 .contentTransition(.symbolEffect(.replace))
                 Button("Forward", systemImage: "forward.fill") { player.skipForward() }

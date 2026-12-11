@@ -308,14 +308,124 @@ enum RecordedSSE {
     }
 
     @Test func providersAreFlutters() {
-        #expect(CloudProvider.allCases.map(\.id) == ["anthropic", "openai", "gemini", "xai"])
-        #expect(CloudProvider.allCases.map(\.label) == ["Claude", "ChatGPT", "Gemini", "Grok"])
+        #expect(CloudProvider.allCases.map(\.id) == ["anthropic", "openai", "gemini", "xai", "custom"])
+        #expect(CloudProvider.allCases.map(\.label) == ["Claude", "ChatGPT", "Gemini", "Grok", "Custom"])
         #expect(CloudProvider.allCases.map(\.defaultModel)
-            == ["claude-opus-4-8", "gpt-4o", "gemini-2.0-flash", "grok-2-latest"])
+            == ["claude-opus-4-8", "gpt-4o", "gemini-2.0-flash", "grok-2-latest", ""])
         #expect(CloudProvider.allCases.map(\.host)
-            == ["api.anthropic.com", "api.openai.com", "generativelanguage.googleapis.com", "api.x.ai"])
-        #expect(CloudProvider.allCases.allSatisfy { $0.models.first == $0.defaultModel })
+            == ["api.anthropic.com", "api.openai.com", "generativelanguage.googleapis.com", "api.x.ai", ""])
+        #expect(CloudProvider.allCases.filter { $0 != .custom }.allSatisfy { $0.models.first == $0.defaultModel })
+        #expect(CloudProvider.custom.keyURL == nil)
         #expect(CloudProvider(id: "mistral") == .anthropic)
         #expect(CloudProvider(id: "xai") == .xai)
+        #expect(CloudProvider(id: "custom") == .custom)
+    }
+
+    // MARK: A custom OpenAI-compatible service
+
+    func custom(_ transport: FakeTransport, base: String = "https://enclave.example.ai/v1", key: String = "mk-1",
+                model: String = "llama-3.3-70b") -> CloudBackend {
+        CloudBackend(provider: .custom, model: model, apiKey: key, baseURL: base, transport: transport,
+                     firstByteTimeout: .seconds(60), idleTimeout: .seconds(60))
+    }
+
+    @Test(arguments: [
+        ("https://api.example.com/v1", "https://api.example.com/v1/chat/completions"),
+        ("  https://api.example.com/v1/ ", "https://api.example.com/v1/chat/completions"),
+        ("https://api.example.com/v1/chat/completions", "https://api.example.com/v1/chat/completions"),
+        ("https://api.example.com/v1/chat/completions/", "https://api.example.com/v1/chat/completions"),
+        ("http://localhost:8080/v1", "http://localhost:8080/v1/chat/completions"),
+        ("https://openrouter.ai/api/v1", "https://openrouter.ai/api/v1/chat/completions"),
+    ])
+    func customAddressesAreNormalised(typed: String, endpoint: String) {
+        #expect(CloudProvider.customEndpoint(typed)?.absoluteString == endpoint)
+        #expect(CloudProvider.customModelsURL(typed)?.absoluteString
+            == endpoint.replacingOccurrences(of: "/chat/completions", with: "/models"))
+    }
+
+    @Test(arguments: ["", "api.example.com/v1", "ftp://example.com", "https://", "not a url"])
+    func customAddressesThatCantBeUsed(typed: String) {
+        #expect(CloudProvider.customEndpoint(typed) == nil)
+    }
+
+    @Test func customRequestIsOpenAIShapedAtTheReadersAddress() async throws {
+        let transport = FakeTransport(.body(""))
+        _ = await drain(custom(transport).generate(prompt: "P", system: "S"))
+        let request = try #require(transport.requests.first)
+        #expect(request.url?.absoluteString == "https://enclave.example.ai/v1/chat/completions")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer mk-1")
+        #expect(request.bodyText == #"{"model":"llama-3.3-70b","messages":[{"role":"system","content":"S"},"#
+            + #"{"role":"user","content":"P"}],"stream":true}"#)
+    }
+
+    @Test func customKeyIsOptional() async throws {
+        let transport = FakeTransport(.body(""))
+        let backend = custom(transport, base: "http://localhost:1234/v1", key: " ")
+        #expect(await backend.checkStatus() == .available("Using localhost"))
+        _ = await drain(backend.generate(prompt: "P", system: nil))
+        #expect(try #require(transport.requests.first).value(forHTTPHeaderField: "Authorization") == nil)
+    }
+
+    @Test func customStreamHasReasoningRemoved() async {
+        let transport = FakeTransport(.body("""
+            data: {"choices":[{"delta":{"content":"<think>Hmm."}}]}
+            data: {"choices":[{"delta":{"content":"</think>Grace"}}]}
+            data: {"choices":[{"delta":{"content":" alone."}}]}
+            data: [DONE]
+            """))
+        let result = await drain(custom(transport).generate(prompt: "q", system: nil))
+        #expect(result.error == nil)
+        #expect(result.pieces.joined().trimmingCharacters(in: .whitespacesAndNewlines) == "Grace alone.")
+    }
+
+    @Test func customStatusAndNames() async {
+        let ready = custom(FakeTransport())
+        #expect(ready.name == "enclave.example.ai")
+        #expect(ready.displayName == "enclave.example.ai")
+        #expect(ready.destination == "enclave.example.ai")
+        #expect(await ready.checkStatus() == .available("Using your enclave.example.ai key"))
+        #expect(ready.summary.contains("sent to enclave.example.ai, where that provider's own privacy policy"))
+
+        let noAddress = custom(FakeTransport(), base: "")
+        #expect(noAddress.name == "Your provider")
+        #expect(noAddress.destination == "the provider you set up")
+        #expect(await noAddress.checkStatus()
+            == .unavailable("No address for your OpenAI-compatible provider. Add one in Settings."))
+        let refused = await drain(noAddress.generate(prompt: "q", system: nil))
+        #expect((refused.error as? InferenceError)?.message
+            == "No address for your OpenAI-compatible provider. Add one in Settings.")
+
+        #expect(await custom(FakeTransport(), model: "").checkStatus()
+            == .unavailable("No model chosen for enclave.example.ai. Choose one in Settings."))
+    }
+
+    @Test func customErrorsNameTheHost() async {
+        let transport = FakeTransport(.body(#"{"error":{"message":"Invalid API key"}}"#, status: 401))
+        let result = await drain(custom(transport).generate(prompt: "q", system: nil))
+        #expect((result.error as? InferenceError)?.message == "enclave.example.ai: Invalid API key")
+    }
+
+    @Test func customModelsAreListedSorted() async throws {
+        let transport = FakeTransport(.body(#"{"object":"list","data":[{"id":"qwen3-32b","object":"model"},"#
+            + #"{"id":"deepseek-r1","object":"model"},{"object":"model"}]}"#))
+        let backend = custom(transport)
+        #expect(try await backend.listModels() == ["deepseek-r1", "qwen3-32b"])
+        let request = try #require(transport.requests.first)
+        #expect(request.url?.absoluteString == "https://enclave.example.ai/v1/models")
+        #expect(request.httpMethod == "GET")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer mk-1")
+    }
+
+    @Test func customModelListFailuresAreWorded() async {
+        let rejected = custom(FakeTransport(.body("", status: 401)))
+        await #expect(throws: InferenceError("enclave.example.ai rejected the API key. Check it in Settings.")) {
+            try await rejected.listModels()
+        }
+        let notAList = custom(FakeTransport(.body("<html></html>")))
+        await #expect(throws: InferenceError.self) { try await notAList.listModels() }
+        let unreachable = custom(FakeTransport(.failing(URLError(.cannotConnectToHost))))
+        await #expect(throws: InferenceError("Could not reach enclave.example.ai. Check the address and your "
+            + "connection.")) { try await unreachable.listModels() }
+        #expect(await custom(FakeTransport(.failing(URLError(.cannotConnectToHost)))).availableModels() == [])
     }
 }

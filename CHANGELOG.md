@@ -7,8 +7,29 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ## [Unreleased]
 
+### Changes
+
+- **Font Size changes the whole app on iPhone, iPad and Mac,** not only the
+  reader's text. On iPhone and iPad it moves the system's text size up or
+  down from where you have it.
+- **Settings is quieter.** The little explanations under its sections are
+  gone in both apps; what is left warns of something or says what to type.
+  Semantic Search shows only if it couldn't start.
+- **Calmer privacy warnings.** The lines saying a question leaves your
+  device are amber rather than error red, say "the provider" rather than
+  naming one, and can be dismissed. Reset All Settings brings them back.
+- **The library count in About links to the full list of sources** on the
+  Council website.
+- **Settings in the sidebar** on Android, Windows and Linux, at its foot, and
+  a gear rather than a person beside Home's greeting.
+- **A new tagline:** Bible & Christian Theology Research.
+
 ### Fixes
 
+- **The loading screen shows the app icon again** on Android, Windows and
+  Linux, not just its glow.
+- **Links on the Mac follow your Council accent,** not the colour set in
+  System Settings.
 - **Downloaded models no longer crash the Windows app.** Asking any downloaded
   model a question closed the app on Windows, the recommended 4B included,
   because the AI engine tried the graphics chip first and its graphics path is
