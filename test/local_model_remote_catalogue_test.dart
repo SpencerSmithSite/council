@@ -65,8 +65,11 @@ void main() {
 
     test('with nothing a phone can run is refused', () {
       final c = shipped();
+      // Models built only for the Apple app have no say here.
       for (final m in (c['models'] as List).cast<Map<String, dynamic>>()) {
-        litert(m)['minPhoneRAMMB'] = null;
+        if ((m['builds'] as Map).containsKey('litertlm')) {
+          litert(m)['minPhoneRAMMB'] = null;
+        }
       }
       expect(LocalModelCatalogue.parse(c, appVersion: today), isNull);
     });
@@ -93,7 +96,10 @@ void main() {
         );
         expect(parsed, isNotNull);
         expect(parsed!.map((m) => m.id), isNot(contains('qwen3-0.6b')));
-        expect(parsed.length, LocalModelChoice.builtIn.length - 1);
+        expect(
+          parsed.length,
+          LocalModelCatalogue.parse(shipped(), appVersion: today)!.length - 1,
+        );
       }
     });
 
