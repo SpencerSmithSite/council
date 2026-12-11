@@ -1270,7 +1270,10 @@ will see; both notes come off once these are settled.
 - [x] ~~Test on macOS~~ — done 2026-07-26. The app builds and runs there, and
       `integration_test/retrieval_test.dart` passes all 24 tests on it against
       the full library with every pack installed.
-- [ ] **Mac: right-clicking a list card rings the whole row.** Since the
+- [x] ~~**Mac: right-clicking a list card rings the whole row.**~~ Done
+      2026-12-11 (PR #143): the table's context-menu ring is turned off at
+      launch (`QuietListMenuHighlight`); the card's hover shade marks the row.
+      Since the
       cards were drawn in the row's content (PR #124), macOS draws its orange
       context-menu focus ring around the full List row, from the sidebar to
       the window's edge, not around the card. The menu itself works; this is
@@ -1388,7 +1391,10 @@ will see; both notes come off once these are settled.
       (`OllamaSettingsSections.swift`), and "Gemini and Grok voices appear
       here once you add a key". Check the Flutter Settings screens for the
       same kind of text once this is done.
-- [ ] **Mac: show transparency and blur changes live behind Settings.**
+- [x] ~~**Mac: show transparency and blur changes live behind Settings.**~~
+      Done 2026-12-11 (PR #143): while the Settings window is open, the
+      window material is drawn as active
+      (`materialActiveAppearance(.active)`, `ThemeStore.previewsWindowBackdrop`).
       Asked 2026-12-10. Moving the Transparency or Blur controls should change
       the main window behind the Settings window as it happens, so the reader
       can judge the look while choosing it. Both windows already share one
@@ -1424,7 +1430,10 @@ will see; both notes come off once these are settled.
       any others, test on a Mac whose System Settings accent is not blue,
       with a non-blue Council accent, and look for controls still drawn in
       the system colour (sidebar selection, toggles, sliders, pickers).
-- [ ] **Mac: put Ask's New Conversation button on the right.** Asked
+- [x] ~~**Mac: put Ask's New Conversation button on the right.**~~ Done
+      2026-12-11 (PR #143): an automatic item after a flexible space on the
+      Mac (`ChatView.actionPlacement`); Library's buttons can follow the same
+      rule. Asked
       2026-12-10. It sits at the left of the toolbar, beside the sidebar
       button; it belongs at the right, where the Library's buttons are going
       (see *Library's toolbar buttons float in the middle* above). It is a
@@ -1571,7 +1580,12 @@ will see; both notes come off once these are settled.
       sets authors' and traditions' passages next to each other; the two can
       share the same column layout. It also pairs with the verse sheet's
       lexicon (*Tap a verse to see where the library cites it*).
-- [ ] **Windows: the Light and Strong blur settings don't work.** Seen
+- [x] ~~**Windows: the Light and Strong blur settings don't work.**~~ Done
+      2026-12-11 (PR #143), checked on Windows 11 25H2 (build 26200): Light's
+      Aero blur asked for the whole-window tint flag, with which Windows 11
+      drops the blur and paints flat grey, so it now sets no tint; Strong's
+      Mica was drawing but read as an opaque window, so Strong is Mica Alt,
+      which takes more of the wallpaper's colour. Seen
       2026-12-10 on the Theme screen's blur setting: None and Medium behave,
       Light and Strong don't. On Windows the blur slider snaps to four
       system materials (`WindowsBackdrop` in `window_translucency.dart`), so

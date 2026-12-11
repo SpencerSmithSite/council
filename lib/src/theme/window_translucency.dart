@@ -48,8 +48,9 @@ enum WindowsBackdrop {
   /// Acrylic: heavier blur with the system's grain.
   acrylic('Medium'),
 
-  /// Mica: the wallpaper only, blurred so far it reads as a tint. Windows 11;
-  /// falls back to Acrylic on Windows 10.
+  /// Mica Alt: the wallpaper only, blurred so far it reads as a tint of its
+  /// colour, never the windows behind. Windows 11; falls back to Acrylic on
+  /// Windows 10.
   mica('Strong');
 
   const WindowsBackdrop(this.label);

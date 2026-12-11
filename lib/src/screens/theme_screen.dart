@@ -456,7 +456,8 @@ class _TranslucencySectionState extends State<_TranslucencySection> {
         'The sidebar frosts the page it slides over.',
       TranslucencyScope.wholeApp => windows
           ? 'Your desktop shows through the page. Windows offers four levels '
-              'of blur; Strong is Mica, which shows only your wallpaper.'
+              'of blur; Strong is Mica, which tints the window with your '
+              'wallpaper rather than showing the windows behind it.'
           : 'Your desktop shows through the page. Any blur behind the window '
               'comes from your desktop (KDE Plasma on X11 blurs it), so the '
               'Blur slider sets the sidebar.',

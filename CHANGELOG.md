@@ -18,6 +18,17 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 - **The model picker knows how much memory a Windows PC has.** It couldn't
   read it before, so every Windows machine was offered every model and told
   the 4B was the one to pick.
+- **Light and Strong blur work on Windows.** Light filled the window with a
+  flat grey (near black in dark mode) instead of blurring; it blurs now.
+  Strong was Mica, which on most wallpapers looks like a solid window; it is
+  now Mica Alt, which carries more of the wallpaper's colour.
+- **On the Mac, Transparency and Blur show behind Settings as they move.** The
+  main window kept its flat, inactive look while Settings was in front, so
+  the sliders seemed to do nothing until you went back to it.
+- **Ask's New Conversation button sits at the right of the Mac toolbar**, not
+  beside the sidebar button.
+- **No orange ring across the whole window when you right-click a card** in a
+  Mac list; the card's own highlight shows which one the menu is for.
 - **No update offers for a build your system can't run.** A release can now
   name the oldest iOS or macOS it needs, and the update check stays quiet on
   anything older, instead of offering a download that won't open.
