@@ -1,0 +1,66 @@
+# A downloaded model answers a question on Windows.
+#
+# Asking any downloaded model a question crashed the Windows app: the engine
+# tried the graphics chip first, and LiteRT-LM 0.14's graphics path takes the
+# process down on Windows instead of throwing. A crash cannot be caught or
+# unit-tested, so the proof that a change keeps the Windows app answering is a
+# real model answering on a real Windows machine. That is all this does.
+#
+# Runs on pull requests that touch the downloaded-model code or the engine's
+# version, and by hand from the Actions tab. Each model is a separate job so a
+# slow one does not hide the result of a quick one. The 4B is the model the
+# picker recommends on most Windows laptops, and the one that crashed.
+
+name: Local model on Windows
+
+on:
+  pull_request:
+    paths:
+      - lib/src/services/inference/local_model_*.dart
+      - lib/src/services/device_memory.dart
+      - lib/main.dart
+      - pubspec.yaml
+      - pubspec.lock
+      - integration_test/local_model_answer_test.dart
+      - .github/workflows/local-model.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Matches release-desktop.yml, which builds the Windows installer.
+  FLUTTER_VERSION: "3.44.8"
+
+jobs:
+  answer:
+    name: ${{ matrix.model }} answers on Windows
+    runs-on: windows-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [qwen3-0.6b, qwen3-4b-2507]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      # Gitignored but declared in pubspec.yaml; see release-desktop.yml.
+      - name: Fetch the embedding model
+        shell: bash
+        run: bash tools/fetch_model.sh
+
+      - run: flutter pub get
+
+      - name: Ask the model a question
+        run: >
+          flutter test integration_test/local_model_answer_test.dart
+          -d windows
+          --dart-define=RUN_LOCAL_MODEL=true
+          --dart-define=LOCAL_MODEL_ID=${{ matrix.model }}

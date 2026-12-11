@@ -49,6 +49,11 @@ dependencies:
   
   # Utils
   shared_preferences: ^2.2.2
+
+  # Reads total memory on Windows (`GlobalMemoryStatusEx`), so the model
+  # picker stops offering models the machine cannot hold. Already in the
+  # build through the LiteRT-LM engine; listed because Council now uses it.
+  ffi: ^2.1.0
   uuid: ^4.2.1
 
   # Secure storage for user-supplied API keys (Keychain / Keystore)
