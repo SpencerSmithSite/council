@@ -210,8 +210,7 @@ struct CloudSettingsSections: View {
     private func saveAddress() {
         let trimmed = addressDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard CloudProvider.customEndpoint(trimmed) != nil else {
-            addressError = String(localized: "Enter an address starting with https:// (or http:// for this "
-                + "computer or your network), such as https://api.example.com/v1.")
+            addressError = String(localized: "Enter an address starting with https:// (or http:// for this computer or your network), such as https://api.example.com/v1.")
             return
         }
         addressError = nil
@@ -241,8 +240,7 @@ struct CloudSettingsSections: View {
             result = (false, message)
         case .success(let found) where found.isEmpty:
             models = []
-            result = (true, String(localized: "Connected, but the service listed no models. Type the model’s "
-                + "name below."))
+            result = (true, String(localized: "Connected, but the service listed no models. Type the model’s name below."))
         case .success(let found):
             let current = modelDraft.trimmingCharacters(in: .whitespacesAndNewlines)
             let chosen = found.contains(current) ? current : nil
