@@ -186,7 +186,10 @@ struct OnboardingAnswersStep: View {
                 OllamaSettingsSections(host: ollama.host, model: ollama.model)
                     .id(ollama.host)
             } else if let cloud = inference.backend as? CloudBackend {
-                CloudSettingsSections(provider: cloud.provider, model: cloud.model)
+                CloudSettingsSections(provider: cloud.provider, model: cloud.model, baseURL: cloud.baseURL)
+                    // Fresh drafts per provider: one provider's model name means
+                    // nothing to another.
+                    .id(cloud.provider)
             }
         }
         // Apple Intelligence may have been switched on since launch.
@@ -228,11 +231,17 @@ struct OnboardingAnswersStep: View {
             summary: "A model on this machine or one you reach over your network — private, and set up in a moment.",
             systemImage: "server.rack",
             privacy: .ollama(host: (inference.backend as? OllamaBackend)?.host ?? inference.settings.ollamaHost)))
-        let provider = (inference.backend as? CloudBackend)?.provider ?? inference.settings.cloudProvider
+        // The built-in providers are "the provider"; a reader's own server
+        // is named, and on this machine or their own network isn't warned of.
+        let cloud = inference.backend as? CloudBackend
+        let provider = cloud?.provider ?? inference.settings.cloudProvider
+        let cloudPrivacy: BackendChoice.Privacy = provider == .custom
+            ? .server(address: cloud?.baseURL ?? inference.settings.customBaseURL)
+            : .provider(provider)
         list.append(BackendChoice(
             id: .cloud, title: "Your Own API Key",
-            summary: "Claude, ChatGPT, Gemini or Grok, billed to your own account.",
-            systemImage: "key", privacy: .provider(provider)))
+            summary: "Claude, ChatGPT, Gemini, Grok or any OpenAI-compatible service, billed to your own account.",
+            systemImage: "key", privacy: cloudPrivacy))
         return list
     }
 

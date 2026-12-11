@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/inference/cloud_backend.dart';
+import '../services/inference/inference_backend.dart';
 import '../services/inference/inference_provider.dart';
 import '../services/device_storage.dart';
 import '../services/inference/local_model_backend.dart';
@@ -136,8 +137,9 @@ class AiBackendScreen extends StatelessWidget {
                       _Option(
                         id: 'cloud',
                         title: 'Your own API key',
-                        subtitle: 'Claude, ChatGPT, Gemini or Grok, billed to '
-                            'your own account.',
+                        subtitle: 'Claude, ChatGPT, Gemini, Grok or any '
+                            'OpenAI-compatible service, billed to your own '
+                            'account.',
                         icon: Icons.vpn_key_outlined,
                         selected: inference.backendId == 'cloud',
                       ),
@@ -487,9 +489,28 @@ class _CloudSettings extends StatefulWidget {
   State<_CloudSettings> createState() => _CloudSettingsState();
 }
 
+/// For a custom (OpenAI-compatible) service the fields come in the order
+/// they are needed: its address, then the key (optional), then the model,
+/// which can be typed or, once a connection test has listed the service's
+/// models, chosen from them, as Ollama's is.
 class _CloudSettingsState extends State<_CloudSettings> {
   final _key = TextEditingController();
   bool _obscured = true;
+
+  late final TextEditingController _address;
+  late final TextEditingController _model;
+  String? _addressError;
+
+  /// Models the custom service listed on the last successful test, or null
+  /// before one has succeeded.
+  List<String>? _models;
+  bool _testing = false;
+  String? _testMessage;
+  bool _testOk = false;
+
+  /// Bumped by each test, so a slow one that finishes after a newer one
+  /// started doesn't overwrite it.
+  int _testGeneration = 0;
 
   /// The [privacyNoticesDismissedKey] entry for the card below: one for every
   /// provider, as its words are about all of them.
@@ -502,6 +523,16 @@ class _CloudSettingsState extends State<_CloudSettings> {
   @override
   void initState() {
     super.initState();
+    final inference = context.read<InferenceProvider>();
+    _address = TextEditingController(text: inference.customBaseUrl);
+    _model = TextEditingController(text: inference.customModel);
+    // Open on the service's models when an address is already saved.
+    if (inference.cloudProvider == CloudProvider.custom &&
+        CloudProvider.customEndpoint(inference.customBaseUrl) != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _test();
+      });
+    }
     SharedPreferences.getInstance().then((prefs) {
       final dismissed =
           prefs.getStringList(privacyNoticesDismissedKey) ?? const [];
@@ -525,13 +556,213 @@ class _CloudSettingsState extends State<_CloudSettings> {
   @override
   void dispose() {
     _key.dispose();
+    _address.dispose();
+    _model.dispose();
     super.dispose();
+  }
+
+  /// Validates and saves the typed address (and a typed model), then lists
+  /// the service's models with the key being typed, or the saved one.
+  Future<void> _test() async {
+    final inference = context.read<InferenceProvider>();
+    final address = _address.text.trim();
+    if (CloudProvider.customEndpoint(address) == null) {
+      setState(() => _addressError =
+          'Enter an address starting with https:// (or http:// for this '
+          'computer or your network), such as https://api.example.com/v1.');
+      return;
+    }
+    setState(() {
+      _addressError = null;
+      _testing = true;
+      _testMessage = null;
+    });
+    _address.text = address;
+    if (address != inference.customBaseUrl) {
+      await inference.setCustomBaseUrl(address);
+    }
+    final typedModel = _model.text.trim();
+    if ((_models == null || _models!.isEmpty) &&
+        typedModel != inference.customModel) {
+      await inference.setCloudModel(typedModel);
+    }
+
+    final generation = ++_testGeneration;
+    final active = inference.backend;
+    final savedKey = active is CloudBackend ? active.apiKey : '';
+    final typedKey = _key.text.trim();
+    final probe = CloudBackend(
+      provider: CloudProvider.custom,
+      model: '',
+      apiKey: typedKey.isNotEmpty ? typedKey : savedKey,
+      baseUrl: address,
+    );
+    List<String>? found;
+    String? failure;
+    try {
+      found = await probe.listModels();
+    } on InferenceException catch (e) {
+      failure = e.message;
+    }
+    if (!mounted || generation != _testGeneration) return;
+
+    if (found == null) {
+      setState(() {
+        _testing = false;
+        _testOk = false;
+        _models = null;
+        _testMessage = failure;
+      });
+      return;
+    }
+    if (found.isEmpty) {
+      setState(() {
+        _testing = false;
+        _testOk = true;
+        _models = const [];
+        _testMessage = "Connected, but the service listed no models. Type the "
+            "model's name below.";
+      });
+      return;
+    }
+
+    // Keep the stored model if the service has it; otherwise leave it unset
+    // for the reader to choose rather than picking by sort order.
+    final current = _model.text.trim();
+    final chosen = found.contains(current) ? current : null;
+    _model.text = chosen ?? '';
+    if ((chosen ?? '') != inference.customModel) {
+      await inference.setCloudModel(chosen ?? '');
+    }
+    if (!mounted) return;
+    final count = '${found.length} model${found.length == 1 ? '' : 's'}';
+    setState(() {
+      _testing = false;
+      _testOk = true;
+      _models = found;
+      _testMessage = chosen != null
+          ? 'Connected — $count available.'
+          : 'Connected — $count found. Now choose one below.';
+    });
+  }
+
+  Widget _customAddress(BuildContext context) {
+    return TextField(
+      controller: _address,
+      keyboardType: TextInputType.url,
+      autocorrect: false,
+      decoration: InputDecoration(
+        labelText: 'Address',
+        hintText: 'https://api.example.com/v1',
+        helperText: 'Any service with an OpenAI-compatible API, such as Maple '
+            'AI, OpenRouter or LM Studio. Use the API address from its '
+            'documentation, which often ends in /v1.',
+        helperMaxLines: 3,
+        errorText: _addressError,
+        errorMaxLines: 3,
+        border: const OutlineInputBorder(),
+      ),
+      onChanged: (_) {
+        if (_addressError != null) setState(() => _addressError = null);
+      },
+      onSubmitted: (_) => _test(),
+    );
+  }
+
+  Widget _customModel(BuildContext context, InferenceProvider inference) {
+    final scheme = Theme.of(context).colorScheme;
+    final models = _models;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (models != null && models.isNotEmpty)
+          DropdownButtonFormField<String>(
+            // Unset until the reader picks, unless the stored model is listed.
+            initialValue: models.contains(inference.customModel)
+                ? inference.customModel
+                : null,
+            isExpanded: true,
+            hint: const Text('Choose a model'),
+            decoration: const InputDecoration(
+              labelText: 'Model',
+              helperText: 'Models this service offers.',
+              border: OutlineInputBorder(),
+            ),
+            items: models
+                .map((m) => DropdownMenuItem(
+                    value: m,
+                    child: Text(m, overflow: TextOverflow.ellipsis)))
+                .toList(),
+            onChanged: (value) {
+              if (value != null) {
+                _model.text = value;
+                inference.setCloudModel(value);
+                // Drop the "Now choose one below" prompt once chosen.
+                if (_testOk) {
+                  setState(() => _testMessage =
+                      'Connected — ${models.length} '
+                      'model${models.length == 1 ? '' : 's'} available.');
+                }
+              }
+            },
+          )
+        else
+          TextField(
+            controller: _model,
+            autocorrect: false,
+            decoration: const InputDecoration(
+              labelText: 'Model',
+              helperText: "Test the connection to choose from the service's "
+                  'models, or type the name it gives.',
+              helperMaxLines: 2,
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (value) => inference.setCloudModel(value),
+          ),
+        const SizedBox(height: 12),
+        FilledButton.tonal(
+          onPressed: _testing ? null : _test,
+          child: _testing
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(models == null
+                  ? 'Test connection + Load models'
+                  : 'Refresh models'),
+        ),
+        if (_testMessage != null) ...[
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                _testOk ? Icons.check_circle : Icons.error_outline,
+                size: 18,
+                color: _testOk ? scheme.primary : scheme.error,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _testMessage!,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: _testOk ? scheme.onSurface : scheme.error,
+                      ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final inference = context.watch<InferenceProvider>();
     final provider = inference.cloudProvider;
+    final isCustom = provider == CloudProvider.custom;
     final caution = cautionColor(Theme.of(context).brightness);
 
     return Padding(
@@ -544,53 +775,78 @@ class _CloudSettingsState extends State<_CloudSettings> {
             child: SegmentedButton<CloudProvider>(
               // The selected-segment checkmark ate enough width to wrap the
               // longest label ("ChatGPT") onto a second line; drop it, keep the
-              // labels to one line, and give them a size that fits four across.
+              // labels to one line, and give them a size that fits five across.
               showSelectedIcon: false,
               style: SegmentedButton.styleFrom(
                 textStyle: const TextStyle(fontSize: 13),
-                padding: const EdgeInsets.symmetric(horizontal: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
               ),
               segments: CloudProvider.values
                   .map((p) => ButtonSegment(
                         value: p,
-                        label: Text(p.label,
-                            maxLines: 1, softWrap: false),
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(p.label, maxLines: 1, softWrap: false),
+                        ),
                       ))
                   .toList(),
               selected: {provider},
-              onSelectionChanged: (selection) => context
-                  .read<InferenceProvider>()
-                  .setCloudProvider(selection.first),
+              onSelectionChanged: (selection) async {
+                await context
+                    .read<InferenceProvider>()
+                    .setCloudProvider(selection.first);
+                if (selection.first == CloudProvider.custom &&
+                    CloudProvider.customEndpoint(_address.text) != null &&
+                    mounted) {
+                  unawaited(_test());
+                }
+              },
             ),
           ),
           const SizedBox(height: 16),
 
-          DropdownButtonFormField<String>(
-            initialValue: provider.models.contains(inference.cloudModel)
-                ? inference.cloudModel
-                : provider.defaultModel,
-            decoration: const InputDecoration(
-              labelText: 'Model',
-              border: OutlineInputBorder(),
+          if (isCustom) ...[
+            _customAddress(context),
+            const SizedBox(height: 16),
+          ] else ...[
+            DropdownButtonFormField<String>(
+              initialValue: provider.models.contains(inference.cloudModel)
+                  ? inference.cloudModel
+                  : provider.defaultModel,
+              // Long model names shorten rather than overflow on a phone.
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Model',
+                border: OutlineInputBorder(),
+              ),
+              items: provider.models
+                  .map((m) => DropdownMenuItem(
+                      value: m,
+                      child: Text(m, overflow: TextOverflow.ellipsis)))
+                  .toList(),
+              onChanged: (value) {
+                if (value != null) {
+                  context.read<InferenceProvider>().setCloudModel(value);
+                }
+              },
             ),
-            items: provider.models
-                .map((m) => DropdownMenuItem(value: m, child: Text(m)))
-                .toList(),
-            onChanged: (value) {
-              if (value != null) {
-                context.read<InferenceProvider>().setCloudModel(value);
-              }
-            },
-          ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 16),
+          ],
 
           TextField(
             controller: _key,
             obscureText: _obscured,
             decoration: InputDecoration(
-              labelText: inference.hasCloudKey
-                  ? '${provider.label} key saved — enter a new one to replace'
-                  : '${provider.label} API key',
+              labelText: isCustom
+                  ? (inference.hasCloudKey
+                      ? 'Key saved — enter a new one to replace'
+                      : 'API key (optional)')
+                  : inference.hasCloudKey
+                      ? '${provider.label} key saved — enter a new one to replace'
+                      : '${provider.label} API key',
+              helperText: isCustom
+                  ? "Leave it empty if your service doesn't need one."
+                  : null,
               border: const OutlineInputBorder(),
               suffixIcon: IconButton(
                 icon: Icon(
@@ -600,11 +856,13 @@ class _CloudSettingsState extends State<_CloudSettings> {
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Create a key at ${provider.keyUrl}',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          if (provider.keyUrl.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Create a key at ${provider.keyUrl}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
           const SizedBox(height: 12),
 
           Row(
@@ -628,10 +886,16 @@ class _CloudSettingsState extends State<_CloudSettings> {
             ],
           ),
 
+          if (isCustom) ...[
+            const SizedBox(height: 16),
+            _customModel(context, inference),
+          ],
+
           // The one option that sends a reader's questions off the device,
           // the app's central promise reversed. A caution in amber, not the
           // error red (nothing is broken), to be read once and dismissed.
-          if (_warningDismissed == false) ...[
+          if (_warningDismissed == false &&
+              !(isCustom && _isOwnNetworkAddress(inference.customBaseUrl))) ...[
             const SizedBox(height: 16),
             Card(
               color: caution.withValues(alpha: 0.10),
@@ -1275,4 +1539,36 @@ class _LocalModelUnavailableState extends State<_LocalModelUnavailable> {
       ),
     );
   }
+}
+
+/// Whether a custom service's [address] is on this machine or the reader's
+/// own network (a private or link-local address, or a .local name), where
+/// questions never leave their hands, so the off-device card isn't shown.
+/// The Apple app's `BackendChoice.Privacy.server` draws the same line.
+bool _isOwnNetworkAddress(String address) {
+  final trimmed = address.trim();
+  final uri =
+      Uri.tryParse(trimmed.contains('://') ? trimmed : 'http://$trimmed');
+  final host = (uri?.host ?? '').toLowerCase();
+  if (host.isEmpty) return false;
+  if (host == 'localhost' ||
+      host.endsWith('.localhost') ||
+      host == '::1' ||
+      host.endsWith('.local') ||
+      host.endsWith('.lan') ||
+      host.endsWith('.home.arpa')) {
+    return true;
+  }
+  if (host.contains(':')) {
+    // IPv6: link-local fe80::/10 and unique local fc00::/7.
+    return RegExp(r'^(fe[89ab]|f[cd])').hasMatch(host);
+  }
+  final parts = host.split('.').map(int.tryParse).toList();
+  if (parts.length != 4 || parts.any((p) => p == null)) return false;
+  final a = parts[0]!, b = parts[1]!;
+  return a == 127 ||
+      a == 10 ||
+      (a == 192 && b == 168) ||
+      (a == 169 && b == 254) ||
+      (a == 172 && b >= 16 && b <= 31);
 }

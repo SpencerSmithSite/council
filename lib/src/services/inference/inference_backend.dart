@@ -61,7 +61,7 @@ class BackendStatus {
 class InferenceException implements Exception {
   final String message;
 
-  InferenceException(this.message);
+  const InferenceException(this.message);
 
   @override
   String toString() => message;
@@ -95,7 +95,7 @@ class RetrievalOnlyBackend implements InferenceBackend {
 
   @override
   Stream<String> generate({required String prompt, String? system}) {
-    throw InferenceException(
+    throw const InferenceException(
       'Search-only mode is selected. Choose an AI backend in Settings to ask '
       'questions.',
     );

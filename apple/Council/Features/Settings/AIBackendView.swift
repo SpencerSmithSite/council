@@ -65,7 +65,10 @@ struct AIBackendView: View {
                     // draft.
                     .id(ollama.host)
             } else if let cloud = inference.backend as? CloudBackend {
-                CloudSettingsSections(provider: cloud.provider, model: cloud.model)
+                CloudSettingsSections(provider: cloud.provider, model: cloud.model, baseURL: cloud.baseURL)
+                    // Fresh drafts per provider: one provider's model name means
+                    // nothing to another.
+                    .id(cloud.provider)
             }
 
             if let reason = localUnsupportedReason {
@@ -161,17 +164,21 @@ struct AIBackendView: View {
             id: .ollama, title: "Ollama",
             summary: "A model running on this machine, or on another one you can reach over your network or VPN.",
             systemImage: "server.rack", privacy: ollamaPrivacy))
-        let provider = (inference.backend as? CloudBackend)?.provider ?? inference.settings.cloudProvider
+        // The built-in providers are "the provider"; a reader's own server
+        // is named, and on this machine or their own network isn't warned of.
+        let cloud = inference.backend as? CloudBackend
+        let provider = cloud?.provider ?? inference.settings.cloudProvider
+        let cloudPrivacy: BackendChoice.Privacy = provider == .custom
+            ? .server(address: cloud?.baseURL ?? inference.settings.customBaseURL)
+            : .provider(provider)
         list.append(BackendChoice(
             id: .cloud, title: "Your own API key",
-            summary: "Claude, ChatGPT, Gemini or Grok, billed to your own account.",
-            systemImage: "key", privacy: .provider(provider)))
+            summary: "Claude, ChatGPT, Gemini, Grok or any OpenAI-compatible service, billed to your own account.",
+            systemImage: "key", privacy: cloudPrivacy))
         return list
     }
 
-    /// Ollama on this machine keeps everything on the device; on another
-    /// machine the question crosses the network to it, which is worth saying
-    /// even though it is the reader's own server.
+    /// Where Ollama sends the question (`BackendChoice.Privacy.ollama`).
     private var ollamaPrivacy: BackendChoice.Privacy {
         .ollama(host: (inference.backend as? OllamaBackend)?.host ?? inference.settings.ollamaHost)
     }
@@ -195,36 +202,67 @@ struct AIBackendView: View {
 struct BackendChoice: Identifiable {
     enum Privacy {
         case onDevice
+        /// To a server on the reader's own network (a private address or a
+        /// .local name): it leaves the device but not their network, so it
+        /// is said plainly rather than warned of.
+        case localNetwork
         /// Sent to someone else's computer, or across the network to the
         /// reader's own: `destination` says where, and `key` names it for
         /// remembering that the reader has read the warning, so a different
         /// server or provider warns again.
         case offDevice(to: String, key: String)
 
-        /// Ollama at `host`. On this machine everything stays on the device;
-        /// on another one the question crosses the network to it, which is
-        /// worth saying even though it is the reader's own server, so it is
-        /// named.
+        /// Ollama at `host`: on this machine everything stays on the device,
+        /// and on the reader's own network it stays there. Anywhere else the
+        /// question crosses the internet to it, which is worth saying even
+        /// though it is the reader's own server, so it is named.
         static func ollama(host: String) -> Privacy {
-            let name = URL(string: host)?.host() ?? host
-            if isLoopback(name) { return .onDevice }
+            let name = hostName(host)
+            if let near = nearby(name) { return near }
             return .offDevice(to: String(localized: "your Ollama server at \(name)"), key: "ollama:\(name.lowercased())")
         }
 
-        /// An OpenAI-compatible server at `address`, which the reader chose
-        /// themselves: on this machine nothing leaves the device, so no
-        /// warning; anywhere else it is named, as Ollama's is, and its
-        /// warning is dismissed per server.
+        /// An OpenAI-compatible server the reader set up themselves (the
+        /// Custom provider), at `address`: as Ollama's, private on this
+        /// machine or their own network, and otherwise named, with its
+        /// warning dismissed per server.
         static func server(address: String) -> Privacy {
-            let name = URL(string: address)?.host() ?? address
-            if isLoopback(name) { return .onDevice }
+            let name = hostName(address)
+            if name.isEmpty { return .offDevice(to: String(localized: "the provider"), key: "server:") }
+            if let near = nearby(name) { return near }
             return .offDevice(to: String(localized: "the server at \(name)"), key: "server:\(name.lowercased())")
         }
 
-        /// This machine, by name or address.
-        static func isLoopback(_ host: String) -> Bool {
-            let name = host.lowercased()
-            return ["localhost", "::1", "[::1]"].contains(name) || name.hasPrefix("127.")
+        private static func hostName(_ address: String) -> String {
+            let trimmed = address.trimmingCharacters(in: .whitespaces)
+            // "localhost:1234" parses with "localhost" as its scheme.
+            let url = URL(string: trimmed.contains("://") ? trimmed : "http://\(trimmed)")
+            return url?.host() ?? trimmed
+        }
+
+        /// `.onDevice` for this machine, `.localNetwork` for the reader's own
+        /// network, nil for anywhere else.
+        static func nearby(_ host: String) -> Privacy? {
+            let name = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+            if name == "localhost" || name == "::1" || name.hasPrefix("127.") || name.hasSuffix(".localhost") {
+                return .onDevice
+            }
+            if name.hasSuffix(".local") || name.hasSuffix(".lan") || name.hasSuffix(".home.arpa") {
+                return .localNetwork
+            }
+            // IPv6: link-local fe80::/10 and unique local fc00::/7.
+            if name.contains(":") {
+                return name.hasPrefix("fe8") || name.hasPrefix("fe9") || name.hasPrefix("fea") || name.hasPrefix("feb")
+                    || name.hasPrefix("fc") || name.hasPrefix("fd") ? .localNetwork : nil
+            }
+            // IPv4: 10/8, 172.16/12, 192.168/16 and link-local 169.254/16.
+            let parts = name.split(separator: ".", omittingEmptySubsequences: false).compactMap { Int($0) }
+            guard parts.count == 4 else { return nil }
+            switch (parts[0], parts[1]) {
+            case (10, _), (192, 168), (169, 254): return .localNetwork
+            case (172, 16...31): return .localNetwork
+            default: return nil
+            }
         }
 
         /// A cloud provider. "The provider", not its name: the row lists all
@@ -287,6 +325,9 @@ struct BackendChoiceRow: View {
         switch choice.privacy {
         case .onDevice:
             InlineIconText("Nothing leaves your device", systemImage: "lock")
+                .foregroundStyle(palette.secondaryLabel)
+        case .localNetwork:
+            InlineIconText("Stays on your own network", systemImage: "network")
                 .foregroundStyle(palette.secondaryLabel)
         case .offDevice(let destination, let key):
             if notices.dismissed(key) {
@@ -450,7 +491,7 @@ extension InferenceModel {
     var backendName: String {
         switch backend {
         case let local as LocalModelBackend: local.model.name
-        case let cloud as CloudBackend: cloud.provider.label
+        case let cloud as CloudBackend: cloud.name
         case is OllamaBackend: "Ollama"
         case is FoundationModelsBackend: "Apple Intelligence"
         default: String(localized: "Search Only")

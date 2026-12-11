@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../../util/stream_lines.dart';
 import 'inference_backend.dart';
+import 'reasoning_filter.dart';
 
 /// A cloud provider the user holds their own API key for.
 ///
@@ -43,6 +44,20 @@ enum CloudProvider {
     defaultModel: 'grok-2-latest',
     models: ['grok-2-latest'],
     keyUrl: 'https://console.x.ai',
+  ),
+
+  /// Any other service that speaks OpenAI's chat completions API (Maple AI,
+  /// OpenRouter, Together, LM Studio and the like), at an address the reader
+  /// enters. Its address and model are stored separately
+  /// ([InferenceProvider.customBaseUrl], [InferenceProvider.customModel]),
+  /// since nothing about them can be known in advance.
+  custom(
+    id: 'custom',
+    label: 'Custom',
+    endpoint: '',
+    defaultModel: '',
+    models: [],
+    keyUrl: '',
   );
 
   const CloudProvider({
@@ -60,12 +75,57 @@ enum CloudProvider {
   final String defaultModel;
   final List<String> models;
 
-  /// Where the user goes to create a key — shown in Settings.
+  /// Where the user goes to create a key — shown in Settings. Empty for a
+  /// custom service: only the reader knows where theirs is.
   final String keyUrl;
+
+  /// Whether requests and replies take OpenAI's chat completions shape.
+  bool get isOpenAiCompatible =>
+      this == openai || this == xai || this == custom;
 
   static CloudProvider fromId(String id) =>
       CloudProvider.values.firstWhere((p) => p.id == id,
           orElse: () => CloudProvider.anthropic);
+
+  /// The chat completions URL for the address a reader typed, or null if it
+  /// isn't an http(s) address with a host.
+  ///
+  /// Services document their address in different ways, so all of these are
+  /// taken as the same thing: `https://api.example.com/v1`, the same with a
+  /// trailing slash, and the full `https://api.example.com/v1/chat/completions`.
+  /// Plain http is allowed for a server on this machine or the local network
+  /// (Maple's proxy, LM Studio).
+  static Uri? customEndpoint(String base) {
+    final root = _customRoot(base);
+    return root == null ? null : Uri.parse('$root/chat/completions');
+  }
+
+  /// The model list URL for the address a reader typed (`GET …/models`).
+  static Uri? customModelsUrl(String base) {
+    final root = _customRoot(base);
+    return root == null ? null : Uri.parse('$root/models');
+  }
+
+  static String? _customRoot(String base) {
+    var root = base.trim();
+    while (root.endsWith('/')) {
+      root = root.substring(0, root.length - 1);
+    }
+    const suffix = '/chat/completions';
+    if (root.toLowerCase().endsWith(suffix)) {
+      root = root.substring(0, root.length - suffix.length);
+    }
+    while (root.endsWith('/')) {
+      root = root.substring(0, root.length - 1);
+    }
+    final uri = Uri.tryParse(root);
+    if (uri == null ||
+        !(uri.scheme == 'http' || uri.scheme == 'https') ||
+        uri.host.isEmpty) {
+      return null;
+    }
+    return root;
+  }
 }
 
 class CloudBackend implements InferenceBackend {
@@ -73,37 +133,92 @@ class CloudBackend implements InferenceBackend {
   final String model;
   final String apiKey;
 
+  /// The address the reader entered for a custom service, as typed; empty for
+  /// the four named providers.
+  final String baseUrl;
+
+  final http.Client Function() _client;
+
   CloudBackend({
     required this.provider,
     required this.model,
     required this.apiKey,
-  });
+    this.baseUrl = '',
+    http.Client Function()? client,
+  }) : _client = client ?? http.Client.new;
 
   @override
   String get id => provider.id;
 
   @override
-  String get displayName => provider.label;
+  String get displayName => name;
+
+  bool get _isCustom => provider == CloudProvider.custom;
+
+  /// The host questions are sent to, named in the privacy disclosure.
+  String get host => _isCustom
+      ? CloudProvider.customEndpoint(baseUrl)?.host ?? ''
+      : Uri.parse(provider.endpoint).host;
+
+  /// What messages call the service: the provider's product name, or for a
+  /// custom service its host ("enclave.trymaple.ai"), which is the one thing
+  /// the reader is sure to recognise. "Your provider" until an address is
+  /// entered.
+  String get name {
+    if (!_isCustom) return provider.label;
+    return host.isEmpty ? 'Your provider' : host;
+  }
 
   @override
-  String get description =>
-      'Uses your own ${provider.label} API key. Questions and the retrieved '
-      'passages are sent to ${Uri.parse(provider.endpoint).host}, where '
-      "${provider.label}'s own privacy policy and data-retention terms apply — "
-      'not this app\'s. Council cannot control how long they keep your '
-      'questions or what they do with them.';
+  String get description {
+    if (!_isCustom) {
+      return 'Uses your own ${provider.label} API key. Questions and the '
+          'retrieved passages are sent to $host, where '
+          "${provider.label}'s own privacy policy and data-retention terms "
+          'apply — not this app\'s. Council cannot control how long they keep '
+          'your questions or what they do with them.';
+    }
+    final destination = host.isEmpty ? 'the provider you set up' : host;
+    return 'Uses an OpenAI-compatible service you set up. Questions and the '
+        'retrieved passages are sent to $destination, where that provider\'s '
+        'own privacy policy and data-retention terms apply — not this app\'s. '
+        'Council cannot control how long they keep your questions or what they '
+        'do with them.';
+  }
 
   /// Explicitly not private: this is the one backend that leaves the device.
   @override
   bool get isPrivate => false;
 
   /// Cloud models have very large context windows, so retrieval can be far
-  /// more generous here than with an on-device model.
+  /// more generous here than with an on-device model. A custom service gets
+  /// less: it may be a smaller open model, or a server on this machine with a
+  /// short context, which would refuse or silently cut a 60,000-character
+  /// prompt.
   @override
-  int get contextBudgetChars => 60000;
+  int get contextBudgetChars => _isCustom ? 24000 : 60000;
 
+  /// A custom service needs an address and a model instead of a key, and its
+  /// key is optional: a server on this machine (LM Studio, say) may not ask
+  /// for one.
   @override
   Future<BackendStatus> checkStatus() async {
+    if (_isCustom) {
+      if (CloudProvider.customEndpoint(baseUrl) == null) {
+        return const BackendStatus.unavailable(
+          'No address for your OpenAI-compatible provider. Add one in '
+          'Settings.',
+        );
+      }
+      if (model.trim().isEmpty) {
+        return BackendStatus.unavailable(
+          'No model chosen for $name. Choose one in Settings.',
+        );
+      }
+      return BackendStatus.available(
+        apiKey.trim().isEmpty ? 'Using $name' : 'Using your $name key',
+      );
+    }
     if (apiKey.trim().isEmpty) {
       return BackendStatus.unavailable(
         'No ${provider.label} API key saved. Add one in Settings.',
@@ -112,10 +227,75 @@ class CloudBackend implements InferenceBackend {
     return BackendStatus.available('Using your ${provider.label} key');
   }
 
+  /// The fixed list for a named provider; for a custom service, what it lists
+  /// (none if it can't be reached).
   @override
-  Future<List<String>> availableModels() async => provider.models;
+  Future<List<String>> availableModels() async {
+    if (!_isCustom) return provider.models;
+    try {
+      return await listModels();
+    } on InferenceException {
+      return const [];
+    }
+  }
+
+  /// A custom service's models, from `GET …/models` (OpenAI's
+  /// `{"data":[{"id":…}]}`), sorted. Throws an [InferenceException] that says
+  /// what went wrong, for Settings' connection test. Ten seconds.
+  Future<List<String>> listModels() async {
+    final url = CloudProvider.customModelsUrl(baseUrl);
+    if (url == null) {
+      throw const InferenceException(
+          'Enter an address starting with http:// or https://, such as '
+          'https://api.example.com/v1.');
+    }
+    final client = _client();
+    final http.Response response;
+    try {
+      response = await client.get(url, headers: {
+        if (apiKey.trim().isNotEmpty) 'Authorization': 'Bearer $apiKey',
+      }).timeout(const Duration(seconds: 10));
+    } on TimeoutException {
+      throw InferenceException('$name did not respond within ten seconds.');
+    } catch (_) {
+      throw InferenceException(
+          'Could not reach $name. Check the address and your connection.');
+    } finally {
+      client.close();
+    }
+    if (response.statusCode == 404) {
+      throw const InferenceException(
+          "Nothing was found at that address. Check it ends where the "
+          "service's API begins (often /v1).");
+    }
+    if (response.statusCode != 200) {
+      throw InferenceException(
+          _describeError(response.statusCode, response.body));
+    }
+    List<String>? ids;
+    try {
+      final decoded = jsonDecode(response.body);
+      final data = decoded is Map ? decoded['data'] : null;
+      if (data is List) {
+        ids = [
+          for (final entry in data)
+            if (entry is Map && entry['id'] is String && entry['id'] != '')
+              entry['id'] as String,
+        ];
+      }
+    } on FormatException {
+      // Not JSON: reported below.
+    }
+    if (ids == null) {
+      throw InferenceException(
+          '$name answered, but not with an OpenAI-style model list. Check the '
+          "address ends where the service's API begins (often /v1).");
+    }
+    return ids..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  }
 
   Uri _uri() {
+    if (_isCustom) return CloudProvider.customEndpoint(baseUrl)!;
     if (provider == CloudProvider.gemini) {
       // Gemini puts the model in the path and the key in the query string.
       return Uri.parse(
@@ -134,6 +314,11 @@ class CloudBackend implements InferenceBackend {
       case CloudProvider.openai:
       case CloudProvider.xai:
         headers['Authorization'] = 'Bearer $apiKey';
+      case CloudProvider.custom:
+        // Optional: a server on this machine may not ask for one.
+        if (apiKey.trim().isNotEmpty) {
+          headers['Authorization'] = 'Bearer $apiKey';
+        }
       case CloudProvider.gemini:
         break; // key travels in the query string
     }
@@ -158,6 +343,7 @@ class CloudBackend implements InferenceBackend {
 
       case CloudProvider.openai:
       case CloudProvider.xai:
+      case CloudProvider.custom:
         return jsonEncode({
           'model': model,
           'messages': [
@@ -200,6 +386,7 @@ class CloudBackend implements InferenceBackend {
 
       case CloudProvider.openai:
       case CloudProvider.xai:
+      case CloudProvider.custom:
         final choices = data['choices'];
         if (choices is! List || choices.isEmpty) return null;
         final delta = choices.first['delta'];
@@ -232,18 +419,31 @@ class CloudBackend implements InferenceBackend {
   static const _firstByteTimeout = Duration(seconds: 60);
   static const _idleTimeout = Duration(seconds: 60);
 
+  /// A custom service's answer has reasoning removed, as Ollama's has: the
+  /// open models such services host (DeepSeek R1, Qwen 3) may think out loud
+  /// in `<think>` markers. The named providers never do.
   @override
-  Stream<String> generate({required String prompt, String? system}) async* {
+  Stream<String> generate({required String prompt, String? system}) {
+    if (!_isCustom) return _stream(prompt, system);
+    if (CloudProvider.customEndpoint(baseUrl) == null) {
+      return Stream.error(const InferenceException(
+          'No address for your OpenAI-compatible provider. Add one in '
+          'Settings.'));
+    }
+    return ReasoningFilter.strip(_stream(prompt, system));
+  }
+
+  Stream<String> _stream(String prompt, String? system) async* {
     final request = http.Request('POST', _uri())
       ..headers.addAll(_headers())
       ..body = _body(prompt, system);
 
-    final client = http.Client();
+    final client = _client();
     try {
       final response = await client.send(request).timeout(
             _firstByteTimeout,
             onTimeout: () => throw InferenceException(
-                '${provider.label} did not respond within a minute. Check your '
+                '$name did not respond within a minute. Check your '
                 'connection and try again.'),
           );
 
@@ -261,7 +461,7 @@ class CloudBackend implements InferenceBackend {
       final bytes = response.stream.timeout(
         _idleTimeout,
         onTimeout: (sink) => sink.addError(InferenceException(
-            'The answer from ${provider.label} stopped arriving partway '
+            'The answer from $name stopped arriving partway '
             'through. Check your connection and ask again.')),
       );
       await for (final raw in wholeLines(bytes.transform(utf8.decoder))) {
@@ -291,17 +491,17 @@ class CloudBackend implements InferenceBackend {
           ? (decoded['error']?['message'] ?? decoded['message'])
           : null;
       if (message is String && message.isNotEmpty) {
-        return '${provider.label}: $message';
+        return '$name: $message';
       }
     } on FormatException {
       // fall through
     }
 
     return switch (status) {
-      401 || 403 => '${provider.label} rejected the API key. Check it in Settings.',
-      404 => '${provider.label} does not recognise the model "$model".',
-      429 => '${provider.label} rate limit reached. Try again shortly.',
-      _ => '${provider.label} request failed (HTTP $status).',
+      401 || 403 => '$name rejected the API key. Check it in Settings.',
+      404 => '$name does not recognise the model "$model".',
+      429 => '$name rate limit reached. Try again shortly.',
+      _ => '$name request failed (HTTP $status).',
     };
   }
 
