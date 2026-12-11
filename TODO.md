@@ -30,7 +30,7 @@ decides whether published packs install into an app already in the field — see
 
 ## Before the official release
 
-2026.10.29+8 is published as a **pre-release**, as 2026.8.2+7 was before it. What stands between that and a
+2026.12.9 is published as a **pre-release**, as 2026.10.29+8 and 2026.8.2+7 were before it. What stands between that and a
 release called official is distribution trust, not features — an installer the
 operating system does not warn about. The detail for each is further down; this
 is the index, so the gate is in one place.
@@ -46,8 +46,8 @@ is the index, so the gate is in one place.
       error. `assets/theology.db.gz` and `assets/pack_catalogue.json` are both
       rebuilt and committed; the check is that `DatabaseService.corpusVersion`
       and `build_packs.CORPUS_VERSION` both read 16.
-- [ ] **Notarise the macOS DMG** — needs an app-specific password or an App
-      Store Connect API key. See *Release signing*.
+- [x] **Notarise the macOS DMG** — done with 2026.12.9 (2026-12-10). See
+      *Release signing*.
 - [ ] **Sign the Windows installer** — needs a code-signing certificate bought
       first, and OV vs EV is a decision, not a formality. See *Release signing*.
 - [x] **Say on the download page that the Android pre-release cannot be updated
@@ -937,7 +937,12 @@ Both are gated on a purchase rather than on work, which is why neither is done.
 The download page carries a `note` for each explaining the warning the reader
 will see; both notes come off once these are settled.
 
-- [ ] **Notarise the macOS DMG.** It is already signed with the Developer ID
+- [x] **Notarise the macOS DMG.** Done with 2026.12.9 (2026-12-10):
+      `apple/scripts/release-mac.sh` builds the native app's DMG, notarises it
+      with the `council-notary` keychain profile and staples it, and the
+      download page now says it opens with a double-click. What it was:
+
+      It is already signed with the Developer ID
       Application certificate (team `Y2Q5JVG8X5`) and built with the hardened
       runtime, so `codesign --verify --deep --strict` passes — but `spctl`
       still returns `rejected: Unnotarized Developer ID`, and Gatekeeper
@@ -1082,6 +1087,12 @@ will see; both notes come off once these are settled.
       worth having is not "everything is aligned" but "nothing is misaligned
       that we have not already decided about".
 
+      **Seen again 2026-12-11** on the Pixel_10 emulator while checking the
+      onboarding download (PR #144): Android's 16 KB page-size warning, and
+      `libonnxruntime.so` is still the only 4 KB-aligned library. Google Play
+      requires 16 KB alignment for new apps, so this has to be settled before
+      any Play listing.
+
 - [ ] **Check the memory thresholds against real phones.** They are calibrated
       against what the OS reports rather than what the device is sold as, which
       was measured on exactly one machine — a 4 GB Android emulator reporting
@@ -1117,6 +1128,10 @@ will see; both notes come off once these are settled.
       the app is on Qwen 3. 3.5 starts at 4B and 3.6 at 27B, so a conversion
       would help desktop before it helped phones — the 0.6B rung has no
       successor announced.
+      **Half done 2026-12-11:** the Apple apps run Qwen 3.5 4B through MLX
+      (PR #138, from the published model list). Flutter still waits: newer
+      `litert-community` files need LiteRT-LM 0.18+, and the app is on 0.14,
+      so the engine bump (`flutter_edge_ai_litertlm`) comes first.
 
 - [ ] **`LiteRtTopKMetalSampler` is not bundled on macOS.** The Podfile phase
       the package requires copies three accelerator dylibs; upstream ships only
@@ -1215,7 +1230,9 @@ will see; both notes come off once these are settled.
       the app reads only the former. `npm run check:council` in the site repo
       fails if the two disagree; nothing runs it automatically yet.
 
-- [ ] Text-to-speech for a source, offline.
+- [x] Text-to-speech for a source, offline. **Done 2026-12-09** in both
+      apps as Read Aloud: system voices, the on-device Supertonic voices, and
+      cloud voices on the reader's own key.
 - [ ] Re-anchor annotations on corpus drift. The quote snapshot is stored and
       not yet used; an annotation whose offsets have moved is currently drawn
       where the offsets say. This matters more now that a corpus rebuild can
@@ -1498,7 +1515,17 @@ will see; both notes come off once these are settled.
       3. The passage set in the serif reading face instead of the UI face,
          with the reference in small caps in the accent below it.
       Pick one, not several: Captain has turned down busy styles.
-- [ ] **Windows: asking a local model a question crashes the app.** Seen
+- [x] **Windows: asking a local model a question crashes the app.**
+      **Fixed 2026-12-11** (PR #139). The GPU path was the cause: LiteRT-LM
+      0.14's WebGPU-on-Dawn backend takes the process down on Windows instead
+      of throwing, so the CPU fallback never ran (upstream LiteRT-LM #2957).
+      Windows now runs models on the CPU; on other platforms a GPU crash is
+      remembered (`LocalModelAccelerator`) and that device uses the CPU from
+      then on. Windows memory is now read (`GlobalMemoryStatusEx`), so the
+      picker no longer offers every model to every PC, and `local-model.yml`
+      asks the real 0.6B and 4B a question on GitHub's Windows runner. Still
+      open from the notes below: the tiers weigh RAM only, not the GPU or CPU.
+      Seen
       2026-12-10: the 8B downloaded fine, then the first question closed the
       app. The 4B (2.7 GB), the size the app recommends for this laptop, did
       the same, so it is not the 8B or its size. The machine: Intel Core i7-8550U (8th generation, 4 cores,
@@ -1806,7 +1833,7 @@ Seen and left out, on purpose, from the first two: a private document service so
 and denominations (a different business from a reading app); profiles,
 friends and shared counts on the daily verse (needs accounts and moderation,
 and Council is private and offline by design); a paid tier. Audiobooks are
-already on the list above as offline text-to-speech.
+covered by Read Aloud (offline text-to-speech, above).
 
 ### Found while filming the promo — 2026-12-10
 
