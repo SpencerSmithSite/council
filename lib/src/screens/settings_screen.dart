@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../services/daily_catechism.dart';
 import '../services/database_service.dart';
 import '../services/settings_provider.dart';
 import '../services/inference/inference_provider.dart';
@@ -142,6 +143,10 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
+
+          const SizedBox(height: 22),
+
+          const _HomeGroup(),
 
           const SizedBox(height: 22),
 
@@ -410,6 +415,48 @@ class _Value extends StatelessWidget {
         if (chevron)
           Icon(AppIcons.chevronRight, size: 20, color: scheme.onSurfaceVariant),
       ],
+    );
+  }
+}
+
+/// Home: which catechism Home asks a question from each day, or none, the
+/// same choice as the menu beside the question on Home.
+class _HomeGroup extends StatelessWidget {
+  const _HomeGroup();
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+    return FutureBuilder<DailyCatechisms>(
+      future: DailyCatechisms.load(),
+      builder: (context, snapshot) {
+        final catechisms = snapshot.data;
+        if (catechisms == null) return const SizedBox.shrink();
+        final current = catechisms.catechismFor(settings.dailyCatechism);
+        return InsetGroup(
+          header: 'Home',
+          children: [
+            ListTile(
+              leading: Icon(AppIcons.read),
+              title: const Text('Daily Catechism'),
+              trailing: PopupMenuButton<String>(
+                tooltip: 'Daily Catechism',
+                initialValue: current?.id ?? DailyCatechisms.off,
+                onSelected: settings.setDailyCatechism,
+                itemBuilder: (context) => [
+                  for (final c in catechisms.catechisms)
+                    PopupMenuItem(value: c.id, child: Text(c.shortTitle)),
+                  const PopupMenuItem(
+                    value: DailyCatechisms.off,
+                    child: Text('None'),
+                  ),
+                ],
+                child: _Value(current?.shortTitle ?? 'None'),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

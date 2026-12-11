@@ -52,6 +52,10 @@ targets:
       - path: ../assets/daily_verses.json
         group: Council/Resources/Shared
         buildPhase: resources
+      # Home's catechism question (tools/build_daily_catechism.py).
+      - path: ../assets/daily_catechism.json
+        group: Council/Resources/Shared
+        buildPhase: resources
       # Gitignored (~23 MB) and fetched by tools/fetch_model.sh, so `optional`
       # lets xcodegen run before the fetch, as CI does; the generated project is
       # the same either way. The build itself refuses to go without it: see the

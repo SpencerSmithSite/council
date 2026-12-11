@@ -13,6 +13,8 @@ import SwiftUI
 ///   better beside the theme. It is the reader's `font_size` multiplier,
 ///   bound to the same `ReaderStyle` the reader's Aa sheet changes, so the
 ///   two always agree.
+/// - **Home**: which catechism Home asks a question from each day, or
+///   none (`daily_catechism`), the same choice as the menu on Home.
 /// - **Library**: Content Packs (Flutter's "Manage content", pushing
 ///   `BrowseView`), and Semantic Search only when it couldn't start.
 /// - **Read Aloud**: the voice (pushes `VoicePickerView`) and the speed.
@@ -30,6 +32,9 @@ struct SettingsView: View {
     @Environment(ReaderStyle.self) private var readerStyle
     @Environment(\.councilPalette) private var palette
 
+    /// Home's catechism: an id, `off`, or nil for the default.
+    @AppStorage(DailyCatechisms.key) private var catechismChoice: String?
+
     /// `getShowCitations` in Dart: true unless switched off.
     @AppStorage(AppSettings.showCitationsKey) private var showCitations = AppSettings.defaultShowCitations
 
@@ -41,6 +46,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             appearanceSection
+            homeSection
             librarySection
             readAloudSection
             aiSection
@@ -76,6 +82,28 @@ struct SettingsView: View {
             FontSizeRow(style: readerStyle)
         }
         .councilListRow()
+    }
+
+    // MARK: - Home
+
+    @ViewBuilder
+    private var homeSection: some View {
+        if let catechisms = DailyCatechisms.bundled {
+            Section("Home") {
+                Picker(selection: Binding(
+                    get: { catechisms.catechism(for: catechismChoice)?.id ?? DailyCatechisms.off },
+                    set: { catechismChoice = $0 }
+                )) {
+                    ForEach(catechisms.catechisms) { catechism in
+                        Text(catechism.shortTitle).tag(catechism.id)
+                    }
+                    Text("None").tag(DailyCatechisms.off)
+                } label: {
+                    Label("Daily Catechism", systemImage: "text.book.closed")
+                }
+            }
+            .councilListRow()
+        }
     }
 
     // MARK: - Library

@@ -7,6 +7,14 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ## [Unreleased]
 
+### New
+
+- **A catechism question each day on Home,** under Continue reading, with
+  its answer one tap away. Choose the Westminster Shorter (the default),
+  Heidelberg, Luther's Small, Spurgeon's Puritan or Philaret's Orthodox
+  catechism from the menu beside it or in Settings, or hide it. With the
+  catechism's collection installed, the answer opens it at that question.
+
 ### Changes
 
 - **Font Size changes the whole app on iPhone, iPad and Mac,** not only the

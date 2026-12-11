@@ -1753,10 +1753,12 @@ SOURCES.md, under *Found by comparison*.
       `EntityRecogniser` already spots titles in questions, so most of the
       parsing is there.
 
-- [ ] **A catechism question on Home.** Beside the daily verse, one question
+- [x] **A catechism question on Home.** Beside the daily verse, one question
       a day from a catechism the reader picks (Westminster Shorter,
       Heidelberg, Luther's Small, the Baltimore once it is in), with the
-      answer one tap away.
+      answer one tap away. **Done 2026-12-11** (both apps; Westminster
+      Shorter, Heidelberg, Luther's Small, Spurgeon's Puritan and Philaret;
+      `tools/build_daily_catechism.py`). The Baltimore waits on its ingest.
 
 - [ ] **Reading plans.** Through the Bible, through a confession or catechism,
       or through a long work a little a day, with the place kept on Home under
