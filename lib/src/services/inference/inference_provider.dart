@@ -23,6 +23,8 @@ class InferenceProvider extends ChangeNotifier {
   static const _ollamaModelKey = 'ollama_model';
   static const _cloudProviderKey = 'cloud_provider';
   static const _cloudModelKey = 'cloud_model';
+  static const _customBaseUrlKey = 'cloud_custom_url';
+  static const _customModelKey = 'cloud_custom_model';
   static const _localModelKey = 'local_model';
 
   static const _secure = FlutterSecureStorage(
@@ -35,6 +37,8 @@ class InferenceProvider extends ChangeNotifier {
   CloudProvider _cloudProvider = CloudProvider.anthropic;
   String _cloudModel = CloudProvider.anthropic.defaultModel;
   String _cloudKey = '';
+  String _customBaseUrl = '';
+  String _customModel = '';
   String _localModelId = LocalModelChoice.recommended().id;
 
   BackendStatus? _status;
@@ -45,7 +49,14 @@ class InferenceProvider extends ChangeNotifier {
   String get ollamaHost => _ollamaHost;
   String get ollamaModel => _ollamaModel;
   CloudProvider get cloudProvider => _cloudProvider;
-  String get cloudModel => _cloudModel;
+  /// The model for the current provider: for a custom service, its own
+  /// ([customModel]), kept apart so switching providers doesn't lose it.
+  String get cloudModel =>
+      _cloudProvider == CloudProvider.custom ? _customModel : _cloudModel;
+
+  /// The address of the reader's OpenAI-compatible service, as typed.
+  String get customBaseUrl => _customBaseUrl;
+  String get customModel => _customModel;
   bool get hasCloudKey => _cloudKey.isNotEmpty;
   LocalModelChoice get localModel => LocalModelChoice.byId(_localModelId);
   BackendStatus? get status => _status;
@@ -100,8 +111,10 @@ class InferenceProvider extends ChangeNotifier {
       case 'cloud':
         return CloudBackend(
           provider: _cloudProvider,
-          model: _cloudModel,
+          model: cloudModel,
           apiKey: _cloudKey,
+          baseUrl:
+              _cloudProvider == CloudProvider.custom ? _customBaseUrl : '',
         );
       default:
         return RetrievalOnlyBackend();
@@ -125,6 +138,8 @@ class InferenceProvider extends ChangeNotifier {
         CloudProvider.fromId(prefs.getString(_cloudProviderKey) ?? 'anthropic');
     _cloudModel =
         prefs.getString(_cloudModelKey) ?? _cloudProvider.defaultModel;
+    _customBaseUrl = prefs.getString(_customBaseUrlKey) ?? '';
+    _customModel = prefs.getString(_customModelKey) ?? '';
     _cloudKey = await _readKey(_cloudProvider);
     // Only when the reader has not chosen: an explicit pick is theirs to keep,
     // including a smaller model than the device could manage. Otherwise the
@@ -226,10 +241,26 @@ class InferenceProvider extends ChangeNotifier {
   }
 
   Future<void> setCloudModel(String model) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (_cloudProvider == CloudProvider.custom) {
+      _customModel = model.trim();
+      notifyListeners();
+      await prefs.setString(_customModelKey, _customModel);
+      await refreshStatus();
+      return;
+    }
     _cloudModel = model;
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_cloudModelKey, model);
+  }
+
+  /// Saves the custom service's address, trimmed.
+  Future<void> setCustomBaseUrl(String url) async {
+    _customBaseUrl = url.trim();
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_customBaseUrlKey, _customBaseUrl);
+    await refreshStatus();
   }
 
   Future<void> setCloudKey(String key) async {

@@ -204,6 +204,6 @@ final class InferenceModel {
 
     private func currentFingerprint() -> [String?] {
         [settings.storedBackend?.rawValue, settings.ollamaHost, settings.ollamaModel,
-         settings.cloudProvider.id, settings.cloudModel, settings.localModelID]
+         settings.cloudProvider.id, settings.cloudModel, settings.customBaseURL, settings.localModelID]
     }
 }

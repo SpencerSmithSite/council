@@ -10,6 +10,11 @@ import SwiftUI
 /// afterwards, since the Keychain sends no change notice. The field is
 /// cleared once saved, as Flutter clears it, so the key isn't left sitting in
 /// the view.
+///
+/// A custom (OpenAI-compatible) service asks for more, in the order it is
+/// needed: its address, then the key, then the model, which can be typed or,
+/// once a connection test has listed the service's models, chosen from them
+/// (as Ollama's section does). Its key is optional.
 struct CloudSettingsSections: View {
     @Environment(AppModel.self) private var app
     @Environment(\.councilPalette) private var palette
@@ -17,8 +22,21 @@ struct CloudSettingsSections: View {
     /// The stored provider and model, from the current backend.
     let provider: CloudProvider
     let model: String
+    /// The custom service's stored address; empty for the named providers.
+    let baseURL: String
 
     @State private var keyDraft = ""
+    @State private var addressDraft: String
+    @State private var addressError: String?
+    @State private var modelDraft: String
+    /// Models the custom service listed on the last successful test, or nil
+    /// before one has succeeded.
+    @State private var models: [String]?
+    @State private var testing = false
+    @State private var result: (ok: Bool, message: String)?
+    /// Bumped by each test, so a slow one that finishes after a newer one
+    /// started doesn't overwrite it.
+    @State private var testGeneration = 0
     /// Whether a key is saved for `provider`; nil until the Keychain has
     /// answered.
     @State private var hasKey: Bool?
@@ -26,12 +44,25 @@ struct CloudSettingsSections: View {
     @State private var failure: String?
     @FocusState private var keyFocused: Bool
 
+    init(provider: CloudProvider, model: String, baseURL: String = "") {
+        self.provider = provider
+        self.model = model
+        self.baseURL = baseURL
+        _addressDraft = State(initialValue: baseURL)
+        _modelDraft = State(initialValue: model)
+    }
+
     private var inference: InferenceModel { app.inference }
     private var trimmedDraft: String { keyDraft.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var isCustom: Bool { provider == .custom }
+    /// The provider's name before "API Key" and the like: nothing for a
+    /// custom service, whose "Custom" would read as a kind of key.
+    private var keyName: String { isCustom ? "" : provider.label + " " }
 
     var body: some View {
         providerSection
         keySection
+        if isCustom { customModelSection }
         warningSection
     }
 
@@ -51,27 +82,203 @@ struct CloudSettingsSections: View {
             } label: {
                 Text("Provider").foregroundStyle(palette.text)
             }
-            Picker(selection: Binding(
-                get: { provider.models.contains(model) ? model : provider.defaultModel },
-                set: { inference.settings.setCloudModel($0) }
-            )) {
-                ForEach(provider.models, id: \.self) { name in
-                    Text(name).tag(name)
+            if isCustom {
+                TextField("Address", text: $addressDraft, prompt: Text("https://api.example.com/v1"))
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .textContentType(.URL)
+                    #endif
+                    .submitLabel(.go)
+                    .onSubmit { saveAddress() }
+                    .onChange(of: addressDraft) { addressError = nil }
+                    .foregroundStyle(palette.text)
+                    // Tests the stored address on arrival, and again when it
+                    // changes, so the section opens on the service's models.
+                    .task(id: baseURL) {
+                        if CloudProvider.customEndpoint(baseURL) != nil { await test() }
+                    }
+                if let addressError {
+                    Label(addressError, systemImage: "exclamationmark.circle")
+                        .foregroundStyle(palette.error)
                 }
-            } label: {
-                Text("Model").foregroundStyle(palette.text)
+            } else {
+                Picker(selection: Binding(
+                    get: { provider.models.contains(model) ? model : provider.defaultModel },
+                    set: { inference.settings.setCloudModel($0) }
+                )) {
+                    ForEach(provider.models, id: \.self) { name in
+                        Text(name).tag(name)
+                    }
+                } label: {
+                    Text("Model").foregroundStyle(palette.text)
+                }
             }
         } header: {
             Text("Provider")
+        } footer: {
+            if isCustom {
+                Text("Any service with an OpenAI-compatible API, such as Maple AI, OpenRouter or LM Studio. Use the "
+                     + "API address from its documentation, which often ends in /v1.")
+                    .foregroundStyle(palette.secondaryLabel)
+            }
         }
         .councilListRow()
+    }
+
+    // MARK: - A custom service's model
+
+    private var customModelSection: some View {
+        Section {
+            connectionRow
+
+            if let models, !models.isEmpty {
+                Picker(selection: Binding(
+                    get: { models.contains(model) ? model : "" },
+                    set: { chosen in
+                        guard !chosen.isEmpty else { return }
+                        modelDraft = chosen
+                        inference.settings.setCloudModel(chosen)
+                    }
+                )) {
+                    // Unset until the reader picks, unless the stored model
+                    // is on the list.
+                    if !models.contains(model) {
+                        Text("Choose a model").tag("")
+                    }
+                    ForEach(models, id: \.self) { name in
+                        Text(name).tag(name)
+                    }
+                } label: {
+                    Text("Model").foregroundStyle(palette.text)
+                }
+            } else {
+                TextField("Model", text: $modelDraft, prompt: Text("The model’s name, as the service gives it"))
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    #endif
+                    .onSubmit { saveModel() }
+                    .foregroundStyle(palette.text)
+            }
+
+            Button(models == nil ? "Test Connection and Load Models" : "Refresh Models",
+                   systemImage: "arrow.clockwise") {
+                saveModel()
+                saveAddress()
+            }
+            .disabled(testing)
+        } header: {
+            Text("Model")
+        } footer: {
+            Text(models?.isEmpty == false
+                 ? "Models this service offers."
+                 : "Test the connection to choose from the service’s models, or type the name it gives.")
+                .foregroundStyle(palette.secondaryLabel)
+        }
+        .councilListRow()
+    }
+
+    @ViewBuilder private var connectionRow: some View {
+        if testing {
+            Label {
+                Text("Connecting…").foregroundStyle(palette.secondaryLabel)
+            } icon: {
+                ProgressView().controlSize(.small)
+            }
+        } else if let result {
+            Label {
+                Text(result.message)
+                    .foregroundStyle(result.ok ? palette.text : palette.error)
+            } icon: {
+                Image(systemName: result.ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                    .foregroundStyle(result.ok ? palette.accent : palette.error)
+            }
+        }
+    }
+
+    private func saveModel() {
+        let trimmed = modelDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard models?.isEmpty != false, trimmed != model else { return }
+        inference.settings.setCloudModel(trimmed)
+    }
+
+    /// Validates and saves the typed address, then tests it. Saving changes
+    /// `baseURL`, whose `.task` runs the test; an unchanged address is
+    /// tested here.
+    private func saveAddress() {
+        let trimmed = addressDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard CloudProvider.customEndpoint(trimmed) != nil else {
+            addressError = String(localized: "Enter an address starting with https:// (or http:// for this "
+                + "computer or your network), such as https://api.example.com/v1.")
+            return
+        }
+        addressError = nil
+        addressDraft = trimmed
+        if trimmed != baseURL {
+            inference.settings.setCustomBaseURL(trimmed)
+        } else {
+            Task { await test() }
+        }
+    }
+
+    /// Lists the service's models with the saved key (or the one being
+    /// typed, so a reader can test before saving), and keeps the stored
+    /// model only if the service has it.
+    private func test() async {
+        testGeneration += 1
+        let generation = testGeneration
+        testing = true
+        let key = trimmedDraft.isEmpty ? ((inference.backend as? CloudBackend)?.apiKey ?? "") : trimmedDraft
+        let outcome = await Self.probe(baseURL: baseURL, key: key)
+        guard generation == testGeneration else { return }
+        testing = false
+
+        switch outcome {
+        case .failure(let message):
+            models = nil
+            result = (false, message)
+        case .success(let found) where found.isEmpty:
+            models = []
+            result = (true, String(localized: "Connected, but the service listed no models. Type the model’s "
+                + "name below."))
+        case .success(let found):
+            let current = modelDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+            let chosen = found.contains(current) ? current : nil
+            modelDraft = chosen ?? ""
+            if (chosen ?? "") != model { inference.settings.setCloudModel(chosen ?? "") }
+            models = found
+            let count = found.count == 1 ? "1 model" : "\(found.count) models"
+            result = (true, chosen != nil
+                ? String(localized: "Connected — \(count) available.")
+                : String(localized: "Connected — \(count) found. Now choose one below."))
+        }
+    }
+
+    private enum ProbeOutcome: Sendable {
+        case success([String])
+        case failure(String)
+    }
+
+    /// The model list, off the main actor.
+    @concurrent
+    private nonisolated static func probe(baseURL: String, key: String) async -> ProbeOutcome {
+        let backend = CloudBackend(provider: .custom, model: "", apiKey: key, baseURL: baseURL)
+        do {
+            return .success(try await backend.listModels())
+        } catch let error as InferenceError {
+            return .failure(error.message)
+        } catch {
+            return .failure(String(describing: error))
+        }
     }
 
     // MARK: - The key
 
     private var keySection: some View {
         Section {
-            SecureField(hasKey == true ? "Replace \(provider.label) Key" : "\(provider.label) API Key",
+            SecureField(hasKey == true ? "Replace \(keyName)Key" : "\(keyName)API Key",
                         text: $keyDraft,
                         prompt: Text(hasKey == true ? "Key saved — enter a new one to replace it" : "Paste your key"))
                 .autocorrectionDisabled()
@@ -96,18 +303,23 @@ struct CloudSettingsSections: View {
                 Button("Remove Key…", systemImage: "trash", role: .destructive) {
                     confirmingRemove = true
                 }
-                .confirmationDialog("Remove your \(provider.label) key?", isPresented: $confirmingRemove,
+                .confirmationDialog("Remove your \(keyName)key?", isPresented: $confirmingRemove,
                                     titleVisibility: .visible) {
                     Button("Remove", role: .destructive) { remove() }
                     Button("Keep", role: .cancel) {}
                 } message: {
-                    Text("It is deleted from this device’s keychain. Questions can’t go to \(provider.label) "
-                         + "until you add a key again.")
+                    Text(isCustom
+                         ? "It is deleted from this device’s keychain. Questions go to your provider without a key "
+                             + "until you add one again."
+                         : "It is deleted from this device’s keychain. Questions can’t go to \(provider.label) "
+                             + "until you add a key again.")
                 }
             }
 
-            Link(destination: provider.keyURL) {
-                Label("Get a \(provider.label) Key", systemImage: "arrow.up.forward.square")
+            if let keyURL = provider.keyURL {
+                Link(destination: keyURL) {
+                    Label("Get a \(provider.label) Key", systemImage: "arrow.up.forward.square")
+                }
             }
 
             if let failure {
@@ -117,7 +329,10 @@ struct CloudSettingsSections: View {
         } header: {
             Text("API Key")
         } footer: {
-            Text("Stored in your device keychain, never in the app database or in plain text.")
+            Text(isCustom
+                 ? "Stored in your device keychain, never in the app database or in plain text. Leave it empty "
+                     + "if your service doesn’t need one."
+                 : "Stored in your device keychain, never in the app database or in plain text.")
                 .foregroundStyle(palette.secondaryLabel)
         }
         .councilListRow()

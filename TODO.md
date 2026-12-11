@@ -1484,7 +1484,7 @@ will see; both notes come off once these are settled.
       model that can't load should say so and fall back, never take the app
       down: load it in a way a native crash can't kill the app if the
       runtime allows, or test-load it once after download before offering it.
-- [ ] **A custom OpenAI-compatible provider.** Asked 2026-12-10, with Maple
+- [x] **A custom OpenAI-compatible provider.** Asked 2026-12-10, with Maple
       AI as the example. Neither app can use one today: the API-key options
       are four providers with fixed addresses (`cloud_backend.dart`,
       `CloudBackend.swift`), and Ollama takes a custom host but speaks
@@ -1498,6 +1498,17 @@ will see; both notes come off once these are settled.
       privacy line names the host the question goes to, as Ollama's does.
       Test against an OpenAI-style server that is not OpenAI before calling
       it done, as their streaming and error replies differ in small ways.
+      **Done 2026-12-11** (both apps): *Custom* is the fifth provider. It
+      takes an address (`…/v1`, with or without `/chat/completions`; http
+      only for this machine or the local network), an optional key and a
+      model, typed or chosen from `…/models` after *Test connection*. No
+      separate name field: messages and the privacy line use the address's
+      host, which is what the reader recognises. Its address and model are
+      stored apart from the named providers' (`cloud_custom_url`,
+      `cloud_custom_model`), so switching away and back loses nothing; its
+      answers go through the reasoning filter, as Ollama's do; and it gets a
+      24,000-character context budget rather than 60,000, since it may be a
+      small model with a short context.
 - [ ] **New tagline: "Bible & Christian Theology Research".** Asked
       2026-12-10, replacing "Theology research" and its variants everywhere
       the app describes itself. Where it appears now:
