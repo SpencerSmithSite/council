@@ -435,12 +435,20 @@ extension View {
     /// leading edge (Notes, Search, Collections) unless something else held
     /// the trailing end (Library's star), so a flexible space goes first and
     /// the field stays at the trailing edge on every page.
-    func quietNavigationTitle(_ title: LocalizedStringKey) -> some View {
+    ///
+    /// A page with its own buttons to keep beside that field passes
+    /// `trailingSpace: false` and puts the flexible space first in its own
+    /// toolbar, ahead of the buttons: items from separate `.toolbar`
+    /// modifiers aren't laid out in a dependable order, and Library's landed
+    /// ahead of this space, at the leading edge (2026-12-12).
+    func quietNavigationTitle(_ title: LocalizedStringKey, trailingSpace: Bool = true) -> some View {
         #if os(macOS)
         navigationTitle(title)
             .toolbar(removing: .title)
             .toolbar {
-                ToolbarSpacer(.flexible, placement: .automatic)
+                if trailingSpace {
+                    ToolbarSpacer(.flexible, placement: .automatic)
+                }
             }
         #else
         navigationTitle(title)

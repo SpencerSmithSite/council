@@ -20,6 +20,13 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   typed word for word is marked Exact, and one that nearly does is marked
   Close, so a passage that only shares a few words is never mistaken for
   the source of a line.
+- **Export your notes, highlights and bookmarks.** Export, on the Notes
+  screen and in Settings, writes everything you've written, highlighted and
+  bookmarked to one Markdown file that reads well as plain text: each
+  passage with its work and date, the words you marked as a quotation and
+  your own words beneath. On iPhone, iPad and Android it opens the share
+  sheet (save to Files, mail it, send it to another app); on the Mac,
+  Windows and Linux it asks where to save it.
 - **A catechism question each day on Home,** under Continue reading, with
   its answer one tap away. Choose the Westminster Shorter (the default),
   Heidelberg, Luther's Small, Spurgeon's Puritan or Philaret's Orthodox
@@ -62,6 +69,8 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Fixes
 
+- **The Mac's Library toolbar is tidy.** Collapse All and the star filter
+  sit together beside the search field, not adrift at the left.
 - **Highlights stay on the words you marked** when the library's text is
   corrected. Each highlight and note remembers its words, and the reader now
   finds them again instead of trusting where they used to start, so a fixed
