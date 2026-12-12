@@ -1,8 +1,9 @@
 import CouncilCore
 import SwiftUI
 
-/// Home: the day, a verse set large, where the reader left off, a catechism
-/// question, and what they have been reading lately. The native counterpart of
+/// Home: the day, a verse set large, where the reader left off, today's
+/// reading from any plan, a catechism question, and what they have been
+/// reading lately. The native counterpart of
 /// lib/src/screens/home_screen.dart, and the Quiet design's front page.
 ///
 /// Content only: the Home tab supplies the NavigationStack, the Settings gear
@@ -35,6 +36,11 @@ struct HomeView: View {
     /// Whether today's answer is showing: each question comes first on its
     /// own, to answer from memory.
     @State private var answerShown = false
+    /// The reading plans, and their works' sections (by source id) to name
+    /// and open each day's portion. A plan whose work isn't installed has none.
+    @State private var plans: [ReadingPlan] = []
+    @State private var planSections: [Int: [SectionHeader]] = [:]
+    @State private var showingPlanPicker = false
 
     var body: some View {
         ScrollView {
@@ -55,6 +61,35 @@ struct HomeView: View {
                     .padding(.bottom, QuietSpace.m)
                     .padding(.top, QuietSpace.section + QuietSpace.s)
                 continueReading
+
+                ForEach(plans) { plan in
+                    HStack(alignment: .firstTextBaseline) {
+                        QuietLabel(verbatim: plan.name)
+                        Spacer(minLength: QuietSpace.m)
+                        PlanMenu(plan: plan) { showingPlanPicker = true }
+                    }
+                    .padding(.bottom, QuietSpace.m)
+                    .padding(.top, QuietSpace.section)
+                    PlanToday(plan: plan, sections: planSections[plan.sourceID], today: today)
+                }
+                if plans.isEmpty, model.library != nil {
+                    Button {
+                        showingPlanPicker = true
+                    } label: {
+                        HStack(spacing: QuietSpace.xs) {
+                            Text("Begin a reading plan")
+                            Image(systemName: "chevron.right")
+                                .imageScale(.small)
+                                .accessibilityHidden(true)
+                        }
+                        .font(.quietSecondary)
+                        .foregroundStyle(palette.accent)
+                        .padding(.vertical, QuietSpace.s)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, QuietSpace.l)
+                }
 
                 if let question, let catechisms = DailyCatechisms.bundled,
                    let catechism = catechisms.catechism(for: catechismChoice) {
@@ -109,6 +144,17 @@ struct HomeView: View {
         .settingsSheet(isPresented: $showingSettings)
         #endif
         .councilScreenBackground()
+        .sheet(isPresented: $showingPlanPicker) {
+            ReadingPlanPicker { plan in
+                model.changePlans { $0.add(plan) }
+            }
+            .councilTextScale()
+        }
+        .task(id: PlansKey(revision: model.readingPlansRevision, content: model.contentRevision,
+                           libraryReady: model.library != nil)) {
+            plans = model.readingPlans.plans()
+            await loadPlanSections()
+        }
         .task(id: DetailsKey(revision: model.recentReadingRevision, libraryReady: model.library != nil)) {
             recent = model.recentReading.entries()
             await loadDetails()
@@ -220,8 +266,28 @@ struct HomeView: View {
         authors = found
     }
 
+    /// Each plan's work's sections, from the library.
+    private func loadPlanSections() async {
+        guard let library = model.library else { return }
+        var found: [Int: [SectionHeader]] = [:]
+        for plan in plans where found[plan.sourceID] == nil {
+            if let sections = try? await library.sections(ofSource: plan.sourceID), !sections.isEmpty {
+                found[plan.sourceID] = sections
+            }
+        }
+        planSections = found
+    }
+
+    /// What the plans are shown for: a change to them, a pack change (a
+    /// plan's work installed or removed), or the library opening.
+    private struct PlansKey: Equatable {
+        let revision: Int
+        let content: Int
+        let libraryReady: Bool
+    }
+
     /// assets/daily_verses.json, read once.
-    private static let verses: DailyVerses? = {
+    fileprivate static let verses: DailyVerses? = {
         guard let url = Bundle.main.url(forResource: "daily_verses", withExtension: "json"),
               let data = try? Data(contentsOf: url)
         else { return nil }
@@ -490,6 +556,363 @@ private struct CatechismMenu: View {
         #endif
         .fixedSize()
         .accessibilityLabel("Catechism: \(current.shortTitle)")
+    }
+}
+
+/// A plan's reading for today: the portion in the display serif ("Genesis
+/// 1–3"), which day of the plan it is, a hairline of the plan's progress,
+/// and "Mark as Read" ("Done for today" beside it once a portion has been
+/// marked today, when what shows is the next, to read ahead). Tapping the
+/// portion opens the work at its first section. A plan whose work isn't
+/// installed says so; a finished one says when. Page content, as the
+/// catechism question is: no card, no fill.
+private struct PlanToday: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.councilPalette) private var palette
+    let plan: ReadingPlan
+    /// The work's sections, or nil when it isn't installed.
+    let sections: [SectionHeader]?
+    let today: Date
+
+    var body: some View {
+        if let portion = plan.current {
+            VStack(alignment: .leading, spacing: QuietSpace.s) {
+                if let sections, sections.indices.contains(portion.lowerBound) {
+                    NavigationLink(value: ReadingRoute.source(id: plan.sourceID, title: plan.title,
+                                                              unitID: sections[portion.lowerBound].id)) {
+                        summary(portion, titles: sections.map(\.title))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Opens today's reading")
+                } else {
+                    summary(portion, titles: nil)
+                }
+                HStack {
+                    Button("Mark as Read") {
+                        withAnimation(.smooth(duration: 0.3)) {
+                            model.changePlans { $0.markRead(plan.id) }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .font(.quietSecondary)
+                    .foregroundStyle(palette.accent)
+                    .padding(.vertical, QuietSpace.s)
+                    .contentShape(.rect)
+                    Spacer(minLength: QuietSpace.m)
+                    if plan.read(on: today) {
+                        Label("Done for today", systemImage: "checkmark")
+                            .font(.quietSecondary)
+                            .foregroundStyle(palette.secondaryLabel)
+                            .transition(.opacity)
+                    }
+                }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: QuietSpace.s) {
+                Text("Read through")
+                    .font(.councilDisplay(size: 28, relativeTo: .title2))
+                    .foregroundStyle(palette.text)
+                Group {
+                    if let last = plan.lastDone {
+                        Text("All \(plan.days) days, finished \(last.formatted(.dateTime.day().month(.wide)))")
+                    } else {
+                        Text("All \(plan.days) days")
+                    }
+                }
+                .font(.quietSecondary)
+                .foregroundStyle(palette.secondaryLabel)
+            }
+            .padding(.vertical, QuietSpace.xs)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// The portion's name and the day, any note under it, and the hairline.
+    private func summary(_ portion: Range<Int>, titles: [String?]?) -> some View {
+        let name = titles.map { PortionTitle(titles: $0, portion: portion) }
+        return VStack(alignment: .leading, spacing: QuietSpace.m) {
+            HStack(alignment: .lastTextBaseline, spacing: QuietSpace.m) {
+                Text(name?.title ?? plan.title)
+                    .font(.councilDisplay(size: 28, relativeTo: .title2))
+                    .foregroundStyle(palette.text)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Text("Day \(plan.done + 1) of \(plan.days)")
+                    .font(.quietSecondary)
+                    .monospacedDigit()
+                    .foregroundStyle(palette.secondaryLabel)
+            }
+            if titles == nil {
+                note("Install this work again to carry on.")
+            } else if let name, name.more > 0 {
+                note(name.more == 1 ? "and the next section" : "and \(name.more) more sections")
+            }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(palette.separator)
+                    Capsule().fill(palette.accent)
+                        .frame(width: proxy.size.width * plan.fraction)
+                }
+            }
+            .frame(height: 2)
+            .accessibilityHidden(true)
+        }
+        .padding(.vertical, QuietSpace.xs)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.quietSecondary)
+            .foregroundStyle(palette.secondaryLabel)
+            .padding(.top, -QuietSpace.s)
+    }
+}
+
+/// A plan's menu, at its label's right (glass, as every menu is): taking
+/// back the last mark, starting over, beginning another plan, or stopping.
+private struct PlanMenu: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.councilPalette) private var palette
+    let plan: ReadingPlan
+    let beginAnother: () -> Void
+
+    var body: some View {
+        Menu {
+            if plan.done > 0 {
+                Button(plan.isFinished ? "Mark the Last Day Unread" : "Mark Day \(plan.done) Unread",
+                       systemImage: "arrow.uturn.backward") {
+                    model.changePlans { $0.markUnread(plan.id) }
+                }
+                Button("Start Over", systemImage: "arrow.counterclockwise") {
+                    model.changePlans { $0.restart(plan.id) }
+                }
+            }
+            Button("Begin Another Plan", systemImage: "plus") { beginAnother() }
+            Divider()
+            Button("Stop This Plan", systemImage: "xmark", role: .destructive) {
+                model.changePlans { $0.remove(plan.id) }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.quietMeta)
+                .foregroundStyle(palette.secondaryLabel)
+                .frame(minWidth: 28, minHeight: 20)
+                .contentShape(.rect)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        #if os(macOS)
+        .menuIndicator(.hidden)
+        #endif
+        .fixedSize()
+        .accessibilityLabel("Plan Options")
+    }
+}
+
+/// Which plan to begin: the Bible plans, or any work in the library at a pace
+/// the reader picks. Flutter's `showReadingPlanPicker`
+/// (lib/src/widgets/reading_plan_picker.dart) is the same sheet.
+struct ReadingPlanPicker: View {
+    let begin: (ReadingPlan) -> Void
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.councilPalette) private var palette
+    @Environment(\.dismiss) private var dismiss
+    @State private var filter = ""
+    @State private var works: [ShelfSource]?
+    /// The KJV, its title and sections, for the Bible plans.
+    @State private var bible: (source: ShelfSource, titles: [String?])?
+    @State private var failed = false
+
+    var body: some View {
+        NavigationStack {
+            content
+                .navigationTitle("Begin a Reading Plan")
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                .searchable(text: $filter, placement: .navigationBarDrawer(displayMode: .always),
+                            prompt: "Catechisms, confessions, any work")
+                #else
+                .searchable(text: $filter, prompt: "Catechisms, confessions, any work")
+                #endif
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(role: .close) { dismiss() }
+                    }
+                }
+                .navigationDestination(for: ShelfSource.self) { work in
+                    ReadingPacePicker(work: work) { days, count in
+                        start(name: work.title, work: work, first: 0, count: count, days: days)
+                    }
+                }
+        }
+        .task(id: model.contentRevision) { await load() }
+        .presentationDetents([.large])
+        #if os(macOS)
+        .frame(minWidth: 440, idealWidth: 480, minHeight: 520, idealHeight: 620)
+        #endif
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if failed {
+            ContentUnavailableView("Library Unavailable", systemImage: "exclamationmark.triangle",
+                                   description: Text("The library couldn't be read just now."))
+        } else if let works {
+            let shown = works.filter(matches)
+            List {
+                if filter.isEmpty {
+                    Section {
+                        Text("A portion a day, kept on Home. Miss a day and it waits for you.")
+                            .font(.quietSecondary)
+                            .foregroundStyle(palette.secondaryLabel)
+                            .listRowBackground(Color.clear)
+                    }
+                }
+                if filter.isEmpty, let bible {
+                    Section {
+                        ForEach(ReadingPlanPreset.bible) { preset in
+                            if let range = preset.range(in: bible.titles) {
+                                Button {
+                                    start(name: preset.name, work: bible.source, first: range.first,
+                                          count: range.count, days: preset.days)
+                                } label: {
+                                    row(title: preset.name,
+                                        detail: ReadingPace.describe(range.count, preset.days),
+                                        isWork: false)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    } header: {
+                        QuietLabel("The Bible")
+                    }
+                }
+                if !shown.isEmpty {
+                    Section {
+                        ForEach(shown) { work in
+                            NavigationLink(value: work) {
+                                row(title: work.title, detail: work.author, isWork: true)
+                            }
+                        }
+                    } header: {
+                        QuietLabel("Any work, a little a day")
+                    }
+                }
+            }
+            .overlay {
+                if !filter.isEmpty, shown.isEmpty {
+                    ContentUnavailableView.search(text: filter)
+                }
+            }
+        } else {
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private func row(title: String, detail: String?, isWork: Bool) -> some View {
+        HStack(spacing: QuietSpace.m) {
+            VStack(alignment: .leading, spacing: QuietSpace.xxs) {
+                Text(title)
+                    .font(isWork ? Font.quietRowTitle : Font.body)
+                    .foregroundStyle(palette.text)
+                if let detail, !detail.isEmpty {
+                    Text(detail)
+                        .font(.quietMeta)
+                        .foregroundStyle(palette.secondaryLabel)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .contentShape(.rect)
+    }
+
+    private func matches(_ work: ShelfSource) -> Bool {
+        let text = filter.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return true }
+        return work.title.localizedCaseInsensitiveContains(text)
+            || (work.author ?? "").localizedCaseInsensitiveContains(text)
+    }
+
+    private func start(name: String, work: ShelfSource, first: Int, count: Int, days: Int) {
+        let now = Date.now
+        begin(ReadingPlan(id: String(Int((now.timeIntervalSince1970 * 1000).rounded())), name: name,
+                          sourceID: work.id, title: work.title, first: first, count: count, days: days,
+                          started: now))
+        dismiss()
+    }
+
+    private func load() async {
+        guard let library = model.library else { return }
+        do {
+            let shelf = try await library.shelf()
+            works = shelf.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+            if let bibleID = HomeView.verses?.verse(for: .now)?.sourceID, let source = shelf.first(where: { $0.id == bibleID }) {
+                let titles = try await library.sections(ofSource: bibleID).map(\.title)
+                bible = titles.isEmpty ? nil : (source, titles)
+            }
+        } catch {
+            failed = true
+        }
+    }
+}
+
+/// How much of a work to read a day: a few a day, or the whole in a month,
+/// three months or a year, where each gives every day something to read.
+private struct ReadingPacePicker: View {
+    let work: ShelfSource
+    let choose: (_ days: Int, _ count: Int) -> Void
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.councilPalette) private var palette
+    @State private var titles: [String?]?
+
+    var body: some View {
+        Group {
+            if let titles, !titles.isEmpty {
+                let unit = ContentsIndex(titles: titles).groups ? "chapter" : "section"
+                List {
+                    Section {
+                        ForEach(ReadingPace.options(for: titles.count, unit: unit)) { pace in
+                            Button {
+                                choose(pace.days, titles.count)
+                            } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: QuietSpace.xxs) {
+                                        Text(pace.label)
+                                            .foregroundStyle(palette.text)
+                                        Text(pace.detail)
+                                            .font(.quietMeta)
+                                            .foregroundStyle(palette.secondaryLabel)
+                                    }
+                                    Spacer(minLength: 0)
+                                }
+                                .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    } header: {
+                        QuietLabel(verbatim: titles.count == 1 ? "One \(unit)"
+                                   : "\(titles.count) \(unit)s · how much a day?")
+                    }
+                }
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .navigationTitle(work.title)
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .task {
+            titles = (try? await model.library?.sections(ofSource: work.id).map(\.title)) ?? []
+        }
     }
 }
 

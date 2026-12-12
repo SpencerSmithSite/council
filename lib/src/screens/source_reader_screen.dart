@@ -7,6 +7,7 @@ import '../reader/passage_reader.dart';
 import '../services/database_service.dart';
 import '../services/settings_provider.dart';
 import '../services/settings_service.dart';
+import '../services/reading_plans.dart';
 import '../services/recent_reading.dart';
 import '../speech/read_aloud_player.dart';
 import '../speech/speech_voice.dart';
@@ -58,6 +59,13 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   final SettingsService _settings = SettingsService();
 
   late final ReadAloudPlayer _player;
+
+  /// The reading plans through this work, so the last section of a day's
+  /// portion can offer to mark it read.
+  List<ReadingPlan> _plans = const [];
+
+  /// The section a portion was just marked read at, and what to say there.
+  ({int index, String text})? _marked;
 
   /// The section read-aloud was last heard in, to tell whether the reader is
   /// following it (still on that section) when it moves on to the next.
@@ -130,8 +138,12 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
       SELECT id, title, unit_number FROM content_units
       WHERE source_id = ? ORDER BY sequence
     ''', [widget.sourceId]);
+    final plans = await ReadingPlanStore().load();
     if (!mounted) return;
-    setState(() => _sections = sections);
+    setState(() {
+      _sections = sections;
+      _plans = [for (final p in plans) if (p.sourceId == widget.sourceId) p];
+    });
     if (sections.isEmpty) return;
 
     // Resume where this work was left, unless a specific section was asked
@@ -179,6 +191,29 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
       index: bounded,
       at: DateTime.now(),
     ));
+  }
+
+  /// The plans whose portion for today ends at the section on the page.
+  List<ReadingPlan> get _endingHere => [
+        for (final p in _plans)
+          if (p.current case final portion? when portion.end - 1 == _index) p,
+      ];
+
+  Future<void> _markRead(ReadingPlan plan) async {
+    final store = ReadingPlanStore();
+    await store.markRead(plan.id, DateTime.now());
+    final plans = await store.load();
+    if (!mounted) return;
+    setState(() {
+      _plans = [for (final p in plans) if (p.sourceId == widget.sourceId) p];
+      final day = plan.done + 1;
+      _marked = (
+        index: _index,
+        text: day >= plan.days
+            ? 'Plan read through. Well done.'
+            : 'Day $day of ${plan.days} read',
+      );
+    });
   }
 
   @override
@@ -314,6 +349,14 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                             height: 1.6,
                           ),
                         ),
+                        for (final plan in _endingHere)
+                          _PlanEnd(
+                            plan: plan,
+                            onMarkRead: () => _markRead(plan),
+                          ),
+                        if (_marked case final marked?
+                            when marked.index == _index)
+                          _PlanMarked(text: marked.text),
                       ],
                     ),
                   ),
@@ -743,6 +786,72 @@ class _ReadAloudBar extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: kReadingMeasure + 40),
           child: capsule,
+        ),
+      ),
+    );
+  }
+}
+
+/// At the foot of the last section of a day's portion: a hairline, which
+/// plan this was the reading for, and "Mark as read". Page content, set
+/// quietly after the text, where the reader arrives at it.
+class _PlanEnd extends StatelessWidget {
+  final ReadingPlan plan;
+  final VoidCallback onMarkRead;
+
+  const _PlanEnd({required this.plan, required this.onMarkRead});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 40),
+      child: Center(
+        child: Column(
+          children: [
+            Container(width: 24, height: 1, color: scheme.primary),
+            const SizedBox(height: 16),
+            Text(
+              'The end of day ${plan.done + 1} in ${plan.name}',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.tonal(
+              onPressed: onMarkRead,
+              child: const Text('Mark as read'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Where a portion was just marked read: a check and which day it was.
+class _PlanMarked extends StatelessWidget {
+  final String text;
+
+  const _PlanMarked({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 40),
+      child: Center(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(AppIcons.check, size: 18, color: scheme.primary),
+            const SizedBox(width: 8),
+            Text(text,
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: scheme.primary)),
+          ],
         ),
       ),
     );

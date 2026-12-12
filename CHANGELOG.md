@@ -9,6 +9,12 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### New
 
+- **Reading plans.** Begin one from Home: the Bible in a year (three or
+  four chapters a day), the New Testament in 90 days, the Psalms in a month,
+  or any work in your library (a catechism, a confession, a long book) at a
+  pace you choose. Today's reading sits on Home under Continue reading and
+  opens where it starts; mark it read there or at the end of the day's last
+  chapter in the reader. A missed day waits for you rather than piling up.
 - **A catechism question each day on Home,** under Continue reading, with
   its answer one tap away. Choose the Westminster Shorter (the default),
   Heidelberg, Luther's Small, Spurgeon's Puritan or Philaret's Orthodox
