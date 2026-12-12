@@ -44,6 +44,13 @@ public enum HybridRanker {
     /// otherwise one more bm25 hit among dozens that hold the words apart.
     /// Agreeing with the OR ranking is what lifts it.
     ///
+    /// It counts half as much as the others by default. At full weight a pair
+    /// of common words ("Holy Spirit", "the Lord's") outvoted the passages the
+    /// other engines agreed on: across the golden queries it pushed Luke 22
+    /// out of "the Lord's Supper" and John 10 out of "the Lord is my shepherd".
+    /// At half, a passage it agrees on with the OR ranking still rises to the
+    /// top, which is all the paraphrase case needs.
+    ///
     /// Ties are everywhere — a unit at position *i* in one list scores the same
     /// as a different unit at position *i* in another — and are broken by
     /// ascending unit id. For tied sums to be bit-identical to the Dart ones,
@@ -57,7 +64,7 @@ public enum HybridRanker {
         lexicalWeight: Double = 1.0,
         semanticWeight: Double = 1.0,
         tagWeight: Double = 1.0,
-        proximityWeight: Double = 1.0,
+        proximityWeight: Double = 0.5,
         limit: Int? = nil
     ) -> [Int] {
         var scores: [Int: Double] = [:]

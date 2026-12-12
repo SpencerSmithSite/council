@@ -101,7 +101,7 @@ The fields appear in pipeline order.
 | `allowedUnitIds` | The scope passed to semantic search, as sorted inclusive `[start, end]` id runs. `null` means unscoped. `[]` means the scope admits no units, so semantic returns nothing. |
 | `allowedUnitCount` | The number of ids in that scope, or `null`. |
 | `semantic` | The ranked unit ids semantic search returned: `vectorTop` in order, filtered to `allowedUnitIds`, deduplicated by unit, cut at `semanticLimit`. |
-| `fused` | `HybridRanker.fuse(lexical, semantic, tags: tagIds, proximity: proximity.ids, limit: 24)`. |
+| `fused` | `HybridRanker.fuse(lexical, semantic, tags: tagIds, proximity: proximity.ids, limit: 24)`, the proximity ranking at its default half weight. |
 | `namedTraditionCalls` | The scoped FTS queries `_ensureNamedTraditions` ran after fusion (`limit` 2). These happen only when 2 or more traditions are recognised. |
 | `final` | The unit ids `searchForRAG` returned, which are what the chat screen uses: after diversification and named-tradition balancing. |
 | `finalContent` | Per returned row: `id`, plus `length` and `head` (the first 48 characters) of the `content` that `_bestChunkText` chose. Both are measured in UTF-16 code units. |
