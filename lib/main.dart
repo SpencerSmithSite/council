@@ -461,6 +461,24 @@ class _MainScreenState extends State<MainScreen> {
             ),
           ),
 
+          // Under a phone's status bar, the page itself, fading out across
+          // the floating bubbles: content scrolls away beneath them rather
+          // than running through the clock. Phones only (a desktop window
+          // has no status bar, and a see-through one would show a band).
+          if (top > 0)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: top + 60,
+              child: IgnorePointer(
+                child: _TopScrim(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  solid: top / (top + 60),
+                ),
+              ),
+            ),
+
           // Top-left: open the navigation drawer.
           Positioned(
             top: top + 8,
@@ -502,6 +520,40 @@ class _MainScreenState extends State<MainScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The page's colour under a phone's status bar, solid there so the clock
+/// reads, then easing out across the floating bubbles on a smooth curve (no
+/// step for the eye to catch). A wash, not a blur: a blur ends in a hard line
+/// and smears the bubbles' shadows, and a long wash lets Home's verse glow
+/// run on beneath it rather than cutting it off with a darker bar.
+class _TopScrim extends StatelessWidget {
+  final Color color;
+
+  /// Where the status bar ends, as a fraction of the height.
+  final double solid;
+
+  const _TopScrim({required this.color, required this.solid});
+
+  @override
+  Widget build(BuildContext context) {
+    // An ease-out from solid to nothing: alpha (1 - t)^2 at a few points.
+    const steps = [0.0, 0.15, 0.35, 0.6, 1.0];
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            color,
+            for (final t in steps)
+              color.withValues(alpha: color.a * (1 - t) * (1 - t)),
+          ],
+          stops: [0, for (final t in steps) solid + (1 - solid) * t],
+        ),
       ),
     );
   }

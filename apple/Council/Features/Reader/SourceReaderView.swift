@@ -40,6 +40,12 @@ struct SourceReaderView: View {
     @State private var foundInTitle: [Range<Int>] = []
     @State private var reveal = FindReveal()
     @State private var follow = SpeakingFollow()
+    /// The reading plans through this work, so the last section of a day's
+    /// portion can offer to mark it read.
+    @State private var plans: [ReadingPlan] = []
+    /// The section a portion was just marked read at, the plan as it was,
+    /// and what to say there.
+    @State private var marked: (sectionID: Int, plan: ReadingPlan, text: String)?
 
     init(sourceID: Int, title: String, initialUnitID: Int? = nil, find: SearchHits? = nil) {
         self.sourceID = sourceID
@@ -135,6 +141,9 @@ struct SourceReaderView: View {
                       unitID != reader.currentID, let index = reader.index(of: unitID) else { return }
                 Task { await reader.jump(to: index) }
             }
+            .task(id: model.readingPlansRevision) {
+                plans = model.readingPlans.plans().filter { $0.sourceID == sourceID }
+            }
             .task(id: model.bookmarksRevision) {
                 bookmarked = Set(model.bookmarks.bookmarks().map(\.contentId))
             }
@@ -183,7 +192,10 @@ struct SourceReaderView: View {
                                   reveal: reveal,
                                   speaking: speaking(in: section.id),
                                   onSpeaking: { follow.keepInView($0, reader: reader, geometry: reveal.geometry) },
-                                  follow: follow)
+                                  follow: follow,
+                                  planEnds: plansEnding(at: section.id),
+                                  marked: marked?.sectionID == section.id ? marked.map { (plan: $0.plan, text: $0.text) } : nil,
+                                  onMarkRead: { markRead($0, at: section.id) })
                         .padding(.horizontal, style.horizontalMargin)
                         .frame(maxWidth: 720)
                         .frame(maxWidth: .infinity)
@@ -266,6 +278,25 @@ struct SourceReaderView: View {
         if let initialUnitID, reader.loaded[initialUnitID]?.unit.content != foundText {
             found = []
             foundInTitle = []
+        }
+    }
+
+    /// The plans whose portion for today ends with section `id`.
+    private func plansEnding(at id: Int) -> [ReadingPlan] {
+        plans.filter { plan in
+            guard let portion = plan.current else { return false }
+            let last = portion.upperBound - 1
+            return reader.sections.indices.contains(last) && reader.sections[last].id == id
+        }
+    }
+
+    private func markRead(_ plan: ReadingPlan, at sectionID: Int) {
+        let day = plan.done + 1
+        withAnimation(.smooth(duration: 0.3)) {
+            model.changePlans { $0.markRead(plan.id) }
+            plans = model.readingPlans.plans().filter { $0.sourceID == sourceID }
+            marked = (sectionID, plan, day >= plan.days ? String(localized: "Plan read through. Well done.")
+                                                  : String(localized: "Day \(day) of \(plan.days) read"))
         }
     }
 
@@ -382,6 +413,12 @@ private struct ReaderSection: View {
     let speaking: Range<Int>?
     let onSpeaking: (CGRect) -> Void
     let follow: SpeakingFollow
+    /// The plans whose day's portion ends with this section.
+    let planEnds: [ReadingPlan]
+    /// The plan (as it was) whose portion was just marked read here, and what
+    /// to say.
+    let marked: (plan: ReadingPlan, text: String)?
+    let onMarkRead: (ReadingPlan) -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(WindowRouter.self) private var router: WindowRouter?
@@ -403,6 +440,14 @@ private struct ReaderSection: View {
             }
             if let loaded {
                 passage(loaded)
+                ForEach(planEnds) { plan in
+                    PlanEnd(plan: plan, done: nil) { onMarkRead(plan) }
+                }
+                if let marked {
+                    // The same block, the button giving way to the
+                    // confirmation, so the page above doesn't move.
+                    PlanEnd(plan: marked.plan, done: marked.text) {}
+                }
             } else {
                 Color.clear
                     .frame(height: SourceReaderModel.placeholderHeight)
@@ -441,6 +486,50 @@ private struct ReaderSection: View {
             if !found.isEmpty { reveal.textTop = top }
             if speaking != nil { follow.textTop = top }
         }
+    }
+}
+
+/// At the foot of the last section of a day's portion: a short rule in the
+/// accent, which plan this was the reading for, and Mark as Read in Liquid
+/// Glass. Set quietly after the text, where the reader arrives at it.
+private struct PlanEnd: View {
+    @Environment(\.councilPalette) private var palette
+    let plan: ReadingPlan
+    /// What to say once the portion is marked, in the button's place.
+    let done: String?
+    let markRead: () -> Void
+
+    var body: some View {
+        VStack(spacing: QuietSpace.l) {
+            Rectangle()
+                .fill(palette.accent)
+                .frame(width: 24, height: 1)
+                .accessibilityHidden(true)
+            Text("The end of day \(plan.done + 1) in \(plan.name)")
+                .font(.quietSecondary)
+                .foregroundStyle(palette.secondaryLabel)
+                .multilineTextAlignment(.center)
+            ZStack {
+                // Always laid out, so the block keeps its height when the
+                // confirmation replaces it.
+                Button("Mark as Read", systemImage: "checkmark", action: markRead)
+                    .font(.quietSecondary.weight(.medium))
+                    .foregroundStyle(palette.accent)
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
+                    .opacity(done == nil ? 1 : 0)
+                    .disabled(done != nil)
+                    .accessibilityHidden(done != nil)
+                if let done {
+                    Label(done, systemImage: "checkmark")
+                        .font(.quietSecondary.weight(.medium))
+                        .foregroundStyle(palette.accent)
+                        .transition(.opacity)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, QuietSpace.xxl)
     }
 }
 

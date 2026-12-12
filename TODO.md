@@ -1786,9 +1786,14 @@ SOURCES.md, under *Found by comparison*.
       Shorter, Heidelberg, Luther's Small, Spurgeon's Puritan and Philaret;
       `tools/build_daily_catechism.py`). The Baltimore waits on its ingest.
 
-- [ ] **Reading plans.** Through the Bible, through a confession or catechism,
+- [x] **Reading plans.** Through the Bible, through a confession or catechism,
       or through a long work a little a day, with the place kept on Home under
-      Continue reading.
+      Continue reading. **Done 2026-12-12** (both apps): the Bible in a year,
+      the New Testament in 90 days, the Psalms in a month, or any work at a
+      chosen pace; self-paced (a day moves on when marked read, at Home or at
+      the end of its last section in the reader). Stored under
+      `reading_plans` in both apps. Not yet: reminders, and plans that
+      weave Old and New Testament together each day.
 
 - [x] **Export notes, highlights and bookmarks.** One readable Markdown file
       of everything the reader has written, marked and kept, until there is

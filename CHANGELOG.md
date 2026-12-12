@@ -9,6 +9,12 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### New
 
+- **Reading plans.** Begin one from Home: the Bible in a year (three or
+  four chapters a day), the New Testament in 90 days, the Psalms in a month,
+  or any work in your library (a catechism, a confession, a long book) at a
+  pace you choose. Today's reading sits on Home under Continue reading and
+  opens where it starts; mark it read there or at the end of the day's last
+  chapter in the reader. A missed day waits for you rather than piling up.
 - **Is this quote real?** Put a quotation in quote marks in Search, with or
   without who it is usually pinned on, and Council says whether your library
   has it word for word, nearly (a word or a spelling different), only in
@@ -41,6 +47,9 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Changes
 
+- **On Android, scrolled pages no longer run under the clock.** The page's
+  colour sits behind the status bar and fades out across the floating menu
+  and settings buttons.
 - **Ask answers stay with their sources.** The model is told to answer only
   from the passages it is given, to cite only those, and to say what they
   don't cover rather than fill the gap from memory. An answer that still

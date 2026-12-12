@@ -65,6 +65,10 @@ final class AppModel {
     let recentReading = RecentReadingStore()
     private(set) var recentReadingRevision = 0
     let recentSearches = RecentSearches()
+    /// The reading plans, for Home and the reader. Change them through
+    /// `changePlans` so `readingPlansRevision` moves.
+    let readingPlans = ReadingPlanStore()
+    private(set) var readingPlansRevision = 0
 
     /// The AI backend and its status: see `InferenceModel`. Started with the
     /// app, independently of the corpus, so the Ask tab knows what it is
@@ -190,6 +194,12 @@ final class AppModel {
         recentReading.note(RecentReading(sourceID: sourceID, title: title, author: author,
                                          section: section, index: index))
         recentReadingRevision += 1
+    }
+
+    /// Changes the reading plans and tells the screens showing them.
+    func changePlans(_ change: (ReadingPlanStore) -> Void) {
+        change(readingPlans)
+        readingPlansRevision += 1
     }
 
     /// Adds or removes the bookmark on a passage and tells the screens.

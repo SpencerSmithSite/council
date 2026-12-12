@@ -4,17 +4,20 @@ import 'package:provider/provider.dart';
 import '../services/daily_catechism.dart';
 import '../services/daily_verse.dart';
 import '../services/database_service.dart';
+import '../services/reading_plans.dart';
 import '../services/recent_reading.dart';
 import '../services/settings_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/floating_insets.dart';
 import '../theme/floating_controls.dart';
 import '../theme/quiet_widgets.dart';
+import '../widgets/reading_plan_picker.dart';
 import 'settings_screen.dart';
 import 'source_reader_screen.dart';
 
-/// Home: the day, a verse set large, where the reader left off, a catechism
-/// question, and what they have been reading lately.
+/// Home: the day, a verse set large, where the reader left off, today's
+/// reading from any plan, a catechism question, and what they have been
+/// reading lately.
 ///
 /// The Quiet design's front page. Nothing on it is a control panel: one verse
 /// to read, one place to pick up, one question to learn, a short list.
@@ -39,6 +42,11 @@ class HomeScreenState extends State<HomeScreen> {
   ReadingProgress? _progress;
   Map<int, String> _authors = const {};
 
+  /// The reading plans, and their works' section titles (by source id) to
+  /// name each day's portion. A plan whose work isn't installed has none.
+  List<ReadingPlan> _plans = const [];
+  Map<int, List<String?>> _planTitles = const {};
+
   @override
   void initState() {
     super.initState();
@@ -51,13 +59,32 @@ class HomeScreenState extends State<HomeScreen> {
     final verses = await DailyVerses.load();
     final catechisms = await DailyCatechisms.load();
     final recent = await RecentReadingStore().load();
+    final plans = await ReadingPlanStore().load();
     if (!mounted) return;
     setState(() {
       _verse = verses.forDate(DateTime.now());
       _catechisms = catechisms;
       _recent = recent;
+      _plans = plans;
     });
     await _loadDetails(recent);
+  }
+
+  /// Applies a change to the plans, then shows them as stored.
+  Future<void> _changePlans(
+      Future<void> Function(ReadingPlanStore) change) async {
+    final store = ReadingPlanStore();
+    await change(store);
+    final plans = await store.load();
+    if (!mounted) return;
+    setState(() => _plans = plans);
+    await _loadDetails(_recent ?? const []);
+  }
+
+  Future<void> _beginPlan() async {
+    final plan = await showReadingPlanPicker(context);
+    if (plan == null) return;
+    await _changePlans((store) => store.add(plan));
   }
 
   /// The Continue reading work's place in it, and the authors of the works
@@ -72,18 +99,25 @@ class HomeScreenState extends State<HomeScreen> {
     ReadingProgress? progress;
     var authors = const <int, String>{};
     final installed = <int>{};
+    final planTitles = <int, List<String?>>{};
     try {
+      for (final plan in _plans) {
+        if (planTitles.containsKey(plan.sourceId)) continue;
+        final titles = await db.getSectionTitles(plan.sourceId);
+        if (titles.isNotEmpty) planTitles[plan.sourceId] = titles;
+      }
       for (final c in _catechisms?.catechisms ?? const <Catechism>[]) {
         if (await db.hasSource(c.sourceId)) installed.add(c.sourceId);
       }
-      if (recent.isNotEmpty) {
-        final titles = await db.getSectionTitles(recent.first.sourceId);
-        progress = ReadingProgress.of(titles, recent.first.index);
+      final reading = readingBesides(recent, _plans);
+      if (reading.isNotEmpty) {
+        final titles = await db.getSectionTitles(reading.first.sourceId);
+        progress = ReadingProgress.of(titles, reading.first.index);
       }
       // History records the author now; entries written before it did are
       // looked up.
       authors = await db.getAuthors([
-        for (final r in recent.skip(1).take(4))
+        for (final r in reading.skip(1).take(4))
           if (r.author == null) r.sourceId,
       ]);
     } catch (_) {
@@ -94,10 +128,27 @@ class HomeScreenState extends State<HomeScreen> {
       _progress = progress;
       _authors = authors;
       _installedCatechisms = installed;
+      _planTitles = planTitles;
     });
   }
 
-  Future<void> _open(int sourceId, String title, {int? unitId}) async {
+  /// The works read lately, less any an unfinished plan is reading
+  /// through, whose place shows with the plan: what Continue reading and
+  /// Recently list. Two rows of the same Bible a chapter apart only confused.
+  static List<RecentReading> readingBesides(
+      List<RecentReading> recent, List<ReadingPlan> plans) {
+    final planned = {
+      for (final p in plans)
+        if (!p.isFinished) p.sourceId,
+    };
+    return [
+      for (final r in recent)
+        if (!planned.contains(r.sourceId)) r
+    ];
+  }
+
+  Future<void> _open(int sourceId, String title,
+      {int? unitId, int? index}) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -105,6 +156,7 @@ class HomeScreenState extends State<HomeScreen> {
           sourceId: sourceId,
           title: title,
           initialUnitId: unitId,
+          initialIndex: index,
         ),
       ),
     );
@@ -116,8 +168,13 @@ class HomeScreenState extends State<HomeScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final now = DateTime.now();
-    final recent = _recent ?? const <RecentReading>[];
+    final recent = readingBesides(_recent ?? const <RecentReading>[], _plans);
     final verse = _verse;
+    // Nothing to continue but a work a plan is reading through: the plan
+    // shows the place, so Continue reading steps aside.
+    final bibleInPlan = verse != null &&
+        _plans.any((p) => p.sourceId == verse.sourceId && !p.isFinished);
+    final showContinue = _recent == null || recent.isNotEmpty || !bibleInPlan;
     SettingsProvider? settings;
     try {
       settings = context.watch<SettingsProvider>();
@@ -191,8 +248,10 @@ class HomeScreenState extends State<HomeScreen> {
                         unitId: verse.unitId),
                   ),
                 const SizedBox(height: 56),
-                const QuietLabel('Continue reading'),
-                if (_recent == null)
+                if (showContinue) const QuietLabel('Continue reading'),
+                if (!showContinue)
+                  const SizedBox.shrink()
+                else if (_recent == null)
                   const SizedBox(height: 72)
                 else if (recent.isEmpty)
                   _ContinueReading(
@@ -214,6 +273,32 @@ class HomeScreenState extends State<HomeScreen> {
                     onTap: () =>
                         _open(recent.first.sourceId, recent.first.title),
                   ),
+                for (final plan in _plans) ...[
+                  SizedBox(
+                      height: !showContinue && plan == _plans.first ? 0 : 52),
+                  QuietLabel(
+                    plan.name,
+                    trailing: _PlanMenu(
+                      plan: plan,
+                      onMarkUnread: () =>
+                          _changePlans((s) => s.markUnread(plan.id)),
+                      onRestart: () => _changePlans((s) => s.restart(plan.id)),
+                      onStop: () => _changePlans((s) => s.remove(plan.id)),
+                      onBeginAnother: _beginPlan,
+                    ),
+                  ),
+                  _PlanToday(
+                    plan: plan,
+                    titles: _planTitles[plan.sourceId],
+                    now: now,
+                    onOpen: (index) =>
+                        _open(plan.sourceId, plan.title, index: index),
+                    onMarkRead: () => _changePlans(
+                        (s) => s.markRead(plan.id, DateTime.now())),
+                  ),
+                ],
+                if (_plans.isEmpty && _recent != null)
+                  _BeginPlanLink(onTap: _beginPlan),
                 if (catechisms != null &&
                     catechism != null &&
                     question != null) ...[
@@ -554,6 +639,248 @@ class _CatechismMenu extends StatelessWidget {
   }
 }
 
+/// A plan's reading for today: the portion in the display serif ("Genesis
+/// 1–3"), which day of the plan it is, a hairline of the plan's progress,
+/// and "Mark as read" ("Done for today" in its place once a portion has been
+/// marked today, when what shows is the next, to read ahead). Tapping the portion opens the work at its first section. A plan
+/// whose work isn't installed says so; a finished one says when.
+class _PlanToday extends StatelessWidget {
+  final ReadingPlan plan;
+
+  /// The work's section titles, or null when the work isn't installed.
+  final List<String?>? titles;
+  final DateTime now;
+  final ValueChanged<int> onOpen;
+  final VoidCallback onMarkRead;
+
+  const _PlanToday({
+    required this.plan,
+    required this.titles,
+    required this.now,
+    required this.onOpen,
+    required this.onMarkRead,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final titles = this.titles;
+    final portion = plan.current;
+    final meta = theme.textTheme.bodyMedium?.copyWith(
+      color: scheme.onSurfaceVariant,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final heading =
+        theme.textTheme.headlineLarge?.copyWith(fontSize: 28, height: 1.2);
+
+    if (portion == null) {
+      final last = plan.lastDone;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Read through', style: heading),
+            const SizedBox(height: 6),
+            Text(
+              last == null
+                  ? 'All ${plan.days} days'
+                  : 'All ${plan.days} days, finished ${_shortDate(last)}',
+              style: meta,
+            ),
+          ],
+        ),
+      );
+    }
+
+    final read = plan.readOn(now);
+    final name = titles == null
+        ? null
+        : PortionTitle.of(titles, portion.start, portion.end);
+    final dayLine = 'Day ${plan.done + 1} of ${plan.days}';
+
+    final body = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(
+                child: Text(
+                  name?.title ?? plan.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: heading,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(dayLine, style: meta),
+            ],
+          ),
+          if (titles == null) ...[
+            const SizedBox(height: 4),
+            Text('Install this work again to carry on.', style: meta),
+          ] else if (name != null && name.more > 0) ...[
+            const SizedBox(height: 4),
+            Text(
+                name.more == 1
+                    ? 'and the next section'
+                    : 'and ${name.more} more sections',
+                style: meta),
+          ],
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(1),
+            child: LinearProgressIndicator(
+              value: plan.fraction,
+              minHeight: 2,
+              color: scheme.primary,
+              backgroundColor: theme.dividerColor,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (titles == null)
+          body
+        else
+          Semantics(
+            button: true,
+            label: '${name?.title ?? plan.title}. $dayLine',
+            hint: 'Opens today\'s reading',
+            excludeSemantics: true,
+            child: InkWell(onTap: () => onOpen(portion.start), child: body),
+          ),
+        const SizedBox(height: 4),
+        // Once today's portion is read, what shows is tomorrow's: it can be
+        // read ahead (the reader still offers Mark as read at its end), but
+        // Home says it's done rather than inviting another mark.
+        if (read)
+          SizedBox(
+            height: 40,
+            child: Row(
+              children: [
+                Icon(AppIcons.check, size: 16, color: scheme.onSurfaceVariant),
+                const SizedBox(width: 6),
+                Text('Done for today', style: meta),
+              ],
+            ),
+          )
+        else
+          TextButton(
+            onPressed: onMarkRead,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              minimumSize: const Size(0, 40),
+              alignment: Alignment.centerLeft,
+              foregroundColor: scheme.primary,
+            ),
+            child: Text('Mark as read',
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: scheme.primary)),
+          ),
+      ],
+    );
+  }
+
+  static String _shortDate(DateTime d) =>
+      '${d.day} ${HomeScreenState._months[d.month - 1]}';
+}
+
+/// A plan's menu, at its label's right: the day it is on, and taking back the
+/// last mark, starting over, stopping, or beginning another plan.
+class _PlanMenu extends StatelessWidget {
+  final ReadingPlan plan;
+  final VoidCallback onMarkUnread;
+  final VoidCallback onRestart;
+  final VoidCallback onStop;
+  final VoidCallback onBeginAnother;
+
+  const _PlanMenu({
+    required this.plan,
+    required this.onMarkUnread,
+    required this.onRestart,
+    required this.onStop,
+    required this.onBeginAnother,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return PopupMenuButton<String>(
+      tooltip: 'Plan options',
+      position: PopupMenuPosition.under,
+      onSelected: (value) => switch (value) {
+        'unread' => onMarkUnread(),
+        'restart' => onRestart(),
+        'stop' => onStop(),
+        _ => onBeginAnother(),
+      },
+      itemBuilder: (context) => [
+        if (plan.done > 0)
+          PopupMenuItem(
+            value: 'unread',
+            child: Text(plan.isFinished
+                ? 'Mark the last day unread'
+                : 'Mark day ${plan.done} unread'),
+          ),
+        if (plan.done > 0)
+          const PopupMenuItem(value: 'restart', child: Text('Start over')),
+        const PopupMenuItem(
+            value: 'another', child: Text('Begin another plan')),
+        const PopupMenuDivider(),
+        const PopupMenuItem(value: 'stop', child: Text('Stop this plan')),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Icon(Icons.more_horiz, size: 18, color: scheme.onSurfaceVariant),
+      ),
+    );
+  }
+}
+
+/// The way into reading plans while there are none: one quiet line in the
+/// accent under Continue reading.
+class _BeginPlanLink extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _BeginPlanLink({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Begin a reading plan',
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(color: scheme.primary)),
+              const SizedBox(width: 4),
+              Icon(AppIcons.chevronRight, size: 16, color: scheme.primary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// How far through its work a section is: "8 of 16", the eighth chapter of
 /// its book where the work groups its sections into books (a Bible), else
 /// the section's place in the whole work. The grouping is the contents
@@ -626,8 +953,8 @@ class _ContinueReading extends StatelessWidget {
                     child: Text(
                       title,
                       maxLines: 2,
-                      style: theme.textTheme.headlineLarge
-                          ?.copyWith(fontSize: 34),
+                      style:
+                          theme.textTheme.headlineLarge?.copyWith(fontSize: 34),
                     ),
                   ),
                   if (progress != null)
@@ -705,8 +1032,8 @@ class _RecentRow extends StatelessWidget {
                 children: [
                   Text(
                     entry.title,
-                    style: theme.textTheme.headlineLarge
-                        ?.copyWith(fontSize: 22),
+                    style:
+                        theme.textTheme.headlineLarge?.copyWith(fontSize: 22),
                   ),
                   if (subtitle.isNotEmpty) ...[
                     const SizedBox(height: 3),
