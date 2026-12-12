@@ -51,6 +51,8 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Fixes
 
+- **The Mac's Library toolbar is tidy.** Collapse All and the star filter
+  sit together beside the search field, not adrift at the left.
 - **Highlights stay on the words you marked** when the library's text is
   corrected. Each highlight and note remembers its words, and the reader now
   finds them again instead of trusting where they used to start, so a fixed

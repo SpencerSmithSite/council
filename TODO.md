@@ -1363,7 +1363,12 @@ will see; both notes come off once these are settled.
       address or a .local name) now reads "Stays on your own network" in
       grey rather than warning; one on this machine, "Nothing leaves your
       device".
-- [ ] **Mac: Library's toolbar buttons float in the middle.** Seen
+- [x] **Mac: Library's toolbar buttons float in the middle.** **Done
+      2026-12-12** (PR #157): Collapse All and the star now sit together just
+      left of the search field. Library puts its own flexible space first in
+      its toolbar (`quietNavigationTitle(_:trailingSpace: false)`), because
+      the space from a separate `.toolbar` modifier came after its buttons.
+      Seen
       2026-12-10: Collapse/Expand All and the star filter sit mid-toolbar,
       apart from each other and from the search field. All three should sit
       together at the right, the buttons just left of the search field. The
