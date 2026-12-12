@@ -61,7 +61,7 @@ struct ReadView: View {
 
     var body: some View {
         content
-            .quietNavigationTitle("Library")
+            .quietNavigationTitle("Library", trailingSpace: false)
             // Said under the title too, because where the toolbar is short of
             // room (beside the iPad's floating tab bar) the filter button can
             // move into the overflow menu, taking its filled star with it.
@@ -320,7 +320,24 @@ struct ReadView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItem(id: "starred-filter", placement: .primaryAction) {
+        #if os(macOS)
+        // Together at the trailing end, just left of the search field, Collapse
+        // All first so the star sits beside the field it also narrows. As
+        // `.primaryAction` and `.secondaryAction` macOS put them in different
+        // regions, apart from each other and from the field (2026-12-10).
+        // The flexible space is here rather than `quietNavigationTitle`'s so
+        // that it comes first for certain; the `.searchable` field comes last.
+        ToolbarSpacer(.flexible, placement: .automatic)
+        collapseAllItem(placement: .automatic)
+        starredFilterItem(placement: .automatic)
+        #else
+        starredFilterItem(placement: .primaryAction)
+        collapseAllItem(placement: .secondaryAction)
+        #endif
+    }
+
+    private func starredFilterItem(placement: ToolbarItemPlacement) -> some ToolbarContent {
+        ToolbarItem(id: "starred-filter", placement: placement) {
             // The filled glyph is the filter's visible state: the shelf is
             // hiding most of the library and the reason has to show, or the
             // missing works read as a bug rather than a filter.
@@ -332,10 +349,14 @@ struct ReadView: View {
             }
             .disabled(sources == nil)
         }
+    }
+
+    @ToolbarContentBuilder
+    private func collapseAllItem(placement: ToolbarItemPlacement) -> some ToolbarContent {
         // Under a filter every section is held open, so the control would have
         // nothing to act on.
         if !narrowed && !traditionNames.isEmpty {
-            ToolbarItem(id: "collapse-all", placement: .secondaryAction) {
+            ToolbarItem(id: "collapse-all", placement: placement) {
                 Button {
                     withAnimation { toggleCollapseAll() }
                 } label: {
