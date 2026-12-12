@@ -226,7 +226,7 @@ import Testing
 
     @Test func anotherIdSpaceIsRefusedBeforeAnyDownload() async throws {
         let fetcher = StubFetcher(status: 200)
-        let manifest = try Self.manifest(embeddingModel: nil, idSpace: 3)
+        let manifest = try Self.manifest(embeddingModel: nil, idSpace: CorpusConstants.idSpace + 1)
         await #expect(throws: PackError.differentIdSpace) {
             try await service(fetcher).install(manifest.collections[0], from: manifest)
         }

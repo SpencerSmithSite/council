@@ -20,6 +20,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import build_packs  # noqa: E402
+import html_text  # noqa: E402
+import ingest_ccel as ccel  # noqa: E402
 import ingest_reformation as reformation  # noqa: E402
 import ingest_orthodox as orthodox  # noqa: E402
 import ingest_treasury as treasury  # noqa: E402
@@ -386,11 +388,83 @@ def test_ledger_shape():
     conn.close()
 
 
+# --- Text left behind by the source's own markup -----------------------------
+
+def test_inline_tags():
+    drop = html_text.drop_inline_tags
+    # Every tag became a space, so every link put one before the punctuation
+    # after it: Confessions read "the witness of his sin , even ... in You ."
+    check("a link closing on punctuation leaves no space",
+          drop('his <a href="x">sin</a>, even'), "his sin, even")
+    check("a run of tags is one boundary",
+          drop('in You</span>. <span class="fisk">[cor'), "in You. [cor")
+    # New Advent closes some links flush against the next word. A browser shows
+    # "ordersby"; the text must not, so two words keep their space.
+    check("tags between two words still part them",
+          drop('<a href="x">minor orders</a>by way'), "minor orders by way")
+    check("<sup> is not inline: a footnote digit must not join its word",
+          drop("word<sup>1</sup>"), "word<sup>1</sup>")
+    tidy = html_text.tidy_punctuation
+    check("printers' spaced punctuation is closed up",
+          tidy("out of nothing ; if, which is in him ? Yes ."),
+          "out of nothing; if, which is in him? Yes.")
+    check("an ellipsis keeps its spaces", tidy("Not many wise . . . are called"),
+          "Not many wise . . . are called")
+
+
+def test_ccel_footnote_lines():
+    # Heidelberg's answers wrap so that a line can open with a footnote marker,
+    # and dropping every line that did cut words out of the middle of Q1.
+    block = """
+   That I with body and soul, both in life and death, [5] am not my own,
+   [6] but belong unto my faithful Saviour Jesus Christ; [7] who, with his
+   precious blood, has fully satisfied for all my sins.
+
+   [5] Rom. 14:7, 8.
+
+   [6] 1 Cor. 6:19.
+"""
+    check("a wrapped line that opens with a marker is kept; footnote bodies are not",
+          ccel.clean(block),
+          "That I with body and soul, both in life and death, am not my own, "
+          "but belong unto my faithful Saviour Jesus Christ; who, with his "
+          "precious blood, has fully satisfied for all my sins.")
+    raw = ("\n   Three; [15] the first, how great my sins are.\n"
+           "     " + "_" * 66 + "\n\n   [15] Matt. 11:28-30.\n"
+           "     " + "_" * 66 + "\n\nThe First Part--Of The Misery Of Man\n"
+           "     " + "_" * 66 + "\n\n  Lord's Day 2\n"
+           "     " + "_" * 66 + "\n")
+    check("a Lord's Day heading between answers is not swept into the one before",
+          ccel.clean(ccel.drop_interleaved_headings(raw)),
+          "Three; the first, how great my sins are.")
+
+
+def test_web_edition_leftovers():
+    # Morning and Evening: every reading was titled "... — [33]Go To Evening
+    # Reading", and the book opened with a note about browser start pages.
+    segment = ("Morning, January 1\n\n   [33]Go To Evening Reading\n\n"
+               '   "They did eat of the fruit of the land."\n\n  Joshua 5:12\n\n'
+               "   Israel's weary wanderings were all over.")
+    title, body = reformation.title_and_body(segment)
+    check("a navigation link ends the heading and is not part of it",
+          title, "Morning, January 1")
+    check("the text after a navigation link is the body",
+          body.split("\n\n")[0].strip(), '"They did eat of the fruit of the land."')
+    note = ("[Here's an idea submitted by a reader: set your browser start page "
+            "to [1]http://www.ccel.org/ccel/spurgeon/morneve.today.html.]")
+    check("a bracketed note pointing at the website is dropped",
+          reformation.clean(note), "")
+    check("an author's own bracketed aside is kept",
+          reformation.clean("[The Editor adds a word here.]"),
+          "[The Editor adds a word here.]")
+
+
 def main():
     for test in (test_creators, test_public_domain, test_display_matter,
                  test_titles, test_containment, test_reference_apparatus,
                  test_front_matter, test_psalm_pages,
-                 test_ledger_keys, test_ledger_shape):
+                 test_ledger_keys, test_ledger_shape, test_inline_tags,
+                 test_ccel_footnote_lines, test_web_edition_leftovers):
         test()
 
     print()

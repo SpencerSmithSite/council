@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""Write corrected text over the units already in the corpus, keeping their ids.
+
+The other loaders cannot deliver a correction to text that is already in the
+corpus without costing readers something. `build_corpus.py` and
+`load_ccel.py` only append. `refresh_newadvent.py` replaces a changed work
+wholesale, so its units come back under new ids — and the app's highlights,
+notes, bookmarks and reading history all live in a separate user database keyed
+on exactly those ids. Replacing a work detaches every annotation on it, and it
+also refuses outright any re-parse that comes back shorter, which a correction
+that removes stray spaces always does.
+
+This one matches each re-parsed work to the source already holding it, pairs
+the units up, and updates them where they stand:
+
+* **Same number of units** — the common case, and the only shape a spacing
+  fix produces. Each unit's title and text are updated in place.
+* **Units only removed** — *Morning and Evening* losing the web page's
+  "set your browser start page" note. The rest are matched on their text and
+  updated; the removed rows are deleted. Nobody can have annotated a unit that
+  is gone in a way worth keeping.
+* **Anything else** (a unit inserted, or units regrouped) cannot be done in
+  place, because a source's units must stay one contiguous run of ids. Such a
+  source is reported and left alone unless `--replace` is given, in which case
+  it is rebuilt under fresh ids exactly as `refresh_newadvent.py` would.
+
+Every changed unit loses its chunks' embeddings and its tags, which are rebuilt
+by the steps that follow (see *Publishing a corpus change* in TODO.md). Chunk
+ids are derived from unit ids, so without dropping the vectors here the
+incremental embedding pass would keep the old ones for the new text.
+
+The report separates *spacing* changes — identical once whitespace is ignored —
+from changes to the words themselves, and lists every source with the latter,
+so a correction that does more than it says is visible before it is written.
+
+Dry run by default.
+
+    python3 tools/correct_in_place.py --units tools/data/newadvent_units.json
+    python3 tools/correct_in_place.py --units tools/data/newadvent_units.json \\
+        --units tools/data/ccel_units.json --write
+"""
+
+import argparse
+import difflib
+import json
+import re
+import shutil
+import sqlite3
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_corpus import tags_for  # noqa: E402
+from refresh_newadvent import replace_units  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+DB_PATH = ROOT / "assets" / "theology.db"
+
+# Not `theology.db.bak`, which earlier tools write and a person may be keeping.
+# Matches `assets/*.db.presafe` in .gitignore: at a gigabyte it must never be
+# committed.
+BACKUP_NAME = "theology.pre-correct.db.presafe"
+
+WHITESPACE = re.compile(r"\s+")
+
+
+def squeeze(text):
+    return WHITESPACE.sub("", text or "")
+
+
+def find_source(conn, work, by_url):
+    """The source a parsed work belongs to, or None.
+
+    Several sources can share a url — the five parts of the Summa, the three
+    documents carved from Brannan's *Historic Creeds* — so a shared url is
+    settled by title.
+    """
+    candidates = by_url.get(work.get("url"), [])
+    if len(candidates) == 1:
+        return candidates[0][0]
+    titled = [sid for sid, title in candidates if title == work.get("title")]
+    return titled[0] if len(titled) == 1 else None
+
+
+def stored_units(conn, source_id):
+    return conn.execute(
+        "SELECT id, unit_number, title, content FROM content_units "
+        "WHERE source_id = ? ORDER BY sequence", (source_id,)).fetchall()
+
+
+def pair_units(old, new):
+    """[(old row, new unit)] plus the old rows to delete, or None if impossible."""
+    if len(old) == len(new):
+        return list(zip(old, new)), []
+
+    matcher = difflib.SequenceMatcher(
+        None, [squeeze(row[3]) for row in old], [squeeze(u["content"]) for u in new],
+        autojunk=False)
+    pairs, removed = [], []
+    for op, i1, i2, j1, j2 in matcher.get_opcodes():
+        if op == "equal":
+            pairs.extend(zip(old[i1:i2], new[j1:j2]))
+        elif op == "delete":
+            removed.extend(old[i1:i2])
+        else:
+            return None
+    return pairs, removed
+
+
+def drop_derived(conn, unit_ids):
+    """Embeddings and tags describe the old text; chunks are rebuilt whole later."""
+    for start in range(0, len(unit_ids), 500):
+        batch = unit_ids[start:start + 500]
+        marks = ",".join("?" * len(batch))
+        conn.execute(
+            f"""DELETE FROM chunk_embeddings WHERE chunk_id IN (
+                  SELECT id FROM content_chunks WHERE content_unit_id IN ({marks}))""",
+            batch)
+        conn.execute(
+            f"DELETE FROM content_chunks WHERE content_unit_id IN ({marks})", batch)
+        conn.execute(
+            f"DELETE FROM content_tags WHERE content_unit_id IN ({marks})", batch)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--db", type=Path, default=DB_PATH)
+    parser.add_argument("--units", type=Path, action="append", required=True,
+                        help="a units file from an ingester; repeatable")
+    parser.add_argument("--replace", action="store_true",
+                        help="rebuild under fresh ids any source that cannot be "
+                             "corrected in place (detaches its annotations)")
+    parser.add_argument("--write", action="store_true")
+    args = parser.parse_args()
+
+    conn = sqlite3.connect(args.db)
+    by_url = {}
+    for sid, url, title in conn.execute("SELECT id, source_url, title FROM sources"):
+        if url:
+            by_url.setdefault(url, []).append((sid, title))
+
+    updates, deletions, rebuilds = [], [], []
+    unmatched, spacing_units, text_units = [], 0, 0
+    worded = {}          # source title -> units whose words changed
+    sources_touched = 0
+    shrunk = set()       # sources that lose units, to be resequenced
+
+    for path in args.units:
+        for work in json.loads(path.read_text(encoding="utf-8")):
+            source_id = find_source(conn, work, by_url)
+            if source_id is None:
+                unmatched.append(f"{work.get('title')}  ({path.name})")
+                continue
+            old = stored_units(conn, source_id)
+            paired = pair_units(old, work["units"])
+            if paired is None:
+                rebuilds.append((source_id, work, len(old)))
+                continue
+            pairs, removed = paired
+            touched = False
+            for (uid, number, title, content), unit in pairs:
+                if (title, content, number) == (unit["title"], unit["content"],
+                                                unit.get("number")):
+                    continue
+                updates.append((uid, unit))
+                touched = True
+                if squeeze(title) == squeeze(unit["title"]) and \
+                        squeeze(content) == squeeze(unit["content"]):
+                    spacing_units += 1
+                else:
+                    text_units += 1
+                    worded.setdefault(work["title"], []).append(unit["title"])
+            if removed:
+                deletions.extend(row[0] for row in removed)
+                shrunk.add(source_id)
+                worded.setdefault(work["title"], []).extend(
+                    f"(removed) {row[2]}" for row in removed)
+                touched = True
+            sources_touched += touched
+
+    print(f"{sources_touched} sources to correct in place: {len(updates)} units "
+          f"updated ({spacing_units} spacing only, {text_units} with changed "
+          f"words), {len(deletions)} removed")
+    if worded:
+        print("\nWords changed, not only spacing — check these are intended:")
+        for title, units in sorted(worded.items()):
+            shown = "; ".join(str(u)[:50] for u in units[:3])
+            more = f" … +{len(units) - 3}" if len(units) > 3 else ""
+            print(f"    {title[:46]:48} {len(units):>4}  {shown}{more}")
+    if rebuilds:
+        verb = "rebuilt under fresh ids" if args.replace else \
+            "NOT corrected (pass --replace to rebuild them under fresh ids)"
+        print(f"\n{len(rebuilds)} sources changed shape and will be {verb}:")
+        for _, work, count in rebuilds:
+            print(f"    {work['title'][:52]:54} {count:>5} -> {len(work['units']):>5} units")
+    if unmatched:
+        print(f"\n{len(unmatched)} parsed works match no source (left alone):")
+        for title in unmatched[:20]:
+            print(f"    {title}")
+
+    if not args.write:
+        print("\ndry run — pass --write to apply")
+        return
+
+    backup = args.db.with_name(BACKUP_NAME)
+    shutil.copy2(args.db, backup)
+    print(f"\nbackup -> {backup}")
+
+    tag_ids = {slug: tid for tid, slug in conn.execute("SELECT id, slug FROM tags")}
+    drop_derived(conn, [uid for uid, _ in updates] + deletions)
+    for uid, unit in updates:
+        conn.execute(
+            "UPDATE content_units SET title = ?, content = ?, unit_number = ? "
+            "WHERE id = ?", (unit["title"], unit["content"], unit.get("number"), uid))
+        for tag_id in tags_for(f"{unit['title']} {unit['content'][:4000]}", tag_ids):
+            conn.execute("INSERT OR IGNORE INTO content_tags (content_unit_id, tag_id) "
+                         "VALUES (?, ?)", (uid, tag_id))
+    for start in range(0, len(deletions), 500):
+        batch = deletions[start:start + 500]
+        conn.execute(f"DELETE FROM content_units WHERE id IN "
+                     f"({','.join('?' * len(batch))})", batch)
+    # A source that lost units keeps its sequence numbers dense.
+    for source_id in shrunk:
+        ids = [r[0] for r in conn.execute(
+            "SELECT id FROM content_units WHERE source_id = ? ORDER BY sequence",
+            (source_id,))]
+        conn.executemany("UPDATE content_units SET sequence = ? WHERE id = ?",
+                         [(n, uid) for n, uid in enumerate(ids, 1)])
+    if args.replace:
+        for source_id, work, _ in rebuilds:
+            replace_units(conn, source_id, work["units"], tag_ids)
+
+    conn.commit()
+    conn.execute("INSERT INTO content_fts(content_fts) VALUES('rebuild')")
+    conn.commit()
+    conn.execute("VACUUM")
+    conn.close()
+    print("done. Now: build_chunks.py --write, then "
+          "build_embeddings.py --incremental --write, then build_packs.py")
+
+
+if __name__ == "__main__":
+    main()
