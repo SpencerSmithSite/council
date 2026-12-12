@@ -82,7 +82,8 @@ class _PlanPickerState extends State<_PlanPicker> {
             .toLowerCase()
             .compareTo((b['title'] as String? ?? '').toLowerCase()));
         if (bibleTitles.isNotEmpty) {
-          _bible = (id: verses.sourceId, title: bibleTitle, titles: bibleTitles);
+          _bible =
+              (id: verses.sourceId, title: bibleTitle, titles: bibleTitles);
         }
       });
     } catch (_) {
@@ -95,8 +96,11 @@ class _PlanPickerState extends State<_PlanPicker> {
     final id = work['id'] as int;
     final titles = await widget.db.getSectionTitles(id);
     if (!mounted || titles.isEmpty) return;
-    setState(() => _chosen =
-        (id: id, title: work['title'] as String? ?? 'Untitled', titles: titles));
+    setState(() => _chosen = (
+          id: id,
+          title: work['title'] as String? ?? 'Untitled',
+          titles: titles
+        ));
   }
 
   void _begin({
@@ -166,10 +170,12 @@ class _PlanPickerState extends State<_PlanPicker> {
       {required String title,
       String? subtitle,
       required VoidCallback onTap,
-      bool work = false}) {
+      bool work = false,
+      bool opens = true}) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 24),
       title: Text(
         title,
         style: work
@@ -177,8 +183,12 @@ class _PlanPickerState extends State<_PlanPicker> {
             : theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurface),
       ),
       subtitle: subtitle == null ? null : Text(subtitle),
-      trailing:
-          Icon(AppIcons.chevronRight, size: 18, color: scheme.onSurfaceVariant),
+      // A chevron only where another step follows; a Bible plan begins at
+      // once.
+      trailing: opens
+          ? Icon(AppIcons.chevronRight,
+              size: 18, color: scheme.onSurfaceVariant)
+          : null,
       onTap: onTap,
     );
   }
@@ -198,13 +208,14 @@ class _PlanPickerState extends State<_PlanPicker> {
     final children = <Widget>[
       if (bible != null && text.isEmpty) ...[
         const QuietLabel('The Bible',
-            padding: EdgeInsets.fromLTRB(16, 8, 16, 4)),
+            padding: EdgeInsets.fromLTRB(24, 8, 24, 4)),
         for (final preset in ReadingPlanPreset.bible)
           if (preset.rangeIn(bible.titles) case final range?)
             _row(
               context,
               title: preset.name,
               subtitle: ReadingPace.describe(range.count, preset.days),
+              opens: false,
               onTap: () => _begin(
                 name: preset.name,
                 work: bible,
@@ -216,25 +227,7 @@ class _PlanPickerState extends State<_PlanPicker> {
       ],
       if (works != null) ...[
         QuietLabel(text.isEmpty ? 'Any work, a little a day' : 'Works',
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 4)),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: TextField(
-            controller: _filter,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              hintText: 'Catechisms, confessions, any work',
-              prefixIcon: Icon(AppIcons.search, size: 20),
-              isDense: true,
-              filled: true,
-              fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-        ),
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 4)),
         for (final work in works)
           _row(
             context,
@@ -265,6 +258,27 @@ class _PlanPickerState extends State<_PlanPicker> {
       children: [
         _heading(context, 'Begin a reading plan',
             'A portion a day, kept on Home. Miss a day and it waits for you.'),
+        // At the top, as the Apple sheet has it, so the list scrolls under.
+        if (_works != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: TextField(
+              controller: _filter,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Catechisms, confessions, any work',
+                prefixIcon: Icon(AppIcons.search, size: 20),
+                isDense: true,
+                filled: true,
+                fillColor:
+                    scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ),
         Expanded(
           child: _works == null && _problem == null
               ? const Center(child: CircularProgressIndicator())
@@ -290,9 +304,7 @@ class _PlanPickerState extends State<_PlanPicker> {
         _heading(
           context,
           work.title,
-          count == 1
-              ? 'One $unit.'
-              : '$count ${unit}s. How much a day?',
+          count == 1 ? 'One $unit.' : '$count ${unit}s. How much a day?',
           onBack: () => setState(() => _chosen = null),
         ),
         Expanded(

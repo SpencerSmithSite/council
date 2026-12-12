@@ -82,7 +82,8 @@ class ReadingPlan {
   /// How far through the plan the reader is, 0 to 1.
   double get fraction => days == 0 ? 0 : (done / days).clamp(0, 1).toDouble();
 
-  ReadingPlan copyWith({int? done, DateTime? lastDone, bool clearLastDone = false}) =>
+  ReadingPlan copyWith(
+          {int? done, DateTime? lastDone, bool clearLastDone = false}) =>
       ReadingPlan(
         id: id,
         name: name,
@@ -164,8 +165,7 @@ class ReadingPlanStore {
 
   Future<void> _save(List<ReadingPlan> plans) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-        key, jsonEncode([for (final p in plans) p.toJson()]));
+    await prefs.setString(key, jsonEncode([for (final p in plans) p.toJson()]));
   }
 
   /// Adds [plan] at the end.
@@ -176,26 +176,29 @@ class ReadingPlanStore {
 
   Future<void> remove(String id) async {
     final plans = await load();
-    await _save([for (final p in plans) if (p.id != id) p]);
+    await _save([
+      for (final p in plans)
+        if (p.id != id) p
+    ]);
   }
 
   /// Marks the plan's next portion read, at [now].
-  Future<void> markRead(String id, DateTime now) =>
-      _update(id, (p) => p.isFinished ? p : p.copyWith(done: p.done + 1, lastDone: now));
+  Future<void> markRead(String id, DateTime now) => _update(id,
+      (p) => p.isFinished ? p : p.copyWith(done: p.done + 1, lastDone: now));
 
   /// Takes back the last portion marked read: a tap that was meant for
   /// something else. Today no longer counts as read.
   Future<void> markUnread(String id) => _update(
       id,
-      (p) => p.done == 0
-          ? p
-          : p.copyWith(done: p.done - 1, clearLastDone: true));
+      (p) =>
+          p.done == 0 ? p : p.copyWith(done: p.done - 1, clearLastDone: true));
 
   /// Begins the plan again from its first day.
   Future<void> restart(String id) =>
       _update(id, (p) => p.copyWith(done: 0, clearLastDone: true));
 
-  Future<void> _update(String id, ReadingPlan Function(ReadingPlan) change) async {
+  Future<void> _update(
+      String id, ReadingPlan Function(ReadingPlan) change) async {
     final plans = await load();
     await _save([for (final p in plans) p.id == id ? change(p) : p]);
   }
@@ -226,13 +229,15 @@ class ReadingPlanPreset {
   final String? through;
   final int days;
 
-  const ReadingPlanPreset(this.name, {this.from, this.through, required this.days});
+  const ReadingPlanPreset(this.name,
+      {this.from, this.through, required this.days});
 
   /// The Bible plans: the whole Bible in a year, the New Testament in three
   /// months, the Psalms in a month.
   static const bible = [
     ReadingPlanPreset('The Bible in a year', days: 365),
-    ReadingPlanPreset('The New Testament in 90 days', from: 'Matthew 1', days: 90),
+    ReadingPlanPreset('The New Testament in 90 days',
+        from: 'Matthew 1', days: 90),
     ReadingPlanPreset('The Psalms in a month',
         from: 'Psalms 1', through: 'Psalms 150', days: 30),
   ];
@@ -280,7 +285,8 @@ class ReadingPace {
       if (days > count || byDays.containsKey(days)) continue;
       byDays[days] = ReadingPace(days, name, _aDay(count, days, unit));
     }
-    final paces = byDays.values.toList()..sort((a, b) => b.days.compareTo(a.days));
+    final paces = byDays.values.toList()
+      ..sort((a, b) => b.days.compareTo(a.days));
     return paces;
   }
 

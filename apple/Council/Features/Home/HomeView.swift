@@ -57,10 +57,12 @@ struct HomeView: View {
                     .accessibilityHint("Opens the chapter")
                 }
 
-                QuietLabel("Continue reading")
-                    .padding(.bottom, QuietSpace.m)
-                    .padding(.top, QuietSpace.section + QuietSpace.s)
-                continueReading
+                if showsContinueReading {
+                    QuietLabel("Continue reading")
+                        .padding(.bottom, QuietSpace.m)
+                        .padding(.top, QuietSpace.section + QuietSpace.s)
+                    continueReading
+                }
 
                 ForEach(plans) { plan in
                     HStack(alignment: .firstTextBaseline) {
@@ -103,12 +105,12 @@ struct HomeView: View {
                     CatechismOfTheDay(question: question, opens: catechismInstalled, revealed: $answerShown)
                 }
 
-                if recent.count > 1 {
+                if reading.count > 1 {
                     QuietLabel("Recently")
                         .padding(.bottom, QuietSpace.m)
                         .padding(.top, QuietSpace.section)
                     VStack(spacing: 0) {
-                        ForEach(recent.dropFirst().prefix(4)) { entry in
+                        ForEach(reading.dropFirst().prefix(4)) { entry in
                             Divider().overlay(palette.separator)
                             NavigationLink(value: ReadingRoute.source(id: entry.sourceID, title: entry.title)) {
                                 RecentRow(entry: entry, author: entry.author ?? authors[entry.sourceID])
@@ -155,7 +157,8 @@ struct HomeView: View {
             plans = model.readingPlans.plans()
             await loadPlanSections()
         }
-        .task(id: DetailsKey(revision: model.recentReadingRevision, libraryReady: model.library != nil)) {
+        .task(id: DetailsKey(revision: model.recentReadingRevision, plans: model.readingPlansRevision,
+                             libraryReady: model.library != nil)) {
             recent = model.recentReading.entries()
             await loadDetails()
         }
@@ -228,16 +231,34 @@ struct HomeView: View {
         }
     }
 
+    /// What Continue reading and Recently list: the works read lately, less
+    /// any an unfinished plan is reading through, whose place shows with the
+    /// plan (two rows of the same Bible a chapter apart only confused).
+    private var reading: [RecentReading] { Self.reading(recent, besides: plans) }
+
+    private static func reading(_ recent: [RecentReading], besides plans: [ReadingPlan]) -> [RecentReading] {
+        let planned = Set(plans.filter { !$0.isFinished }.map(\.sourceID))
+        return recent.filter { !planned.contains($0.sourceID) }
+    }
+
+    /// Whether Continue reading has a row: not when the only work read is
+    /// one a plan is reading through (the plan shows its place).
+    private var showsContinueReading: Bool {
+        if !reading.isEmpty { return true }
+        guard let verse else { return false }
+        return !plans.contains { $0.sourceID == verse.sourceID && !$0.isFinished }
+    }
+
     @ViewBuilder
     private var continueReading: some View {
-        if let first = recent.first {
+        if let first = reading.first {
             NavigationLink(value: ReadingRoute.source(id: first.sourceID, title: first.title)) {
                 ContinueReading(title: first.section ?? first.title,
                                 detail: first.section == nil || progress?.grouped == true ? nil : first.title,
                                 progress: progress)
             }
             .buttonStyle(.plain)
-        } else if let verse {
+        } else if let verse, !plans.contains(where: { $0.sourceID == verse.sourceID && !$0.isFinished }) {
             // Nothing read yet: the Bible from the beginning.
             NavigationLink(value: ReadingRoute.source(id: verse.sourceID, title: "The Holy Bible")) {
                 ContinueReading(title: "Genesis 1", detail: "The Holy Bible", progress: nil)
@@ -250,7 +271,8 @@ struct HomeView: View {
     /// in Recently, from the library.
     private func loadDetails() async {
         guard let library = model.library else { return }
-        if let first = recent.first, let sections = try? await library.sections(ofSource: first.sourceID) {
+        let reading = Self.reading(recent, besides: model.readingPlans.plans())
+        if let first = reading.first, let sections = try? await library.sections(ofSource: first.sourceID) {
             progress = ReadingProgress(titles: sections.map(\.title), index: first.index)
         } else {
             progress = nil
@@ -258,7 +280,7 @@ struct HomeView: View {
         // History records the author now; entries written before it did
         // are looked up.
         var found: [Int: String] = [:]
-        for entry in recent.dropFirst().prefix(4) where entry.author == nil {
+        for entry in reading.dropFirst().prefix(4) where entry.author == nil {
             if let author = try? await library.source(id: entry.sourceID)?.author, !author.isEmpty {
                 found[entry.sourceID] = author
             }
@@ -304,9 +326,11 @@ struct HomeView: View {
     }
 
     /// What the recent list and its details are loaded for: a change in what
-    /// was read, or the library opening after Home first appeared.
+    /// was read or in the plans (whose works Continue reading leaves out), or
+    /// the library opening after Home first appeared.
     private struct DetailsKey: Equatable {
         let revision: Int
+        let plans: Int
         let libraryReady: Bool
     }
 
@@ -561,7 +585,7 @@ private struct CatechismMenu: View {
 
 /// A plan's reading for today: the portion in the display serif ("Genesis
 /// 1–3"), which day of the plan it is, a hairline of the plan's progress,
-/// and "Mark as Read" ("Done for today" beside it once a portion has been
+/// and "Mark as Read" ("Done for today" in its place once a portion has been
 /// marked today, when what shows is the next, to read ahead). Tapping the
 /// portion opens the work at its first section. A plan whose work isn't
 /// installed says so; a finished one says when. Page content, as the
@@ -587,25 +611,27 @@ private struct PlanToday: View {
                 } else {
                     summary(portion, titles: nil)
                 }
-                HStack {
-                    Button("Mark as Read") {
-                        withAnimation(.smooth(duration: 0.3)) {
-                            model.changePlans { $0.markRead(plan.id) }
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .font(.quietSecondary)
-                    .foregroundStyle(palette.accent)
-                    .padding(.vertical, QuietSpace.s)
-                    .contentShape(.rect)
-                    Spacer(minLength: QuietSpace.m)
+                // Once today's portion is read, what shows is tomorrow's: it
+                // can be read ahead (the reader still offers Mark as Read at
+                // its end), but Home doesn't invite marking it unread.
+                Group {
                     if plan.read(on: today) {
                         Label("Done for today", systemImage: "checkmark")
-                            .font(.quietSecondary)
                             .foregroundStyle(palette.secondaryLabel)
                             .transition(.opacity)
+                    } else {
+                        Button("Mark as Read") {
+                            withAnimation(.smooth(duration: 0.3)) {
+                                model.changePlans { $0.markRead(plan.id) }
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(palette.accent)
+                        .contentShape(.rect)
                     }
                 }
+                .font(.quietSecondary)
+                .padding(.vertical, QuietSpace.s)
             }
         } else {
             VStack(alignment: .leading, spacing: QuietSpace.s) {
@@ -693,7 +719,9 @@ private struct PlanMenu: View {
             }
             Button("Begin Another Plan", systemImage: "plus") { beginAnother() }
             Divider()
-            Button("Stop This Plan", systemImage: "xmark", role: .destructive) {
+            // No icon: a menu draws it in the app's accent, not the
+            // destructive red of the title.
+            Button("Stop This Plan", role: .destructive) {
                 model.changePlans { $0.remove(plan.id) }
             }
         } label: {
@@ -765,14 +793,6 @@ struct ReadingPlanPicker: View {
         } else if let works {
             let shown = works.filter(matches)
             List {
-                if filter.isEmpty {
-                    Section {
-                        Text("A portion a day, kept on Home. Miss a day and it waits for you.")
-                            .font(.quietSecondary)
-                            .foregroundStyle(palette.secondaryLabel)
-                            .listRowBackground(Color.clear)
-                    }
-                }
                 if filter.isEmpty, let bible {
                     Section {
                         ForEach(ReadingPlanPreset.bible) { preset in
@@ -790,6 +810,10 @@ struct ReadingPlanPicker: View {
                         }
                     } header: {
                         QuietLabel("The Bible")
+                    } footer: {
+                        Text("A portion a day, kept on Home. Miss a day and it waits for you.")
+                            .font(.quietMeta)
+                            .foregroundStyle(palette.secondaryLabel)
                     }
                 }
                 if !shown.isEmpty {

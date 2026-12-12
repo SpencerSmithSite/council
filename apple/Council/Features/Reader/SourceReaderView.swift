@@ -43,8 +43,9 @@ struct SourceReaderView: View {
     /// The reading plans through this work, so the last section of a day's
     /// portion can offer to mark it read.
     @State private var plans: [ReadingPlan] = []
-    /// The section a portion was just marked read at, and what to say there.
-    @State private var marked: (sectionID: Int, text: String)?
+    /// The section a portion was just marked read at, the plan as it was,
+    /// and what to say there.
+    @State private var marked: (sectionID: Int, plan: ReadingPlan, text: String)?
 
     init(sourceID: Int, title: String, initialUnitID: Int? = nil, find: SearchHits? = nil) {
         self.sourceID = sourceID
@@ -193,7 +194,7 @@ struct SourceReaderView: View {
                                   onSpeaking: { follow.keepInView($0, reader: reader, geometry: reveal.geometry) },
                                   follow: follow,
                                   planEnds: plansEnding(at: section.id),
-                                  marked: marked?.sectionID == section.id ? marked?.text : nil,
+                                  marked: marked?.sectionID == section.id ? marked.map { (plan: $0.plan, text: $0.text) } : nil,
                                   onMarkRead: { markRead($0, at: section.id) })
                         .padding(.horizontal, style.horizontalMargin)
                         .frame(maxWidth: 720)
@@ -294,7 +295,7 @@ struct SourceReaderView: View {
         withAnimation(.smooth(duration: 0.3)) {
             model.changePlans { $0.markRead(plan.id) }
             plans = model.readingPlans.plans().filter { $0.sourceID == sourceID }
-            marked = (sectionID, day >= plan.days ? String(localized: "Plan read through. Well done.")
+            marked = (sectionID, plan, day >= plan.days ? String(localized: "Plan read through. Well done.")
                                                   : String(localized: "Day \(day) of \(plan.days) read"))
         }
     }
@@ -414,8 +415,9 @@ private struct ReaderSection: View {
     let follow: SpeakingFollow
     /// The plans whose day's portion ends with this section.
     let planEnds: [ReadingPlan]
-    /// What to say where a portion was just marked read here.
-    let marked: String?
+    /// The plan (as it was) whose portion was just marked read here, and what
+    /// to say.
+    let marked: (plan: ReadingPlan, text: String)?
     let onMarkRead: (ReadingPlan) -> Void
 
     @Environment(AppModel.self) private var model
@@ -439,15 +441,12 @@ private struct ReaderSection: View {
             if let loaded {
                 passage(loaded)
                 ForEach(planEnds) { plan in
-                    PlanEnd(plan: plan) { onMarkRead(plan) }
+                    PlanEnd(plan: plan, done: nil) { onMarkRead(plan) }
                 }
                 if let marked {
-                    Label(marked, systemImage: "checkmark")
-                        .font(.quietSecondary)
-                        .foregroundStyle(palette.accent)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, QuietSpace.xxl)
-                        .transition(.opacity)
+                    // The same block, the button giving way to the
+                    // confirmation, so the page above doesn't move.
+                    PlanEnd(plan: marked.plan, done: marked.text) {}
                 }
             } else {
                 Color.clear
@@ -496,6 +495,8 @@ private struct ReaderSection: View {
 private struct PlanEnd: View {
     @Environment(\.councilPalette) private var palette
     let plan: ReadingPlan
+    /// What to say once the portion is marked, in the button's place.
+    let done: String?
     let markRead: () -> Void
 
     var body: some View {
@@ -508,11 +509,24 @@ private struct PlanEnd: View {
                 .font(.quietSecondary)
                 .foregroundStyle(palette.secondaryLabel)
                 .multilineTextAlignment(.center)
-            Button("Mark as Read", systemImage: "checkmark", action: markRead)
-                .font(.quietSecondary.weight(.medium))
-                .foregroundStyle(palette.accent)
-                .buttonStyle(.glass)
-                .controlSize(.large)
+            ZStack {
+                // Always laid out, so the block keeps its height when the
+                // confirmation replaces it.
+                Button("Mark as Read", systemImage: "checkmark", action: markRead)
+                    .font(.quietSecondary.weight(.medium))
+                    .foregroundStyle(palette.accent)
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
+                    .opacity(done == nil ? 1 : 0)
+                    .disabled(done != nil)
+                    .accessibilityHidden(done != nil)
+                if let done {
+                    Label(done, systemImage: "checkmark")
+                        .font(.quietSecondary.weight(.medium))
+                        .foregroundStyle(palette.accent)
+                        .transition(.opacity)
+                }
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.top, QuietSpace.xxl)

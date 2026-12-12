@@ -11,7 +11,8 @@ import 'package:council/src/services/reading_plans.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  ReadingPlan plan({int first = 0, int count = 1189, int days = 365, int done = 0}) =>
+  ReadingPlan plan(
+          {int first = 0, int count = 1189, int days = 365, int done = 0}) =>
       ReadingPlan(
         id: '1',
         name: 'The Bible in a year',
@@ -54,7 +55,13 @@ void main() {
   });
 
   test('portions are named by their numbers where the titles have them', () {
-    final titles = ['Genesis 1', 'Genesis 2', 'Genesis 3', 'Exodus 1', 'Exodus 2'];
+    final titles = [
+      'Genesis 1',
+      'Genesis 2',
+      'Genesis 3',
+      'Exodus 1',
+      'Exodus 2'
+    ];
     expect(PortionTitle.of(titles, 0, 3).title, 'Genesis 1–3');
     expect(PortionTitle.of(titles, 2, 5).title, 'Genesis 3 – Exodus 2');
     expect(PortionTitle.of(titles, 3, 4).title, 'Exodus 1');
@@ -134,7 +141,8 @@ void main() {
       () async {
     final store = ReadingPlanStore();
     await store.add(plan());
-    await store.markRead('1', DateTime.fromMillisecondsSinceEpoch(1765526400000));
+    await store.markRead(
+        '1', DateTime.fromMillisecondsSinceEpoch(1765526400000));
     final prefs = await SharedPreferences.getInstance();
     final raw = jsonDecode(prefs.getString(ReadingPlanStore.key)!) as List;
     expect(raw.single, {

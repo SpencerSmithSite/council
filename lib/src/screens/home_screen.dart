@@ -71,7 +71,8 @@ class HomeScreenState extends State<HomeScreen> {
   }
 
   /// Applies a change to the plans, then shows them as stored.
-  Future<void> _changePlans(Future<void> Function(ReadingPlanStore) change) async {
+  Future<void> _changePlans(
+      Future<void> Function(ReadingPlanStore) change) async {
     final store = ReadingPlanStore();
     await change(store);
     final plans = await store.load();
@@ -108,14 +109,15 @@ class HomeScreenState extends State<HomeScreen> {
       for (final c in _catechisms?.catechisms ?? const <Catechism>[]) {
         if (await db.hasSource(c.sourceId)) installed.add(c.sourceId);
       }
-      if (recent.isNotEmpty) {
-        final titles = await db.getSectionTitles(recent.first.sourceId);
-        progress = ReadingProgress.of(titles, recent.first.index);
+      final reading = readingBesides(recent, _plans);
+      if (reading.isNotEmpty) {
+        final titles = await db.getSectionTitles(reading.first.sourceId);
+        progress = ReadingProgress.of(titles, reading.first.index);
       }
       // History records the author now; entries written before it did are
       // looked up.
       authors = await db.getAuthors([
-        for (final r in recent.skip(1).take(4))
+        for (final r in reading.skip(1).take(4))
           if (r.author == null) r.sourceId,
       ]);
     } catch (_) {
@@ -128,6 +130,21 @@ class HomeScreenState extends State<HomeScreen> {
       _installedCatechisms = installed;
       _planTitles = planTitles;
     });
+  }
+
+  /// The works read lately, less any an unfinished plan is reading
+  /// through, whose place shows with the plan: what Continue reading and
+  /// Recently list. Two rows of the same Bible a chapter apart only confused.
+  static List<RecentReading> readingBesides(
+      List<RecentReading> recent, List<ReadingPlan> plans) {
+    final planned = {
+      for (final p in plans)
+        if (!p.isFinished) p.sourceId,
+    };
+    return [
+      for (final r in recent)
+        if (!planned.contains(r.sourceId)) r
+    ];
   }
 
   Future<void> _open(int sourceId, String title,
@@ -151,8 +168,13 @@ class HomeScreenState extends State<HomeScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final now = DateTime.now();
-    final recent = _recent ?? const <RecentReading>[];
+    final recent = readingBesides(_recent ?? const <RecentReading>[], _plans);
     final verse = _verse;
+    // Nothing to continue but a work a plan is reading through: the plan
+    // shows the place, so Continue reading steps aside.
+    final bibleInPlan = verse != null &&
+        _plans.any((p) => p.sourceId == verse.sourceId && !p.isFinished);
+    final showContinue = _recent == null || recent.isNotEmpty || !bibleInPlan;
     SettingsProvider? settings;
     try {
       settings = context.watch<SettingsProvider>();
@@ -226,8 +248,10 @@ class HomeScreenState extends State<HomeScreen> {
                         unitId: verse.unitId),
                   ),
                 const SizedBox(height: 56),
-                const QuietLabel('Continue reading'),
-                if (_recent == null)
+                if (showContinue) const QuietLabel('Continue reading'),
+                if (!showContinue)
+                  const SizedBox.shrink()
+                else if (_recent == null)
                   const SizedBox(height: 72)
                 else if (recent.isEmpty)
                   _ContinueReading(
@@ -250,7 +274,8 @@ class HomeScreenState extends State<HomeScreen> {
                         _open(recent.first.sourceId, recent.first.title),
                   ),
                 for (final plan in _plans) ...[
-                  const SizedBox(height: 52),
+                  SizedBox(
+                      height: !showContinue && plan == _plans.first ? 0 : 52),
                   QuietLabel(
                     plan.name,
                     trailing: _PlanMenu(
@@ -268,8 +293,8 @@ class HomeScreenState extends State<HomeScreen> {
                     now: now,
                     onOpen: (index) =>
                         _open(plan.sourceId, plan.title, index: index),
-                    onMarkRead: () =>
-                        _changePlans((s) => s.markRead(plan.id, DateTime.now())),
+                    onMarkRead: () => _changePlans(
+                        (s) => s.markRead(plan.id, DateTime.now())),
                   ),
                 ],
                 if (_plans.isEmpty && _recent != null)
@@ -616,7 +641,7 @@ class _CatechismMenu extends StatelessWidget {
 
 /// A plan's reading for today: the portion in the display serif ("Genesis
 /// 1–3"), which day of the plan it is, a hairline of the plan's progress,
-/// and "Mark as read" ("Done for today" beside it once a portion has been
+/// and "Mark as read" ("Done for today" in its place once a portion has been
 /// marked today, when what shows is the next, to read ahead). Tapping the portion opens the work at its first section. A plan
 /// whose work isn't installed says so; a finished one says when.
 class _PlanToday extends StatelessWidget {
@@ -646,7 +671,8 @@ class _PlanToday extends StatelessWidget {
       color: scheme.onSurfaceVariant,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
-    final heading = theme.textTheme.headlineLarge?.copyWith(fontSize: 28, height: 1.2);
+    final heading =
+        theme.textTheme.headlineLarge?.copyWith(fontSize: 28, height: 1.2);
 
     if (portion == null) {
       final last = plan.lastDone;
@@ -700,7 +726,10 @@ class _PlanToday extends StatelessWidget {
             Text('Install this work again to carry on.', style: meta),
           ] else if (name != null && name.more > 0) ...[
             const SizedBox(height: 4),
-            Text(name.more == 1 ? 'and the next section' : 'and ${name.more} more sections',
+            Text(
+                name.more == 1
+                    ? 'and the next section'
+                    : 'and ${name.more} more sections',
                 style: meta),
           ],
           const SizedBox(height: 14),
@@ -731,27 +760,33 @@ class _PlanToday extends StatelessWidget {
             child: InkWell(onTap: () => onOpen(portion.start), child: body),
           ),
         const SizedBox(height: 4),
-        Row(
-          children: [
-            TextButton(
-              onPressed: onMarkRead,
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                minimumSize: const Size(0, 40),
-                alignment: Alignment.centerLeft,
-                foregroundColor: scheme.primary,
-              ),
-              child: Text('Mark as read',
-                  style: theme.textTheme.bodyMedium?.copyWith(color: scheme.primary)),
+        // Once today's portion is read, what shows is tomorrow's: it can be
+        // read ahead (the reader still offers Mark as read at its end), but
+        // Home says it's done rather than inviting another mark.
+        if (read)
+          SizedBox(
+            height: 40,
+            child: Row(
+              children: [
+                Icon(AppIcons.check, size: 16, color: scheme.onSurfaceVariant),
+                const SizedBox(width: 6),
+                Text('Done for today', style: meta),
+              ],
             ),
-            const Spacer(),
-            if (read) ...[
-              Icon(AppIcons.check, size: 16, color: scheme.onSurfaceVariant),
-              const SizedBox(width: 4),
-              Text('Done for today', style: meta),
-            ],
-          ],
-        ),
+          )
+        else
+          TextButton(
+            onPressed: onMarkRead,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              minimumSize: const Size(0, 40),
+              alignment: Alignment.centerLeft,
+              foregroundColor: scheme.primary,
+            ),
+            child: Text('Mark as read',
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: scheme.primary)),
+          ),
       ],
     );
   }
@@ -800,7 +835,8 @@ class _PlanMenu extends StatelessWidget {
           ),
         if (plan.done > 0)
           const PopupMenuItem(value: 'restart', child: Text('Start over')),
-        const PopupMenuItem(value: 'another', child: Text('Begin another plan')),
+        const PopupMenuItem(
+            value: 'another', child: Text('Begin another plan')),
         const PopupMenuDivider(),
         const PopupMenuItem(value: 'stop', child: Text('Stop this plan')),
       ],
@@ -833,7 +869,8 @@ class _BeginPlanLink extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('Begin a reading plan',
-                  style: theme.textTheme.bodyMedium?.copyWith(color: scheme.primary)),
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(color: scheme.primary)),
               const SizedBox(width: 4),
               Icon(AppIcons.chevronRight, size: 16, color: scheme.primary),
             ],
@@ -916,8 +953,8 @@ class _ContinueReading extends StatelessWidget {
                     child: Text(
                       title,
                       maxLines: 2,
-                      style: theme.textTheme.headlineLarge
-                          ?.copyWith(fontSize: 34),
+                      style:
+                          theme.textTheme.headlineLarge?.copyWith(fontSize: 34),
                     ),
                   ),
                   if (progress != null)
@@ -995,8 +1032,8 @@ class _RecentRow extends StatelessWidget {
                 children: [
                   Text(
                     entry.title,
-                    style: theme.textTheme.headlineLarge
-                        ?.copyWith(fontSize: 22),
+                    style:
+                        theme.textTheme.headlineLarge?.copyWith(fontSize: 22),
                   ),
                   if (subtitle.isNotEmpty) ...[
                     const SizedBox(height: 3),

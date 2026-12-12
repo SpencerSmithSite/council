@@ -64,8 +64,9 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   /// portion can offer to mark it read.
   List<ReadingPlan> _plans = const [];
 
-  /// The section a portion was just marked read at, and what to say there.
-  ({int index, String text})? _marked;
+  /// The section a portion was just marked read at, the plan as it was, and
+  /// what to say there.
+  ({int index, ReadingPlan plan, String text})? _marked;
 
   /// The section read-aloud was last heard in, to tell whether the reader is
   /// following it (still on that section) when it moves on to the next.
@@ -142,7 +143,10 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     if (!mounted) return;
     setState(() {
       _sections = sections;
-      _plans = [for (final p in plans) if (p.sourceId == widget.sourceId) p];
+      _plans = [
+        for (final p in plans)
+          if (p.sourceId == widget.sourceId) p
+      ];
     });
     if (sections.isEmpty) return;
 
@@ -205,10 +209,14 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     final plans = await store.load();
     if (!mounted) return;
     setState(() {
-      _plans = [for (final p in plans) if (p.sourceId == widget.sourceId) p];
+      _plans = [
+        for (final p in plans)
+          if (p.sourceId == widget.sourceId) p
+      ];
       final day = plan.done + 1;
       _marked = (
         index: _index,
+        plan: plan,
         text: day >= plan.days
             ? 'Plan read through. Well done.'
             : 'Day $day of ${plan.days} read',
@@ -354,9 +362,11 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                             plan: plan,
                             onMarkRead: () => _markRead(plan),
                           ),
+                        // The same block, the button giving way to the
+                        // confirmation, so the page doesn't move.
                         if (_marked case final marked?
                             when marked.index == _index)
-                          _PlanMarked(text: marked.text),
+                          _PlanEnd(plan: marked.plan, done: marked.text),
                       ],
                     ),
                   ),
@@ -797,9 +807,12 @@ class _ReadAloudBar extends StatelessWidget {
 /// quietly after the text, where the reader arrives at it.
 class _PlanEnd extends StatelessWidget {
   final ReadingPlan plan;
-  final VoidCallback onMarkRead;
 
-  const _PlanEnd({required this.plan, required this.onMarkRead});
+  /// What to say once the portion is marked, in the button's place.
+  final String? done;
+  final VoidCallback? onMarkRead;
+
+  const _PlanEnd({required this.plan, this.done, this.onMarkRead});
 
   @override
   Widget build(BuildContext context) {
@@ -819,38 +832,26 @@ class _PlanEnd extends StatelessWidget {
                   ?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
-            FilledButton.tonal(
-              onPressed: onMarkRead,
-              child: const Text('Mark as read'),
+            SizedBox(
+              height: 48,
+              child: Center(
+                child: done == null
+                    ? FilledButton.tonal(
+                        onPressed: onMarkRead,
+                        child: const Text('Mark as read'),
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(AppIcons.check, size: 18, color: scheme.primary),
+                          const SizedBox(width: 8),
+                          Text(done!,
+                              style: theme.textTheme.bodyMedium
+                                  ?.copyWith(color: scheme.primary)),
+                        ],
+                      ),
+              ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Where a portion was just marked read: a check and which day it was.
-class _PlanMarked extends StatelessWidget {
-  final String text;
-
-  const _PlanMarked({required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(top: 40),
-      child: Center(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(AppIcons.check, size: 18, color: scheme.primary),
-            const SizedBox(width: 8),
-            Text(text,
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: scheme.primary)),
           ],
         ),
       ),
