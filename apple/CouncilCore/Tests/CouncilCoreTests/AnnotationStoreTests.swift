@@ -58,9 +58,9 @@ import Testing
         let stored = try await store.highlights(forUnit: 7)
         #expect(stored.count == 2, "the lost highlight is still there")
         let moved = try #require(stored.first(where: { $0.id == kept.id }))
-        #expect([moved.charStart, moved.charEnd] == [29, 44])
+        #expect(moved.charStart == 29 && moved.charEnd == 44)
         let movedNote = try #require(try await store.note(id: note.id))
-        #expect([movedNote.charStart, movedNote.charEnd] == [29, 44])
+        #expect(movedNote.charStart == 29 && movedNote.charEnd == 44)
         #expect(movedNote.updatedAt == note.updatedAt)
 
         // Settled: a second read finds everything in place and writes nothing.
