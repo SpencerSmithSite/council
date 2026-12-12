@@ -44,6 +44,9 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from html_text import drop_inline_tags, tidy_punctuation  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "summa"
 UNITS = ROOT / "tools" / "data" / "summa_units.json"
@@ -127,8 +130,8 @@ def fetch_all():
 
 
 def clean(fragment):
-    text = html.unescape(TAG_RE.sub(" ", fragment))
-    text = WS_RE.sub(" ", text)
+    text = html.unescape(TAG_RE.sub(" ", drop_inline_tags(fragment)))
+    text = tidy_punctuation(WS_RE.sub(" ", text))
     return re.sub(r"\s*\n\s*", "\n", text).strip()
 
 

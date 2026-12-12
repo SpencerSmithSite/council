@@ -109,7 +109,7 @@
     "installed_fragments": {
       "columns": ["id", "bytes", "units", "sha256"],
       "rows": [
-        ["f-alpha", 4208, 2, "ae87531146e96377e47bb71667ae6d9a89fe3d411fc938775b5245ff24dd0099"]
+        ["f-alpha", 4208, 2, "ace4fc7cd526a824585fa53deb59db2e4f52af38593603d09fa5221061339251"]
       ]
     },
     "fragment_sources": {

@@ -144,21 +144,53 @@ def _to_int(value):
 
 
 def clean(block):
-    """CCEL indents body text; footnote markers are bracketed numerals."""
-    lines = []
-    for line in block.split("\n"):
-        line = line.strip()
-        if not line or line.startswith(RULE):
-            continue
-        # Drop standalone footnote bodies: "[384] Schaff, Creeds, Vol I..."
-        if re.match(r"^\[\d+\]", line):
-            continue
-        lines.append(line)
+    """CCEL indents body text; footnote markers are bracketed numerals.
 
-    text = " ".join(lines)
-    text = re.sub(r"\[\d+\]", "", text)          # inline footnote refs
+    Footnote bodies are dropped by the *paragraph*, never by the line. They
+    stand apart from the text — "[5] Rom. 14:7, 8." between blank lines — but
+    a wrapped line of the text itself can open with a marker too, and dropping
+    every line that began "[n]" silently cut those out of the middle of
+    answers. Heidelberg's first question lost "but belong unto my faithful
+    Saviour Jesus Christ; who, with his" and "and therefore, by his Holy
+    Spirit, He also assures me of eternal life," that way: the line before each
+    ended just short of its footnote marker.
+    """
+    paragraphs = []
+    for paragraph in re.split(r"\n\s*\n", block):
+        lines = [line.strip() for line in paragraph.split("\n")]
+        lines = [line for line in lines if line and not line.startswith(RULE)]
+        if not lines:
+            continue
+        # A standalone footnote body: "[384] Schaff, Creeds, Vol I..."
+        if re.match(r"^\[\d+\]", lines[0]):
+            continue
+        paragraphs.append(" ".join(lines))
+
+    text = " ".join(paragraphs)
+    text = re.sub(r"\s*\[\d+\]", "", text)     # inline footnote refs
     text = re.sub(r"\s+", " ", text)
     return text.strip()
+
+
+def drop_interleaved_headings(raw):
+    """Remove section headings that sit between one unit and the next.
+
+    The Heidelberg Catechism is grouped into Lord's Days and three Parts, and
+    those headings stand between rules after the last answer of each group. A
+    unit runs to the next "Question n", so they were swept into the answer
+    before them: Question 2 ended "...for such deliverance. The First Part--Of
+    The Misery Of Man Lord's Day 2". A rule-delimited piece that is one short
+    line and does not end like a sentence is such a heading.
+    """
+    pieces = re.split(r"^[ \t]*_{20,}[ \t]*$", raw, flags=re.M)
+    kept = pieces[:1]                      # the unit's own text, always
+    for piece in pieces[1:]:
+        line = re.sub(r"\s*\[\d+\]", "", " ".join(piece.split()))
+        if (line and len(line) < 100 and not line.startswith("[")
+                and not line.endswith((".", "?", "!", ";", ":", ",", ")", '"'))):
+            continue
+        kept.append(piece)
+    return f"\n{RULE}\n".join(kept)
 
 
 def carve(text, document, next_start, work_end):
@@ -195,7 +227,7 @@ def carve(text, document, next_start, work_end):
                 subtitle = first
                 raw = rest
 
-        content = clean(raw)
+        content = clean(drop_interleaved_headings(raw))
         if len(content) < 40:
             continue
 

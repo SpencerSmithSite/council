@@ -83,6 +83,14 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 - **The model picker knows how much memory a Windows PC has.** It couldn't
   read it before, so every Windows machine was offered every model and told
   the 4B was the one to pick.
+- **Cleaner text across the library.** The Church Fathers and the Summa had a
+  stray space before almost every comma or full stop that followed a linked
+  word ("rest in You ."); those are gone. Heidelberg's answers are whole again,
+  Question 1 included, Spurgeon's *Morning and Evening* no longer carries the
+  website's "Go To Evening Reading" links, eleven Fathers passages get back
+  text a broken link had swallowed, and Philaret's catechism regains question
+  288. Your highlights, notes and bookmarks stay on their passages. Arrives
+  with the library update that ships alongside this release.
 - **Light and Strong blur work on Windows.** Light filled the window with a
   flat grey (near black in dark mode) instead of blurring; it blurs now.
   Strong was Mica, which on most wallpapers looks like a solid window; it is

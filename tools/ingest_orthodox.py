@@ -63,6 +63,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from html_text import drop_inline_tags  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "orthodox"
 UNITS = ROOT / "tools" / "data" / "orthodox_units.json"
@@ -123,12 +126,15 @@ PHILARET_QUESTIONS = 611
 # asserting the exact set means a page that has been re-edited — in either
 # direction — fails here instead of shipping.
 #
-# 288 is absent outright, falling between "why does not the Creed mention all
-# these Sacraments" (287) and the questions on Unction with Chrism (289 on).
+# 288 was listed here as absent outright until 2026-12-11. It is on the page —
+# "<b>288</b>. What is Baptism?" — but spacing every tag turned that into
+# "288 . What is Baptism?", the number match missed it, and the question ran on
+# inside the answer to 287. With inline tags deleted rather than spaced (see
+# `html_text.py`) it parses as its own question.
 # 126 and 150 are present but answered by an empty paragraph; both sit
 # immediately before a section heading, which is where this page drops text.
-# Three of 611, and the questions either side of each are intact.
-PHILARET_MISSING = {288}
+# Two of 611, and the questions either side of each are intact.
+PHILARET_MISSING = set()
 PHILARET_UNANSWERED = {126, 150}
 
 PHILARET_CLOSES = re.compile(r"<hr\s*/?>\s*<p[^>]*>\s*\[The Longer Catechism", re.I)
@@ -266,7 +272,7 @@ BLOCK = re.compile(r"<(h1|h2|h3|h4|p)\b[^>]*>(.*?)</\1>", re.S)
 
 
 def plain(fragment):
-    text = html.unescape(TAG.sub(" ", fragment))
+    text = html.unescape(TAG.sub(" ", drop_inline_tags(fragment)))
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -372,7 +378,7 @@ def parse_philaret(document):
                  f"questions — refusing to ingest")
 
     print(f"    {len(units)} of {PHILARET_QUESTIONS} questions "
-          f"({sorted(missing)[0]} absent, {sorted(unanswered)} unanswered, "
+          f"({sorted(missing) or 'none'} absent, {sorted(unanswered)} unanswered, "
           f"as expected)")
 
     corroborate(
@@ -398,9 +404,8 @@ def parse_philaret(document):
             "reprinted in Schaff's Creeds of Christendom vol. II, 1877"
         ),
         "notes": (
-            f"608 of the edition's {PHILARET_QUESTIONS} questions: "
-            f"{sorted(PHILARET_MISSING)[0]} is absent from this transcription "
-            f"and {sorted(PHILARET_UNANSWERED)} are printed without their "
+            f"{len(units)} of the edition's {PHILARET_QUESTIONS} questions: "
+            f"{sorted(PHILARET_UNANSWERED)} are printed without their "
             f"answers. The questions either side of each are intact. "
             f"Corroborated against the 1845 Aberdeen printing "
             f"(archive.org/details/{BLACKMORE_ID})."
