@@ -15,6 +15,17 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   pace you choose. Today's reading sits on Home under Continue reading and
   opens where it starts; mark it read there or at the end of the day's last
   chapter in the reader. A missed day waits for you rather than piling up.
+- **Is this quote real?** Put a quotation in quote marks in Search, with or
+  without who it is usually pinned on, and Council says whether your library
+  has it word for word, nearly (a word or a spelling different), only in
+  part, or not at all. It shows the words as the source has them and who
+  wrote them, and says so when that isn't the person you named. A line found
+  in several works is credited to the earliest. Pasting a longer line
+  without quote marks gets the same answer when the line is found.
+- **Search says how close each match is.** A result that holds what you
+  typed word for word is marked Exact, and one that nearly does is marked
+  Close, so a passage that only shares a few words is never mistaken for
+  the source of a line.
 - **Export your notes, highlights and bookmarks.** Export, on the Notes
   screen and in Settings, writes everything you've written, highlighted and
   bookmarked to one Markdown file that reads well as plain text: each
