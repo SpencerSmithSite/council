@@ -1,5 +1,6 @@
 import CouncilCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Everything the reader has written or marked, newest first. Mirrors
 /// `NotesScreen` in lib/src/screens/notes_screen.dart.
@@ -17,6 +18,9 @@ import SwiftUI
 ///
 /// The search field is new: Flutter has none. It filters the list showing by
 /// the words of the note, the quotation, the reference and the work.
+///
+/// Export, in the toolbar, writes every note, highlight and bookmark to one
+/// Markdown file (`NotesExportButton`).
 struct NotesView: View {
     enum Kind: String, CaseIterable, Identifiable {
         case notes, highlights
@@ -38,6 +42,8 @@ struct NotesView: View {
     @State private var highlights: [Highlight]?
     @State private var loadError: String?
     @State private var query = ""
+    /// The Mac's Export button was pressed (`notesExporter`).
+    @State private var exportRequested = false
 
     private var trimmedQuery: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -51,11 +57,15 @@ struct NotesView: View {
             #endif
             .councilScreenBackground()
             .quietMeasure()
-            #if os(iOS)
             .toolbar {
+                #if os(iOS)
                 ToolbarItem(placement: .principal) { kindPicker }
+                #endif
+                // Both lists and the bookmarks go in one file, so it's the
+                // page's action rather than either list's.
+                ToolbarItem(placement: .primaryAction) { NotesExportButton(requested: $exportRequested) }
             }
-            #endif
+            .notesExporter(requested: $exportRequested)
             .searchable(text: $query, prompt: kind == .notes ? "Search notes" : "Search highlights")
             // Every highlight or note write, from any screen, moves the
             // revision, so a note edited in the reader's sheet or deleted in
@@ -326,6 +336,177 @@ private struct HighlightRow: View {
         }
         .accessibilityElement(children: .combine)
     }
+}
+
+// MARK: - Export
+
+/// Every note, highlight and bookmark as one Markdown file (`NotesExport`),
+/// handed to the share sheet on iPhone and iPad, so it can go to Files, Mail,
+/// Notes or AirDrop, and to a Save panel on the Mac, where exporting means
+/// saving a file. The Flutter app's `exportNotes` does the same with
+/// Android's share sheet and a Save dialog on Windows and Linux.
+///
+/// On the Notes toolbar, where the system draws it in Liquid Glass with the
+/// bar's other controls, and as a row in Settings (`style: .row`). On the Mac
+/// the button only asks: the screen it's on carries `.notesExporter` with the
+/// same binding, outside the toolbar, which presents the panel.
+struct NotesExportButton: View {
+    enum Style { case toolbar, row }
+
+    var style: Style = .toolbar
+    /// Set when the Mac's button is pressed; unused on iPhone and iPad,
+    /// where the share link presents itself.
+    @Binding var requested: Bool
+
+    @Environment(AppModel.self) private var model
+
+    private var label: some View {
+        switch style {
+        case .toolbar: Label("Export", systemImage: "square.and.arrow.up")
+        case .row: Label("Export Notes, Highlights & Bookmarks", systemImage: "square.and.arrow.up")
+        }
+    }
+
+    var body: some View {
+        if let annotations = model.annotations {
+            #if os(iOS)
+            ShareLink(item: NotesExportFile(source: NotesExportSource(annotations: annotations,
+                                                                      bookmarks: model.bookmarks)),
+                      preview: SharePreview("Council notes", image: Image(systemName: "doc.text"))) {
+                label
+            }
+            #else
+            Button {
+                requested = true
+            } label: {
+                label
+            }
+            .help("Export your notes, highlights and bookmarks as one Markdown file")
+            #endif
+        } else {
+            // The user database didn't open: nothing to export.
+            Button {} label: { label }
+                .disabled(true)
+        }
+    }
+}
+
+extension View {
+    /// Presents the Mac's Save panel for an export when `requested` turns
+    /// true (`NotesExportButton`). Nothing on iPhone and iPad.
+    func notesExporter(requested: Binding<Bool>) -> some View {
+        #if os(macOS)
+        modifier(NotesExporter(requested: requested))
+        #else
+        self
+        #endif
+    }
+}
+
+#if os(macOS)
+private struct NotesExporter: ViewModifier {
+    @Binding var requested: Bool
+
+    @Environment(AppModel.self) private var model
+    @State private var document: MarkdownDocument?
+    @State private var filename = ""
+    @State private var exporting = false
+    @State private var failure: String?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: requested) { _, asked in
+                guard asked else { return }
+                requested = false
+                Task { await prepare() }
+            }
+            .fileExporter(isPresented: $exporting, document: document, contentType: .councilMarkdown,
+                          defaultFilename: filename) { result in
+                if case .failure(let error) = result { failure = error.localizedDescription }
+                document = nil
+            }
+            .alert("Couldn’t Export", isPresented: Binding(get: { failure != nil },
+                                                          set: { if !$0 { failure = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(failure ?? "")
+            }
+    }
+
+    /// Builds the file before the panel opens, so a read that fails says so
+    /// instead of saving an empty file.
+    private func prepare() async {
+        guard let annotations = model.annotations else { return }
+        let source = NotesExportSource(annotations: annotations, bookmarks: model.bookmarks)
+        let now = Date()
+        do {
+            document = MarkdownDocument(text: try await source.markdown(at: now))
+            filename = NotesExport.filename(exportedAt: now)
+            exporting = true
+        } catch {
+            failure = error.localizedDescription
+        }
+    }
+}
+#endif
+
+/// Where an export's contents come from: every note and highlight, not the
+/// first 1,000 and 500 the Notes lists load, and the bookmarks.
+struct NotesExportSource: Sendable {
+    let annotations: AnnotationStore
+    let bookmarks: BookmarkStore
+
+    func markdown(at date: Date) async throws -> String {
+        // SQLite reads a negative LIMIT as none.
+        let notes = try await annotations.allNotes(limit: -1)
+        let highlights = try await annotations.allHighlights(limit: -1)
+        return NotesExport.markdown(notes: notes, highlights: highlights, bookmarks: bookmarks.bookmarks(),
+                                    exportedAt: date)
+    }
+}
+
+/// The export as something the share sheet can send: a `.md` file, written
+/// to the temporary folder only once the reader picks where it goes.
+struct NotesExportFile: Transferable, Sendable {
+    let source: NotesExportSource
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .councilMarkdown) { file in
+            let now = Date()
+            let text = try await file.source.markdown(at: now)
+            let folder = FileManager.default.temporaryDirectory
+                .appending(path: "Export", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let url = folder.appending(path: NotesExport.filename(exportedAt: now))
+            try Data(text.utf8).write(to: url, options: .atomic)
+            return SentTransferredFile(url)
+        }
+    }
+}
+
+/// The export as a document for the Mac's Save panel.
+struct MarkdownDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.councilMarkdown] }
+
+    var text: String
+
+    init(text: String) {
+        self.text = text
+    }
+
+    init(configuration: ReadConfiguration) throws {
+        text = String(decoding: configuration.file.regularFileContents ?? Data(), as: UTF8.self)
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: Data(text.utf8))
+    }
+}
+
+extension UTType {
+    /// Markdown, by its `.md` extension: the system's own type where it has
+    /// one, so the file opens in the reader's Markdown editor.
+    static let councilMarkdown = UTType(filenameExtension: "md", conformingTo: .plainText) ?? .plainText
 }
 
 extension View {

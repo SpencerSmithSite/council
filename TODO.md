@@ -1780,6 +1780,14 @@ SOURCES.md, under *Found by comparison*.
       or through a long work a little a day, with the place kept on Home under
       Continue reading.
 
+- [x] **Export notes, highlights and bookmarks.** One readable Markdown file
+      of everything the reader has written, marked and kept, until there is
+      sync, and after it as a copy of their own. **Done 2026-12-12**: Export
+      on the Notes screen and in Settings in every app; the share sheet on
+      iPhone, iPad and Android, a Save dialog on the Mac, Windows and Linux.
+      Both apps write the same file (`shared/golden/export/`). Import back
+      in is not done.
+
 - [ ] **Notes, highlights and bookmarks on every device.** iCloud on Apple, so
       nothing needs an account. Flutter platforms need their own answer.
 

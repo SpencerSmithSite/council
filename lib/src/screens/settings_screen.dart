@@ -7,6 +7,7 @@ import '../services/database_service.dart';
 import '../services/settings_provider.dart';
 import '../services/inference/inference_provider.dart';
 import '../services/updates/update_provider.dart';
+import '../widgets/export_notes.dart';
 import '../widgets/update_sheet.dart';
 import '../theme/floating_controls.dart';
 import '../theme/inset_group.dart';
@@ -170,6 +171,22 @@ class SettingsScreen extends StatelessWidget {
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const BrowseScreen()),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 22),
+
+          InsetGroup(
+            header: 'Your Notes',
+            children: [
+              Builder(
+                builder: (context) => ListTile(
+                  leading: Icon(AppIcons.export),
+                  title: const Text('Export Notes, Highlights & Bookmarks'),
+                  onTap: () =>
+                      exportNotes(context, origin: originOf(context)),
                 ),
               ),
             ],
