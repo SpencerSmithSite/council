@@ -9,6 +9,11 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Changes
 
+- **Ask answers stay with their sources.** The model is told to answer only
+  from the passages it is given, to cite only those, and to say what they
+  don't cover rather than fill the gap from memory. An answer that still
+  cites a source it wasn't given, such as a [7] over six sources, now says
+  so in amber under the answer, in every app.
 - **Font Size changes the whole app on iPhone, iPad and Mac,** not only the
   reader's text. On iPhone and iPad it moves the system's text size up or
   down from where you have it.
