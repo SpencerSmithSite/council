@@ -28,7 +28,7 @@ if [[ ! -f "$ROOT/assets/model/model_quantized.onnx" ]]; then
   exit 1
 fi
 
-LOG="$(mktemp -t search_goldens)"
+LOG="$(mktemp -t search_goldens.XXXXXX)"
 cleanup() {
   if [[ -n "${SERVER_PID:-}" ]]; then
     kill "$SERVER_PID" 2>/dev/null || true

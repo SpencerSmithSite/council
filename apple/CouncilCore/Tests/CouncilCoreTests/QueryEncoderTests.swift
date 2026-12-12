@@ -97,7 +97,7 @@ struct QueryEncoderTests {
     @Test("fixture covers the expected queries")
     func fixtureShape() {
         let queries = EncoderGoldenQuery.all
-        #expect(queries.count == 37)
+        #expect(queries.count == 40)
         #expect(queries.allSatisfy { $0.vector.count == QueryEncoder.dims })
         // The truncation case: 256 is WordPieceTokenizer.maxTokens.
         #expect(queries.contains { $0.tokenIds.count == 256 })

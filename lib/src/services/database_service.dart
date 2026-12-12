@@ -186,7 +186,11 @@ class DatabaseService {
     'between', 'differences', 'difference',
   };
 
-  static String ftsMatchQuery(String query) {
+  static String ftsMatchQuery(String query) =>
+      _ftsTerms(query).map(_prefixTerm).join(' OR ');
+
+  /// The words [ftsMatchQuery] searches for, unquoted.
+  static List<String> _ftsTerms(String query) {
     final words = query
         // Letters and digits in any script survive; everything else separates.
         // `\w` cannot do this job — Dart's is ASCII-only, so it deleted the
@@ -203,13 +207,91 @@ class DatabaseService {
         .where((t) => t.length > 2)
         .toList();
 
-    var terms = words.where((t) => !_ftsStopwords.contains(t.toLowerCase()));
+    final terms = words.where((t) => !_ftsStopwords.contains(t.toLowerCase()));
 
     // A question made entirely of stopwords ("what are these about?") would
     // otherwise match nothing at all, which is worse than matching too much.
-    if (terms.isEmpty) terms = words;
+    return terms.isEmpty ? words : terms.toList();
+  }
 
-    return terms.map(_prefixTerm).join(' OR ');
+  /// The most words a query may have for the whole of it to be tried as an
+  /// exact phrase. Famous lines are far shorter; a pasted paragraph is not
+  /// going to appear verbatim, and is not worth a phrase scan.
+  static const int phraseMaxWords = 64;
+
+  /// The most distinct terms [nearMatchQuery] will ask to appear together.
+  static const int nearMaxTerms = 16;
+
+  /// Characters that open or close a quoted phrase: the straight quote and the
+  /// curly ones iOS and macOS type in its place.
+  static const Set<int> _quoteMarks = {0x22, 0x201C, 0x201D, 0x201E};
+
+  /// Runs of letters and digits: how many words a phrase has, for the limits
+  /// above. Close to how FTS5's tokenizer splits, but only used for counting.
+  static final RegExp _word = RegExp(r'[\p{L}\p{N}]+', unicode: true);
+
+  /// The FTS5 expression for the exact phrase the reader typed, or empty when
+  /// there is none to try.
+  ///
+  /// Search ranks by bm25 over the OR of the query's words, so a famous line
+  /// made of common words sinks: "made man that we might be made God" ranked
+  /// Athanasius below the top 40 against the full library, because every
+  /// sermon that says "God" and "made" often enough outscores the one passage
+  /// with the words in order. [search] puts phrase matches first.
+  ///
+  /// Text the reader put in quotes ("…" or “…”) is the phrase, one per quoted
+  /// part. Otherwise the whole query is, when it has 2 to [phraseMaxWords]
+  /// words: a single word is already what the OR query matches.
+  ///
+  /// The text goes to FTS5 as typed, inside one quoted string, so the
+  /// tokenizer splits it exactly as it split the corpus: stopwords, short
+  /// words, apostrophes and combining accents included. Inside the string only
+  /// a quote is special, and it is written doubled.
+  static String phraseMatchQuery(String query) {
+    final quoted = <String>[];
+    final buffer = StringBuffer();
+    var inQuote = false;
+    var sawQuote = false;
+    for (final rune in query.runes) {
+      if (_quoteMarks.contains(rune)) {
+        sawQuote = true;
+        if (inQuote) quoted.add(buffer.toString());
+        buffer.clear();
+        inQuote = !inQuote;
+      } else if (inQuote) {
+        buffer.writeCharCode(rune);
+      }
+    }
+
+    var phrases = [
+      for (final q in quoted)
+        if (_word.hasMatch(q)) q,
+    ];
+    if (!sawQuote || phrases.isEmpty) {
+      final words = _word.allMatches(query).length;
+      phrases = words >= 2 && words <= phraseMaxWords ? [query] : const [];
+    }
+    return phrases.map((p) => '"${p.replaceAll('"', '""')}"').join(' OR ');
+  }
+
+  /// The FTS5 expression asking for every search term within a few words of
+  /// the others, or empty when the query has fewer than 2 distinct terms (or
+  /// more than [nearMaxTerms]).
+  ///
+  /// The near-miss of [phraseMatchQuery]: a line quoted from memory with a
+  /// word changed or a stopword out of place, or a question whose key words
+  /// a passage uses together ("chief end of man is to glorify God" finds the
+  /// Westminster catechisms here, where the exact wording is in Spurgeon). The
+  /// window grows with the number of terms, leaving room for the stopwords
+  /// and short words [ftsMatchQuery] drops between them.
+  static String nearMatchQuery(String query) {
+    final seen = <String>{};
+    final terms = [
+      for (final t in _ftsTerms(query))
+        if (seen.add(t.toLowerCase())) t,
+    ];
+    if (terms.length < 2 || terms.length > nearMaxTerms) return '';
+    return 'NEAR(${terms.map(_prefixTerm).join(' ')}, ${terms.length + 6})';
   }
 
   /// One FTS5 prefix term, quoted.
@@ -226,7 +308,14 @@ class DatabaseService {
   static String _prefixTerm(String word) =>
       '"${word.replaceAll('"', '""')}"*';
 
-  /// Search content with FTS5 full-text search
+  /// Search content with FTS5 full-text search.
+  ///
+  /// Three FTS5 queries, best first, each filling the list until it holds
+  /// [limit] rows: the exact phrase ([phraseMatchQuery]), then every term
+  /// close together ([nearMatchQuery]), then any term ([ftsMatchQuery]). A row
+  /// an earlier query found keeps its place and its `rank`. Each runs only
+  /// while there is room, so a phrase with 40 matches costs one query. LIKE
+  /// runs when none of them finds anything.
   ///
   /// Every retrieval query here ends its ORDER BY with `cu.id`. bm25 ties are
   /// real (a Genesis or Psalm query has several), and without a tie-breaker the
@@ -234,7 +323,7 @@ class DatabaseService {
   /// which the native Apple app, on the system SQLite, is free to do
   /// differently. `shared/golden/search` holds both apps to the same order.
   ///
-  /// With [within], both queries are kept inside that author's or work's
+  /// With [within], every query is kept inside that author's or work's
   /// sources, and nothing outside them is ever returned.
   Future<List<Map<String, dynamic>>> search(String query,
       {int limit = 20, LibraryScope? within}) async {
@@ -244,7 +333,32 @@ class DatabaseService {
     }
     final filter = _sourceFilter(within?.sourceIds);
 
-    final results = await database.rawQuery('''
+    final results = <Map<String, dynamic>>[];
+    final seen = <int>{};
+    for (final match in [
+      phraseMatchQuery(query),
+      nearMatchQuery(query),
+      ftsTerms,
+    ]) {
+      if (match.isEmpty || results.length >= limit) continue;
+      for (final row in await _searchFts(match, filter, limit: limit)) {
+        if (seen.add(row['id'] as int)) results.add(row);
+      }
+    }
+
+    // If FTS5 returns no results, fall back to LIKE search
+    if (results.isEmpty) {
+      return await _searchLike(query, limit: limit, within: within);
+    }
+
+    return results.length > limit ? results.sublist(0, limit) : results;
+  }
+
+  /// One FTS5 query, best bm25 first, inside [filter] when it has one.
+  Future<List<Map<String, dynamic>>> _searchFts(
+      String match, ({String sql, List<Object?> args}) filter,
+      {required int limit}) {
+    return database.rawQuery('''
       SELECT $_contentUnitColumns, fts.rank
       FROM content_fts fts
       JOIN content_units cu ON fts.rowid = cu.id
@@ -254,14 +368,7 @@ class DatabaseService {
       WHERE content_fts MATCH ?${filter.sql}
       ORDER BY fts.rank, cu.id
       LIMIT ?
-    ''', [ftsTerms, ...filter.args, limit]);
-    
-    // If FTS5 returns no results, fall back to LIKE search
-    if (results.isEmpty) {
-      return await _searchLike(query, limit: limit, within: within);
-    }
-    
-    return results;
+    ''', [match, ...filter.args, limit]);
   }
   
   /// Fallback LIKE search, for a query FTS5 found nothing for.

@@ -129,6 +129,14 @@ final _queries = <_Query>[
   const _Query('mix-lords-supper', "the Lord's Supper",
       'apostrophe inside a tag phrase'),
 
+  // Exact and near phrases, ranked before the OR of the words.
+  const _Query('phrase-shepherd', 'the Lord is my shepherd',
+      'a famous line, whole query as the phrase; Psalm 23 comes first'),
+  const _Query('phrase-quoted-curly', 'where is \u201cthe bread of life\u201d',
+      'curly quotes: only the quoted part is the phrase'),
+  const _Query('phrase-near', 'shepherd want Lord',
+      'no exact phrase; the terms near each other come before the OR'),
+
   // Punctuation, case, whitespace and Unicode.
   const _Query('edge-shouting', '  BAPTISM!!!  ', 'case, punctuation, padding'),
   const _Query('edge-why-not', 'WHY NOT',
@@ -164,6 +172,7 @@ void main() {
     final recorded = _RecordingDatabase(raw, calls);
 
     final service = DatabaseService()..useForTesting(recorded);
+    final plain = DatabaseService()..useForTesting(raw);
     final realSemantic = await SemanticSearch.tryLoad(raw);
     expect(realSemantic, isNotNull, reason: 'the model must load');
     service.semantic = _RecordingSemantic(realSemantic!, calls);
@@ -202,6 +211,8 @@ void main() {
       };
 
       record['ftsMatch'] = DatabaseService.ftsMatchQuery(q.text);
+      record['phraseMatch'] = DatabaseService.phraseMatchQuery(q.text);
+      record['nearMatch'] = DatabaseService.nearMatchQuery(q.text);
       record['tags'] = service.extractTags(q.text);
 
       // The Read tab: lexical only.
@@ -213,10 +224,15 @@ void main() {
         'ranks': _ranks(readRows),
       };
 
+      // What `search` gives the chat screen when it runs unscoped: the
+      // phrase, near and OR queries merged, which no single recorded call
+      // holds. From a service that does not record, so `calls` stays clean.
+      final unscoped = await plain.search(q.text, limit: _ragLimit * 2);
+
       // The chat screen: hybrid.
       calls.clear();
       final ragRows = await service.searchForRAG(q.text, limit: _ragLimit);
-      record['rag'] = _ragStages(calls, ragRows);
+      record['rag'] = _ragStages(calls, ragRows, _ids(unscoped));
 
       records.add(record);
     }
@@ -303,6 +319,7 @@ List<double?> _ranks(List<Map<String, Object?>> rows) =>
 Map<String, Object?> _ragStages(
   List<_Call> calls,
   List<Map<String, Object?>> rows,
+  List<int> unscopedIds,
 ) {
   final semanticAt = calls.indexWhere((c) => c.kind == 'semantic');
   if (semanticAt < 0) throw StateError('searchForRAG never ran semantic search');
@@ -315,15 +332,20 @@ Map<String, Object?> _ragStages(
         '\n${unclassified.first.sql}');
   }
 
-  const lexicalKinds = {'ftsScoped', 'fts', 'like'};
+  const lexicalKinds = {'ftsScoped', 'phrase', 'near', 'fts', 'like'};
   final lexicalCalls = before.where((c) => lexicalKinds.contains(c.kind));
   final tagCalls = before.where((c) => c.kind == 'tags').toList();
   final semantic = calls[semanticAt];
 
-  // searchForRAG assigns ftsResults from each lexical call in turn — scoped,
-  // then the unscoped fallback, then its LIKE fallback — so the rows fused are
-  // the last ones fetched.
-  final lexical = lexicalCalls.isEmpty ? <int>[] : lexicalCalls.last.ids;
+  // searchForRAG assigns ftsResults from the scoped query, or from `search`:
+  // scoped when the scoped query was the last to run, otherwise what `search`
+  // returned, which merges its phrase, near and OR calls (or is its LIKE
+  // fallback).
+  final lexical = lexicalCalls.isEmpty
+      ? <int>[]
+      : lexicalCalls.last.kind == 'ftsScoped'
+          ? lexicalCalls.last.ids
+          : unscopedIds;
   final tags = tagCalls.isEmpty ? <int>[] : tagCalls.single.ids;
 
   return {
@@ -396,9 +418,15 @@ class _Call {
       ? args.single as int
       : (args.isNotEmpty && args.last is int ? args.last as int : null);
 
-  static String classify(String sql) {
+  /// What a raw query was. `search`'s three FTS queries share their SQL and
+  /// differ in the MATCH expression: a NEAR group, an OR of prefix terms
+  /// (always ending `"*`), or quoted phrases (always ending `"`).
+  static String classify(String sql, List<Object?>? args) {
     if (sql.contains('content_fts MATCH ?')) {
-      return sql.contains('AND (') ? 'ftsScoped' : 'fts';
+      if (sql.contains('AND (')) return 'ftsScoped';
+      final match = args!.first as String;
+      if (match.startsWith('NEAR(')) return 'near';
+      return match.endsWith('"*') ? 'fts' : 'phrase';
     }
     if (sql.contains('LIKE ?')) return 'like';
     if (sql.contains('tg.slug IN')) return 'tags';
@@ -422,14 +450,16 @@ class _RecordingDatabase implements Database {
     List<Object?>? arguments,
   ]) async {
     final rows = await _inner.rawQuery(sql, arguments);
-    final kind = _Call.classify(sql);
+    final kind = _Call.classify(sql, arguments);
     final hasIds = rows.isNotEmpty && rows.first.containsKey('id');
     _calls.add(_Call(
       kind,
       sql,
       arguments ?? const [],
       hasIds ? _ids(rows) : const [],
-      kind == 'fts' || kind == 'ftsScoped' ? _ranks(rows) : const [],
+      const {'fts', 'ftsScoped', 'phrase', 'near'}.contains(kind)
+          ? _ranks(rows)
+          : const [],
     ));
     return rows;
   }
