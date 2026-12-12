@@ -92,10 +92,20 @@ struct GoldenQuery: Decodable, Sendable, CustomTestStringConvertible {
         let head: String
     }
 
+    /// Ask's proximity query: its expression, and what it found.
+    struct Proximity: Decodable, Sendable {
+        let match: String
+        let limit: Int
+        let ids: [Int]
+        let ranks: [Double?]
+    }
+
     struct Rag: Decodable, Sendable {
         let lexicalCalls: [LexicalCall]
         let lexical: [Int]
         let tagIds: [Int]
+        /// `nil` when the question had fewer than two terms to pair.
+        let proximity: Proximity?
         let semanticLimit: Int
         /// Inclusive `[start, end]` runs; `nil` is no scope, `[]` admits nothing.
         let allowedUnitIds: [[Int]]?

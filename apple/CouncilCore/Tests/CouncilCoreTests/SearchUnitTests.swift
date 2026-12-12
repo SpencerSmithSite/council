@@ -243,6 +243,14 @@ struct HybridRankerTests {
         #expect(HybridRanker.fuse(lexical: [1, 2, 3], semantic: [], limit: 2) == [1, 2])
     }
 
+    @Test func proximityLiftsAPassageTheOrRankingAlsoFound() {
+        // The paraphrase case: 20 is fourth by bm25, and the only passage
+        // holding two of the question's words together.
+        #expect(HybridRanker.fuse(lexical: [10, 11, 12, 20], semantic: [30, 31], proximity: [20]).first == 20)
+        // Alone, it counts half as much as another engine.
+        #expect(HybridRanker.fuse(lexical: [], semantic: [9], proximity: [1]) == [9, 1])
+    }
+
     struct Result: Equatable {
         let source: String
         let tradition: String

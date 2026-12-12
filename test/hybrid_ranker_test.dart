@@ -13,6 +13,23 @@ ChunkMatch _match(int chunkId, int unitId, double score) => ChunkMatch(
 void main() {
   _threeEngineTests();
   group('fuse', () {
+    test('proximity lifts a passage the OR ranking also found', () {
+      // The paraphrase case: 20 is fourth by bm25, and the only passage
+      // holding two of the question's words together.
+      final fused = HybridRanker.fuse(
+        lexical: [10, 11, 12, 20],
+        semantic: [30, 31],
+        proximity: [20],
+      );
+      expect(fused.first, 20);
+    });
+
+    test('proximity alone counts half as much as another engine', () {
+      // First in proximity only loses to first in semantic only.
+      expect(HybridRanker.fuse(lexical: [], semantic: [9], proximity: [1]),
+          [9, 1]);
+    });
+
     test('promotes results both engines agree on', () {
       // 7 is second in both lists; 1 and 9 each top one list but are absent
       // from the other. Agreement should win.

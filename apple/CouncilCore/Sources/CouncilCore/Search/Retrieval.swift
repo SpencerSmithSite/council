@@ -28,6 +28,9 @@ public struct LexicalCall: Sendable, Hashable {
         case fts
         /// FTS5 restricted to recognised sources or traditions (`_searchScoped`).
         case ftsScoped
+        /// Ask's pairs of words close together (`proximityMatchQuery`), in
+        /// the scope the lexical ranking used.
+        case proximity
         /// The LIKE fallback (`_searchLike`).
         case like
     }
@@ -76,6 +79,13 @@ public struct RAGRetrieval: Sendable {
     public let lexical: [ContentUnitRow]
     /// The tag engine's ranking (`searchByTags`), empty when there were no tags.
     public let tagRows: [ContentUnitRow]
+
+    /// The FTS5 expression of the proximity ranking
+    /// (`QueryShaping.proximityMatchQuery`), empty when the question has
+    /// fewer than two terms to pair.
+    public let proximityMatch: String
+    /// The proximity query, nil when `proximityMatch` is empty and nothing ran.
+    public let proximityCall: LexicalCall?
 
     /// Whether a semantic engine was available. When it wasn't, retrieval was
     /// lexical only, `allowedUnitIds` is nil and `semantic` is empty.
@@ -376,16 +386,27 @@ public actor Retrieval {
         let recognised = try await recogniser().recognise(query)
         let scope = within.map { Self.narrow(recognised, to: $0) } ?? recognised
 
+        // Inside a scope, the words that named it are left out of the search:
+        // the scope already says "Augustine", and as a search term inside his
+        // works it ranks the letters addressed to him above what he wrote.
+        let terms = QueryShaping.scopedTerms(query, named: recognised)
+        let scopedMatch = QueryShaping.orMatch(terms)
+
+        // Which words and which scope the proximity ranking uses: the ones the
+        // lexical ranking it is fused with ended up using.
+        var proximityTerms = terms
+        var proximityScope: RecognisedEntities? = scope
+
         var lexicalCalls: [LexicalCall] = []
         var ftsResults: [ContentUnitRow]
         if within != nil {
             // Chosen, so no fallback: an empty answer from Calvin is the
             // honest one when the reader asked for only Calvin.
-            let scoped = try await searchScoped(query, scope: scope, limit: limit * 4)
+            let scoped = try await searchScoped(scopedMatch, scope: scope, limit: limit * 4)
             if let scoped { lexicalCalls.append(scoped) }
             ftsResults = scoped?.rows ?? []
         } else if !scope.isEmpty {
-            let scoped = try await searchScoped(query, scope: scope, limit: limit * 4)
+            let scoped = try await searchScoped(scopedMatch, scope: scope, limit: limit * 4)
             if let scoped { lexicalCalls.append(scoped) }
             ftsResults = scoped?.rows ?? []
             // A scope the corpus can barely satisfy should narrow the answer,
@@ -394,12 +415,31 @@ public actor Retrieval {
                 let unscoped = try await lexicalSearch(query, limit: limit * 2)
                 lexicalCalls += unscoped.calls
                 ftsResults = unscoped.rows
+                proximityTerms = QueryShaping.ftsTerms(query)
+                proximityScope = nil
             }
         } else {
             let unscoped = try await lexicalSearch(query, limit: limit * 2)
             lexicalCalls += unscoped.calls
             ftsResults = unscoped.rows
+            proximityTerms = QueryShaping.ftsTerms(query)
+            proximityScope = nil
         }
+
+        // Passages holding two of the question's words close together: what
+        // finds the line a question paraphrases (`proximityMatchQuery`).
+        let proximityMatch = QueryShaping.proximityMatchQuery(proximityTerms)
+        var proximityCall: LexicalCall?
+        if !proximityMatch.isEmpty {
+            if let proximityScope {
+                proximityCall = try await searchScoped(proximityMatch, scope: proximityScope,
+                                                       limit: limit * 4, kind: .proximity)
+            } else {
+                let rows = try await searchFTS(proximityMatch, filter: Self.sourceFilter(nil), limit: limit * 4)
+                proximityCall = LexicalCall(kind: .proximity, limit: limit * 4, rows: rows)
+            }
+        }
+        let proximityRows = proximityCall?.rows ?? []
 
         let tags = QueryShaping.extractTags(query)
         var tagResults: [ContentUnitRow] = []
@@ -430,7 +470,7 @@ public actor Retrieval {
         // incomparable scales, so rank position is what can be combined
         // without calibrating either distribution.
         var byId: [Int: ContentUnitRow] = [:]
-        for row in ftsResults + tagResults where byId[row.id] == nil {
+        for row in ftsResults + tagResults + proximityRows where byId[row.id] == nil {
             byId[row.id] = row
         }
         let missing = semanticUnits.filter { byId[$0] == nil }
@@ -438,14 +478,15 @@ public actor Retrieval {
             byId[row.id] = row
         }
 
-        // Three rankings, not two lists with one appended to the other. Tag
-        // matching is its own engine and is handed over as one, so a unit the
-        // tags and FTS both found is promoted for being agreed on rather than
+        // Four rankings, not lists appended to one another. Tag matching and
+        // proximity are engines of their own and are handed over as such, so
+        // a unit two of them found is promoted for being agreed on rather than
         // for appearing twice in the same list.
         let fused = HybridRanker.fuse(
             lexical: ftsResults.map(\.id),
             semantic: semanticUnits,
             tags: tagResults.map(\.id),
+            proximity: proximityRows.map(\.id),
             limit: limit * 4
         )
         let combined = fused.compactMap { byId[$0] }
@@ -472,7 +513,7 @@ public actor Retrieval {
         // against 0.79 million Lutheran meant "how do Catholics and Lutherans
         // differ on baptism" returned six Catholic passages and no Lutheran.
         let (balanced, namedTraditionCalls) = try await ensureNamedTraditions(
-            query, scope: scope, selected: selected, limit: limit)
+            scopedMatch, scope: scope, selected: selected, limit: limit)
 
         // Replace each unit's full text with the chunk that best matches the
         // query. A unit can be 162 KB; handing the model its first N
@@ -487,6 +528,8 @@ public actor Retrieval {
             lexicalCalls: lexicalCalls,
             lexical: ftsResults,
             tagRows: tagResults,
+            proximityMatch: proximityMatch,
+            proximityCall: proximityCall,
             semanticAvailable: semantic != nil,
             semanticLimit: semanticLimit,
             allowedUnitIds: allowedUnitIds,
@@ -496,22 +539,22 @@ public actor Retrieval {
         )
     }
 
-    /// FTS5 search restricted to particular sources or traditions, or nil
-    /// when the question has no FTS terms and nothing was run.
+    /// An FTS5 `match` restricted to particular sources or traditions, or nil
+    /// when the expression is empty and nothing was run.
     ///
     /// Sources OR traditions: naming both ("what does the Belgic Confession
     /// say, and Reformed teaching generally") should widen the scope, not
     /// demand a passage satisfy both at once.
-    private nonisolated func searchScoped(_ query: String, scope: RecognisedEntities,
-                                          limit: Int) async throws -> LexicalCall? {
-        let ftsTerms = QueryShaping.ftsMatchQuery(query)
-        if ftsTerms.isEmpty { return nil }
+    private nonisolated func searchScoped(_ match: String, scope: RecognisedEntities,
+                                          limit: Int,
+                                          kind: LexicalCall.Kind = .ftsScoped) async throws -> LexicalCall? {
+        if match.isEmpty { return nil }
         // Callers only scope when something was recognised; an empty clause
         // would be `AND ()`, a syntax error.
         precondition(!scope.isEmpty, "searchScoped needs a non-empty scope")
 
         var clauses: [String] = []
-        var arguments: StatementArguments = [ftsTerms]
+        var arguments: StatementArguments = [match]
         if !scope.sourceIds.isEmpty {
             clauses.append("s.id IN (\(Self.marks(scope.sourceIds.count)))")
             arguments += StatementArguments(scope.sourceIds)
@@ -537,7 +580,7 @@ public actor Retrieval {
                 LIMIT ?
                 """, arguments: arguments)
         }
-        return LexicalCall(kind: .ftsScoped, limit: limit, rows: rows)
+        return LexicalCall(kind: kind, limit: limit, rows: rows)
     }
 
     /// The content unit ids a recognised scope admits.
@@ -594,7 +637,7 @@ public actor Retrieval {
     /// single tradition should be answered from it, and one that named none
     /// has no comparison to balance.
     private nonisolated func ensureNamedTraditions(
-        _ query: String,
+        _ scopedMatch: String,
         scope: RecognisedEntities,
         selected: [ContentUnitRow],
         limit: Int
@@ -610,7 +653,7 @@ public actor Retrieval {
         var calls: [LexicalCall] = []
         for entry in missing {
             guard let call = try await searchScoped(
-                query, scope: RecognisedEntities(traditionIds: [entry.id]), limit: 2)
+                scopedMatch, scope: RecognisedEntities(traditionIds: [entry.id]), limit: 2)
             else { continue }
             calls.append(call)
             guard let first = call.rows.first else { continue }

@@ -10,10 +10,23 @@ class RecognisedEntities {
   /// says "searching within Aquinas".
   final List<String> labels;
 
+  /// The question's own words that named an author or a tradition, as the
+  /// recogniser tokenised them (lowercase): "augustine" in "what does
+  /// Augustine mean…", "lutherans" in "what do Lutherans believe…".
+  ///
+  /// Retrieval leaves them out of the words it searches for inside the scope
+  /// they set, since the scope already says it: "Augustine" as a search term
+  /// inside Augustine's own works matches the letters addressed to him and
+  /// the editors' headings, not what he wrote. Words that named a *work* are
+  /// not here, because titles are topics ("On Grace and Free Will") and the
+  /// question still wants them matched.
+  final Set<String> nameWords;
+
   const RecognisedEntities({
     this.sourceIds = const {},
     this.traditionIds = const {},
     this.labels = const [],
+    this.nameWords = const {},
   });
 
   bool get isEmpty => sourceIds.isEmpty && traditionIds.isEmpty;
@@ -247,6 +260,7 @@ class EntityRecogniser {
 
     final traditionIds = <int>{};
     final labels = <String>[];
+    final nameWords = <String>{};
 
     // A name given in full wins its words: "Eastern Catholic" is one
     // tradition, not Eastern Orthodox plus Catholic.
@@ -254,14 +268,16 @@ class EntityRecogniser {
     for (final MapEntry(key: id, value: words) in _traditionPhrases.entries) {
       if (tokens.containsAll(words)) {
         unclaimed.removeAll(words);
+        nameWords.addAll(words);
         if (traditionIds.add(id)) labels.add(_traditionNames[id]!);
       }
     }
 
     for (final token in unclaimed) {
       final id = _traditionTokens[token];
-      if (id != null && traditionIds.add(id)) {
-        labels.add(_traditionNames[id]!);
+      if (id != null) {
+        nameWords.add(token);
+        if (traditionIds.add(id)) labels.add(_traditionNames[id]!);
       }
     }
 
@@ -269,7 +285,9 @@ class EntityRecogniser {
     final sourceIds = <int>{};
     for (final token in tokens) {
       final author = _authorTokens[token];
-      if (author != null && !labels.contains(author)) {
+      if (author == null) continue;
+      nameWords.add(token);
+      if (!labels.contains(author)) {
         sourceIds.addAll(_authorSources[author]!);
         labels.add(author);
       }
@@ -311,6 +329,7 @@ class EntityRecogniser {
         sourceIds: namedAuthor ? sourceIds : const {},
         traditionIds: traditionIds,
         labels: labels,
+        nameWords: nameWords,
       );
     }
 
@@ -323,6 +342,7 @@ class EntityRecogniser {
       sourceIds: sourceIds,
       traditionIds: traditionIds,
       labels: labels,
+      nameWords: nameWords,
     );
   }
 }

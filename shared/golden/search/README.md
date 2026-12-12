@@ -93,14 +93,15 @@ The fields appear in pipeline order.
 
 | Field | Meaning |
 |---|---|
-| `lexicalCalls` | Every lexical query `searchForRAG` ran before fusion, in order, each as `{kind, limit, ids, ranks}`. `kind` is `ftsScoped` (the FTS query restricted to the recognised scope, `limit` 24), `phrase`, `near` and `fts` (the unscoped `search`, `limit` 12), or `like` (its LIKE fallback). A scoped query that returns fewer than 2 rows falls back to the unscoped `search`, which can fall back to `like`. The test tells `search`'s three FTS queries apart by their MATCH argument, since their SQL is the same. |
+| `lexicalCalls` | Every lexical query `searchForRAG` ran before fusion, in order, each as `{kind, limit, ids, ranks}`. `kind` is `ftsScoped` (the FTS query restricted to the recognised scope, `limit` 24, searching the question's terms less the words that named an author or tradition: `RecognisedEntities.nameWords`), `phrase`, `near` and `fts` (the unscoped `search`, `limit` 12), or `like` (its LIKE fallback). A scoped query that returns fewer than 2 rows falls back to the unscoped `search`, which can fall back to `like`. The test tells `search`'s three FTS queries apart by their MATCH argument, since their SQL is the same. |
 | `lexical` | The lexical ranking that was fused: the ids of the scoped query when it was the last to run, otherwise the rows `search(query, limit: 12)` returned (its phrase, near and OR rows merged, or its LIKE rows). |
 | `tagIds` | The tag-engine ranking (`searchByTags(tags, limit: 6)`). It is empty when `tags` is empty. |
+| `proximity` | The proximity ranking, as `{match, limit, ids, ranks}`: `proximityMatchQuery` (each term paired with the next two, any pair within 4 words) over the terms and scope the lexical ranking ended up using, `limit` 24. `null` when the question has fewer than two distinct terms and nothing ran. The test tells it from a `near` query by its window, 4, which no `nearMatchQuery` writes. |
 | `semanticLimit` | The `limit` passed to `SemanticSearch.rankedUnits` (24). |
 | `allowedUnitIds` | The scope passed to semantic search, as sorted inclusive `[start, end]` id runs. `null` means unscoped. `[]` means the scope admits no units, so semantic returns nothing. |
 | `allowedUnitCount` | The number of ids in that scope, or `null`. |
 | `semantic` | The ranked unit ids semantic search returned: `vectorTop` in order, filtered to `allowedUnitIds`, deduplicated by unit, cut at `semanticLimit`. |
-| `fused` | `HybridRanker.fuse(lexical, semantic, tags: tagIds, limit: 24)`. |
+| `fused` | `HybridRanker.fuse(lexical, semantic, tags: tagIds, proximity: proximity.ids, limit: 24)`, the proximity ranking at its default half weight. |
 | `namedTraditionCalls` | The scoped FTS queries `_ensureNamedTraditions` ran after fusion (`limit` 2). These happen only when 2 or more traditions are recognised. |
 | `final` | The unit ids `searchForRAG` returned, which are what the chat screen uses: after diversification and named-tradition balancing. |
 | `finalContent` | Per returned row: `id`, plus `length` and `head` (the first 48 characters) of the `content` that `_bestChunkText` chose. Both are measured in UTF-16 code units. |
