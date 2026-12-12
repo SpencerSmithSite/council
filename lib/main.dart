@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
@@ -527,10 +528,12 @@ class _MainScreenState extends State<MainScreen> {
   }
 }
 
-/// The page's colour, solid to [solid] (a fraction of the height: the status
-/// bar), all but solid to [covered] (the bubbles' foot), then easing to
-/// nothing below them, so the floating bubbles sit on the page rather than on
-/// whatever text has scrolled up under them.
+/// Frosted page under a phone's status bar: what has scrolled up is blurred,
+/// then washed with the page's colour, solid to [solid] (a fraction of the
+/// height: the status bar, so the clock reads), half to [covered] (the
+/// bubbles' foot), then easing to nothing below them. Blurred rather than
+/// painted flat, so a glow behind the page (Home's verse) carries on through
+/// it instead of being cut off by a darker bar.
 class _TopScrim extends StatelessWidget {
   final Color color;
   final double solid;
@@ -541,19 +544,23 @@ class _TopScrim extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            color,
-            color,
-            color.withValues(alpha: color.a * 0.94),
-            color.withValues(alpha: color.a * 0.4),
-            color.withValues(alpha: 0),
-          ],
-          stops: [0, solid, covered, covered + (1 - covered) * 0.5, 1],
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                color,
+                color,
+                color.withValues(alpha: color.a * 0.5),
+                color.withValues(alpha: 0),
+              ],
+              stops: [0, solid, covered, 1],
+            ),
+          ),
         ),
       ),
     );
