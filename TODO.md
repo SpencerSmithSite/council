@@ -1916,18 +1916,20 @@ Text:
 
 Search and Ask:
 
-- [ ] **Search missed a famous line.** "He was made man that we might be made
+- [x] **Search missed a famous line.** "He was made man that we might be made
       God" did not put *On the Incarnation* on the first screen of results,
       though the line is in §54.
-      **In draft PR #151:** search now tries the exact phrase, then the words
-      near each other, then any of them, in both apps, so a famous line
-      comes first. The search goldens still need regenerating.
+      **Done 2026-12-12** (PR #151): search tries the exact phrase, then the
+      words near each other, then any of them, in both apps. Checked on the
+      full library on the Mac: Athanasius comes first for this line, as do
+      the Shorter Catechism, Heidelberg, Irenaeus, Tertullian and Aquinas
+      for theirs.
 - [ ] **Ask missed *Confessions* for a close paraphrase.** "What does Augustine
       mean when he says our heart is restless?" did not retrieve it; "Why does
       Augustine say our hearts are restless until they rest in God?" does.
-      Recheck once PR #151 merges: Ask's unscoped search uses the same
-      phrase-first tiers. Asking within Augustine (PR #153) is a way round
-      it today.
+      Phrase-first search (PR #151) doesn't reach this one, since the
+      question shares only a few words with the line. Open PR #160 works on
+      it. Asking within Augustine (PR #153) is a way round it today.
 
 Layout on iPhone:
 

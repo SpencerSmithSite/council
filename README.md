@@ -156,7 +156,13 @@ Around the library:
   (Westminster Shorter, Heidelberg, Luther's Small, Spurgeon's or Philaret's),
   answer one tap away, and keeps your place under Continue reading.
 - **Search or Ask within one author or work** with the "Whole Library"
-  control, or from a work's menu on the shelf.
+  control, or from a work's menu on the shelf. Search puts a line typed as
+  written first, and marks each result Exact or Close.
+- **Is this quote real?** Put a quotation in quote marks in Search and
+  Council says whether the library has it word for word, nearly, in part or
+  not at all, and who actually wrote it.
+- **Export** your notes, highlights and bookmarks to one Markdown file, from
+  Notes or Settings.
 - **Highlights, notes and bookmarks** stay on the words you marked, even when
   the library's text is corrected later.
 - **Read Aloud**, offline, with the system's voices, on-device voices, or
@@ -225,9 +231,9 @@ Four areas, each a thing the reader does:
   each tradition collapsible inside its branch. Collections, where packs are
   added and removed, opens from here (its own sidebar item on iPad and Mac)
 - **Ask** — put a question to the corpus and get an answer with citations
-- **Notes** — notes and highlights, with bookmarks and chat history beside
-  them on iPhone, iPad and Mac (the Flutter app opens those two from its
-  sidebar)
+- **Notes** — notes and highlights, and Export, with bookmarks and chat
+  history beside them on iPhone, iPad and Mac (the Flutter app opens those
+  two from its sidebar)
 
 Settings is behind the gear beside Home's greeting and at the foot of the
 sidebar where there is one.
