@@ -30,6 +30,10 @@ name: Search goldens
 
 on:
   workflow_dispatch:
+  # TEMPORARY: regenerate the fixture for the proximity change on this
+  # branch. Removed before review.
+  push:
+    branches: [claude/project-thread-ncpge4]
 
 permissions:
   contents: read
