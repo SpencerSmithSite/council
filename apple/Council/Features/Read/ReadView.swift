@@ -232,8 +232,34 @@ struct ReadView: View {
             pinButton(source.id, isPinned: isPinned)
             starButton(source.id, isStarred: isStarred)
             OpenInNewWindowButton(route: .source(id: source.id, title: source.title))
+            scopeButtons(source)
         }
         .quietListRow()
+    }
+
+    /// Search or Ask kept inside this work, or everything by its author when
+    /// they have more than one: the way in to "only Calvin" from Calvin.
+    @ViewBuilder
+    private func scopeButtons(_ source: ShelfSource) -> some View {
+        if let router {
+            let work = LibraryScope.work(source)
+            let author = work.author.flatMap { LibraryScope.author($0, in: sources ?? []) }
+            Divider()
+            Button("Search Within This Work", systemImage: "text.magnifyingglass") {
+                router.search(within: work)
+            }
+            Button("Ask Within This Work", systemImage: "bubble.left.and.text.bubble.right") {
+                router.ask(within: work)
+            }
+            if let author, author.workCount > 1 {
+                Button("Search Within \(author.name)", systemImage: "person.text.rectangle") {
+                    router.search(within: author)
+                }
+                Button("Ask Within \(author.name)", systemImage: "person.bubble") {
+                    router.ask(within: author)
+                }
+            }
+        }
     }
 
     private func pinButton(_ id: Int, isPinned: Bool) -> some View {

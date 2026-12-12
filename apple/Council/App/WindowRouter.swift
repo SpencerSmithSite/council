@@ -21,6 +21,9 @@ final class WindowRouter {
     /// for …"). `RootView` hands it to `SearchView` as its query.
     var pendingSearch: String?
 
+    /// An author or work to search within (the shelf's "Search Within…").
+    var pendingSearchScope: LibraryScope?
+
     /// Something for the Ask tab: ask about a passage (the reader's Ask),
     /// continue a conversation (Chat History), or start afresh (File ▸ New
     /// Conversation). `RootView` switches to the Ask tab and hands it on to
@@ -37,6 +40,16 @@ final class WindowRouter {
 
     func requestSearch(_ query: String) {
         pendingSearch = query
+    }
+
+    func search(within scope: LibraryScope) {
+        pendingSearchScope = scope
+    }
+
+    /// The shelf's "Ask Within…": the Ask tab, its answers kept inside
+    /// `scope`.
+    func ask(within scope: LibraryScope) {
+        pendingAsk = AskRequest(.within(scope))
     }
 
     func focusSearch() {
@@ -74,6 +87,8 @@ struct AskRequest: Equatable, Identifiable {
         case conversation(Int)
         /// Leave the thread on screen for a new, empty one.
         case newConversation
+        /// Keep answers inside this author or work from now on.
+        case within(LibraryScope)
     }
 
     let id = UUID()

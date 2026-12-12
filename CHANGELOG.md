@@ -9,6 +9,13 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Changes
 
+- **Search or Ask within one author or work.** The new "Whole Library"
+  control above Search and above Ask's question box picks an author (every
+  work by them) or a single work. Search then finds only their words, and
+  Ask answers only from them, saying plainly when they don't address the
+  question rather than reaching into the rest of the library. A work's menu
+  on the Library shelf (long press or right-click) offers the same.
+
 - **Font Size changes the whole app on iPhone, iPad and Mac,** not only the
   reader's text. On iPhone and iPad it moves the system's text size up or
   down from where you have it.

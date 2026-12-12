@@ -1,0 +1,188 @@
+// Covers Search/LibraryScope.swift and the `within:` paths through
+// Search/Retrieval.swift: keeping Search and Ask inside one author or work.
+// The same cases as Flutter's test/library_scope_test.dart.
+//
+// The fixture gives two authors something to say about the same subject, so a
+// scope that leaks shows up as the other author's passage.
+
+import Foundation
+import GRDB
+import Testing
+@testable import CouncilCore
+
+private let shelf: [ShelfSource] = [
+    ShelfSource(id: 20, title: "Summa Theologica", author: "Thomas Aquinas", dateComposed: nil,
+                tradition: "Catholic", branch: "Other", units: 2),
+    ShelfSource(id: 30, title: "A Gathering of Fragments", author: "Miscellaneous", dateComposed: nil,
+                tradition: "Other", branch: "Other", units: 1),
+    ShelfSource(id: 10, title: "Institutes of the Christian Religion", author: "John Calvin", dateComposed: nil,
+                tradition: "Reformed", branch: "Other", units: 1),
+    ShelfSource(id: 11, title: "Commentary on Romans", author: " John Calvin ", dateComposed: nil,
+                tradition: "Reformed", branch: "Other", units: 1),
+]
+
+private func fixture() throws -> DatabaseQueue {
+    let database = try DatabaseQueue()
+    try database.write { db in
+        try db.execute(sql: """
+            CREATE TABLE traditions (id INTEGER PRIMARY KEY, name TEXT, branch_id INTEGER, sort_order INTEGER);
+            CREATE TABLE source_types (id INTEGER PRIMARY KEY, name TEXT);
+            CREATE TABLE sources (id INTEGER PRIMARY KEY, title TEXT, author TEXT, date_composed TEXT,
+                source_url TEXT, license TEXT, tradition_id INTEGER, source_type_id INTEGER);
+            CREATE TABLE content_units (id INTEGER PRIMARY KEY, source_id INTEGER, sequence INTEGER,
+                title TEXT, unit_number INTEGER, unit_type TEXT, content TEXT);
+            CREATE VIRTUAL TABLE content_fts USING fts5(content, title, content=content_units, content_rowid=id);
+            CREATE TABLE tags (id INTEGER PRIMARY KEY, slug TEXT, name TEXT);
+            CREATE TABLE content_tags (content_unit_id INTEGER, tag_id INTEGER);
+            CREATE TABLE content_chunks (id INTEGER PRIMARY KEY, content_unit_id INTEGER, sequence INTEGER,
+                char_start INTEGER, char_end INTEGER);
+            INSERT INTO traditions (id, name) VALUES (1, 'Reformed'), (2, 'Catholic');
+            INSERT INTO tags (id, slug, name) VALUES (1, 'grace', 'Grace');
+            INSERT INTO sources (id, title, author, tradition_id) VALUES
+                (10, 'Institutes of the Christian Religion', 'John Calvin', 1),
+                (11, 'Commentary on Romans', 'John Calvin', 1),
+                (20, 'Summa Theologica', 'Thomas Aquinas', 2),
+                (30, 'A Gathering of Fragments', 'Miscellaneous', NULL);
+            """)
+        let units: [(Int, Int, String, String, [Int])] = [
+            (100, 10, "Of faith", "Grace is the free favour of God.", [1]),
+            (101, 11, "Romans 3", "Justified freely by his grace.", []),
+            (200, 20, "Of grace", "Grace perfects nature, grace grace.", [1]),
+            (201, 20, "Of habits", "Infused habits of charity.", []),
+            (300, 30, "Fragment", "Grace and peace.", []),
+        ]
+        for (id, source, title, content, tags) in units {
+            try db.execute(sql: """
+                INSERT INTO content_units (id, source_id, sequence, title, content) VALUES (?, ?, ?, ?, ?)
+                """, arguments: [id, source, id, title, content])
+            try db.execute(sql: "INSERT INTO content_fts (rowid, content, title) VALUES (?, ?, ?)",
+                           arguments: [id, content, title])
+            for tag in tags {
+                try db.execute(sql: "INSERT INTO content_tags (content_unit_id, tag_id) VALUES (?, ?)",
+                               arguments: [id, tag])
+            }
+        }
+    }
+    return database
+}
+
+@Suite struct LibraryScopeTests {
+    @Test func listsAuthorsByNameWithoutPlaceholders() {
+        let authors = LibraryScope.authors(in: shelf)
+        #expect(authors.map(\.name) == ["John Calvin", "Thomas Aquinas"])
+        #expect(authors.first?.sourceIds == [10, 11])
+        #expect(authors.first?.workCount == 2)
+    }
+
+    @Test func listsWorksByTitleIgnoringALeadingArticle() {
+        let works = LibraryScope.works(in: shelf)
+        #expect(works.map(\.name) == [
+            "Commentary on Romans", "A Gathering of Fragments",
+            "Institutes of the Christian Religion", "Summa Theologica",
+        ])
+        // A placeholder author is no author.
+        #expect(works[1].author == nil)
+        #expect(works.last?.author == "Thomas Aquinas")
+    }
+
+    @Test func idsAreStableAndRefreshingFollowsTheShelf() throws {
+        let calvin = try #require(LibraryScope.author("John Calvin", in: shelf))
+        #expect(calvin.id == "author:John Calvin")
+        let fewer = shelf.filter { $0.id != 11 }
+        #expect(calvin.refreshed(in: fewer)?.sourceIds == [10])
+        #expect(calvin.refreshed(in: [shelf[0]]) == nil)
+
+        let summa = LibraryScope.work(shelf[0])
+        #expect(summa.id == "work:20")
+        #expect(summa.refreshed(in: fewer) == summa)
+        #expect(summa.refreshed(in: [shelf[2]]) == nil)
+    }
+
+    @Test func matchesTheFilterAgainstNameAndAuthor() {
+        let summa = LibraryScope.work(shelf[0])
+        #expect(summa.matches("aquin"))
+        #expect(summa.matches("SUMMA"))
+        #expect(!summa.matches("calvin"))
+        #expect(summa.matches("  "))
+    }
+
+    // MARK: Search
+
+    @Test func keepsFullTextSearchInsideTheAuthor() async throws {
+        let retrieval = Retrieval(database: try fixture())
+        let calvin = try #require(LibraryScope.author("John Calvin", in: shelf))
+        let rows = try await retrieval.search("grace", limit: 40, within: calvin)
+        #expect(Set(rows.map(\.id)) == [100, 101])
+        let everything = try await retrieval.search("grace", limit: 40)
+        #expect(Set(everything.map(\.id)) == [100, 101, 200, 300])
+    }
+
+    @Test func keepsTheLikeFallbackInsideTheWork() async throws {
+        // FTS has no terms for a lone stopword, so this goes straight to LIKE.
+        let retrieval = Retrieval(database: try fixture())
+        let summa = LibraryScope.work(shelf[0])
+        let romans = LibraryScope.work(shelf[3])
+        let all = try await retrieval.search("of", limit: 40)
+        #expect(Set(all.map(\.id)).isSuperset(of: [100, 201]))
+        #expect(try await retrieval.search("of", limit: 40, within: summa).map(\.id) == [201])
+        #expect(try await retrieval.search("of", limit: 40, within: romans).isEmpty)
+    }
+
+    @Test func anEmptyScopeFindsNothingRatherThanEverything() async throws {
+        let retrieval = Retrieval(database: try fixture())
+        let nothing = LibraryScope(kind: .author, name: "Nobody", sourceIds: [])
+        #expect(try await retrieval.search("grace", within: nothing).isEmpty)
+    }
+
+    // MARK: Ask
+
+    @Test func answersOnlyFromTheChosenAuthor() async throws {
+        let retrieval = Retrieval(database: try fixture())
+        let calvin = try #require(LibraryScope.author("John Calvin", in: shelf))
+        let rows = try await retrieval.searchForRAG("what is grace?", limit: 6, within: calvin)
+        #expect(!rows.isEmpty)
+        #expect(Set(rows.map(\.sourceAuthor)) == ["John Calvin"])
+    }
+
+    @Test func neverFallsBackToTheWholeLibrary() async throws {
+        let retrieval = Retrieval(database: try fixture())
+        let calvin = try #require(LibraryScope.author("John Calvin", in: shelf))
+        let rows = try await retrieval.searchForRAG("infused habits of charity", limit: 6, within: calvin)
+        #expect(rows.isEmpty)
+        // Unscoped, the same question finds Aquinas.
+        let open = try await retrieval.searchForRAG("infused habits of charity", limit: 6)
+        #expect(open.map(\.id).contains(201))
+    }
+
+    @Test func aQuestionNamingAnotherAuthorStaysInsideTheScope() async throws {
+        let retrieval = Retrieval(database: try fixture())
+        let calvin = try #require(LibraryScope.author("John Calvin", in: shelf))
+        let rag = try await retrieval.retrieve("what did Thomas Aquinas say about grace?", limit: 6, within: calvin)
+        #expect(rag.within == calvin)
+        #expect(Set(rag.rows.compactMap(\.sourceId)).isSubset(of: [10, 11]))
+    }
+
+    @Test func aWorkNamedInsideTheScopeNarrowsIt() throws {
+        let calvin = try #require(LibraryScope.author("John Calvin", in: shelf))
+        let narrowed = Retrieval.narrow(RecognisedEntities(sourceIds: [20, 10], traditionIds: [1]), to: calvin)
+        #expect(narrowed.sourceIds == [10])
+        #expect(narrowed.traditionIds.isEmpty)
+        #expect(narrowed.labels == ["John Calvin"])
+
+        let outside = Retrieval.narrow(RecognisedEntities(sourceIds: [20]), to: calvin)
+        #expect(outside.sourceIds == [10, 11])
+    }
+
+    @Test func tagMatchesAreKeptInsideTheScope() async throws {
+        let retrieval = Retrieval(database: try fixture())
+        let calvin = try #require(LibraryScope.author("John Calvin", in: shelf))
+        #expect(try await retrieval.searchByTags(["grace"], limit: 10, withinSources: calvin.sourceIds).map(\.id)
+            == [100])
+        #expect(try await retrieval.searchByTags(["grace"], limit: 10).map(\.id) == [100, 200])
+    }
+
+    @Test func theNoResultsReplyNamesTheScope() {
+        #expect(ChatText.noResults(within: "John Calvin")
+            == "I couldn't find anything in John Calvin for that. Try different wording, or ask the whole library.")
+    }
+}
