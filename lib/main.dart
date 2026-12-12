@@ -461,6 +461,24 @@ class _MainScreenState extends State<MainScreen> {
             ),
           ),
 
+          // Under a phone's status bar, the page itself, fading out across
+          // the floating bubbles: content scrolls away beneath them rather
+          // than running through the clock. Phones only (a desktop window
+          // has no status bar, and a see-through one would show a band).
+          if (top > 0)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: top + 60,
+              child: IgnorePointer(
+                child: _TopScrim(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  solid: top / (top + 60),
+                ),
+              ),
+            ),
+
           // Top-left: open the navigation drawer.
           Positioned(
             top: top + 8,
@@ -502,6 +520,35 @@ class _MainScreenState extends State<MainScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The page's colour, solid to [solid] (a fraction of the height: the status
+/// bar) and then easing to nothing, so the floating bubbles sit on the page
+/// rather than on whatever text has scrolled up under them.
+class _TopScrim extends StatelessWidget {
+  final Color color;
+  final double solid;
+
+  const _TopScrim({required this.color, required this.solid});
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            color,
+            color,
+            color.withValues(alpha: color.a * 0.85),
+            color.withValues(alpha: 0),
+          ],
+          stops: [0, solid, solid + (1 - solid) * 0.45, 1],
+        ),
       ),
     );
   }
