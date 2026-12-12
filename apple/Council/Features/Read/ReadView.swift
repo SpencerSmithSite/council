@@ -61,7 +61,7 @@ struct ReadView: View {
 
     var body: some View {
         content
-            .quietNavigationTitle("Library")
+            .quietNavigationTitle("Library", trailingSpace: false)
             // Said under the title too, because where the toolbar is short of
             // room (beside the iPad's floating tab bar) the filter button can
             // move into the overflow menu, taking its filled star with it.
@@ -325,8 +325,9 @@ struct ReadView: View {
         // All first so the star sits beside the field it also narrows. As
         // `.primaryAction` and `.secondaryAction` macOS put them in different
         // regions, apart from each other and from the field (2026-12-10).
-        // `.automatic` items follow the flexible spacer `quietNavigationTitle`
-        // adds, and the `.searchable` field comes last.
+        // The flexible space is here rather than `quietNavigationTitle`'s so
+        // that it comes first for certain; the `.searchable` field comes last.
+        ToolbarSpacer(.flexible, placement: .automatic)
         collapseAllItem(placement: .automatic)
         starredFilterItem(placement: .automatic)
         #else
