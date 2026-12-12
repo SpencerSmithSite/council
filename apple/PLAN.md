@@ -7,16 +7,23 @@ described in PLAN.md Phase 23. Flutter draws every pixel itself and can't get
 closer than that approximation, so the Apple app moves to SwiftUI. The rest of
 the app stays shared.
 
+**Status, 2026-12-12:** shipped. 2026.12.9 (9) went out on 2026-12-10 as the
+native app everywhere Apple: a notarised DMG for the Mac and TestFlight for
+iPhone and iPad, approved by Apple on 2026-12-11. The Flutter `ios/` and
+`macos/` folders are gone (PR #148). Left: the App Store submission (Phase 9),
+the real-device migration check on iPhone and iPad (Phase 7), and the few open
+items in Phases 3 and 4. New features follow the parity rule at the end.
+
 ## Decisions
 
 | Question | Decision | Why |
 |---|---|---|
 | Platforms | iPhone, iPad and Mac together, one multiplatform SwiftUI target | One codebase; the Mac is not a later port |
 | Minimum OS | iOS, iPadOS and macOS 26 | Liquid Glass and Foundation Models both start there; no fallback look to maintain |
-| When it replaces Flutter | At full feature parity, TestFlight until then | Existing users must not lose features or data on update |
+| When it replaces Flutter | At full feature parity, TestFlight until then | Existing users must not lose features or data on update. Done with 2026.12.9 |
 | Mac distribution | Developer ID DMG, now notarised, with an in-app updater | Unchanged channel; no sandbox or App Review |
 | Shared logic | Rewritten in Swift, held to the Flutter app by golden tests | No third language in the build; drift is caught in CI |
-| Downloaded local model | MLX (`mlx-swift`) with MLX builds of Qwen3 0.6B / 1.7B | Apple's own Metal framework, fastest on Apple silicon |
+| Downloaded local model | MLX (`mlx-swift`) with MLX builds of Qwen3 0.6B / 1.7B, now listed in `models/catalogue.json` (Qwen 3.5 4B where memory allows) | Apple's own Metal framework, fastest on Apple silicon |
 | Themes | The whole catalogue, every theme the Flutter app offers | Readers keep the theme they chose |
 | Reader | Continuous scroll, Books-style reading controls | Keeps jump-to-search-hit simple |
 | Bundle ID | `site.spencersmith.council`, the same as today | Ships as an update to the existing "Council" listing and keeps the data container |
@@ -985,6 +992,9 @@ the reader what didn't come across, one alert at a time. 22 tests in
         - D Font Size scales the reading text only, not every screen. The
           rest of the app follows Dynamic Type (Phase 3: `font_size` is a
           multiplier on the Dynamic Type body size).
+          **Changed 2026-12-11** (PR #141): Font Size now scales the whole
+          app on iPhone, iPad and Mac, as in Flutter. On iPhone and iPad it
+          moves the system text size up or down from the reader's own.
         - P (2026-11-13) The about footer: About shows the library's size
           (`Library.stats()`, "1 source · 1,189 passages") and says what
           Council is for.
@@ -1008,7 +1018,10 @@ the reader what didn't come across, one alert at a time. 22 tests in
       notarised DMG with its own updater, unsandboxed, and Mac TestFlight
       would need a sandboxed App Store build.
 - [ ] Submit as the next version of the existing App Store app. Re-enter the
-      subtitle ("Bible & Christian Theology"), since a new version can clear it.
+      subtitle, since a new version can clear it. Captain set the listing in
+      App Store Connect on 2026-12-11: name "Council - Bible Study", subtitle
+      "Christian & Theology Research" (the store only; the app keeps its own
+      name and tagline).
 - [x] Notarised DMG release; `updates.json` and the site download page
       updated. Done with 2026.12.9 (2026-12-10).
 - [x] Remove `ios/` and `macos/` from the Flutter project and its CI, delete
