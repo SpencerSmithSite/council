@@ -220,6 +220,26 @@ public struct AnnotationStore: Sendable {
         }
     }
 
+    /// Store where corrected text has moved highlights and notes to, keyed by
+    /// id, in one transaction. Dart's `moveAnchors`.
+    ///
+    /// Only the offsets change. `updated_at` is left alone: the reader did
+    /// nothing, and Notes orders by it, so a note the corpus moved must not
+    /// jump to the top of the list.
+    public func moveAnchors(highlights: [Int: (Int, Int)] = [:], notes: [Int: (Int, Int)] = [:]) async throws {
+        guard !highlights.isEmpty || !notes.isEmpty else { return }
+        try await queue.write { db in
+            for (id, (start, end)) in highlights {
+                try db.execute(sql: "UPDATE highlights SET char_start = ?, char_end = ? WHERE id = ?",
+                               arguments: [start, end, id])
+            }
+            for (id, (start, end)) in notes {
+                try db.execute(sql: "UPDATE notes SET char_start = ?, char_end = ? WHERE id = ?",
+                               arguments: [start, end, id])
+            }
+        }
+    }
+
     public func deleteHighlight(id: Int) async throws {
         try await queue.write { db in
             try db.execute(sql: "DELETE FROM highlights WHERE id = ?", arguments: [id])
@@ -248,6 +268,26 @@ public struct AnnotationStore: Sendable {
             try Row.fetchAll(db, sql: """
                 SELECT * FROM notes WHERE content_unit_id = ? ORDER BY updated_at DESC, id DESC
                 """, arguments: [id]).map(Note.init(row:))
+        }
+    }
+
+    /// `notes(forUnit:)` for many units in one read. Every requested id has
+    /// an entry, as `highlights(forUnits:)`.
+    public func notes(forUnits ids: [Int]) async throws -> [Int: [Note]] {
+        let unique = Array(Set(ids))
+        return try await queue.read { db in
+            var result = Dictionary(uniqueKeysWithValues: unique.map { ($0, [Note]()) })
+            for chunk in unique.chunks(ofCount: SQLList.maxVariables) {
+                let rows = try Row.fetchAll(db, sql: """
+                    SELECT * FROM notes WHERE content_unit_id IN (\(SQLList.marks(chunk.count)))
+                    ORDER BY content_unit_id, updated_at DESC, id DESC
+                    """, arguments: StatementArguments(chunk))
+                for row in rows {
+                    let note = Note(row: row)
+                    if let unit = note.contentUnitId { result[unit, default: []].append(note) }
+                }
+            }
+            return result
         }
     }
 

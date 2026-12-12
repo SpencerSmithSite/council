@@ -1,0 +1,87 @@
+import Foundation
+import Testing
+@testable import CouncilCore
+
+// The Swift side of shared/golden/anchors/anchors.json: where the Flutter
+// reader's lib/src/reader/annotation_anchors.dart puts saved highlights and
+// notes once a passage's text has changed, reproduced by
+// CouncilCore/Reading/AnnotationAnchors.swift. The Flutter side writes and
+// checks the same file in test/anchors_golden_test.dart; the README beside the
+// fixture states the rules. Both apps write the offsets back to the user
+// database, so they must agree exactly.
+
+struct GoldenAnchorCase: Decodable, Sendable, CustomTestStringConvertible {
+    struct Annotation: Decodable, Sendable {
+        let start: Int
+        let end: Int
+        let quote: String?
+        let result: AnnotationAnchor
+
+        enum CodingKeys: String, CodingKey { case start, end, quote, result }
+
+        /// `result` is `"inPlace"`, `"lost"` or `[start, end]`.
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            start = try container.decode(Int.self, forKey: .start)
+            end = try container.decode(Int.self, forKey: .end)
+            quote = try container.decodeIfPresent(String.self, forKey: .quote)
+            if let word = try? container.decode(String.self, forKey: .result) {
+                switch word {
+                case "inPlace": result = .inPlace
+                case "lost": result = .lost
+                default:
+                    throw DecodingError.dataCorruptedError(forKey: .result, in: container,
+                                                           debugDescription: "unknown result \(word)")
+                }
+            } else {
+                let range = try container.decode([Int].self, forKey: .result)
+                result = .moved(start: range[0], end: range[1])
+            }
+        }
+    }
+
+    let id: String
+    let content: String
+    let annotations: [Annotation]
+
+    var testDescription: String { id }
+}
+
+private struct GoldenAnchorsFile: Decodable {
+    let cases: [GoldenAnchorCase]
+}
+
+enum GoldenAnchors {
+    static let cases: [GoldenAnchorCase] = {
+        do {
+            let data = try Data(contentsOf: Repo.golden("anchors/anchors.json"))
+            return try JSONDecoder().decode(GoldenAnchorsFile.self, from: data).cases
+        } catch {
+            fatalError("Could not read shared/golden/anchors/anchors.json: \(error)")
+        }
+    }()
+}
+
+@Suite("Anchors golden fixture")
+struct AnchorsGoldenTests {
+    @Test func fixtureIsPresent() {
+        let cases = GoldenAnchors.cases
+        #expect(cases.count == 47)
+        #expect(Set(cases.map(\.id)).count == cases.count)
+        // Every outcome must be exercised, or a port that never moves
+        // anything (say) could pass it.
+        let results = cases.flatMap(\.annotations).map(\.result)
+        #expect(results.contains(.inPlace))
+        #expect(results.contains(.lost))
+        #expect(results.contains { if case .moved = $0 { true } else { false } })
+    }
+
+    @Test(arguments: GoldenAnchors.cases)
+    func anchors(_ golden: GoldenAnchorCase) {
+        let anchors = PassageAnchors(passage: SegmentedPassage(golden.content), content: golden.content)
+        for (i, annotation) in golden.annotations.enumerated() {
+            let actual = anchors.locate(start: annotation.start, end: annotation.end, quote: annotation.quote)
+            #expect(actual == annotation.result, "\(golden.id) annotation \(i): \(actual) != \(annotation.result)")
+        }
+    }
+}

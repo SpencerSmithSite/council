@@ -49,6 +49,21 @@ class Highlight {
       );
 
   bool overlaps(int start, int end) => charStart < end && start < charEnd;
+
+  /// This highlight at [start]–[end] instead.
+  Highlight movedTo(int start, int end) => Highlight(
+        id: id,
+        contentUnitId: contentUnitId,
+        charStart: start,
+        charEnd: end,
+        colour: colour,
+        quote: quote,
+        sourceTitle: sourceTitle,
+        unitTitle: unitTitle,
+        reference: reference,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+      );
 }
 
 /// A passage the reader wanted to write about, and what they wrote.
@@ -195,6 +210,30 @@ class AnnotationService {
       where: 'content_unit_id = ? AND char_start < ? AND ? < char_end',
       whereArgs: [contentUnitId, charEnd, charStart],
     );
+  }
+
+  /// Store where corrected text has moved highlights and notes to, keyed by
+  /// id, in one transaction.
+  ///
+  /// Only the offsets change. `updated_at` is left alone: the reader did
+  /// nothing, and Notes orders by it, so a note the corpus moved must not jump
+  /// to the top of the list.
+  Future<void> moveAnchors({
+    Map<int, (int, int)> highlights = const {},
+    Map<int, (int, int)> notes = const {},
+  }) async {
+    if (highlights.isEmpty && notes.isEmpty) return;
+    final db = await _db;
+    await db.transaction((txn) async {
+      for (final MapEntry(key: id, value: (start, end)) in highlights.entries) {
+        await txn.update('highlights', {'char_start': start, 'char_end': end},
+            where: 'id = ?', whereArgs: [id]);
+      }
+      for (final MapEntry(key: id, value: (start, end)) in notes.entries) {
+        await txn.update('notes', {'char_start': start, 'char_end': end},
+            where: 'id = ?', whereArgs: [id]);
+      }
+    });
   }
 
   Future<void> deleteHighlight(int id) async {

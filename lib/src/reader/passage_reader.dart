@@ -10,6 +10,7 @@ import '../services/annotation_service.dart';
 import '../services/chat_history_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/highlight_colours.dart';
+import 'annotation_anchors.dart';
 import 'passage_action_bar.dart';
 import 'passage_segments.dart';
 
@@ -129,7 +130,12 @@ class _PassageReaderState extends State<PassageReader> {
   }
 
   Future<void> _loadHighlights() async {
-    final highlights = await _annotations.highlightsFor(widget.contentUnitId);
+    final highlights = await anchoredHighlights(
+      _annotations,
+      contentUnitId: widget.contentUnitId,
+      passage: _passage,
+      content: widget.content,
+    );
     if (mounted) setState(() => _highlights = highlights);
   }
 

@@ -51,6 +51,12 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Fixes
 
+- **Highlights stay on the words you marked** when the library's text is
+  corrected. Each highlight and note remembers its words, and the reader now
+  finds them again instead of trusting where they used to start, so a fixed
+  typo earlier in a chapter no longer shifts your marks onto the wrong verse
+  or sentence. A highlight whose words were removed from the text is no
+  longer shown, though it stays in your list.
 - **Voice samples play with the iPhone's silent switch on,** as read-aloud
   already did, so you can try voices in Settings without turning silent
   mode off.
