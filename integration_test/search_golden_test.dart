@@ -335,6 +335,8 @@ Map<String, Object?> _ragStages(
   const lexicalKinds = {'ftsScoped', 'phrase', 'near', 'fts', 'like'};
   final lexicalCalls = before.where((c) => lexicalKinds.contains(c.kind));
   final tagCalls = before.where((c) => c.kind == 'tags').toList();
+  final proximityCalls = before.where((c) => c.kind == 'proximity').toList();
+  final proximity = proximityCalls.isEmpty ? null : proximityCalls.single;
   final semantic = calls[semanticAt];
 
   // searchForRAG assigns ftsResults from the scoped query, or from `search`:
@@ -360,6 +362,17 @@ Map<String, Object?> _ragStages(
     ],
     'lexical': lexical,
     'tagIds': tags,
+    // Ask's fourth ranking: pairs of the question's words close together,
+    // in the scope the lexical ranking used. Null when the question has
+    // fewer than two terms to pair and nothing ran.
+    'proximity': proximity == null
+        ? null
+        : {
+            'match': proximity.args.first,
+            'limit': proximity.limit,
+            'ids': proximity.ids,
+            'ranks': proximity.ranks,
+          },
     'semanticLimit': semantic.limit,
     'allowedUnitIds':
         semantic.allowed == null ? null : _ranges(semantic.allowed!),
@@ -369,6 +382,7 @@ Map<String, Object?> _ragStages(
       lexical: lexical,
       semantic: semantic.ids,
       tags: tags,
+      proximity: proximity?.ids ?? const [],
       limit: _fusionLimit,
     ),
     'namedTraditionCalls': [
@@ -420,11 +434,17 @@ class _Call {
 
   /// What a raw query was. `search`'s three FTS queries share their SQL and
   /// differ in the MATCH expression: a NEAR group, an OR of prefix terms
-  /// (always ending `"*`), or quoted phrases (always ending `"`).
+  /// (always ending `"*`), or quoted phrases (always ending `"`). Ask's
+  /// proximity query, scoped or not, is NEAR groups whose window is
+  /// [DatabaseService.proximityWindow], which no `nearMatchQuery` uses.
   static String classify(String sql, List<Object?>? args) {
     if (sql.contains('content_fts MATCH ?')) {
-      if (sql.contains('AND (')) return 'ftsScoped';
       final match = args!.first as String;
+      if (match.startsWith('NEAR(') &&
+          match.endsWith(', ${DatabaseService.proximityWindow})')) {
+        return 'proximity';
+      }
+      if (sql.contains('AND (')) return 'ftsScoped';
       if (match.startsWith('NEAR(')) return 'near';
       return match.endsWith('"*') ? 'fts' : 'phrase';
     }
@@ -457,7 +477,7 @@ class _RecordingDatabase implements Database {
       sql,
       arguments ?? const [],
       hasIds ? _ids(rows) : const [],
-      const {'fts', 'ftsScoped', 'phrase', 'near'}.contains(kind)
+      const {'fts', 'ftsScoped', 'phrase', 'near', 'proximity'}.contains(kind)
           ? _ranks(rows)
           : const [],
     ));

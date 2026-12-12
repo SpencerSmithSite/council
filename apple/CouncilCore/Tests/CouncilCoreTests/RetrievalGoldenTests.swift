@@ -162,6 +162,22 @@ struct RetrievalGoldenTests {
     }
 
     @Test(arguments: GoldenSearch.queries)
+    func ragProximity(_ golden: GoldenQuery) async throws {
+        let rag = try await RetrievalRuns.shared.rag(golden)
+        guard let expected = golden.rag.proximity else {
+            #expect(rag.proximityCall == nil)
+            #expect(rag.proximityMatch.isEmpty)
+            return
+        }
+        #expect(rag.proximityMatch == expected.match)
+        let call = try #require(rag.proximityCall)
+        #expect(call.kind == .proximity)
+        #expect(call.limit == expected.limit)
+        #expect(call.ids == expected.ids)
+        Self.expectRanks(call.rows.map(\.rank), expected.ranks, "proximity")
+    }
+
+    @Test(arguments: GoldenSearch.queries)
     func ragAllowedUnitIds(_ golden: GoldenQuery) async throws {
         let rag = try await RetrievalRuns.shared.rag(golden)
         #expect(rag.semanticAvailable)

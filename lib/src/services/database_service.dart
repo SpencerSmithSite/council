@@ -186,8 +186,7 @@ class DatabaseService {
     'between', 'differences', 'difference',
   };
 
-  static String ftsMatchQuery(String query) =>
-      _ftsTerms(query).map(_prefixTerm).join(' OR ');
+  static String ftsMatchQuery(String query) => _orMatch(_ftsTerms(query));
 
   /// The words [ftsMatchQuery] searches for, unquoted.
   static List<String> _ftsTerms(String query) {
@@ -293,6 +292,68 @@ class DatabaseService {
     if (terms.length < 2 || terms.length > nearMaxTerms) return '';
     return 'NEAR(${terms.map(_prefixTerm).join(' ')}, ${terms.length + 6})';
   }
+
+  /// The most distinct terms [proximityMatchQuery] pairs up.
+  static const int proximityMaxTerms = 8;
+
+  /// How far apart, in words, [proximityMatchQuery] lets a pair be. Always
+  /// below the smallest window [nearMatchQuery] writes (8, for two terms),
+  /// which is how the golden test tells the two queries apart.
+  static const int proximityWindow = 4;
+
+  /// How far along the question a term looks for its partners: each term is
+  /// paired with the next [proximityReach] terms.
+  static const int proximityReach = 2;
+
+  /// The FTS5 expression asking for any two of [terms] within
+  /// [proximityWindow] words of each other, or empty for fewer than two
+  /// distinct terms.
+  ///
+  /// Ask's fourth ranking (`HybridRanker.fuse`'s `proximity`). A question
+  /// that paraphrases a line keeps some of its words together even when it
+  /// changes the rest: "What does Augustine mean when he says our heart is
+  /// restless?" holds "heart" and "restless" a word apart, as *Confessions*
+  /// I.1 does ("our hearts are restless until they rest in You"), and
+  /// [nearMatchQuery], which needs every term, fails as soon as the question
+  /// adds a word the line lacks ("being", "God"). The OR ranking, meanwhile,
+  /// scores the passage below letters that say "heart" often and "restless"
+  /// once. Pairing each term with the next [proximityReach] after it, rather
+  /// than with every other, keeps the expression short (at most 13 groups)
+  /// and follows the order the reader remembered the words in.
+  static String proximityMatchQuery(List<String> terms) {
+    final seen = <String>{};
+    final distinct = [
+      for (final t in terms)
+        if (seen.add(t.toLowerCase())) t,
+    ].take(proximityMaxTerms).toList();
+    if (distinct.length < 2) return '';
+    final groups = <String>[];
+    for (var i = 0; i < distinct.length; i++) {
+      for (var j = i + 1; j <= i + proximityReach && j < distinct.length; j++) {
+        groups.add('NEAR(${_prefixTerm(distinct[i])} '
+            '${_prefixTerm(distinct[j])}, $proximityWindow)');
+      }
+    }
+    return groups.join(' OR ');
+  }
+
+  /// The words Ask searches for inside a scope the question named: the
+  /// [ftsMatchQuery] terms, less the ones that named an author or tradition
+  /// ([RecognisedEntities.nameWords]). All of them when that would leave
+  /// none ("Tell me about Augustine").
+  static List<String> scopedTerms(String query, RecognisedEntities named) {
+    final terms = _ftsTerms(query);
+    if (named.nameWords.isEmpty) return terms;
+    final kept = [
+      for (final t in terms)
+        if (!named.nameWords.contains(t.toLowerCase())) t,
+    ];
+    return kept.isEmpty ? terms : kept;
+  }
+
+  /// The OR expression for [terms], as [ftsMatchQuery] writes it.
+  static String _orMatch(List<String> terms) =>
+      terms.map(_prefixTerm).join(' OR ');
 
   /// One FTS5 prefix term, quoted.
   ///
@@ -448,7 +509,7 @@ class DatabaseService {
   /// single tradition should be answered from it, and one that named none has
   /// no comparison to balance.
   Future<List<Map<String, dynamic>>> _ensureNamedTraditions(
-    String query,
+    String scopedMatch,
     RecognisedEntities scope,
     List<Map<String, dynamic>> selected,
     int limit,
@@ -463,7 +524,7 @@ class DatabaseService {
     final result = [...selected];
     for (final entry in missing) {
       final rows = await _searchScoped(
-        query,
+        scopedMatch,
         RecognisedEntities(traditionIds: {entry.key}),
         limit: 2,
       );
@@ -501,17 +562,17 @@ class DatabaseService {
     };
   }
 
-  /// FTS5 search restricted to particular sources or traditions.
+  /// An FTS5 [match] restricted to particular sources or traditions; nothing
+  /// when the expression is empty.
   Future<List<Map<String, dynamic>>> _searchScoped(
-    String query,
+    String match,
     RecognisedEntities scope, {
     int limit = 20,
   }) async {
-    final ftsTerms = ftsMatchQuery(query);
-    if (ftsTerms.isEmpty) return const [];
+    if (match.isEmpty) return const [];
 
     final clauses = <String>[];
-    final args = <Object?>[ftsTerms];
+    final args = <Object?>[match];
 
     if (scope.sourceIds.isNotEmpty) {
       final marks = List.filled(scope.sourceIds.length, '?').join(',');
@@ -560,21 +621,47 @@ class DatabaseService {
     final recognised = (await recogniser).recognise(query);
     final scope = within == null ? recognised : narrow(recognised, within);
 
+    // Inside a scope, the words that named it are left out of the search:
+    // the scope already says "Augustine", and as a search term inside his
+    // works it ranks the letters addressed to him above what he wrote.
+    final terms = scopedTerms(query, recognised);
+    final scopedMatch = _orMatch(terms);
+
+    // Which words and which scope the proximity ranking uses: the ones the
+    // lexical ranking it is fused with ended up using.
+    var proximityTerms = terms;
+    RecognisedEntities? proximityScope = scope;
+
     List<Map<String, dynamic>> ftsResults;
     if (within != null) {
       // Chosen, so no fallback: an empty answer from Calvin is the honest one
       // when the reader asked for only Calvin.
-      ftsResults = await _searchScoped(query, scope, limit: limit * 4);
+      ftsResults = await _searchScoped(scopedMatch, scope, limit: limit * 4);
     } else if (scope.isNotEmpty) {
-      ftsResults = await _searchScoped(query, scope, limit: limit * 4);
+      ftsResults = await _searchScoped(scopedMatch, scope, limit: limit * 4);
       // A scope the corpus can barely satisfy should narrow the answer, not
       // empty it — fall back rather than returning nothing.
       if (ftsResults.length < 2) {
         ftsResults = await search(query, limit: limit * 2);
+        proximityTerms = _ftsTerms(query);
+        proximityScope = null;
       }
     } else {
       ftsResults = await search(query, limit: limit * 2);
+      proximityTerms = _ftsTerms(query);
+      proximityScope = null;
     }
+
+    // Passages holding two of the question's words close together: what
+    // finds the line a question paraphrases ([proximityMatchQuery]).
+    final proximityMatch = proximityMatchQuery(proximityTerms);
+    final proximityResults = proximityMatch.isEmpty
+        ? const <Map<String, dynamic>>[]
+        : proximityScope == null
+            ? await _searchFts(proximityMatch, _sourceFilter(null),
+                limit: limit * 4)
+            : await _searchScoped(proximityMatch, proximityScope,
+                limit: limit * 4);
 
     // Extract potential tags from query
     final queryTags = extractTags(query);
@@ -604,7 +691,7 @@ class DatabaseService {
     // incomparable scales, so rank position is what can be combined without
     // calibrating either distribution.
     final byId = <int, Map<String, dynamic>>{};
-    for (final row in [...ftsResults, ...tagResults]) {
+    for (final row in [...ftsResults, ...tagResults, ...proximityResults]) {
       byId.putIfAbsent(row['id'] as int, () => row);
     }
 
@@ -613,14 +700,15 @@ class DatabaseService {
       byId[row['id'] as int] = row;
     }
 
-    // Three rankings, not two lists with one of them appended to the other. Tag
-    // matching is its own engine and is handed over as one, so a unit the tags
-    // and FTS both found is promoted for being agreed on rather than for
+    // Four rankings, not lists appended to one another. Tag matching and
+    // proximity are engines of their own and are handed over as such, so a
+    // unit two of them found is promoted for being agreed on rather than for
     // appearing twice in the same list.
     final fused = HybridRanker.fuse(
       lexical: [for (final row in ftsResults) row['id'] as int],
       tags: [for (final row in tagResults) row['id'] as int],
       semantic: semanticUnits,
+      proximity: [for (final row in proximityResults) row['id'] as int],
       limit: limit * 4,
     );
 
@@ -651,7 +739,8 @@ class DatabaseService {
     // was added: 14 million characters of Catholic material against 0.79
     // million Lutheran meant "how do Catholics and Lutherans differ on
     // baptism" returned six Catholic passages and no Lutheran ones.
-    final balanced = await _ensureNamedTraditions(query, scope, selected, limit);
+    final balanced =
+        await _ensureNamedTraditions(scopedMatch, scope, selected, limit);
 
     // Replace each unit's full text with the chunk that best matches the
     // query. A unit can be 162 KB; handing the model its first N characters
