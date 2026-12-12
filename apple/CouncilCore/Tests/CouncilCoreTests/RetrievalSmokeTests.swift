@@ -146,8 +146,11 @@ struct RetrievalSmokeTests {
         // The lexical stages don't depend on the semantic engine.
         #expect(rag.lexicalCalls.map(\.ids) == golden.rag.lexicalCalls.map(\.ids))
         #expect(rag.tagRows.map(\.id) == golden.rag.tagIds)
+        #expect(rag.proximityCall?.ids == golden.rag.proximity?.ids)
         #expect(rag.fused == HybridRanker.fuse(lexical: golden.rag.lexical, semantic: [],
-                                               tags: golden.rag.tagIds, limit: limit * 4))
+                                               tags: golden.rag.tagIds,
+                                               proximity: golden.rag.proximity?.ids ?? [],
+                                               limit: limit * 4))
         #expect(rag.rows.count <= limit)
         #expect(Set(rag.rows.map(\.id)).isSubset(of: Set(rag.fused)))
     }

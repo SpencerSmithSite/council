@@ -136,6 +136,7 @@ struct SearchGoldenTests {
         let fused = HybridRanker.fuse(lexical: golden.rag.lexical,
                                       semantic: golden.rag.semantic,
                                       tags: golden.rag.tagIds,
+                                      proximity: golden.rag.proximity?.ids ?? [],
                                       limit: GoldenSearch.fixture.parameters.fusionLimit)
         #expect(fused == golden.rag.fused)
     }
