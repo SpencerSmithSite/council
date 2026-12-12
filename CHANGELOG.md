@@ -29,6 +29,9 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Fixes
 
+- **Voice samples play with the iPhone's silent switch on,** as read-aloud
+  already did, so you can try voices in Settings without turning silent
+  mode off.
 - **No more "isn't 16 KB compatible" warning on Android.** The search
   engine's runtime is now a current build made for Android's larger memory
   pages, so Council runs normally on newer Android phones instead of in
