@@ -6,6 +6,14 @@ leverage: correctness bugs first, then the corpus integrity work, then UX.
 Check items off as they land. Each item names the file(s) involved so it can be
 picked up cold.
 
+> **Status, 2026-12-12.** This plan and its dated log run to 2026-08-30 and
+> are kept as written. Since then: iPhone, iPad and Mac became the native
+> SwiftUI app (`apple/PLAN.md`, shipped in 2026.12.9), the Quiet redesign
+> became the house theme, and the Flutter app keeps Android, Windows and
+> Linux. What's next for the app is in `TODO.md` under *App work*, the
+> corpus's next steps are in `TODO.md` and `SOURCES.md`, what changed in each
+> release is in `CHANGELOG.md`, and how to cut one is in `RELEASING.md`.
+
 ---
 
 ## Phase 1 — Bug cluster (small, independent, verifiable)

@@ -48,11 +48,18 @@ is the index, so the gate is in one place.
       and `build_packs.CORPUS_VERSION` both read 16.
 - [x] **Notarise the macOS DMG** — done with 2026.12.9 (2026-12-10). See
       *Release signing*.
-- [ ] **Sign the Windows installer** — needs a code-signing certificate bought
-      first, and OV vs EV is a decision, not a formality. See *Release signing*.
+- [x] ~~**Sign the Windows installer**~~ — decided against, 2026-12-10: no
+      code-signing certificate will be bought. The download page's note
+      explains SmartScreen's warning instead. See *Release signing*.
 - [x] **Say on the download page that the Android pre-release cannot be updated
       over** — done with 2026.10.29+8. Lands *with* the release cut, not before — the page must never
       describe a build that is not published yet. See *App work*.
+
+**Where this stands, 2026-12-12:** every item above is settled. iPhone and
+iPad are in TestFlight (build 2026.12.9 (9), approved by Apple 2026-12-11);
+submitting to the App Store is the step left, tracked in `apple/PLAN.md`
+Phase 9. GitHub keeps marking app releases as pre-releases whatever happens
+here, because the repository's "latest" release must stay the content packs.
 
 **Verified by hand, 2026-08-06:** a physical Android phone, a Mac, an iPhone
 and an iPad all run the app with the AI features working. The gaps that remain
@@ -933,9 +940,10 @@ it always needs a release regardless — bump `DatabaseService.corpusVersion`.
 
 ## Release signing — both desktop installers warn on first run
 
-Both are gated on a purchase rather than on work, which is why neither is done.
-The download page carries a `note` for each explaining the warning the reader
-will see; both notes come off once these are settled.
+Both were gated on a purchase rather than on work. Settled 2026-12-10: the Mac
+DMG is notarised, and the Windows installer stays unsigned by choice. The
+download page's `note` for Windows still explains the warning the reader will
+see; the Mac's came off.
 
 - [x] **Notarise the macOS DMG.** Done with 2026.12.9 (2026-12-10):
       `apple/scripts/release-mac.sh` builds the native app's DMG, notarises it
@@ -959,7 +967,10 @@ will see; both notes come off once these are settled.
       Then re-upload with `gh release upload … --clobber`. Staple the DMG, not
       just the .app inside it, or a fresh download is unnotarised again.
 
-- [ ] **Sign the Windows installer.** `Council-windows-setup.exe` has no
+- [x] ~~**Sign the Windows installer.**~~ **Decided against 2026-12-10:**
+      Captain won't buy a code-signing certificate, so the installer stays
+      unsigned and the download page's note explains the warning. Kept for
+      the record. What it was: `Council-windows-setup.exe` has no
       Authenticode signature, so SmartScreen shows "Windows protected your PC"
       on first run and the reader has to choose *More info → Run anyway*.
       Needs a code-signing certificate — an OV certificate still accrues
@@ -1216,10 +1227,13 @@ will see; both notes come off once these are settled.
       `download.html`, and it is only true of the Android pre-release: no other
       platform is affected.
 
-- [ ] **Remember `updates.json` when cutting a release.** The version, URL,
+- [x] **Remember `updates.json` when cutting a release.** The version, URL,
       byte count and sha256 all live there as well as on the download page, and
       the app reads only the former. `npm run check:council` in the site repo
       fails if the two disagree; nothing runs it automatically yet.
+      **Done 2026-12-11** (PR #148): `RELEASING.md` step 3 lists
+      `updates.json`, `download.js` and the check, in order. The check still
+      runs by hand.
 
 - [x] Text-to-speech for a source, offline. **Done 2026-12-09** in both
       apps as Read Aloud: system voices, the on-device Supertonic voices, and
@@ -1233,6 +1247,15 @@ will see; both notes come off once these are settled.
       place. Still open: a work *replaced* under new ids
       (`refresh_newadvent.py`) detaches its annotations entirely, since they
       are looked for only in their own unit.
+- [x] Keep Ask answers to their own sources. **Done 2026-12-12** (PR
+      #150), both apps: the system prompt no longer invites outside
+      knowledge ("drawing from historical sources including Church Fathers,
+      councils…"); it says to answer only from the numbered passages and to
+      say what they don't cover. `CitationCheck` (Dart and Swift, golden
+      `shared/golden/prompts/`) puts an amber note under an answer that
+      cites a number past its source count.
+- [x] Voice samples play with the iPhone's silent switch on, as Read Aloud
+      already did. **Done 2026-12-12** (PR #154).
 - [ ] Collections of saved passages beyond bookmarks; more reading themes.
 
 - [ ] **Council as an MCP server: quote a work, then show the page it is on.**
@@ -1625,6 +1648,10 @@ will see; both notes come off once these are settled.
       app's name), and the website. The Apple About footer went with the
       other footers. The App Store subtitle stays "Bible & Christian
       Theology" for its 30-character limit.
+      **Superseded in App Store Connect 2026-12-11:** Captain set the store
+      name to "Council - Bible Study" and the subtitle to "Christian &
+      Theology Research". That is the store listing only; the apps, site and
+      installers keep the tagline above.
 - [x] **Onboarding: choosing "local model" should start the download.**
       Today picking *Download a local model* on the AI step only records the
       choice, and nothing downloads until the reader goes to Settings and
@@ -1859,6 +1886,9 @@ Text:
       without "am not my own", "precious blood" and "has fully satisfied", so
       words were lost at ingest. Check the rest of the catechism against its
       source while there.
+      **Fixed in PR #145** (open), with the two below: corpus v19 corrects
+      these in place under the same ids, so it ships with the next release.
+      It needed highlights re-anchored by quote first, which PR #155 did.
 - [ ] **Spurgeon's *Morning and Evening* carries website leftovers.** It opens
       with "set your browser start page to…", and section titles keep link
       text such as "[59]Go To Evening Reading".
@@ -1871,9 +1901,15 @@ Search and Ask:
 - [ ] **Search missed a famous line.** "He was made man that we might be made
       God" did not put *On the Incarnation* on the first screen of results,
       though the line is in §54.
+      **In draft PR #151:** search now tries the exact phrase, then the words
+      near each other, then any of them, in both apps, so a famous line
+      comes first. The search goldens still need regenerating.
 - [ ] **Ask missed *Confessions* for a close paraphrase.** "What does Augustine
       mean when he says our heart is restless?" did not retrieve it; "Why does
       Augustine say our hearts are restless until they rest in God?" does.
+      Recheck once PR #151 merges: Ask's unscoped search uses the same
+      phrase-first tiers. Asking within Augustine (PR #153) is a way round
+      it today.
 
 Layout on iPhone:
 

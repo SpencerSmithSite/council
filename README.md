@@ -2,8 +2,11 @@
 
 Bible & Christian Theology Research. Council is an offline-first app: browse a curated library of primary sources, search with full-text search, and ask theological questions with AI-powered answers grounded in the texts — all running locally on your device.
 
-It is a native SwiftUI app on iPhone, iPad and Mac (`apple/`), and a Flutter
-app on Android, Windows and Linux.
+It is a native SwiftUI app on iPhone, iPad and Mac (`apple/`), built on Liquid
+Glass, and a Flutter app on Android, Windows and Linux. The Flutter project no
+longer builds for iOS or macOS. Both apps share one corpus, one set of packs
+and the golden tests in `shared/golden/`, which hold their search, prompts and
+packs to the same answers.
 
 ## Download
 
@@ -145,7 +148,22 @@ says so in its own description rather than implying coverage it does not have. N
 those gaps; `tools/prune_bylined_sources.py` exists because some of it once
 was, and was removed. See `SOURCES.md`.
 
-The **Ask** tab uses RAG (retrieval-augmented generation): your question is matched against the library by full-text search *and* semantic search over on-device embeddings, the results are fused, and the passages are passed to whichever model you have configured — or shown on their own, if you would rather not use AI at all.
+The **Ask** tab uses RAG (retrieval-augmented generation): your question is matched against the library by full-text search *and* semantic search over on-device embeddings, the results are fused, and the passages are passed to whichever model you have configured — or shown on their own, if you would rather not use AI at all. The model is told to answer only from those passages and cite only them; an answer that cites a source it wasn't given says so in amber under it. Council quotes what an author said, and never answers in a dead author's voice.
+
+Around the library:
+
+- **Home** greets you with a verse and a catechism question each day
+  (Westminster Shorter, Heidelberg, Luther's Small, Spurgeon's or Philaret's),
+  answer one tap away, and keeps your place under Continue reading.
+- **Search or Ask within one author or work** with the "Whole Library"
+  control, or from a work's menu on the shelf.
+- **Highlights, notes and bookmarks** stay on the words you marked, even when
+  the library's text is corrected later.
+- **Read Aloud**, offline, with the system's voices, on-device voices, or
+  cloud voices on your own key.
+- **Themes**: Quiet is the house theme, white by day and blue-grey by night,
+  with an accent picker, beside a short list of calmer themes and High
+  Contrast.
 
 ## Running the app
 
@@ -173,34 +191,46 @@ can offer:
 - **[Ollama](https://ollama.com/)** — a model on this machine or one reached
   over your network. Host and model are both configurable.
 - **Your own API key** — Claude, ChatGPT, Gemini or Grok, billed to your own
-  account. The only option that sends a question off the device.
+  account, or **Custom**: any OpenAI-compatible server (Maple AI and others),
+  by address, key and model. The only option that sends a question off the
+  device, unless the server is on your own machine or network.
+
+The downloadable models come from a published list (`models/catalogue.json`),
+so newer models reach the apps without a release and a downloaded model is
+upgraded in the background.
 
 ## Tech stack
 
-| Layer | Technology |
-|---|---|
-| UI framework | Flutter (Dart) — Material 3 |
-| Database | SQLite via `sqflite`, bundled as an asset |
-| Full-text search | SQLite FTS5 |
-| AI inference | Apple Foundation Models, on-device weights via `flutter_gemma`, [Ollama](https://ollama.com/), or a cloud API key |
-| RAG retrieval | FTS5 fused with semantic search over on-device embeddings |
-| State management | `provider` |
-| Persistence | `shared_preferences` (bookmarks, reading position, settings) |
-| Markdown rendering | `flutter_markdown` |
+| Layer | iPhone, iPad, Mac (`apple/`) | Android, Windows, Linux (Flutter) |
+|---|---|---|
+| UI | SwiftUI, Liquid Glass, iOS/macOS 26+ | Flutter (Dart), Material 3 |
+| Database | SQLite via GRDB.swift | SQLite via `sqflite` |
+| Full-text search | SQLite FTS5 | SQLite FTS5 |
+| Embeddings | ONNX Runtime (vendored Swift package), all-MiniLM-L6-v2 | ONNX Runtime, the same model file |
+| Local model | Apple Foundation Models, or Qwen via MLX (`mlx-swift-lm`) | Qwen via LiteRT (`flutter_gemma`) |
+| Other backends | Ollama, cloud API key, Custom | Ollama, cloud API key, Custom |
+| Settings and keys | UserDefaults, Keychain | `shared_preferences`, `flutter_secure_storage` |
+
+RAG retrieval is the same in both: FTS5 fused with semantic search over
+on-device embeddings.
 
 ## Screens
 
-Three tabs, each a thing the reader does:
+Four areas, each a thing the reader does:
 
+- **Home** — the day's verse and catechism question, and Continue reading
+- **Library** — the installed shelf and the reader itself, with full-text
+  search. The shelf is arranged branch by branch (the undivided church, then
+  each split in the order it happened, then the Reformation families), with
+  each tradition collapsible inside its branch. Collections, where packs are
+  added and removed, opens from here (its own sidebar item on iPad and Mac)
 - **Ask** — put a question to the corpus and get an answer with citations
-- **Read** — the installed shelf and the reader itself; full-text search across
-  everything installed lives here too. The shelf is arranged branch by branch —
-  the undivided church, then each split in the order it happened, then the
-  Reformation families — with each tradition collapsible inside its branch
-- **Browse** — add and remove collections
+- **Notes** — notes and highlights, with bookmarks and chat history beside
+  them on iPhone, iPad and Mac (the Flutter app opens those two from its
+  sidebar)
 
-Bookmarks, Notes and Chat history are reached from the app menu, and Settings
-from the bubble beside it.
+Settings is behind the gear beside Home's greeting and at the foot of the
+sidebar where there is one.
 
 ## The website
 
