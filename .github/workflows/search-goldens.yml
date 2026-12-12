@@ -64,6 +64,10 @@ jobs:
       - name: Linux build dependencies
         run: |
           sudo apt-get update
+          # The image's LLVM libunwind-14-dev conflicts with the libunwind-dev
+          # libgstreamer1.0-dev needs ("held broken packages"); see the same
+          # step in release-desktop.yml.
+          sudo apt-get remove -y libunwind-14-dev || true
           sudo apt-get install -y \
             clang cmake ninja-build pkg-config xvfb \
             libgtk-3-dev liblzma-dev libstdc++-12-dev \
@@ -82,12 +86,14 @@ jobs:
       - run: flutter pub get
 
       - name: Verify search.json
+        id: verify
         env:
           FLUTTER: flutter
         run: xvfb-run -a tools/search_goldens.sh
 
       - name: Regenerate search.json (the fixture is stale)
-        if: failure()
+        id: regenerate
+        if: failure() && steps.verify.outcome == 'failure'
         env:
           FLUTTER: flutter
         run: |
@@ -95,7 +101,7 @@ jobs:
           git diff --stat -- shared/golden/search/search.json
 
       - name: Upload the regenerated fixture
-        if: failure()
+        if: failure() && steps.regenerate.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: search-golden
