@@ -54,6 +54,29 @@ import Testing
         #expect(manifest.bytesToInstall(nicene, installedFragments: ["f-augustine", "f-chrysostom"]) == 0)
     }
 
+    @Test func staleFragmentsAreTheInstalledOnesOfferedInANewVersion() throws {
+        // Mirrors test/pack_manifest_test.dart. A corrected corpus reaches a
+        // reader who already has the text only if the library can see it.
+        let manifest = try PackManifest.parse(Self.body)
+        #expect(manifest.staleFragments(installedChecksums: [:]).isEmpty)
+        #expect(manifest.staleFragments(installedChecksums: ["f-augustine": "aa"]).isEmpty)
+        #expect(manifest.staleFragments(installedChecksums: ["f-augustine": "old"]) == ["f-augustine"])
+        // Installed before checksums were recorded: can't be shown current.
+        #expect(manifest.staleFragments(installedChecksums: ["f-chrysostom": .some(nil)]) == ["f-chrysostom"])
+        // No longer in the catalogue: nothing to update it to.
+        #expect(manifest.staleFragments(installedChecksums: ["f-gone": "zz"]).isEmpty)
+    }
+
+    @Test func updateCostIsOnlyTheStaleFragments() throws {
+        let manifest = try PackManifest.parse(Self.body)
+        let nicene = try #require(manifest.collection("nicene"))
+        let augustine = try #require(manifest.collection("author-augustine"))
+        let stale = manifest.staleFragments(installedChecksums: ["f-augustine": "old", "f-chrysostom": "bb"])
+        #expect(manifest.bytesToUpdate(nicene, stale: stale) == 4194304)
+        #expect(manifest.bytesToUpdate(augustine, stale: stale) == 4194304)
+        #expect(manifest.bytesToUpdate(nicene, stale: []) == 0)
+    }
+
     @Test func anUnknownFragmentContributesNothingRatherThanThrowing() throws {
         // An older app reading a newer manifest should degrade, not crash.
         let manifest = try PackManifest.parse(Self.body)

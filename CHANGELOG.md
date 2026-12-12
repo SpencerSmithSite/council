@@ -128,7 +128,10 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   website's "Go To Evening Reading" links, eleven Fathers passages get back
   text a broken link had swallowed, and Philaret's catechism regains question
   288. Your highlights, notes and bookmarks stay on their passages. Arrives
-  with the library update that ships alongside this release.
+  with the library update that ships alongside this release: Collections
+  shows "Updated text is ready" with Update All, and each collection you
+  have that has newer text gets an Update button. Before this, a collection
+  you already had never picked up corrected text.
 - **Light and Strong blur work on Windows.** Light filled the window with a
   flat grey (near black in dark mode) instead of blurring; it blurs now.
   Strong was Mica, which on most wallpapers looks like a solid window; it is
