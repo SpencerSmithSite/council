@@ -470,11 +470,13 @@ class _MainScreenState extends State<MainScreen> {
               top: 0,
               left: 0,
               right: 0,
-              height: top + 60,
+              height: top + 64,
               child: IgnorePointer(
                 child: _TopScrim(
                   color: Theme.of(context).scaffoldBackgroundColor,
-                  solid: top / (top + 60),
+                  solid: top / (top + 64),
+                  // The bubbles' foot: 8 below the bar, 44 tall.
+                  covered: (top + 52) / (top + 64),
                 ),
               ),
             ),
@@ -526,13 +528,16 @@ class _MainScreenState extends State<MainScreen> {
 }
 
 /// The page's colour, solid to [solid] (a fraction of the height: the status
-/// bar) and then easing to nothing, so the floating bubbles sit on the page
-/// rather than on whatever text has scrolled up under them.
+/// bar), all but solid to [covered] (the bubbles' foot), then easing to
+/// nothing below them, so the floating bubbles sit on the page rather than on
+/// whatever text has scrolled up under them.
 class _TopScrim extends StatelessWidget {
   final Color color;
   final double solid;
+  final double covered;
 
-  const _TopScrim({required this.color, required this.solid});
+  const _TopScrim(
+      {required this.color, required this.solid, required this.covered});
 
   @override
   Widget build(BuildContext context) {
@@ -544,10 +549,11 @@ class _TopScrim extends StatelessWidget {
           colors: [
             color,
             color,
-            color.withValues(alpha: color.a * 0.85),
+            color.withValues(alpha: color.a * 0.94),
+            color.withValues(alpha: color.a * 0.4),
             color.withValues(alpha: 0),
           ],
-          stops: [0, solid, solid + (1 - solid) * 0.45, 1],
+          stops: [0, solid, covered, covered + (1 - covered) * 0.5, 1],
         ),
       ),
     );
