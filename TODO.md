@@ -1924,12 +1924,16 @@ Search and Ask:
       full library on the Mac: Athanasius comes first for this line, as do
       the Shorter Catechism, Heidelberg, Irenaeus, Tertullian and Aquinas
       for theirs.
-- [ ] **Ask missed *Confessions* for a close paraphrase.** "What does Augustine
+- [x] **Ask missed *Confessions* for a close paraphrase.** "What does Augustine
       mean when he says our heart is restless?" did not retrieve it; "Why does
       Augustine say our hearts are restless until they rest in God?" does.
-      Phrase-first search (PR #151) doesn't reach this one, since the
-      question shares only a few words with the line. Open PR #160 works on
-      it. Asking within Augustine (PR #153) is a way round it today.
+      **Done 2026-12-12** (PR #160), both apps: inside an author's works Ask
+      no longer searches for the author's own name, and a fourth ranking
+      lifts passages where two of the question's words sit close together.
+      *Confessions* I.1 now comes first for five phrasings of the question.
+      One golden query got worse: "Romans 8 and the Holy Spirit" no longer
+      includes Romans 8, because "Holy Spirit" outweighs the title match.
+      That waits on a Bible reference parser (see *Start from a verse*).
 
 Layout on iPhone:
 

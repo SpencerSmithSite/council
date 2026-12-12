@@ -73,6 +73,11 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Fixes
 
+- **Ask finds the passage a question paraphrases.** "What does Augustine
+  mean when he says our heart is restless?" now brings the opening of the
+  *Confessions* first. Asking about an author no longer searches their works
+  for their own name, and passages where the question's words sit close
+  together are lifted.
 - **The Mac's Library toolbar is tidy.** Collapse All and the star filter
   sit together beside the search field, not adrift at the left.
 - **Highlights stay on the words you marked** when the library's text is
