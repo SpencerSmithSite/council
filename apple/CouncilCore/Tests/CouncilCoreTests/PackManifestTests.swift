@@ -62,7 +62,7 @@ import Testing
         #expect(manifest.staleFragments(installedChecksums: ["f-augustine": "aa"]).isEmpty)
         #expect(manifest.staleFragments(installedChecksums: ["f-augustine": "old"]) == ["f-augustine"])
         // Installed before checksums were recorded: can't be shown current.
-        #expect(manifest.staleFragments(installedChecksums: ["f-chrysostom": .some(nil)]) == ["f-chrysostom"])
+        #expect(manifest.staleFragments(installedChecksums: ["f-chrysostom": String?.none]) == ["f-chrysostom"])
         // No longer in the catalogue: nothing to update it to.
         #expect(manifest.staleFragments(installedChecksums: ["f-gone": "zz"]).isEmpty)
     }
