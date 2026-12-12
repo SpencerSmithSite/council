@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../services/daily_catechism.dart';
 import '../services/daily_verse.dart';
 import '../services/database_service.dart';
 import '../services/recent_reading.dart';
+import '../services/settings_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/floating_insets.dart';
 import '../theme/floating_controls.dart';
@@ -11,11 +13,12 @@ import '../theme/quiet_widgets.dart';
 import 'settings_screen.dart';
 import 'source_reader_screen.dart';
 
-/// Home: the day, a verse set large, where the reader left off, and what they
-/// have been reading lately.
+/// Home: the day, a verse set large, where the reader left off, a catechism
+/// question, and what they have been reading lately.
 ///
 /// The Quiet design's front page. Nothing on it is a control panel: one verse
-/// to read, one place to pick up, a short list. Everything else is a tab away.
+/// to read, one place to pick up, one question to learn, a short list.
+/// Everything else is a tab away.
 class HomeScreen extends StatefulWidget {
   /// Opens the Library tab, for a reader with nothing to continue.
   final VoidCallback? onOpenLibrary;
@@ -28,6 +31,10 @@ class HomeScreen extends StatefulWidget {
 
 class HomeScreenState extends State<HomeScreen> {
   DailyVerse? _verse;
+  DailyCatechisms? _catechisms;
+
+  /// Which catechisms' sources the library holds, so their questions open.
+  Set<int> _installedCatechisms = const {};
   List<RecentReading>? _recent;
   ReadingProgress? _progress;
   Map<int, String> _authors = const {};
@@ -42,10 +49,12 @@ class HomeScreenState extends State<HomeScreen> {
   /// shell calls this whenever Home is shown again.
   Future<void> refresh() async {
     final verses = await DailyVerses.load();
+    final catechisms = await DailyCatechisms.load();
     final recent = await RecentReadingStore().load();
     if (!mounted) return;
     setState(() {
       _verse = verses.forDate(DateTime.now());
+      _catechisms = catechisms;
       _recent = recent;
     });
     await _loadDetails(recent);
@@ -62,7 +71,11 @@ class HomeScreenState extends State<HomeScreen> {
     }
     ReadingProgress? progress;
     var authors = const <int, String>{};
+    final installed = <int>{};
     try {
+      for (final c in _catechisms?.catechisms ?? const <Catechism>[]) {
+        if (await db.hasSource(c.sourceId)) installed.add(c.sourceId);
+      }
       if (recent.isNotEmpty) {
         final titles = await db.getSectionTitles(recent.first.sourceId);
         progress = ReadingProgress.of(titles, recent.first.index);
@@ -80,6 +93,7 @@ class HomeScreenState extends State<HomeScreen> {
     setState(() {
       _progress = progress;
       _authors = authors;
+      _installedCatechisms = installed;
     });
   }
 
@@ -104,6 +118,16 @@ class HomeScreenState extends State<HomeScreen> {
     final now = DateTime.now();
     final recent = _recent ?? const <RecentReading>[];
     final verse = _verse;
+    SettingsProvider? settings;
+    try {
+      settings = context.watch<SettingsProvider>();
+    } on ProviderNotFoundException {
+      settings = null;
+    }
+    final choice = settings?.dailyCatechism;
+    final catechisms = _catechisms;
+    final catechism = catechisms?.catechismFor(choice);
+    final question = catechisms?.forDate(now, choice);
 
     return ListView(
       padding: EdgeInsets.fromLTRB(
@@ -190,6 +214,27 @@ class HomeScreenState extends State<HomeScreen> {
                     onTap: () =>
                         _open(recent.first.sourceId, recent.first.title),
                   ),
+                if (catechisms != null &&
+                    catechism != null &&
+                    question != null) ...[
+                  const SizedBox(height: 52),
+                  QuietLabel(
+                    'Catechism',
+                    trailing: _CatechismMenu(
+                      catechisms: catechisms,
+                      current: catechism,
+                      onChanged: (id) => settings?.setDailyCatechism(id),
+                    ),
+                  ),
+                  _CatechismOfTheDay(
+                    question: question,
+                    onOpen: _installedCatechisms.contains(question.sourceId)
+                        ? () => _open(
+                            question.sourceId, question.catechismTitle,
+                            unitId: question.unitId)
+                        : null,
+                  ),
+                ],
                 if (recent.length > 1) ...[
                   const SizedBox(height: 52),
                   const QuietLabel('Recently'),
@@ -338,6 +383,170 @@ class _VerseOfTheDay extends StatelessWidget {
                 ),
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The day's catechism question in the display serif, its answer one tap
+/// away: "Show answer" beneath it at first, so it can be answered from
+/// memory, then the answer in the reading face and the question's number
+/// after an accent rule, as the verse has its reference. Once shown, the
+/// answer opens the catechism at the question when its pack is installed
+/// ([onOpen]); otherwise the whole answer shows, as there is nowhere to read
+/// on. Page content, not a card.
+class _CatechismOfTheDay extends StatefulWidget {
+  final CatechismQuestion question;
+  final VoidCallback? onOpen;
+
+  const _CatechismOfTheDay({required this.question, required this.onOpen});
+
+  @override
+  State<_CatechismOfTheDay> createState() => _CatechismOfTheDayState();
+}
+
+class _CatechismOfTheDayState extends State<_CatechismOfTheDay> {
+  bool _revealed = false;
+
+  @override
+  void didUpdateWidget(_CatechismOfTheDay old) {
+    super.didUpdateWidget(old);
+    // A new day or another catechism: the new question comes on its own.
+    if (old.question.question != widget.question.question ||
+        old.question.catechismTitle != widget.question.catechismTitle) {
+      _revealed = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final question = widget.question;
+    final onOpen = widget.onOpen;
+    final questionText = Text(
+      question.question,
+      style: theme.textTheme.headlineLarge?.copyWith(fontSize: 28, height: 1.2),
+    );
+
+    if (!_revealed) {
+      return Semantics(
+        button: true,
+        label: question.question,
+        hint: 'Shows the answer',
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: () => setState(() => _revealed = true),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                questionText,
+                const SizedBox(height: 16),
+                Text(
+                  'Show answer',
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(color: scheme.primary),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final answered = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          questionText,
+          const SizedBox(height: 12),
+          Text(
+            question.answer,
+            maxLines: onOpen == null ? null : 8,
+            overflow: onOpen == null ? null : TextOverflow.ellipsis,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              fontFamily: kReadingFontFamily,
+              fontSize: 17,
+              height: 1.5,
+              color: scheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Container(width: 24, height: 1, color: scheme.primary),
+              const SizedBox(width: 12),
+              Text(
+                question.label,
+                style:
+                    theme.textTheme.bodyMedium?.copyWith(color: scheme.primary),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    if (onOpen == null) return answered;
+    return Semantics(
+      button: true,
+      hint: 'Opens the catechism',
+      child: InkWell(onTap: onOpen, child: answered),
+    );
+  }
+}
+
+/// Which catechism Home asks from, or none: the catechism's short name and a
+/// small chevron, opening a menu. Hiding it here is undone in Settings.
+class _CatechismMenu extends StatelessWidget {
+  final DailyCatechisms catechisms;
+  final Catechism current;
+  final ValueChanged<String> onChanged;
+
+  const _CatechismMenu({
+    required this.catechisms,
+    required this.current,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return PopupMenuButton<String>(
+      tooltip: 'Choose the catechism',
+      initialValue: current.id,
+      onSelected: onChanged,
+      position: PopupMenuPosition.under,
+      itemBuilder: (context) => [
+        for (final c in catechisms.catechisms)
+          CheckedPopupMenuItem(
+            value: c.id,
+            checked: c.id == current.id,
+            child: Text(c.shortTitle),
+          ),
+        const PopupMenuDivider(),
+        const PopupMenuItem(
+          value: DailyCatechisms.off,
+          child: Text('Hide from Home'),
+        ),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              current.shortTitle,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(width: 2),
+            Icon(Icons.unfold_more, size: 16, color: scheme.onSurfaceVariant),
           ],
         ),
       ),

@@ -38,6 +38,7 @@ public enum AppSettings {
         showCitationsKey,
         autoCheckUpdatesKey,
         privacyNoticesDismissedKey,
+        DailyCatechisms.key,
         ReadAloudSettings.Key.rate,
         ReadAloudSettings.Key.voice,
     ]
