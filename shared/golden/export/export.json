@@ -1,0 +1,232 @@
+{
+  "comment": "Inputs: notes and highlights as user-database rows, bookmarks as stored in preferences, timestamps in the local format both apps write. Outputs (markdown) written by test/notes_export_golden_test.dart (--dart-define=UPDATE_GOLDENS=true) from lib/src/services/notes_export.dart. Checked by that test and by apple/CouncilCore NotesExportGoldenTests.",
+  "cases": [
+    {
+      "id": "empty",
+      "why": "Nothing saved yet: the summary says so and no sections follow.",
+      "exportedAt": "2026-12-12T09:30:00.000",
+      "notes": [],
+      "highlights": [],
+      "bookmarks": [],
+      "filename": "Council notes 2026-12-12.md",
+      "markdown": "# Council notes\n\nExported 12 December 2026. Nothing has been written, highlighted or bookmarked yet.\n"
+    },
+    {
+      "id": "one-of-each",
+      "why": "The common case: a note on a verse, a highlight and a bookmark, each with its work and date.",
+      "exportedAt": "2026-12-12T09:30:00.000",
+      "notes": [
+        {
+          "id": 1,
+          "content_unit_id": 4021,
+          "char_start": 0,
+          "char_end": 71,
+          "quote": "28 And we know that all things work together for good to them that love God,",
+          "body": "Even the hard weeks. Read this again in January.",
+          "source_title": "The Holy Bible (KJV)",
+          "unit_title": "Romans 8",
+          "reference": "Romans 8:28",
+          "created_at": "2026-12-11T20:15:03.120",
+          "updated_at": "2026-12-11T20:15:03.120"
+        }
+      ],
+      "highlights": [
+        {
+          "id": 7,
+          "content_unit_id": 1,
+          "char_start": 0,
+          "char_end": 81,
+          "colour": "yellow",
+          "quote": "1 In the beginning was the Word, and the Word was with God, and the Word was God.",
+          "source_title": "The Holy Bible (KJV)",
+          "unit_title": "John 1",
+          "reference": "John 1:1",
+          "created_at": "2026-12-10T07:02:00.000",
+          "updated_at": "2026-12-10T07:02:00.000"
+        }
+      ],
+      "bookmarks": [
+        {
+          "contentId": 5512,
+          "title": "Question 1",
+          "source": "Westminster Shorter Catechism",
+          "preview": "What is the chief end of man? Man's chief end is to glorify God, and to enjoy him for ever.",
+          "addedAt": "2026-12-09T18:44:10.500"
+        }
+      ],
+      "filename": "Council notes 2026-12-12.md",
+      "markdown": "# Council notes\n\nExported 12 December 2026: 1 note, 1 highlight and 1 bookmark.\n\n## Notes\n\n### Romans 8:28\n\n*The Holy Bible (KJV) · 11 December 2026*\n\n> 28 And we know that all things work together for good to them that love God,\n\nEven the hard weeks. Read this again in January.\n\n## Highlights\n\n### John 1:1\n\n*The Holy Bible (KJV) · Yellow · 10 December 2026*\n\n> 1 In the beginning was the Word, and the Word was with God, and the Word was God.\n\n## Bookmarks\n\n### Question 1\n\n*Westminster Shorter Catechism · 9 December 2026*\n\n> What is the chief end of man? Man's chief end is to glorify God, and to enjoy him for ever.\n"
+    },
+    {
+      "id": "many-and-edited",
+      "why": "Plural counts; a note edited on a later day says so (one edited the same day doesn't); a note with no passage, one with no words of its own, and one whose passage has no reference fall back to the next title; a colour this build doesn't know is shown as stored.",
+      "exportedAt": "2026-01-02T00:05:00.000",
+      "notes": [
+        {
+          "id": 3,
+          "content_unit_id": 10,
+          "char_start": null,
+          "char_end": null,
+          "quote": "Our heart is restless until it rests in you.",
+          "body": "First line of a thought.\n\nSecond paragraph,\nwith a line break.",
+          "source_title": "Confessions",
+          "unit_title": "Book I, Chapter 1",
+          "reference": null,
+          "created_at": "2025-12-30T10:00:00.000",
+          "updated_at": "2026-01-01T23:59:59.999"
+        },
+        {
+          "id": 2,
+          "content_unit_id": 11,
+          "char_start": null,
+          "char_end": null,
+          "quote": "Grace is not opposed to effort, it is opposed to earning.",
+          "body": "",
+          "source_title": "Sermons",
+          "unit_title": null,
+          "reference": null,
+          "created_at": "2025-12-29T08:00:00.000",
+          "updated_at": "2025-12-29T21:00:00.000"
+        },
+        {
+          "id": 1,
+          "content_unit_id": null,
+          "char_start": null,
+          "char_end": null,
+          "quote": null,
+          "body": "A note on its own, about nothing in particular.",
+          "source_title": null,
+          "unit_title": null,
+          "reference": null,
+          "created_at": "2025-12-28T08:00:00.000",
+          "updated_at": "2025-12-28T08:00:00.000"
+        }
+      ],
+      "highlights": [
+        {
+          "id": 9,
+          "content_unit_id": 1,
+          "char_start": 0,
+          "char_end": 68,
+          "colour": "green",
+          "quote": "Blessed are the poor in spirit: for theirs is the kingdom of heaven.",
+          "source_title": "The Holy Bible (KJV)",
+          "unit_title": "Matthew 5",
+          "reference": "Matthew 5:3",
+          "created_at": "2026-01-01T12:00:00.000",
+          "updated_at": "2026-01-01T12:00:00.000"
+        },
+        {
+          "id": 8,
+          "content_unit_id": 1,
+          "char_start": 0,
+          "char_end": 38,
+          "colour": "purple",
+          "quote": "He must increase, but I must decrease.",
+          "source_title": "The Holy Bible (KJV)",
+          "unit_title": "John 3",
+          "reference": "John 3:30",
+          "created_at": "2025-12-31T12:00:00.000",
+          "updated_at": "2025-12-31T12:00:00.000"
+        },
+        {
+          "id": 6,
+          "content_unit_id": 1,
+          "char_start": 0,
+          "char_end": 30,
+          "colour": "orange",
+          "quote": "A colour from a later version.",
+          "source_title": "Tests",
+          "unit_title": "Unknown colour",
+          "reference": null,
+          "created_at": "2025-12-30T12:00:00.000",
+          "updated_at": "2025-12-30T12:00:00.000"
+        }
+      ],
+      "bookmarks": [
+        {
+          "contentId": 1,
+          "title": "Article I",
+          "source": "The Thirty-Nine Articles",
+          "preview": null,
+          "addedAt": "2026-01-01T08:00:00.000"
+        },
+        {
+          "contentId": 2,
+          "title": "Of God",
+          "source": "Belgic Confession",
+          "preview": "We all believe with the heart.",
+          "addedAt": "2025-12-31T08:00:00.000"
+        }
+      ],
+      "filename": "Council notes 2026-01-02.md",
+      "markdown": "# Council notes\n\nExported 2 January 2026: 3 notes, 3 highlights and 2 bookmarks.\n\n## Notes\n\n### Book I, Chapter 1\n\n*Confessions · 30 December 2025 · edited 1 January 2026*\n\n> Our heart is restless until it rests in you.\n\nFirst line of a thought.\n\nSecond paragraph,\nwith a line break.\n\n### Sermons\n\n*29 December 2025*\n\n> Grace is not opposed to effort, it is opposed to earning.\n\n### Note\n\n*28 December 2025*\n\nA note on its own, about nothing in particular.\n\n## Highlights\n\n### Matthew 5:3\n\n*The Holy Bible (KJV) · Green · 1 January 2026*\n\n> Blessed are the poor in spirit: for theirs is the kingdom of heaven.\n\n### John 3:30\n\n*The Holy Bible (KJV) · Purple · 31 December 2025*\n\n> He must increase, but I must decrease.\n\n### Unknown colour\n\n*Tests · Orange · 30 December 2025*\n\n> A colour from a later version.\n\n## Bookmarks\n\n### Article I\n\n*The Thirty-Nine Articles · 1 January 2026*\n\n### Of God\n\n*Belgic Confession · 31 December 2025*\n\n> We all believe with the heart.\n"
+    },
+    {
+      "id": "escaping",
+      "why": "The corpus's words print as written: emphasis, code and HTML characters are escaped, a line that would start a heading, quotation or list is escaped, blank lines in a quotation stay inside it, Windows line ends are made plain, runs of white space in a heading become one space, and a heading that is the work's own name doesn't repeat it underneath. The reader's own words, Markdown and all, go in unescaped.",
+      "exportedAt": "2026-12-12T09:30:00.000",
+      "notes": [
+        {
+          "id": 4,
+          "content_unit_id": 20,
+          "char_start": null,
+          "char_end": null,
+          "quote": "# Not a heading\r\n> nor a quote\r\n\r\n- nor a list\r\n  + nor this\r\nbut *this*, _that_, `code`, <b>tags</b> and a \\ backslash.",
+          "body": "  My **own** _Markdown_, kept.\n- a list I wrote  \n",
+          "source_title": "Ante-Nicene Fathers",
+          "unit_title": "Chapter\tIV.\n  Of *Things*",
+          "reference": null,
+          "created_at": "2026-12-12T08:00:00.000",
+          "updated_at": "2026-12-12T08:00:00.000"
+        },
+        {
+          "id": 5,
+          "content_unit_id": 21,
+          "char_start": null,
+          "char_end": null,
+          "quote": "____ (5.) the blank is the text's own.",
+          "body": "Fill in the blank.",
+          "source_title": "  Didache  ",
+          "unit_title": null,
+          "reference": null,
+          "created_at": "2026-12-12T08:00:00.000",
+          "updated_at": "2026-12-12T08:00:00.000"
+        }
+      ],
+      "highlights": [
+        {
+          "id": 3,
+          "content_unit_id": 1,
+          "char_start": 0,
+          "char_end": 40,
+          "colour": "",
+          "quote": "= equals and | pipe start lines.\n=== too",
+          "source_title": null,
+          "unit_title": null,
+          "reference": null,
+          "created_at": "2026-12-12T08:00:00.000",
+          "updated_at": "2026-12-12T08:00:00.000"
+        }
+      ],
+      "bookmarks": [
+        {
+          "contentId": 9,
+          "title": "",
+          "source": "On the Incarnation",
+          "preview": "   ",
+          "addedAt": "2026-12-12T08:00:00.000"
+        },
+        {
+          "contentId": 10,
+          "title": "   ",
+          "source": "",
+          "preview": "Preview only [1] with brackets kept.",
+          "addedAt": "2026-12-11T08:00:00.000"
+        }
+      ],
+      "filename": "Council notes 2026-12-12.md",
+      "markdown": "# Council notes\n\nExported 12 December 2026: 2 notes, 1 highlight and 2 bookmarks.\n\n## Notes\n\n### Chapter IV. Of \\*Things\\*\n\n*Ante-Nicene Fathers · 12 December 2026*\n\n> \\# Not a heading\n> \\> nor a quote\n>\n> \\- nor a list\n>   \\+ nor this\n> but \\*this\\*, \\_that\\_, \\`code\\`, \\<b>tags\\</b> and a \\\\ backslash.\n\nMy **own** _Markdown_, kept.\n- a list I wrote\n\n### Didache\n\n*12 December 2026*\n\n> \\_\\_\\_\\_ (5.) the blank is the text's own.\n\nFill in the blank.\n\n## Highlights\n\n### Highlight\n\n*12 December 2026*\n\n> \\= equals and | pipe start lines.\n> \\=== too\n\n## Bookmarks\n\n### On the Incarnation\n\n*12 December 2026*\n\n### Bookmark\n\n*11 December 2026*\n\n> Preview only [1] with brackets kept.\n"
+    }
+  ]
+}
