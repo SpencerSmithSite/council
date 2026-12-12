@@ -19,6 +19,13 @@ tools/search_goldens.sh            # verify: the Dart code must reproduce search
 tools/search_goldens.sh --update   # regenerate search.json from the Dart code
 ```
 
+Without a Linux machine, let CI do it: `.github/workflows/search-goldens.yml`
+runs the verify on every pull request that touches search code or this
+fixture, and when the fixture is stale it regenerates it and uploads it as the
+`search-golden` artifact (the log carries it too, between `SEARCH_GOLDEN_BEGIN`
+and `SEARCH_GOLDEN_END`, in the form the script decodes). Read the diff, then
+commit it with the change.
+
 Both commands need Linux (the Flutter desktop build, under `xvfb-run` on a
 machine with no display) and the ONNX model (`tools/fetch_model.sh`). The
 script uses the CI-pinned Flutter at `~/development/flutter-3.44.8`; set

@@ -1,0 +1,102 @@
+# Hold the Flutter retrieval code to shared/golden/search/search.json, on a
+# real Linux desktop build, whenever search code or the fixture changes.
+#
+# The ordinary test run only checks the pure-Dart stages of the fixture
+# (test/search_golden_test.dart). The stages that need SQLite's FTS5 and the
+# ONNX model (what Search returns, what Ask fuses) need a desktop build, which
+# is what tools/search_goldens.sh runs. Until this job existed nothing ran it
+# unless someone had a Linux machine with a display and an open network: the
+# Linux build downloads SQLite from sqlite.org, which some cloud environments
+# block.
+#
+# When the fixture is stale, the job fails and then regenerates it, so a search
+# change does not need a Linux machine at all. The new fixture is printed in
+# the log between SEARCH_GOLDEN_BEGIN and SEARCH_GOLDEN_END (gzip + base64, as
+# tools/search_goldens.sh reads it) and uploaded as the `search-golden`
+# artifact. Commit it with the change after reading the diff: the Apple app's
+# golden tests have to agree with it too.
+#
+# Read-only: it never commits anything itself.
+
+name: Search goldens
+
+on:
+  pull_request:
+    paths:
+      - lib/src/services/database_service.dart
+      - lib/src/services/search/**
+      - integration_test/search_golden_test.dart
+      - shared/golden/search/**
+      - assets/theology.db.gz
+      - tools/search_goldens.sh
+      - .github/workflows/search-goldens.yml
+  push:
+    branches: [main]
+    paths:
+      - lib/src/services/database_service.dart
+      - lib/src/services/search/**
+      - integration_test/search_golden_test.dart
+      - shared/golden/search/**
+      - assets/theology.db.gz
+      - tools/search_goldens.sh
+      - .github/workflows/search-goldens.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Matches test.yml and release-desktop.yml.
+  FLUTTER_VERSION: "3.44.8"
+
+jobs:
+  goldens:
+    name: Search goldens (Linux)
+    runs-on: ubuntu-22.04
+    # A build and one test of 40 queries: about ten minutes. Longer is a hang.
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # The Linux desktop build's packages, as release-desktop.yml installs
+      # them, plus xvfb for a display and libsecret for secure storage.
+      - name: Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang cmake ninja-build pkg-config xvfb \
+            libgtk-3-dev liblzma-dev libstdc++-12-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            libsecret-1-dev
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Fetch the embedding model
+        run: bash tools/fetch_model.sh
+
+      - run: flutter pub get
+
+      - name: Verify search.json
+        env:
+          FLUTTER: flutter
+        run: xvfb-run -a tools/search_goldens.sh
+
+      - name: Regenerate search.json (the fixture is stale)
+        if: failure()
+        env:
+          FLUTTER: flutter
+        run: |
+          xvfb-run -a tools/search_goldens.sh --update
+          git diff --stat -- shared/golden/search/search.json
+
+      - name: Upload the regenerated fixture
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: search-golden
+          path: shared/golden/search/search.json
