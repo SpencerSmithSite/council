@@ -32,13 +32,23 @@ class HybridRanker {
   /// though a further engine had agreed about it when only one had; and every tag
   /// result sat below every FTS result whatever its own rank, so its ranking
   /// carried no information at all.
+  ///
+  /// [proximity] is the fourth: passages where two of the question's words
+  /// sit within a few words of each other
+  /// (`DatabaseService.proximityMatchQuery`). A question that paraphrases a
+  /// famous line keeps a pair of its words together ("our heart is restless"
+  /// against "our hearts are restless until they rest in You"), and the one
+  /// passage holding them close is otherwise one more bm25 hit among dozens
+  /// that hold the words apart. Agreeing with the OR ranking is what lifts it.
   static List<int> fuse({
     required List<int> lexical,
     required List<int> semantic,
     List<int> tags = const [],
+    List<int> proximity = const [],
     double lexicalWeight = 1.0,
     double semanticWeight = 1.0,
     double tagWeight = 1.0,
+    double proximityWeight = 1.0,
     int? limit,
   }) {
     final scores = <int, double>{};
@@ -63,6 +73,7 @@ class HybridRanker {
     accumulate(lexical, lexicalWeight);
     accumulate(semantic, semanticWeight);
     accumulate(tags, tagWeight);
+    accumulate(proximity, proximityWeight);
 
     final ordered = scores.keys.toList()
       ..sort((a, b) {

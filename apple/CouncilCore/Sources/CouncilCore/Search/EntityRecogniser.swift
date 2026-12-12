@@ -21,10 +21,24 @@ public struct RecognisedEntities: Sendable, Equatable {
     /// that says "searching within Aquinas".
     public let labels: [String]
 
-    public init(sourceIds: [Int] = [], traditionIds: [Int] = [], labels: [String] = []) {
+    /// The question's own words that named an author or a tradition, as the
+    /// recogniser tokenised them (lowercase): "augustine" in "what does
+    /// Augustine mean…", "lutherans" in "what do Lutherans believe…".
+    ///
+    /// Retrieval leaves them out of the words it searches for inside the scope
+    /// they set, since the scope already says it: "Augustine" as a search term
+    /// inside Augustine's own works matches the letters addressed to him and
+    /// the editors' headings, not what he wrote. Words that named a *work* are
+    /// not here, because titles are topics ("On Grace and Free Will") and the
+    /// question still wants them matched.
+    public let nameWords: Set<String>
+
+    public init(sourceIds: [Int] = [], traditionIds: [Int] = [], labels: [String] = [],
+                nameWords: Set<String> = []) {
         self.sourceIds = sourceIds
         self.traditionIds = traditionIds
         self.labels = labels
+        self.nameWords = nameWords
     }
 
     public static let none = RecognisedEntities()
@@ -300,25 +314,30 @@ public struct EntityRecogniser: Sendable {
 
         var traditionIds = OrderedSet<Int>()
         var labels: [String] = []
+        var nameWords = Set<String>()
 
         // A name given in full wins its words: "Eastern Catholic" is one
         // tradition, not Eastern Orthodox plus Catholic.
         var unclaimed = tokens
         for (id, words) in traditionPhrases where words.isSubset(of: tokenSet) {
             unclaimed.remove(contentsOf: words)
+            nameWords.formUnion(words)
             if traditionIds.insert(id) { labels.append(traditionNames[id]!) }
         }
 
         for token in unclaimed {
-            if let id = traditionTokens[token], traditionIds.insert(id) {
-                labels.append(traditionNames[id]!)
+            if let id = traditionTokens[token] {
+                nameWords.insert(token)
+                if traditionIds.insert(id) { labels.append(traditionNames[id]!) }
             }
         }
 
         // Authors first: naming one scopes to everything they wrote.
         var sourceIds = OrderedSet<Int>()
         for token in tokens {
-            if let author = authorTokens[token], !labels.contains(where: { DartText.equal($0, author) }) {
+            guard let author = authorTokens[token] else { continue }
+            nameWords.insert(token)
+            if !labels.contains(where: { DartText.equal($0, author) }) {
                 sourceIds.insert(contentsOf: authorSources[ExactString(author)]!)
                 labels.append(author)
             }
@@ -365,7 +384,8 @@ public struct EntityRecogniser: Sendable {
             return RecognisedEntities(
                 sourceIds: namedAuthor ? sourceIds.elements : [],
                 traditionIds: traditionIds.elements,
-                labels: labels
+                labels: labels,
+                nameWords: nameWords
             )
         }
 
@@ -377,7 +397,8 @@ public struct EntityRecogniser: Sendable {
         return RecognisedEntities(
             sourceIds: sourceIds.elements,
             traditionIds: traditionIds.elements,
-            labels: labels
+            labels: labels,
+            nameWords: nameWords
         )
     }
 }

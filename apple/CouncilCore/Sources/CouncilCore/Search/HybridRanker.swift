@@ -36,18 +36,28 @@ public enum HybridRanker {
     /// had; and every tag result sat below every FTS result whatever its own
     /// rank, so its ranking carried no information at all.
     ///
+    /// `proximity` is the fourth: passages where two of the question's words
+    /// sit within a few words of each other (`QueryShaping.proximityMatchQuery`).
+    /// A question that paraphrases a famous line keeps a pair of its words
+    /// together ("our heart is restless" against "our hearts are restless
+    /// until they rest in You"), and the one passage holding them close is
+    /// otherwise one more bm25 hit among dozens that hold the words apart.
+    /// Agreeing with the OR ranking is what lifts it.
+    ///
     /// Ties are everywhere — a unit at position *i* in one list scores the same
     /// as a different unit at position *i* in another — and are broken by
     /// ascending unit id. For tied sums to be bit-identical to the Dart ones,
-    /// contributions are added in the same order (lexical, semantic, tags),
-    /// each computed as `weight / ((k + i) + 1)` in Double.
+    /// contributions are added in the same order (lexical, semantic, tags,
+    /// proximity), each computed as `weight / ((k + i) + 1)` in Double.
     public static func fuse(
         lexical: [Int],
         semantic: [Int],
         tags: [Int] = [],
+        proximity: [Int] = [],
         lexicalWeight: Double = 1.0,
         semanticWeight: Double = 1.0,
         tagWeight: Double = 1.0,
+        proximityWeight: Double = 1.0,
         limit: Int? = nil
     ) -> [Int] {
         var scores: [Int: Double] = [:]
@@ -72,6 +82,7 @@ public enum HybridRanker {
         accumulate(lexical, lexicalWeight)
         accumulate(semantic, semanticWeight)
         accumulate(tags, tagWeight)
+        accumulate(proximity, proximityWeight)
 
         // Deterministic ordering for equal scores keeps results stable across
         // runs, which matters for both tests and user trust.

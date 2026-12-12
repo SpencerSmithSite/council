@@ -80,6 +80,10 @@ void main() {
           lexical: (rag['lexical'] as List).cast<int>(),
           semantic: (rag['semantic'] as List).cast<int>(),
           tags: (rag['tagIds'] as List).cast<int>(),
+          proximity: ((rag['proximity'] as Map<String, dynamic>?)?['ids']
+                      as List? ??
+                  const [])
+              .cast<int>(),
           limit: parameters['fusionLimit'] as int,
         ),
         (rag['fused'] as List).cast<int>(),

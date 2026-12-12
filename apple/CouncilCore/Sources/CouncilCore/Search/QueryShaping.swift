@@ -55,7 +55,7 @@ public enum QueryShaping {
     /// "Nicée" becomes `"Nice"*` — while the tokenizer strips the mark and
     /// folds the word to `nicee`. Lengths are UTF-16 code units, as Dart's are.
     public static func ftsMatchQuery(_ query: String) -> String {
-        ftsTerms(query).map(prefixTerm).joined(separator: " OR ")
+        orMatch(ftsTerms(query))
     }
 
     /// The words `ftsMatchQuery` searches for, unquoted: what the reader's
@@ -169,6 +169,68 @@ public enum QueryShaping {
         let terms = ftsTerms(query).filter { seen.insert(ExactString(DartText.lowercased($0))).inserted }
         guard terms.count >= 2 && terms.count <= nearMaxTerms else { return "" }
         return "NEAR(" + terms.map(prefixTerm).joined(separator: " ") + ", \(terms.count + 6))"
+    }
+
+    // MARK: - Proximity (Ask)
+
+    /// The most distinct terms `proximityMatchQuery` pairs up.
+    public static let proximityMaxTerms = 8
+
+    /// How far apart, in words, `proximityMatchQuery` lets a pair be. Always
+    /// below the smallest window `nearMatchQuery` writes (8, for two terms),
+    /// which is how the Flutter golden test tells the two queries apart.
+    public static let proximityWindow = 4
+
+    /// How far along the question a term looks for its partners: each term is
+    /// paired with the next `proximityReach` terms.
+    public static let proximityReach = 2
+
+    /// The FTS5 expression asking for any two of `terms` within
+    /// `proximityWindow` words of each other, or empty for fewer than two
+    /// distinct terms.
+    ///
+    /// Ask's fourth ranking (`HybridRanker.fuse`'s `proximity`). A question
+    /// that paraphrases a line keeps some of its words together even when it
+    /// changes the rest: "What does Augustine mean when he says our heart is
+    /// restless?" holds "heart" and "restless" a word apart, as *Confessions*
+    /// I.1 does ("our hearts are restless until they rest in You"), and
+    /// `nearMatchQuery`, which needs every term, fails as soon as the question
+    /// adds a word the line lacks ("being", "God"). The OR ranking, meanwhile,
+    /// scores the passage below letters that say "heart" often and "restless"
+    /// once. Pairing each term with the next `proximityReach` after it, rather
+    /// than with every other, keeps the expression short (at most 13 groups)
+    /// and follows the order the reader remembered the words in.
+    public static func proximityMatchQuery(_ terms: [String]) -> String {
+        var seen = Set<ExactString>()
+        let distinct = Array(terms.filter { seen.insert(ExactString(DartText.lowercased($0))).inserted }
+            .prefix(proximityMaxTerms))
+        guard distinct.count >= 2 else { return "" }
+        var groups: [String] = []
+        for i in distinct.indices {
+            var j = i + 1
+            while j <= i + proximityReach && j < distinct.count {
+                groups.append("NEAR(\(prefixTerm(distinct[i])) \(prefixTerm(distinct[j])), \(proximityWindow))")
+                j += 1
+            }
+        }
+        return groups.joined(separator: " OR ")
+    }
+
+    /// The words Ask searches for inside a scope the question named: the
+    /// `ftsTerms`, less the ones that named an author or tradition
+    /// (`RecognisedEntities.nameWords`). All of them when that would leave
+    /// none ("Tell me about Augustine").
+    public static func scopedTerms(_ query: String, named: RecognisedEntities) -> [String] {
+        let terms = ftsTerms(query)
+        if named.nameWords.isEmpty { return terms }
+        let words = Set(named.nameWords.map(ExactString.init))
+        let kept = terms.filter { !words.contains(ExactString(DartText.lowercased($0))) }
+        return kept.isEmpty ? terms : kept
+    }
+
+    /// The OR expression for `terms`, as `ftsMatchQuery` writes it.
+    public static func orMatch(_ terms: [String]) -> String {
+        terms.map(prefixTerm).joined(separator: " OR ")
     }
 
     /// Runs of letters and digits (`[\p{L}\p{N}]+` in Dart): how many words a
