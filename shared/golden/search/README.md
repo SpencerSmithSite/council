@@ -19,12 +19,23 @@ tools/search_goldens.sh            # verify: the Dart code must reproduce search
 tools/search_goldens.sh --update   # regenerate search.json from the Dart code
 ```
 
-Without a Linux machine, let CI do it: `.github/workflows/search-goldens.yml`
-runs the verify on every pull request that touches search code or this
-fixture, and when the fixture is stale it regenerates it and uploads it as the
+Without a Linux machine, let CI do it: run `.github/workflows/search-goldens.yml`
+(Actions > Search goldens > Run workflow) on the branch. It runs the verify,
+and when the fixture is stale it regenerates it and uploads it as the
 `search-golden` artifact (the log carries it too, between `SEARCH_GOLDEN_BEGIN`
 and `SEARCH_GOLDEN_END`, in the form the script decodes). Read the diff, then
 commit it with the change.
+
+**Two embeddings depend on the machine.** `edge-long` (300 × "grace", cut at
+256 tokens) moved by up to 6e-3 between two runs of that job, and
+`kw-covenant-abraham` comes out 2e-5 from the committed value on GitHub's
+Linux runners and on Windows. The committed values for both are the ones the
+Apple encoder test is calibrated against. Unless the embedding stage itself
+changed, keep those two queries' `vector` and `vectorTop`, and edge-long's
+`rag` (its lexical stages are unaffected by phrase search: 300 words is past
+`phraseMaxWords` and it has one distinct term), when committing a
+regenerated fixture. That is why the job is run by hand and is not a pull
+request check.
 
 Both commands need Linux (the Flutter desktop build, under `xvfb-run` on a
 machine with no display) and the ONNX model (`tools/fetch_model.sh`). The
