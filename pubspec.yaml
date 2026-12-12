@@ -102,6 +102,10 @@ dependencies:
   # Opens links (Get a Key, release notes) in the system browser.
   url_launcher: ^6.3.2
   connectivity_plus: ^7.3.2
+  # The Save dialog for exporting notes on Windows and Linux
+  # (lib/src/widgets/export_notes.dart). Android shares the file instead,
+  # through share_plus, which can't send a file on Linux.
+  file_selector: ^1.1.0
 
 dev_dependencies:
   flutter_test:

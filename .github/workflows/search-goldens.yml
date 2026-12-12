@@ -1,0 +1,97 @@
+# Check the Flutter retrieval code against shared/golden/search/search.json on
+# a real Linux desktop build, and regenerate the fixture when it is stale. Run
+# it by hand (Actions > Search goldens > Run workflow) on the branch with the
+# search change.
+#
+# The ordinary test run only checks the pure-Dart stages of the fixture
+# (test/search_golden_test.dart). The stages that need SQLite's FTS5 and the
+# ONNX model (what Search returns, what Ask fuses) need a desktop build, which
+# is what tools/search_goldens.sh runs. It needs a Linux machine with a display
+# and an open network: the Linux build downloads SQLite from sqlite.org, which
+# some cloud environments block. This job is that machine.
+#
+# When the fixture is stale, the job fails and then regenerates it. The new
+# fixture is printed in the log between SEARCH_GOLDEN_BEGIN and
+# SEARCH_GOLDEN_END (gzip + base64, as tools/search_goldens.sh reads it) and
+# uploaded as the `search-golden` artifact.
+#
+# Not a pull request check, because two query embeddings depend on the machine
+# that computes them: `edge-long` (the 300-word truncation case) moved by up to
+# 6e-3 between two runs of this job, and `kw-covenant-abraham` sits 2e-5 from
+# the committed value on these runners. The committed values are the ones the
+# Apple encoder is calibrated against. When committing a regenerated fixture,
+# keep those two queries' `vector` and `vectorTop` (and edge-long's `rag`, which
+# follows from them) unless the embedding stage itself changed; see
+# shared/golden/search/README.md. Read the diff, then commit it with the change.
+#
+# Read-only: it never commits anything itself.
+
+name: Search goldens
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Matches test.yml and release-desktop.yml.
+  FLUTTER_VERSION: "3.44.8"
+
+jobs:
+  goldens:
+    name: Search goldens (Linux)
+    runs-on: ubuntu-22.04
+    # A build and one test of 40 queries: about ten minutes. Longer is a hang.
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # The Linux desktop build's packages, as release-desktop.yml installs
+      # them, plus xvfb for a display and libsecret for secure storage.
+      - name: Linux build dependencies
+        run: |
+          sudo apt-get update
+          # The image's LLVM libunwind-14-dev conflicts with the libunwind-dev
+          # libgstreamer1.0-dev needs ("held broken packages"); see the same
+          # step in release-desktop.yml.
+          sudo apt-get remove -y libunwind-14-dev || true
+          sudo apt-get install -y \
+            clang cmake ninja-build pkg-config xvfb \
+            libgtk-3-dev liblzma-dev libstdc++-12-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            libsecret-1-dev
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Fetch the embedding model
+        run: bash tools/fetch_model.sh
+
+      - run: flutter pub get
+
+      - name: Verify search.json
+        id: verify
+        env:
+          FLUTTER: flutter
+        run: xvfb-run -a tools/search_goldens.sh
+
+      - name: Regenerate search.json (the fixture is stale)
+        id: regenerate
+        if: failure() && steps.verify.outcome == 'failure'
+        env:
+          FLUTTER: flutter
+        run: |
+          xvfb-run -a tools/search_goldens.sh --update
+          git diff --stat -- shared/golden/search/search.json
+
+      - name: Upload the regenerated fixture
+        if: failure() && steps.regenerate.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: search-golden
+          path: shared/golden/search/search.json

@@ -15,6 +15,13 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   pace you choose. Today's reading sits on Home under Continue reading and
   opens where it starts; mark it read there or at the end of the day's last
   chapter in the reader. A missed day waits for you rather than piling up.
+- **Export your notes, highlights and bookmarks.** Export, on the Notes
+  screen and in Settings, writes everything you've written, highlighted and
+  bookmarked to one Markdown file that reads well as plain text: each
+  passage with its work and date, the words you marked as a quotation and
+  your own words beneath. On iPhone, iPad and Android it opens the share
+  sheet (save to Files, mail it, send it to another app); on the Mac,
+  Windows and Linux it asks where to save it.
 - **A catechism question each day on Home,** under Continue reading, with
   its answer one tap away. Choose the Westminster Shorter (the default),
   Heidelberg, Luther's Small, Spurgeon's Puritan or Philaret's Orthodox
@@ -29,6 +36,9 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Changes
 
+- **On Android, scrolled pages no longer run under the clock.** The page's
+  colour sits behind the status bar and fades out across the floating menu
+  and settings buttons.
 - **Ask answers stay with their sources.** The model is told to answer only
   from the passages it is given, to cite only those, and to say what they
   don't cover rather than fill the gap from memory. An answer that still
@@ -57,6 +67,8 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Fixes
 
+- **The Mac's Library toolbar is tidy.** Collapse All and the star filter
+  sit together beside the search field, not adrift at the left.
 - **Highlights stay on the words you marked** when the library's text is
   corrected. Each highlight and note remembers its words, and the reader now
   finds them again instead of trusting where they used to start, so a fixed
