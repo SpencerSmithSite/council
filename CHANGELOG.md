@@ -14,6 +14,12 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   Heidelberg, Luther's Small, Spurgeon's Puritan or Philaret's Orthodox
   catechism from the menu beside it or in Settings, or hide it. With the
   catechism's collection installed, the answer opens it at that question.
+- **Search or Ask within one author or work.** The new "Whole Library"
+  control above Search and above Ask's question box picks an author (every
+  work by them) or a single work. Search then finds only their words, and
+  Ask answers only from them, saying plainly when they don't address the
+  question rather than reaching into the rest of the library. A work's menu
+  on the Library shelf (long press or right-click) offers the same.
 
 ### Changes
 

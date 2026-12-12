@@ -256,7 +256,8 @@ class TheologyApp extends StatelessWidget {
       ],
       child: Consumer<SettingsProvider>(
         builder: (context, settings, _) {
-          final themes = resolveThemes(settings.themeId, accent: settings.quietAccent);
+          final themes =
+              resolveThemes(settings.themeId, accent: settings.quietAccent);
           final translucency = settings.translucency;
           // A see-through window needs a see-through page. The opaque themes
           // stay on as the high-contrast pair, so asking the system for more
@@ -382,7 +383,12 @@ class _MainScreenState extends State<MainScreen> {
             onOpenLibrary: () => _select(_Area.read),
           ),
         _Area.ask => ChatScreen(key: _chatKey),
-        _Area.read => const ReadScreen(),
+        _Area.read => ReadScreen(
+            onAskWithin: (scope) {
+              _select(_Area.ask);
+              _chatKey.currentState?.keepWithin(scope);
+            },
+          ),
         _Area.notes => NotesScreen(key: _notesKey, embedded: true),
       };
 

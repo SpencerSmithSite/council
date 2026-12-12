@@ -1,3 +1,4 @@
+import CouncilCore
 import SwiftUI
 
 /// Top-level navigation, matching the Flutter app's `_Area` enum and drawer in
@@ -73,6 +74,9 @@ struct RootView: View {
     /// screen's request (`WindowRouter.pendingSearch`) can set it and switch
     /// tabs in one place, whether or not the Search tab has been opened yet.
     @State private var searchQuery = ""
+    /// The author or work the Search tab searches within, here for the same
+    /// reason: the shelf's "Search Within…" sets it.
+    @State private var searchScope: LibraryScope?
     @FocusState private var searchFieldFocused: Bool
     #if os(macOS)
     /// Whether the Mac's sidebar has keyboard focus, for its arrow keys.
@@ -146,6 +150,18 @@ struct RootView: View {
             model.recentSearches.record(query)
             router.pendingSearch = nil
             selection = .search
+        }
+        // The shelf's "Search Within…": the Search tab, kept to that author
+        // or work, ready to type in.
+        .onChange(of: router.pendingSearchScope) { _, scope in
+            guard let scope else { return }
+            searchScope = scope
+            router.pendingSearchScope = nil
+            selection = .search
+            Task {
+                try? await Task.sleep(for: .milliseconds(100))
+                searchFieldFocused = true
+            }
         }
         // Edit ▸ Search the Library: the Search tab, ready to type in. The
         // field can only take focus once the tab is on screen.
@@ -252,7 +268,7 @@ struct RootView: View {
 
             Tab(value: .search, role: .search) {
                 NavigationStack(path: keptPath(for: .search)) {
-                    SearchView(query: $searchQuery)
+                    SearchView(query: $searchQuery, scope: $searchScope)
                         .searchFocused($searchFieldFocused)
                         .settingsToolbar()
                         .readingDestinations()
@@ -367,7 +383,7 @@ struct RootView: View {
         case .ask:
             ChatView(request: $askRequest, path: $askPath, session: askSession, draft: $askDraft).settingsToolbar().readingDestinations()
         case .search:
-            SearchView(query: $searchQuery)
+            SearchView(query: $searchQuery, scope: $searchScope)
                 .searchFocused($searchFieldFocused)
                 .settingsToolbar()
                 .readingDestinations()

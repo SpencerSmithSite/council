@@ -10,6 +10,7 @@ import '../services/packs/pack_provider.dart';
 import 'browse_screen.dart';
 import '../services/chat_history_service.dart';
 import '../services/database_service.dart';
+import '../services/search/library_scope.dart';
 import '../services/settings_provider.dart';
 import '../services/inference/chat_prompt.dart';
 import '../services/inference/citation_check.dart';
@@ -20,6 +21,7 @@ import '../theme/floating_insets.dart';
 import '../theme/floating_controls.dart';
 import '../theme/app_theme.dart';
 import '../theme/quiet_widgets.dart';
+import '../widgets/library_scope_picker.dart';
 import '../widgets/tail_follower.dart';
 
 export '../services/inference/chat_prompt.dart' show Citation;
@@ -108,6 +110,15 @@ class ChatScreenState extends State<ChatScreen> {
 
   /// The question the current gap relates to, so it can be re-answered.
   String? _gapQuestion;
+
+  /// The author or work answers are kept inside, or null for the whole
+  /// library. Chosen with the chip above the composer, or from a shelf row's
+  /// "Ask within". Kept across new conversations, as a filter is: the chip
+  /// says it is on, and one tap takes it off.
+  LibraryScope? _scope;
+
+  /// Keep answers inside [scope] (null: the whole library).
+  void keepWithin(LibraryScope? scope) => setState(() => _scope = scope);
   bool _isLoading = false;
 
   /// Set by the stop button, for the label and the "(stopped)" suffix. The
@@ -298,6 +309,8 @@ class ChatScreenState extends State<ChatScreen> {
   Future<void> _sendMessage({String? question}) async {
     final text = question ?? _messageController.text.trim();
     if (text.isEmpty || _isLoading) return;
+    // Read once: a scope changed while this is answered applies to the next.
+    final within = _scope;
 
     final backend = context.read<InferenceProvider>().backend;
 
@@ -339,7 +352,8 @@ class ChatScreenState extends State<ChatScreen> {
     );
 
     try {
-      final retrieved = await _databaseService.searchForRAG(text, limit: 6);
+      final retrieved =
+          await _databaseService.searchForRAG(text, limit: 6, within: within);
 
       // The selected passage leads, ahead of anything retrieval found. See
       // ChatPrompt.passagesFor.
@@ -347,8 +361,13 @@ class ChatScreenState extends State<ChatScreen> {
 
       if (passages.isEmpty) {
         _addAssistantMessage(
-          "I couldn't find anything in the library for that. Try different "
-          'wording, or browse by tradition.',
+          within == null
+              ? "I couldn't find anything in the library for that. Try "
+                  'different wording, or browse by tradition.'
+              // Said plainly, so a thin author reads as thin rather than as
+              // the library having nothing: the way out is one tap away.
+              : "I couldn't find anything in ${within.name} for that. Try "
+                  'different wording, or ask the whole library.',
         );
         return;
       }
@@ -670,11 +689,17 @@ class ChatScreenState extends State<ChatScreen> {
               ),
             ),
 
+          LibraryScopeBar(
+            scope: _scope,
+            onChanged: keepWithin,
+          ),
           FloatingComposer(
             controller: _messageController,
-            hintText: _passage == null
-                ? 'Ask a theological question…'
-                : 'Ask about this passage…',
+            hintText: _passage != null
+                ? 'Ask about this passage…'
+                : _scope != null
+                    ? 'Ask within ${_scope!.name}…'
+                    : 'Ask a theological question…',
             enabled: !_isLoading,
             trailingIcon: AppIcons.send,
             onSubmit: () => _sendMessage(),
@@ -766,6 +791,7 @@ class ChatScreenState extends State<ChatScreen> {
   /// behind it.
   Widget _buildEmptyState(BuildContext context) {
     final anchored = _passage != null;
+    final scope = _scope;
     final suggestions = anchored
         ? const [
             'What does this passage mean?',
@@ -773,12 +799,16 @@ class ChatScreenState extends State<ChatScreen> {
             'How have different traditions read this?',
             'Where else does Scripture say this?',
           ]
-        : const [
-            'What is the Trinity?',
-            'Compare views on baptism',
-            'What did Augustine say about grace?',
-            'Explain the Nicene Creed',
-          ];
+        // Kept inside one author or work, the general questions would ask
+        // Calvin what Augustine said.
+        : scope != null
+            ? _suggestionsWithin(scope)
+            : const [
+                'What is the Trinity?',
+                'Compare views on baptism',
+                'What did Augustine say about grace?',
+                'Explain the Nicene Creed',
+              ];
 
     final theme = Theme.of(context);
     // The question is the page's title, set in the display serif as Home's
@@ -816,6 +846,21 @@ class ChatScreenState extends State<ChatScreen> {
       ),
     );
   }
+
+  static List<String> _suggestionsWithin(LibraryScope scope) =>
+      scope.kind == LibraryScopeKind.author
+          ? [
+              'What does ${scope.name} teach about grace?',
+              'How does ${scope.name} describe faith?',
+              'What does ${scope.name} say about prayer?',
+              'What does ${scope.name} say about Scripture?',
+            ]
+          : const [
+              'What is this work about?',
+              'What does it teach about grace?',
+              'How does it describe faith?',
+              'What does it say about prayer?',
+            ];
 
   void _submitSuggestion(String text) {
     _messageController.text = text;

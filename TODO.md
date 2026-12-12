@@ -1754,10 +1754,15 @@ SOURCES.md, under *Found by comparison*.
       box limited to that author. Library already groups by family; this is
       the other way in.
 
-- [ ] **Search one author or one work.** A typed shortcut or a filter chip in
+- [x] **Search one author or one work.** A typed shortcut or a filter chip in
       Search ("Owen: mortification") so a reader can stay inside one voice.
       `EntityRecogniser` already spots titles in questions, so most of the
       parsing is there.
+      **Done 2026-12-11** as the control, not the typed shortcut: "Whole
+      Library" above Search (and Ask) opens a list of authors and works, and
+      a shelf row's menu (long press on Android) searches within that work or
+      its author. `LibraryScope` in both apps. The "Owen: …" shortcut is
+      still open if wanted.
 
 - [x] **A catechism question on Home.** Beside the daily verse, one question
       a day from a catechism the reader picks (Westminster Shorter,
@@ -1778,13 +1783,17 @@ already holds the primary texts of all three of the voices it is built on
 (Luther, Calvin and Wesley; see SOURCES.md), so the gap is in what the app
 does with them, not in the library:
 
-- [ ] **Ask one author.** Choose an author in Ask (Luther, Calvin, Wesley,
+- [x] **Ask one author.** Choose an author in Ask (Luther, Calvin, Wesley,
       Owen, Augustine, anyone with works installed) and the answer is built
       only from that author's own words, quoted and cited, with "this author
       does not address it in the library" when that is the truth. The same
       filter as *Search one author or one work* above, carried into Ask.
       Council never writes *as* the author or says what he "would have"
       said: it shows what he did say.
+      **Done 2026-12-11**: the same control sits above Ask's composer.
+      Retrieval kept to a chosen author or work never falls back to the
+      whole library, and when it finds nothing Ask says so ("I couldn't find
+      anything in John Calvin for that").
 
 - [ ] **Compare side by side.** Pick two to four authors or traditions and
       a question or a verse, and get one column each, every column made of

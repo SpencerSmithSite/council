@@ -188,8 +188,9 @@ struct ChatView: View {
         let suggestions = anchored
             ? ["What does this passage mean?", "What is the historical context?",
                "How have different traditions read this?", "Where else does Scripture say this?"]
-            : ["What is the Trinity?", "Compare views on baptism", "What did Augustine say about grace?",
-               "Explain the Nicene Creed"]
+            : session.scope.map(Self.suggestions(within:))
+            ?? ["What is the Trinity?", "Compare views on baptism", "What did Augustine say about grace?",
+                "Explain the Nicene Creed"]
         // The question is the page's title, in the display serif as Home's
         // greeting is, and then the prompts, with nothing in between: no
         // symbol and no explanation. Whether the backend can answer is said
@@ -210,6 +211,19 @@ struct ChatView: View {
         return ViewThatFits(in: .vertical) {
             unavailable
             ScrollView { unavailable }
+        }
+    }
+
+    /// Questions to start from while answers are kept inside one author or
+    /// work: the general ones would ask Calvin what Augustine said.
+    static func suggestions(within scope: LibraryScope) -> [String] {
+        switch scope.kind {
+        case .author:
+            ["What does \(scope.name) teach about grace?", "How does \(scope.name) describe faith?",
+             "What does \(scope.name) say about prayer?", "What does \(scope.name) say about Scripture?"]
+        case .work:
+            ["What is this work about?", "What does it teach about grace?",
+             "How does it describe faith?", "What does it say about prayer?"]
         }
     }
 
@@ -249,10 +263,15 @@ struct ChatView: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
             }
+            // What the answers are kept inside, just above where the question
+            // is typed: the place a reader looks before sending.
+            LibraryScopeControl(scope: Bindable(session).scope)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal)
+                .frame(maxWidth: 760)
             GlassEffectContainer(spacing: 8) {
                 HStack(alignment: .bottom, spacing: 8) {
-                    TextField(session.passage == nil ? "Ask a question" : "Ask about this passage",
-                              text: $draft, axis: .vertical)
+                    TextField(composerPrompt, text: $draft, axis: .vertical)
                         .lineLimit(1...6)
                         .textFieldStyle(.plain)
                         .focused($composerFocused)
@@ -269,6 +288,12 @@ struct ChatView: View {
         }
         .padding(.bottom, 8)
         .animation(.default, value: following)
+    }
+
+    private var composerPrompt: String {
+        if session.passage != nil { return "Ask about this passage" }
+        if let scope = session.scope { return "Ask within \(scope.name)" }
+        return "Ask a question"
     }
 
     @ViewBuilder
@@ -334,6 +359,9 @@ struct ChatView: View {
         case .newConversation:
             draft = ""
             await session.startNewConversation(app: model)
+            composerFocused = true
+        case .within(let scope):
+            withAnimation { session.scope = scope }
             composerFocused = true
         }
     }

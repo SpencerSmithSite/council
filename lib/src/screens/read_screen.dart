@@ -8,6 +8,8 @@ import 'package:provider/provider.dart';
 import '../services/database_service.dart';
 import '../services/packs/pack_provider.dart';
 import '../services/read_shelf_service.dart';
+import '../services/search/library_scope.dart';
+import '../widgets/library_scope_picker.dart';
 import 'content_detail_screen.dart';
 import 'browse_screen.dart';
 import 'source_reader_screen.dart';
@@ -18,7 +20,11 @@ import 'source_reader_screen.dart';
 /// routes into the same act. A reader looking for a text wants a shelf and a
 /// search box, not a choice between three verbs.
 class ReadScreen extends StatefulWidget {
-  const ReadScreen({super.key});
+  /// A shelf row's "Ask within": keep the Ask tab's answers inside that
+  /// author or work and go there. Null hides the choice.
+  final ValueChanged<LibraryScope>? onAskWithin;
+
+  const ReadScreen({super.key, this.onAskWithin});
 
   @override
   State<ReadScreen> createState() => _ReadScreenState();
@@ -35,6 +41,10 @@ class _ReadScreenState extends State<ReadScreen> {
   /// Set when a search threw rather than returned nothing. The two look the
   /// same on screen otherwise, and they are not the same thing.
   String? _searchError;
+
+  /// The author or work full-text search is kept inside, or null for the
+  /// whole library. Not persisted, for the same reason as [_starredOnly].
+  LibraryScope? _scope;
 
   // Persisted shelf arrangement: pinned and starred source ids, and the names
   // of tradition sections the reader has collapsed.
@@ -256,7 +266,7 @@ class _ReadScreenState extends State<ReadScreen> {
     // the app. A reader is owed a sentence and a usable tab.
     final db = context.read<DatabaseService>();
     try {
-      final rows = await db.search(text, limit: 40);
+      final rows = await db.search(text, limit: 40, within: _scope);
       if (!mounted) return;
       setState(() {
         _results = rows;
@@ -273,30 +283,96 @@ class _ReadScreenState extends State<ReadScreen> {
     }
   }
 
+  /// Search within [scope] from now on, and again for what is in the field
+  /// if its results are on screen.
+  void _keepWithin(LibraryScope? scope) {
+    setState(() => _scope = scope);
+    if (_results != null && _query.text.trim().isNotEmpty) _search(_query.text);
+  }
+
+  /// A shelf row's long press: search or ask within that work or its author.
+  Future<void> _offerScopes(Map<String, dynamic> source) async {
+    final work = LibraryScope.work(source);
+    final author = work.author == null
+        ? null
+        : LibraryScope.forAuthor(work.author!, _sources ?? const []);
+    final onAsk = widget.onAskWithin;
+    final choice = await showModalBottomSheet<(LibraryScope, bool)>(
+      context: context,
+      showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 640),
+      builder: (context) {
+        Widget option(LibraryScope scope, {required bool ask}) => ListTile(
+              leading: Icon(ask ? AppIcons.ask : AppIcons.search),
+              title: Text(ask
+                  ? 'Ask within ${scope.name}'
+                  : 'Search within ${scope.name}'),
+              onTap: () => Navigator.pop(context, (scope, ask)),
+            );
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              option(work, ask: false),
+              if (onAsk != null) option(work, ask: true),
+              if (author != null && author.workCount > 1) ...[
+                option(author, ask: false),
+                if (onAsk != null) option(author, ask: true),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+    if (choice == null || !mounted) return;
+    final (scope, ask) = choice;
+    if (ask) {
+      onAsk?.call(scope);
+    } else {
+      _keepWithin(scope);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final searching = _query.text.trim().isNotEmpty || _scope != null;
     return Scaffold(
       backgroundColor: Colors.transparent,
       // Search lives in the floating bottom bubble now: typing filters the
       // shelf live, return runs a full-text search inside the passages. It
       // hovers over the shelf, which passes behind it.
       extendBody: true,
-      bottomNavigationBar: FloatingComposer(
-        controller: _query,
-        hintText: 'Search the library',
-        leadingIcon: AppIcons.search,
-        onChanged: (_) => setState(() => _results = null),
-        onSubmit: () => _search(_query.text),
-        onClear: () {
-          _query.clear();
-          _search('');
-          setState(() {});
-        },
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Only once a search is under way (or kept to a scope): over the
+          // shelf on its own it would be one more thing to read past.
+          if (searching) LibraryScopeBar(scope: _scope, onChanged: _keepWithin),
+          FloatingComposer(
+            controller: _query,
+            hintText: _scope == null
+                ? 'Search the library'
+                : 'Search within ${_scope!.name}',
+            leadingIcon: AppIcons.search,
+            onChanged: (_) => setState(() => _results = null),
+            onSubmit: () => _search(_query.text),
+            onClear: () {
+              _query.clear();
+              _search('');
+              setState(() {});
+            },
+          ),
+        ],
       ),
       body: _searching
           ? const Center(child: CircularProgressIndicator())
           : _results != null
-              ? _Results(rows: _results!, problem: _searchError)
+              ? _Results(
+                  rows: _results!,
+                  problem: _searchError,
+                  scope: _scope,
+                  onClearScope: () => _keepWithin(null),
+                )
               : _Shelf(
                   sources: _filtered,
                   onRefresh: _loadShelf,
@@ -312,6 +388,7 @@ class _ReadScreenState extends State<ReadScreen> {
                   onToggleCollapse: _toggleCollapse,
                   onToggleCollapseAll: _toggleCollapseAll,
                   onToggleStarredOnly: _toggleStarredOnly,
+                  onOfferScopes: _offerScopes,
                 ),
     );
   }
@@ -357,6 +434,9 @@ class _Shelf extends StatelessWidget {
   final VoidCallback onToggleCollapseAll;
   final VoidCallback onToggleStarredOnly;
 
+  /// A row's long press: search or ask within it.
+  final ValueChanged<Map<String, dynamic>>? onOfferScopes;
+
   const _Shelf({
     required this.sources,
     required this.onRefresh,
@@ -369,6 +449,7 @@ class _Shelf extends StatelessWidget {
     required this.onToggleCollapse,
     required this.onToggleCollapseAll,
     required this.onToggleStarredOnly,
+    this.onOfferScopes,
     this.filtered = false,
     this.starredOnly = false,
     this.anyStarred = false,
@@ -644,6 +725,7 @@ class _Shelf extends StatelessWidget {
       isStarred: starred.contains(id),
       onTogglePin: () => onTogglePin(id),
       onToggleStar: () => onToggleStar(id),
+      onLongPress: onOfferScopes == null ? null : () => onOfferScopes!(source),
     );
   }
 }
@@ -872,6 +954,7 @@ class _SourceTile extends StatelessWidget {
   final bool isStarred;
   final VoidCallback onTogglePin;
   final VoidCallback onToggleStar;
+  final VoidCallback? onLongPress;
 
   const _SourceTile({
     required this.source,
@@ -879,6 +962,7 @@ class _SourceTile extends StatelessWidget {
     required this.isStarred,
     required this.onTogglePin,
     required this.onToggleStar,
+    this.onLongPress,
   });
 
   @override
@@ -913,7 +997,13 @@ class _SourceTile extends StatelessWidget {
           builder: (_) => SourceReaderScreen(sourceId: id, title: title),
         ),
       ),
+      onLongPress: onLongPress,
     );
+
+    // Right-click offers the same as a long press, for a mouse.
+    final pressable = onLongPress == null
+        ? tile
+        : GestureDetector(onSecondaryTap: onLongPress, child: tile);
 
     return Dismissible(
       key: ValueKey('shelf-source-$id'),
@@ -940,7 +1030,7 @@ class _SourceTile extends StatelessWidget {
         // Never actually dismiss: the swipe is an action, and the row stays.
         return false;
       },
-      child: tile,
+      child: pressable,
     );
   }
 
@@ -978,7 +1068,18 @@ class _Results extends StatelessWidget {
   /// wrong thing to say about a query that never ran.
   final String? problem;
 
-  const _Results({required this.rows, this.problem});
+  /// What the search was kept inside, so finding nothing says where it looked.
+  final LibraryScope? scope;
+
+  /// Takes the scope off, so the same words search the whole library.
+  final VoidCallback? onClearScope;
+
+  const _Results({
+    required this.rows,
+    this.problem,
+    this.scope,
+    this.onClearScope,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -991,16 +1092,25 @@ class _Results extends StatelessWidget {
               EdgeInsets.fromLTRB(32, 32, 32, floatingBottomInset(context)),
           child: QuietEmptyState(
             title: message == null ? 'Nothing found' : 'Search went wrong',
-            message: message ?? 'Nothing in what you have installed matches.',
-            action: message == null
+            message: message ??
+                (scope == null
+                    ? 'Nothing in what you have installed matches.'
+                    : 'Nothing in ${scope!.name} matches.'),
+            action: message == null && scope != null
                 ? TextButton(
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const BrowseScreen()),
-                    ),
-                    child: const Text('Browse collections'),
+                    onPressed: onClearScope,
+                    child: const Text('Search the whole library'),
                   )
-                : null,
+                : message == null
+                    ? TextButton(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const BrowseScreen()),
+                        ),
+                        child: const Text('Browse collections'),
+                      )
+                    : null,
           ),
         ),
       );

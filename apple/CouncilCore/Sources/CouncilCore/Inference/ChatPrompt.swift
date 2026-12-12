@@ -203,6 +203,13 @@ public enum ChatText {
     public static let noResults =
         "I couldn't find anything in the library for that. Try different wording, or browse by tradition."
 
+    /// Retrieval kept inside one author or work found nothing there. Said
+    /// plainly, so a thin author reads as thin rather than as the library
+    /// having nothing, with the way out named.
+    public static func noResults(within name: String) -> String {
+        "I couldn't find anything in \(name) for that. Try different wording, or ask the whole library."
+    }
+
     /// Search-only mode: the retrieved passages are the answer, shown as this
     /// message's citations.
     public static func searchOnly(passageCount: Int) -> String {
