@@ -47,7 +47,18 @@ def _clean(text: str) -> str:
     # "Heb. xi. 6 ." and "( Heb. xi. 1 )" in older ingests.
     text = re.sub(r"\s+([.,;:?!)])", r"\1", text)
     text = re.sub(r"\(\s+", "(", text)
-    return text
+    return _curl(text)
+
+
+def _curl(text: str) -> str:
+    """Typewriter quotes made typographic, as Home sets them beside the
+    display serif: an apostrophe inside or ending a word, and quotation marks
+    opening after a space, a bracket or a dash and closing elsewhere."""
+    text = re.sub(r"(?<=\w)'(?=\w)", "\u2019", text)
+    text = re.sub(r"(^|[\s(\[\u2014-])'", "\\1\u2018", text)
+    text = text.replace("'", "\u2019")
+    text = re.sub(r'(^|[\s(\[\u2014-])"', "\\1\u201c", text)
+    return text.replace('"', "\u201d")
 
 
 def _units(db: sqlite3.Connection, slug: str):
