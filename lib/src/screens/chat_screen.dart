@@ -13,6 +13,7 @@ import '../services/database_service.dart';
 import '../services/search/library_scope.dart';
 import '../services/settings_provider.dart';
 import '../services/inference/chat_prompt.dart';
+import '../services/inference/citation_check.dart';
 import '../services/inference/inference_backend.dart';
 import '../services/inference/inference_provider.dart';
 import 'content_detail_screen.dart';
@@ -749,6 +750,8 @@ class ChatScreenState extends State<ChatScreen> {
                                     // model actually wrote. On every answer it becomes
                                     // furniture people stop reading; never is worse.
                                     showsDisclaimer: index == _disclaimerIndex,
+                                    streaming: _isLoading &&
+                                        index == _messages.length - 1,
                                   );
                                 },
                               ),
@@ -888,53 +891,54 @@ class _PassageBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
-        border: Border(left: BorderSide(color: scheme.primary, width: 3)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.format_quote, size: 14, color: scheme.primary),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  [
-                    if (passage.reference.isNotEmpty) passage.reference,
-                    if ((passage.sourceTitle ?? '').isNotEmpty)
-                      passage.sourceTitle!,
-                  ].join(' · '),
-                  style: text.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              InkWell(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        ContentDetailScreen(contentId: passage.contentUnitId),
+      child: QuietQuoted(
+        compact: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    [
+                      if (passage.reference.isNotEmpty) passage.reference,
+                      if ((passage.sourceTitle ?? '').isNotEmpty)
+                        passage.sourceTitle!,
+                    ].join(' · '),
+                    style: text.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Text('Open',
-                      style: text.labelSmall?.copyWith(color: scheme.primary)),
+                InkWell(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          ContentDetailScreen(contentId: passage.contentUnitId),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text('Open',
+                        style:
+                            text.labelSmall?.copyWith(color: scheme.primary)),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            passage.quote,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: text.bodySmall?.copyWith(height: 1.4),
-          ),
-        ],
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              passage.quote,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: text.bodySmall?.copyWith(height: 1.4),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1267,7 +1271,14 @@ class _MessageBubble extends StatelessWidget {
   /// Whether this message carries the once-per-thread reliability caveat.
   final bool showsDisclaimer;
 
-  const _MessageBubble({required this.message, this.showsDisclaimer = false});
+  /// Still arriving: the last answer while a model is writing it.
+  final bool streaming;
+
+  const _MessageBubble({
+    required this.message,
+    this.showsDisclaimer = false,
+    this.streaming = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1320,6 +1331,8 @@ class _MessageBubble extends StatelessWidget {
                   pPadding: const EdgeInsets.only(bottom: 4),
                 ),
               ),
+            if (!isUser && !streaming)
+              _UnsupportedCitationsNotice(message: message),
             if (context.watch<SettingsProvider>().showCitations &&
                 message.citations != null &&
                 message.citations!.isNotEmpty) ...[
@@ -1347,6 +1360,53 @@ class _MessageBubble extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [bubble, const _ModelCaveat()],
+    );
+  }
+}
+
+/// Said under an answer that cites a source number it was never given, as in
+/// "[7]" over six sources (see [CitationCheck]).
+///
+/// Shown whether or not the source list is, and in the caution amber rather
+/// than the error colour: the answer may still be useful, but the reader
+/// should know which statements nothing in the library backs. Waits for the
+/// answer to finish, so it doesn't flicker in and out while one arrives.
+class _UnsupportedCitationsNotice extends StatelessWidget {
+  final ChatMessage message;
+
+  const _UnsupportedCitationsNotice({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final count = message.citations?.length ?? 0;
+    final notice = message.generated
+        ? CitationCheck.notice(
+            CitationCheck.outOfRange(message.text, count), count)
+        : null;
+    if (notice == null) return const SizedBox.shrink();
+    final caution = cautionColor(Theme.of(context).brightness);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(Icons.warning_amber_rounded, size: 15, color: caution),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              notice,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: caution, height: 1.35),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

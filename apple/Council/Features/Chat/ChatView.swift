@@ -447,6 +447,9 @@ private struct MessageRow: View {
                         openPassage(message.citations[number - 1].contentId)
                         return .handled
                     })
+                if !isStreaming, let notice = unsupportedCitationsNotice {
+                    UnsupportedCitationsNotice(text: notice)
+                }
             }
             if !showCitations {
                 // Nothing under the answer.
@@ -470,6 +473,34 @@ private struct MessageRow: View {
         }
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Said when the answer cites a source number it was never given, as in
+    /// "[7]" over six sources (`CitationCheck`). Those markers aren't linked
+    /// (`CitationMarkers` links only real sources), and this says why.
+    private var unsupportedCitationsNotice: String? {
+        guard message.generated else { return nil }
+        let count = message.citations.count
+        return CitationCheck.notice(CitationCheck.outOfRange(message.text, sourceCount: count),
+                                    sourceCount: count)
+    }
+}
+
+/// Under an answer that cites sources it was never given (Flutter's
+/// `_UnsupportedCitationsNotice`). Shown whether or not the source list is,
+/// and in the caution amber rather than the error colour: the answer may
+/// still be useful, but the reader should know which statements nothing in
+/// the library backs. Waits for the answer to finish, so it doesn't flicker
+/// in and out while one arrives.
+private struct UnsupportedCitationsNotice: View {
+    let text: String
+    @Environment(\.councilPalette) private var palette
+
+    var body: some View {
+        Label(text, systemImage: "exclamationmark.triangle")
+            .font(.quietMeta)
+            .foregroundStyle(palette.caution)
+            .padding(.top, 4)
     }
 }
 
@@ -604,7 +635,7 @@ private struct PassageBanner: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Label(caption, systemImage: "text.quote")
+                Text(caption)
                     .font(.quietMeta.weight(.semibold))
                     .foregroundStyle(palette.secondaryLabel)
                     .lineLimit(1)
@@ -623,18 +654,12 @@ private struct PassageBanner: View {
                 .foregroundStyle(palette.text)
                 .lineLimit(3)
         }
-        .padding(12)
-        .padding(.leading, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .quietQuotationMark(.banner)
+        .padding(12)
         // Pinned over the top of the conversation as it scrolls beneath, so
         // Liquid Glass, as the bars around it are.
         .glassEffect(.regular, in: .quietCard)
-        .overlay(alignment: .leading) {
-            UnevenRoundedRectangle(topLeadingRadius: QuietRadius.card, bottomLeadingRadius: QuietRadius.card,
-                                   style: .continuous)
-                .fill(palette.accent)
-                .frame(width: 4)
-        }
         .padding(.horizontal)
         .padding(.vertical, 6)
         .frame(maxWidth: 760)

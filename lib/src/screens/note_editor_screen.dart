@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../services/annotation_service.dart';
 import 'content_detail_screen.dart';
+import '../theme/quiet_widgets.dart';
 
 /// Writing about a passage.
 ///
@@ -134,56 +135,55 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   decoration: BoxDecoration(
                     color: scheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border(
-                      left: BorderSide(color: scheme.primary, width: 3),
-                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Capped, because a note about nine verses should still
-                      // leave room to write. The whole passage is one tap away.
-                      Text(
-                        note.quote!,
-                        maxLines: 8,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium
-                            ?.copyWith(height: 1.45),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              [
-                                if (note.reference?.isNotEmpty == true)
-                                  note.reference!,
-                                if (note.sourceTitle?.isNotEmpty == true)
-                                  note.sourceTitle!,
-                              ].join(' · '),
-                              style: theme.textTheme.labelSmall
-                                  ?.copyWith(color: scheme.onSurfaceVariant),
+                  child: QuietQuoted(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Capped, because a note about nine verses should still
+                        // leave room to write. The whole passage is one tap away.
+                        Text(
+                          note.quote!,
+                          maxLines: 8,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium
+                              ?.copyWith(height: 1.45),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                [
+                                  if (note.reference?.isNotEmpty == true)
+                                    note.reference!,
+                                  if (note.sourceTitle?.isNotEmpty == true)
+                                    note.sourceTitle!,
+                                ].join(' · '),
+                                style: theme.textTheme.labelSmall
+                                    ?.copyWith(color: scheme.onSurfaceVariant),
+                              ),
                             ),
-                          ),
-                          if (note.contentUnitId != null)
-                            TextButton(
-                              onPressed: () async {
-                                await _commit();
-                                if (!context.mounted) return;
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => ContentDetailScreen(
-                                      contentId: note.contentUnitId!,
+                            if (note.contentUnitId != null)
+                              TextButton(
+                                onPressed: () async {
+                                  await _commit();
+                                  if (!context.mounted) return;
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => ContentDetailScreen(
+                                        contentId: note.contentUnitId!,
+                                      ),
                                     ),
-                                  ),
-                                );
-                              },
-                              child: const Text('Open passage'),
-                            ),
-                        ],
-                      ),
-                    ],
+                                  );
+                                },
+                                child: const Text('Open passage'),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               Expanded(

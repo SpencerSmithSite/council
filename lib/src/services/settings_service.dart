@@ -128,6 +128,18 @@ class SettingsService {
     return prefs.getBool(_showCitationsKey) ?? true;
   }
   
+  /// Home's catechism: an id from assets/daily_catechism.json, `off`, or
+  /// null for the default (`DailyCatechisms.key`).
+  Future<String?> getDailyCatechism() async {
+    final prefs = await _prefs;
+    return prefs.getString('daily_catechism');
+  }
+
+  Future<void> setDailyCatechism(String id) async {
+    final prefs = await _prefs;
+    await prefs.setString('daily_catechism', id);
+  }
+
   /// Set show citations preference
   Future<void> setShowCitations(bool show) async {
     final prefs = await _prefs;
@@ -205,5 +217,7 @@ class SettingsService {
     await prefs.remove(_blurKey);
     // The dismissed "sent off this device" warnings come back.
     await prefs.remove('privacy_notices_dismissed');
+    // Home's catechism goes back to the default (DailyCatechisms.key).
+    await prefs.remove('daily_catechism');
   }
 }

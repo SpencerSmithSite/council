@@ -827,6 +827,13 @@ class DatabaseService {
     return [for (final r in rows) r['title'] as String?];
   }
 
+  /// Whether the library holds [sourceId]: its pack may not be installed.
+  Future<bool> hasSource(int sourceId) async {
+    final rows = await database
+        .rawQuery('SELECT 1 FROM sources WHERE id = ? LIMIT 1', [sourceId]);
+    return rows.isNotEmpty;
+  }
+
   /// The authors of the given works, by source id; works with no author are
   /// left out.
   Future<Map<int, String>> getAuthors(List<int> sourceIds) async {
