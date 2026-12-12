@@ -64,6 +64,12 @@ final class ChatSession {
     /// A question is being answered: Send is Stop, and another can't be sent.
     private(set) var isLoading = false
 
+    /// The author or work answers are kept inside, or nil for the whole
+    /// library: chosen with the glass control above the composer, or from
+    /// the shelf's "Ask Within…". Kept across new conversations, as a filter
+    /// is; the control says it is on, and its ✕ takes it off.
+    var scope: LibraryScope?
+
     /// Collections that would have helped with the latest question and
     /// aren't installed, best first. Shown above the composer rather than in
     /// the answer, so it reads as a note about the library, not as something
@@ -112,6 +118,7 @@ final class ChatSession {
         let backend = app.inference.backend
         let history = app.chatHistory
         let pinned = passage
+        let within = scope
         let epoch = epoch
 
         messages.append(Message(text: text, isUser: true))
@@ -139,13 +146,13 @@ final class ChatSession {
             guard let retrieval = app.retrieval else {
                 throw InferenceError("The library is still being prepared. Ask again in a moment.")
             }
-            let retrieved = try await retrieval.searchForRAG(text, limit: 6)
+            let retrieved = try await retrieval.searchForRAG(text, limit: 6, within: within)
 
             // The pinned passage leads, ahead of anything retrieval found
             // (`ChatPrompt`).
             let citations = ChatPrompt.citations(retrieved: retrieved, pinned: pinned)
             guard !citations.isEmpty else {
-                await reply(ChatText.noResults, in: thread, history: history, epoch: epoch)
+                await reply(Self.noResults(within: within), in: thread, history: history, epoch: epoch)
                 return
             }
 
@@ -167,7 +174,7 @@ final class ChatSession {
 
             guard let prompt = ChatPrompt(question: text, retrieved: retrieved, pinned: pinned,
                                           contextBudgetChars: backend.contextBudgetChars) else {
-                await reply(ChatText.noResults, in: thread, history: history, epoch: epoch)
+                await reply(Self.noResults(within: within), in: thread, history: history, epoch: epoch)
                 return
             }
             await stream(prompt, from: backend, in: thread, history: history, epoch: epoch)
@@ -226,6 +233,12 @@ final class ChatSession {
         if let notice = outcome.notice {
             await reply(notice, in: thread, history: history, epoch: epoch)
         }
+    }
+
+    /// What to say when nothing was found, naming the author or work looked
+    /// in when the answer was kept inside one.
+    private static func noResults(within: LibraryScope?) -> String {
+        within.map { ChatText.noResults(within: $0.name) } ?? ChatText.noResults
     }
 
     /// Ends the answer in flight now, keeping what has arrived. While the

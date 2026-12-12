@@ -1,0 +1,241 @@
+import 'package:council/src/services/database_service.dart';
+import 'package:council/src/services/search/entity_recogniser.dart';
+import 'package:council/src/services/search/library_scope.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// Keeping Search and Ask inside one author or work.
+///
+/// The fixture gives two authors something to say about the same subject, so
+/// a scope that leaks shows up as the other author's passage.
+void main() {
+  late Database corpus;
+  late DatabaseService db;
+
+  setUpAll(sqfliteFfiInit);
+
+  Future<void> unit(int id, int source, String title, String content,
+      {List<int> tags = const []}) async {
+    await corpus.insert('content_units', {
+      'id': id,
+      'source_id': source,
+      'sequence': id,
+      'title': title,
+      'content': content,
+    });
+    await corpus.rawInsert(
+        'INSERT INTO content_fts(rowid, content, title) VALUES (?, ?, ?)',
+        [id, content, title]);
+    for (final tag in tags) {
+      await corpus
+          .insert('content_tags', {'content_unit_id': id, 'tag_id': tag});
+    }
+  }
+
+  setUp(() async {
+    corpus = await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(singleInstance: false),
+    );
+    await corpus.execute('CREATE TABLE traditions (id INTEGER PRIMARY KEY, '
+        'name TEXT, branch_id INTEGER, sort_order INTEGER)');
+    await corpus.execute('CREATE TABLE source_types (id INTEGER PRIMARY KEY, '
+        'name TEXT)');
+    await corpus.execute('CREATE TABLE sources (id INTEGER PRIMARY KEY, '
+        'title TEXT, author TEXT, date_composed TEXT, source_url TEXT, '
+        'license TEXT, tradition_id INTEGER, source_type_id INTEGER)');
+    await corpus.execute('CREATE TABLE content_units (id INTEGER PRIMARY KEY, '
+        'source_id INTEGER, sequence INTEGER, title TEXT, unit_number INTEGER, '
+        'unit_type TEXT, content TEXT)');
+    await corpus.execute('CREATE VIRTUAL TABLE content_fts USING fts5('
+        'content, title, content=content_units, content_rowid=id)');
+    await corpus.execute('CREATE TABLE tags (id INTEGER PRIMARY KEY, '
+        'slug TEXT, name TEXT)');
+    await corpus.execute('CREATE TABLE content_tags ('
+        'content_unit_id INTEGER, tag_id INTEGER)');
+    await corpus.execute('CREATE TABLE content_chunks (id INTEGER PRIMARY KEY, '
+        'content_unit_id INTEGER, sequence INTEGER, char_start INTEGER, '
+        'char_end INTEGER)');
+
+    await corpus.insert('traditions', {'id': 1, 'name': 'Reformed'});
+    await corpus.insert('traditions', {'id': 2, 'name': 'Catholic'});
+    await corpus.insert('tags', {'id': 1, 'slug': 'grace', 'name': 'Grace'});
+
+    await corpus.insert('sources', {
+      'id': 10,
+      'title': 'Institutes of the Christian Religion',
+      'author': 'John Calvin',
+      'tradition_id': 1,
+    });
+    await corpus.insert('sources', {
+      'id': 11,
+      'title': 'Commentary on Romans',
+      'author': 'John Calvin',
+      'tradition_id': 1,
+    });
+    await corpus.insert('sources', {
+      'id': 20,
+      'title': 'Summa Theologica',
+      'author': 'Thomas Aquinas',
+      'tradition_id': 2,
+    });
+    await corpus.insert('sources', {
+      'id': 30,
+      'title': 'A Gathering of Fragments',
+      'author': 'Miscellaneous',
+    });
+
+    await unit(100, 10, 'Of faith', 'Grace is the free favour of God.',
+        tags: [1]);
+    await unit(101, 11, 'Romans 3', 'Justified freely by his grace.');
+    await unit(200, 20, 'Of grace', 'Grace perfects nature, grace grace.',
+        tags: [1]);
+    await unit(201, 20, 'Of habits', 'Infused habits of charity.');
+    await unit(300, 30, 'Fragment', 'Grace and peace.');
+
+    db = DatabaseService()..useForTesting(corpus);
+  });
+
+  tearDown(() => corpus.close());
+
+  List<Map<String, dynamic>> shelf() => [
+        {'id': 20, 'title': 'Summa Theologica', 'author': 'Thomas Aquinas'},
+        {
+          'id': 30,
+          'title': 'A Gathering of Fragments',
+          'author': 'Miscellaneous'
+        },
+        {
+          'id': 10,
+          'title': 'Institutes of the Christian Religion',
+          'author': 'John Calvin'
+        },
+        {'id': 11, 'title': 'Commentary on Romans', 'author': ' John Calvin '},
+      ];
+
+  group('LibraryScope', () {
+    test('lists authors by name, leaving out the placeholder authors', () {
+      final authors = LibraryScope.authors(shelf());
+      expect(authors.map((a) => a.name), ['John Calvin', 'Thomas Aquinas']);
+      expect(authors.first.sourceIds, [10, 11]);
+      expect(authors.first.workCount, 2);
+    });
+
+    test('lists works by title, ignoring a leading article', () {
+      final works = LibraryScope.works(shelf());
+      expect(works.map((w) => w.name), [
+        'Commentary on Romans',
+        'A Gathering of Fragments',
+        'Institutes of the Christian Religion',
+        'Summa Theologica',
+      ]);
+      // A placeholder author is no author.
+      expect(works[1].author, isNull);
+      expect(works.last.author, 'Thomas Aquinas');
+    });
+
+    test('ids are stable and refreshing follows the shelf', () {
+      final calvin = LibraryScope.forAuthor('John Calvin', shelf())!;
+      expect(calvin.id, 'author:John Calvin');
+      final fewer = shelf()..removeWhere((s) => s['id'] == 11);
+      expect(calvin.refreshed(fewer)!.sourceIds, [10]);
+      expect(calvin.refreshed([shelf().first]), isNull);
+
+      final summa = LibraryScope.work(shelf().first);
+      expect(summa.id, 'work:20');
+      expect(summa.refreshed(fewer), summa);
+      expect(summa.refreshed([shelf()[2]]), isNull);
+    });
+
+    test('matches the filter against name and author', () {
+      final summa = LibraryScope.work(shelf().first);
+      expect(summa.matches('aquin'), isTrue);
+      expect(summa.matches('SUMMA'), isTrue);
+      expect(summa.matches('calvin'), isFalse);
+      expect(summa.matches('  '), isTrue);
+    });
+  });
+
+  group('Search within a scope', () {
+    test('keeps full-text search inside the author', () async {
+      final calvin = LibraryScope.forAuthor('John Calvin', shelf())!;
+      final rows = await db.search('grace', limit: 40, within: calvin);
+      expect(rows.map((r) => r['id']).toSet(), {100, 101});
+
+      final everything = await db.search('grace', limit: 40);
+      expect(everything.map((r) => r['id']).toSet(), {100, 101, 200, 300});
+    });
+
+    test('keeps the LIKE fallback inside the work too', () async {
+      // FTS has no terms for a lone stopword, so this goes straight to LIKE.
+      final summa = LibraryScope.work(shelf().first);
+      final romans = LibraryScope.work(shelf().last);
+      expect((await db.search('of', limit: 40)).map((r) => r['id']),
+          containsAll([100, 201]));
+      expect(
+          (await db.search('of', limit: 40, within: summa)).map((r) => r['id']),
+          [201]);
+      expect(await db.search('of', limit: 40, within: romans), isEmpty);
+    });
+
+    test('an empty scope finds nothing rather than everything', () async {
+      const nothing = LibraryScope(
+          kind: LibraryScopeKind.author, name: 'Nobody', sourceIds: []);
+      expect(await db.search('grace', within: nothing), isEmpty);
+    });
+  });
+
+  group('Ask within a scope', () {
+    test('answers only from the chosen author', () async {
+      final calvin = LibraryScope.forAuthor('John Calvin', shelf())!;
+      final rows =
+          await db.searchForRAG('what is grace?', limit: 6, within: calvin);
+      expect(rows, isNotEmpty);
+      expect(rows.map((r) => r['source_author']).toSet(), {'John Calvin'});
+    });
+
+    test('never falls back to the whole library', () async {
+      final calvin = LibraryScope.forAuthor('John Calvin', shelf())!;
+      final rows = await db.searchForRAG('infused habits of charity',
+          limit: 6, within: calvin);
+      expect(rows, isEmpty);
+
+      // Unscoped, the same question finds Aquinas.
+      final open = await db.searchForRAG('infused habits of charity', limit: 6);
+      expect(open.map((r) => r['id']), contains(201));
+    });
+
+    test('a question naming another author stays inside the scope', () async {
+      final calvin = LibraryScope.forAuthor('John Calvin', shelf())!;
+      final rows = await db.searchForRAG(
+          'what did Thomas Aquinas say about grace?',
+          limit: 6,
+          within: calvin);
+      expect(rows.map((r) => r['source_id']).toSet(),
+          everyElement(isIn([10, 11])));
+    });
+
+    test('a work named inside the scope narrows it further', () {
+      final calvin = LibraryScope.forAuthor('John Calvin', shelf())!;
+      final narrowed = DatabaseService.narrow(
+          const RecognisedEntities(sourceIds: {20, 10}, traditionIds: {1}),
+          calvin);
+      expect(narrowed.sourceIds, {10});
+      expect(narrowed.traditionIds, isEmpty);
+      expect(narrowed.labels, ['John Calvin']);
+
+      final outside = DatabaseService.narrow(
+          const RecognisedEntities(sourceIds: {20}), calvin);
+      expect(outside.sourceIds, {10, 11});
+    });
+
+    test('tag matches are kept inside the scope', () async {
+      final calvin = LibraryScope.forAuthor('John Calvin', shelf())!;
+      final rows = await db
+          .searchByTags(['grace'], limit: 10, withinSources: calvin.sourceIds);
+      expect(rows.map((r) => r['id']), [100]);
+      final all = await db.searchByTags(['grace'], limit: 10);
+      expect(all.map((r) => r['id']), [100, 200]);
+    });
+  });
+}

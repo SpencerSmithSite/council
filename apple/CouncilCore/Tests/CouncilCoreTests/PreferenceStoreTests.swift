@@ -317,7 +317,7 @@ private func good(_ id: Int, _ title: String, _ day: String) -> String {
     @Test func resetClearsSettingsAndKeepsData() {
         let defaults = suite.defaults
         let cleared = ["dark_mode", "theme_choice", "theme_mode", "theme_id", "quiet_accent",
-                       "font_size", "show_citations", "auto_check_updates", "privacy_notices_dismissed", "read_aloud_rate", "read_aloud_voice",
+                       "font_size", "show_citations", "auto_check_updates", "privacy_notices_dismissed", "daily_catechism", "read_aloud_rate", "read_aloud_voice",
                        "reader_font", "reader_line_spacing",
                        "reader_margins", "reader_justified"]
         for key in cleared {

@@ -17,6 +17,10 @@ import SwiftUI
 /// With nothing typed it offers the recent searches, as the system's own
 /// search screens do.
 ///
+/// A glass control at the top (`LibraryScopeControl`) keeps the search
+/// inside one author or work; the scope is `RootView`'s too, so the shelf's
+/// "Search Within…" can set it.
+///
 /// The query belongs to `RootView`, so the shelf's "Search Passages for …"
 /// can fill it in. The field is pinned open under the title on iPhone and
 /// iPad: by default a large title over a list folds the field away until the
@@ -28,6 +32,8 @@ struct SearchView: View {
     @Environment(\.councilPalette) private var palette
 
     @Binding var query: String
+    /// The author or work searched within, or nil for the whole library.
+    @Binding var scope: LibraryScope?
     /// The results and the query they answer, kept together so "no results"
     /// is only shown for the query that actually found nothing, not for one
     /// still being searched.
@@ -50,11 +56,12 @@ struct SearchView: View {
             #else
             .searchable(text: $query, prompt: "Words, phrases, names")
             #endif
+            .libraryScopeBar($scope)
             .onSubmit(of: .search) { remember(trimmedQuery) }
             // Restarts, cancelling the search in flight, whenever the query
-            // changes or retrieval becomes available.
-            .task(id: SearchKey(query: trimmedQuery, ready: model.retrieval != nil)) {
-                await search(trimmedQuery)
+            // or the scope changes or retrieval becomes available.
+            .task(id: SearchKey(query: trimmedQuery, scope: scope?.id, ready: model.retrieval != nil)) {
+                await search(trimmedQuery, within: scope)
             }
             // The shelf records the searches it hands over, so re-read when
             // the list comes back into view.
@@ -90,7 +97,13 @@ struct SearchView: View {
                 .quietPageHeader(pageHeader)
         case .ready:
             if trimmedQuery.isEmpty {
-                if recents.isEmpty {
+                if let scope {
+                    QuietEmptyState(verbatim: "Search within \(scope.name)",
+                                    message: Text(scopeDescription(scope))) {
+                        EmptyView()
+                    }
+                    .quietPageHeader(pageHeader)
+                } else if recents.isEmpty {
                     QuietEmptyState("Search the library",
                                     message: Text("Find passages by word, phrase, author or work.")) {
                         suggestions
@@ -107,7 +120,7 @@ struct SearchView: View {
                     .quietPageHeader(pageHeader)
             } else if let results, !results.groups.isEmpty {
                 resultList(results)
-            } else if let results, results.query == trimmedQuery {
+            } else if let results, results.matches(trimmedQuery, scope) {
                 noResults
                     .quietPageHeader(pageHeader)
             } else {
@@ -123,12 +136,25 @@ struct SearchView: View {
     }
 
     private var subtitle: Text {
-        if let results, results.query == trimmedQuery, !trimmedQuery.isEmpty, !results.groups.isEmpty {
+        if let results, results.matches(trimmedQuery, scope), !trimmedQuery.isEmpty, !results.groups.isEmpty {
             let passages = results.groups.reduce(0) { $0 + $1.results.count }
             let works = results.groups.count
             return Text("\(passages == 1 ? "1 passage" : "\(passages) passages") in \(works == 1 ? "1 work" : "\(works) works")")
         }
+        if let scope { return Text(scopeDescription(scope)) }
         return Text("Every word of everything in your library.")
+    }
+
+    /// "Every word of the 12 works by John Calvin." / "…of Institutes of the
+    /// Christian Religion."
+    private func scopeDescription(_ scope: LibraryScope) -> String {
+        switch scope.kind {
+        case .author:
+            scope.workCount == 1 ? "Every word of the one work by \(scope.name)."
+                : "Every word of the \(scope.workCount) works by \(scope.name)."
+        case .work:
+            "Every word of \(scope.name)."
+        }
     }
 
     /// A few ways in for a reader who hasn't searched yet: a word, a phrase,
@@ -156,10 +182,20 @@ struct SearchView: View {
     /// Flutter's empty `_Results`: the search only reaches what is installed,
     /// so finding nothing may mean the library is missing the text rather
     /// than that no text says it, and the way to add more is offered.
+    @ViewBuilder
     private var noResults: some View {
-        QuietEmptyState("Nothing found",
-                        message: Text("Nothing in what you have installed matches “\(trimmedQuery)”.")) {
-            NavigationLink("Browse Collections") { BrowseView() }
+        if let scope {
+            // Finding nothing inside one author says nothing about the rest
+            // of the library, so the way on is to look there.
+            QuietEmptyState("Nothing found",
+                            message: Text("Nothing in \(scope.name) matches “\(trimmedQuery)”.")) {
+                Button("Search the Whole Library") { self.scope = nil }
+            }
+        } else {
+            QuietEmptyState("Nothing found",
+                            message: Text("Nothing in what you have installed matches “\(trimmedQuery)”.")) {
+                NavigationLink("Browse Collections") { BrowseView() }
+            }
         }
     }
 
@@ -175,6 +211,7 @@ struct SearchView: View {
                                                                   unitID: result.id, find: results.hits)) {
                             SearchResultRow(result: result)
                         }
+                        .contextMenu { scopeMenu(for: group) }
                         .quietListRow()
                     }
                 } header: {
@@ -183,6 +220,26 @@ struct SearchView: View {
             }
         }
         .scrollDismissesKeyboard(.immediately)
+    }
+
+    /// A result's "Search Within": its work, or everything by its author.
+    @ViewBuilder
+    private func scopeMenu(for group: SearchGroup) -> some View {
+        if scope?.kind != .work {
+            Button("Search Within This Work", systemImage: "book.closed") {
+                scope = LibraryScope(kind: .work, name: group.title, author: group.author,
+                                     sourceIds: [group.sourceID])
+            }
+        }
+        if let author = group.author, !author.isEmpty, scope?.kind != .author || scope?.name != author {
+            Button("Search Within \(author)", systemImage: "person") {
+                Task {
+                    guard let shelf = try? await model.library?.shelf(),
+                          let found = LibraryScope.author(author, in: shelf) else { return }
+                    scope = found
+                }
+            }
+        }
     }
 
     private var recentList: some View {
@@ -238,7 +295,7 @@ struct SearchView: View {
         recents = model.recentSearches.all()
     }
 
-    private func search(_ text: String) async {
+    private func search(_ text: String, within: LibraryScope?) async {
         guard !text.isEmpty, let retrieval = model.retrieval else {
             results = nil
             errorMessage = nil
@@ -250,8 +307,8 @@ struct SearchView: View {
 
         do {
             // The Read tab's limit in the Flutter app.
-            let search = try await retrieval.lexicalSearch(text, limit: 40)
-            let built = await SearchResults.build(query: text, search: search)
+            let search = try await retrieval.lexicalSearch(text, limit: 40, within: within)
+            let built = await SearchResults.build(query: text, scope: within?.id, search: search)
             guard !Task.isCancelled else { return }
             results = built
             errorMessage = nil
@@ -266,6 +323,7 @@ struct SearchView: View {
 
 private struct SearchKey: Hashable {
     let query: String
+    let scope: String?
     let ready: Bool
 }
 
@@ -274,6 +332,8 @@ private struct SearchKey: Hashable {
 /// One search's answer, arranged for the screen.
 private struct SearchResults: Sendable {
     let query: String
+    /// The `LibraryScope.id` searched within, if any.
+    let scope: String?
     let hits: SearchHits
     let groups: [SearchGroup]
 
@@ -289,7 +349,7 @@ private struct SearchResults: Sendable {
     nonisolated static let snippetLength = 150
 
     @concurrent
-    nonisolated static func build(query: String, search: LexicalSearch) async -> SearchResults {
+    nonisolated static func build(query: String, scope: String?, search: LexicalSearch) async -> SearchResults {
         let hits = SearchHits(query: query, search: search)
         var order: [Int] = []
         var groups: [Int: SearchGroup] = [:]
@@ -311,7 +371,13 @@ private struct SearchResults: Sendable {
             }
             groups[sourceID]?.results.append(result)
         }
-        return SearchResults(query: query, hits: hits, groups: order.compactMap { groups[$0] })
+        return SearchResults(query: query, scope: scope, hits: hits, groups: order.compactMap { groups[$0] })
+    }
+
+    /// Whether these are the results for `query` within `scope`, rather than
+    /// for what was on screen before it changed.
+    func matches(_ query: String, _ scope: LibraryScope?) -> Bool {
+        self.query == query && self.scope == scope?.id
     }
 }
 
@@ -503,6 +569,240 @@ private struct ChipFlow: Layout {
 
 #Preview {
     @Previewable @State var query = "grace"
-    NavigationStack { SearchView(query: $query) }
+    @Previewable @State var scope: LibraryScope?
+    NavigationStack { SearchView(query: $query, scope: $scope) }
         .environment(AppModel())
+}
+
+// MARK: - Scope
+
+/// What Search or Ask is kept inside, and the way to change it: a Liquid
+/// Glass capsule reading "Whole Library", or "Within John Calvin" beside a
+/// glass ✕ that goes back to the whole library. The two shapes share a
+/// `GlassEffectContainer`, so the ✕ flows out of the capsule when a scope is
+/// chosen and back into it when it is cleared.
+///
+/// It floats over the content (a search's results, a conversation) in a
+/// `safeAreaBar`, which is where glass belongs: on the layer of controls,
+/// not on the page. Flutter's `LibraryScopeChip` is the same control.
+struct LibraryScopeControl: View {
+    @Binding var scope: LibraryScope?
+
+    @Environment(\.councilPalette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var glass
+    @State private var choosing = false
+
+    var body: some View {
+        GlassEffectContainer(spacing: QuietSpace.s) {
+            HStack(spacing: QuietSpace.xs) {
+                Button {
+                    choosing = true
+                } label: {
+                    HStack(spacing: QuietSpace.xs + 2) {
+                        Image(systemName: symbol)
+                            .imageScale(.small)
+                        Text(title)
+                            .lineLimit(1)
+                        if scope == nil {
+                            Image(systemName: "chevron.down")
+                                .font(.quietMeta.weight(.semibold))
+                                .imageScale(.small)
+                        }
+                    }
+                    .font(scope == nil ? Font.quietSecondary : Font.quietSecondary.weight(.semibold))
+                    .foregroundStyle(scope == nil ? palette.secondaryLabel : palette.accent)
+                    .padding(.horizontal, QuietSpace.m + 2)
+                    .frame(minHeight: 34)
+                    .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .capsule)
+                .glassEffectID("scope", in: glass)
+                .accessibilityLabel(scope.map { "Within \($0.name)" } ?? "Whole Library")
+                .accessibilityHint("Chooses an author or work to search and ask within.")
+
+                if scope != nil {
+                    Button("Search the Whole Library", systemImage: "xmark") {
+                        withAnimation(reduceMotion ? nil : .smooth) { scope = nil }
+                    }
+                    .labelStyle(.iconOnly)
+                    .font(.quietMeta.weight(.semibold))
+                    .foregroundStyle(palette.secondaryLabel)
+                    .frame(width: 34, height: 34)
+                    .contentShape(.circle)
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .glassEffectID("clear", in: glass)
+                    .help("Search the whole library")
+                }
+            }
+        }
+        .sheet(isPresented: $choosing) {
+            LibraryScopePicker(selection: Binding(
+                get: { scope },
+                set: { new in withAnimation(reduceMotion ? nil : .smooth) { scope = new } }))
+        }
+    }
+
+    private var title: String {
+        guard let scope else { return "Whole Library" }
+        return "Within \(scope.name)"
+    }
+
+    private var symbol: String {
+        switch scope?.kind {
+        case nil: "line.3.horizontal.decrease"
+        case .author: "person"
+        case .work: "book.closed"
+        }
+    }
+}
+
+extension View {
+    /// `LibraryScopeControl` floating at the top of the page, lined up with
+    /// the measure's leading edge.
+    func libraryScopeBar(_ scope: Binding<LibraryScope?>) -> some View {
+        safeAreaBar(edge: .top) {
+            LibraryScopeControl(scope: scope)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal)
+                .padding(.vertical, QuietSpace.xs + 2)
+                .frame(maxWidth: quietMeasureWidth)
+        }
+    }
+}
+
+/// Chooses an author or work to search and ask within: the whole library
+/// first, then every author with their number of works, then every work,
+/// filtered by what is typed. A sheet, so on iPhone and iPad it is the
+/// system's glass sheet at half height, pulled up for the full list.
+struct LibraryScopePicker: View {
+    @Binding var selection: LibraryScope?
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.councilPalette) private var palette
+    @Environment(\.dismiss) private var dismiss
+    @State private var filter = ""
+    @State private var authors: [LibraryScope]?
+    @State private var works: [LibraryScope] = []
+    @State private var failed = false
+
+    var body: some View {
+        NavigationStack {
+            content
+                .navigationTitle("Search and Ask Within")
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                .searchable(text: $filter, placement: .navigationBarDrawer(displayMode: .always),
+                            prompt: "Authors and works")
+                #else
+                .searchable(text: $filter, prompt: "Authors and works")
+                #endif
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(role: .close) { dismiss() }
+                    }
+                }
+        }
+        .task(id: model.contentRevision) { await load() }
+        .presentationDetents([.medium, .large])
+        #if os(macOS)
+        .frame(minWidth: 440, idealWidth: 480, minHeight: 520, idealHeight: 620)
+        #endif
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if failed {
+            ContentUnavailableView("Library Unavailable", systemImage: "exclamationmark.triangle",
+                                   description: Text("The library couldn't be read just now."))
+        } else if let authors {
+            let shownAuthors = authors.filter { $0.matches(filter) }
+            let shownWorks = works.filter { $0.matches(filter) }
+            List {
+                if filter.isEmpty {
+                    Section {
+                        row(nil, title: "Whole Library", detail: "Everything you have installed",
+                            symbol: "books.vertical")
+                    }
+                }
+                if !shownAuthors.isEmpty {
+                    Section {
+                        ForEach(shownAuthors) { author in
+                            row(author, title: author.name,
+                                detail: author.workCount == 1 ? "1 work" : "\(author.workCount) works",
+                                symbol: "person")
+                        }
+                    } header: {
+                        QuietLabel("Authors")
+                    }
+                }
+                if !shownWorks.isEmpty {
+                    Section {
+                        ForEach(shownWorks) { work in
+                            row(work, title: work.name, detail: work.author, symbol: "book.closed", isWork: true)
+                        }
+                    } header: {
+                        QuietLabel("Works")
+                    }
+                }
+            }
+            .overlay {
+                if !filter.isEmpty, shownAuthors.isEmpty, shownWorks.isEmpty {
+                    ContentUnavailableView.search(text: filter)
+                }
+            }
+        } else {
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private func row(_ scope: LibraryScope?, title: String, detail: String?, symbol: String,
+                     isWork: Bool = false) -> some View {
+        let chosen = scope?.id == selection?.id
+        return Button {
+            selection = scope
+            dismiss()
+        } label: {
+            HStack(spacing: QuietSpace.m) {
+                Image(systemName: symbol)
+                    .foregroundStyle(palette.secondaryLabel)
+                    .frame(width: 22)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: QuietSpace.xxs) {
+                    Text(title)
+                        .font(isWork ? Font.quietRowTitle : Font.body)
+                        .foregroundStyle(palette.text)
+                    if let detail, !detail.isEmpty {
+                        Text(detail)
+                            .font(.quietMeta)
+                            .foregroundStyle(palette.secondaryLabel)
+                    }
+                }
+                Spacer(minLength: 0)
+                if chosen {
+                    Image(systemName: "checkmark")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(palette.accent)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+
+    private func load() async {
+        guard let library = model.library else { return }
+        do {
+            let shelf = try await library.shelf()
+            authors = LibraryScope.authors(in: shelf)
+            works = LibraryScope.works(in: shelf)
+            failed = false
+        } catch {
+            failed = true
+        }
+    }
 }

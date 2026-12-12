@@ -165,6 +165,7 @@ flutter:
     - assets/theology.db.gz
     - assets/pack_catalogue.json
     - assets/daily_verses.json
+    - assets/daily_catechism.json
     - assets/model/vocab.txt
     - assets/model/model_quantized.onnx
     - assets/icon/icon.png

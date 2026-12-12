@@ -4,11 +4,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:council/src/services/daily_catechism.dart';
 import 'package:council/src/services/daily_verse.dart';
 import 'package:council/src/services/recent_reading.dart';
 
 /// Home's data: the recent-reading list (shared with the native Apple app
-/// under `recent_reading`) and the verse of the day.
+/// under `recent_reading`), the verse of the day and the catechism question.
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -102,6 +103,84 @@ void main() {
     for (final v in verses) {
       expect(v['text'], isNotEmpty, reason: v['reference'] as String);
       expect(v['unitId'], isA<int>());
+    }
+  });
+
+  test('the catechism day counts on from 1 January 2000', () {
+    expect(DailyCatechisms.dayNumber(DateTime(2000, 1, 1, 12)), 0);
+    expect(DailyCatechisms.dayNumber(DateTime(2000, 1, 2)), 1);
+    // The same count as the native app's test of the same day.
+    expect(DailyCatechisms.dayNumber(DateTime(2026, 12, 11, 23)), 9841);
+    // A clock change doesn't move it (8 March 2026 in the US).
+    expect(DailyCatechisms.dayNumber(DateTime(2026, 3, 9)),
+        DailyCatechisms.dayNumber(DateTime(2026, 3, 8)) + 1);
+  });
+
+  test('the question for a day comes from the chosen catechism', () {
+    final catechisms = DailyCatechisms.fromJson({
+      'default': 'b',
+      'catechisms': [
+        {
+          'id': 'a',
+          'title': 'A',
+          'shortTitle': 'A',
+          'sourceId': 1,
+          'questions': [
+            {'label': 'Q. 1', 'question': 'a?', 'answer': 'a.', 'unitId': 10},
+          ],
+        },
+        {
+          'id': 'b',
+          'title': 'The B',
+          'shortTitle': 'B',
+          'sourceId': 2,
+          'questions': [
+            {
+              'label': 'Q. 1',
+              'question': 'one?',
+              'answer': 'One.',
+              'unitId': 20
+            },
+            {
+              'label': 'Q. 2',
+              'question': 'two?',
+              'answer': 'Two.',
+              'unitId': 21
+            },
+            {
+              'label': 'Q. 3',
+              'question': 'three?',
+              'answer': 'Three.',
+              'unitId': 22
+            },
+          ],
+        },
+      ],
+    });
+    final first = catechisms.forDate(DateTime(2000, 1, 1), null)!;
+    expect(first.question, 'one?');
+    expect(first.sourceId, 2);
+    expect(first.catechismTitle, 'The B');
+    expect(catechisms.forDate(DateTime(2000, 1, 2), null)!.unitId, 21);
+    expect(catechisms.forDate(DateTime(2000, 1, 4), null)!.label, 'Q. 1');
+    expect(catechisms.forDate(DateTime(2000, 1, 4), 'a')!.answer, 'a.');
+    // A catechism no longer offered falls back; off hides it.
+    expect(catechisms.catechismFor('retired')!.id, 'b');
+    expect(catechisms.forDate(DateTime.now(), DailyCatechisms.off), isNull);
+  });
+
+  test('every bundled catechism question has a question and an answer', () {
+    final catechisms = DailyCatechisms.fromJson(
+        jsonDecode(File('assets/daily_catechism.json').readAsStringSync())
+            as Map<String, dynamic>);
+    expect(catechisms.catechismFor(null)!.id, 'westminster-shorter');
+    expect(catechisms.catechismFor(null)!.questions, hasLength(107));
+    for (final c in catechisms.catechisms) {
+      expect(c.questions, isNotEmpty, reason: c.id);
+      for (final q in c.questions) {
+        expect(q.question, isNotEmpty, reason: '${c.id} ${q.label}');
+        expect(q.answer, isNotEmpty, reason: '${c.id} ${q.label}');
+      }
     }
   });
 }

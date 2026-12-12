@@ -148,6 +148,72 @@ class QuietEmptyState extends StatelessWidget {
   }
 }
 
+/// The touch of flair on a quoted passage (the passage at the top of a note,
+/// the passage pinned above Ask): a large opening quotation mark in
+/// Instrument Serif, in the accent, set into [child]'s top-left corner, with
+/// the passage stepped in beside it. Wrap the card's content, inside its
+/// padding. It took the place of an accent rule down the left edge (asked
+/// 2026-12-10, chosen 2026-12-11), as the Apple app's `quietQuotationMark`.
+class QuietQuoted extends StatelessWidget {
+  final Widget child;
+
+  /// For a passage kept in view as a reminder (the pinned banner) rather
+  /// than read in place: set beside [TextTheme.bodySmall] instead of
+  /// [TextTheme.bodyMedium], with a slightly smaller mark.
+  final bool compact;
+
+  const QuietQuoted({super.key, required this.child, this.compact = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final text =
+        compact ? theme.textTheme.bodySmall : theme.textTheme.bodyMedium;
+    final passageSize =
+        MediaQuery.textScalerOf(context).scale(text?.fontSize ?? 14);
+    // Instrument Serif's “ is small for its em (its ink is 0.228 of the size
+    // tall, measured from the bundled font), so this makes the ink about one
+    // and a half lines of the passage tall.
+    final size = passageSize * (compact ? 1.3 : 1.5) / 0.228;
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Padding(
+          // The mark's ink is 0.26 of its size wide; the rest is the space
+          // between it and the passage.
+          padding: EdgeInsets.only(left: size * 0.38),
+          child: child,
+        ),
+        Positioned(
+          left: 0,
+          // The ink starts 0.2 of the size below the line's top (ascent 0.99,
+          // top of the mark 0.79): lift it so its top meets the top of the
+          // passage's first line, which sits a little below the passage's own
+          // top (0.165, as measured in the Apple app).
+          top: -size * 0.165,
+          child: ExcludeSemantics(
+            child: IgnorePointer(
+              child: Text(
+                '\u201C',
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(
+                  fontFamily: kDisplayFontFamily,
+                  fontSize: size,
+                  // The face's own ascent plus descent, so the line box is
+                  // the font's and the measurements above hold.
+                  height: 1.3,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// The title of a work as a row shows it: Literata, a little larger than the
 /// interface text around it, so works read as books rather than settings.
 TextStyle? quietWorkTitle(BuildContext context) =>

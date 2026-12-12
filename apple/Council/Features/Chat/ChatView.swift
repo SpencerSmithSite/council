@@ -188,8 +188,9 @@ struct ChatView: View {
         let suggestions = anchored
             ? ["What does this passage mean?", "What is the historical context?",
                "How have different traditions read this?", "Where else does Scripture say this?"]
-            : ["What is the Trinity?", "Compare views on baptism", "What did Augustine say about grace?",
-               "Explain the Nicene Creed"]
+            : session.scope.map(Self.suggestions(within:))
+            ?? ["What is the Trinity?", "Compare views on baptism", "What did Augustine say about grace?",
+                "Explain the Nicene Creed"]
         // The question is the page's title, in the display serif as Home's
         // greeting is, and then the prompts, with nothing in between: no
         // symbol and no explanation. Whether the backend can answer is said
@@ -210,6 +211,19 @@ struct ChatView: View {
         return ViewThatFits(in: .vertical) {
             unavailable
             ScrollView { unavailable }
+        }
+    }
+
+    /// Questions to start from while answers are kept inside one author or
+    /// work: the general ones would ask Calvin what Augustine said.
+    static func suggestions(within scope: LibraryScope) -> [String] {
+        switch scope.kind {
+        case .author:
+            ["What does \(scope.name) teach about grace?", "How does \(scope.name) describe faith?",
+             "What does \(scope.name) say about prayer?", "What does \(scope.name) say about Scripture?"]
+        case .work:
+            ["What is this work about?", "What does it teach about grace?",
+             "How does it describe faith?", "What does it say about prayer?"]
         }
     }
 
@@ -249,10 +263,15 @@ struct ChatView: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
             }
+            // What the answers are kept inside, just above where the question
+            // is typed: the place a reader looks before sending.
+            LibraryScopeControl(scope: Bindable(session).scope)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal)
+                .frame(maxWidth: 760)
             GlassEffectContainer(spacing: 8) {
                 HStack(alignment: .bottom, spacing: 8) {
-                    TextField(session.passage == nil ? "Ask a question" : "Ask about this passage",
-                              text: $draft, axis: .vertical)
+                    TextField(composerPrompt, text: $draft, axis: .vertical)
                         .lineLimit(1...6)
                         .textFieldStyle(.plain)
                         .focused($composerFocused)
@@ -269,6 +288,12 @@ struct ChatView: View {
         }
         .padding(.bottom, 8)
         .animation(.default, value: following)
+    }
+
+    private var composerPrompt: String {
+        if session.passage != nil { return "Ask about this passage" }
+        if let scope = session.scope { return "Ask within \(scope.name)" }
+        return "Ask a question"
     }
 
     @ViewBuilder
@@ -334,6 +359,9 @@ struct ChatView: View {
         case .newConversation:
             draft = ""
             await session.startNewConversation(app: model)
+            composerFocused = true
+        case .within(let scope):
+            withAnimation { session.scope = scope }
             composerFocused = true
         }
     }
@@ -419,6 +447,9 @@ private struct MessageRow: View {
                         openPassage(message.citations[number - 1].contentId)
                         return .handled
                     })
+                if !isStreaming, let notice = unsupportedCitationsNotice {
+                    UnsupportedCitationsNotice(text: notice)
+                }
             }
             if !showCitations {
                 // Nothing under the answer.
@@ -442,6 +473,34 @@ private struct MessageRow: View {
         }
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Said when the answer cites a source number it was never given, as in
+    /// "[7]" over six sources (`CitationCheck`). Those markers aren't linked
+    /// (`CitationMarkers` links only real sources), and this says why.
+    private var unsupportedCitationsNotice: String? {
+        guard message.generated else { return nil }
+        let count = message.citations.count
+        return CitationCheck.notice(CitationCheck.outOfRange(message.text, sourceCount: count),
+                                    sourceCount: count)
+    }
+}
+
+/// Under an answer that cites sources it was never given (Flutter's
+/// `_UnsupportedCitationsNotice`). Shown whether or not the source list is,
+/// and in the caution amber rather than the error colour: the answer may
+/// still be useful, but the reader should know which statements nothing in
+/// the library backs. Waits for the answer to finish, so it doesn't flicker
+/// in and out while one arrives.
+private struct UnsupportedCitationsNotice: View {
+    let text: String
+    @Environment(\.councilPalette) private var palette
+
+    var body: some View {
+        Label(text, systemImage: "exclamationmark.triangle")
+            .font(.quietMeta)
+            .foregroundStyle(palette.caution)
+            .padding(.top, 4)
     }
 }
 
@@ -576,7 +635,7 @@ private struct PassageBanner: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Label(caption, systemImage: "text.quote")
+                Text(caption)
                     .font(.quietMeta.weight(.semibold))
                     .foregroundStyle(palette.secondaryLabel)
                     .lineLimit(1)
@@ -595,18 +654,12 @@ private struct PassageBanner: View {
                 .foregroundStyle(palette.text)
                 .lineLimit(3)
         }
-        .padding(12)
-        .padding(.leading, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .quietQuotationMark(.banner)
+        .padding(12)
         // Pinned over the top of the conversation as it scrolls beneath, so
         // Liquid Glass, as the bars around it are.
         .glassEffect(.regular, in: .quietCard)
-        .overlay(alignment: .leading) {
-            UnevenRoundedRectangle(topLeadingRadius: QuietRadius.card, bottomLeadingRadius: QuietRadius.card,
-                                   style: .continuous)
-                .fill(palette.accent)
-                .frame(width: 4)
-        }
         .padding(.horizontal)
         .padding(.vertical, 6)
         .frame(maxWidth: 760)

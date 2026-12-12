@@ -1495,7 +1495,7 @@ will see; both notes come off once these are settled.
       `.primaryAction` item in `ChatView.swift`, so the same placement fix
       should cover both. Settle one rule for every screen's toolbar buttons
       while doing it.
-- [ ] **Replace the accent bar down a quoted passage's left edge.** Asked
+- [x] **Replace the accent bar down a quoted passage's left edge.** Asked
       2026-12-10: Captain doesn't like the coloured rule and wants a
       different touch of flair in its place. The same bar is on two cards in
       both apps: the passage at the top of a note (Apple:
@@ -1511,6 +1511,12 @@ will see; both notes come off once these are settled.
       3. The passage set in the serif reading face instead of the UI face,
          with the reference in small caps in the accent below it.
       Pick one, not several: Captain has turned down busy styles.
+      **Done 2026-12-11** with idea 1, Captain's pick from mock-ups of all
+      three: Apple `quietQuotationMark()` (`QuietViews.swift`), Flutter
+      `QuietQuoted` (`quiet_widgets.dart`). The mark's ink is set about one
+      and a half lines of the passage tall, its top level with the first
+      line's. Idea 3's reference was drawn in plain caps, not small caps,
+      which a friend's app uses.
 - [x] **Windows: asking a local model a question crashes the app.**
       **Fixed 2026-12-11** (PR #139). The GPU path was the cause: LiteRT-LM
       0.14's WebGPU-on-Dawn backend takes the process down on Windows instead
@@ -1753,15 +1759,22 @@ SOURCES.md, under *Found by comparison*.
       box limited to that author. Library already groups by family; this is
       the other way in.
 
-- [ ] **Search one author or one work.** A typed shortcut or a filter chip in
+- [x] **Search one author or one work.** A typed shortcut or a filter chip in
       Search ("Owen: mortification") so a reader can stay inside one voice.
       `EntityRecogniser` already spots titles in questions, so most of the
       parsing is there.
+      **Done 2026-12-11** as the control, not the typed shortcut: "Whole
+      Library" above Search (and Ask) opens a list of authors and works, and
+      a shelf row's menu (long press on Android) searches within that work or
+      its author. `LibraryScope` in both apps. The "Owen: …" shortcut is
+      still open if wanted.
 
-- [ ] **A catechism question on Home.** Beside the daily verse, one question
+- [x] **A catechism question on Home.** Beside the daily verse, one question
       a day from a catechism the reader picks (Westminster Shorter,
       Heidelberg, Luther's Small, the Baltimore once it is in), with the
-      answer one tap away.
+      answer one tap away. **Done 2026-12-11** (both apps; Westminster
+      Shorter, Heidelberg, Luther's Small, Spurgeon's Puritan and Philaret;
+      `tools/build_daily_catechism.py`). The Baltimore waits on its ingest.
 
 - [ ] **Reading plans.** Through the Bible, through a confession or catechism,
       or through a long work a little a day, with the place kept on Home under
@@ -1775,13 +1788,17 @@ already holds the primary texts of all three of the voices it is built on
 (Luther, Calvin and Wesley; see SOURCES.md), so the gap is in what the app
 does with them, not in the library:
 
-- [ ] **Ask one author.** Choose an author in Ask (Luther, Calvin, Wesley,
+- [x] **Ask one author.** Choose an author in Ask (Luther, Calvin, Wesley,
       Owen, Augustine, anyone with works installed) and the answer is built
       only from that author's own words, quoted and cited, with "this author
       does not address it in the library" when that is the truth. The same
       filter as *Search one author or one work* above, carried into Ask.
       Council never writes *as* the author or says what he "would have"
       said: it shows what he did say.
+      **Done 2026-12-11**: the same control sits above Ask's composer.
+      Retrieval kept to a chosen author or work never falls back to the
+      whole library, and when it finds nothing Ask says so ("I couldn't find
+      anything in John Calvin for that").
 
 - [ ] **Compare side by side.** Pick two to four authors or traditions and
       a question or a verse, and get one column each, every column made of

@@ -77,4 +77,51 @@ import Testing
         let verses = try DailyVerses(data: data)
         #expect(verses.verse(for: .now) != nil)
     }
+
+    @Test func catechismQuestionsRunOnFromTheEpoch() throws {
+        let json = #"""
+        {"default":"b","catechisms":[
+          {"id":"a","title":"A","shortTitle":"A","sourceId":1,"questions":[{"label":"Q. 1","question":"a?","answer":"a.","unitId":10}]},
+          {"id":"b","title":"The B","shortTitle":"B","sourceId":2,"questions":[
+            {"label":"Q. 1","question":"one?","answer":"One.","unitId":20},
+            {"label":"Q. 2","question":"two?","answer":"Two.","unitId":21},
+            {"label":"Q. 3","question":"three?","answer":"Three.","unitId":22}]}]}
+        """#
+        let catechisms = try DailyCatechisms(data: Data(json.utf8))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Chicago")!
+        func day(_ y: Int, _ m: Int, _ d: Int, hour: Int = 12) throws -> Date {
+            try #require(calendar.date(from: DateComponents(year: y, month: m, day: d, hour: hour)))
+        }
+        #expect(DailyCatechisms.dayNumber(of: try day(2000, 1, 1), calendar: calendar) == 0)
+        #expect(DailyCatechisms.dayNumber(of: try day(2000, 1, 2, hour: 0), calendar: calendar) == 1)
+        // Late in the evening in Chicago, already the 12th in UTC: still the 11th.
+        #expect(DailyCatechisms.dayNumber(of: try day(2026, 12, 11, hour: 23), calendar: calendar) == 9841)
+        // A clock change doesn't move the count (8 March 2026 in Chicago).
+        #expect(DailyCatechisms.dayNumber(of: try day(2026, 3, 9, hour: 0), calendar: calendar)
+            == DailyCatechisms.dayNumber(of: try day(2026, 3, 8, hour: 0), calendar: calendar)! + 1)
+
+        // Nothing stored: the default, entry day mod count.
+        let first = catechisms.question(for: try day(2000, 1, 1), choice: nil, calendar: calendar)
+        #expect(first?.question == "one?")
+        #expect(first?.sourceID == 2)
+        #expect(first?.catechismTitle == "The B")
+        #expect(catechisms.question(for: try day(2000, 1, 2), choice: nil, calendar: calendar)?.unitID == 21)
+        #expect(catechisms.question(for: try day(2000, 1, 4), choice: nil, calendar: calendar)?.label == "Q. 1")
+        #expect(catechisms.question(for: try day(2000, 1, 4), choice: "a", calendar: calendar)?.answer == "a.")
+        // A catechism no longer offered falls back; off hides it.
+        #expect(catechisms.catechism(for: "retired")?.id == "b")
+        #expect(catechisms.question(for: .now, choice: DailyCatechisms.off) == nil)
+    }
+
+    @Test func theBundledCatechismsDecodeWhole() throws {
+        let data = try Data(contentsOf: Repo.root.appendingPathComponent("assets/daily_catechism.json"))
+        let catechisms = try DailyCatechisms(data: data)
+        #expect(catechisms.catechism(for: nil)?.id == "westminster-shorter")
+        #expect(catechisms.catechism(for: nil)?.count == 107)
+        for catechism in catechisms.catechisms {
+            #expect(catechism.count > 0)
+            #expect(catechisms.question(for: .now, choice: catechism.id) != nil)
+        }
+    }
 }
