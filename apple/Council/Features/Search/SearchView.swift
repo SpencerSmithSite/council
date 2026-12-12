@@ -17,6 +17,13 @@ import SwiftUI
 /// With nothing typed it offers the recent searches, as the system's own
 /// search screens do.
 ///
+/// Each result that holds what was typed word for word is labelled Exact,
+/// one that nearly does Close (`QuoteCheck`). A quotation in quote marks, or
+/// a long line found as typed, gets a verdict in a glass banner under the
+/// scope control (`QuoteVerdictBanner`): word for word, nearly, only in
+/// part, or not in the library, with the source's own words and whose they
+/// are, as Flutter's `_QuoteVerdictCard` does.
+///
 /// A glass control at the top (`LibraryScopeControl`) keeps the search
 /// inside one author or work; the scope is `RootView`'s too, so the shelf's
 /// "Search Within…" can set it.
@@ -40,6 +47,11 @@ struct SearchView: View {
     @State private var results: SearchResults?
     @State private var errorMessage: String?
     @State private var recents: [String] = []
+    /// Every author on the shelf, so a quotation pinned on one of them
+    /// ("… — Luther") can be checked against who the library says wrote it.
+    @State private var authors: [String] = []
+    /// The query whose quotation verdict the reader closed.
+    @State private var dismissedVerdict: String?
 
     private var trimmedQuery: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -56,8 +68,9 @@ struct SearchView: View {
             #else
             .searchable(text: $query, prompt: "Words, phrases, names")
             #endif
-            .libraryScopeBar($scope)
+            .safeAreaBar(edge: .top) { topBar }
             .onSubmit(of: .search) { remember(trimmedQuery) }
+            .task(id: model.retrieval != nil) { await loadAuthors() }
             // Restarts, cancelling the search in flight, whenever the query
             // or the scope changes or retrieval becomes available.
             .task(id: SearchKey(query: trimmedQuery, scope: scope?.id, ready: model.retrieval != nil)) {
@@ -184,7 +197,18 @@ struct SearchView: View {
     /// than that no text says it, and the way to add more is offered.
     @ViewBuilder
     private var noResults: some View {
-        if let scope {
+        if let verdict = results?.verdict {
+            // A quotation asked about and found nowhere: said as the answer
+            // it is, not as an empty search.
+            QuietEmptyState(verbatim: verdict.headline(within: scope?.name),
+                            message: Text(verdict.explanation(within: scope?.name))) {
+                if scope != nil {
+                    Button("Search the Whole Library") { self.scope = nil }
+                } else {
+                    NavigationLink("Browse Collections") { BrowseView() }
+                }
+            }
+        } else if let scope {
             // Finding nothing inside one author says nothing about the rest
             // of the library, so the way on is to look there.
             QuietEmptyState("Nothing found",
@@ -295,6 +319,40 @@ struct SearchView: View {
         recents = model.recentSearches.all()
     }
 
+    // MARK: - Floating bar
+
+    /// The scope control and, for a quotation, the verdict on it: both float
+    /// in Liquid Glass over the results, on the layer of controls, as the
+    /// passage pinned above Ask does.
+    private var topBar: some View {
+        VStack(alignment: .leading, spacing: QuietSpace.s) {
+            LibraryScopeControl(scope: $scope)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let results, results.matches(trimmedQuery, scope), let verdict = results.verdict,
+               dismissedVerdict != results.query, !results.groups.isEmpty {
+                QuoteVerdictBanner(verdict: verdict, found: results.verdictRow, within: scope?.name,
+                                   find: results.hits) {
+                    withAnimation(.smooth) { dismissedVerdict = results.query }
+                }
+                .transition(.blurReplace)
+            }
+        }
+        .animation(.smooth, value: results?.verdict)
+        .padding(.horizontal)
+        .padding(.vertical, QuietSpace.xs + 2)
+        .frame(maxWidth: quietMeasureWidth)
+    }
+
+    private func loadAuthors() async {
+        guard let shelf = try? await model.library?.shelf() else { return }
+        var seen = Set<String>()
+        authors = shelf.compactMap { source in
+            guard let author = source.author?.trimmingCharacters(in: .whitespacesAndNewlines), !author.isEmpty,
+                  seen.insert(author).inserted else { return nil }
+            return author
+        }
+    }
+
     private func search(_ text: String, within: LibraryScope?) async {
         guard !text.isEmpty, let retrieval = model.retrieval else {
             results = nil
@@ -308,7 +366,7 @@ struct SearchView: View {
         do {
             // The Read tab's limit in the Flutter app.
             let search = try await retrieval.lexicalSearch(text, limit: 40, within: within)
-            let built = await SearchResults.build(query: text, scope: within?.id, search: search)
+            let built = await SearchResults.build(query: text, scope: within?.id, search: search, authors: authors)
             guard !Task.isCancelled else { return }
             results = built
             errorMessage = nil
@@ -336,6 +394,11 @@ private struct SearchResults: Sendable {
     let scope: String?
     let hits: SearchHits
     let groups: [SearchGroup]
+    /// What the search says about the query as a quotation, when it says
+    /// anything (`QuoteCheck.offersVerdict`).
+    let verdict: QuoteVerdict?
+    /// The passage that holds the quotation, which leads the results.
+    let verdictRow: QuoteVerdictFound?
 
     /// Groups the rows under their work, in the order each work first
     /// appears (so the work with the best match leads), keeping the search's
@@ -349,11 +412,48 @@ private struct SearchResults: Sendable {
     nonisolated static let snippetLength = 150
 
     @concurrent
-    nonisolated static func build(query: String, scope: String?, search: LexicalSearch) async -> SearchResults {
+    nonisolated static func build(query: String, scope: String?, search: LexicalSearch,
+                                  authors: [String] = []) async -> SearchResults {
         let hits = SearchHits(query: query, search: search)
+
+        // How closely each row holds what was typed (`QuoteCheck`), for its
+        // Exact or Close label and, as a quotation, for the verdict.
+        var rows = search.rows
+        let quotes = QuoteCheck.quotations(query)
+        var matches = quotes.isEmpty ? [] : rows.map { QuoteCheck.matchAny(quotes, $0.content) }
+        var verdict: QuoteVerdict?
+        var verdictRow: QuoteVerdictFound?
+        if !quotes.isEmpty {
+            let judged = QuoteCheck.judge(query, contents: rows.map(\.content), matches: matches,
+                                          years: rows.map(\.dateComposed), works: rows.map(\.sourceId),
+                                          known: authors)
+            if QuoteCheck.offersVerdict(query, judged.kind) {
+                verdict = judged
+                // The passage the verdict is about leads, so the banner and
+                // the first result agree.
+                if let lead = judged.index {
+                    rows.insert(rows.remove(at: lead), at: 0)
+                    matches.insert(matches.remove(at: lead), at: 0)
+                    let row = rows[0]
+                    verdictRow = QuoteVerdictFound(
+                        unitID: row.id, sourceID: row.sourceId ?? -1, sourceTitle: row.sourceTitle ?? "Untitled",
+                        title: row.title, author: row.sourceAuthor,
+                        words: Self.quotedWords(row.content, judged.match.range))
+                }
+            }
+        }
+
         var order: [Int] = []
         var groups: [Int: SearchGroup] = [:]
-        for row in search.rows {
+        for (index, row) in rows.enumerated() {
+            let match = matches.isEmpty ? nil : matches[index]
+            // A row that holds the quotation shows the words it matched, not
+            // the first of the search's words in it.
+            var rowHits = hits.ranges(in: row.content)
+            if let match, match.kind != .none {
+                let from = rowHits.filter { $0.lowerBound >= match.range.lowerBound }
+                rowHits = (from.first?.lowerBound ?? .max) < match.range.upperBound ? from : [match.range]
+            }
             // The search joins `sources`, so every row has one; -1 keeps a
             // row the schema let through without one rather than dropping it.
             let sourceID = row.sourceId ?? -1
@@ -363,7 +463,8 @@ private struct SearchResults: Sendable {
                 id: row.id, title: row.title ?? "Untitled",
                 titleHits: hits.ranges(in: row.title ?? ""),
                 snippet: SearchSnippet(content: row.content, passage: SegmentedPassage(row.content),
-                                       hits: hits.ranges(in: row.content), maxLength: snippetLength))
+                                       hits: rowHits, maxLength: snippetLength),
+                match: match?.kind ?? .none)
             if groups[sourceID] == nil {
                 order.append(sourceID)
                 groups[sourceID] = SearchGroup(sourceID: sourceID, title: row.sourceTitle ?? "Untitled",
@@ -371,7 +472,18 @@ private struct SearchResults: Sendable {
             }
             groups[sourceID]?.results.append(result)
         }
-        return SearchResults(query: query, scope: scope, hits: hits, groups: order.compactMap { groups[$0] })
+        return SearchResults(query: query, scope: scope, hits: hits, groups: order.compactMap { groups[$0] },
+                             verdict: verdict, verdictRow: verdictRow)
+    }
+
+    /// The words of `content` in `range` (UTF-16), on one line, cut to about
+    /// three lines of the banner.
+    nonisolated static func quotedWords(_ content: String, _ range: Range<Int>) -> String {
+        let units = Array(content.utf16)
+        guard range.lowerBound >= 0, range.upperBound <= units.count else { return "" }
+        let words = String(decoding: units[range], as: UTF16.self)
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return words.count > 280 ? String(words.prefix(280)).trimmingCharacters(in: .whitespaces) + "\u{2026}" : words
     }
 
     /// Whether these are the results for `query` within `scope`, rather than
@@ -397,6 +509,8 @@ private struct SearchResult: Sendable, Identifiable {
     /// The search's words in `title`, as UTF-16 ranges.
     let titleHits: [Range<Int>]
     let snippet: SearchSnippet
+    /// How closely the passage holds what was typed: labelled Exact or Close.
+    let match: QuoteMatchKind
 }
 
 // MARK: - Rows
@@ -470,9 +584,15 @@ private struct SearchResultRow: View {
             // Words found in the title carry the reader's find mark rather
             // than bold, which a title already is. A section found by its
             // title alone shows its opening below, nothing in it marked.
-            Text(FindMarks.attributed(result.title, marks: result.titleHits, dark: colorScheme == .dark))
-                .font(.quietRowTitle)
-                .foregroundStyle(palette.text)
+            HStack(alignment: .firstTextBaseline, spacing: QuietSpace.s) {
+                Text(FindMarks.attributed(result.title, marks: result.titleHits, dark: colorScheme == .dark))
+                    .font(.quietRowTitle)
+                    .foregroundStyle(palette.text)
+                if result.match != .none {
+                    Spacer(minLength: 0)
+                    MatchLabel(kind: result.match)
+                }
+            }
             Text(snippet)
                 .font(.quietSecondary)
                 .lineSpacing(2)
@@ -513,6 +633,155 @@ private struct SearchResultRow: View {
         var run = AttributedString(text)
         run.foregroundColor = palette.secondaryLabel
         return run
+    }
+}
+
+/// The passage that holds a quotation, as `QuoteVerdictBanner` shows it.
+private struct QuoteVerdictFound: Sendable, Hashable {
+    let unitID: Int
+    let sourceID: Int
+    let sourceTitle: String
+    let title: String?
+    let author: String?
+    /// The passage's own words where it matched, which may differ from what
+    /// was typed.
+    let words: String
+}
+
+/// "Exact" or "Close" beside a result: how much weight it can bear as the
+/// source of what was typed. Nothing for a passage that only shares words.
+/// Part of the row (the content layer), so a tinted capsule, not glass.
+private struct MatchLabel: View {
+    let kind: QuoteMatchKind
+    @Environment(\.councilPalette) private var palette
+
+    var body: some View {
+        let exact = kind == .exact
+        let tint = exact ? palette.accent : palette.secondaryLabel
+        Text(exact ? "Exact" : "Close")
+            .font(.quietMeta.weight(.semibold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, QuietSpace.s)
+            .padding(.vertical, 2)
+            .background(tint.opacity(exact ? 0.12 : 0.08), in: .capsule)
+            .fixedSize()
+            .accessibilityLabel(exact ? "Exact match" : "Close match")
+    }
+}
+
+/// The answer to "is this quote real?", floating in Liquid Glass over the
+/// results under the scope control: how closely the library holds the line,
+/// the words as the source has them, and whose they are. Flutter's
+/// `_QuoteVerdictCard` says the same at the top of its list.
+///
+/// Closable, as the passage pinned above Ask is, for a reader who has their
+/// answer and wants the results.
+private struct QuoteVerdictBanner: View {
+
+    let verdict: QuoteVerdict
+    let found: QuoteVerdictFound?
+    let within: String?
+    let find: SearchHits
+    let dismiss: () -> Void
+
+    @Environment(\.councilPalette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: QuietSpace.xs + 2) {
+            HStack(alignment: .firstTextBaseline, spacing: QuietSpace.s) {
+                Image(systemName: symbol)
+                    .foregroundStyle(tint)
+                    .imageScale(.medium)
+                    .accessibilityHidden(true)
+                Text(verdict.headline(within: within))
+                    .font(.quietRowTitle)
+                    .foregroundStyle(palette.text)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                if let found {
+                    NavigationLink("Open", value: ReadingRoute.source(id: found.sourceID, title: found.sourceTitle,
+                                                                      unitID: found.unitID, find: find))
+                        .font(.quietMeta.weight(.semibold))
+                        .buttonStyle(.borderless)
+                }
+                Button("Close", systemImage: "xmark", action: dismiss)
+                    .labelStyle(.iconOnly)
+                    .font(.quietMeta.weight(.semibold))
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(palette.secondaryLabel)
+                    .help("Close the quotation check")
+            }
+
+            if let found, verdict.kind != .none {
+                VStack(alignment: .leading, spacing: QuietSpace.xxs) {
+                    Text(found.words)
+                        .font(.quietSecondary)
+                        .foregroundStyle(palette.text)
+                        .lineLimit(3)
+                    Text(sourceLine(found))
+                        .font(.quietMeta)
+                        .foregroundStyle(palette.secondaryLabel)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .quietQuotationMark(.banner)
+                if let note = verdict.attributionNote(found.author) {
+                    Text(note)
+                        .font(.quietMeta.weight(.semibold))
+                        .foregroundStyle(palette.accent)
+                }
+                if verdict.kind != .exact {
+                    Text(verdict.explanation(within: within))
+                        .font(.quietMeta)
+                        .foregroundStyle(palette.secondaryLabel)
+                }
+            } else {
+                Text(verdict.explanation(within: within))
+                    .font(.quietMeta)
+                    .foregroundStyle(palette.secondaryLabel)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        // Floats over the results with the scope control, so Liquid Glass,
+        // as the bars around it are; tinted faintly with the accent when the
+        // line was found, so the answer reads at a glance.
+        .glassEffect(found != nil && verdict.kind <= .near ? Glass.regular.tint(palette.accent.opacity(0.08))
+                         : Glass.regular, in: .quietCard)
+        .accessibilityElement(children: .contain)
+    }
+
+    /// "Augustine of Hippo · The Confessions · Book I · also in 2 other works"
+    private func sourceLine(_ found: QuoteVerdictFound) -> String {
+        var parts = [found.author, found.sourceTitle, found.title].compactMap { part -> String? in
+            guard let part = part?.trimmingCharacters(in: .whitespacesAndNewlines), !part.isEmpty else { return nil }
+            return part
+        }
+        if let also = verdict.alsoNote { parts.append(also.lowercasedFirst) }
+        return parts.joined(separator: " · ")
+    }
+
+    private var symbol: String {
+        switch verdict.kind {
+        case .exact: "checkmark.seal.fill"
+        case .near: "checkmark.seal"
+        case .partial: "seal"
+        case .none: "questionmark.circle"
+        }
+    }
+
+    private var tint: Color {
+        verdict.kind <= .near ? palette.accent : palette.secondaryLabel
+    }
+}
+
+private extension String {
+    /// "Also in 2 other works." as the end of a line: "also in 2 other works".
+    var lowercasedFirst: String {
+        var text = self
+        if text.hasSuffix(".") { text.removeLast() }
+        guard let first = text.first else { return text }
+        return first.lowercased() + text.dropFirst()
     }
 }
 

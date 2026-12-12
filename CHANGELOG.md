@@ -9,6 +9,17 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### New
 
+- **Is this quote real?** Put a quotation in quote marks in Search, with or
+  without who it is usually pinned on, and Council says whether your library
+  has it word for word, nearly (a word or a spelling different), only in
+  part, or not at all. It shows the words as the source has them and who
+  wrote them, and says so when that isn't the person you named. A line found
+  in several works is credited to the earliest. Pasting a longer line
+  without quote marks gets the same answer when the line is found.
+- **Search says how close each match is.** A result that holds what you
+  typed word for word is marked Exact, and one that nearly does is marked
+  Close, so a passage that only shares a few words is never mistaken for
+  the source of a line.
 - **A catechism question each day on Home,** under Continue reading, with
   its answer one tap away. Choose the Westminster Shorter (the default),
   Heidelberg, Luther's Small, Spurgeon's Puritan or Philaret's Orthodox

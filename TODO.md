@@ -1714,7 +1714,10 @@ item below is described the way Council would do it, and none of it copies
 their wording, design or code. Sources they hold that Council does not are in
 SOURCES.md, under *Found by comparison*.
 
-- [ ] **"Is this quote real?"** Paste a quotation and Council says whether it
+- [ ] **"Is this quote real?"** *In Search since 2026-12-12 (both apps):
+      a quoted line gets a verdict with the source's words, its author, and
+      a note when it was pinned on someone else. Still to do: from Ask, and
+      the MCP tool.* Paste a quotation and Council says whether it
       is in the library word for word, nearly (a letter or a word different),
       only in part (words left out), or not at all, and names who actually
       wrote it when that is someone other than the person it is usually pinned
@@ -1722,7 +1725,9 @@ SOURCES.md, under *Found by comparison*.
       that holds the text is the thing that can settle them. In the app first
       (from Search and from Ask), then as an MCP tool beside the one above.
 
-- [ ] **Say how close each match is.** Search results and Ask's citations mark
+- [ ] **Say how close each match is.** *Search results are labelled Exact or
+      Close since 2026-12-12 (both apps); Ask's citations still to do.*
+      Search results and Ask's citations mark
       a passage as an exact, near or loose match for what was asked, so a
       passage that is merely on the topic is never read as the source of a
       phrase. The coverage notice already says when the library is thin; this

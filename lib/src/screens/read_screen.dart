@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import '../theme/floating_insets.dart';
 import '../theme/floating_controls.dart';
@@ -9,6 +10,7 @@ import '../services/database_service.dart';
 import '../services/packs/pack_provider.dart';
 import '../services/read_shelf_service.dart';
 import '../services/search/library_scope.dart';
+import '../services/search/quote_check.dart';
 import '../widgets/library_scope_picker.dart';
 import 'content_detail_screen.dart';
 import 'browse_screen.dart';
@@ -37,6 +39,10 @@ class _ReadScreenState extends State<ReadScreen> {
   List<Map<String, dynamic>>? _sources;
   List<Map<String, dynamic>>? _results;
   bool _searching = false;
+
+  /// How closely each of [_results] holds what was typed, and what that
+  /// says about it as a quotation. Null until worked out (or for one word).
+  _QuoteResult? _quote;
 
   /// Set when a search threw rather than returned nothing. The two look the
   /// same on screen otherwise, and they are not the same thing.
@@ -258,6 +264,7 @@ class _ReadScreenState extends State<ReadScreen> {
     setState(() {
       _searching = true;
       _searchError = null;
+      _quote = null;
     });
     // Guarded, because the alternative is a spinner that never stops. A throw
     // out of search() — an FTS5 syntax error was one, before the query builder
@@ -266,10 +273,42 @@ class _ReadScreenState extends State<ReadScreen> {
     // the app. A reader is owed a sentence and a usable tab.
     final db = context.read<DatabaseService>();
     try {
-      final rows = await db.search(text, limit: 40, within: _scope);
+      var rows = await db.search(text, limit: 40, within: _scope);
       if (!mounted) return;
+      // Off the main isolate: forty chapters compared word by word.
+      final quote = await compute(_checkQuote, (
+        query: text,
+        contents: [for (final r in rows) r['content'] as String? ?? ''],
+        years: [for (final r in rows) r['date_composed'] as String?],
+        works: [for (final r in rows) r['source_id'] as int?],
+        known: [
+          for (final s in _sources ?? const <Map<String, dynamic>>[])
+            if ((s['author'] as String?)?.trim().isNotEmpty ?? false)
+              (s['author'] as String).trim(),
+        ],
+      ));
+      if (!mounted || _query.text != text) return;
+      // The passage the verdict is about leads, so the card and the first
+      // result agree.
+      final lead = quote?.offered == true ? quote!.verdict.index : null;
+      var matches = quote?.matches;
+      if (lead != null && lead > 0 && matches != null) {
+        rows = [rows[lead], ...rows.sublist(0, lead), ...rows.sublist(lead + 1)];
+        matches = [
+          matches[lead],
+          ...matches.sublist(0, lead),
+          ...matches.sublist(lead + 1)
+        ];
+      }
       setState(() {
         _results = rows;
+        _quote = quote == null
+            ? null
+            : _QuoteResult(
+                matches: matches!,
+                verdict: quote.verdict,
+                offered: quote.offered,
+                lead: lead != null);
         _searching = false;
       });
     } catch (_) {
@@ -369,6 +408,7 @@ class _ReadScreenState extends State<ReadScreen> {
           : _results != null
               ? _Results(
                   rows: _results!,
+                  quote: _quote,
                   problem: _searchError,
                   scope: _scope,
                   onClearScope: () => _keepWithin(null),
@@ -1060,8 +1100,60 @@ class _SourceTile extends StatelessWidget {
   }
 }
 
+/// What [_checkQuote] works out for a search: how closely each row holds the
+/// query, and the verdict on it as a quotation.
+class _QuoteResult {
+  /// One per row, in the rows' order.
+  final List<QuoteMatch> matches;
+  final QuoteVerdict verdict;
+
+  /// Whether to show [verdict] ([QuoteCheck.offersVerdict]).
+  final bool offered;
+
+  /// Whether the first row is the verdict's passage.
+  final bool lead;
+
+  const _QuoteResult({
+    required this.matches,
+    required this.verdict,
+    required this.offered,
+    this.lead = false,
+  });
+}
+
+/// [QuoteCheck] over a search's rows, or null when the query is one word
+/// (nothing to compare as a line). Top level, for [compute].
+_QuoteResult? _checkQuote(
+    ({
+      String query,
+      List<String> contents,
+      List<String?> years,
+      List<int?> works,
+      List<String> known,
+    }) input) {
+  final quotes = QuoteCheck.quotations(input.query);
+  if (quotes.isEmpty) return null;
+  final matches = [
+    for (final c in input.contents) QuoteCheck.matchAny(quotes, c),
+  ];
+  final verdict = QuoteCheck.judge(input.query, input.contents,
+      matches: matches,
+      years: input.years,
+      works: input.works,
+      known: input.known);
+  return _QuoteResult(
+    matches: matches,
+    verdict: verdict,
+    offered: QuoteCheck.offersVerdict(input.query, verdict.kind),
+  );
+}
+
 class _Results extends StatelessWidget {
   final List<Map<String, dynamic>> rows;
+
+  /// How closely each row holds the query, and the verdict on it as a
+  /// quotation, when it has two words or more.
+  final _QuoteResult? quote;
 
   /// Why there are no rows, when the reason is that the search failed rather
   /// than that the library holds nothing. Offering to browse collections is the
@@ -1076,6 +1168,7 @@ class _Results extends StatelessWidget {
 
   const _Results({
     required this.rows,
+    this.quote,
     this.problem,
     this.scope,
     this.onClearScope,
@@ -1083,19 +1176,29 @@ class _Results extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final verdict = quote != null && quote!.offered ? quote!.verdict : null;
     if (rows.isEmpty) {
       final message = problem;
+      // A quotation asked about and found nowhere: say so as the answer it
+      // is, not as an empty search.
+      final asked = message == null && verdict != null;
       return Center(
         child: Padding(
           // Centred in the space the search capsule leaves, not behind it.
           padding:
               EdgeInsets.fromLTRB(32, 32, 32, floatingBottomInset(context)),
           child: QuietEmptyState(
-            title: message == null ? 'Nothing found' : 'Search went wrong',
-            message: message ??
-                (scope == null
-                    ? 'Nothing in what you have installed matches.'
-                    : 'Nothing in ${scope!.name} matches.'),
+            title: asked
+                ? verdict.headline(within: scope?.name)
+                : message == null
+                    ? 'Nothing found'
+                    : 'Search went wrong',
+            message: asked
+                ? verdict.explanation(within: scope?.name)
+                : message ??
+                    (scope == null
+                        ? 'Nothing in what you have installed matches.'
+                        : 'Nothing in ${scope!.name} matches.'),
             action: message == null && scope != null
                 ? TextButton(
                     onPressed: onClearScope,
@@ -1125,25 +1228,54 @@ class _Results extends StatelessWidget {
         right: extra,
       ),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      itemCount: rows.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
-      itemBuilder: (context, index) {
+      itemCount: rows.length + (verdict == null ? 0 : 1),
+      separatorBuilder: (_, index) => verdict != null && index == 0
+          ? const SizedBox(height: 12)
+          : const Divider(height: 1),
+      itemBuilder: (context, item) {
+        if (verdict != null && item == 0) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _QuoteVerdictCard(
+              verdict: verdict,
+              row: quote!.lead ? rows.first : null,
+              scope: scope,
+            ),
+          );
+        }
+        final index = verdict == null ? item : item - 1;
         final row = rows[index];
         final body = (row['content'] as String? ?? '').replaceAll('\n', ' ');
+        final match = quote?.matches[index];
         return ListTile(
           title: Text(row['title'] as String? ?? 'Untitled',
               style: quietWorkTitle(context)),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                '${row['source_title'] ?? ''}'
-                '${row['tradition'] != null ? ' · ${row['tradition']}' : ''}',
-                style: Theme.of(context).textTheme.labelSmall,
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      '${row['source_title'] ?? ''}'
+                      '${row['tradition'] != null ? ' · ${row['tradition']}' : ''}',
+                      style: Theme.of(context).textTheme.labelSmall,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (match != null && match.kind != QuoteMatchKind.none) ...[
+                    const SizedBox(width: 8),
+                    _MatchLabel(match.kind),
+                  ],
+                ],
               ),
               const SizedBox(height: 2),
               Text(
-                body.length > 160 ? '${body.substring(0, 160)}…' : body,
+                match != null && match.kind != QuoteMatchKind.none
+                    ? _snippetAt(body, match.start)
+                    : body.length > 160
+                        ? '${body.substring(0, 160)}…'
+                        : body,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1158,6 +1290,185 @@ class _Results extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// About 160 characters of [body] from a little before [start], cut at
+/// word boundaries, so a result shows the words it matched rather than its
+/// opening.
+String _snippetAt(String body, int start) {
+  var from = start <= 40 ? 0 : start - 40;
+  if (from > 0) {
+    final space = body.indexOf(' ', from);
+    from = space < 0 || space >= start ? start : space + 1;
+  }
+  var to = from + 160;
+  if (to >= body.length) {
+    to = body.length;
+  } else {
+    final space = body.lastIndexOf(' ', to);
+    if (space > start) to = space;
+  }
+  return '${from > 0 ? '…' : ''}${body.substring(from, to).trim()}'
+      '${to < body.length ? '…' : ''}';
+}
+
+/// "Exact" or "Close" beside a result: how much weight it can bear as the
+/// source of what was typed. Nothing for a passage that only shares words.
+class _MatchLabel extends StatelessWidget {
+  final QuoteMatchKind kind;
+
+  const _MatchLabel(this.kind);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final exact = kind == QuoteMatchKind.exact;
+    final colour =
+        exact ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant;
+    return Semantics(
+      label: exact ? 'Exact match' : 'Close match',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: colour.withValues(alpha: 0.5), width: 0.5),
+        ),
+        child: Text(
+          exact ? 'Exact' : 'Close',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: colour,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The answer to "is this quote real?", above the results: how closely the
+/// library holds the line, the words as the source has them, and where.
+class _QuoteVerdictCard extends StatelessWidget {
+  final QuoteVerdict verdict;
+
+  /// The passage that holds it, when one does (the first result).
+  final Map<String, dynamic>? row;
+  final LibraryScope? scope;
+
+  const _QuoteVerdictCard({required this.verdict, this.row, this.scope});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final row = this.row;
+    final content = row?['content'] as String? ?? '';
+    final found = row != null && verdict.kind != QuoteMatchKind.none;
+    var words = found
+        ? content
+            .substring(verdict.match.start, verdict.match.end)
+            .replaceAll(RegExp(r'\s+'), ' ')
+        : verdict.quote;
+    if (words.length > 280) words = '${words.substring(0, 280).trimRight()}…';
+    final author = (row?['source_author'] as String?)?.trim();
+    final source = [
+      if (author != null && author.isNotEmpty) author,
+      if ((row?['source_title'] as String?)?.isNotEmpty ?? false)
+        row!['source_title'] as String,
+      if ((row?['title'] as String?)?.isNotEmpty ?? false)
+        row!['title'] as String,
+    ].join(' · ');
+    final note = found ? verdict.attributionNote(author) : null;
+    final also = found ? verdict.alsoNote : null;
+
+    final card = Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const QuietLabel('Is this quote real?',
+              padding: EdgeInsets.only(bottom: 6)),
+          Text(
+            verdict.headline(within: scope?.name),
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontFamily: kDisplayFontFamily,
+              fontWeight: FontWeight.w400,
+              fontSize: 24,
+              height: 1.1,
+              color: scheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            verdict.explanation(within: scope?.name),
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+          ),
+          if (found) ...[
+            const SizedBox(height: 14),
+            QuietQuoted(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    words,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontFamily: kReadingFontFamily,
+                      color: scheme.onSurface,
+                      height: 1.45,
+                    ),
+                  ),
+                  if (source.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      source,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          if (note != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              note,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          if (also != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              also,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    return QuietCell(
+      child: found
+          ? InkWell(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      ContentDetailScreen(contentId: row['id'] as int),
+                ),
+              ),
+              child: card,
+            )
+          : card,
     );
   }
 }
