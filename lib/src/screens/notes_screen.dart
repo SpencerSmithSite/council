@@ -7,6 +7,7 @@ import '../theme/floating_controls.dart';
 import '../theme/quiet_widgets.dart';
 import '../theme/highlight_colours.dart';
 import '../util/relative_date.dart';
+import '../widgets/export_notes.dart';
 import 'content_detail_screen.dart';
 import 'note_editor_screen.dart';
 
@@ -80,21 +81,38 @@ class NotesScreenState extends State<NotesScreen>
           // Under the large title the two lists are a pair of words, not a
           // full-width strip of tabs: left-aligned, the chosen one in ink over
           // a short accent rule, on a hairline.
+          //
+          // Export sits at the far end of the same line: it acts on both
+          // lists (and the bookmarks), so it belongs to the page rather than
+          // to either tab.
           Padding(
             padding: EdgeInsets.symmetric(horizontal: extra + 4),
-            child: TabBar(
-              controller: _tabs,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              labelColor: theme.colorScheme.onSurface,
-              unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
-              labelStyle: theme.textTheme.titleSmall,
-              unselectedLabelStyle: theme.textTheme.titleSmall,
-              indicatorSize: TabBarIndicatorSize.label,
-              indicatorColor: theme.colorScheme.primary,
-              dividerColor: theme.dividerColor,
-              dividerHeight: 0.5,
-              tabs: const [Tab(text: 'Notes'), Tab(text: 'Highlights')],
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: theme.dividerColor, width: 0.5),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TabBar(
+                      controller: _tabs,
+                      isScrollable: true,
+                      tabAlignment: TabAlignment.start,
+                      labelColor: theme.colorScheme.onSurface,
+                      unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
+                      labelStyle: theme.textTheme.titleSmall,
+                      unselectedLabelStyle: theme.textTheme.titleSmall,
+                      indicatorSize: TabBarIndicatorSize.label,
+                      indicatorColor: theme.colorScheme.primary,
+                      dividerHeight: 0,
+                      tabs: const [Tab(text: 'Notes'), Tab(text: 'Highlights')],
+                    ),
+                  ),
+                  const _ExportButton(),
+                ],
+              ),
             ),
           ),
           Expanded(
@@ -112,6 +130,7 @@ class NotesScreenState extends State<NotesScreen>
     return Scaffold(
       appBar: AppBar(
         title: const Text('Notes'),
+        actions: const [_ExportButton()],
         bottom: tabs,
       ),
       body: TabBarView(
@@ -121,6 +140,20 @@ class NotesScreenState extends State<NotesScreen>
           _HighlightsList(highlights: _highlights, onChanged: _load),
         ],
       ),
+    );
+  }
+}
+
+/// Exports every note, highlight and bookmark to one Markdown file.
+class _ExportButton extends StatelessWidget {
+  const _ExportButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: () => exportNotes(context, origin: originOf(context)),
+      icon: Icon(AppIcons.export, size: 18),
+      label: const Text('Export'),
     );
   }
 }
