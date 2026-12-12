@@ -90,6 +90,115 @@ public enum QueryShaping {
         return terms
     }
 
+    // MARK: - Phrase and near
+
+    /// The most words a query may have for the whole of it to be tried as an
+    /// exact phrase. Famous lines are far shorter; a pasted paragraph is not
+    /// going to appear verbatim, and is not worth a phrase scan.
+    public static let phraseMaxWords = 64
+
+    /// The most distinct terms `nearMatchQuery` will ask to appear together.
+    public static let nearMaxTerms = 16
+
+    /// Characters that open or close a quoted phrase: the straight quote and
+    /// the curly ones iOS and macOS type in its place.
+    static let quoteMarks: Set<Unicode.Scalar> = ["\u{22}", "\u{201C}", "\u{201D}", "\u{201E}"]
+
+    /// The FTS5 expression for the exact phrase the reader typed, or empty
+    /// when there is none to try.
+    ///
+    /// Search ranks by bm25 over the OR of the query's words, so a famous line
+    /// made of common words sinks: "made man that we might be made God" ranked
+    /// Athanasius below the top 40 against the full library, because every
+    /// sermon that says "God" and "made" often enough outscores the one
+    /// passage with the words in order. `lexicalSearch` puts phrase matches
+    /// first.
+    ///
+    /// Text the reader put in quotes ("…" or “…”) is the phrase, one per
+    /// quoted part. Otherwise the whole query is, when it has 2 to
+    /// `phraseMaxWords` words: a single word is already what the OR query
+    /// matches.
+    ///
+    /// The text goes to FTS5 as typed, inside one quoted string, so the
+    /// tokenizer splits it exactly as it split the corpus: stopwords, short
+    /// words, apostrophes and combining accents included. Inside the string
+    /// only a quote is special, and it is written doubled.
+    public static func phraseMatchQuery(_ query: String) -> String {
+        phrases(query).map(quotedPhrase).joined(separator: " OR ")
+    }
+
+    /// The phrases `phraseMatchQuery` asks for, as typed and unquoted. The
+    /// search screen marks them whole in the passages that contain them
+    /// (`SearchHits`).
+    public static func phrases(_ query: String) -> [String] {
+        var quoted: [String] = []
+        var buffer = String.UnicodeScalarView()
+        var inQuote = false
+        var sawQuote = false
+        for scalar in query.unicodeScalars {
+            if quoteMarks.contains(scalar) {
+                sawQuote = true
+                if inQuote { quoted.append(String(buffer)) }
+                buffer = String.UnicodeScalarView()
+                inQuote.toggle()
+            } else if inQuote {
+                buffer.append(scalar)
+            }
+        }
+
+        var phrases = quoted.filter { wordCount($0) > 0 }
+        if !sawQuote || phrases.isEmpty {
+            let words = wordCount(query)
+            phrases = words >= 2 && words <= phraseMaxWords ? [query] : []
+        }
+        return phrases
+    }
+
+    /// The FTS5 expression asking for every search term within a few words of
+    /// the others, or empty when the query has fewer than 2 distinct terms
+    /// (or more than `nearMaxTerms`).
+    ///
+    /// The near-miss of `phraseMatchQuery`: a line quoted from memory with a
+    /// word changed or a stopword out of place, or a question whose key words
+    /// a passage uses together ("chief end of man is to glorify God" finds the
+    /// Westminster catechisms here, where the exact wording is in Spurgeon).
+    /// The window grows with the number of terms, leaving room for the
+    /// stopwords and short words `ftsMatchQuery` drops between them.
+    public static func nearMatchQuery(_ query: String) -> String {
+        var seen = Set<ExactString>()
+        let terms = ftsTerms(query).filter { seen.insert(ExactString(DartText.lowercased($0))).inserted }
+        guard terms.count >= 2 && terms.count <= nearMaxTerms else { return "" }
+        return "NEAR(" + terms.map(prefixTerm).joined(separator: " ") + ", \(terms.count + 6))"
+    }
+
+    /// Runs of letters and digits (`[\p{L}\p{N}]+` in Dart): how many words a
+    /// phrase has, for the limits above. Close to how FTS5's tokenizer
+    /// splits, but only used for counting.
+    static func wordCount(_ text: String) -> Int {
+        var count = 0
+        var inWord = false
+        for scalar in text.unicodeScalars {
+            let isWord = scalar != "_" && !DartText.isRegExpWhitespace(scalar) && keepsInFTS(scalar)
+            if isWord && !inWord { count += 1 }
+            inWord = isWord
+        }
+        return count
+    }
+
+    /// One FTS5 phrase: the text in a quoted string, a literal quote doubled.
+    /// By scalar, as `escapeLike` is: a quote followed by a combining mark is
+    /// one Character, which `replacing` would miss.
+    static func quotedPhrase(_ text: String) -> String {
+        var out = String.UnicodeScalarView()
+        out.append("\"")
+        for scalar in text.unicodeScalars {
+            out.append(scalar)
+            if scalar == "\"" { out.append("\"") }
+        }
+        out.append("\"")
+        return String(out)
+    }
+
     private static func keepsInFTS(_ scalar: Unicode.Scalar) -> Bool {
         if scalar == "_" || DartText.isRegExpWhitespace(scalar) { return true }
         switch scalar.properties.generalCategory {

@@ -1386,7 +1386,12 @@ see; the Mac's came off.
       address or a .local name) now reads "Stays on your own network" in
       grey rather than warning; one on this machine, "Nothing leaves your
       device".
-- [ ] **Mac: Library's toolbar buttons float in the middle.** Seen
+- [x] **Mac: Library's toolbar buttons float in the middle.** **Done
+      2026-12-12** (PR #157): Collapse All and the star now sit together just
+      left of the search field. Library puts its own flexible space first in
+      its toolbar (`quietNavigationTitle(_:trailingSpace: false)`), because
+      the space from a separate `.toolbar` modifier came after its buttons.
+      Seen
       2026-12-10: Collapse/Expand All and the star filter sit mid-toolbar,
       apart from each other and from the search field. All three should sit
       together at the right, the buttons just left of the search field. The
@@ -1741,7 +1746,10 @@ item below is described the way Council would do it, and none of it copies
 their wording, design or code. Sources they hold that Council does not are in
 SOURCES.md, under *Found by comparison*.
 
-- [ ] **"Is this quote real?"** Paste a quotation and Council says whether it
+- [ ] **"Is this quote real?"** *In Search since 2026-12-12 (both apps):
+      a quoted line gets a verdict with the source's words, its author, and
+      a note when it was pinned on someone else. Still to do: from Ask, and
+      the MCP tool.* Paste a quotation and Council says whether it
       is in the library word for word, nearly (a letter or a word different),
       only in part (words left out), or not at all, and names who actually
       wrote it when that is someone other than the person it is usually pinned
@@ -1749,7 +1757,9 @@ SOURCES.md, under *Found by comparison*.
       that holds the text is the thing that can settle them. In the app first
       (from Search and from Ask), then as an MCP tool beside the one above.
 
-- [ ] **Say how close each match is.** Search results and Ask's citations mark
+- [ ] **Say how close each match is.** *Search results are labelled Exact or
+      Close since 2026-12-12 (both apps); Ask's citations still to do.*
+      Search results and Ask's citations mark
       a passage as an exact, near or loose match for what was asked, so a
       passage that is merely on the topic is never read as the source of a
       phrase. The coverage notice already says when the library is thin; this
@@ -1806,6 +1816,14 @@ SOURCES.md, under *Found by comparison*.
 - [ ] **Reading plans.** Through the Bible, through a confession or catechism,
       or through a long work a little a day, with the place kept on Home under
       Continue reading.
+
+- [x] **Export notes, highlights and bookmarks.** One readable Markdown file
+      of everything the reader has written, marked and kept, until there is
+      sync, and after it as a copy of their own. **Done 2026-12-12**: Export
+      on the Notes screen and in Settings in every app; the share sheet on
+      iPhone, iPad and Android, a Save dialog on the Mac, Windows and Linux.
+      Both apps write the same file (`shared/golden/export/`). Import back
+      in is not done.
 
 - [ ] **Notes, highlights and bookmarks on every device.** iCloud on Apple, so
       nothing needs an account. Flutter platforms need their own answer.

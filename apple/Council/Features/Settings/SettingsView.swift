@@ -17,6 +17,8 @@ import SwiftUI
 ///   none (`daily_catechism`), the same choice as the menu on Home.
 /// - **Library**: Content Packs (Flutter's "Manage content", pushing
 ///   `BrowseView`), and Semantic Search only when it couldn't start.
+/// - **Your Notes**: Export, every note, highlight and bookmark as one
+///   Markdown file (`NotesExportButton`), as on the Notes toolbar.
 /// - **Read Aloud**: the voice (pushes `VoicePickerView`) and the speed.
 /// - **AI**: the backend (pushes `AIBackendView`) and Show Citations
 ///   (`show_citations`), which the Ask tab reads to hide the sources under
@@ -40,6 +42,8 @@ struct SettingsView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var confirmingReset = false
+    /// The Mac's Export button was pressed (`notesExporter`).
+    @State private var exportRequested = false
     /// The library's size for About; nil until counted.
     @State private var stats: LibraryStats?
 
@@ -48,6 +52,7 @@ struct SettingsView: View {
             appearanceSection
             homeSection
             librarySection
+            notesSection
             readAloudSection
             aiSection
             UpdateSettingsSection()
@@ -55,6 +60,7 @@ struct SettingsView: View {
             resetSection
         }
         .formStyle(.grouped)
+        .notesExporter(requested: $exportRequested)
         .navigationTitle("Settings")
         .councilScreenBackground(grouped: true)
         #if os(macOS)
@@ -139,6 +145,17 @@ struct SettingsView: View {
     private var installedSummary: String {
         let count = model.packLibrary.installed.count
         return count == 0 ? String(localized: "None") : String(localized: "\(count) Installed")
+    }
+
+    // MARK: - Your Notes
+
+    /// Every note, highlight and bookmark as one Markdown file: the same
+    /// export as the Notes toolbar's, for a reader who looks for it here.
+    private var notesSection: some View {
+        Section("Your Notes") {
+            NotesExportButton(style: .row, requested: $exportRequested)
+        }
+        .councilListRow()
     }
 
     // MARK: - Read Aloud

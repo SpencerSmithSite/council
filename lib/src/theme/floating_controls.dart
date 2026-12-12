@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'floating_insets.dart';
@@ -37,6 +38,10 @@ class AppIcons {
   static IconData get citations => Icons.format_quote;
   static IconData get emptyChat => Icons.chat_bubble_outline;
   static IconData get notes => Icons.sticky_note_2_outlined;
+  // Android shares the file; Windows and Linux save it.
+  static IconData get export => defaultTargetPlatform == TargetPlatform.android
+      ? Icons.share_outlined
+      : Icons.file_download_outlined;
   static IconData get history => Icons.history;
   static IconData get newChat => Icons.add_comment_outlined;
   static IconData get listen => Icons.play_circle_outline;
