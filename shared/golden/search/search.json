@@ -189,6 +189,7 @@
         ],
         "lexical": [24555,24497,24489,24537,24557,24500,24515,24578,24520,24564,24725,24539],
         "tagIds": [],
+        "proximity": null,
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
@@ -389,6 +390,7 @@
         ],
         "lexical": [24597,24604,24603,23920,24591,24598,24616,24615,24683,24613,24608,24609],
         "tagIds": [],
+        "proximity": null,
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
@@ -589,6 +591,7 @@
         ],
         "lexical": [23573,23570,23572,23577,23567,23590,23562,23580,23569,23563,23564,23565],
         "tagIds": [],
+        "proximity": null,
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
@@ -789,6 +792,7 @@
         ],
         "lexical": [24632,24641,24627,24648,24624,24644,24621,24638,24637,24639,24645,24642],
         "tagIds": [],
+        "proximity": null,
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
@@ -989,6 +993,7 @@
         ],
         "lexical": [24133,24130,24152,24116,24169,24166,24168,24135,24185,24155,24128,24158],
         "tagIds": [],
+        "proximity": null,
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
@@ -1195,6 +1200,12 @@
         ],
         "lexical": [24608,24607,24701,24705,24651,24677,24606,24671,24687,24680,24682,24684],
         "tagIds": [24607,24608,23742,24462,24492,24494],
+        "proximity": {
+          "match": "NEAR(\"justification\"* \"faith\"*, 4)",
+          "limit": 24,
+          "ids": [],
+          "ranks": []
+        },
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
@@ -1389,6 +1400,7 @@
         ],
         "lexical": [24506,24594,24489,24696,24609,24524,24666,24711,24658,24576,24593,24525],
         "tagIds": [24489,24506,24507,24515,24525,24533],
+        "proximity": null,
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
@@ -1595,20 +1607,26 @@
         ],
         "lexical": [24491,24536,23773,23843,24355,24132,24040,24066,24154,24608,24053,23811],
         "tagIds": [],
+        "proximity": {
+          "match": "NEAR(\"love\"* \"enemies\"*, 4)",
+          "limit": 24,
+          "ids": [24536,24491,23843],
+          "ranks": [-3.500036068476433,-2.5060446151492206,-2.11720608801336]
+        },
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
         "semantic": [24094,24089,24060,24073,24091,23846,24038,24711,24615,24053,24099,24042,24153,24070,24193,24044,23673,23742,24673,24104,24569,24209,24202,24441],
-        "fused": [24053,24094,24491,24089,24536,23773,24060,23843,24073,24091,24355,23846,24132,24038,24040,24066,24711,24154,24615,24608,24099,23811,24042,24153],
+        "fused": [24053,24491,24536,23843,24094,24089,23773,24060,24073,24091,24355,23846,24132,24038,24040,24066,24711,24154,24615,24608,24099,23811,24042,24153],
         "namedTraditionCalls": [],
-        "final": [24053,24094,24491,24089,24536,23773],
+        "final": [24053,24491,24536,23843,24094,24089],
         "finalContent": [
           {"id":24053,"length":1219,"head":"1. I will love thee, O LORD, my strength.\n2. The"},
-          {"id":24094,"length":1770,"head":"1. Deliver me from mine enemies, O my God: defen"},
           {"id":24491,"length":1773,"head":" marry her that is divorced committeth adultery."},
-          {"id":24089,"length":572,"head":"1. Save me, O God, by thy name, and judge me by "},
           {"id":24536,"length":1237,"head":"u that are full! for ye shall hunger. Woe unto y"},
-          {"id":23773,"length":1239,"head":"se they came not to the help of the LORD, to the"}
+          {"id":23843,"length":1240,"head":"1. And it was told Joab, Behold, the king weepet"},
+          {"id":24094,"length":1770,"head":"1. Deliver me from mine enemies, O my God: defen"},
+          {"id":24089,"length":572,"head":"1. Save me, O God, by thy name, and judge me by "}
         ]
       }
     },
@@ -1801,20 +1819,26 @@
         ],
         "lexical": [24555,24731,24746,24739,24745,23966,23579,24738,23703,23702,23681,24405],
         "tagIds": [],
+        "proximity": {
+          "match": "NEAR(\"lamb\"* \"God\"*, 4)",
+          "limit": 24,
+          "ids": [24746,24555,23579,24738,24745],
+          "ranks": [-3.980859433977993,-3.3301516707868974,-2.843880206495757,-2.813344995028221,-2.646036198689598]
+        },
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
         "semantic": [23619,24741,24393,24729,24737,24564,23702,23703,23636,24743,24746,24738,24745,24241,23836,23661,24282,24058,23641,24611,24301,23630,24709,24180],
-        "fused": [24746,23702,23703,24745,24738,23619,24555,24731,24741,24393,24729,24739,24737,23966,24564,23579,23636,24743,23681,24405,24241,23836,23661,24282],
+        "fused": [24746,24745,24738,23702,23703,24555,23579,23619,24731,24741,24393,24729,24739,24737,23966,24564,23636,24743,23681,24405,24241,23836,23661,24282],
         "namedTraditionCalls": [],
-        "final": [24746,23702,23703,24745,24738,23619],
+        "final": [24746,24745,24738,23702,23703,24555],
         "finalContent": [
           {"id":24746,"length":1158,"head":"1. And he shewed me a pure river of water of lif"},
-          {"id":23702,"length":1156,"head":"1. And the LORD spake unto Moses, saying,\n2. Com"},
-          {"id":23703,"length":1153,"head":"1. And in the seventh month, on the first day of"},
           {"id":24745,"length":1199,"head":", and the abominable, and murderers, and whoremo"},
           {"id":24738,"length":1227,"head":"1. And I looked, and, lo, a Lamb stood on the mo"},
-          {"id":23619,"length":1257,"head":"1. And the LORD spake unto Moses and Aaron in th"}
+          {"id":23702,"length":1156,"head":"1. And the LORD spake unto Moses, saying,\n2. Com"},
+          {"id":23703,"length":1153,"head":"1. And in the seventh month, on the first day of"},
+          {"id":24555,"length":1289,"head":"sayest thou of thyself?\n23. He said, I am the vo"}
         ]
       }
     },
@@ -2007,19 +2031,25 @@
         ],
         "lexical": [23574,24578,24140,23609,23883,23578,23673,23911,24582,24651,23583,23613],
         "tagIds": [],
+        "proximity": {
+          "match": "NEAR(\"covenant\"* \"Abraham\"*, 4)",
+          "limit": 24,
+          "ids": [24140,23609,23574,23883,23578,23911,23673,24582],
+          "ranks": [-4.674810955876721,-4.638944678843429,-4.5928647845237105,-4.3489176204469935,-4.327369599943773,-4.1382741661400635,-3.4228585460328254,-3.146116691005342]
+        },
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
         "semantic": [23574,24140,24336,24607,23739,24651,23613,23581,23673,23578,24652,24333,23577,24305,24379,23747,23575,24698,23583,23641,23797,23979,23579,23893],
-        "fused": [23574,24140,23578,24651,23673,23613,23583,24578,24336,23609,24607,23739,23883,23581,23911,24582,24652,24333,23577,24305,24379,23747,23575,24698],
+        "fused": [23574,24140,23578,23673,24651,23613,23583,23609,23883,23911,24582,24578,24336,24607,23739,23581,24652,24333,23577,24305,24379,23747,23575,24698],
         "namedTraditionCalls": [],
-        "final": [23574,24140,23578,24651,23673,23613],
+        "final": [23574,24140,23578,23673,24651,23613],
         "finalContent": [
           {"id":23574,"length":1257,"head":"1. And when Abram was ninety years old and nine,"},
           {"id":24140,"length":1189,"head":"1. O give thanks unto the LORD; call upon his na"},
           {"id":23578,"length":1120,"head":"1. And the LORD visited Sarah as he had said, an"},
-          {"id":24651,"length":1186,"head":"1. O foolish Galatians, who hath bewitched you, "},
           {"id":23673,"length":1563,"head":"r enemies shall eat you up.\n39. And they that ar"},
+          {"id":24651,"length":1186,"head":"1. O foolish Galatians, who hath bewitched you, "},
           {"id":23613,"length":1268,"head":"1. Then the LORD said unto Moses, Now shalt thou"}
         ]
       }
@@ -2213,16 +2243,22 @@
         ],
         "lexical": [24715,24213,24624,23705,24637,24724,23693,24115,24613,23764,24678,23709],
         "tagIds": [],
+        "proximity": {
+          "match": "NEAR(\"person\"* \"saved\"*, 4)",
+          "limit": 24,
+          "ids": [24715],
+          "ranks": [-5.448897927521225]
+        },
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
         "semantic": [24711,24620,24281,23846,24055,24696,24579,24611,24068,24538,24640,24703,24712,24615,24658,24070,24022,24683,24654,24677,24636,24557,24689,24709],
-        "fused": [24711,24715,24213,24620,24281,24624,23705,23846,24055,24637,24696,24724,23693,24579,24115,24611,24068,24613,23764,24538,24640,24678,23709,24703],
+        "fused": [24715,24711,24213,24620,24281,24624,23705,23846,24055,24637,24696,24724,23693,24579,24115,24611,24068,24613,23764,24538,24640,24678,23709,24703],
         "namedTraditionCalls": [],
-        "final": [24711,24715,24213,24620,24281,24624],
+        "final": [24715,24711,24213,24620,24281,24624],
         "finalContent": [
-          {"id":24711,"length":1044,"head":"e that is in you with meekness and fear:\n16. Hav"},
           {"id":24715,"length":1192,"head":"1. But there were false prophets also among the "},
+          {"id":24711,"length":1044,"head":"e that is in you with meekness and fear:\n16. Hav"},
           {"id":24213,"length":1241,"head":" he shall fall himself into his own pit: but the"},
           {"id":24620,"length":1515,"head":"are saved it is the power of God.\n19. For it is "},
           {"id":24281,"length":1243,"head":"ll come after thee; in chains they shall come ov"},
@@ -2419,20 +2455,26 @@
         ],
         "lexical": [24712,24710,24711,24703,24221,24489,24684,24204,24051,24505,24678,24671],
         "tagIds": [],
+        "proximity": {
+          "match": "NEAR(\"good\"* \"people\"*, 4) OR NEAR(\"good\"* \"suffer\"*, 4) OR NEAR(\"people\"* \"suffer\"*, 4)",
+          "limit": 24,
+          "ids": [24703,24140,23911,24701,24594,24688,24228,23745,24316,24377,23768],
+          "ranks": [-2.3997680315129637,-2.184256772613775,-1.9335655408612902,-1.8657873165433143,-1.81507204491321,-0.7019767353948896,-0.648460872525933,-0.5647843166161352,-0.5252985775989502,-0.45991827986644446,-0.4331816731670823]
+        },
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
         "semantic": [24199,24069,24536,24038,24070,24491,24611,24711,24202,24142,24214,24604,24076,24689,24198,24196,24213,24014,24207,24708,24658,23911,24239,23979],
-        "fused": [24711,24199,24712,24069,24710,24536,24038,24703,24070,24221,24489,24491,24611,24684,24204,24051,24202,24142,24505,24214,24678,24604,24671,24076],
+        "fused": [24711,24703,23911,24199,24712,24069,24710,24536,24038,24070,24221,24489,24491,24611,24684,24204,24051,24202,24142,24505,24214,24678,24604,24671],
         "namedTraditionCalls": [],
-        "final": [24711,24199,24712,24069,24710,24536],
+        "final": [24711,24703,23911,24199,24712,24069],
         "finalContent": [
           {"id":24711,"length":1235,"head":"nd as being heirs together of the grace of life;"},
+          {"id":24703,"length":1759,"head":"r, whereof they have no right to eat which serve"},
+          {"id":23911,"length":1193,"head":"1. So they brought the ark of God, and set it in"},
           {"id":24199,"length":1226,"head":" shall flourish.\n12. There is a way which seemet"},
           {"id":24712,"length":1219,"head":"1. Forasmuch then as Christ hath suffered for us"},
-          {"id":24069,"length":1214,"head":"1. I will bless the LORD at all times: his prais"},
-          {"id":24710,"length":1158,"head":" But ye are a chosen generation, a royal priesth"},
-          {"id":24536,"length":1234,"head":"1. And it came to pass on the second sabbath aft"}
+          {"id":24069,"length":1214,"head":"1. I will bless the LORD at all times: his prais"}
         ]
       }
     },
@@ -2625,20 +2667,26 @@
         ],
         "lexical": [23562,24377,23709,24617,23905,24392,23780,23593,23877,24550,24608,23694],
         "tagIds": [],
+        "proximity": {
+          "match": "NEAR(\"happens\"* \"after\"*, 4) OR NEAR(\"happens\"* \"die\"*, 4) OR NEAR(\"after\"* \"die\"*, 4)",
+          "limit": 24,
+          "ids": [24699,24611,24634],
+          "ranks": [-1.2030359722078898,-1.056702274233564,-0.923099624684391]
+        },
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
         "semantic": [24609,24634,24611,24745,24310,24565,24526,24665,24159,24735,23997,24550,24699,23715,24696,24639,24592,24640,24711,24007,24566,24636,23661,23836],
-        "fused": [24550,23562,24609,24377,24634,23709,24611,24617,24745,23905,24310,24392,24565,23780,24526,23593,24665,23877,24159,24735,23997,24608,23694,24699],
+        "fused": [24550,24634,24611,24699,23562,24609,24377,23709,24617,24745,23905,24310,24392,24565,23780,24526,23593,24665,23877,24159,24735,23997,24608,23694],
         "namedTraditionCalls": [],
-        "final": [24550,23562,24609,24377,24634,23709],
+        "final": [24550,24634,24611,24699,23562,24609],
         "finalContent": [
           {"id":24550,"length":1203,"head":"on from the dead, neither marry, nor are given i"},
-          {"id":23562,"length":1196,"head":"1. This is the book of the generations of Adam. "},
-          {"id":24609,"length":1629,"head":"ckon ye also yourselves to be dead indeed unto s"},
-          {"id":24377,"length":1195,"head":"1. The word of the LORD came unto me again, sayi"},
           {"id":24634,"length":1201,"head":"1. Moreover, brethren, I declare unto you the go"},
-          {"id":23709,"length":1285,"head":" his refuge, whither he was fled;\n27. And the re"}
+          {"id":24611,"length":1183,"head":"1. There is therefore now no condemnation to the"},
+          {"id":24699,"length":898,"head":"ood is no remission.\n23. It was therefore necess"},
+          {"id":23562,"length":1196,"head":"1. This is the book of the generations of Adam. "},
+          {"id":24609,"length":1629,"head":"ckon ye also yourselves to be dead indeed unto s"}
         ]
       }
     },
@@ -2831,6 +2879,12 @@
         ],
         "lexical": [24694,24658,23688],
         "tagIds": [],
+        "proximity": {
+          "match": "NEAR(\"feeling\"* \"anxious\"*, 4) OR NEAR(\"feeling\"* \"tomorrow\"*, 4) OR NEAR(\"anxious\"* \"tomorrow\"*, 4)",
+          "limit": 24,
+          "ids": [],
+          "ranks": []
+        },
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
@@ -3025,22 +3079,28 @@
         ],
         "lexical": [24486,24650,24707,24649,24704,24724,24634,24590,24576,24517,24587,24536,24496,24515,24608,24519,24706,24643,24713,24524,23640,24530,24674,24614],
         "tagIds": [23563,23576,23589,23590,23591,23596],
+        "proximity": {
+          "match": "NEAR(\"King\"* \"James\"*, 4) OR NEAR(\"King\"* \"Bible\"*, 4) OR NEAR(\"James\"* \"Bible\"*, 4) OR NEAR(\"James\"* \"grace\"*, 4) OR NEAR(\"Bible\"* \"grace\"*, 4)",
+          "limit": 24,
+          "ids": [24486],
+          "ranks": [-29.20841023756214]
+        },
         "semanticLimit": 24,
         "allowedUnitIds": [
           [23558,24746]
         ],
         "allowedUnitCount": 1189,
         "semantic": [23969,24120,24056,24180,24147,24140,24641,24248,23590,24165,24138,23911,24046,24131,24141,23640,24297,24555,24656,24724,24068,23856,24201,24096],
-        "fused": [23590,24724,23640,23563,23969,24486,23576,24120,24650,23589,24056,24707,24180,24649,23591,24147,24704,23596,24140,24634,24641,24248,24590,24576],
+        "fused": [23590,24724,23640,24486,23563,23969,23576,24120,24650,23589,24056,24707,24180,24649,23591,24147,24704,23596,24140,24634,24641,24248,24590,24576],
         "namedTraditionCalls": [],
-        "final": [23590,24724,23640,23563,23969,24486],
+        "final": [23590,24724,23640,24486,23563,23969],
         "finalContent": [
           {"id":23590,"length":1126,"head":"1. And Jacob lifted up his eyes, and looked, and"},
           {"id":24724,"length":1225,"head":"1. Jude, the servant of Jesus Christ, and brothe"},
           {"id":23640,"length":1132,"head":"1. And the LORD said unto Moses, Depart, and go "},
+          {"id":24486,"length":992,"head":"1. For, behold, the day cometh, that shall burn "},
           {"id":23563,"length":1208,"head":"1. And it came to pass, when men began to multip"},
-          {"id":23969,"length":1099,"head":" unto the LORD my God,\n6. And said, O my God, I "},
-          {"id":24486,"length":992,"head":"1. For, behold, the day cometh, that shall burn "}
+          {"id":23969,"length":1099,"head":" unto the LORD my God,\n6. And said, O my God, I "}
         ]
       }
     },
@@ -3215,28 +3275,29 @@
           {
             "kind": "ftsScoped",
             "limit": 24,
-            "ids": [24613,24681,24526,24576,24604,24618,24685,24507,24573,24705,24554,24651,24593,24592,24583,23971,24176,24707,24137,23930,24561,24123,24101,24292],
-            "ranks": [-6.652730053499407,-6.586354096679559,-5.9592783573010735,-5.850826972400693,-5.656960394222376,-5.558518837662989,-5.515062878176382,-5.453904063312688,-5.274522538998427,-4.949236341985624,-4.73210167562293,-4.695275606054725,-4.670548738690445,-4.323740453951822,-4.27246787656231,-4.20809226625034,-4.159213045986865,-4.145980006364744,-4.096973033746318,-4.092401702741184,-4.0717842441390335,-3.9601612140977176,-3.8985901676036105,-3.8514117866976503]
+            "ids": [23971,24176,24137,23930,24123,24101,24292,24416,24668,24107,24732,24690,23856,24089,24708,24096,24144,24041,24711,24200,24039,24099,24661,24448],
+            "ranks": [-4.20809226625034,-4.159213045986865,-4.096973033746318,-4.092401702741184,-3.9601612140977176,-3.8985901676036105,-3.8514117866976503,-3.838305818870496,-3.8353457361078966,-3.8211769123710835,-3.784477047801143,-3.7081604410640523,-3.695064657800917,-3.6894319444607993,-3.62848543111737,-3.608976451070693,-3.5339578107081553,-3.5259351257840286,-3.5219248201808164,-3.515939001593412,-3.513956614518285,-3.452381307185876,-3.3947749592414787,-3.365329032398159]
           }
         ],
-        "lexical": [24613,24681,24526,24576,24604,24618,24685,24507,24573,24705,24554,24651,24593,24592,24583,23971,24176,24707,24137,23930,24561,24123,24101,24292],
+        "lexical": [23971,24176,24137,23930,24123,24101,24292,24416,24668,24107,24732,24690,23856,24089,24708,24096,24144,24041,24711,24200,24039,24099,24661,24448],
         "tagIds": [24576,24604,24613,24618,24681,23857],
+        "proximity": null,
         "semanticLimit": 24,
         "allowedUnitIds": [
           [23558,24746]
         ],
         "allowedUnitCount": 1189,
         "semantic": [24102,23930,24176,24121,24678,24680,24096,23856,24178,24100,24181,24416,24173,24180,24055,24063,24287,24157,24163,24615,24119,24665,24673,24131],
-        "fused": [24613,24576,24604,24681,24618,24176,23930,24102,24526,24121,24678,23857,24680,24096,24685,23856,24507,24178,24573,24100,24705,24181,24554,24416],
+        "fused": [24176,23930,24416,23856,24096,23971,24102,24576,24604,24137,24613,24121,24618,24123,24678,24681,23857,24101,24680,24292,24178,24668,24100,24107],
         "namedTraditionCalls": [],
-        "final": [24613,24576,24604,24681,24618,24176],
+        "final": [24176,23930,24416,23856,24096,23971],
         "finalContent": [
-          {"id":24613,"length":1200,"head":"1. Brethren, my heart’s desire and prayer to God"},
-          {"id":24576,"length":1781,"head":"phaeus, and Simon Zelotes, and Judas the brother"},
-          {"id":24604,"length":1189,"head":"1. Paul, a servant of Jesus Christ, called to be"},
-          {"id":24681,"length":1188,"head":"1. Rebuke not an elder, but intreat him as a fat"},
-          {"id":24618,"length":1179,"head":"1. We then that are strong ought to bear the inf"},
-          {"id":24176,"length":1068,"head":"1. Lord, I cry unto thee: make haste unto me; gi"}
+          {"id":24176,"length":1068,"head":"1. Lord, I cry unto thee: make haste unto me; gi"},
+          {"id":23930,"length":1127,"head":"nd said, O LORD God of Israel, there is no God l"},
+          {"id":24416,"length":1318,"head":"1. In the first year of Darius the son of Ahasue"},
+          {"id":23856,"length":1237,"head":"sedst him, saying, There shall not fail thee a m"},
+          {"id":24096,"length":683,"head":"1. Hear my cry, O God; attend unto my prayer.\n2."},
+          {"id":23971,"length":1180,"head":"1. The words of Nehemiah the son of Hachaliah. A"}
         ]
       }
     },
@@ -3435,6 +3496,12 @@
         ],
         "lexical": [24506,24594,24489,24696,24609,24524,24666,24711,24658,24576,24593,24525],
         "tagIds": [24489,24506,24507,24515,24525,24533],
+        "proximity": {
+          "match": "NEAR(\"Lutherans\"* \"baptism\"*, 4)",
+          "limit": 24,
+          "ids": [],
+          "ranks": []
+        },
         "semanticLimit": 24,
         "allowedUnitIds": [],
         "allowedUnitCount": 0,
@@ -3647,6 +3714,12 @@
         ],
         "lexical": [24688,24543,24687,24615,24514,24667,23939,24490,24665,24593,24501,24521],
         "tagIds": [],
+        "proximity": {
+          "match": "NEAR(\"Catholic\"* \"teaching\"*, 4) OR NEAR(\"Catholic\"* \"Eucharist\"*, 4) OR NEAR(\"teaching\"* \"Eucharist\"*, 4)",
+          "limit": 24,
+          "ids": [],
+          "ranks": []
+        },
         "semanticLimit": 24,
         "allowedUnitIds": [],
         "allowedUnitCount": 0,
@@ -3859,6 +3932,12 @@
         ],
         "lexical": [24608,24607],
         "tagIds": [24607,24608],
+        "proximity": {
+          "match": "NEAR(\"Catholics\"* \"Lutherans\"*, 4) OR NEAR(\"Catholics\"* \"justification\"*, 4) OR NEAR(\"Lutherans\"* \"justification\"*, 4)",
+          "limit": 24,
+          "ids": [],
+          "ranks": []
+        },
         "semanticLimit": 24,
         "allowedUnitIds": [],
         "allowedUnitCount": 0,
@@ -4084,6 +4163,12 @@
         ],
         "lexical": [],
         "tagIds": [24604,24614,24636,24641,24655,24660],
+        "proximity": {
+          "match": "NEAR(\"Calvinist\"* \"predestination\"*, 4)",
+          "limit": 24,
+          "ids": [],
+          "ranks": []
+        },
         "semanticLimit": 24,
         "allowedUnitIds": [],
         "allowedUnitCount": 0,
@@ -4296,11 +4381,17 @@
         ],
         "lexical": [24727,24633,24708,24746,24593,24726,24663,23794,24504,24583,24659,24619],
         "tagIds": [24583,24593,24633,24663,24727,24746],
+        "proximity": {
+          "match": "NEAR(\"early\"* \"church\"*, 4) OR NEAR(\"early\"* \"worship\"*, 4) OR NEAR(\"church\"* \"worship\"*, 4)",
+          "limit": 24,
+          "ids": [23794],
+          "ranks": [-4.5428378037871795]
+        },
         "semanticLimit": 24,
         "allowedUnitIds": [],
         "allowedUnitCount": 0,
         "semantic": [],
-        "fused": [24633,24727,24593,24746,24583,24663,24708,24726,23794,24504,24659,24619],
+        "fused": [24633,24727,24593,24746,24583,24663,23794,24708,24726,24504,24659,24619],
         "namedTraditionCalls": [],
         "final": [24633,24727,24593,24746,24583,24663],
         "finalContent": [
@@ -4508,20 +4599,26 @@
         ],
         "lexical": [24496,24527,24709,24728,24621,24293,24655,24086,24240,24299,24594,24583],
         "tagIds": [24086,24299,24541,24655,24658,24672],
+        "proximity": {
+          "match": "NEAR(\"ecumenical\"* \"councils\"*, 4) OR NEAR(\"ecumenical\"* \"Holy\"*, 4) OR NEAR(\"councils\"* \"Holy\"*, 4) OR NEAR(\"councils\"* \"Spirit\"*, 4) OR NEAR(\"Holy\"* \"Spirit\"*, 4)",
+          "limit": 24,
+          "ids": [24299,24411,24086,24710,24621,24672,24655,24658,24412,24541],
+          "ranks": [-3.2550863178809157,-2.9378269524198863,-2.8216203550377337,-2.8210513934430597,-2.7185692508631627,-2.674518098797029,-2.4708507503585695,-2.294619586251617,-1.8660181276085077,-1.5887808087750677]
+        },
         "semanticLimit": 24,
         "allowedUnitIds": [],
         "allowedUnitCount": 0,
         "semantic": [],
-        "fused": [24086,24655,24299,24496,24527,24541,24709,24728,24621,24658,24293,24672,24240,24594,24583],
+        "fused": [24086,24299,24655,24621,24541,24658,24672,24496,24527,24709,24728,24293,24240,24594,24583,24411,24710,24412],
         "namedTraditionCalls": [],
-        "final": [24086,24655,24299,24496,24527,24541],
+        "final": [24086,24299,24655,24621,24541,24658],
         "finalContent": [
           {"id":24086,"length":1195,"head":"1. Have mercy upon me, O God, according to thy l"},
-          {"id":24655,"length":1183,"head":"1. Paul, an apostle of Jesus Christ by the will "},
           {"id":24299,"length":1194,"head":" that the LORD hath bestowed on us, and the grea"},
-          {"id":24496,"length":1212,"head":"r two coats, neither shoes, nor yet staves: for "},
-          {"id":24527,"length":1215,"head":"ake heed to yourselves: for they shall deliver y"},
-          {"id":24541,"length":1214,"head":"because of his importunity he will rise and give"}
+          {"id":24655,"length":1183,"head":"1. Paul, an apostle of Jesus Christ by the will "},
+          {"id":24621,"length":1015,"head":"he heart of man, the things which God hath prepa"},
+          {"id":24541,"length":1214,"head":"because of his importunity he will rise and give"},
+          {"id":24658,"length":1414,"head":"because of the blindness of their heart:\n19. Who"}
         ]
       }
     },
@@ -4714,6 +4811,12 @@
         ],
         "lexical": [24598,24581,24580,24599,24103,24600,24597,24527,24579,24529,24496,24491],
         "tagIds": [],
+        "proximity": {
+          "match": "NEAR(\"Council\"* \"Nicaea\"*, 4) OR NEAR(\"Council\"* \"Trinity\"*, 4) OR NEAR(\"Nicaea\"* \"Trinity\"*, 4)",
+          "limit": 24,
+          "ids": [],
+          "ranks": []
+        },
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
@@ -4920,6 +5023,12 @@
         ],
         "lexical": [24608,24643,24713,23640,24614,24657,24656,24649,24609,23590,24655,24674],
         "tagIds": [23563,23576,23589,23590,23591,23596],
+        "proximity": {
+          "match": "NEAR(\"Augustine\"* \"grace\"*, 4)",
+          "limit": 24,
+          "ids": [],
+          "ranks": []
+        },
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
@@ -5138,6 +5247,12 @@
         ],
         "lexical": [],
         "tagIds": [],
+        "proximity": {
+          "match": "NEAR(\"Eastern\"* \"Orthodox\"*, 4) OR NEAR(\"Eastern\"* \"icons\"*, 4) OR NEAR(\"Orthodox\"* \"icons\"*, 4)",
+          "limit": 24,
+          "ids": [],
+          "ranks": []
+        },
         "semanticLimit": 24,
         "allowedUnitIds": [],
         "allowedUnitCount": 0,
@@ -5337,20 +5452,26 @@
         ],
         "lexical": [24591,24615,24610,24618,24604,24614,24611,24608,24619,24617,24605,24612],
         "tagIds": [24086,24299,24541,24655,24658,24672],
+        "proximity": {
+          "match": "NEAR(\"Romans\"* \"Holy\"*, 4) OR NEAR(\"Romans\"* \"Spirit\"*, 4) OR NEAR(\"Holy\"* \"Spirit\"*, 4)",
+          "limit": 24,
+          "ids": [24299,24411,24086,24710,24621,24672,24655,24658,24412,24541],
+          "ranks": [-3.2550863178809157,-2.9378269524198863,-2.8216203550377337,-2.8210513934430597,-2.7185692508631627,-2.674518098797029,-2.4708507503585695,-2.294619586251617,-1.8660181276085077,-1.5887808087750677]
+        },
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
         "semantic": [24591,24631,24086,24586,24540,24611,24490,24603,24598,24687,24293,24604,24278,24655,24658,24498,24738,24720,24577,24594,24557,23637,24656,24576],
-        "fused": [24591,24086,24611,24604,24655,24658,24299,24615,24631,24541,24610,24586,24618,24540,24614,24672,24490,24603,24608,24598,24619,24617,24687,24293],
+        "fused": [24086,24655,24658,24591,24611,24604,24299,24541,24672,24615,24631,24610,24586,24618,24540,24614,24490,24603,24608,24598,24619,24617,24687,24293],
         "namedTraditionCalls": [],
-        "final": [24591,24086,24611,24604,24655,24658],
+        "final": [24086,24655,24658,24591,24611,24604],
         "finalContent": [
-          {"id":24591,"length":1279,"head":"1. Then came he to Derbe and Lystra: and, behold"},
           {"id":24086,"length":1195,"head":"1. Have mercy upon me, O God, according to thy l"},
-          {"id":24611,"length":1183,"head":"1. There is therefore now no condemnation to the"},
-          {"id":24604,"length":1189,"head":"1. Paul, a servant of Jesus Christ, called to be"},
           {"id":24655,"length":1183,"head":"1. Paul, an apostle of Jesus Christ by the will "},
-          {"id":24658,"length":1414,"head":"because of the blindness of their heart:\n19. Who"}
+          {"id":24658,"length":1414,"head":"because of the blindness of their heart:\n19. Who"},
+          {"id":24591,"length":1279,"head":"1. Then came he to Derbe and Lystra: and, behold"},
+          {"id":24611,"length":1183,"head":"1. There is therefore now no condemnation to the"},
+          {"id":24604,"length":1189,"head":"1. Paul, a servant of Jesus Christ, called to be"}
         ]
       }
     },
@@ -5543,20 +5664,26 @@
         ],
         "lexical": [24652,24609,23628,24608,24336,23725,24089,23967,23669,24562,24626,24628],
         "tagIds": [24604,24614,24636,24641,24655,24660],
+        "proximity": {
+          "match": "NEAR(\"free\"* \"will\"*, 4) OR NEAR(\"free\"* \"predestination\"*, 4) OR NEAR(\"will\"* \"predestination\"*, 4)",
+          "limit": 24,
+          "ids": [24089,24433,24086,23963,23669,23628],
+          "ranks": [-4.2525607729898764,-3.8291551850272065,-3.5445485369317273,-3.0483543842584653,-2.480678857709959,-2.456401321312931]
+        },
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
         "semantic": [23998,24017,24262,24611,24680,24154,24198,23728,24659,24704,24213,24220,24492,24696,24654,24683,24605,24030,24227,24724,24201,24712,24225,24667],
-        "fused": [23998,24604,24652,24017,24609,24614,23628,24262,24636,24608,24611,24641,24336,24655,24680,23725,24154,24660,24089,24198,23728,23967,23669,24659],
+        "fused": [23628,24089,23669,23998,24604,24652,24017,24609,24614,24262,24636,24608,24611,24641,24336,24655,24680,23725,24154,24660,24198,23728,23967,24659],
         "namedTraditionCalls": [],
-        "final": [23998,24604,24652,24017,24609,24614],
+        "final": [23628,24089,23669,23998,24604,24652],
         "finalContent": [
+          {"id":23628,"length":1170,"head":"1. Now these are the judgments which thou shalt "},
+          {"id":24089,"length":572,"head":"1. Save me, O God, by thy name, and judge me by "},
+          {"id":23669,"length":1195,"head":"ut there shall be no stranger eat thereof.\n14. A"},
           {"id":23998,"length":1228,"head":"1. Call now, if there be any that will answer th"},
           {"id":24604,"length":1189,"head":"1. Paul, a servant of Jesus Christ, called to be"},
-          {"id":24652,"length":1222,"head":"and months, and times, and years.\n11. I am afrai"},
-          {"id":24017,"length":1631,"head":"1. Which make oil within their walls, and tread "},
-          {"id":24609,"length":1629,"head":"ckon ye also yourselves to be dead indeed unto s"},
-          {"id":24614,"length":1217,"head":"1. I say then, Hath God cast away his people? Go"}
+          {"id":24652,"length":1222,"head":"and months, and times, and years.\n11. I am afrai"}
         ]
       }
     },
@@ -5749,6 +5876,12 @@
         ],
         "lexical": [24630,24575,24520,24544,24743,24567,24566,24552,24064,24153,24170,23805],
         "tagIds": [],
+        "proximity": {
+          "match": "NEAR(\"Lord\"* \"Supper\"*, 4)",
+          "limit": 24,
+          "ids": [24575,24630,24520],
+          "ranks": [-4.8571207107851935,-4.755035156641212,-3.507705757839023]
+        },
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
@@ -5955,20 +6088,26 @@
         ],
         "lexical": [24058,24393,24481,24439,24478,24479,24703,23701,23942,24333,23870,24564],
         "tagIds": [],
+        "proximity": {
+          "match": "NEAR(\"Lord\"* \"shepherd\"*, 4)",
+          "limit": 24,
+          "ids": [24058,24481,24393,24439,24703,23701,23942,23870],
+          "ranks": [-4.712189683678675,-3.9410267815956375,-3.850257024062272,-3.7573893432148684,-3.477503858314336,-3.2462953294331576,-2.5434862946965175,-2.0640708897442823]
+        },
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
         "semantic": [24058,24393,24564,24325,24292,24135,24148,23795,24478,23805,24180,24327,24128,24082,24146,24068,24103,24138,24639,24511,23587,24182,24131,23801],
-        "fused": [24058,24393,24478,24564,24481,24325,24439,24292,24135,24479,24148,24703,23701,23795,23942,23805,24333,23870,24180,24327,24128,24082,24146,24068],
+        "fused": [24058,24393,24478,24564,24481,24439,24703,23701,23942,23870,24325,24292,24135,24479,24148,23795,23805,24333,24180,24327,24128,24082,24146,24068],
         "namedTraditionCalls": [],
-        "final": [24058,24393,24478,24564,24481,24325],
+        "final": [24058,24393,24478,24564,24481,24439],
         "finalContent": [
           {"id":24058,"length":613,"head":"1. The LORD is my shepherd; I shall not want.\n2."},
           {"id":24393,"length":1304,"head":"1. And the word of the LORD came unto me, saying"},
           {"id":24478,"length":1157,"head":"1. Ask ye of the LORD rain in the time of the la"},
           {"id":24564,"length":1202,"head":"1. Verily, verily, I say unto you, He that enter"},
           {"id":24481,"length":1713,"head":"1. In that day there shall be a fountain opened "},
-          {"id":24325,"length":1156,"head":"1. Woe be unto the pastors that destroy and scat"}
+          {"id":24439,"length":1030,"head":"aria, and behold the great tumults in the midst "}
         ]
       }
     },
@@ -6161,20 +6300,26 @@
         ],
         "lexical": [24560,24197,24026,24191,23726,23895,24354,24502,23604,24194,24522,24189],
         "tagIds": [],
+        "proximity": {
+          "match": "NEAR(\"bread\"* \"life\"*, 4)",
+          "limit": 24,
+          "ids": [24560,24026],
+          "ranks": [-2.995355592251401,-2.9241223554045304]
+        },
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
         "semantic": [24560,23620,24522,23814,24630,23623,24520,24291,23619,23600,24502,23604,23877,23726,23874,24634,23861,24499,23670,24528,23833,23836,23598,24205],
-        "fused": [24560,24522,23726,24502,23604,23620,24197,24026,23814,24191,24630,23623,23895,24354,24520,24291,23619,23600,24194,24189,23877,23874,24634,23861],
+        "fused": [24560,24522,23726,24502,23604,24026,23620,24197,23814,24191,24630,23623,23895,24354,24520,24291,23619,23600,24194,24189,23877,23874,24634,23861],
         "namedTraditionCalls": [],
-        "final": [24560,24522,23726,24502,23604,23620],
+        "final": [24560,24522,23726,24502,23604,24026],
         "finalContent": [
           {"id":24560,"length":1213,"head":", How can this man give us his flesh to eat?\n53."},
           {"id":24522,"length":1236,"head":"1. In those days the multitude being very great,"},
           {"id":23726,"length":1141,"head":"1. Observe the month of Abib, and keep the passo"},
           {"id":24502,"length":1198,"head":"1. The Pharisees also with the Sadducees came, a"},
           {"id":23604,"length":1186,"head":"mong them, then make them rulers over my cattle."},
-          {"id":23620,"length":1137,"head":"1. And the LORD spake unto Moses, saying,\n2. San"}
+          {"id":24026,"length":1252,"head":"1. Wherefore, Job, I pray thee, hear my speeches"}
         ]
       }
     },
@@ -6367,20 +6512,26 @@
         ],
         "lexical": [24058,24335,24393,24479,24564,24194,24069,24481,24198,24478,24532,24195],
         "tagIds": [],
+        "proximity": {
+          "match": "NEAR(\"shepherd\"* \"want\"*, 4) OR NEAR(\"shepherd\"* \"Lord\"*, 4) OR NEAR(\"want\"* \"Lord\"*, 4)",
+          "limit": 24,
+          "ids": [24058,24481,24069,24393,24439,24703,23701,24335,23942,23870],
+          "ranks": [-14.201145139501175,-3.9410267815956375,-3.9281343773074164,-3.850257024062272,-3.7573893432148684,-3.477503858314336,-3.2462953294331576,-2.8812865014518008,-2.5434862946965175,-2.0640708897442823]
+        },
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
         "semantic": [24393,24058,24325,24564,24292,24327,24068,23795,24479,23801,24478,24687,23805,24713,24135,24103,24128,23587,24148,23818,24131,23870,24069,24511],
-        "fused": [24058,24393,24564,24479,24478,24069,24335,24325,24292,24194,24327,24068,23795,24481,24198,23801,24532,24195,24687,23805,24713,24135,24103,24128],
+        "fused": [24058,24393,24069,24564,24479,24478,24335,24481,23870,24325,24292,24194,24327,24068,23795,24198,23801,24532,24195,24687,23805,24713,24135,24103],
         "namedTraditionCalls": [],
-        "final": [24058,24393,24564,24479,24478,24069],
+        "final": [24058,24393,24069,24564,24479,24478],
         "finalContent": [
           {"id":24058,"length":613,"head":"1. The LORD is my shepherd; I shall not want.\n2."},
           {"id":24393,"length":1304,"head":"1. And the word of the LORD came unto me, saying"},
+          {"id":24069,"length":1214,"head":"1. I will bless the LORD at all times: his prais"},
           {"id":24564,"length":1202,"head":"1. Verily, verily, I say unto you, He that enter"},
           {"id":24479,"length":1141,"head":"1. Open thy doors, O Lebanon, that the fire may "},
-          {"id":24478,"length":1157,"head":"1. Ask ye of the LORD rain in the time of the la"},
-          {"id":24069,"length":1214,"head":"1. I will bless the LORD at all times: his prais"}
+          {"id":24478,"length":1157,"head":"1. Ask ye of the LORD rain in the time of the la"}
         ]
       }
     },
@@ -6561,6 +6712,7 @@
         ],
         "lexical": [24506,24594,24489,24696,24609,24524,24666,24711,24658,24576,24593,24525],
         "tagIds": [24489,24506,24507,24515,24525,24533],
+        "proximity": null,
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
@@ -6761,20 +6913,26 @@
         ],
         "lexical": [24310,23996,23794,24625,23569,24223,23972,24000,24461,24079,24012,24017],
         "tagIds": [],
+        "proximity": {
+          "match": "NEAR(\"WHY\"* \"NOT\"*, 4)",
+          "limit": 24,
+          "ids": [24310,23996,24625,23794,24000,24461,24017,24207,24014,23569,24484,24562,24650,24503,23882,23770,23972,23840,23799,23964,23912,24525,23610,24276],
+          "ranks": [-2.5761564032402466,-2.514597870151341,-2.4857009943849544,-2.1743287985868855,-1.9796712091402444,-1.9467776572906157,-1.8604786204269776,-1.839785268146917,-1.802056244544284,-1.7974486428146552,-1.7928645429597583,-1.78792156100111,-1.7581151990094386,-1.7027555799091145,-1.6363663304523148,-1.6354146338395414,-1.6101308009811708,-1.5856168516589497,-1.581158915063499,-1.5627061166663585,-1.5506416837980663,-1.5489333831759704,-1.5472288423903087,-1.5345633886374552]
+        },
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
         "semantic": [24372,24025,24644,24624,24286,24662,24398,23688,24541,24012,24707,23672,24672,23793,23777,24089,24436,24006,24237,24714,24652,24320,24439,24467],
-        "fused": [24012,24310,24372,23996,24025,23794,24644,24624,24625,23569,24286,24223,24662,23972,24398,23688,24000,24461,24541,24079,24707,23672,24017,24672],
+        "fused": [24012,24310,23996,23794,24625,23569,24000,24461,23972,24017,24372,24025,24644,24624,24286,24223,24662,24398,23688,24541,24079,24707,23672,24672],
         "namedTraditionCalls": [],
-        "final": [24012,24310,24372,23996,24025,23794],
+        "final": [24012,24310,23996,23794,24625,23569],
         "finalContent": [
           {"id":24012,"length":1458,"head":"rily estranged from me.\n14. My kinsfolk have fai"},
           {"id":24310,"length":1200,"head":"1. At that time, saith the LORD, they shall brin"},
-          {"id":24372,"length":1264,"head":"1. And the word of the LORD came unto me, saying"},
           {"id":23996,"length":1201,"head":"1. After this opened Job his mouth, and cursed h"},
-          {"id":24025,"length":1249,"head":"1. So these three men ceased to answer Job, beca"},
-          {"id":23794,"length":1230,"head":"1. Now there was a certain man of Ramathaimzophi"}
+          {"id":23794,"length":1230,"head":"1. Now there was a certain man of Ramathaimzophi"},
+          {"id":24625,"length":1228,"head":"1. Dare any of you, having a matter against anot"},
+          {"id":23569,"length":1700,"head":" thence unto a mountain on the east of Bethel, a"}
         ]
       }
     },
@@ -6967,6 +7125,7 @@
         ],
         "lexical": [],
         "tagIds": [],
+        "proximity": null,
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
@@ -7167,6 +7326,7 @@
         ],
         "lexical": [],
         "tagIds": [],
+        "proximity": null,
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
@@ -7367,6 +7527,7 @@
         ],
         "lexical": [],
         "tagIds": [],
+        "proximity": null,
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
@@ -7561,6 +7722,7 @@
         ],
         "lexical": [23560,23561,23569,23570,23572,23573,23574,23575,23576,23577,23578,23579],
         "tagIds": [],
+        "proximity": null,
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
@@ -7748,6 +7910,7 @@
         "lexicalCalls": [],
         "lexical": [],
         "tagIds": [],
+        "proximity": null,
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
@@ -7942,6 +8105,7 @@
         ],
         "lexical": [24608,24643,24713,23640,24614,24657,24656,24649,24609,23590,24655,24674],
         "tagIds": [23563,23576,23589,23590,23591,23596],
+        "proximity": null,
         "semanticLimit": 24,
         "allowedUnitIds": null,
         "allowedUnitCount": null,
@@ -8160,6 +8324,12 @@
         ],
         "lexical": [],
         "tagIds": [],
+        "proximity": {
+          "match": "NEAR(\"Lutheran\"* \"xyzzyplugh\"*, 4)",
+          "limit": 24,
+          "ids": [],
+          "ranks": []
+        },
         "semanticLimit": 24,
         "allowedUnitIds": [],
         "allowedUnitCount": 0,
