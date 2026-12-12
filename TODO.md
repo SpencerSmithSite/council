@@ -1490,7 +1490,7 @@ will see; both notes come off once these are settled.
       `.primaryAction` item in `ChatView.swift`, so the same placement fix
       should cover both. Settle one rule for every screen's toolbar buttons
       while doing it.
-- [ ] **Replace the accent bar down a quoted passage's left edge.** Asked
+- [x] **Replace the accent bar down a quoted passage's left edge.** Asked
       2026-12-10: Captain doesn't like the coloured rule and wants a
       different touch of flair in its place. The same bar is on two cards in
       both apps: the passage at the top of a note (Apple:
@@ -1506,6 +1506,12 @@ will see; both notes come off once these are settled.
       3. The passage set in the serif reading face instead of the UI face,
          with the reference in small caps in the accent below it.
       Pick one, not several: Captain has turned down busy styles.
+      **Done 2026-12-11** with idea 1, Captain's pick from mock-ups of all
+      three: Apple `quietQuotationMark()` (`QuietViews.swift`), Flutter
+      `QuietQuoted` (`quiet_widgets.dart`). The mark's ink is set about one
+      and a half lines of the passage tall, its top level with the first
+      line's. Idea 3's reference was drawn in plain caps, not small caps,
+      which a friend's app uses.
 - [x] **Windows: asking a local model a question crashes the app.**
       **Fixed 2026-12-11** (PR #139). The GPU path was the cause: LiteRT-LM
       0.14's WebGPU-on-Dawn backend takes the process down on Windows instead

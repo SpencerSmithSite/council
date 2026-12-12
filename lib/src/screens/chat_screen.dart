@@ -843,53 +843,54 @@ class _PassageBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
-        border: Border(left: BorderSide(color: scheme.primary, width: 3)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.format_quote, size: 14, color: scheme.primary),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  [
-                    if (passage.reference.isNotEmpty) passage.reference,
-                    if ((passage.sourceTitle ?? '').isNotEmpty)
-                      passage.sourceTitle!,
-                  ].join(' · '),
-                  style: text.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              InkWell(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        ContentDetailScreen(contentId: passage.contentUnitId),
+      child: QuietQuoted(
+        compact: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    [
+                      if (passage.reference.isNotEmpty) passage.reference,
+                      if ((passage.sourceTitle ?? '').isNotEmpty)
+                        passage.sourceTitle!,
+                    ].join(' · '),
+                    style: text.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Text('Open',
-                      style: text.labelSmall?.copyWith(color: scheme.primary)),
+                InkWell(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          ContentDetailScreen(contentId: passage.contentUnitId),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text('Open',
+                        style:
+                            text.labelSmall?.copyWith(color: scheme.primary)),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            passage.quote,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: text.bodySmall?.copyWith(height: 1.4),
-          ),
-        ],
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              passage.quote,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: text.bodySmall?.copyWith(height: 1.4),
+            ),
+          ],
+        ),
       ),
     );
   }

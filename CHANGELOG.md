@@ -26,6 +26,9 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 - **iPhone, iPad and Mac are native only.** The old Flutter builds for them
   are retired, since the native apps replaced them in 2026.12.9. Android,
   Windows and Linux look and work as before.
+- **A quotation mark in place of the coloured bar** beside a quoted passage:
+  the passage at the top of a note and the one pinned above Ask now open
+  with a large “ in the title serif, in your accent colour, in both apps.
 
 ### Fixes
 

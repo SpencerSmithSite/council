@@ -645,3 +645,70 @@ struct QuietChipButtonStyle: ButtonStyle {
 extension ButtonStyle where Self == QuietChipButtonStyle {
     static var quietChip: QuietChipButtonStyle { QuietChipButtonStyle() }
 }
+
+/// How large a quoted passage's opening mark is set: `card` for a passage
+/// read in place (the top of a note), `banner` for one kept in view as a
+/// reminder (the passage pinned above Ask).
+enum QuietQuotationMarkSize {
+    case card, banner
+}
+
+extension View {
+    /// The touch of flair on a quoted passage: a large opening quotation
+    /// mark in Instrument Serif, in the accent, set into the card's
+    /// top-leading corner, with the passage stepped in beside it. Apply it to
+    /// the card's content, inside the card's padding. It took the place of an
+    /// accent rule down the leading edge (asked 2026-12-10, chosen
+    /// 2026-12-11), as Flutter's `QuietQuoted` did.
+    func quietQuotationMark(_ size: QuietQuotationMarkSize = .card) -> some View {
+        modifier(QuietQuotationMark(size: size))
+    }
+}
+
+private struct QuietQuotationMark: ViewModifier {
+    let size: QuietQuotationMarkSize
+
+    @Environment(\.councilPalette) private var palette
+    /// Follows Dynamic Type on iOS and iPadOS, so the mark keeps its size
+    /// against the passage beside it.
+    @ScaledMetric(relativeTo: .body) private var dynamicScale: CGFloat = 1
+
+    /// The mark's point size. Instrument Serif's “ is small for its em (its
+    /// ink is 0.228 of the size tall, measured from the bundled font), so
+    /// this is the size that makes the ink about one and a half lines of the
+    /// passage beside it: the body size for a card, the secondary size for
+    /// a banner, over 0.228.
+    private var pointSize: CGFloat {
+        #if os(macOS)
+        let ink: CGFloat = size == .card ? 13 * 1.5 : 12 * 1.3
+        #else
+        let ink: CGFloat = size == .card ? 17 * 1.5 : 15 * 1.3
+        #endif
+        return ink / 0.228 * dynamicScale * Font.councilScale
+    }
+
+    func body(content: Content) -> some View {
+        content
+            // The mark's ink is 0.26 of its size wide; the rest is the
+            // space between it and the passage.
+            .padding(.leading, pointSize * 0.38)
+            .overlay(alignment: .topLeading) {
+                // After a space: the mark's ink starts a little before its
+                // own origin, and Text cut that sliver off (a flat left edge,
+                // 1.7pt on an iPhone). The space (0.17 of the size) puts the
+                // ink inside the text's bounds; the offset takes it back.
+                Text(verbatim: " \u{201C}")
+                    .font(.custom("InstrumentSerif-Regular", fixedSize: pointSize))
+                    .foregroundStyle(palette.accent)
+                    // The ink starts 0.2 of the size below the line's top
+                    // (ascent 0.99, top of the mark 0.79): lift it so its top
+                    // meets the top of the passage's first line, which sits a
+                    // little below the passage's own top (0.165, measured on
+                    // an iPhone at two text sizes).
+                    .offset(x: -pointSize * 0.15, y: -pointSize * 0.165)
+                    .fixedSize()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+    }
+}

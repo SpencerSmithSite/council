@@ -156,15 +156,9 @@ struct NoteEditorView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .quietQuotationMark(.card)
         .padding(QuietSpace.l)
         .background(palette.surface, in: .quietCard)
-        // A rule down the leading edge, as a block quotation is set.
-        .overlay(alignment: .leading) {
-            UnevenRoundedRectangle(topLeadingRadius: QuietRadius.card, bottomLeadingRadius: QuietRadius.card,
-                                   style: .continuous)
-                .fill(.tint)
-                .frame(width: 3)
-        }
         .accessibilityElement(children: .contain)
     }
 
