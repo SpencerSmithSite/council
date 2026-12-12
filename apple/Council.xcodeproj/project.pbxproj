@@ -37,6 +37,7 @@
 		796355BD32F4FCDF63A3394C /* AIBackendView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27E01633BB06E9A03B260714 /* AIBackendView.swift */; };
 		7B98C71C1D46B06404812C6B /* ThemeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D49113E0C3D7FB4401D5BC5E /* ThemeStore.swift */; };
 		7BB318864D1C29F6B34F62D0 /* OllamaSettingsSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 465E317576E66049EBD7F47E /* OllamaSettingsSections.swift */; };
+		7F37CC429D21FC253459F449 /* daily_catechism.json in Resources */ = {isa = PBXBuildFile; fileRef = B927324800FE2F5046BEAB1C /* daily_catechism.json */; };
 		809C6008DEEC22D0A599C041 /* OnboardingPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2F3C60FFD2BF3348923CFD3 /* OnboardingPresentation.swift */; };
 		84BEFDEA4419AD2AD224886C /* CouncilApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FA2DD3E955170B4AD70AEA1 /* CouncilApp.swift */; };
 		86E45B957A38FD1A7880FA68 /* UpdateSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AF3ACCE180890C86017716A /* UpdateSheet.swift */; };
@@ -128,6 +129,7 @@
 		9AB5E45A1991F3C7B1D85DF0 /* BrowseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseView.swift; sourceTree = "<group>"; };
 		A2F3D5AEF7DB1719817B632C /* InferenceModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InferenceModel.swift; sourceTree = "<group>"; };
 		ADCC846A437237744EAF486D /* UpdateSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateSettingsSection.swift; sourceTree = "<group>"; };
+		B927324800FE2F5046BEAB1C /* daily_catechism.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = daily_catechism.json; path = ../../../assets/daily_catechism.json; sourceTree = "<group>"; };
 		BB3511A2140446D6BE9146E6 /* Literata-MediumItalic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Literata-MediumItalic.ttf"; path = "../../../assets/fonts/Literata-MediumItalic.ttf"; sourceTree = "<group>"; };
 		BC1300D811F39FF916C04C3D /* SettingsToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsToolbar.swift; sourceTree = "<group>"; };
 		BD2896EBB7EB55423AF3D4EF /* LocalModelSettingsSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalModelSettingsSections.swift; sourceTree = "<group>"; };
@@ -270,6 +272,7 @@
 		54ECFF44B592ED4BDD0D15BB /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				B927324800FE2F5046BEAB1C /* daily_catechism.json */,
 				864BF3DDCACA9E65C7B02966 /* daily_verses.json */,
 				83859823379DFAA5ED02F649 /* InstrumentSerif-Italic.ttf */,
 				5787D8DC29BB18422F6DA1F0 /* InstrumentSerif-OFL.txt */,
@@ -493,6 +496,7 @@
 				69E21895B86959DC64964B12 /* Literata-OFL.txt in Resources */,
 				3EE93A4F4EEB79F2AD2B8D78 /* Literata-Regular.ttf in Resources */,
 				DA64719F4ACC3732F42F7ABB /* Literata-SemiBold.ttf in Resources */,
+				7F37CC429D21FC253459F449 /* daily_catechism.json in Resources */,
 				37BA849274BEB9C9C759D951 /* daily_verses.json in Resources */,
 				F37C247657394E5FA75026BA /* model_quantized.onnx in Resources */,
 				F927A378B7918D4E43DB2EA8 /* pack_catalogue.json in Resources */,

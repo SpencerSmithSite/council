@@ -61,8 +61,12 @@ public struct RAGRetrieval: Sendable {
     /// by the chunk of the unit that best matches the question.
     public let rows: [ContentUnitRow]
 
-    /// The authors, works and traditions the question named.
+    /// What retrieval was kept inside: the authors, works and traditions the
+    /// question named, or with `within`, the reader's chosen author or work
+    /// (narrowed to the works the question named inside it, if any).
     public let scope: RecognisedEntities
+    /// The author or work the reader chose to keep the answer inside, if any.
+    public let within: LibraryScope?
     /// Tag slugs read from the question (`QueryShaping.extractTags`).
     public let tags: [String]
 
@@ -189,9 +193,11 @@ public actor Retrieval {
 
     // MARK: - Read tab
 
-    /// The Read tab's full-text search (`search(text, limit: 40)` there).
-    public nonisolated func search(_ query: String, limit: Int = 20) async throws -> [ContentUnitRow] {
-        try await lexicalSearch(query, limit: limit).rows
+    /// The Read tab's full-text search (`search(text, limit: 40)` there),
+    /// optionally kept inside one author or work.
+    public nonisolated func search(_ query: String, limit: Int = 20,
+                                   within: LibraryScope? = nil) async throws -> [ContentUnitRow] {
+        try await lexicalSearch(query, limit: limit, within: within).rows
     }
 
     /// `search`, with the queries it ran.
@@ -210,20 +216,25 @@ public actor Retrieval {
     /// happens to produce. This app runs on the system SQLite and the Flutter
     /// app on the one `sqlite3_flutter_libs` bundles, and
     /// shared/golden/search holds both to the same order.
-    public nonisolated func lexicalSearch(_ query: String, limit: Int = 20) async throws -> LexicalSearch {
+    ///
+    /// With `within`, every query is kept inside that author's or work's
+    /// sources, and nothing outside them is ever returned.
+    public nonisolated func lexicalSearch(_ query: String, limit: Int = 20,
+                                          within: LibraryScope? = nil) async throws -> LexicalSearch {
         let ftsTerms = QueryShaping.ftsMatchQuery(query)
-        if ftsTerms.isEmpty { return try await searchLike(query, limit: limit, after: []) }
+        if ftsTerms.isEmpty { return try await searchLike(query, limit: limit, within: within, after: []) }
 
+        let filter = Self.sourceFilter(within?.sourceIds)
         let tiers: [(LexicalCall.Kind, String)] = [
             (.phrase, QueryShaping.phraseMatchQuery(query)),
             (.near, QueryShaping.nearMatchQuery(query)),
-            (.fts, ftsTerms),
+            (within == nil ? .fts : .ftsScoped, ftsTerms),
         ]
         var rows: [ContentUnitRow] = []
         var seen = Set<Int>()
         var calls: [LexicalCall] = []
         for (kind, match) in tiers where !match.isEmpty && rows.count < limit {
-            let found = try await searchFTS(match, limit: limit)
+            let found = try await searchFTS(match, filter: filter, limit: limit)
             calls.append(LexicalCall(kind: kind, limit: limit, rows: found))
             for row in found where seen.insert(row.id).inserted {
                 rows.append(row)
@@ -231,13 +242,17 @@ public actor Retrieval {
         }
 
         // FTS5 found nothing: fall back to LIKE.
-        if rows.isEmpty { return try await searchLike(query, limit: limit, after: calls) }
+        if rows.isEmpty { return try await searchLike(query, limit: limit, within: within, after: calls) }
         return LexicalSearch(rows: Array(rows.prefix(limit)), calls: calls)
     }
 
-    /// One unscoped FTS5 query, best bm25 first.
-    private nonisolated func searchFTS(_ match: String, limit: Int) async throws -> [ContentUnitRow] {
-        try await database.read { db in
+    /// One FTS5 query, best bm25 first, inside `filter` when it has one.
+    private nonisolated func searchFTS(_ match: String, filter: (sql: String, arguments: StatementArguments),
+                                       limit: Int) async throws -> [ContentUnitRow] {
+        var arguments: StatementArguments = [match]
+        arguments += filter.arguments
+        arguments += [limit]
+        return try await database.read { [arguments] db in
             try Self.fetchRows(db, sql: """
                 SELECT \(ContentUnitRow.columns), fts.rank
                 FROM content_fts fts
@@ -245,10 +260,10 @@ public actor Retrieval {
                 JOIN sources s ON cu.source_id = s.id
                 LEFT JOIN traditions t ON s.tradition_id = t.id
                 LEFT JOIN source_types st ON s.source_type_id = st.id
-                WHERE content_fts MATCH ?
+                WHERE content_fts MATCH ?\(filter.sql)
                 ORDER BY fts.rank, cu.id
                 LIMIT ?
-                """, arguments: [match, limit])
+                """, arguments: arguments)
         }
     }
 
@@ -256,7 +271,7 @@ public actor Retrieval {
     ///
     /// Unindexed by nature, so it reads the corpus: the most expensive query
     /// in the app, and the reason for the guard below.
-    private nonisolated func searchLike(_ query: String, limit: Int,
+    private nonisolated func searchLike(_ query: String, limit: Int, within: LibraryScope?,
                                         after previous: [LexicalCall]) async throws -> LexicalSearch {
         let needle = DartText.trimmed(query)
         // An empty query is not a search for everything. Without this it
@@ -265,17 +280,21 @@ public actor Retrieval {
         if needle.isEmpty { return LexicalSearch(rows: [], calls: previous) }
 
         let pattern = "%" + QueryShaping.escapeLike(needle) + "%"
-        let rows = try await database.read { db in
+        let filter = Self.sourceFilter(within?.sourceIds)
+        var arguments: StatementArguments = [pattern]
+        arguments += filter.arguments
+        arguments += [limit]
+        let rows = try await database.read { [arguments] db in
             try Self.fetchRows(db, sql: """
                 SELECT \(ContentUnitRow.columns)
                 FROM content_units cu
                 JOIN sources s ON cu.source_id = s.id
                 LEFT JOIN traditions t ON s.tradition_id = t.id
                 LEFT JOIN source_types st ON s.source_type_id = st.id
-                WHERE cu.content LIKE ? ESCAPE '\\'
+                WHERE cu.content LIKE ? ESCAPE '\\'\(filter.sql)
                 ORDER BY cu.sequence, cu.id
                 LIMIT ?
-                """, arguments: [pattern, limit])
+                """, arguments: arguments)
         }
         return LexicalSearch(rows: rows, calls: previous + [LexicalCall(kind: .like, limit: limit, rows: rows)])
     }
@@ -288,7 +307,10 @@ public actor Retrieval {
     /// Nearly every tagged unit matches exactly one tag, so `tag_matches`
     /// alone ties almost everything and `cu.id` decides which units survive
     /// the limit.
-    public nonisolated func searchByTags(_ tags: [String], limit: Int = 20) async throws -> [ContentUnitRow] {
+    ///
+    /// `withinSources` keeps the units to those sources (a chosen scope).
+    public nonisolated func searchByTags(_ tags: [String], limit: Int = 20,
+                                         withinSources: [Int]? = nil) async throws -> [ContentUnitRow] {
         // The Dart code never calls this with no tags; SQLite would accept the
         // empty `IN ()` and match nothing, which this says without a query.
         if tags.isEmpty { return [] }
@@ -302,6 +324,8 @@ public actor Retrieval {
                 DartText.lowercased(tag).unicodeScalars.map { $0 == " " ? "-" : $0 }))
             arguments += [slug]
         }
+        let filter = Self.sourceFilter(withinSources)
+        arguments += filter.arguments
         arguments += [limit]
         return try await database.read { [arguments] db in
             try Self.fetchRows(db, sql: """
@@ -312,7 +336,7 @@ public actor Retrieval {
                 JOIN sources s ON cu.source_id = s.id
                 LEFT JOIN traditions t ON s.tradition_id = t.id
                 LEFT JOIN source_types st ON s.source_type_id = st.id
-                WHERE tg.slug IN (\(placeholders))
+                WHERE tg.slug IN (\(placeholders))\(filter.sql)
                 GROUP BY cu.id
                 ORDER BY tag_matches DESC, cu.id
                 LIMIT ?
@@ -324,8 +348,11 @@ public actor Retrieval {
 
     /// Chat retrieval: the passages to answer `query` from (the chat screen
     /// asks for 6).
-    public func searchForRAG(_ query: String, limit: Int = 5) async throws -> [ContentUnitRow] {
-        try await retrieve(query, limit: limit).rows
+    ///
+    /// With `within`, every passage comes from that author or work.
+    public func searchForRAG(_ query: String, limit: Int = 5,
+                             within: LibraryScope? = nil) async throws -> [ContentUnitRow] {
+        try await retrieve(query, limit: limit, within: within).rows
     }
 
     /// `searchForRAG`, with every stage of it.
@@ -334,17 +361,30 @@ public actor Retrieval {
     /// something), tag search and semantic search, fused by reciprocal rank,
     /// spread across sources and traditions, balanced across the traditions a
     /// comparison named, and each passage cut to its best-matching chunk.
-    public func retrieve(_ query: String, limit: Int = 5) async throws -> RAGRetrieval {
+    ///
+    /// `within` is the reader's own choice of author or work, and unlike a
+    /// scope read from the question it is a hard limit: nothing outside it is
+    /// searched, and a thin result stays thin rather than falling back to the
+    /// whole library. A question naming works inside it ("what does the
+    /// Institutes say…" while kept to Calvin) narrows it further.
+    public func retrieve(_ query: String, limit: Int = 5, within: LibraryScope? = nil) async throws -> RAGRetrieval {
         // When a question names an author, work or tradition, that is a
         // constraint rather than another term to match. Without this, "what
         // did Aquinas say about Mary?" ranks passages about Mary by whoever
         // wrote most about her, and a question about the Council of Trent
         // returns Carthage and Nicaea.
-        let scope = try await recogniser().recognise(query)
+        let recognised = try await recogniser().recognise(query)
+        let scope = within.map { Self.narrow(recognised, to: $0) } ?? recognised
 
         var lexicalCalls: [LexicalCall] = []
         var ftsResults: [ContentUnitRow]
-        if !scope.isEmpty {
+        if within != nil {
+            // Chosen, so no fallback: an empty answer from Calvin is the
+            // honest one when the reader asked for only Calvin.
+            let scoped = try await searchScoped(query, scope: scope, limit: limit * 4)
+            if let scoped { lexicalCalls.append(scoped) }
+            ftsResults = scoped?.rows ?? []
+        } else if !scope.isEmpty {
             let scoped = try await searchScoped(query, scope: scope, limit: limit * 4)
             if let scoped { lexicalCalls.append(scoped) }
             ftsResults = scoped?.rows ?? []
@@ -364,7 +404,8 @@ public actor Retrieval {
         let tags = QueryShaping.extractTags(query)
         var tagResults: [ContentUnitRow] = []
         if !tags.isEmpty {
-            tagResults = try await searchByTags(tags, limit: limit)
+            tagResults = try await searchByTags(tags, limit: limit,
+                                                withinSources: within == nil ? nil : scope.sourceIds)
         }
 
         // Semantic ranking, when the model is available. This is what lets a
@@ -441,6 +482,7 @@ public actor Retrieval {
         return RAGRetrieval(
             rows: rows,
             scope: scope,
+            within: within,
             tags: tags,
             lexicalCalls: lexicalCalls,
             lexical: ftsResults,
@@ -717,6 +759,26 @@ public actor Retrieval {
     }
 
     // MARK: - Helpers
+
+    /// A chosen scope as recognised entities: its works, or just the ones
+    /// the question named among them when it named any. Traditions the
+    /// question named are dropped, since the reader has already said whose
+    /// voice they want; keeping them would widen the scope (sources OR
+    /// traditions) past what was chosen.
+    static func narrow(_ recognised: RecognisedEntities, to within: LibraryScope) -> RecognisedEntities {
+        let allowed = Set(within.sourceIds)
+        let named = recognised.sourceIds.filter(allowed.contains)
+        return RecognisedEntities(sourceIds: named.isEmpty ? within.sourceIds : named,
+                                  traditionIds: [], labels: [within.name])
+    }
+
+    /// ` AND cu.source_id IN (…)` and its arguments, or nothing for no scope.
+    private static func sourceFilter(_ sourceIds: [Int]?) -> (sql: String, arguments: StatementArguments) {
+        guard let sourceIds else { return ("", []) }
+        // An empty scope admits nothing, rather than everything.
+        if sourceIds.isEmpty { return ("\n  AND 0", []) }
+        return ("\n  AND cu.source_id IN (\(marks(sourceIds.count)))", StatementArguments(sourceIds))
+    }
 
     private static func marks(_ count: Int) -> String {
         Array(repeating: "?", count: count).joined(separator: ",")

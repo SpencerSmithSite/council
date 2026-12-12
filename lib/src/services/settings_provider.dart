@@ -19,6 +19,7 @@ class SettingsProvider extends ChangeNotifier {
   QuietAccent _quietAccent = QuietAccent.slate;
   double _fontScale = 1.0;
   bool _showCitations = true;
+  String? _dailyCatechism;
   bool _autoCheckUpdates = true;
   bool _isLoaded = false;
   bool _hasOnboarded = false;
@@ -46,6 +47,10 @@ class SettingsProvider extends ChangeNotifier {
 
   double get fontScale => _fontScale;
   bool get showCitations => _showCitations;
+
+  /// Home's catechism: an id, `off`, or null for the default. Read through
+  /// `DailyCatechisms.catechismFor`.
+  String? get dailyCatechism => _dailyCatechism;
 
   /// Whether to look for a newer Council at launch. On unless turned off — see
   /// [SettingsService.getAutoCheckUpdates] for why that default is deliberate.
@@ -92,6 +97,7 @@ class SettingsProvider extends ChangeNotifier {
     _quietAccent = QuietAccent.fromName(await _settings.getQuietAccent());
     _fontScale = await _settings.getFontSize();
     _showCitations = await _settings.getShowCitations();
+    _dailyCatechism = await _settings.getDailyCatechism();
     _autoCheckUpdates = await _settings.getAutoCheckUpdates();
     _hasOnboarded = await _settings.getHasOnboarded();
     _translucencyScope =
@@ -135,6 +141,12 @@ class SettingsProvider extends ChangeNotifier {
     _showCitations = show;
     notifyListeners();
     await _settings.setShowCitations(show);
+  }
+
+  Future<void> setDailyCatechism(String id) async {
+    _dailyCatechism = id;
+    notifyListeners();
+    await _settings.setDailyCatechism(id);
   }
 
   Future<void> setAutoCheckUpdates(bool value) async {

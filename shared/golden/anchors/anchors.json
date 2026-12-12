@@ -1,0 +1,1930 @@
+{
+  "comment": "Inputs: hand-written cases, then annotations made on units as they read before the corpus v19 corrections, with the units as they read after. Outputs written by test/anchors_golden_test.dart (--dart-define=UPDATE_GOLDENS=true) from lib/src/reader/annotation_anchors.dart. Checked by that test and by apple/CouncilCore AnchorsGoldenTests. See README.md beside this file.",
+  "cases": [
+    {
+      "id": "unchanged-verses",
+      "why": "Nothing changed: every annotation is in place, including a gap selection and the whole chapter.",
+      "content": "1. In the beginning God created the heaven and the earth.\n2. And the earth was without form, and void; and darkness was upon the face of the deep.\n3. And God said, Let there be light: and there was light.\n4. And God saw the light, that it was good.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 57,
+          "quote": "In the beginning God created the heaven and the earth.",
+          "result": "inPlace"
+        },
+        {
+          "start": 58,
+          "end": 204,
+          "quote": "And the earth was without form, and void; and darkness was upon the face of the deep. And God said, Let there be light: and there was light.",
+          "result": "inPlace"
+        },
+        {
+          "start": 0,
+          "end": 204,
+          "quote": "In the beginning God created the heaven and the earth. … And God said, Let there be light: and there was light.",
+          "result": "inPlace"
+        },
+        {
+          "start": 0,
+          "end": 248,
+          "quote": "In the beginning God created the heaven and the earth. And the earth was without form, and void; and darkness was upon the face of the deep. And God said, Let there be light: and there was light. And God saw the light, that it was good.",
+          "result": "inPlace"
+        }
+      ]
+    },
+    {
+      "id": "verses-shift",
+      "why": "A stray space closed up in verse 1 moves every later verse back one code unit; the verse numbers count for nothing.",
+      "content": "1. In the beginning God created the heaven and the earth.\n2. And the earth was without form, and void; and darkness was upon the face of the deep.\n3. And God said, Let there be light: and there was light.\n4. And God saw the light, that it was good.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 58,
+          "quote": "In the beginning God created the heaven and the earth .",
+          "result": [
+            0,
+            57
+          ]
+        },
+        {
+          "start": 59,
+          "end": 147,
+          "quote": "And the earth was without form, and void; and darkness was upon the face of the deep.",
+          "result": [
+            58,
+            146
+          ]
+        },
+        {
+          "start": 148,
+          "end": 249,
+          "quote": "And God said, Let there be light: and there was light. And God saw the light, that it was good.",
+          "result": [
+            147,
+            248
+          ]
+        },
+        {
+          "start": 59,
+          "end": 249,
+          "quote": "And the earth was without form, and void; and darkness was upon the face of the deep. … And God saw the light, that it was good.",
+          "result": [
+            58,
+            248
+          ]
+        }
+      ]
+    },
+    {
+      "id": "prose-text-removed-before",
+      "why": "A footer removed above the quoted paragraph: the quote moves up by the footer's length.",
+      "content": "The first paragraph, short.\n\nThe second paragraph is the one marked.\n\nA third.",
+      "annotations": [
+        {
+          "start": 43,
+          "end": 71,
+          "quote": "The first paragraph , short.",
+          "result": [
+            0,
+            27
+          ]
+        },
+        {
+          "start": 73,
+          "end": 112,
+          "quote": "The second paragraph is the one marked.",
+          "result": [
+            29,
+            68
+          ]
+        },
+        {
+          "start": 43,
+          "end": 122,
+          "quote": "The first paragraph , short.\n\n… A third.",
+          "result": [
+            0,
+            78
+          ]
+        },
+        {
+          "start": 114,
+          "end": 122,
+          "quote": "A third.",
+          "result": [
+            70,
+            78
+          ]
+        }
+      ]
+    },
+    {
+      "id": "prose-text-added-before",
+      "why": "Lines restored above the quote: it moves down.",
+      "content": "Q. What is thy only comfort in life and death?\n\nA. That I with body and soul, both in life and death, am not my own, but belong unto my faithful Saviour.\n\nAmen.",
+      "annotations": [
+        {
+          "start": 56,
+          "end": 61,
+          "quote": "Amen.",
+          "result": [
+            155,
+            160
+          ]
+        }
+      ]
+    },
+    {
+      "id": "words-changed-inside-quote",
+      "why": "Words restored inside the quote itself: found by its opening and closing letters.",
+      "content": "Before.\n\nA. That I, with body and soul, am not my own, but belong unto my faithful Saviour Jesus Christ; who, with his precious blood, has fully satisfied for all my sins.\n\nAfter.",
+      "annotations": [
+        {
+          "start": 9,
+          "end": 107,
+          "quote": "A. That I, with body and soul, am not my own, precious blood, has fully satisfied for all my sins.",
+          "result": [
+            9,
+            171
+          ]
+        },
+        {
+          "start": 0,
+          "end": 115,
+          "quote": "Before.\n\n… After.",
+          "result": [
+            0,
+            179
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quote-gone",
+      "why": "The quoted paragraph was a web-page note the correction removed: lost.",
+      "content": "Morning, Genesis 1:1.\n\nIn the beginning.",
+      "annotations": [
+        {
+          "start": 23,
+          "end": 83,
+          "quote": "Set this page as your browser start page and read every day.",
+          "result": "lost"
+        },
+        {
+          "start": 0,
+          "end": 21,
+          "quote": "Morning, Genesis 1:1.",
+          "result": "inPlace"
+        }
+      ]
+    },
+    {
+      "id": "repeated-quote",
+      "why": "The same paragraph twice: the copy nearest where the annotation was wins.",
+      "content": "Selah.\n\nHe is good.\n\nPraise him.\n\nHe is good.\n\nAmen.",
+      "annotations": [
+        {
+          "start": 9,
+          "end": 20,
+          "quote": "He is good.",
+          "result": [
+            8,
+            19
+          ]
+        },
+        {
+          "start": 35,
+          "end": 46,
+          "quote": "He is good.",
+          "result": [
+            34,
+            45
+          ]
+        },
+        {
+          "start": 9,
+          "end": 46,
+          "quote": "He is good.\n\n… He is good.",
+          "result": [
+            8,
+            45
+          ]
+        }
+      ]
+    },
+    {
+      "id": "short-quote-standalone",
+      "why": "A short quote matches a whole segment rather than the same letters opening the next paragraph.",
+      "content": "He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. He saw His glory, and spoke of Him. John 12:36-41\n\n166. John says that Isaiah spoke these words.",
+      "annotations": [
+        {
+          "start": 1110,
+          "end": 1123,
+          "quote": "John 12:36-41",
+          "result": [
+            1080,
+            1093
+          ]
+        },
+        {
+          "start": 1125,
+          "end": 1170,
+          "quote": "166. John says that Isaiah spoke these words.",
+          "result": [
+            1095,
+            1140
+          ]
+        }
+      ]
+    },
+    {
+      "id": "non-ascii-letters",
+      "why": "Greek, accented letters and an astral letter are compared; curly quotes, dashes and the ellipsis are not.",
+      "content": "The word “λόγος”—Word.\n\nCafé 𝔊ött… indeed.\n\nEnd.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 25,
+          "quote": "The word “λόγος” — Word .",
+          "result": [
+            0,
+            22
+          ]
+        },
+        {
+          "start": 27,
+          "end": 47,
+          "quote": "Café 𝔊ött … indeed.",
+          "result": [
+            24,
+            43
+          ]
+        },
+        {
+          "start": 0,
+          "end": 54,
+          "quote": "The word “λόγος” — Word .\n\n… End .",
+          "result": [
+            0,
+            49
+          ]
+        }
+      ]
+    },
+    {
+      "id": "no-letters",
+      "why": "A quote with no letters can't be looked for: kept while its offsets still cover a segment, lost when they fall outside the passage.",
+      "content": "1. 12:36\n2. 41",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 8,
+          "quote": "12:36",
+          "result": "inPlace"
+        },
+        {
+          "start": 3,
+          "end": 8,
+          "quote": "",
+          "result": "inPlace"
+        },
+        {
+          "start": 0,
+          "end": 40,
+          "quote": "12:36",
+          "result": "lost"
+        },
+        {
+          "start": 8,
+          "end": 8,
+          "quote": "12:36",
+          "result": "lost"
+        },
+        {
+          "start": -1,
+          "end": 3,
+          "quote": null,
+          "result": "lost"
+        }
+      ]
+    },
+    {
+      "id": "stored-out-of-range",
+      "why": "Offsets past the end of a passage that shrank, and a start after the end: found by the quote all the same.",
+      "content": "In the beginning.\n\nGod created.",
+      "annotations": [
+        {
+          "start": 40,
+          "end": 60,
+          "quote": "God created.",
+          "result": [
+            19,
+            31
+          ]
+        },
+        {
+          "start": 20,
+          "end": 5,
+          "quote": "In the beginning.",
+          "result": [
+            0,
+            17
+          ]
+        },
+        {
+          "start": 0,
+          "end": 17,
+          "quote": "In the beginning.",
+          "result": "inPlace"
+        }
+      ]
+    },
+    {
+      "id": "not-segment-aligned",
+      "why": "Right letters but offsets that cut into the neighbouring segments, as an older segmenter might have left them: widened to whole segments.",
+      "content": "First sentence here.\n\nSecond sentence here.\n\nThird.",
+      "annotations": [
+        {
+          "start": 21,
+          "end": 44,
+          "quote": "Second sentence here.",
+          "result": [
+            22,
+            43
+          ]
+        },
+        {
+          "start": 19,
+          "end": 43,
+          "quote": "Second sentence here.",
+          "result": [
+            22,
+            43
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gap-last-piece-repeated",
+      "why": "A gap selection whose last piece also occurs earlier: the end nearest where it used to be wins.",
+      "content": "Amen.\n\nGlory be.\n\nAmen.\n\nPeace.\n\nAmen.",
+      "annotations": [
+        {
+          "start": 7,
+          "end": 36,
+          "quote": "Glory be.\n\n… Amen.",
+          "result": [
+            7,
+            38
+          ]
+        },
+        {
+          "start": 7,
+          "end": 22,
+          "quote": "Glory be.\n\n… Amen.",
+          "result": [
+            7,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-6764",
+      "why": "Corpus v19 correction of \"On Patience\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "26. Cry we therefore with the spirit of charity, and until we come to the inheritance in which we are always to remain, let us be, through love which becomes the free-born, not through fear which becomes bondmen, patient of suffering. Cry we, so long as we are poor, until we be with that inheritance made rich. Seeing how great earnest thereof we have received, in that Christ to make us rich made Himself poor; Who being exalted unto the riches which are above, there was sent One Who should breathe into our hearts holy longings, the Holy Spirit. Of these poor, as yet believing, not yet beholding; as yet hoping, not yet enjoying; as yet sighing in desire, not yet reigning in felicity; as yet hungering and thirsting, not yet satisfied: of these poor, then, the patience shall not perish for ever: not that there will be patience there also, where anything to endure shall not be; but will not perish, meaning that it will not be unfruitful. But its fruit it will have for ever, therefore it shall not perish forever. For he who labors in vain, when his hope fails for which he labored, says with good cause, I have lost so much labor: but he who comes to the promise of his labor says, congratulating himself, I have not lost my labor. Labor then is said not to perish (or be lost), not because it lasts perpetually, but because it is not spent in vain. So also the patience of the poor of Christ (who yet are to be made rich as heirs of Christ) shall not perish for ever: not because there also we shall be commanded patiently to bear, but because for that which we have here patiently borne, we shall enjoy eternal bliss. He will put no end to everlasting felicity, Who gives temporal patience unto the will: because both the one and the other is of Him bestowed as a gift upon charity, Whose gift that charity is also.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 234,
+          "quote": "26. Cry we therefore with the spirit of charity, and until we come to the inheritance in which we are always to remain, let us be, through love which becomes the free-born, not through fear which becomes bondmen, patient of suffering.",
+          "result": "inPlace"
+        },
+        {
+          "start": 0,
+          "end": 550,
+          "quote": "26. Cry we therefore with the spirit of charity, and until we come to the inheritance in which we are always to remain, let us be, through love which becomes the free-born, not through fear which becomes bondmen, patient of suffering.\n\nCry we, so long as we are poor, until we be with that inheritance made rich.\n\nSeeing how great earnest thereof we have received, in that Christ to make us rich made Himself poor; Who being exalted unto the riches which are above, there was sent One Who should breathe into our hearts holy longings, the Holy Spirit .",
+          "result": [
+            0,
+            549
+          ]
+        },
+        {
+          "start": 0,
+          "end": 550,
+          "quote": "26. Cry we therefore with the spirit of charity, and until we come to the inheritance in which we are always to remain, let us be, through love which becomes the free-born, not through fear which becomes bondmen, patient of suffering.\n\n… Seeing how great earnest thereof we have received, in that Christ to make us rich made Himself poor; Who being exalted unto the riches which are above, there was sent One Who should breathe into our hearts holy longings, the Holy Spirit .",
+          "result": [
+            0,
+            549
+          ]
+        },
+        {
+          "start": 948,
+          "end": 1023,
+          "quote": "But its fruit it will have for ever, therefore it shall not perish forever.",
+          "result": [
+            947,
+            1022
+          ]
+        },
+        {
+          "start": 948,
+          "end": 1361,
+          "quote": "But its fruit it will have for ever, therefore it shall not perish forever.\n\nFor he who labors in vain, when his hope fails for which he labored, says with good cause , I have lost so much labor: but he who comes to the promise of his labor says, congratulating himself, I have not lost my labor.\n\nLabor then is said not to perish (or be lost), not because it lasts perpetually, but because it is not spent in vain.",
+          "result": [
+            947,
+            1359
+          ]
+        },
+        {
+          "start": 948,
+          "end": 1361,
+          "quote": "But its fruit it will have for ever, therefore it shall not perish forever.\n\n… Labor then is said not to perish (or be lost), not because it lasts perpetually, but because it is not spent in vain.",
+          "result": [
+            947,
+            1359
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-7724",
+      "why": "Corpus v19 correction of \"Merits and Remission of Sin, and Infant Baptism\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "This being the case, ever since the time when by one man sin thus entered into this world and death by sin, and so it passed through to all men, up to the end of this carnal generation and perishing world, the children of which beget and are begotten, there never has existed, nor ever will exist, a human being of whom, placed in this life of ours, it could be said that he had no sin at all, with the exception of the one Mediator, who reconciles us to our Maker through the forgiveness of sins. Now this same Lord of ours has never yet refused, at any period of the human race, nor to the last judgment will He ever refuse, this His healing to those whom, in His most sure foreknowledge and future loving-kindness, He has predestinated to reign with Himself to life eternal. For, previous to His birth in the flesh, and weakness in suffering, and power in His own resurrection, He instructed all who then lived, in the faith of those then future blessings, that they might inherit everlasting life; while those who were alive when all these things were being accomplished in Christ, and who were witnessing the fulfilment of prophecy, He instructed in the faith of these then present blessings; while again, those who have since lived, and ourselves who are now alive, and all those who are yet to live, He does not cease to instruct, in the faith of these now past blessings. It is therefore one faith which saves all, who after their carnal birth are born again of the Spirit, and it terminates in Him, who came to be judged for us and to die — the Judge of quick and dead. But the sacraments of this one faith are varied from time to time in order to its suitable signification.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 501,
+          "quote": "This being the case, ever since the time when by one man sin thus entered into this world and death by sin , and so it passed through to all men , up to the end of this carnal generation and perishing world, the children of which beget and are begotten, there never has existed , nor ever will exist, a human being of whom, placed in this life of ours, it could be said that he had no sin at all, with the exception of the one Mediator, who reconciles us to our Maker through the forgiveness of sins .",
+          "result": [
+            0,
+            497
+          ]
+        },
+        {
+          "start": 0,
+          "end": 1387,
+          "quote": "This being the case, ever since the time when by one man sin thus entered into this world and death by sin , and so it passed through to all men , up to the end of this carnal generation and perishing world, the children of which beget and are begotten, there never has existed , nor ever will exist, a human being of whom, placed in this life of ours, it could be said that he had no sin at all, with the exception of the one Mediator, who reconciles us to our Maker through the forgiveness of sins .\n\nNow this same Lord of ours has never yet refused, at any period of the human race , nor to the last judgment will He ever refuse, this His healing to those whom, in His most sure foreknowledge and future loving-kindness, He has predestinated to reign with Himself to life eternal .\n\nFor, previous to His birth in the flesh, and weakness in suffering, and power in His own resurrection, He instructed all who then lived, in the faith of those then future blessings, that they might inherit everlasting life; while those who were alive when all these things were being accomplished in Christ , and who were witnessing the fulfilment of prophecy , He instructed in the faith of these then present blessings; while again, those who have since lived, and ourselves who are now alive, and all those who are yet to live, He does not cease to instruct, in the faith of these now past blessings.",
+          "result": [
+            0,
+            1379
+          ]
+        },
+        {
+          "start": 0,
+          "end": 1387,
+          "quote": "This being the case, ever since the time when by one man sin thus entered into this world and death by sin , and so it passed through to all men , up to the end of this carnal generation and perishing world, the children of which beget and are begotten, there never has existed , nor ever will exist, a human being of whom, placed in this life of ours, it could be said that he had no sin at all, with the exception of the one Mediator, who reconciles us to our Maker through the forgiveness of sins .\n\n… For, previous to His birth in the flesh, and weakness in suffering, and power in His own resurrection, He instructed all who then lived, in the faith of those then future blessings, that they might inherit everlasting life; while those who were alive when all these things were being accomplished in Christ , and who were witnessing the fulfilment of prophecy , He instructed in the faith of these then present blessings; while again, those who have since lived, and ourselves who are now alive, and all those who are yet to live, He does not cease to instruct, in the faith of these now past blessings.",
+          "result": [
+            0,
+            1379
+          ]
+        },
+        {
+          "start": 784,
+          "end": 1387,
+          "quote": "For, previous to His birth in the flesh, and weakness in suffering, and power in His own resurrection, He instructed all who then lived, in the faith of those then future blessings, that they might inherit everlasting life; while those who were alive when all these things were being accomplished in Christ , and who were witnessing the fulfilment of prophecy , He instructed in the faith of these then present blessings; while again, those who have since lived, and ourselves who are now alive, and all those who are yet to live, He does not cease to instruct, in the faith of these now past blessings.",
+          "result": [
+            778,
+            1379
+          ]
+        },
+        {
+          "start": 784,
+          "end": 1693,
+          "quote": "For, previous to His birth in the flesh, and weakness in suffering, and power in His own resurrection, He instructed all who then lived, in the faith of those then future blessings, that they might inherit everlasting life; while those who were alive when all these things were being accomplished in Christ , and who were witnessing the fulfilment of prophecy , He instructed in the faith of these then present blessings; while again, those who have since lived, and ourselves who are now alive, and all those who are yet to live, He does not cease to instruct, in the faith of these now past blessings.\n\nIt is therefore one faith which saves all, who after their carnal birth are born again of the Spirit , and it terminates in Him, who came to be judged for us and to die — the Judge of quick and dead.\n\nBut the sacraments of this one faith are varied from time to time in order to its suitable signification.",
+          "result": [
+            778,
+            1684
+          ]
+        },
+        {
+          "start": 784,
+          "end": 1693,
+          "quote": "For, previous to His birth in the flesh, and weakness in suffering, and power in His own resurrection, He instructed all who then lived, in the faith of those then future blessings, that they might inherit everlasting life; while those who were alive when all these things were being accomplished in Christ , and who were witnessing the fulfilment of prophecy , He instructed in the faith of these then present blessings; while again, those who have since lived, and ourselves who are now alive, and all those who are yet to live, He does not cease to instruct, in the faith of these now past blessings.\n\n… But the sacraments of this one faith are varied from time to time in order to its suitable signification.",
+          "result": [
+            778,
+            1684
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-7874",
+      "why": "Corpus v19 correction of \"On Nature and Grace\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "Well, be it so, says he, I agree; he testifies to the fact that all were sinners. He says, indeed, what they have been, not that they might not have been something else. Wherefore, he adds, if all then could be proved to be sinners, it would not by any means prejudice our own definite position, in insisting not so much on what men are, as on what they are able to be. He is right for once to allow that no man living is justified in God's sight. He contends, however, that this is not the question, but that the point lies in the possibility of a man's not sinning, — on which subject it is unnecessary for us to take ground against him; for, in truth, I do not much care about expressing a definite opinion on the question, whether in the present life there ever have been, or now are, or ever can be, any persons who have had, or are having, or are to have, the love of God so perfectly as to admit of no addition to it (for nothing short of this amounts to a most true, full, and perfect righteousness). For I ought not too sharply to contend as to when, or where, or in whom is done that which I confess and maintain can be done by the will of man, aided by the grace of God. Nor do I indeed contend about the actual possibility, forasmuch as the possibility under dispute advances with the realization in the saints, their human will being healed and helped; while the love of God, as fully as our healed and cleansed nature can possibly receive it, is shed abroad in our hearts by the Holy Ghost, which is given to us. Romans 5:5 In a better way, therefore, is God's cause promoted (and it is to its promotion that our author professes to apply his warm defense of nature) when He is acknowledged as our Saviour no less than as our Creator, than when His succour to us as Saviour is impaired and dwarfed to nothing by the defense of the creature, as if it were sound and its resources entire.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 81,
+          "quote": "Well, be it so, says he, I agree; he testifies to the fact that all were sinners.",
+          "result": "inPlace"
+        },
+        {
+          "start": 0,
+          "end": 369,
+          "quote": "Well, be it so, says he, I agree; he testifies to the fact that all were sinners.\n\nHe says, indeed, what they have been, not that they might not have been something else.\n\nWherefore, he adds, if all then could be proved to be sinners, it would not by any means prejudice our own definite position, in insisting not so much on what men are, as on what they are able to be.",
+          "result": "inPlace"
+        },
+        {
+          "start": 0,
+          "end": 369,
+          "quote": "Well, be it so, says he, I agree; he testifies to the fact that all were sinners.\n\n… Wherefore, he adds, if all then could be proved to be sinners, it would not by any means prejudice our own definite position, in insisting not so much on what men are, as on what they are able to be.",
+          "result": "inPlace"
+        },
+        {
+          "start": 448,
+          "end": 1010,
+          "quote": "He contends, however, that this is not the question, but that the point lies in the possibility of a man's not sinning, — on which subject it is unnecessary for us to take ground against him; for, in truth , I do not much care about expressing a definite opinion on the question, whether in the present life there ever have been, or now are, or ever can be, any persons who have had, or are having, or are to have, the love of God so perfectly as to admit of no addition to it (for nothing short of this amounts to a most true , full, and perfect righteousness).",
+          "result": [
+            448,
+            1008
+          ]
+        },
+        {
+          "start": 448,
+          "end": 1533,
+          "quote": "He contends, however, that this is not the question, but that the point lies in the possibility of a man's not sinning, — on which subject it is unnecessary for us to take ground against him; for, in truth , I do not much care about expressing a definite opinion on the question, whether in the present life there ever have been, or now are, or ever can be, any persons who have had, or are having, or are to have, the love of God so perfectly as to admit of no addition to it (for nothing short of this amounts to a most true , full, and perfect righteousness).\n\nFor I ought not too sharply to contend as to when, or where, or in whom is done that which I confess and maintain can be done by the will of man , aided by the grace of God .\n\nNor do I indeed contend about the actual possibility, forasmuch as the possibility under dispute advances with the realization in the saints , their human will being healed and helped; while the love of God , as fully as our healed and cleansed nature can possibly receive it, is shed abroad in our hearts by the Holy Ghost , which is given to us.",
+          "result": [
+            448,
+            1526
+          ]
+        },
+        {
+          "start": 448,
+          "end": 1533,
+          "quote": "He contends, however, that this is not the question, but that the point lies in the possibility of a man's not sinning, — on which subject it is unnecessary for us to take ground against him; for, in truth , I do not much care about expressing a definite opinion on the question, whether in the present life there ever have been, or now are, or ever can be, any persons who have had, or are having, or are to have, the love of God so perfectly as to admit of no addition to it (for nothing short of this amounts to a most true , full, and perfect righteousness).\n\n… Nor do I indeed contend about the actual possibility, forasmuch as the possibility under dispute advances with the realization in the saints , their human will being healed and helped; while the love of God , as fully as our healed and cleansed nature can possibly receive it, is shed abroad in our hearts by the Holy Ghost , which is given to us.",
+          "result": [
+            448,
+            1526
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-8017",
+      "why": "Corpus v19 correction of \"Against Two Letters of the Pelagians\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "Or by chance do we fear what follows, For that which I do I know not, for what I will I do not, but what I hate that I do, Romans 7:15 lest perhaps from these words some one should suspect that the apostle is consenting to the evil works of the concupiscence of the flesh? But we must consider what he adds: But if I do that which I will not, I consent to the law that it is good. For he says that he rather consents to the law than to the concupiscence of the flesh. For this he calls by the name of sin. Therefore he said that he acted and laboured not with the desire of consenting and fulfilling, but from the impulse of lusting itself. Hence, then, he says, I consent to the law that it is good. I consent because I do not will what it does not will. Afterwards he says, Now, then, it is no more I that do it, but sin which dwells in me. Romans 7:17 What does he mean by now then, but, now at length, under the grace which has delivered the delight of my will from the consent of lust? For, it is not I that do it, cannot be better understood than that he does not consent to set forth his members as instruments of unrighteousness unto sin. For if he lusts and consents and acts, how can he be said not to do the thing himself, even although he may grieve that he does it, and deeply groan at being overcome?",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 272,
+          "quote": "Or by chance do we fear what follows, For that which I do I know not, for what I will I do not, but what I hate that I do, Romans 7:15 lest perhaps from these words some one should suspect that the apostle is consenting to the evil works of the concupiscence of the flesh?",
+          "result": "inPlace"
+        },
+        {
+          "start": 0,
+          "end": 468,
+          "quote": "Or by chance do we fear what follows, For that which I do I know not, for what I will I do not, but what I hate that I do, Romans 7:15 lest perhaps from these words some one should suspect that the apostle is consenting to the evil works of the concupiscence of the flesh?\n\nBut we must consider what he adds: But if I do that which I will not, I consent to the law that it is good .\n\nFor he says that he rather consents to the law than to the concupiscence of the flesh.",
+          "result": [
+            0,
+            467
+          ]
+        },
+        {
+          "start": 0,
+          "end": 468,
+          "quote": "Or by chance do we fear what follows, For that which I do I know not, for what I will I do not, but what I hate that I do, Romans 7:15 lest perhaps from these words some one should suspect that the apostle is consenting to the evil works of the concupiscence of the flesh?\n\n… For he says that he rather consents to the law than to the concupiscence of the flesh.",
+          "result": [
+            0,
+            467
+          ]
+        },
+        {
+          "start": 643,
+          "end": 703,
+          "quote": "Hence, then, he says, I consent to the law that it is good .",
+          "result": [
+            641,
+            700
+          ]
+        },
+        {
+          "start": 643,
+          "end": 845,
+          "quote": "Hence, then, he says, I consent to the law that it is good .\n\nI consent because I do not will what it does not will.\n\nAfterwards he says, Now, then, it is no more I that do it, but sin which dwells in me.",
+          "result": [
+            641,
+            842
+          ]
+        },
+        {
+          "start": 643,
+          "end": 845,
+          "quote": "Hence, then, he says, I consent to the law that it is good .\n\n… Afterwards he says, Now, then, it is no more I that do it, but sin which dwells in me.",
+          "result": [
+            641,
+            842
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-11439",
+      "why": "Corpus v19 correction of \"Life of Constantine\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "On the other hand, Constantius conceived an expedient full of sagacity, and did a thing which sounds paradoxical, but in fact was most admirable.\n\nHe made a proposal to all the officers of his court, including even those in the highest stations of authority, offering them the following alternative: either that they should offer sacrifice to demons, and thus be permitted to remain with him, and enjoy their usual honors; or, in case of refusal, that they should be shut out from all access to his person, and entirely disqualified from acquaintance and association with him. Accordingly, when they had individually made their choice, some one way and some the other; and the choice of each had been ascertained, then this admirable prince disclosed the secret meaning of his expedient, and condemned the cowardice and selfishness of the one party, while he highly commended the other for their conscientious devotion to God. He declared, too, that those who had been false to their God must be unworthy of the confidence of their prince; for how was it possible that they should preserve their fidelity to him, who had proved themselves faithless to a higher power? He determined, therefore, that such persons should be removed altogether from the imperial court, while, on the other hand, declaring that those men who, in bearing witness for the truth, had proved themselves to be worthy servants of God, would manifest the same fidelity to their king, he entrusted them with the guardianship of his person and empire, saying that he was bound to treat such persons with special regard as his nearest and most valued friends, and to esteem them far more highly than the richest treasures.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 145,
+          "quote": "On the other hand, Constantius conceived an expedient full of sagacity, and did a thing which sounds paradoxical, but in fact was most admirable.",
+          "result": "inPlace"
+        },
+        {
+          "start": 0,
+          "end": 929,
+          "quote": "On the other hand, Constantius conceived an expedient full of sagacity, and did a thing which sounds paradoxical, but in fact was most admirable.\n\nHe made a proposal to all the officers of his court, including even those in the highest stations of authority, offering them the following alternative: either that they should offer sacrifice to demons , and thus be permitted to remain with him, and enjoy their usual honors ; or, in case of refusal, that they should be shut out from all access to his person, and entirely disqualified from acquaintance and association with him.\n\nAccordingly, when they had individually made their choice, some one way and some the other; and the choice of each had been ascertained, then this admirable prince disclosed the secret meaning of his expedient, and condemned the cowardice and selfishness of the one party, while he highly commended the other for their conscientious devotion to God .",
+          "result": [
+            0,
+            926
+          ]
+        },
+        {
+          "start": 0,
+          "end": 929,
+          "quote": "On the other hand, Constantius conceived an expedient full of sagacity, and did a thing which sounds paradoxical, but in fact was most admirable.\n\n… Accordingly, when they had individually made their choice, some one way and some the other; and the choice of each had been ascertained, then this admirable prince disclosed the secret meaning of his expedient, and condemned the cowardice and selfishness of the one party, while he highly commended the other for their conscientious devotion to God .",
+          "result": [
+            0,
+            926
+          ]
+        },
+        {
+          "start": 579,
+          "end": 929,
+          "quote": "Accordingly, when they had individually made their choice, some one way and some the other; and the choice of each had been ascertained, then this admirable prince disclosed the secret meaning of his expedient, and condemned the cowardice and selfishness of the one party, while he highly commended the other for their conscientious devotion to God .",
+          "result": [
+            577,
+            926
+          ]
+        },
+        {
+          "start": 579,
+          "end": 1696,
+          "quote": "Accordingly, when they had individually made their choice, some one way and some the other; and the choice of each had been ascertained, then this admirable prince disclosed the secret meaning of his expedient, and condemned the cowardice and selfishness of the one party, while he highly commended the other for their conscientious devotion to God .\n\nHe declared, too, that those who had been false to their God must be unworthy of the confidence of their prince; for how was it possible that they should preserve their fidelity to him, who had proved themselves faithless to a higher power?\n\nHe determined, therefore, that such persons should be removed altogether from the imperial court, while, on the other hand, declaring that those men who, in bearing witness for the truth , had proved themselves to be worthy servants of God , would manifest the same fidelity to their king, he entrusted them with the guardianship of his person and empire, saying that he was bound to treat such persons with special regard as his nearest and most valued friends, and to esteem them far more highly than the richest treasures.",
+          "result": [
+            577,
+            1691
+          ]
+        },
+        {
+          "start": 579,
+          "end": 1696,
+          "quote": "Accordingly, when they had individually made their choice, some one way and some the other; and the choice of each had been ascertained, then this admirable prince disclosed the secret meaning of his expedient, and condemned the cowardice and selfishness of the one party, while he highly commended the other for their conscientious devotion to God .\n\n… He determined, therefore, that such persons should be removed altogether from the imperial court, while, on the other hand, declaring that those men who, in bearing witness for the truth , had proved themselves to be worthy servants of God , would manifest the same fidelity to their king, he entrusted them with the guardianship of his person and empire, saying that he was bound to treat such persons with special regard as his nearest and most valued friends, and to esteem them far more highly than the richest treasures.",
+          "result": [
+            577,
+            1691
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-11851",
+      "why": "Corpus v19 correction of \"Pastoral Rule\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "That those who fly from the burden of rule through humility are then truly humble when they resist not the divine decrees.\n\nThere are some also who fly by reason only of their humility, lest they should be preferred to others to whom they esteem themselves unequal. And theirs, indeed, if it be surrounded by other virtues, is then true humility before the eyes of God, when it is not pertinacious in rejecting what it is enjoined to undertake with profit. For neither is he truly humble, who understands how the good pleasure of the Supernal Will ought to bear sway, and yet contemns its sway. But, submitting himself to the divine disposals, and averse from the vice of obstinacy, if he be already prevented with gifts whereby he may profit others also, he ought, when enjoined to undertake supreme rule, in his heart to flee from it, but against his will to obey.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 122,
+          "quote": "That those who fly from the burden of rule through humility are then truly humble when they resist not the divine decrees.",
+          "result": "inPlace"
+        },
+        {
+          "start": 0,
+          "end": 457,
+          "quote": "That those who fly from the burden of rule through humility are then truly humble when they resist not the divine decrees.\n\nThere are some also who fly by reason only of their humility, lest they should be preferred to others to whom they esteem themselves unequal.\n\nAnd theirs, indeed, if it be surrounded by other virtues , is then true humility before the eyes of God, when it is not pertinacious in rejecting what it is enjoined to undertake with profit.",
+          "result": [
+            0,
+            456
+          ]
+        },
+        {
+          "start": 0,
+          "end": 457,
+          "quote": "That those who fly from the burden of rule through humility are then truly humble when they resist not the divine decrees.\n\n… And theirs, indeed, if it be surrounded by other virtues , is then true humility before the eyes of God, when it is not pertinacious in rejecting what it is enjoined to undertake with profit.",
+          "result": [
+            0,
+            456
+          ]
+        },
+        {
+          "start": 266,
+          "end": 457,
+          "quote": "And theirs, indeed, if it be surrounded by other virtues , is then true humility before the eyes of God, when it is not pertinacious in rejecting what it is enjoined to undertake with profit.",
+          "result": [
+            266,
+            456
+          ]
+        },
+        {
+          "start": 266,
+          "end": 869,
+          "quote": "And theirs, indeed, if it be surrounded by other virtues , is then true humility before the eyes of God, when it is not pertinacious in rejecting what it is enjoined to undertake with profit.\n\nFor neither is he truly humble , who understands how the good pleasure of the Supernal Will ought to bear sway, and yet contemns its sway.\n\nBut, submitting himself to the divine disposals, and averse from the vice of obstinacy, if he be already prevented with gifts whereby he may profit others also, he ought, when enjoined to undertake supreme rule, in his heart to flee from it, but against his will to obey .",
+          "result": [
+            266,
+            866
+          ]
+        },
+        {
+          "start": 266,
+          "end": 869,
+          "quote": "And theirs, indeed, if it be surrounded by other virtues , is then true humility before the eyes of God, when it is not pertinacious in rejecting what it is enjoined to undertake with profit.\n\n… But, submitting himself to the divine disposals, and averse from the vice of obstinacy, if he be already prevented with gifts whereby he may profit others also, he ought, when enjoined to undertake supreme rule, in his heart to flee from it, but against his will to obey .",
+          "result": [
+            266,
+            866
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-12632",
+      "why": "Corpus v19 correction of \"A Sectional Confession of Faith\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "The same position we hold respecting the Spirit, who has that unity with the Son which the Son has with the Father. Wherefore let the hypostasis of the Father be discriminated by the appellation of God; but let not the Son be cut off from this appellation, for He is of God. Again, let the person of the Son also be discriminated by the appellation of Lord; only let not God be dissociated from that, for He is Lord as being the Father of the Lord. And as it is proper to the Son to exercise lordship, for He it is that made (all things) by Himself, and now rules the things that were made, while at the same time the Father has a prior possession of that property, inasmuch as He is the Father of Him who is Lord; so we speak of the Trinity as One God, and yet not as if we made the one by a synthesis of three: for the subsistence that is constituted by synthesis is something altogether partitive and imperfect. But just as the designation Father is the expression of originality and generation, so the designation Son is the expression of the image and offspring of the Father. Hence, if one were to ask how there is but One God, if there is also a God of God, we would reply that that is a term proper to the idea of original causation, so far as the Father is the one First Cause. And if one were also to put the question, how there is but One Lord, if the Father also is Lord, we might answer that again by saying that He is so in so far as He is the Father of the Lord; and this difficulty shall meet us no longer.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 116,
+          "quote": "The same position we hold respecting the Spirit , who has that unity with the Son which the Son has with the Father.",
+          "result": [
+            0,
+            115
+          ]
+        },
+        {
+          "start": 0,
+          "end": 451,
+          "quote": "The same position we hold respecting the Spirit , who has that unity with the Son which the Son has with the Father.\n\nWherefore let the hypostasis of the Father be discriminated by the appellation of God ; but let not the Son be cut off from this appellation, for He is of God .\n\nAgain, let the person of the Son also be discriminated by the appellation of Lord; only let not God be dissociated from that, for He is Lord as being the Father of the Lord.",
+          "result": [
+            0,
+            448
+          ]
+        },
+        {
+          "start": 0,
+          "end": 451,
+          "quote": "The same position we hold respecting the Spirit , who has that unity with the Son which the Son has with the Father.\n\n… Again, let the person of the Son also be discriminated by the appellation of Lord; only let not God be dissociated from that, for He is Lord as being the Father of the Lord.",
+          "result": [
+            0,
+            448
+          ]
+        },
+        {
+          "start": 452,
+          "end": 918,
+          "quote": "And as it is proper to the Son to exercise lordship, for He it is that made (all things) by Himself, and now rules the things that were made, while at the same time the Father has a prior possession of that property, inasmuch as He is the Father of Him who is Lord; so we speak of the Trinity as One God , and yet not as if we made the one by a synthesis of three: for the subsistence that is constituted by synthesis is something altogether partitive and imperfect.",
+          "result": [
+            449,
+            914
+          ]
+        },
+        {
+          "start": 452,
+          "end": 1292,
+          "quote": "And as it is proper to the Son to exercise lordship, for He it is that made (all things) by Himself, and now rules the things that were made, while at the same time the Father has a prior possession of that property, inasmuch as He is the Father of Him who is Lord; so we speak of the Trinity as One God , and yet not as if we made the one by a synthesis of three: for the subsistence that is constituted by synthesis is something altogether partitive and imperfect.\n\nBut just as the designation Father is the expression of originality and generation, so the designation Son is the expression of the image and offspring of the Father.\n\nHence, if one were to ask how there is but One God , if there is also a God of God , we would reply that that is a term proper to the idea of original causation, so far as the Father is the one First Cause.",
+          "result": [
+            449,
+            1286
+          ]
+        },
+        {
+          "start": 452,
+          "end": 1292,
+          "quote": "And as it is proper to the Son to exercise lordship, for He it is that made (all things) by Himself, and now rules the things that were made, while at the same time the Father has a prior possession of that property, inasmuch as He is the Father of Him who is Lord; so we speak of the Trinity as One God , and yet not as if we made the one by a synthesis of three: for the subsistence that is constituted by synthesis is something altogether partitive and imperfect.\n\n… Hence, if one were to ask how there is but One God , if there is also a God of God , we would reply that that is a term proper to the idea of original causation, so far as the Father is the one First Cause.",
+          "result": [
+            449,
+            1286
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-12658",
+      "why": "Corpus v19 correction of \"Twelve Topics on the Faith\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "If any one affirms that Christ assumed the man only in part, and refuses to acknowledge that He was made in all things like us, apart from sin, let him be anathema.\n\nExplication\n\nHow could one say that Christ assumed the man only in part, when the Lord Himself says, I lay down my life, that I might take it again, for the sheep; John 10:17 and, My flesh is meat indeed, and my blood is drink indeed; John 6:55 and, He that eats my flesh, and drinks my blood, has eternal life? John 6:56",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 166,
+          "quote": "If any one affirms that Christ assumed the man only in part, and refuses to acknowledge that He was made in all things like us, apart from sin , let him be anathema .",
+          "result": [
+            0,
+            164
+          ]
+        },
+        {
+          "start": 0,
+          "end": 489,
+          "quote": "If any one affirms that Christ assumed the man only in part, and refuses to acknowledge that He was made in all things like us, apart from sin , let him be anathema .\n\nExplication\n\nHow could one say that Christ assumed the man only in part, when the Lord Himself says, I lay down my life, that I might take it again, for the sheep; John 10:17 and, My flesh is meat indeed, and my blood is drink indeed; John 6:55 and, He that eats my flesh, and drinks my blood, has eternal life? John 6:56",
+          "result": [
+            0,
+            487
+          ]
+        },
+        {
+          "start": 0,
+          "end": 489,
+          "quote": "If any one affirms that Christ assumed the man only in part, and refuses to acknowledge that He was made in all things like us, apart from sin , let him be anathema .\n\n… How could one say that Christ assumed the man only in part, when the Lord Himself says, I lay down my life, that I might take it again, for the sheep; John 10:17 and, My flesh is meat indeed, and my blood is drink indeed; John 6:55 and, He that eats my flesh, and drinks my blood, has eternal life? John 6:56",
+          "result": [
+            0,
+            487
+          ]
+        },
+        {
+          "start": 168,
+          "end": 179,
+          "quote": "Explication",
+          "result": [
+            166,
+            177
+          ]
+        },
+        {
+          "start": 181,
+          "end": 489,
+          "quote": "How could one say that Christ assumed the man only in part, when the Lord Himself says, I lay down my life, that I might take it again, for the sheep; John 10:17 and, My flesh is meat indeed, and my blood is drink indeed; John 6:55 and, He that eats my flesh, and drinks my blood, has eternal life? John 6:56",
+          "result": [
+            179,
+            487
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-13130",
+      "why": "Corpus v19 correction of \"The Refutation of All Heresies\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "The following are the contents of the sixth book of the Refutation of all Heresies: —\n\nWhat the opinions are that are attempted (to be established) by Simon, and that his doctrine derives its force from the (lucubrations) of magicians and poets.\n\nWhat are the opinions propounded by Valentinus, and that his system is not constructed out of the Scriptures, but out of the Platonic and Pythagorean tenets.\n\nAnd what are the opinions of Secundus, and Ptolemaeus, and Heracleon, as persons also who themselves advanced the same doctrines as the philosophers among the Greeks, but enunciated them in different phraseology.\n\nAnd what are the suppositions put forward by Marcus and Colarbasus, and that some of them devoted their attention to magical arts and the Pythagorean numbers.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 86,
+          "quote": "The following are the contents of the sixth book of the Refutation of all Heresies : —",
+          "result": [
+            0,
+            85
+          ]
+        },
+        {
+          "start": 0,
+          "end": 407,
+          "quote": "The following are the contents of the sixth book of the Refutation of all Heresies : —\n\nWhat the opinions are that are attempted (to be established) by Simon, and that his doctrine derives its force from the (lucubrations) of magicians and poets.\n\nWhat are the opinions propounded by Valentinus , and that his system is not constructed out of the Scriptures , but out of the Platonic and Pythagorean tenets.",
+          "result": [
+            0,
+            404
+          ]
+        },
+        {
+          "start": 0,
+          "end": 407,
+          "quote": "The following are the contents of the sixth book of the Refutation of all Heresies : —\n\n… What are the opinions propounded by Valentinus , and that his system is not constructed out of the Scriptures , but out of the Platonic and Pythagorean tenets.",
+          "result": [
+            0,
+            404
+          ]
+        },
+        {
+          "start": 248,
+          "end": 407,
+          "quote": "What are the opinions propounded by Valentinus , and that his system is not constructed out of the Scriptures , but out of the Platonic and Pythagorean tenets.",
+          "result": [
+            247,
+            404
+          ]
+        },
+        {
+          "start": 248,
+          "end": 781,
+          "quote": "What are the opinions propounded by Valentinus , and that his system is not constructed out of the Scriptures , but out of the Platonic and Pythagorean tenets.\n\nAnd what are the opinions of Secundus, and Ptolemaeus, and Heracleon, as persons also who themselves advanced the same doctrines as the philosophers among the Greeks, but enunciated them in different phraseology.\n\nAnd what are the suppositions put forward by Marcus and Colarbasus, and that some of them devoted their attention to magical arts and the Pythagorean numbers.",
+          "result": [
+            247,
+            778
+          ]
+        },
+        {
+          "start": 248,
+          "end": 781,
+          "quote": "What are the opinions propounded by Valentinus , and that his system is not constructed out of the Scriptures , but out of the Platonic and Pythagorean tenets.\n\n… And what are the suppositions put forward by Marcus and Colarbasus, and that some of them devoted their attention to magical arts and the Pythagorean numbers.",
+          "result": [
+            247,
+            778
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-15933",
+      "why": "Corpus v19 correction of \"Homilies on Second Corinthians\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "It is not expedient for me doubtless to glory, [for] I will come to visions and revelations of the Lord.\n\nWhat is this? Does he who has spoken such great things say, [It is not expedient] doubtless to glory? as if he had said nothing? No; not as if he had said nothing: but because he is going to pass to another species of boasting, which is not intended indeed by so great a reward, but which to the many (though not to careful examiners) seems to set him off in brighter colors, he says, It is not expedient for me doubtless to glory. For truly the great grounds of boasting were those which he had recounted, those of his trials; he has however other things also to tell of, such as concern the revelations, the unspeakable mysteries. And wherefore, says he, It is not expedient for me? he means, 'lest it lift me up to pride.' What do you say? For if you speak not of them, yet do you not know of them? But our knowing of them ourselves does not lift us up so much as our publishing them to others. For it is not the nature of good deeds that uses to lift a man up, but their being witnessed to, and known of, by the many. For this cause therefore he says, It is not expedient for me; and, 'that I may not implant too great an idea of me in those who hear.' For those men indeed, the false apostles, said even what was not true about themselves; but this man hides even what is true, and that too although so great necessity lies upon him, and says, It is not expedient for me; teaching one and all even to superfluity to avoid anything of the sort. For this thing is attended with no advantage, but even with harm, except there be some necessary and useful reason which induces us thereto. Having then spoken of his perils, trials, snares, dejections, shipwrecks, he passes to another species of boasting, saying,",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 105,
+          "quote": "It is not expedient for me doubtless to glory , [for] I will come to visions and revelations of the Lord.",
+          "result": [
+            0,
+            104
+          ]
+        },
+        {
+          "start": 0,
+          "end": 236,
+          "quote": "It is not expedient for me doubtless to glory , [for] I will come to visions and revelations of the Lord.\n\nWhat is this?\n\nDoes he who has spoken such great things say, [It is not expedient] doubtless to glory ? as if he had said nothing?",
+          "result": [
+            0,
+            234
+          ]
+        },
+        {
+          "start": 0,
+          "end": 236,
+          "quote": "It is not expedient for me doubtless to glory , [for] I will come to visions and revelations of the Lord.\n\n… Does he who has spoken such great things say, [It is not expedient] doubtless to glory ? as if he had said nothing?",
+          "result": [
+            0,
+            234
+          ]
+        },
+        {
+          "start": 855,
+          "end": 913,
+          "quote": "For if you speak not of them, yet do you not know of them?",
+          "result": [
+            849,
+            907
+          ]
+        },
+        {
+          "start": 855,
+          "end": 1133,
+          "quote": "For if you speak not of them, yet do you not know of them?\n\nBut our knowing of them ourselves does not lift us up so much as our publishing them to others.\n\nFor it is not the nature of good deeds that uses to lift a man up, but their being witnessed to, and known of, by the many.",
+          "result": [
+            849,
+            1127
+          ]
+        },
+        {
+          "start": 855,
+          "end": 1133,
+          "quote": "For if you speak not of them, yet do you not know of them?\n\n… For it is not the nature of good deeds that uses to lift a man up, but their being witnessed to, and known of, by the many.",
+          "result": [
+            849,
+            1127
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-17443",
+      "why": "Corpus v19 correction of \"First Apology\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "And the physiological discussion concerning the Son of God in the Timæus of Plato, where he says, He placed him crosswise in the universe, he borrowed in like manner from Moses; for in the writings of Moses it is related how at that time, when the Israelites went out of Egypt and were in the wilderness, they fell in with poisonous beasts, both vipers and asps, and every kind of serpent, which slew the people; and that Moses, by the inspiration and influence of God, took brass, and made it into the figure of a cross, and set it in the holy tabernacle, and said to the people, If you look to this figure, and believe, you shall be saved thereby. Numbers 21:8 And when this was done, it is recorded that the serpents died, and it is handed down that the people thus escaped death. Which things Plato reading, and not accurately understanding, and not apprehending that it was the figure of the cross, but taking it to be a placing crosswise, he said that the power next to the first God was placed crosswise in the universe. And as to his speaking of a third, he did this because he read, as we said above, that which was spoken by Moses, that the Spirit of God moved over the waters. For he gives the second place to the Logos which is with God, who he said was placed crosswise in the universe; and the third place to the Spirit who was said to be borne upon the water, saying, And the third around the third. And hear how the Spirit of prophecy signified through Moses that there should be a conflagration. He spoke thus: Everlasting fire shall descend, and shall devour to the pit beneath. Deuteronomy 32:22 It is not, then, that we hold the same opinions as others, but that all speak in imitation of ours. Among us these things can be heard and learned from persons who do not even know the forms of the letters, who are uneducated and barbarous in speech, though wise and believing in mind; some, indeed, even maimed and deprived of eyesight; so that you may understand that these things are not the effect of human wisdom, but are uttered by the power of God.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 655,
+          "quote": "And the physiological discussion concerning the Son of God in the Timæus of Plato , where he says, He placed him crosswise in the universe , he borrowed in like manner from Moses ; for in the writings of Moses it is related how at that time, when the Israelites went out of Egypt and were in the wilderness, they fell in with poisonous beasts, both vipers and asps, and every kind of serpent, which slew the people; and that Moses , by the inspiration and influence of God , took brass, and made it into the figure of a cross, and set it in the holy tabernacle, and said to the people, If you look to this figure, and believe , you shall be saved thereby.",
+          "result": [
+            0,
+            649
+          ]
+        },
+        {
+          "start": 0,
+          "end": 1035,
+          "quote": "And the physiological discussion concerning the Son of God in the Timæus of Plato , where he says, He placed him crosswise in the universe , he borrowed in like manner from Moses ; for in the writings of Moses it is related how at that time, when the Israelites went out of Egypt and were in the wilderness, they fell in with poisonous beasts, both vipers and asps, and every kind of serpent, which slew the people; and that Moses , by the inspiration and influence of God , took brass, and made it into the figure of a cross, and set it in the holy tabernacle, and said to the people, If you look to this figure, and believe , you shall be saved thereby.\n\nNumbers 21:8 And when this was done, it is recorded that the serpents died, and it is handed down that the people thus escaped death.\n\nWhich things Plato reading, and not accurately understanding, and not apprehending that it was the figure of the cross , but taking it to be a placing crosswise, he said that the power next to the first God was placed crosswise in the universe .",
+          "result": [
+            0,
+            1027
+          ]
+        },
+        {
+          "start": 0,
+          "end": 1035,
+          "quote": "And the physiological discussion concerning the Son of God in the Timæus of Plato , where he says, He placed him crosswise in the universe , he borrowed in like manner from Moses ; for in the writings of Moses it is related how at that time, when the Israelites went out of Egypt and were in the wilderness, they fell in with poisonous beasts, both vipers and asps, and every kind of serpent, which slew the people; and that Moses , by the inspiration and influence of God , took brass, and made it into the figure of a cross, and set it in the holy tabernacle, and said to the people, If you look to this figure, and believe , you shall be saved thereby.\n\n… Which things Plato reading, and not accurately understanding, and not apprehending that it was the figure of the cross , but taking it to be a placing crosswise, he said that the power next to the first God was placed crosswise in the universe .",
+          "result": [
+            0,
+            1027
+          ]
+        },
+        {
+          "start": 1197,
+          "end": 1425,
+          "quote": "For he gives the second place to the Logos which is with God , who he said was placed crosswise in the universe ; and the third place to the Spirit who was said to be borne upon the water, saying, And the third around the third.",
+          "result": [
+            1188,
+            1414
+          ]
+        },
+        {
+          "start": 1197,
+          "end": 1607,
+          "quote": "For he gives the second place to the Logos which is with God , who he said was placed crosswise in the universe ; and the third place to the Spirit who was said to be borne upon the water, saying, And the third around the third.\n\nAnd hear how the Spirit of prophecy signified through Moses that there should be a conflagration.\n\nHe spoke thus: Everlasting fire shall descend, and shall devour to the pit beneath.",
+          "result": [
+            1188,
+            1596
+          ]
+        },
+        {
+          "start": 1197,
+          "end": 1607,
+          "quote": "For he gives the second place to the Logos which is with God , who he said was placed crosswise in the universe ; and the third place to the Spirit who was said to be borne upon the water, saying, And the third around the third.\n\n… He spoke thus: Everlasting fire shall descend, and shall devour to the pit beneath.",
+          "result": [
+            1188,
+            1596
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-17507",
+      "why": "Corpus v19 correction of \"Dialogue with Trypho\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "Justin: The mystery, then, of the lamb which God enjoined to be sacrificed as the passover, was a type of Christ; with whose blood, in proportion to their faith in Him, they anoint their houses, i.e., themselves, who believe in Him. For that the creation which God created — to wit, Adam — was a house for the spirit which proceeded from God, you all can understand. And that this injunction was temporary, I prove thus. God does not permit the lamb of the passover to be sacrificed in any other place than where His name was named; knowing that the days will come, after the suffering of Christ, when even the place in Jerusalem shall be given over to your enemies, and all the offerings, in short, shall cease; and that lamb which was commanded to be wholly roasted was a symbol of the suffering of the cross which Christ would undergo. For the lamb, which is roasted, is roasted and dressed up in the form of the cross. For one spit is transfixed right through from the lower parts up to the head, and one across the back, to which are attached the legs of the lamb. And the two goats which were ordered to be offered during the fast, of which one was sent away as the scape [goat], and the other sacrificed, were similarly declarative of the two appearances of Christ: the first, in which the elders of your people, and the priests, having laid hands on Him and put Him to death, sent Him away as the scape [goat]; and His second appearance, because in the same place in Jerusalem you shall recognise Him whom you have dishonoured, and who was an offering for all sinners willing to repent, and keeping the fast which Isaiah speaks of, loosening the terms of the violent contracts, and keeping the other precepts, likewise enumerated by him, and which I have quoted, which those believing in Jesus do. And further, you are aware that the offering of the two goats, which were enjoined to be sacrificed at the fast, was not permitted to take place similarly anywhere else, but only in Jerusalem.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 233,
+          "quote": "Justin: The mystery , then, of the lamb which God enjoined to be sacrificed as the passover, was a type of Christ; with whose blood, in proportion to their faith in Him, they anoint their houses, i.e., themselves, who believe in Him.",
+          "result": [
+            0,
+            232
+          ]
+        },
+        {
+          "start": 0,
+          "end": 422,
+          "quote": "Justin: The mystery , then, of the lamb which God enjoined to be sacrificed as the passover, was a type of Christ; with whose blood, in proportion to their faith in Him, they anoint their houses, i.e., themselves, who believe in Him.\n\nFor that the creation which God created — to wit, Adam — was a house for the spirit which proceeded from God , you all can understand.\n\nAnd that this injunction was temporary, I prove thus.",
+          "result": [
+            0,
+            420
+          ]
+        },
+        {
+          "start": 0,
+          "end": 422,
+          "quote": "Justin: The mystery , then, of the lamb which God enjoined to be sacrificed as the passover, was a type of Christ; with whose blood, in proportion to their faith in Him, they anoint their houses, i.e., themselves, who believe in Him.\n\n… And that this injunction was temporary, I prove thus.",
+          "result": [
+            0,
+            420
+          ]
+        },
+        {
+          "start": 842,
+          "end": 925,
+          "quote": "For the lamb, which is roasted, is roasted and dressed up in the form of the cross.",
+          "result": [
+            839,
+            922
+          ]
+        },
+        {
+          "start": 842,
+          "end": 1810,
+          "quote": "For the lamb, which is roasted, is roasted and dressed up in the form of the cross.\n\nFor one spit is transfixed right through from the lower parts up to the head, and one across the back, to which are attached the legs of the lamb.\n\nAnd the two goats which were ordered to be offered during the fast, of which one was sent away as the scape [goat], and the other sacrificed , were similarly declarative of the two appearances of Christ: the first, in which the elders of your people, and the priests , having laid hands on Him and put Him to death, sent Him away as the scape [goat]; and His second appearance, because in the same place in Jerusalem you shall recognise Him whom you have dishonoured, and who was an offering for all sinners willing to repent, and keeping the fast which Isaiah speaks of, loosening the terms of the violent contracts, and keeping the other precepts, likewise enumerated by him, and which I have quoted, which those believing in Jesus do.",
+          "result": [
+            839,
+            1805
+          ]
+        },
+        {
+          "start": 842,
+          "end": 1810,
+          "quote": "For the lamb, which is roasted, is roasted and dressed up in the form of the cross.\n\n… And the two goats which were ordered to be offered during the fast, of which one was sent away as the scape [goat], and the other sacrificed , were similarly declarative of the two appearances of Christ: the first, in which the elders of your people, and the priests , having laid hands on Him and put Him to death, sent Him away as the scape [goat]; and His second appearance, because in the same place in Jerusalem you shall recognise Him whom you have dishonoured, and who was an offering for all sinners willing to repent, and keeping the fast which Isaiah speaks of, loosening the terms of the violent contracts, and keeping the other precepts, likewise enumerated by him, and which I have quoted, which those believing in Jesus do.",
+          "result": [
+            839,
+            1805
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-18125",
+      "why": "Corpus v19 correction of \"Sermons\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "Our state of peace, therefore, dearly-beloved, has its dangers, and it is vain for those who do not withstand vicious desires to feel secure of the liberty which is the privilege of their Faith. Men's hearts are shown by the character of their works, and the fashion of their minds is betrayed by the nature of their actions. For there are some, as the Apostle says, who profess that they know God, but deny Him by their deeds Titus 1:16. For the charge of denial is truly incurred when the good which is heard in the sound of the voice is not present in the conscience. Indeed, the frailty of man's nature easily glides into faults: and because no sin is without its attractiveness, deceptive pleasure is quickly acquiesced in. But we should run for spiritual succour from the desires of the flesh: and the mind that has knowledge of its God should turn away from the evil suggestion of the enemy. Avail yourself of the long-suffering of God, and persist not in cherishing your sin, because its punishment is put off. The sinner must not feel secure of his impunity, because if he loses the time for repentance he will find no place for mercy, as the prophet says, in death no one remembers you; and in the realms below who will confess to you? But let him who experiences the difficulty of self-amendment and restoration betake himself to the mercy of a befriending God, and ask that the chains of evil habit may be broken off by Him who lifts up those that fall and raises all the crushed. The prayer of one that confesses will not be in vain since the merciful God will grant the desire of those that fear Him, and will give what is asked, as He gave the Source from Which to ask. Through our Lord Jesus Christ, Who lives and reigns with the Father and the Holy Ghost for ever and ever. Amen.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 195,
+          "quote": "Our state of peace , therefore, dearly-beloved, has its dangers, and it is vain for those who do not withstand vicious desires to feel secure of the liberty which is the privilege of their Faith.",
+          "result": [
+            0,
+            194
+          ]
+        },
+        {
+          "start": 0,
+          "end": 441,
+          "quote": "Our state of peace , therefore, dearly-beloved, has its dangers, and it is vain for those who do not withstand vicious desires to feel secure of the liberty which is the privilege of their Faith.\n\nMen's hearts are shown by the character of their works, and the fashion of their minds is betrayed by the nature of their actions.\n\nFor there are some, as the Apostle says, who profess that they know God , but deny Him by their deeds Titus 1:16 .",
+          "result": [
+            0,
+            438
+          ]
+        },
+        {
+          "start": 0,
+          "end": 441,
+          "quote": "Our state of peace , therefore, dearly-beloved, has its dangers, and it is vain for those who do not withstand vicious desires to feel secure of the liberty which is the privilege of their Faith.\n\n… For there are some, as the Apostle says, who profess that they know God , but deny Him by their deeds Titus 1:16 .",
+          "result": [
+            0,
+            438
+          ]
+        },
+        {
+          "start": 903,
+          "end": 1024,
+          "quote": "Avail yourself of the long-suffering of God , and persist not in cherishing your sin , because its punishment is put off.",
+          "result": [
+            899,
+            1018
+          ]
+        },
+        {
+          "start": 903,
+          "end": 1500,
+          "quote": "Avail yourself of the long-suffering of God , and persist not in cherishing your sin , because its punishment is put off.\n\nThe sinner must not feel secure of his impunity, because if he loses the time for repentance he will find no place for mercy, as the prophet says, in death no one remembers you; and in the realms below who will confess to you ?\n\nBut let him who experiences the difficulty of self-amendment and restoration betake himself to the mercy of a befriending God , and ask that the chains of evil habit may be broken off by Him who lifts up those that fall and raises all the crushed.",
+          "result": [
+            899,
+            1492
+          ]
+        },
+        {
+          "start": 903,
+          "end": 1500,
+          "quote": "Avail yourself of the long-suffering of God , and persist not in cherishing your sin , because its punishment is put off.\n\n… But let him who experiences the difficulty of self-amendment and restoration betake himself to the mercy of a befriending God , and ask that the chains of evil habit may be broken off by Him who lifts up those that fall and raises all the crushed.",
+          "result": [
+            899,
+            1492
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-19182",
+      "why": "Corpus v19 correction of \"Against Celsus\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "But since he says, in the next place, as if the Jews or Christians had answered regarding those who come down to visit the human race, that they were angels: But if you say that they are angels, what do you call them? he continues, Are they gods, or some other race of beings? and then again introduces us as if answering, Some other race of beings, and probably demons,— let us proceed to notice these remarks. For we indeed acknowledge that angels are ministering spirits, and we say that they are sent forth to minister for them who shall be heirs of salvation; and that they ascend, bearing the supplications of men, to the purest of the heavenly places in the universe, or even to supercelestial regions purer still; and that they come down from these, conveying to each one, according to his deserts, something enjoined by God to be conferred by them upon those who are to be the recipients of His benefits. Having thus learned to call these beings angels from their employments, we find that because they are divine they are sometimes termed god in the sacred Scriptures, but not so that we are commanded to honour and worship in place of God those who minister to us, and bear to us His blessings. For every prayer, and supplication, and intercession, and thanksgiving, is to be sent up to the Supreme God through the High Priest, who is above all the angels, the living Word and God. And to the Word Himself shall we also pray and make intercessions, and offer thanksgivings and supplications to Him, if we have the capacity of distinguishing between the proper use and abuse of prayer.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 416,
+          "quote": "But since he says, in the next place, as if the Jews or Christians had answered regarding those who come down to visit the human race , that they were angels : But if you say that they are angels , what do you call them? he continues, Are they gods, or some other race of beings? and then again introduces us as if answering, Some other race of beings, and probably demons , — let us proceed to notice these remarks.",
+          "result": [
+            0,
+            411
+          ]
+        },
+        {
+          "start": 0,
+          "end": 1213,
+          "quote": "But since he says, in the next place, as if the Jews or Christians had answered regarding those who come down to visit the human race , that they were angels : But if you say that they are angels , what do you call them? he continues, Are they gods, or some other race of beings? and then again introduces us as if answering, Some other race of beings, and probably demons , — let us proceed to notice these remarks.\n\nFor we indeed acknowledge that angels are ministering spirits, and we say that they are sent forth to minister for them who shall be heirs of salvation ; and that they ascend, bearing the supplications of men , to the purest of the heavenly places in the universe , or even to supercelestial regions purer still; and that they come down from these, conveying to each one, according to his deserts, something enjoined by God to be conferred by them upon those who are to be the recipients of His benefits.\n\nHaving thus learned to call these beings angels from their employments, we find that because they are divine they are sometimes termed god in the sacred Scriptures, but not so that we are commanded to honour and worship in place of God those who minister to us, and bear to us His blessings.",
+          "result": [
+            0,
+            1205
+          ]
+        },
+        {
+          "start": 0,
+          "end": 1213,
+          "quote": "But since he says, in the next place, as if the Jews or Christians had answered regarding those who come down to visit the human race , that they were angels : But if you say that they are angels , what do you call them? he continues, Are they gods, or some other race of beings? and then again introduces us as if answering, Some other race of beings, and probably demons , — let us proceed to notice these remarks.\n\n… Having thus learned to call these beings angels from their employments, we find that because they are divine they are sometimes termed god in the sacred Scriptures, but not so that we are commanded to honour and worship in place of God those who minister to us, and bear to us His blessings.",
+          "result": [
+            0,
+            1205
+          ]
+        },
+        {
+          "start": 922,
+          "end": 1213,
+          "quote": "Having thus learned to call these beings angels from their employments, we find that because they are divine they are sometimes termed god in the sacred Scriptures, but not so that we are commanded to honour and worship in place of God those who minister to us, and bear to us His blessings.",
+          "result": [
+            914,
+            1205
+          ]
+        },
+        {
+          "start": 922,
+          "end": 1606,
+          "quote": "Having thus learned to call these beings angels from their employments, we find that because they are divine they are sometimes termed god in the sacred Scriptures, but not so that we are commanded to honour and worship in place of God those who minister to us, and bear to us His blessings.\n\nFor every prayer , and supplication, and intercession, and thanksgiving, is to be sent up to the Supreme God through the High Priest, who is above all the angels , the living Word and God.\n\nAnd to the Word Himself shall we also pray and make intercessions, and offer thanksgivings and supplications to Him, if we have the capacity of distinguishing between the proper use and abuse of prayer .",
+          "result": [
+            914,
+            1595
+          ]
+        },
+        {
+          "start": 922,
+          "end": 1606,
+          "quote": "Having thus learned to call these beings angels from their employments, we find that because they are divine they are sometimes termed god in the sacred Scriptures, but not so that we are commanded to honour and worship in place of God those who minister to us, and bear to us His blessings.\n\n… And to the Word Himself shall we also pray and make intercessions, and offer thanksgivings and supplications to Him, if we have the capacity of distinguishing between the proper use and abuse of prayer .",
+          "result": [
+            914,
+            1595
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-20494",
+      "why": "Corpus v19 correction of \"Address to the Greeks\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "What noble thing have you produced by your pursuit of philosophy? Who of your most eminent men has been free from vain boasting? Diogenes, who made such a parade of his independence with his tub, was seized with a bowel complaint through eating a raw polypus, and so lost his life by gluttony. Aristippus, walking about in a purple robe, led a profligate life, in accordance with his professed opinions. Plato, a philosopher, was sold by Dionysius for his gormandizing propensities. And Aristotle, who absurdly placed a limit to Providence and made happiness to consist in the things which give pleasure, quite contrary to his duty as a preceptor flattered Alexander, forgetful that he was but a youth; and he, showing how well he had learned the lessons of his master, because his friend would not worship him shut him up and and carried him about like a bear or a leopard. He in fact obeyed strictly the precepts of his teacher in displaying manliness and courage by feasting, and transfixing with his spear his intimate and most beloved friend, and then, under a semblance of grief, weeping and starving himself, that he might not incur the hatred of his friends. I could laugh at those also who in the present day adhere to his tenets — people who say that sublunary things are not under the care of Providence; and so, being nearer the earth than the moon, and below its orbit, they themselves look after what is thus left uncared for; and as for those who have neither beauty, nor wealth, nor bodily strength, nor high birth, they have no happiness, according to Aristotle. Let such men philosophize, for me!",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 66,
+          "quote": "What noble thing have you produced by your pursuit of philosophy ?",
+          "result": [
+            0,
+            65
+          ]
+        },
+        {
+          "start": 0,
+          "end": 295,
+          "quote": "What noble thing have you produced by your pursuit of philosophy ?\n\nWho of your most eminent men has been free from vain boasting?\n\nDiogenes, who made such a parade of his independence with his tub, was seized with a bowel complaint through eating a raw polypus, and so lost his life by gluttony .",
+          "result": [
+            0,
+            293
+          ]
+        },
+        {
+          "start": 0,
+          "end": 295,
+          "quote": "What noble thing have you produced by your pursuit of philosophy ?\n\n… Diogenes, who made such a parade of his independence with his tub, was seized with a bowel complaint through eating a raw polypus, and so lost his life by gluttony .",
+          "result": [
+            0,
+            293
+          ]
+        },
+        {
+          "start": 406,
+          "end": 486,
+          "quote": "Plato , a philosopher , was sold by Dionysius for his gormandizing propensities.",
+          "result": [
+            404,
+            482
+          ]
+        },
+        {
+          "start": 406,
+          "end": 1170,
+          "quote": "Plato , a philosopher , was sold by Dionysius for his gormandizing propensities.\n\nAnd Aristotle, who absurdly placed a limit to Providence and made happiness to consist in the things which give pleasure, quite contrary to his duty as a preceptor flattered Alexander, forgetful that he was but a youth; and he, showing how well he had learned the lessons of his master, because his friend would not worship him shut him up and and carried him about like a bear or a leopard.\n\nHe in fact obeyed strictly the precepts of his teacher in displaying manliness and courage by feasting, and transfixing with his spear his intimate and most beloved friend, and then, under a semblance of grief, weeping and starving himself, that he might not incur the hatred of his friends.",
+          "result": [
+            404,
+            1166
+          ]
+        },
+        {
+          "start": 406,
+          "end": 1170,
+          "quote": "Plato , a philosopher , was sold by Dionysius for his gormandizing propensities.\n\n… He in fact obeyed strictly the precepts of his teacher in displaying manliness and courage by feasting, and transfixing with his spear his intimate and most beloved friend, and then, under a semblance of grief, weeping and starving himself, that he might not incur the hatred of his friends.",
+          "result": [
+            404,
+            1166
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-20754",
+      "why": "Corpus v19 correction of \"On Idolatry\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "Equally, one who has been initiated into Christ will not endure to be blessed in the name of the gods of the nations, so as not always to reject the unclean benediction, and to cleanse it out for himself by converting it Godward. To be blessed in the name of the gods of the nations is to be cursed in the name of God. If I have given an alms, or shown any other kindness, and the recipient pray that his gods, or the Genius of the colony, may be propitious to me, my oblation or act will immediately be an honour to idols, in whose name he returns me the favour of blessing. But why should he not know that I have done it for God's sake; that God may rather be glorified, and demons may not be honoured in that which I have done for the sake of God? If God sees that I have done it for His sake, He equally sees that I have been unwilling to show that I did it for His sake, and have in a manner made His precept a sacrifice to idols. Many say, No one ought to divulge himself; but I think neither ought he to deny himself. For whoever dissembles in any cause whatever, by being held as a heathen, does deny; and, of course, all denial is idolatry, just as all idolatry is denial, whether in deeds or in words.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 230,
+          "quote": "Equally, one who has been initiated into Christ will not endure to be blessed in the name of the gods of the nations , so as not always to reject the unclean benediction, and to cleanse it out for himself by converting it Godward.",
+          "result": [
+            0,
+            229
+          ]
+        },
+        {
+          "start": 0,
+          "end": 579,
+          "quote": "Equally, one who has been initiated into Christ will not endure to be blessed in the name of the gods of the nations , so as not always to reject the unclean benediction, and to cleanse it out for himself by converting it Godward.\n\nTo be blessed in the name of the gods of the nations is to be cursed in the name of God .\n\nIf I have given an alms , or shown any other kindness, and the recipient pray that his gods, or the Genius of the colony, may be propitious to me, my oblation or act will immediately be an honour to idols , in whose name he returns me the favour of blessing.",
+          "result": [
+            0,
+            575
+          ]
+        },
+        {
+          "start": 0,
+          "end": 579,
+          "quote": "Equally, one who has been initiated into Christ will not endure to be blessed in the name of the gods of the nations , so as not always to reject the unclean benediction, and to cleanse it out for himself by converting it Godward.\n\n… If I have given an alms , or shown any other kindness, and the recipient pray that his gods, or the Genius of the colony, may be propitious to me, my oblation or act will immediately be an honour to idols , in whose name he returns me the favour of blessing.",
+          "result": [
+            0,
+            575
+          ]
+        },
+        {
+          "start": 580,
+          "end": 755,
+          "quote": "But why should he not know that I have done it for God's sake; that God may rather be glorified , and demons may not be honoured in that which I have done for the sake of God?",
+          "result": [
+            576,
+            750
+          ]
+        },
+        {
+          "start": 580,
+          "end": 1030,
+          "quote": "But why should he not know that I have done it for God's sake; that God may rather be glorified , and demons may not be honoured in that which I have done for the sake of God?\n\nIf God sees that I have done it for His sake, He equally sees that I have been unwilling to show that I did it for His sake, and have in a manner made His precept a sacrifice to idols .\n\nMany say, No one ought to divulge himself; but I think neither ought he to deny himself.",
+          "result": [
+            576,
+            1024
+          ]
+        },
+        {
+          "start": 580,
+          "end": 1030,
+          "quote": "But why should he not know that I have done it for God's sake; that God may rather be glorified , and demons may not be honoured in that which I have done for the sake of God?\n\n… Many say, No one ought to divulge himself; but I think neither ought he to deny himself.",
+          "result": [
+            576,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-21250",
+      "why": "Corpus v19 correction of \"Against Praxeas\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "But as for me, who derive the Son from no other source but from the substance of the Father, and (represent Him) as doing nothing without the Father's will, and as having received all power from the Father, how can I be possibly destroying the Monarchy from the faith, when I preserve it in the Son just as it was committed to Him by the Father? The same remark (I wish also to be formally) made by me with respect to the third degree in the Godhead, because I believe the Spirit to proceed from no other source than from the Father through the Son. Look to it then, that it be not you rather who are destroying the Monarchy, when you overthrow the arrangement and dispensation of it, which has been constituted in just as many names as it has pleased God to employ. But it remains so firm and stable in its own state, notwithstanding the introduction into it of the Trinity, that the Son actually has to restore it entire to the Father; even as the apostle says in his epistle, concerning the very end of all: When He shall have delivered up the kingdom to God, even the Father; for He must reign till He has put all enemies under His feet; 1 Corinthians 15:24-25 following of course the words of the Psalm: Sit on my right hand, until I make Your enemies Your footstool. When, however, all things shall be subdued to Him, (with the exception of Him who did put all things under Him,) then shall the Son also Himself be subject unto Him who put all things under Him, that God may be all in all. 1 Corinthians 15:27-28 We thus see that the Son is no obstacle to the Monarchy, although it is now administered by the Son; because with the Son it is still in its own state, and with its own state will be restored to the Father by the Son. No one, therefore, will impair it, on account of admitting the Son (to it), since it is certain that it has been committed to Him by the Father, and by and by has to be again delivered up by Him to the Father. Now, from this one passage of the epistle of the inspired apostle, we have been already able to show that the Father and the Son are two separate Persons, not only by the mention of their separate names as Father and the Son, but also by the fact that He who delivered up the kingdom, and He to whom it is delivered up — and in like manner, He who subjected (all things), and He to whom they were subjected — must necessarily be two different Beings.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 348,
+          "quote": "But as for me, who derive the Son from no other source but from the substance of the Father , and (represent Him) as doing nothing without the Father's will, and as having received all power from the Father , how can I be possibly destroying the Monarchy from the faith , when I preserve it in the Son just as it was committed to Him by the Father?",
+          "result": [
+            0,
+            345
+          ]
+        },
+        {
+          "start": 0,
+          "end": 771,
+          "quote": "But as for me, who derive the Son from no other source but from the substance of the Father , and (represent Him) as doing nothing without the Father's will, and as having received all power from the Father , how can I be possibly destroying the Monarchy from the faith , when I preserve it in the Son just as it was committed to Him by the Father?\n\nThe same remark (I wish also to be formally) made by me with respect to the third degree in the Godhead , because I believe the Spirit to proceed from no other source than from the Father through the Son.\n\nLook to it then, that it be not you rather who are destroying the Monarchy, when you overthrow the arrangement and dispensation of it, which has been constituted in just as many names as it has pleased God to employ .",
+          "result": [
+            0,
+            766
+          ]
+        },
+        {
+          "start": 0,
+          "end": 771,
+          "quote": "But as for me, who derive the Son from no other source but from the substance of the Father , and (represent Him) as doing nothing without the Father's will, and as having received all power from the Father , how can I be possibly destroying the Monarchy from the faith , when I preserve it in the Son just as it was committed to Him by the Father?\n\n… Look to it then, that it be not you rather who are destroying the Monarchy, when you overthrow the arrangement and dispensation of it, which has been constituted in just as many names as it has pleased God to employ .",
+          "result": [
+            0,
+            766
+          ]
+        },
+        {
+          "start": 772,
+          "end": 1278,
+          "quote": "But it remains so firm and stable in its own state, notwithstanding the introduction into it of the Trinity, that the Son actually has to restore it entire to the Father; even as the apostle says in his epistle, concerning the very end of all: When He shall have delivered up the kingdom to God , even the Father; for He must reign till He has put all enemies under His feet; 1 Corinthians 15:24-25 following of course the words of the Psalm: Sit on my right hand, until I make Your enemies Your footstool.",
+          "result": [
+            767,
+            1272
+          ]
+        },
+        {
+          "start": 772,
+          "end": 1953,
+          "quote": "But it remains so firm and stable in its own state, notwithstanding the introduction into it of the Trinity, that the Son actually has to restore it entire to the Father; even as the apostle says in his epistle, concerning the very end of all: When He shall have delivered up the kingdom to God , even the Father; for He must reign till He has put all enemies under His feet; 1 Corinthians 15:24-25 following of course the words of the Psalm: Sit on my right hand, until I make Your enemies Your footstool.\n\nWhen, however, all things shall be subdued to Him, (with the exception of Him who did put all things under Him,) then shall the Son also Himself be subject unto Him who put all things under Him, that God may be all in all. 1 Corinthians 15:27-28 We thus see that the Son is no obstacle to the Monarchy, although it is now administered by the Son; because with the Son it is still in its own state, and with its own state will be restored to the Father by the Son.\n\nNo one, therefore, will impair it, on account of admitting the Son (to it), since it is certain that it has been committed to Him by the Father , and by and by has to be again delivered up by Him to the Father.",
+          "result": [
+            767,
+            1946
+          ]
+        },
+        {
+          "start": 772,
+          "end": 1953,
+          "quote": "But it remains so firm and stable in its own state, notwithstanding the introduction into it of the Trinity, that the Son actually has to restore it entire to the Father; even as the apostle says in his epistle, concerning the very end of all: When He shall have delivered up the kingdom to God , even the Father; for He must reign till He has put all enemies under His feet; 1 Corinthians 15:24-25 following of course the words of the Psalm: Sit on my right hand, until I make Your enemies Your footstool.\n\n… No one, therefore, will impair it, on account of admitting the Son (to it), since it is certain that it has been committed to Him by the Father , and by and by has to be again delivered up by Him to the Father.",
+          "result": [
+            767,
+            1946
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-21376",
+      "why": "Corpus v19 correction of \"Of Patience\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "To us no human affectation of canine equanimity, modelled by insensibility, furnishes the warrant for exercising patience; but the divine arrangement of a living and celestial discipline, holding up before us God Himself in the very first place as an example of patience; who scatters equally over just and unjust the bloom of this light; who suffers the good offices of the seasons, the services of the elements, the tributes of entire nature, to accrue at once to worthy and unworthy; bearing with the most ungrateful nations, adoring as they do the toys of the arts and the works of their own hands, persecuting His Name together with His family; bearing with luxury, avarice, iniquity, malignity, waxing insolent daily: so that by His own patience He disparages Himself; for the cause why many believe not in the Lord is that they are so long without knowing that He is angry with the world.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 897,
+          "quote": "To us no human affectation of canine equanimity, modelled by insensibility, furnishes the warrant for exercising patience; but the divine arrangement of a living and celestial discipline, holding up before us God Himself in the very first place as an example of patience; who scatters equally over just and unjust the bloom of this light; who suffers the good offices of the seasons, the services of the elements, the tributes of entire nature, to accrue at once to worthy and unworthy; bearing with the most ungrateful nations, adoring as they do the toys of the arts and the works of their own hands, persecuting His Name together with His family ; bearing with luxury, avarice , iniquity, malignity, waxing insolent daily: so that by His own patience He disparages Himself; for the cause why many believe not in the Lord is that they are so long without knowing that He is angry with the world.",
+          "result": [
+            0,
+            895
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-22158",
+      "why": "Corpus v19 correction of \"Constantinople/\"Trullo\"/Quinisext (692)\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "It is not right that those who are dedicated to religion, whether clerics or ascetics, should wash in the bath with women, nor should any Christian man or layman do so. For this is severely condemned by the heathens. But if any one is caught in this thing, if he is a cleric let him be deposed; if a layman, let him be cut off.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 332,
+          "quote": "It is not right that those who are dedicated to religion, whether clerics or ascetics , should wash in the bath with women , nor should any Christian man or layman do so. For this is severely condemned by the heathens . But if any one is caught in this thing, if he is a cleric let him be deposed ; if a layman , let him be cut off.",
+          "result": [
+            0,
+            327
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-38692",
+      "why": "Corpus v19 correction of \"Adversus haereses\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "2. For this reason, also, Philip, when he had discovered the eunuch of the Ethiopians' queen reading these words which had been written: He was led as a sheep to the slaughter; and as a lamb is dumb before the shearer, so He opened not His mouth: in His humiliation His judgment was taken away; Acts 8:27; Isaiah 53:7 and all the rest which the prophet proceeded to relate in regard to His passion and His coming in the flesh, and how He was dishonoured by those who did not believe Him; easily persuaded him to believe in Him, that He was Christ Jesus, who was crucified under Pontius Pilate, and suffered whatsoever the prophet had predicted, and that He was the Son of God, who gives eternal life to men. And immediately when [Philip] had baptized him, he departed from him. For nothing else [but baptism] was wanting to him who had been already instructed by the prophets: he was not ignorant of God the Father, nor of the rules as to the [proper] manner of life, but was merely ignorant of the advent of the Son of God, which, when he had become acquainted with, in a short space of time, he went on his way rejoicing, to be the herald in Ethiopia of Christ's advent. Therefore Philip had no great labour to go through with regard to this man, because he was already prepared in the fear of God by the prophets. For this reason, too, did the apostles, collecting the sheep which had perished of the house of Israel, and discoursing to them from the Scriptures, prove that this crucified Jesus was the Christ, the Son of the living God; and they persuaded a great multitude, who, however, [already] possessed the fear of God. And there were, in one day, baptized three, and four, and five thousand men. Acts 2:41, Acts 4:4",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 711,
+          "quote": "2. For this reason, also, Philip, when he had discovered the eunuch of the Ethiopians' queen reading these words which had been written: He was led as a sheep to the slaughter; and as a lamb is dumb before the shearer, so He opened not His mouth: in His humiliation His judgment was taken away; Acts 8:27 ; Isaiah 53:7 and all the rest which the prophet proceeded to relate in regard to His passion and His coming in the flesh, and how He was dishonoured by those who did not believe Him; easily persuaded him to believe in Him, that He was Christ Jesus , who was crucified under Pontius Pilate , and suffered whatsoever the prophet had predicted, and that He was the Son of God , who gives eternal life to men.",
+          "result": [
+            0,
+            707
+          ]
+        },
+        {
+          "start": 0,
+          "end": 1180,
+          "quote": "2. For this reason, also, Philip, when he had discovered the eunuch of the Ethiopians' queen reading these words which had been written: He was led as a sheep to the slaughter; and as a lamb is dumb before the shearer, so He opened not His mouth: in His humiliation His judgment was taken away; Acts 8:27 ; Isaiah 53:7 and all the rest which the prophet proceeded to relate in regard to His passion and His coming in the flesh, and how He was dishonoured by those who did not believe Him; easily persuaded him to believe in Him, that He was Christ Jesus , who was crucified under Pontius Pilate , and suffered whatsoever the prophet had predicted, and that He was the Son of God , who gives eternal life to men.\n\nAnd immediately when [Philip] had baptized him, he departed from him.\n\nFor nothing else [but baptism ] was wanting to him who had been already instructed by the prophets : he was not ignorant of God the Father , nor of the rules as to the [proper] manner of life, but was merely ignorant of the advent of the Son of God , which, when he had become acquainted with, in a short space of time, he went on his way rejoicing, to be the herald in Ethiopia of Christ's advent.",
+          "result": [
+            0,
+            1172
+          ]
+        },
+        {
+          "start": 0,
+          "end": 1180,
+          "quote": "2. For this reason, also, Philip, when he had discovered the eunuch of the Ethiopians' queen reading these words which had been written: He was led as a sheep to the slaughter; and as a lamb is dumb before the shearer, so He opened not His mouth: in His humiliation His judgment was taken away; Acts 8:27 ; Isaiah 53:7 and all the rest which the prophet proceeded to relate in regard to His passion and His coming in the flesh, and how He was dishonoured by those who did not believe Him; easily persuaded him to believe in Him, that He was Christ Jesus , who was crucified under Pontius Pilate , and suffered whatsoever the prophet had predicted, and that He was the Son of God , who gives eternal life to men.\n\n… For nothing else [but baptism ] was wanting to him who had been already instructed by the prophets : he was not ignorant of God the Father , nor of the rules as to the [proper] manner of life, but was merely ignorant of the advent of the Son of God , which, when he had become acquainted with, in a short space of time, he went on his way rejoicing, to be the herald in Ethiopia of Christ's advent.",
+          "result": [
+            0,
+            1172
+          ]
+        },
+        {
+          "start": 1181,
+          "end": 1325,
+          "quote": "Therefore Philip had no great labour to go through with regard to this man, because he was already prepared in the fear of God by the prophets .",
+          "result": [
+            1173,
+            1316
+          ]
+        },
+        {
+          "start": 1181,
+          "end": 1721,
+          "quote": "Therefore Philip had no great labour to go through with regard to this man, because he was already prepared in the fear of God by the prophets .\n\nFor this reason, too, did the apostles , collecting the sheep which had perished of the house of Israel , and discoursing to them from the Scriptures , prove that this crucified Jesus was the Christ , the Son of the living God ; and they persuaded a great multitude, who, however, [already] possessed the fear of God .\n\nAnd there were, in one day, baptized three, and four, and five thousand men.",
+          "result": [
+            1173,
+            1706
+          ]
+        },
+        {
+          "start": 1181,
+          "end": 1721,
+          "quote": "Therefore Philip had no great labour to go through with regard to this man, because he was already prepared in the fear of God by the prophets .\n\n… And there were, in one day, baptized three, and four, and five thousand men.",
+          "result": [
+            1173,
+            1706
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-40187",
+      "why": "Corpus v19 correction of \"Confessions\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "40. And I will be immoveable, and fixed in You, in my mould, Your truth; nor will I endure the questions of men, who by a penal disease thirst for more than they can hold, and say, What did God make before He made heaven and earth? Or, How came it into His mind to make anything, when He never before made anything? Grant to them, O Lord, to think well what they say, and to see that where there is no time, they cannot say never. What, therefore, He is said never to have made, what else is it but to say, that in no time was it made? Let them therefore see that there could be no time without a created being, and let them cease to speak that vanity. Let them also be extended unto those things which are before, Philippians 3:13 and understand that you, the eternal Creator of all times, art before all times, and that no times are co-eternal with You, nor any creature, even if there be any creature beyond all times.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 233,
+          "quote": "40. And I will be immoveable, and fixed in You, in my mould, Your truth ; nor will I endure the questions of men , who by a penal disease thirst for more than they can hold, and say, What did God make before He made heaven and earth?",
+          "result": [
+            0,
+            231
+          ]
+        },
+        {
+          "start": 0,
+          "end": 432,
+          "quote": "40. And I will be immoveable, and fixed in You, in my mould, Your truth ; nor will I endure the questions of men , who by a penal disease thirst for more than they can hold, and say, What did God make before He made heaven and earth?\n\nOr, How came it into His mind to make anything, when He never before made anything?\n\nGrant to them, O Lord, to think well what they say, and to see that where there is no time, they cannot say never.",
+          "result": [
+            0,
+            430
+          ]
+        },
+        {
+          "start": 0,
+          "end": 432,
+          "quote": "40. And I will be immoveable, and fixed in You, in my mould, Your truth ; nor will I endure the questions of men , who by a penal disease thirst for more than they can hold, and say, What did God make before He made heaven and earth?\n\n… Grant to them, O Lord, to think well what they say, and to see that where there is no time, they cannot say never.",
+          "result": [
+            0,
+            430
+          ]
+        },
+        {
+          "start": 433,
+          "end": 537,
+          "quote": "What, therefore, He is said never to have made, what else is it but to say, that in no time was it made?",
+          "result": [
+            431,
+            535
+          ]
+        },
+        {
+          "start": 433,
+          "end": 923,
+          "quote": "What, therefore, He is said never to have made, what else is it but to say, that in no time was it made?\n\nLet them therefore see that there could be no time without a created being, and let them cease to speak that vanity.\n\nLet them also be extended unto those things which are before, Philippians 3:13 and understand that you, the eternal Creator of all times, art before all times, and that no times are co-eternal with You, nor any creature, even if there be any creature beyond all times.",
+          "result": [
+            431,
+            921
+          ]
+        },
+        {
+          "start": 433,
+          "end": 923,
+          "quote": "What, therefore, He is said never to have made, what else is it but to say, that in no time was it made?\n\n… Let them also be extended unto those things which are before, Philippians 3:13 and understand that you, the eternal Creator of all times, art before all times, and that no times are co-eternal with You, nor any creature, even if there be any creature beyond all times.",
+          "result": [
+            431,
+            921
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-40401",
+      "why": "Corpus v19 correction of \"Letters\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "To Anatolius the Patrician.\n\nThe Lord who overlooks and governs all things has shown both the apostolic truth of my doctrines, and the falsehood of the slander laid at my door. For the writings sent from the right godly and holy lord Leo, archbishop of Great Rome, to Flavianus of holy memory and to the rest assembled at Ephesus, are entirely in harmony with what I myself have written and have always preached in church. So soon therefore as I had read them, I praised the loving-kindness of the Lord, in that He had not wholly forsaken the churches, but had protected the spark of orthodoxy; or — shall I not rather say?— not a spark, but a very great torch, such as might enkindle and enlighten the world; for he has truly, in his writings, observed the apostolic stamp, and in them we have found at once what has been delivered by the holy and blessed prophets and apostles, and their successors in the preaching of the Gospel, and moreover the holy Fathers assembled at Nicæa. By these I confess that I abide, and indict all who hold other doctrines as guilty of impiety. Side by side with these writings of mine I have set one of the letters sent by him to Ephesus, to the end that when your excellency reads them you may remember the words which I have often spoken in church, may recognise the harmony of the doctrines, and may hate the utterers of the lie as well as those who have set up their new heresy in opposition to the doctrines of the Apostle.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 27,
+          "quote": "To Anatolius the Patrician.",
+          "result": "inPlace"
+        },
+        {
+          "start": 0,
+          "end": 422,
+          "quote": "To Anatolius the Patrician.\n\nThe Lord who overlooks and governs all things has shown both the apostolic truth of my doctrines, and the falsehood of the slander laid at my door.\n\nFor the writings sent from the right godly and holy lord Leo, archbishop of Great Rome, to Flavianus of holy memory and to the rest assembled at Ephesus, are entirely in harmony with what I myself have written and have always preached in church.",
+          "result": "inPlace"
+        },
+        {
+          "start": 0,
+          "end": 422,
+          "quote": "To Anatolius the Patrician.\n\n… For the writings sent from the right godly and holy lord Leo, archbishop of Great Rome, to Flavianus of holy memory and to the rest assembled at Ephesus, are entirely in harmony with what I myself have written and have always preached in church.",
+          "result": "inPlace"
+        },
+        {
+          "start": 423,
+          "end": 987,
+          "quote": "So soon therefore as I had read them, I praised the loving-kindness of the Lord, in that He had not wholly forsaken the churches , but had protected the spark of orthodoxy ; or — shall I not rather say?— not a spark, but a very great torch, such as might enkindle and enlighten the world; for he has truly , in his writings, observed the apostolic stamp, and in them we have found at once what has been delivered by the holy and blessed prophets and apostles , and their successors in the preaching of the Gospel , and moreover the holy Fathers assembled at Nicæa.",
+          "result": [
+            423,
+            982
+          ]
+        },
+        {
+          "start": 423,
+          "end": 1468,
+          "quote": "So soon therefore as I had read them, I praised the loving-kindness of the Lord, in that He had not wholly forsaken the churches , but had protected the spark of orthodoxy ; or — shall I not rather say?— not a spark, but a very great torch, such as might enkindle and enlighten the world; for he has truly , in his writings, observed the apostolic stamp, and in them we have found at once what has been delivered by the holy and blessed prophets and apostles , and their successors in the preaching of the Gospel , and moreover the holy Fathers assembled at Nicæa.\n\nBy these I confess that I abide, and indict all who hold other doctrines as guilty of impiety.\n\nSide by side with these writings of mine I have set one of the letters sent by him to Ephesus , to the end that when your excellency reads them you may remember the words which I have often spoken in church, may recognise the harmony of the doctrines, and may hate the utterers of the lie as well as those who have set up their new heresy in opposition to the doctrines of the Apostle.",
+          "result": [
+            423,
+            1462
+          ]
+        },
+        {
+          "start": 423,
+          "end": 1468,
+          "quote": "So soon therefore as I had read them, I praised the loving-kindness of the Lord, in that He had not wholly forsaken the churches , but had protected the spark of orthodoxy ; or — shall I not rather say?— not a spark, but a very great torch, such as might enkindle and enlighten the world; for he has truly , in his writings, observed the apostolic stamp, and in them we have found at once what has been delivered by the holy and blessed prophets and apostles , and their successors in the preaching of the Gospel , and moreover the holy Fathers assembled at Nicæa.\n\n… Side by side with these writings of mine I have set one of the letters sent by him to Ephesus , to the end that when your excellency reads them you may remember the words which I have often spoken in church, may recognise the harmony of the doctrines, and may hate the utterers of the lie as well as those who have set up their new heresy in opposition to the doctrines of the Apostle.",
+          "result": [
+            423,
+            1462
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-40514",
+      "why": "Corpus v19 correction of \"Christian Doctrine\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "15. For the Church is His body, as the apostle's teaching shows us; and it is even called His spouse. His body, then, which has many members, and all performing different functions, He holds together in the bond of unity and love, which is its true health. Moreover He exercises it in the present time, and purges it with many wholesome afflictions, that when He has transplanted it from this world to the eternal world, He may take it to Himself as His bride, without spot or wrinkle, or any such thing.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 505,
+          "quote": "15. For the Church is His body, as the apostle's teaching shows us; and it is even called His spouse. His body, then, which has many members, and all performing different functions, He holds together in the bond of unity and love , which is its true health. Moreover He exercises it in the present time, and purges it with many wholesome afflictions, that when He has transplanted it from this world to the eternal world, He may take it to Himself as His bride, without spot or wrinkle, or any such thing.",
+          "result": [
+            0,
+            504
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-42557",
+      "why": "Corpus v19 correction of \"Sacred History\": spacing and punctuation only. Annotations made on the text before it.",
+      "content": "The Israelites yet again turned to idols; and, being deprived of the divine protection, were subdued by the Philistines, and paid the penalty of their unfaithfulness by forty years of captivity. At that time, Samson is related to have been born. His mother, after being long barren, had a vision of an angel, and was told to abstain from wine, and strong drink, and everything unclean; for that she should bear a son who would be the restorer of liberty to the Israelites, and their avenger upon their enemies. He, with unshorn locks, is said to have been possessed of marvelous strength, so much so that he tore to pieces with his hands a lion which met him in the way. He had a wife from the Philistines, and when she, in the absence of her husband, had entered into marriage with another, he, through indignation on account of his wife being thus taken from him, wrought destruction to her nation. Trusting in God and his own strength, he openly brought disaster on those hitherto victors. For, catching three hundred foxes, he tied burning torches to their tails, and sent them into the fields of the enemy. It so happened that at the time the harvest was ripe, and thus the fire easily caught, while the vines and olive-trees were burnt to ashes. He was thus seen to have avenged the injury done him in taking away his wife, by a great loss inflicted on the Philistines. And they, enraged at this disaster, destroyed by fire the woman who had been the cause of so great a calamity, along with her house and her father. But Samson, thinking himself as yet but poorly avenged, ceased not to harass the heathen race with all sorts of evil devices. Then the Jews, being compelled to it, handed him over as a prisoner to the Philistines; but, when thus handed over, he burst his bonds and seizing the jaw-bone of an ass, which chance offered him as a weapon, he slew a thousand of his enemies. And, as the heat of the day grew violent, and he began to suffer from thirst, he called upon God, and water flowed forth from the bone which he held in his hand.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 196,
+          "quote": "The Israelites yet again turned to idols ; and, being deprived of the divine protection, were subdued by the Philistines , and paid the penalty of their unfaithfulness by forty years of captivity.",
+          "result": [
+            0,
+            194
+          ]
+        },
+        {
+          "start": 0,
+          "end": 514,
+          "quote": "The Israelites yet again turned to idols ; and, being deprived of the divine protection, were subdued by the Philistines , and paid the penalty of their unfaithfulness by forty years of captivity.\n\nAt that time, Samson is related to have been born.\n\nHis mother, after being long barren, had a vision of an angel , and was told to abstain from wine, and strong drink, and everything unclean; for that she should bear a son who would be the restorer of liberty to the Israelites , and their avenger upon their enemies.",
+          "result": [
+            0,
+            510
+          ]
+        },
+        {
+          "start": 0,
+          "end": 514,
+          "quote": "The Israelites yet again turned to idols ; and, being deprived of the divine protection, were subdued by the Philistines , and paid the penalty of their unfaithfulness by forty years of captivity.\n\n… His mother, after being long barren, had a vision of an angel , and was told to abstain from wine, and strong drink, and everything unclean; for that she should bear a son who would be the restorer of liberty to the Israelites , and their avenger upon their enemies.",
+          "result": [
+            0,
+            510
+          ]
+        },
+        {
+          "start": 998,
+          "end": 1116,
+          "quote": "For, catching three hundred foxes, he tied burning torches to their tails, and sent them into the fields of the enemy.",
+          "result": [
+            993,
+            1111
+          ]
+        },
+        {
+          "start": 998,
+          "end": 1381,
+          "quote": "For, catching three hundred foxes, he tied burning torches to their tails, and sent them into the fields of the enemy.\n\nIt so happened that at the time the harvest was ripe, and thus the fire easily caught, while the vines and olive-trees were burnt to ashes.\n\nHe was thus seen to have avenged the injury done him in taking away his wife, by a great loss inflicted on the Philistines .",
+          "result": [
+            993,
+            1375
+          ]
+        },
+        {
+          "start": 998,
+          "end": 1381,
+          "quote": "For, catching three hundred foxes, he tied burning torches to their tails, and sent them into the fields of the enemy.\n\n… He was thus seen to have avenged the injury done him in taking away his wife, by a great loss inflicted on the Philistines .",
+          "result": [
+            993,
+            1375
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-words-9189",
+      "why": "Corpus v19 correction of \"Fragments\" that changed words as well as spacing. Annotations made on the text before it.",
+      "content": "Yes, truly, the apostles were baptized, as Clement the Stromatist relates in the fifth book of the Hypotyposes. For, in explaining the apostolic statement, I thank God that I baptized none of you, he says, Christ is said to have baptized Peter alone, and Peter Andrew, and Andrew John, and they James and the rest.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 168,
+          "quote": "Yes, truly , the apostles were I thank God that I he says, Christ is said to have <baptized Peter alone, and Peter Andrew, and Andrew John, and they James and the rest.",
+          "result": [
+            0,
+            314
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-words-11153",
+      "why": "Corpus v19 correction of \"On Our Lord\" that changed words as well as spacing. Annotations made on the text before it.",
+      "content": "54. Accordingly, each one of the gifts that was stored up for the Son, He gathered from their true tree. For He received baptism from the Jordan, even though John still after Him used to baptize. And He received priesthood from the Temple, even though Annas the High Priest exercised it. And again, He received prophecy which had been handed down among the righteous, even though by it Caiaphas in mockery platted a crown for our Lord, and He received the kingdom from the house of David, even though Herod held the place and exercised it.\n\n55. This is He Who flew and came down from on high; and when all those gifts which He had given to those of old time saw Him, they came flying from every quarter and rested on Him their Giver. For they gathered themselves together from every side, to come and be grafted into their natural tree. For they had been grafted into bitter trees, namely into wicked kings and priests. Therefore they hastened to come to their sweet parent-stock; namely to the Godhead Who in sufficiency came down to the people of Israel, that the parts of Him might be gathered to Him. And when He received of them that which was His own, that which was not His own was rejected; since for the sake of His own He had borne also with that which was not His own. For He bore with the idolatry of Israel, for the sake of His priesthood; and He bore with its diviners, for the sake of His prophets; and He bore with its wicked dominion, for the sake of His holy crown.\n\n56. But when our Lord took to Himself Priesthood from them, He sanctified by it all the Gentiles. And again, when He took to Himself prophecy, He revealed by it His counsels to all nations. And when he wove His crown, He bound the strong One who takes all men captive, and divides his spoils. These gifts were barren, with the fig-tree, which while it was barren of fruit made barren such glorious powers as these. Therefore as being without fruit, it was cut off, that these gifts might pass forth from it and bring forth fruit abundantly among all the Gentiles.\n\n57. So He, Who came to make our bodies abodes for His indwelling, passed by all those dwelling-places. Let each one of us then be a dwelling-place for Him Who loves me. Let us come to Him and make our abode with Him. This is the Godhead Whom though all creation cannot contain, yet a lowly and humble soul suffices to receive Him.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 515,
+          "quote": "54. Accordingly, each one of the gifts that was stored up for the Son , He gathered from their true tree. For He received baptism from the Jordan, even though John still after Him used to priesthood from the Temple, even though Annas the High Priest exercised it. And again, He received prophecy which had been handed down among the righteous, even though by it Caiaphas in mockery platted a crown for our Lord, and He received the kingdom from the house of David, even though Herod held the place and exercised it.",
+          "result": [
+            0,
+            539
+          ]
+        },
+        {
+          "start": 0,
+          "end": 812,
+          "quote": "54. Accordingly, each one of the gifts that was stored up for the Son , He gathered from their true tree. For He received baptism from the Jordan, even though John still after Him used to priesthood from the Temple, even though Annas the High Priest exercised it. And again, He received prophecy which had been handed down among the righteous, even though by it Caiaphas in mockery platted a crown for our Lord, and He received the kingdom from the house of David, even though Herod held the place and exercised it.\n\n55. This is He Who flew and came down from on high; and when all those gifts which He had given to those of old time saw Him, they came flying from every quarter and rested on Him their Giver.\n\nFor they gathered themselves together from every side, to come and be grafted into their natural tree.",
+          "result": [
+            0,
+            836
+          ]
+        },
+        {
+          "start": 0,
+          "end": 812,
+          "quote": "54. Accordingly, each one of the gifts that was stored up for the Son , He gathered from their true tree. For He received baptism from the Jordan, even though John still after Him used to priesthood from the Temple, even though Annas the High Priest exercised it. And again, He received prophecy which had been handed down among the righteous, even though by it Caiaphas in mockery platted a crown for our Lord, and He received the kingdom from the house of David, even though Herod held the place and exercised it.\n\n… For they gathered themselves together from every side, to come and be grafted into their natural tree.",
+          "result": [
+            0,
+            836
+          ]
+        },
+        {
+          "start": 897,
+          "end": 1082,
+          "quote": "Therefore they hastened to come to their sweet parent-stock; namely to the Godhead Who in sufficiency came down to the people of Israel , that the parts of Him might be gathered to Him.",
+          "result": [
+            920,
+            1104
+          ]
+        },
+        {
+          "start": 897,
+          "end": 1465,
+          "quote": "Therefore they hastened to come to their sweet parent-stock; namely to the Godhead Who in sufficiency came down to the people of Israel , that the parts of Him might be gathered to Him.\n\nAnd when He received of them that which was His own, that which was not His own was rejected; since for the sake of His own He had borne also with that which was not His own.\n\nFor He bore with the idolatry of Israel , for the sake of His priesthood ; and He bore with its diviners , for the sake of His prophets ; and He bore with its wicked dominion, for the sake of His holy crown.",
+          "result": [
+            920,
+            1483
+          ]
+        },
+        {
+          "start": 897,
+          "end": 1465,
+          "quote": "Therefore they hastened to come to their sweet parent-stock; namely to the Godhead Who in sufficiency came down to the people of Israel , that the parts of Him might be gathered to Him.\n\n… For He bore with the idolatry of Israel , for the sake of His priesthood ; and He bore with its diviners , for the sake of His prophets ; and He bore with its wicked dominion, for the sake of His holy crown.",
+          "result": [
+            920,
+            1483
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-words-12099",
+      "why": "Corpus v19 correction of \"Orations\" that changed words as well as spacing. Annotations made on the text before it.",
+      "content": "XVII. These words let everyone who threatens me today concede to me; the rest let whoever will claim. The Father will not endure to be deprived of the Son, nor the Son of the Holy Ghost. Yet that must happen if They are confined to time, and are created Beings...for that which is created is not God. Neither will I bear to be deprived of my consecration; One Lord, One Faith, One Baptism. If this be cancelled, from whom shall I get a second? What say you, you who destroy Baptism or repeat it? Can a man be spiritual without the Spirit? Has he a share in the Spirit who does not honour the Spirit? Can he honour Him who is baptized into a creature and a fellow-servant? It is not so; it is not so; for all your talk. I will not play You false, O Unoriginate Father, or You O Only-begotten Word, or You O Holy Ghost. I know Whom I have confessed, and whom I have renounced, and to Whom I have joined myself. I will not allow myself, after having been taught the words of the faithful, to learn also those of the unfaithful; to confess the truth, and then range myself with falsehood; to come down for consecration and to go back even less hallowed; having been baptized that I might live, to be killed by the water, like infants who die in the very birthpangs, and receive death simultaneously with birth. Why make me at once blessed and wretched, newly enlightened and unenlightened, Divine and godless, that I may make shipwreck even of the hope of regeneration? A few words will suffice. Remember your confession. Into what were you baptized? The Father? Good but Jewish still. The Son?...good...but not yet perfect. The Holy Ghost?...Very good...this is perfect. Now was it into these simply, or some common name of Them? The latter. And what was the common Name? Why, God. In this common Name believe, and ride on prosperously and reign, and pass on from hence into the Bliss of Heaven. And that is, as I think, the more distinct apprehension of These; to which may we all come, in the same Christ our God, to Whom be the glory and the might, with the Unoriginate Father, and the Lifegiving Spirit, now and for ever and to ages of ages. Amen.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 5,
+          "quote": "XVII.",
+          "result": "inPlace"
+        },
+        {
+          "start": 0,
+          "end": 188,
+          "quote": "XVII.\n\nThese words let everyone who threatens me today concede to me; the rest let whoever will claim.\n\nThe Father will not endure to be deprived of the Son , nor the Son of the Holy Ghost .",
+          "result": [
+            0,
+            186
+          ]
+        },
+        {
+          "start": 0,
+          "end": 188,
+          "quote": "XVII.\n\n… The Father will not endure to be deprived of the Son , nor the Son of the Holy Ghost .",
+          "result": [
+            0,
+            186
+          ]
+        },
+        {
+          "start": 674,
+          "end": 720,
+          "quote": "It is not so; it is not so; for all your talk.",
+          "result": [
+            672,
+            718
+          ]
+        },
+        {
+          "start": 674,
+          "end": 911,
+          "quote": "It is not so; it is not so; for all your talk.\n\nI will not play You false, O Unoriginate Father, or You O Only-begotten Word, or You O Holy Ghost .\n\nI know Whom I have confessed, and whom I have renounced, and to Whom I have joined myself.",
+          "result": [
+            672,
+            908
+          ]
+        },
+        {
+          "start": 674,
+          "end": 911,
+          "quote": "It is not so; it is not so; for all your talk.\n\n… I know Whom I have confessed, and whom I have renounced, and to Whom I have joined myself.",
+          "result": [
+            672,
+            908
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-words-22726",
+      "why": "Corpus v19 correction of \"The Heidelberg Catechism\" that changed words as well as spacing. Annotations made on the text before it.",
+      "content": "What is thy only comfort in life and death? That I with body and soul, both in life and death, am not my own, but belong unto my faithful Saviour Jesus Christ; who, with his precious blood, has fully satisfied for all my sins, and delivered me from all the power of the devil; and so preserves me that without the will of my heavenly Father, not a hair can fall from my head; yea, that all things must be subservient to my salvation, and therefore, by his Holy Spirit, He also assures me of eternal life, and makes me sincerely willing and ready, henceforth, to live unto him.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 447,
+          "quote": "What is thy only comfort in life and death? That I with body and soul, both in life and death, am not my own, precious blood, has fully satisfied for all my sins, and delivered me from all the power of the devil; and so preserves me that without the will of my heavenly Father, not a hair can fall from my head; yea, that all things must be subservient to my salvation, life, and makes me sincerely willing and ready, henceforth, to live unto him.",
+          "result": [
+            0,
+            576
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-words-22727",
+      "why": "Corpus v19 correction of \"The Heidelberg Catechism\" that changed words as well as spacing. Annotations made on the text before it.",
+      "content": "How many things are necessary for thee to know, that thou, enjoying this comfort, mayest live and die happily? Three; the first, how great my sins and miseries are; the second, how I may be delivered from all my sins and miseries; the third, how I shall express my gratitude to God for such deliverance.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 353,
+          "quote": "How many things are necessary for thee to know, that thou, enjoying this comfort, mayest live and die happily? Three; the first, how great my sins and miseries are; the second, how I may be delivered from all my sins and miseries; the third, how I shall express my gratitude to God for such deliverance. The First Part--Of The Misery Of Man Lord's Day 2",
+          "result": [
+            0,
+            303
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-words-22731",
+      "why": "Corpus v19 correction of \"The Heidelberg Catechism\" that changed words as well as spacing. Annotations made on the text before it.",
+      "content": "Did God then create man so wicked and perverse? By no means; but God created man good, and after his own image, in true righteousness and holiness, that he might rightly know God his Creator, heartily love him and live with him in eternal happiness to glorify and praise him.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 221,
+          "quote": "Did God then create man so wicked and perverse? By no means; but God created man good, and after his own image, his Creator, heartily love him and live with him in eternal happiness to glorify and praise him. Lord's Day 3",
+          "result": [
+            0,
+            275
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-words-22733",
+      "why": "Corpus v19 correction of \"The Heidelberg Catechism\" that changed words as well as spacing. Annotations made on the text before it.",
+      "content": "Are we then so corrupt that we are wholly incapable of doing any good, and inclined to all wickedness? Indeed we are; except we are regenerated by the Spirit of God.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 184,
+          "quote": "Are we then so corrupt that we are wholly incapable of doing any good, and inclined to all wickedness? Indeed we are; except we are regenerated by the Spirit of God. 53:6. Lord's Day 4",
+          "result": [
+            0,
+            165
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-words-22734",
+      "why": "Corpus v19 correction of \"The Heidelberg Catechism\" that changed words as well as spacing. Annotations made on the text before it.",
+      "content": "Does not God then do injustice to man, by requiring from him in his law, that which he cannot perform? Not at all; for God made man capable of performing it; but man, by the instigation of the devil, and his own wilful disobedience, deprived himself and all his posterity of those divine gifts.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 232,
+          "quote": "Does not God then do injustice to man, by requiring from him in his law, that which he cannot perform? Not at all; for God made man capable of performing it; but man, by the instigation of the devil, and his own wilful disobedience,",
+          "result": [
+            0,
+            294
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-words-22735",
+      "why": "Corpus v19 correction of \"The Heidelberg Catechism\" that changed words as well as spacing. Annotations made on the text before it.",
+      "content": "Will God suffer such disobedience and rebellion to go unpunished? By no means; but is terribly displeased with our original as well as actual sins; and will punish them in his just judgment temporally and eternally, as he has declared, \"Cursed is every one that continueth not in all things, which are written in the book of the law, to do them.\"",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 367,
+          "quote": "Will God suffer such disobedience and rebellion to go unpunished? By no means; but is terribly displeased with our original as well as actual sins; and will punish them in his just judgment temporally and eternally, as he has declared, \"Cursed is every one that continueth not in all things, which are written in the book of the law, to do them.\" Eph. 5:6; Heb. 9:27.",
+          "result": [
+            0,
+            346
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19-words-22736",
+      "why": "Corpus v19 correction of \"The Heidelberg Catechism\" that changed words as well as spacing. Annotations made on the text before it.",
+      "content": "Is not God then also merciful? God is indeed merciful, but also just; therefore his justice requires, that sin which is committed against the most high majesty of God, be also punished with extreme, that is, with everlasting punishment of body and soul.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 308,
+          "quote": "Is not God then also merciful? God is indeed merciful, but also just; therefore his justice requires, that sin which is committed against the most high majesty of God, be also punished with extreme, that is, with everlasting punishment of body and soul. 3 . The Second Part--Of Man's Deliverance Lord's Day 5",
+          "result": [
+            0,
+            253
+          ]
+        }
+      ]
+    }
+  ]
+}

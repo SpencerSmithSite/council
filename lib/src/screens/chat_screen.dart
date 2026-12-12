@@ -10,8 +10,10 @@ import '../services/packs/pack_provider.dart';
 import 'browse_screen.dart';
 import '../services/chat_history_service.dart';
 import '../services/database_service.dart';
+import '../services/search/library_scope.dart';
 import '../services/settings_provider.dart';
 import '../services/inference/chat_prompt.dart';
+import '../services/inference/citation_check.dart';
 import '../services/inference/inference_backend.dart';
 import '../services/inference/inference_provider.dart';
 import 'content_detail_screen.dart';
@@ -19,6 +21,7 @@ import '../theme/floating_insets.dart';
 import '../theme/floating_controls.dart';
 import '../theme/app_theme.dart';
 import '../theme/quiet_widgets.dart';
+import '../widgets/library_scope_picker.dart';
 import '../widgets/tail_follower.dart';
 
 export '../services/inference/chat_prompt.dart' show Citation;
@@ -107,6 +110,15 @@ class ChatScreenState extends State<ChatScreen> {
 
   /// The question the current gap relates to, so it can be re-answered.
   String? _gapQuestion;
+
+  /// The author or work answers are kept inside, or null for the whole
+  /// library. Chosen with the chip above the composer, or from a shelf row's
+  /// "Ask within". Kept across new conversations, as a filter is: the chip
+  /// says it is on, and one tap takes it off.
+  LibraryScope? _scope;
+
+  /// Keep answers inside [scope] (null: the whole library).
+  void keepWithin(LibraryScope? scope) => setState(() => _scope = scope);
   bool _isLoading = false;
 
   /// Set by the stop button, for the label and the "(stopped)" suffix. The
@@ -297,6 +309,8 @@ class ChatScreenState extends State<ChatScreen> {
   Future<void> _sendMessage({String? question}) async {
     final text = question ?? _messageController.text.trim();
     if (text.isEmpty || _isLoading) return;
+    // Read once: a scope changed while this is answered applies to the next.
+    final within = _scope;
 
     final backend = context.read<InferenceProvider>().backend;
 
@@ -338,7 +352,8 @@ class ChatScreenState extends State<ChatScreen> {
     );
 
     try {
-      final retrieved = await _databaseService.searchForRAG(text, limit: 6);
+      final retrieved =
+          await _databaseService.searchForRAG(text, limit: 6, within: within);
 
       // The selected passage leads, ahead of anything retrieval found. See
       // ChatPrompt.passagesFor.
@@ -346,8 +361,13 @@ class ChatScreenState extends State<ChatScreen> {
 
       if (passages.isEmpty) {
         _addAssistantMessage(
-          "I couldn't find anything in the library for that. Try different "
-          'wording, or browse by tradition.',
+          within == null
+              ? "I couldn't find anything in the library for that. Try "
+                  'different wording, or browse by tradition.'
+              // Said plainly, so a thin author reads as thin rather than as
+              // the library having nothing: the way out is one tap away.
+              : "I couldn't find anything in ${within.name} for that. Try "
+                  'different wording, or ask the whole library.',
         );
         return;
       }
@@ -669,11 +689,17 @@ class ChatScreenState extends State<ChatScreen> {
               ),
             ),
 
+          LibraryScopeBar(
+            scope: _scope,
+            onChanged: keepWithin,
+          ),
           FloatingComposer(
             controller: _messageController,
-            hintText: _passage == null
-                ? 'Ask a theological question…'
-                : 'Ask about this passage…',
+            hintText: _passage != null
+                ? 'Ask about this passage…'
+                : _scope != null
+                    ? 'Ask within ${_scope!.name}…'
+                    : 'Ask a theological question…',
             enabled: !_isLoading,
             trailingIcon: AppIcons.send,
             onSubmit: () => _sendMessage(),
@@ -724,6 +750,8 @@ class ChatScreenState extends State<ChatScreen> {
                                     // model actually wrote. On every answer it becomes
                                     // furniture people stop reading; never is worse.
                                     showsDisclaimer: index == _disclaimerIndex,
+                                    streaming: _isLoading &&
+                                        index == _messages.length - 1,
                                   );
                                 },
                               ),
@@ -763,6 +791,7 @@ class ChatScreenState extends State<ChatScreen> {
   /// behind it.
   Widget _buildEmptyState(BuildContext context) {
     final anchored = _passage != null;
+    final scope = _scope;
     final suggestions = anchored
         ? const [
             'What does this passage mean?',
@@ -770,12 +799,16 @@ class ChatScreenState extends State<ChatScreen> {
             'How have different traditions read this?',
             'Where else does Scripture say this?',
           ]
-        : const [
-            'What is the Trinity?',
-            'Compare views on baptism',
-            'What did Augustine say about grace?',
-            'Explain the Nicene Creed',
-          ];
+        // Kept inside one author or work, the general questions would ask
+        // Calvin what Augustine said.
+        : scope != null
+            ? _suggestionsWithin(scope)
+            : const [
+                'What is the Trinity?',
+                'Compare views on baptism',
+                'What did Augustine say about grace?',
+                'Explain the Nicene Creed',
+              ];
 
     final theme = Theme.of(context);
     // The question is the page's title, set in the display serif as Home's
@@ -814,6 +847,21 @@ class ChatScreenState extends State<ChatScreen> {
     );
   }
 
+  static List<String> _suggestionsWithin(LibraryScope scope) =>
+      scope.kind == LibraryScopeKind.author
+          ? [
+              'What does ${scope.name} teach about grace?',
+              'How does ${scope.name} describe faith?',
+              'What does ${scope.name} say about prayer?',
+              'What does ${scope.name} say about Scripture?',
+            ]
+          : const [
+              'What is this work about?',
+              'What does it teach about grace?',
+              'How does it describe faith?',
+              'What does it say about prayer?',
+            ];
+
   void _submitSuggestion(String text) {
     _messageController.text = text;
     _sendMessage();
@@ -843,53 +891,54 @@ class _PassageBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
-        border: Border(left: BorderSide(color: scheme.primary, width: 3)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.format_quote, size: 14, color: scheme.primary),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  [
-                    if (passage.reference.isNotEmpty) passage.reference,
-                    if ((passage.sourceTitle ?? '').isNotEmpty)
-                      passage.sourceTitle!,
-                  ].join(' · '),
-                  style: text.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              InkWell(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        ContentDetailScreen(contentId: passage.contentUnitId),
+      child: QuietQuoted(
+        compact: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    [
+                      if (passage.reference.isNotEmpty) passage.reference,
+                      if ((passage.sourceTitle ?? '').isNotEmpty)
+                        passage.sourceTitle!,
+                    ].join(' · '),
+                    style: text.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Text('Open',
-                      style: text.labelSmall?.copyWith(color: scheme.primary)),
+                InkWell(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          ContentDetailScreen(contentId: passage.contentUnitId),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text('Open',
+                        style:
+                            text.labelSmall?.copyWith(color: scheme.primary)),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            passage.quote,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: text.bodySmall?.copyWith(height: 1.4),
-          ),
-        ],
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              passage.quote,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: text.bodySmall?.copyWith(height: 1.4),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1222,7 +1271,14 @@ class _MessageBubble extends StatelessWidget {
   /// Whether this message carries the once-per-thread reliability caveat.
   final bool showsDisclaimer;
 
-  const _MessageBubble({required this.message, this.showsDisclaimer = false});
+  /// Still arriving: the last answer while a model is writing it.
+  final bool streaming;
+
+  const _MessageBubble({
+    required this.message,
+    this.showsDisclaimer = false,
+    this.streaming = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1275,6 +1331,8 @@ class _MessageBubble extends StatelessWidget {
                   pPadding: const EdgeInsets.only(bottom: 4),
                 ),
               ),
+            if (!isUser && !streaming)
+              _UnsupportedCitationsNotice(message: message),
             if (context.watch<SettingsProvider>().showCitations &&
                 message.citations != null &&
                 message.citations!.isNotEmpty) ...[
@@ -1302,6 +1360,53 @@ class _MessageBubble extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [bubble, const _ModelCaveat()],
+    );
+  }
+}
+
+/// Said under an answer that cites a source number it was never given, as in
+/// "[7]" over six sources (see [CitationCheck]).
+///
+/// Shown whether or not the source list is, and in the caution amber rather
+/// than the error colour: the answer may still be useful, but the reader
+/// should know which statements nothing in the library backs. Waits for the
+/// answer to finish, so it doesn't flicker in and out while one arrives.
+class _UnsupportedCitationsNotice extends StatelessWidget {
+  final ChatMessage message;
+
+  const _UnsupportedCitationsNotice({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final count = message.citations?.length ?? 0;
+    final notice = message.generated
+        ? CitationCheck.notice(
+            CitationCheck.outOfRange(message.text, count), count)
+        : null;
+    if (notice == null) return const SizedBox.shrink();
+    final caution = cautionColor(Theme.of(context).brightness);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(Icons.warning_amber_rounded, size: 15, color: caution),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              notice,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: caution, height: 1.35),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

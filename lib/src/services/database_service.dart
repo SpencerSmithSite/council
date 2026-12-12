@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'search/entity_recogniser.dart';
 import 'search/hybrid_ranker.dart';
+import 'search/library_scope.dart';
 import 'search/semantic_search.dart';
 import 'packs/pack_service.dart';
 
@@ -321,9 +322,16 @@ class DatabaseService {
   /// order of tied rows is whatever the SQLite build's scan happens to produce,
   /// which the native Apple app, on the system SQLite, is free to do
   /// differently. `shared/golden/search` holds both apps to the same order.
-  Future<List<Map<String, dynamic>>> search(String query, {int limit = 20}) async {
+  ///
+  /// With [within], every query is kept inside that author's or work's
+  /// sources, and nothing outside them is ever returned.
+  Future<List<Map<String, dynamic>>> search(String query,
+      {int limit = 20, LibraryScope? within}) async {
     final ftsTerms = ftsMatchQuery(query);
-    if (ftsTerms.isEmpty) return _searchLike(query, limit: limit);
+    if (ftsTerms.isEmpty) {
+      return _searchLike(query, limit: limit, within: within);
+    }
+    final filter = _sourceFilter(within?.sourceIds);
 
     final results = <Map<String, dynamic>>[];
     final seen = <int>{};
@@ -333,21 +341,22 @@ class DatabaseService {
       ftsTerms,
     ]) {
       if (match.isEmpty || results.length >= limit) continue;
-      for (final row in await _searchFts(match, limit: limit)) {
+      for (final row in await _searchFts(match, filter, limit: limit)) {
         if (seen.add(row['id'] as int)) results.add(row);
       }
     }
 
     // If FTS5 returns no results, fall back to LIKE search
     if (results.isEmpty) {
-      return await _searchLike(query, limit: limit);
+      return await _searchLike(query, limit: limit, within: within);
     }
 
     return results.length > limit ? results.sublist(0, limit) : results;
   }
 
-  /// One unscoped FTS5 query, best bm25 first.
-  Future<List<Map<String, dynamic>>> _searchFts(String match,
+  /// One FTS5 query, best bm25 first, inside [filter] when it has one.
+  Future<List<Map<String, dynamic>>> _searchFts(
+      String match, ({String sql, List<Object?> args}) filter,
       {required int limit}) {
     return database.rawQuery('''
       SELECT $_contentUnitColumns, fts.rank
@@ -356,10 +365,10 @@ class DatabaseService {
       JOIN sources s ON cu.source_id = s.id
       LEFT JOIN traditions t ON s.tradition_id = t.id
       LEFT JOIN source_types st ON s.source_type_id = st.id
-      WHERE content_fts MATCH ?
+      WHERE content_fts MATCH ?${filter.sql}
       ORDER BY fts.rank, cu.id
       LIMIT ?
-    ''', [match, limit]);
+    ''', [match, ...filter.args, limit]);
   }
   
   /// Fallback LIKE search, for a query FTS5 found nothing for.
@@ -368,23 +377,24 @@ class DatabaseService {
   /// guards below matter more than they look: this is the most expensive query in
   /// the app and sqflite runs it on the one queue everything else waits behind.
   Future<List<Map<String, dynamic>>> _searchLike(String query,
-      {int limit = 20}) async {
+      {int limit = 20, LibraryScope? within}) async {
     final needle = query.trim();
     // An empty query is not a search for everything. Without this it becomes
     // LIKE '%%', which matches every unit in the corpus and hands back the first
     // `limit` of them as though they had been found.
     if (needle.isEmpty) return const [];
 
+    final filter = _sourceFilter(within?.sourceIds);
     final results = await database.rawQuery('''
       SELECT $_contentUnitColumns
       FROM content_units cu
       JOIN sources s ON cu.source_id = s.id
       LEFT JOIN traditions t ON s.tradition_id = t.id
       LEFT JOIN source_types st ON s.source_type_id = st.id
-      WHERE cu.content LIKE ? ESCAPE '\\'
+      WHERE cu.content LIKE ? ESCAPE '\\'${filter.sql}
       ORDER BY cu.sequence, cu.id
       LIMIT ?
-    ''', ['%${escapeLike(needle)}%', limit]);
+    ''', ['%${escapeLike(needle)}%', ...filter.args, limit]);
 
     return results;
   }
@@ -405,8 +415,12 @@ class DatabaseService {
   ///
   /// Nearly every tagged unit matches exactly one tag, so `tag_matches` alone
   /// ties almost everything and `cu.id` decides which units survive the limit.
-  Future<List<Map<String, dynamic>>> searchByTags(List<String> tags, {int limit = 20}) async {
+  ///
+  /// [withinSources] keeps the units to those sources (a chosen scope).
+  Future<List<Map<String, dynamic>>> searchByTags(List<String> tags,
+      {int limit = 20, Iterable<int>? withinSources}) async {
     final placeholders = tags.map((_) => '?').join(',');
+    final filter = _sourceFilter(withinSources);
     final results = await database.rawQuery('''
       SELECT $_contentUnitColumns, COUNT(ct.tag_id) as tag_matches
       FROM content_units cu
@@ -415,11 +429,15 @@ class DatabaseService {
       JOIN sources s ON cu.source_id = s.id
       LEFT JOIN traditions t ON s.tradition_id = t.id
       LEFT JOIN source_types st ON s.source_type_id = st.id
-      WHERE tg.slug IN ($placeholders)
+      WHERE tg.slug IN ($placeholders)${filter.sql}
       GROUP BY cu.id
       ORDER BY tag_matches DESC, cu.id
       LIMIT ?
-    ''', [...tags.map((t) => t.toLowerCase().replaceAll(' ', '-')), limit]);
+    ''', [
+      ...tags.map((t) => t.toLowerCase().replaceAll(' ', '-')),
+      ...filter.args,
+      limit,
+    ]);
     
     return results;
   }
@@ -527,15 +545,27 @@ class DatabaseService {
   }
 
   /// Combined search: FTS5 + tag-based for best RAG results
-  Future<List<Map<String, dynamic>>> searchForRAG(String query, {int limit = 5}) async {
+  ///
+  /// [within] is the reader's own choice of author or work, and unlike a scope
+  /// read from the question it is a hard limit: nothing outside it is
+  /// searched, and a thin result stays thin rather than falling back to the
+  /// whole library. A question naming works inside it ("what does the
+  /// Institutes say…" while kept to Calvin) narrows it further.
+  Future<List<Map<String, dynamic>>> searchForRAG(String query,
+      {int limit = 5, LibraryScope? within}) async {
     // When a question names an author, work or tradition, that is a constraint
     // rather than another term to match. Without this, "what did Aquinas say
     // about Mary?" ranks passages about Mary by whoever wrote most about her,
     // and a question about the Council of Trent returns Carthage and Nicaea.
-    final scope = (await recogniser).recognise(query);
+    final recognised = (await recogniser).recognise(query);
+    final scope = within == null ? recognised : narrow(recognised, within);
 
     List<Map<String, dynamic>> ftsResults;
-    if (scope.isNotEmpty) {
+    if (within != null) {
+      // Chosen, so no fallback: an empty answer from Calvin is the honest one
+      // when the reader asked for only Calvin.
+      ftsResults = await _searchScoped(query, scope, limit: limit * 4);
+    } else if (scope.isNotEmpty) {
       ftsResults = await _searchScoped(query, scope, limit: limit * 4);
       // A scope the corpus can barely satisfy should narrow the answer, not
       // empty it — fall back rather than returning nothing.
@@ -552,7 +582,9 @@ class DatabaseService {
     // Get tag-based results if we have tags
     List<Map<String, dynamic>> tagResults = [];
     if (queryTags.isNotEmpty) {
-      tagResults = await searchByTags(queryTags, limit: limit);
+      tagResults = await searchByTags(queryTags,
+          limit: limit,
+          withinSources: within == null ? null : scope.sourceIds);
     }
     
     // Semantic ranking, when the model is available. This is what lets a
@@ -628,6 +660,38 @@ class DatabaseService {
       for (final row in balanced)
         {...row, 'content': await _bestChunkText(row, query)},
     ];
+  }
+
+  /// A chosen scope as recognised entities: its works, or just the ones the
+  /// question named among them when it named any. Traditions the question
+  /// named are dropped, since the reader has already said whose voice they
+  /// want; keeping them would widen the scope (sources OR traditions) past
+  /// what was chosen.
+  @visibleForTesting
+  static RecognisedEntities narrow(
+      RecognisedEntities recognised, LibraryScope within) {
+    final allowed = within.sourceIds.toSet();
+    final named = {
+      for (final id in recognised.sourceIds)
+        if (allowed.contains(id)) id,
+    };
+    return RecognisedEntities(
+      sourceIds: named.isEmpty ? {...within.sourceIds} : named,
+      labels: [within.name],
+    );
+  }
+
+  /// ` AND cu.source_id IN (…)` and its arguments, or nothing for no scope.
+  static ({String sql, List<Object?> args}) _sourceFilter(
+      Iterable<int>? sourceIds) {
+    if (sourceIds == null) return (sql: '', args: const []);
+    // An empty scope admits nothing, rather than everything.
+    if (sourceIds.isEmpty) return (sql: '\n        AND 0', args: const []);
+    final marks = List.filled(sourceIds.length, '?').join(',');
+    return (
+      sql: '\n        AND cu.source_id IN ($marks)',
+      args: sourceIds.toList(),
+    );
   }
 
   /// The content unit ids a recognised scope admits.
@@ -822,6 +886,14 @@ class DatabaseService {
     return matched.toList();
   }
   
+  /// Every work with text, for choosing what to search or ask within (`id`,
+  /// `title`, `author`): the shelf's works, without its grouping.
+  Future<List<Map<String, dynamic>>> scopeSources() => database.rawQuery('''
+        SELECT s.id, s.title, s.author FROM sources s
+        WHERE EXISTS (SELECT 1 FROM content_units cu WHERE cu.source_id = s.id)
+        ORDER BY s.id
+      ''');
+
   /// Get all traditions
   Future<List<Map<String, dynamic>>> getTraditions() async {
     return await database.query('traditions', orderBy: 'name');
@@ -860,6 +932,13 @@ class DatabaseService {
       [sourceId],
     );
     return [for (final r in rows) r['title'] as String?];
+  }
+
+  /// Whether the library holds [sourceId]: its pack may not be installed.
+  Future<bool> hasSource(int sourceId) async {
+    final rows = await database
+        .rawQuery('SELECT 1 FROM sources WHERE id = ? LIMIT 1', [sourceId]);
+    return rows.isNotEmpty;
   }
 
   /// The authors of the given works, by source id; works with no author are

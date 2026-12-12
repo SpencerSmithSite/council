@@ -321,9 +321,9 @@ private struct MarkdownBlockView: View {
 /// parser makes the links and `Text` draws them as it draws any link: in the
 /// tint, tappable, announced by VoiceOver as links. Only numbers that name a
 /// source the answer has (1 through `count`) are linked; a model inventing a
-/// [7] for six sources gets no link to nowhere. Code (fenced blocks and
-/// backtick spans) is left alone, and so is a bracket that is already a
-/// Markdown link (`[1](…)`) or a reference definition (`[1]: …`).
+/// [7] for six sources gets no link to nowhere, and `CitationCheck` says so
+/// under the answer. Code (fenced blocks and backtick spans) is left alone,
+/// and so is a bracket that is already a Markdown link (`[1](…)`) or a reference definition (`[1]: …`).
 enum CitationMarkers {
     static let scheme = "council-citation"
 

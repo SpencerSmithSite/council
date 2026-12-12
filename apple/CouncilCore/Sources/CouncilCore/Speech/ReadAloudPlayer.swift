@@ -123,6 +123,9 @@ public final class ReadAloudPlayer {
         previewing = nil
         guard !stopping, let engine = engine(for: voice) else { return }
         previewing = voice.id
+        // Same session as reading, so a sample plays with the iPhone's
+        // silent switch on (the default session obeys the switch).
+        activateAudioSession()
         let generation = generation
         task = Task {
             try? await engine.speak(ReadAloudSettings.sample, voice: voice, rate: rate)
@@ -386,6 +389,9 @@ public final class ReadAloudPlayer {
 
     // MARK: - System integration
 
+    /// Spoken audio, like a podcast or audiobook: it plays with the silent
+    /// switch on and keeps going on the lock screen. Every sound the player
+    /// makes, samples included, goes through here first.
     private func activateAudioSession() {
         #if os(iOS)
         let session = AVAudioSession.sharedInstance()

@@ -48,18 +48,30 @@ public struct ChatPrompt: Sendable, Hashable {
     public let citations: [Citation]
 
     /// The system prompt, verbatim from Dart's `buildSystemPrompt`.
+    ///
+    /// It holds the model to the sources it is handed. An earlier wording
+    /// asked it to draw on "Church Fathers, councils, and confessions of
+    /// faith" and to "be precise about dates and attributions", which a model
+    /// reads as an invitation to fill gaps from memory: answers then cited
+    /// councils none of their sources mention, under citation numbers that
+    /// made the invention look checked.
     public static let systemPrompt = """
-        You are a theological research assistant. Your role is to provide accurate, well-sourced \
-        answers about Christian theology, drawing from historical sources including Church Fathers, \
-        councils, and confessions of faith.
+        You are a research assistant for questions about the Bible and Christian theology. You \
+        answer only from the numbered sources given with each question, which are passages from \
+        the reader's own library.
 
         Guidelines:
-        - Always cite your sources using [1], [2], etc.
-        - Present multiple traditions fairly when relevant
-        - Distinguish between historical teaching and personal interpretation
-        - Be precise about dates and attributions
-        - If uncertain or the sources don't address the question, say so
-        - Keep responses focused and relevant to the question
+        - Say only what the sources say. Don't add names, dates, quotations, councils, creeds or \
+        works from your own knowledge, even when you are sure of them.
+        - Cite the source behind each statement as [1], [2], etc. Use only the numbers you were given.
+        - Attribute a view to a source only if that source states it, and name its author and \
+        work as its heading gives them.
+        - If the sources answer only part of the question, answer that part and say what they \
+        leave out.
+        - If they don't address the question, say so plainly rather than answering from memory.
+        - Present the traditions in the sources fairly, and keep what a source says apart from \
+        your own summary of it.
+        - Keep the answer focused on the question.
         """
 
     /// The prompt for `question`, or nil when there is nothing to build it
@@ -152,7 +164,21 @@ public struct ChatPrompt: Sendable, Hashable {
                 + "Answer about that passage first, using the other sources to illuminate it.\n\n"
         } ?? ""
         return "\(context)\n\(anchorSentence)User question: \(question)\n\n"
-            + "Answer using the provided sources. Cite them as [1], [2] and so on."
+            + closingInstruction(sourceCount: passages.count)
+    }
+
+    /// The last thing the model reads before it answers: stay inside these
+    /// sources, by number. The count is spelled out because a model told only
+    /// "cite them as [1], [2]" will happily cite a [7] it was never given, and
+    /// small on-device models hold to a stated range far better than to a
+    /// rule in the system prompt.
+    public static func closingInstruction(sourceCount: Int) -> String {
+        sourceCount == 1
+            ? "Answer only from source [1] above, citing it as [1]. If it does not "
+                + "answer the question, say so rather than answering from memory."
+            : "Answer only from sources [1] to [\(sourceCount)] above, citing them by "
+                + "number. If they do not answer the question, say so rather than "
+                + "answering from memory."
     }
 
     /// `content.length > n ? '${content.substring(0, n).trimRight()}… [truncated]' : content`,
@@ -176,6 +202,13 @@ public enum ChatText {
     /// Retrieval found nothing and no passage is pinned.
     public static let noResults =
         "I couldn't find anything in the library for that. Try different wording, or browse by tradition."
+
+    /// Retrieval kept inside one author or work found nothing there. Said
+    /// plainly, so a thin author reads as thin rather than as the library
+    /// having nothing, with the way out named.
+    public static func noResults(within name: String) -> String {
+        "I couldn't find anything in \(name) for that. Try different wording, or ask the whole library."
+    }
 
     /// Search-only mode: the retrieved passages are the answer, shown as this
     /// message's citations.

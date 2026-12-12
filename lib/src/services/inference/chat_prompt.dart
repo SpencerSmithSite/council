@@ -173,8 +173,20 @@ class ChatPrompt {
             'first, using the other sources to illuminate it.\n\n';
 
     return '$context\n${anchorSentence}User question: $question\n\n'
-        'Answer using the provided sources. Cite them as [1], [2] and so on.';
+        '${closingInstruction(passages.length)}';
   }
+
+  /// The last thing the model reads before it answers: stay inside these
+  /// sources, by number. The count is spelled out because a model told only
+  /// "cite them as [1], [2]" will happily cite a [7] it was never given, and
+  /// small on-device models hold to a stated range far better than to a rule
+  /// in the system prompt.
+  static String closingInstruction(int sourceCount) => sourceCount == 1
+      ? 'Answer only from source [1] above, citing it as [1]. If it does not '
+          'answer the question, say so rather than answering from memory.'
+      : 'Answer only from sources [1] to [$sourceCount] above, citing them by '
+          'number. If they do not answer the question, say so rather than '
+          'answering from memory.';
 
   /// Everything at once, from what retrieval returned. Null when there is
   /// nothing to build a prompt from: no pinned passage and nothing retrieved.

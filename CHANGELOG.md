@@ -7,8 +7,27 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ## [Unreleased]
 
+### New
+
+- **A catechism question each day on Home,** under Continue reading, with
+  its answer one tap away. Choose the Westminster Shorter (the default),
+  Heidelberg, Luther's Small, Spurgeon's Puritan or Philaret's Orthodox
+  catechism from the menu beside it or in Settings, or hide it. With the
+  catechism's collection installed, the answer opens it at that question.
+- **Search or Ask within one author or work.** The new "Whole Library"
+  control above Search and above Ask's question box picks an author (every
+  work by them) or a single work. Search then finds only their words, and
+  Ask answers only from them, saying plainly when they don't address the
+  question rather than reaching into the rest of the library. A work's menu
+  on the Library shelf (long press or right-click) offers the same.
+
 ### Changes
 
+- **Ask answers stay with their sources.** The model is told to answer only
+  from the passages it is given, to cite only those, and to say what they
+  don't cover rather than fill the gap from memory. An answer that still
+  cites a source it wasn't given, such as a [7] over six sources, now says
+  so in amber under the answer, in every app.
 - **Font Size changes the whole app on iPhone, iPad and Mac,** not only the
   reader's text. On iPhone and iPad it moves the system's text size up or
   down from where you have it.
@@ -26,9 +45,21 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 - **iPhone, iPad and Mac are native only.** The old Flutter builds for them
   are retired, since the native apps replaced them in 2026.12.9. Android,
   Windows and Linux look and work as before.
+- **A quotation mark in place of the coloured bar** beside a quoted passage:
+  the passage at the top of a note and the one pinned above Ask now open
+  with a large “ in the title serif, in your accent colour, in both apps.
 
 ### Fixes
 
+- **Highlights stay on the words you marked** when the library's text is
+  corrected. Each highlight and note remembers its words, and the reader now
+  finds them again instead of trusting where they used to start, so a fixed
+  typo earlier in a chapter no longer shifts your marks onto the wrong verse
+  or sentence. A highlight whose words were removed from the text is no
+  longer shown, though it stays in your list.
+- **Voice samples play with the iPhone's silent switch on,** as read-aloud
+  already did, so you can try voices in Settings without turning silent
+  mode off.
 - **No more "isn't 16 KB compatible" warning on Android.** The search
   engine's runtime is now a current build made for Android's larger memory
   pages, so Council runs normally on newer Android phones instead of in

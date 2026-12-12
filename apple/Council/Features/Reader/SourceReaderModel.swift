@@ -241,8 +241,8 @@ final class SourceReaderModel {
     /// announces a write (`AppModel.annotationsRevision`).
     func reloadHighlights() async {
         guard let annotations, !loaded.isEmpty else { return }
-        let ids = Array(loaded.keys)
-        guard let highlights = try? await annotations.highlights(forUnits: ids) else { return }
+        let passages = loaded.mapValues { AnchoringPassage(content: $0.unit.content, passage: $0.passage) }
+        guard let highlights = try? await annotations.anchoredHighlights(for: passages) else { return }
         for (id, marks) in highlights where loaded[id] != nil && loaded[id]?.highlights != marks {
             loaded[id]?.highlights = marks
         }
@@ -275,13 +275,14 @@ final class SourceReaderModel {
     @concurrent
     private nonisolated static func fetch(_ ids: [Int], library: Library,
                                           annotations: AnnotationStore?) async throws -> [Int: LoadedSection] {
-        async let units = library.contentUnits(ids: ids)
-        async let marks = annotations?.highlights(forUnits: ids)
-        let rows = try await units
-        let highlights = (try? await marks) ?? nil
+        let rows = try await library.contentUnits(ids: ids)
+        let passages = rows.mapValues { AnchoringPassage(content: $0.content, passage: SegmentedPassage($0.content)) }
+        // Anchored rather than read as stored: a corrected passage's text can
+        // have moved out from under its highlights' offsets.
+        let highlights = try? await annotations?.anchoredHighlights(for: passages)
         var out: [Int: LoadedSection] = [:]
         for (id, row) in rows {
-            out[id] = LoadedSection(unit: row, passage: SegmentedPassage(row.content),
+            out[id] = LoadedSection(unit: row, passage: passages[id]?.passage ?? SegmentedPassage(row.content),
                                     highlights: highlights?[id] ?? [])
         }
         return out

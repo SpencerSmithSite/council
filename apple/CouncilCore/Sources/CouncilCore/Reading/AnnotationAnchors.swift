@@ -1,0 +1,406 @@
+// Port of lib/src/reader/annotation_anchors.dart.
+//
+// Golden fixture: shared/golden/anchors/anchors.json, written by
+// test/anchors_golden_test.dart. Its README states the rules exactly.
+//
+// Finding a saved highlight or note again after the passage's text changed.
+//
+// Highlights and notes are stored as UTF-16 offsets into a content unit, and
+// the corpus can correct a unit's text in place, keeping its id
+// (`tools/correct_in_place.py`). Corpus v19 did that to 27,109 units: stray
+// spaces closed up, web-page footers and proof-text lists dropped, lines
+// Heidelberg had lost restored. The offsets stay as they were, so without this
+// a highlight slides onto the wrong words by however much text was removed in
+// front of it.
+//
+// Every annotation also keeps its quote, the words it was made on, and that is
+// what this goes by. The comparison ignores everything but letters: spacing,
+// punctuation and digits are exactly what such corrections touch, and digits
+// also take verse numbers out of the comparison, which a quote never includes
+// but a verse's span does. Where the letters are unchanged the quote is found
+// exactly; where words changed too, the first and last few dozen letters are
+// looked for instead. The result is always whole segments, as the reader makes
+// them.
+//
+// Like PassageSegments.swift this works on UTF-16 code units throughout, and
+// decides what a letter is per code unit with no Unicode tables, so that it
+// cannot disagree with Dart.
+
+/// Where an annotation belongs in a passage as it now reads.
+/// Dart's `Anchor`, renamed so it can't be confused with SwiftUI's.
+public enum AnnotationAnchor: Sendable, Hashable {
+    /// Its stored offsets still cover its quote. Nothing to do.
+    case inPlace
+    /// Its quote is now at `start..<end`: store those instead.
+    case moved(start: Int, end: Int)
+    /// Its quote is no longer in the passage, or never could be looked for.
+    /// Its offsets would mark words it was never made on, so it isn't
+    /// painted; the stored row, quote and all, is left alone.
+    case lost
+}
+
+/// The anchoring of every annotation on one passage. Make one per passage and
+/// ask it about each annotation: the passage's letters are read once, the
+/// first time one has to be looked for.
+public final class PassageAnchors {
+    /// The first and last letters looked for when the quote as a whole is no
+    /// longer in the passage.
+    static let edgeLength = 32
+
+    public let passage: SegmentedPassage
+    private let units: [UInt16]
+    private var lettersCache: Letters?
+    private var boundsCache: (starts: Set<Int>, ends: Set<Int>)?
+
+    public init(passage: SegmentedPassage, content: String) {
+        self.passage = passage
+        self.units = Array(content.utf16)
+    }
+
+    /// Where the annotation stored at `start..<end` with `quote` belongs now.
+    ///
+    /// A quote with no letters in it can't be looked for. Its offsets are kept
+    /// while they still fall within the passage and cover a segment.
+    public func locate(start: Int, end: Int, quote: String?) -> AnnotationAnchor {
+        let pieces = Self.pieces(quote ?? "")
+        if pieces.isEmpty {
+            let valid = start >= 0 && start < end && end <= units.count
+                && passage.segments.contains { $0.overlaps(start, end) }
+            return valid ? .inPlace : .lost
+        }
+
+        if inPlace(start, end, pieces) { return .inPlace }
+        guard let region = search(oldStart: start, oldEnd: end, pieces),
+              let snapped = snap(region.start, region.end) else { return .lost }
+        if snapped.start == start && snapped.end == end { return .inPlace }
+        return .moved(start: snapped.start, end: snapped.end)
+    }
+
+    // MARK: Letters
+
+    /// A stretch of the passage as the search sees it: its letters, each with
+    /// where it sits in the text.
+    struct Letters {
+        var units: [UInt16] = []
+        var at: [Int] = []
+
+        var count: Int { units.count }
+
+        init(_ text: [UInt16], from: Int = 0, to: Int? = nil) {
+            let end = to ?? text.count
+            var i = from
+            while i < end {
+                let unit = text[i]
+                if PassageAnchors.isLetter(unit) {
+                    units.append(unit)
+                    at.append(i)
+                }
+                i += 1
+            }
+        }
+
+        /// How many letters come before `offset`.
+        func countBefore(_ offset: Int) -> Int {
+            var low = 0
+            var high = at.count
+            while low < high {
+                let mid = (low + high) >> 1
+                if at[mid] < offset { low = mid + 1 } else { high = mid }
+            }
+            return low
+        }
+    }
+
+    /// Whether a UTF-16 code unit is kept for comparison: ASCII letters, and
+    /// from U+00C0 up everything but the blocks of punctuation and symbols.
+    /// Dart's `_isLetter`; both halves of a surrogate pair count.
+    static func isLetter(_ unit: UInt16) -> Bool {
+        if unit < 0x80 {
+            return (unit >= 0x41 && unit <= 0x5A) || (unit >= 0x61 && unit <= 0x7A)
+        }
+        if unit < 0xC0 { return false }
+        if unit == 0xD7 || unit == 0xF7 { return false }
+        if unit >= 0x2000 && unit <= 0x2BFF { return false }
+        if unit >= 0x3000 && unit <= 0x303F { return false }
+        if unit >= 0xFE10 && unit <= 0xFE1F { return false }
+        if unit >= 0xFE30 && unit <= 0xFE6F { return false }
+        if unit == 0xFEFF { return false }
+        if unit >= 0xFF00 && unit <= 0xFF20 { return false }
+        return true
+    }
+
+    /// The quote's letters, in the pieces a `…` divides it into (the gaps
+    /// `quoteFor` marks; every `…` is a cut, which only lets pieces be further
+    /// apart). Pieces with no letters are dropped.
+    static func pieces(_ quote: String) -> [[UInt16]] {
+        var pieces: [[UInt16]] = []
+        var current: [UInt16] = []
+        for unit in quote.utf16 {
+            if unit == 0x2026 {
+                if !current.isEmpty { pieces.append(current) }
+                current = []
+            } else if isLetter(unit) {
+                current.append(unit)
+            }
+        }
+        if !current.isEmpty { pieces.append(current) }
+        return pieces
+    }
+
+    private var all: Letters {
+        if let lettersCache { return lettersCache }
+        let letters = Letters(units)
+        lettersCache = letters
+        return letters
+    }
+
+    /// Where each segment's letters begin and end, as letter indices.
+    private var bounds: (starts: Set<Int>, ends: Set<Int>) {
+        if let boundsCache { return boundsCache }
+        let letters = all
+        var starts = Set<Int>()
+        var ends = Set<Int>()
+        for segment in passage.segments {
+            let first = letters.countBefore(segment.start)
+            let last = letters.countBefore(segment.end)
+            if last <= first { continue }
+            starts.insert(first)
+            ends.insert(last)
+        }
+        boundsCache = (starts, ends)
+        return (starts, ends)
+    }
+
+    // MARK: Matching
+
+    static func matches(_ hay: [UInt16], _ needle: [UInt16], at: Int) -> Bool {
+        if at < 0 || at + needle.count > hay.count { return false }
+        for i in 0..<needle.count where hay[at + i] != needle[i] { return false }
+        return true
+    }
+
+    /// Every place `needle` starts in `hay`, in order.
+    static func occurrences(_ hay: [UInt16], _ needle: [UInt16]) -> [Int] {
+        guard !needle.isEmpty, hay.count >= needle.count else { return [] }
+        var found: [Int] = []
+        let first = needle[0]
+        for i in 0...(hay.count - needle.count) where hay[i] == first && matches(hay, needle, at: i) {
+            found.append(i)
+        }
+        return found
+    }
+
+    /// The first place at or after `from` that `needle` starts, or -1.
+    static func index(_ hay: [UInt16], _ needle: [UInt16], from: Int) -> Int {
+        let last = hay.count - needle.count
+        guard from <= last else { return -1 }
+        for i in from...last where matches(hay, needle, at: i) { return i }
+        return -1
+    }
+
+    /// Whether `pieces` make up `hay` from end to end: the first at its
+    /// start, the last at its end, and the rest in order between them.
+    static func fills(_ hay: [UInt16], _ pieces: [[UInt16]]) -> Bool {
+        let first = pieces[0]
+        let last = pieces[pieces.count - 1]
+        if pieces.count == 1 {
+            return hay.count == first.count && matches(hay, first, at: 0)
+        }
+        let lastAt = hay.count - last.count
+        if lastAt < first.count { return false }
+        if !matches(hay, first, at: 0) || !matches(hay, last, at: lastAt) { return false }
+        var end = first.count
+        for piece in pieces[1..<(pieces.count - 1)] {
+            let next = index(hay, piece, from: end)
+            if next < 0 || next + piece.count > lastAt { return false }
+            end = next + piece.count
+        }
+        return true
+    }
+
+    /// Whether `start..<end` is still a run of whole segments holding the
+    /// quote's letters. Letters alone would accept a short quote that a
+    /// correction slid onto the same word in the next paragraph.
+    private func inPlace(_ start: Int, _ end: Int, _ pieces: [[UInt16]]) -> Bool {
+        if start < 0 || end > units.count || start >= end { return false }
+        let segments = passage.segments
+        guard segments.contains(where: { $0.start == start }),
+              segments.contains(where: { $0.end == end }) else { return false }
+        return Self.fills(Letters(units, from: start, to: end).units, pieces)
+    }
+
+    /// The quote found elsewhere in the passage, as UTF-16 offsets of its
+    /// first letter and just past its last. Candidates that begin and end on
+    /// segment boundaries win; then the nearest where the annotation used to
+    /// start and end; then the first found.
+    private func search(oldStart: Int, oldEnd: Int, _ pieces: [[UInt16]]) -> (start: Int, end: Int)? {
+        let letters = all
+        let hay = letters.units
+        let near = (letters.countBefore(oldStart), letters.countBefore(oldEnd))
+
+        var candidates: [(Int, Int)] = []
+        let first = pieces[0]
+        let last = pieces[pieces.count - 1]
+        for at in Self.occurrences(hay, first) {
+            if pieces.count == 1 {
+                candidates.append((at, at + last.count))
+                continue
+            }
+            var end = at + first.count
+            var fits = true
+            for piece in pieces[1..<(pieces.count - 1)] {
+                let next = Self.index(hay, piece, from: end)
+                if next < 0 {
+                    fits = false
+                    break
+                }
+                end = next + piece.count
+            }
+            if !fits { continue }
+            for lastAt in Self.occurrences(hay, last) where lastAt >= end {
+                candidates.append((at, lastAt + last.count))
+            }
+        }
+
+        if let best = self.best(candidates, near) {
+            return (letters.at[best.0], letters.at[best.1 - 1] + 1)
+        }
+        return searchEdges(near, pieces)
+    }
+
+    private func best(_ candidates: [(Int, Int)], _ near: (Int, Int)) -> (Int, Int)? {
+        let (starts, ends) = bounds
+        var best: (Int, Int)?
+        var bestAligned = false
+        var bestDistance = 0
+        for candidate in candidates {
+            let aligned = starts.contains(candidate.0) && ends.contains(candidate.1)
+            let distance = abs(candidate.0 - near.0) + abs(candidate.1 - near.1)
+            if best == nil || (aligned && !bestAligned)
+                || (aligned == bestAligned && distance < bestDistance) {
+                best = candidate
+                bestAligned = aligned
+                bestDistance = distance
+            }
+        }
+        return best
+    }
+
+    /// The quote found by its opening and closing letters, for text whose
+    /// words were corrected inside the quote itself. See the README's rule 5.
+    private func searchEdges(_ near: (Int, Int), _ pieces: [[UInt16]]) -> (start: Int, end: Int)? {
+        let letters = all
+        let hay = letters.units
+        let length = pieces.reduce(0) { $0 + $1.count }
+        let firstPiece = pieces[0]
+        let lastPiece = pieces[pieces.count - 1]
+        let head = Array(firstPiece.prefix(Self.edgeLength))
+        let tail = Array(lastPiece.suffix(Self.edgeLength))
+
+        let heads = Self.occurrences(hay, head)
+        let tails = Self.occurrences(hay, tail)
+        var pairs: [(Int, Int)] = []
+        for headAt in heads {
+            for tailAt in tails where tailAt >= headAt {
+                let end = tailAt + tail.count
+                let found = end - headAt
+                if found * 2 >= length && found <= length * 2 {
+                    pairs.append((headAt, end))
+                }
+            }
+        }
+        var chosen = best(pairs, near)
+        if chosen == nil {
+            chosen = best(heads.map { ($0, min($0 + length, hay.count)) }, near)
+        }
+        if chosen == nil {
+            chosen = best(tails.map { (max($0 + tail.count - length, 0), $0 + tail.count) }, near)
+        }
+        guard let chosen else { return nil }
+        return (letters.at[chosen.0], letters.at[chosen.1 - 1] + 1)
+    }
+
+    /// `start..<end` widened to the segments it touches: from the first one's
+    /// start to the last one's end.
+    private func snap(_ start: Int, _ end: Int) -> (start: Int, end: Int)? {
+        var first: PassageSegment?
+        var last: PassageSegment?
+        for segment in passage.segments where segment.overlaps(start, end) {
+            if first == nil { first = segment }
+            last = segment
+        }
+        guard let first, let last else { return nil }
+        return (first.start, last.end)
+    }
+}
+
+extension Highlight {
+    /// This highlight at `start..<end` instead.
+    public func moved(to start: Int, _ end: Int) -> Highlight {
+        Highlight(id: id, contentUnitId: contentUnitId, charStart: start, charEnd: end, colour: colour,
+                  quote: quote, sourceTitle: sourceTitle, unitTitle: unitTitle, reference: reference,
+                  createdAt: createdAt, updatedAt: updatedAt)
+    }
+}
+
+/// A passage's text and its segmentation, for `anchoredHighlights`.
+public struct AnchoringPassage: Sendable {
+    public let content: String
+    public let passage: SegmentedPassage
+
+    public init(content: String, passage: SegmentedPassage) {
+        self.content = content
+        self.passage = passage
+    }
+}
+
+extension AnnotationStore {
+    /// The highlights to paint on each passage, each where its quote now is.
+    /// Dart's `anchoredHighlights`.
+    ///
+    /// Reads the passages' highlights and notes, stores any that corrected
+    /// text has moved (so the next open finds them in place), and leaves out
+    /// any highlight whose quote is gone. Run wherever highlights are read for
+    /// painting: corrections arrive with the bundled corpus and with packs
+    /// alike, so there is no one moment to do it all at once.
+    ///
+    /// Every requested id has an entry, as `highlights(forUnits:)`.
+    public func anchoredHighlights(for passages: [Int: AnchoringPassage]) async throws -> [Int: [Highlight]] {
+        let ids = Array(passages.keys)
+        let storedHighlights = try await self.highlights(forUnits: ids)
+        let storedNotes = try await self.notes(forUnits: ids)
+
+        var visible: [Int: [Highlight]] = [:]
+        var movedHighlights: [Int: (Int, Int)] = [:]
+        var movedNotes: [Int: (Int, Int)] = [:]
+        for (id, source) in passages {
+            let anchors = PassageAnchors(passage: source.passage, content: source.content)
+            var shown: [Highlight] = []
+            for highlight in storedHighlights[id] ?? [] {
+                switch anchors.locate(start: highlight.charStart, end: highlight.charEnd, quote: highlight.quote) {
+                case .inPlace:
+                    shown.append(highlight)
+                case let .moved(start, end):
+                    shown.append(highlight.moved(to: start, end))
+                    movedHighlights[highlight.id] = (start, end)
+                case .lost:
+                    break
+                }
+            }
+            // A note's place isn't shown yet, but it is what says which words
+            // the note is about, so it is kept as true as a highlight's.
+            for note in storedNotes[id] ?? [] {
+                guard let start = note.charStart, let end = note.charEnd else { continue }
+                if case let .moved(newStart, newEnd) = anchors.locate(start: start, end: end, quote: note.quote) {
+                    movedNotes[note.id] = (newStart, newEnd)
+                }
+            }
+            // As highlights(forUnits:) orders them, since a move can change it.
+            shown.sort { ($0.charStart, $0.id) < ($1.charStart, $1.id) }
+            visible[id] = shown
+        }
+
+        try await moveAnchors(highlights: movedHighlights, notes: movedNotes)
+        return visible
+    }
+}
