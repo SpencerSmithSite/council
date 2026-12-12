@@ -452,7 +452,7 @@ private struct NotesExporter: ViewModifier {
 
 /// Where an export's contents come from: every note and highlight, not the
 /// first 1,000 and 500 the Notes lists load, and the bookmarks.
-struct NotesExportSource: Sendable {
+nonisolated struct NotesExportSource: Sendable {
     let annotations: AnnotationStore
     let bookmarks: BookmarkStore
 
@@ -467,7 +467,7 @@ struct NotesExportSource: Sendable {
 
 /// The export as something the share sheet can send: a `.md` file, written
 /// to the temporary folder only once the reader picks where it goes.
-struct NotesExportFile: Transferable, Sendable {
+nonisolated struct NotesExportFile: Transferable, Sendable {
     let source: NotesExportSource
 
     static var transferRepresentation: some TransferRepresentation {
@@ -485,7 +485,7 @@ struct NotesExportFile: Transferable, Sendable {
 }
 
 /// The export as a document for the Mac's Save panel.
-struct MarkdownDocument: FileDocument {
+nonisolated struct MarkdownDocument: FileDocument {
     static var readableContentTypes: [UTType] { [.councilMarkdown] }
 
     var text: String
@@ -506,7 +506,7 @@ struct MarkdownDocument: FileDocument {
 extension UTType {
     /// Markdown, by its `.md` extension: the system's own type where it has
     /// one, so the file opens in the reader's Markdown editor.
-    static let councilMarkdown = UTType(filenameExtension: "md", conformingTo: .plainText) ?? .plainText
+    nonisolated static let councilMarkdown = UTType(filenameExtension: "md", conformingTo: .plainText) ?? .plainText
 }
 
 extension View {
