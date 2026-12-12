@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
@@ -471,13 +470,11 @@ class _MainScreenState extends State<MainScreen> {
               top: 0,
               left: 0,
               right: 0,
-              height: top + 64,
+              height: top + 60,
               child: IgnorePointer(
                 child: _TopScrim(
                   color: Theme.of(context).scaffoldBackgroundColor,
-                  solid: top / (top + 64),
-                  // The bubbles' foot: 8 below the bar, 44 tall.
-                  covered: (top + 52) / (top + 64),
+                  solid: top / (top + 60),
                 ),
               ),
             ),
@@ -528,39 +525,34 @@ class _MainScreenState extends State<MainScreen> {
   }
 }
 
-/// Frosted page under a phone's status bar: what has scrolled up is blurred,
-/// then washed with the page's colour, solid to [solid] (a fraction of the
-/// height: the status bar, so the clock reads), half to [covered] (the
-/// bubbles' foot), then easing to nothing below them. Blurred rather than
-/// painted flat, so a glow behind the page (Home's verse) carries on through
-/// it instead of being cut off by a darker bar.
+/// The page's colour under a phone's status bar, solid there so the clock
+/// reads, then easing out across the floating bubbles on a smooth curve (no
+/// step for the eye to catch). A wash, not a blur: a blur ends in a hard line
+/// and smears the bubbles' shadows, and a long wash lets Home's verse glow
+/// run on beneath it rather than cutting it off with a darker bar.
 class _TopScrim extends StatelessWidget {
   final Color color;
-  final double solid;
-  final double covered;
 
-  const _TopScrim(
-      {required this.color, required this.solid, required this.covered});
+  /// Where the status bar ends, as a fraction of the height.
+  final double solid;
+
+  const _TopScrim({required this.color, required this.solid});
 
   @override
   Widget build(BuildContext context) {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                color,
-                color,
-                color.withValues(alpha: color.a * 0.5),
-                color.withValues(alpha: 0),
-              ],
-              stops: [0, solid, covered, 1],
-            ),
-          ),
+    // An ease-out from solid to nothing: alpha (1 - t)^2 at a few points.
+    const steps = [0.0, 0.15, 0.35, 0.6, 1.0];
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            color,
+            for (final t in steps)
+              color.withValues(alpha: color.a * (1 - t) * (1 - t)),
+          ],
+          stops: [0, for (final t in steps) solid + (1 - solid) * t],
         ),
       ),
     );
