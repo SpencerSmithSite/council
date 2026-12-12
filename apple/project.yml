@@ -22,8 +22,8 @@ settings:
     # CalVer, as in pubspec.yaml: the release date, then a build counter that
     # only ever goes up and is never reset when the date changes. Keep these in
     # step with pubspec.yaml while both apps ship.
-    MARKETING_VERSION: "2026.12.9"
-    CURRENT_PROJECT_VERSION: "9"
+    MARKETING_VERSION: "2026.12.12"
+    CURRENT_PROJECT_VERSION: "10"
 
 targets:
   Council:
@@ -155,6 +155,10 @@ targets:
         LSApplicationCategoryType: public.app-category.reference
         # Only the system's HTTPS: exempt, so TestFlight needs no export-compliance answer per build.
         ITSAppUsesNonExemptEncryption: false
+        # Empty in every public build. A release candidate passes
+        # COUNCIL_PACKS_MANIFEST=<manifest.json URL> to xcodebuild to read packs
+        # from a pre-release instead of "latest" (PackEndpoints).
+        CouncilPacksManifestURL: $(COUNCIL_PACKS_MANIFEST)
         # The bundled faces (assets/fonts, copied to the bundle's root). iOS
         # reads UIAppFonts and macOS ATSApplicationFontsPath (`.`, the
         # Resources folder itself); each ignores the other.

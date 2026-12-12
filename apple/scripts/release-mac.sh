@@ -27,7 +27,12 @@
 # counter that only goes up and is never reset. A notarised run refuses a
 # version the live updates.json already offers, because neither app would
 # install it. Output goes to apple/.build/release/<version>+<build>/, which is
-# gitignored. Nothing is uploaded, published or installed: the release, the
+# gitignored.
+#
+# A release candidate that needs packs not yet on "latest" sets
+# COUNCIL_PACKS_MANIFEST to that pre-release's manifest.json URL; it is passed
+# to the archive as a build setting (see PackEndpoints.swift). Never set it for
+# a public release. Nothing is uploaded, published or installed: the release, the
 # site's updates.json and the download page are still done by hand.
 set -euo pipefail
 
@@ -163,8 +168,11 @@ step "Archiving the Council scheme (Release)"
 logged "$out/archive.log" xcodebuild archive \
   -project "$APPLE/Council.xcodeproj" -scheme Council -configuration Release \
   -destination 'generic/platform=macOS' \
-  -archivePath "$archive" -derivedDataPath "$APPLE/.build/DerivedData"
+  -archivePath "$archive" -derivedDataPath "$APPLE/.build/DerivedData" \
+  ${COUNCIL_PACKS_MANIFEST:+"COUNCIL_PACKS_MANIFEST=$COUNCIL_PACKS_MANIFEST"}
 echo "$archive"
+[[ -z "${COUNCIL_PACKS_MANIFEST:-}" ]] ||
+  warn "Packs come from $COUNCIL_PACKS_MANIFEST: a release candidate, not a public release."
 
 # ---------------------------------------------------------------------------
 step "Exporting with Developer ID signing"
