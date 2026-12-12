@@ -26,6 +26,47 @@ import Testing
                                      reference: "Genesis 1:1")
     }
 
+    // MARK: Anchoring
+
+    /// Corrected text moves a highlight's words; reading it for painting finds
+    /// them again, stores the new place, and leaves the note's `updated_at`
+    /// alone. A highlight whose words are gone isn't painted but is kept.
+    @Test func anchoredHighlightsFollowCorrectedText() async throws {
+        let before = "Set this page as your start page.\n\nThe first paragraph , short.\n\nThe marked one."
+        let after = "The first paragraph, short.\n\nThe marked one."
+        let old = SegmentedPassage(before)
+        let marked = old.segments[2]
+        let gone = old.segments[0]
+        let kept = try await store.addHighlight(
+            contentUnitId: 7, charStart: marked.start, charEnd: marked.end, colour: "yellow",
+            quote: "The marked one.", sourceTitle: nil, unitTitle: nil, reference: nil)
+        try await store.addHighlight(
+            contentUnitId: 7, charStart: gone.start, charEnd: gone.end, colour: "blue",
+            quote: "Set this page as your start page.", sourceTitle: nil, unitTitle: nil, reference: nil)
+        let note = try await store.createNote(
+            contentUnitId: 7, charStart: marked.start, charEnd: marked.end, quote: "The marked one.",
+            body: "Mine", sourceTitle: nil, unitTitle: nil, reference: nil)
+
+        let passage = AnchoringPassage(content: after, passage: SegmentedPassage(after))
+        let shown = try await store.anchoredHighlights(for: [7: passage, 8: passage])
+        #expect(shown[8] == [])
+        let painted = try #require(shown[7])
+        #expect(painted.map(\.id) == [kept.id])
+        #expect(painted.first?.charStart == 29)
+        #expect(painted.first?.charEnd == 44)
+
+        let stored = try await store.highlights(forUnit: 7)
+        #expect(stored.count == 2, "the lost highlight is still there")
+        let moved = try #require(stored.first(where: { $0.id == kept.id }))
+        #expect([moved.charStart, moved.charEnd] == [29, 44])
+        let movedNote = try #require(try await store.note(id: note.id))
+        #expect([movedNote.charStart, movedNote.charEnd] == [29, 44])
+        #expect(movedNote.updatedAt == note.updatedAt)
+
+        // Settled: a second read finds everything in place and writes nothing.
+        #expect(try await store.anchoredHighlights(for: [7: passage])[7] == painted)
+    }
+
     // MARK: Highlights
 
     @Test func highlightsRoundTrip() async throws {

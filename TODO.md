@@ -1224,10 +1224,15 @@ will see; both notes come off once these are settled.
 - [x] Text-to-speech for a source, offline. **Done 2026-12-09** in both
       apps as Read Aloud: system voices, the on-device Supertonic voices, and
       cloud voices on the reader's own key.
-- [ ] Re-anchor annotations on corpus drift. The quote snapshot is stored and
-      not yet used; an annotation whose offsets have moved is currently drawn
-      where the offsets say. This matters more now that a corpus rebuild can
-      replace a work's units wholesale.
+- [x] Re-anchor annotations on corpus drift. **Done 2026-12-12** in both
+      apps (`annotation_anchors.dart`, `AnnotationAnchors.swift`, golden
+      `shared/golden/anchors/`): when a passage's highlights are read for
+      painting, each is found again by its stored quote (letters only), moved
+      to whole segments there and written back, notes too. One whose quote is
+      gone isn't painted. Needed for corpus v19, which corrects 27,109 units in
+      place. Still open: a work *replaced* under new ids
+      (`refresh_newadvent.py`) detaches its annotations entirely, since they
+      are looked for only in their own unit.
 - [ ] Collections of saved passages beyond bookmarks; more reading themes.
 
 - [ ] **Council as an MCP server: quote a work, then show the page it is on.**

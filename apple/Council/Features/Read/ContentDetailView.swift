@@ -195,8 +195,8 @@ struct ContentDetailView: View {
                 phase = .missing
                 return
             }
-            let highlights = (try? await model.annotations?.highlights(forUnit: contentID)) ?? []
             let passage = await Self.segment(row.content)
+            let highlights = await anchoredHighlights(row.content, passage) ?? []
             phase = .loaded(LoadedSection(unit: row, passage: passage, highlights: highlights),
                             tags: (try? await tags) ?? [])
         } catch {
@@ -205,12 +205,21 @@ struct ContentDetailView: View {
     }
 
     private func reloadHighlights() async {
-        guard case .loaded(var section, let tags) = phase, let store = model.annotations,
-              let highlights = try? await store.highlights(forUnit: contentID),
+        guard case .loaded(var section, let tags) = phase, model.annotations != nil else { return }
+        guard let highlights = await anchoredHighlights(section.unit.content, section.passage),
               highlights != section.highlights else { return }
         section.highlights = highlights
         phase = .loaded(section, tags: tags)
         selection.update(highlights: highlights, forUnit: contentID)
+    }
+
+    /// This passage's highlights where their quotes now are, any that the
+    /// corpus's corrections moved stored again.
+    /// Nil when they couldn't be read.
+    private func anchoredHighlights(_ content: String, _ passage: SegmentedPassage) async -> [Highlight]? {
+        guard let store = model.annotations else { return nil }
+        let passages = [contentID: AnchoringPassage(content: content, passage: passage)]
+        return (try? await store.anchoredHighlights(for: passages))?[contentID]
     }
 
     private func toggleBookmark(_ unit: ContentUnitRow) {

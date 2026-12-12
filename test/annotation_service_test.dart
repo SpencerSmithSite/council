@@ -1,3 +1,5 @@
+import 'package:council/src/reader/annotation_anchors.dart';
+import 'package:council/src/reader/passage_segments.dart';
 import 'package:council/src/services/annotation_service.dart';
 import 'package:council/src/services/user_database.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +32,57 @@ void main() {
   tearDown(() async {
     UserDatabase.resetForTesting();
     await db.close();
+  });
+
+  // Corrected text moves a highlight's words; reading it for painting finds
+  // them again, stores the new place, and leaves the note's updated_at alone.
+  // A highlight whose words are gone isn't painted but is kept.
+  test('anchored highlights follow corrected text', () async {
+    const before = 'Set this page as your start page.\n\n'
+        'The first paragraph , short.\n\nThe marked one.';
+    const after = 'The first paragraph, short.\n\nThe marked one.';
+    final old = segmentPassage(before);
+    final marked = old.segments[2];
+    final gone = old.segments[0];
+    final kept = await annotations.addHighlight(
+        contentUnitId: 7,
+        charStart: marked.start,
+        charEnd: marked.end,
+        colour: 'yellow',
+        quote: 'The marked one.');
+    await annotations.addHighlight(
+        contentUnitId: 7,
+        charStart: gone.start,
+        charEnd: gone.end,
+        colour: 'blue',
+        quote: 'Set this page as your start page.');
+    final note = await annotations.createNote(
+        contentUnitId: 7,
+        charStart: marked.start,
+        charEnd: marked.end,
+        quote: 'The marked one.',
+        body: 'Mine');
+
+    Future<List<Highlight>> paint() => anchoredHighlights(annotations,
+        contentUnitId: 7, passage: segmentPassage(after), content: after);
+
+    final painted = await paint();
+    expect(painted.map((h) => h.id), [kept.id]);
+    expect([painted.single.charStart, painted.single.charEnd], [29, 44]);
+
+    final stored = await annotations.highlightsFor(7);
+    expect(stored, hasLength(2), reason: 'the lost highlight is still there');
+    final moved = stored.singleWhere((h) => h.id == kept.id);
+    expect([moved.charStart, moved.charEnd], [29, 44]);
+    final movedNote = (await annotations.notesFor(7)).single;
+    expect([movedNote.charStart, movedNote.charEnd], [29, 44]);
+    expect(movedNote.updatedAt, note.updatedAt);
+
+    // Settled: a second read finds everything where it was left.
+    final again = await paint();
+    expect(again.map((h) => [h.id, h.charStart, h.charEnd]), [
+      [kept.id, 29, 44]
+    ]);
   });
 
   group('highlights', () {
@@ -106,8 +159,7 @@ void main() {
       await annotations.updateNoteBody(first.id, 'first, revisited');
 
       final notes = await annotations.allNotes();
-      expect(notes.map((n) => n.body).toList(),
-          ['first, revisited', 'second']);
+      expect(notes.map((n) => n.body).toList(), ['first, revisited', 'second']);
     });
 
     test('the quotation survives editing the body', () async {
