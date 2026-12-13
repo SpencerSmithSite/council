@@ -287,11 +287,12 @@ struct SourceReaderView: View {
     /// the date, a missed day being caught up on.
     private func plansEnding(at id: Int) -> [PlanDayEnd] {
         let now = Date.now
+        let sections = reader.sections
         return plans.compactMap { plan in
             guard let today = plan.day(on: now) else { return nil }
             func endsHere(_ day: Int) -> Bool {
                 let last = plan.portion(day).upperBound - 1
-                return !plan.isRead(day) && reader.sections.indices.contains(last) && reader.sections[last].id == id
+                return !plan.isRead(day) && sections.indices.contains(last) && sections[last].id == id
             }
             if endsHere(today) { return PlanDayEnd(plan: plan, day: today) }
             guard let dateDay = plan.dateDay(now) else { return nil }
