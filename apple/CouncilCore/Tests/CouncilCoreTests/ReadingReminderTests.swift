@@ -21,7 +21,7 @@ import Testing
     private let genesis = Self.work(1000, (1...50).map { "Genesis \($0)" } + (1...40).map { "Exodus \($0)" })
     private let psalms = Self.work(5000, (1...150).map { "Psalms \($0)" })
 
-    private static func work(_ firstID: Int, _ sections: [String]) -> [SectionHeader] {
+    private static func work(_ firstID: Int, _ titles: [String]) -> [SectionHeader] {
         titles.enumerated().map { SectionHeader(id: firstID + $0.offset, title: $0.element, unitNumber: nil) }
     }
 
@@ -89,9 +89,9 @@ import Testing
     }
 
     @Test func portionsWithoutNumbersSayHowManyMore() {
-        #expect(ReadingReminderSchedule.portionName(PortionTitle(sections: ["A", "B", "C"], portion: 0..<3))
+        #expect(ReadingReminderSchedule.portionName(PortionTitle(titles: ["A", "B", "C"], portion: 0..<3))
             == "A and 2 more sections")
-        #expect(ReadingReminderSchedule.portionName(PortionTitle(sections: ["A", "B"], portion: 0..<2))
+        #expect(ReadingReminderSchedule.portionName(PortionTitle(titles: ["A", "B"], portion: 0..<2))
             == "A and the next section")
         #expect(ReadingReminderSchedule.list(["A", "B", "C"]) == "A, B and C")
     }
