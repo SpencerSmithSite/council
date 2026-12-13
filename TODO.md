@@ -1949,3 +1949,58 @@ Layout on iPhone:
       still says Romans 9 until you scroll further.
 - [x] Long section titles run to six lines under notes and highlights from
       *On the Incarnation*; clamp them to two.
+
+### Rich note editor — added 2026-12-13
+
+Today a note is one plain text field under its passage (Apple:
+`NoteEditorView.swift`; Flutter: `note_editor_screen.dart`; stored as the
+plain `body` string). Captain wants it full enough for long note-taking
+sessions and for planning a sermon or lesson. Both apps; on Apple the
+toolbar, menus and AI panel use Liquid Glass.
+
+- [ ] **Formatting, from a toolbar and a right-click menu.** The same
+      commands in both places: a formatting bar at the top of the note
+      editor (the app's top bar on desktop, above the keyboard on phones) and
+      the right-click / long-press menu on selected text.
+      - Text: bold, italic, underline, strikethrough, highlight (in the
+        reader's highlight colours), inline code, link.
+      - Styles: Title, Heading, Subheading, Body.
+      - Lists: bulleted (round, square, dash), numbered (1. a. i.),
+        checklists, with indent and outdent.
+      - Blocks: quote, divider; left, centre and right alignment.
+      - Undo and redo, Markdown shortcuts while typing (`**`, `#`, `- `,
+        `[ ]`) and the usual keyboard shortcuts (⌘B / Ctrl+B and so on).
+      - A "/" menu while typing for headings, lists, a checklist, a passage
+        or a template.
+      Open question: keep `body` as Markdown (the export is Markdown already,
+      and it stays readable anywhere) with small extensions for underline,
+      highlight and alignment, or move to a structured format. Markdown is
+      the likely answer; settle it before building.
+- [ ] **Images and files in a note.** Insert from Photos, Files, the
+      clipboard or drag and drop; images show inline, other files as a card
+      that opens them. Kept on the device beside the database, carried by the
+      export and, later, by sync (*Notes … on every device* above).
+- [ ] **Passages inside a note.** Typing a reference such as "John 3:16"
+      turns it into a link that opens the passage (the same reference parser
+      as *Start from a verse* above). Insert a quoted passage straight from
+      Search or the reader, with its citation, styled like the passage at
+      the top of a note and never editable as the corpus's words.
+- [ ] **AI panel beside the note.** A collapsible panel on the right of the
+      editor (a sheet on iPhone) that chats with the reader's chosen model,
+      the same backend as Ask, with the note open beside it. Select text in
+      the note and attach it to the chat as context. Ready-made actions:
+      find cross-references, check whether a quote is real (the checker from
+      Search), summarise or outline the note, and find passages that support
+      or qualify a paragraph (as in *Bring your own notes* above). Answers
+      cite the library like Ask does and go into the note only when the
+      reader inserts them.
+      Open question: the stance above is that Council does not draft
+      sermons. This panel helps the reader with their own writing; how far
+      it may write (suggest wording, rewrite a paragraph, draft from an
+      outline) is Captain's call before it is built.
+- [ ] **Templates.** Start a note from Sermon outline, Exegesis, Lesson
+      plan or Study notes, each a set of headings to fill in. Ties into
+      *Gather into an outline* above.
+- [ ] **Writing comforts.** Word count and reading time (for a sermon's
+      length), a distraction-free focus mode, and export of one note to PDF
+      or Word as well as Markdown.
