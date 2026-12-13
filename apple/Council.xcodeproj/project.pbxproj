@@ -31,10 +31,12 @@
 		5D1A77B9FBEE132BB9470B5C /* CloudSettingsSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B9B0400BAC0E65125AA051 /* CloudSettingsSections.swift */; };
 		5D6F0BCC721B24DC35EA49F9 /* CouncilTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFC8985EF3CFD73DE0784BA1 /* CouncilTheme.swift */; };
 		69E21895B86959DC64964B12 /* Literata-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = CBA6EA2CCDB302CB2616E0D4 /* Literata-OFL.txt */; };
+		7334B9C27255B307CE1AF86E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 70A1C6A895D641721D12E9CA /* PrivacyInfo.xcprivacy */; };
 		73EF72E0CBBF96BF9C63795F /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = E59ACAEC03EF51CCA536D407 /* AppIcon.icon */; };
 		77CD017A4D50FAE93C2A4F35 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8792E859BFD4F6042F579EFF /* ChatView.swift */; };
 		77E5AAEEE45A42B1A4961C6F /* BrowseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AB5E45A1991F3C7B1D85DF0 /* BrowseView.swift */; };
 		796355BD32F4FCDF63A3394C /* AIBackendView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27E01633BB06E9A03B260714 /* AIBackendView.swift */; };
+		7A51C426EE5643C6A0058C14 /* CloudConsent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4823ABB9E5A9754448771335 /* CloudConsent.swift */; };
 		7B98C71C1D46B06404812C6B /* ThemeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D49113E0C3D7FB4401D5BC5E /* ThemeStore.swift */; };
 		7BB318864D1C29F6B34F62D0 /* OllamaSettingsSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 465E317576E66049EBD7F47E /* OllamaSettingsSections.swift */; };
 		7F37CC429D21FC253459F449 /* daily_catechism.json in Resources */ = {isa = PBXBuildFile; fileRef = B927324800FE2F5046BEAB1C /* daily_catechism.json */; };
@@ -101,6 +103,7 @@
 		3D3B619D7037D47BB9C94514 /* CouncilCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CouncilCore; path = CouncilCore; sourceTree = SOURCE_ROOT; };
 		40A42A5F902E79D1065DDF4C /* Literata-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Literata-Regular.ttf"; path = "../../../assets/fonts/Literata-Regular.ttf"; sourceTree = "<group>"; };
 		465E317576E66049EBD7F47E /* OllamaSettingsSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OllamaSettingsSections.swift; sourceTree = "<group>"; };
+		4823ABB9E5A9754448771335 /* CloudConsent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudConsent.swift; sourceTree = "<group>"; };
 		489D02FE49F19CB1CACA905A /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		49EEDA666261C95D7D7D4A8F /* ChatHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatHistoryView.swift; sourceTree = "<group>"; };
 		4B680FC1CE35CA6DD70A77C7 /* LocalModelUpgrader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalModelUpgrader.swift; sourceTree = "<group>"; };
@@ -115,6 +118,7 @@
 		615E86B3F97A4D9C22299BEE /* CouncilAppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CouncilAppDelegate.swift; sourceTree = "<group>"; };
 		680B15FE97F7A9626919F9B3 /* PassageActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassageActions.swift; sourceTree = "<group>"; };
 		6D168EDC2797F854488D5910 /* ContentsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentsSheet.swift; sourceTree = "<group>"; };
+		70A1C6A895D641721D12E9CA /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		72CF660234F894F9493DDC0A /* ContentDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentDetailView.swift; sourceTree = "<group>"; };
 		73B9B0400BAC0E65125AA051 /* CloudSettingsSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSettingsSections.swift; sourceTree = "<group>"; };
 		74848A9DFE92B8DC4CDA7DC0 /* ReaderStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderStyle.swift; sourceTree = "<group>"; };
@@ -175,6 +179,7 @@
 			children = (
 				E59ACAEC03EF51CCA536D407 /* AppIcon.icon */,
 				25B8D8CF1C70CCEBCFE6B676 /* Assets.xcassets */,
+				70A1C6A895D641721D12E9CA /* PrivacyInfo.xcprivacy */,
 				54ECFF44B592ED4BDD0D15BB /* Shared */,
 			);
 			path = Resources;
@@ -225,6 +230,7 @@
 				49EEDA666261C95D7D7D4A8F /* ChatHistoryView.swift */,
 				CC7A65B0537C3AE4937EBE5C /* ChatSession.swift */,
 				8792E859BFD4F6042F579EFF /* ChatView.swift */,
+				4823ABB9E5A9754448771335 /* CloudConsent.swift */,
 				572CD9C8453B9925B2844B97 /* CoverageNotice.swift */,
 				4F11027FEEABC42AC0222C6F /* MarkdownText.swift */,
 			);
@@ -496,6 +502,7 @@
 				69E21895B86959DC64964B12 /* Literata-OFL.txt in Resources */,
 				3EE93A4F4EEB79F2AD2B8D78 /* Literata-Regular.ttf in Resources */,
 				DA64719F4ACC3732F42F7ABB /* Literata-SemiBold.ttf in Resources */,
+				7334B9C27255B307CE1AF86E /* PrivacyInfo.xcprivacy in Resources */,
 				7F37CC429D21FC253459F449 /* daily_catechism.json in Resources */,
 				37BA849274BEB9C9C759D951 /* daily_verses.json in Resources */,
 				F37C247657394E5FA75026BA /* model_quantized.onnx in Resources */,
@@ -561,6 +568,7 @@
 				1A18BCF1EEAF58ECF83C0574 /* ChatHistoryView.swift in Sources */,
 				F45348F5A1942AA7885DFEAC /* ChatSession.swift in Sources */,
 				77CD017A4D50FAE93C2A4F35 /* ChatView.swift in Sources */,
+				7A51C426EE5643C6A0058C14 /* CloudConsent.swift in Sources */,
 				5D1A77B9FBEE132BB9470B5C /* CloudSettingsSections.swift in Sources */,
 				380F183BEE28E832F83FE0C4 /* Color+RGBA.swift in Sources */,
 				F3C3117DE72DB9D7F8CFCE97 /* ContentDetailView.swift in Sources */,
