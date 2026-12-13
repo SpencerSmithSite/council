@@ -31,6 +31,17 @@ or `flutter build macos`.
 
 ## 3. Publish
 
+Every release tells readers what's new in three places, written for them
+rather than for developers. Write the notes before you publish:
+
+- **GitHub release:** the release's section of `CHANGELOG.md` as the notes
+  (`gh release create … --notes-file`), every platform.
+- **TestFlight:** the build's **What to Test** in App Store Connect, from
+  `release-notes/<version>-apple.txt` (plain text, iPhone and iPad items
+  only, at most 4,000 characters).
+- **App Store:** the same text as the version's **What's New** when the
+  release is submitted to the App Store.
+
 - Create the GitHub release `v2026.12.9` **as a pre-release**, with the DMG
   and the APK, then run the desktop workflow. App releases must stay
   pre-releases: the repository's "latest" release is the library's content
