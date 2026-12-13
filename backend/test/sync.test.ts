@@ -1,0 +1,83 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import type { Deps } from "../src/env";
+import { call, makeAppStoreSigner, makeDeps, transaction, uid } from "./helpers";
+
+const clock = { now: Date.parse("2026-12-13T12:00:00Z") };
+let signer: Awaited<ReturnType<typeof makeAppStoreSigner>>;
+let deps: Deps;
+beforeAll(async () => {
+  signer = await makeAppStoreSigner();
+  deps = makeDeps(signer.fingerprint, clock).deps;
+});
+
+/** A signed-in account with a Sync plan, and a second device signed in to it. */
+async function syncAccount(product = "site.spencersmith.council.sync.monthly") {
+  const sub = uid("apple");
+  const a = await call(deps, "POST", "/v1/auth/apple", { body: { identity_token: `${sub}|s@example.com` } });
+  await call(deps, "POST", "/v1/appstore/transactions", { body: { signed_transaction: await signer.sign(transaction({ productId: product })) }, token: a.body.token });
+  const b = await call(deps, "POST", "/v1/auth/apple", { body: { identity_token: `${sub}|s@example.com` } });
+  return { phone: a.body.token as string, mac: b.body.token as string };
+}
+
+const sync = (token: string, since: number, changes: object[] = []) => call(deps, "POST", "/v1/sync", { token, body: { since, changes } });
+const note = (id: string, updated_at: number, body: string) => ({ kind: "note", id, updated_at, data: { body } });
+
+describe("Sync", () => {
+  it("needs a full account and a Sync plan", async () => {
+    const anon = await call(deps, "POST", "/v1/appstore/transactions", {
+      body: { signed_transaction: await signer.sign(transaction({ productId: "site.spencersmith.council.both.monthly" })) },
+    });
+    expect((await sync(anon.body.token, 0)).status).toBe(403);
+    const ai = await call(deps, "POST", "/v1/auth/google", { body: { id_token: `${uid("g")}|n@example.com` } });
+    expect((await sync(ai.body.token, 0)).status).toBe(402);
+  });
+
+  it("carries changes from one device to another, Ask history included", async () => {
+    const { phone, mac } = await syncAccount("site.spencersmith.council.both.yearly");
+    const pushed = await sync(phone, 0, [
+      note("n1", 1000, "Grace"),
+      { kind: "conversation", id: "c1", updated_at: 1000, data: { title: "On grace" } },
+      { kind: "conversation_message", id: "c1:1", updated_at: 1000, data: { text: "What is grace?" } },
+    ]);
+    expect(pushed.status).toBe(200);
+    expect(pushed.body.items).toHaveLength(3);
+    const pulled = await sync(mac, 0);
+    expect(pulled.body.items.map((i: { kind: string }) => i.kind)).toEqual(["note", "conversation", "conversation_message"]);
+    expect(pulled.body.items[0]).toEqual({ kind: "note", id: "n1", updated_at: 1000, deleted: false, data: { body: "Grace" } });
+    expect(pulled.body.cursor).toBe(pushed.body.cursor);
+    expect((await sync(mac, pulled.body.cursor)).body).toEqual({ items: [], cursor: pulled.body.cursor, more: false });
+  });
+
+  it("keeps the newest edit of a row, and deletions travel too", async () => {
+    const { phone, mac } = await syncAccount();
+    const start = (await sync(phone, 0, [note("n1", 2000, "second")])).body.cursor;
+    const stale = await sync(mac, 0, [note("n1", 1000, "first")]);
+    expect(stale.body.items).toEqual([{ kind: "note", id: "n1", updated_at: 2000, deleted: false, data: { body: "second" } }]);
+    await sync(mac, stale.body.cursor, [{ kind: "note", id: "n1", updated_at: 3000, deleted: true }]);
+    const seen = await sync(phone, start);
+    expect(seen.body.items).toEqual([{ kind: "note", id: "n1", updated_at: 3000, deleted: true, data: null }]);
+  });
+
+  it("treats a clock far in the future as now", async () => {
+    const { phone } = await syncAccount();
+    const r = await sync(phone, 0, [note("n1", clock.now + 365 * 864e5, "future")]);
+    expect(r.body.items[0].updated_at).toBe(clock.now + 10 * 60 * 1000);
+  });
+
+  it("checks what it is sent", async () => {
+    const { phone } = await syncAccount();
+    expect((await sync(phone, 0, [{ kind: "password", id: "x", updated_at: 1, data: {} }])).body.error.code).toBe("bad_kind");
+    expect((await sync(phone, 0, [note("a", 1, "x"), note("a", 2, "y")])).status).toBe(400);
+    expect((await sync(phone, 0, [{ kind: "note", id: "bad id!", updated_at: 1, data: {} }])).status).toBe(400);
+    expect((await sync(phone, 0, [{ kind: "note", id: "n", updated_at: 1 }])).status).toBe(400);
+    expect((await sync(phone, 0, [note("big", 1, "x".repeat(70_000))])).status).toBe(413);
+    expect((await sync(phone, 0, Array.from({ length: 501 }, (_, i) => note(`n${i}`, 1, "x")))).status).toBe(413);
+  });
+
+  it("removes synced rows when the account is deleted", async () => {
+    const { phone, mac } = await syncAccount();
+    await sync(phone, 0, [note("n1", 1, "x")]);
+    await call(deps, "DELETE", "/v1/me", { token: mac });
+    expect((await sync(phone, 0)).status).toBe(401);
+  });
+});

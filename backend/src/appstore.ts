@@ -1,0 +1,181 @@
+// @peculiar/x509 uses tsyringe, which needs the Reflect metadata polyfill.
+import "reflect-metadata";
+import * as x509 from "@peculiar/x509";
+import { compactVerify, importX509 } from "jose";
+import { createUser, issueSession, isAnonymous, type Session } from "./accounts";
+import { featuresFor } from "./config";
+import { list, type Deps, type Env } from "./env";
+import { HttpError } from "./http";
+
+/** SHA-256 fingerprint of Apple Root CA - G3, which signs every App Store JWS chain. */
+export const APPLE_ROOT_CA_G3_FINGERPRINT = "63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179";
+
+// Marker extensions Apple puts on its App Store signing certificates; the
+// official App Store Server Library checks the same two.
+const LEAF_OID = "1.2.840.113635.100.6.11.1";
+const INTERMEDIATE_OID = "1.2.840.113635.100.6.2.1";
+
+/**
+ * Check an App Store JWS (a transaction, renewal info or server notice):
+ * its x5c chain must run leaf -> intermediate -> Apple's root, each
+ * certificate in date and signed by the next, and the JWS signed by the leaf.
+ */
+export async function verifyAppStoreJws<T>(jws: string, rootFingerprint: string, now: Date): Promise<T> {
+  const { payload } = await compactVerify(jws, async (header) => {
+    const chain = header.x5c ?? [];
+    if (chain.length !== 3) throw new Error("x5c must hold three certificates");
+    const certs = chain.map((der) => new x509.X509Certificate(der));
+    const [leaf, intermediate, root] = certs;
+    for (const cert of certs) {
+      if (now < cert.notBefore || now > cert.notAfter) throw new Error("certificate out of date");
+    }
+    const thumbprint = toHex(await root.getThumbprint("SHA-256"));
+    if (thumbprint !== rootFingerprint) throw new Error("not Apple's root certificate");
+    if (!leaf.getExtension(LEAF_OID)) throw new Error("leaf is not an App Store signing certificate");
+    if (!intermediate.getExtension(INTERMEDIATE_OID)) throw new Error("intermediate is not Apple's");
+    if (!(await intermediate.verify({ publicKey: root, date: now, signatureOnly: true }))) {
+      throw new Error("intermediate not signed by root");
+    }
+    if (!(await leaf.verify({ publicKey: intermediate, date: now, signatureOnly: true }))) {
+      throw new Error("leaf not signed by intermediate");
+    }
+    if (header.alg !== "ES256") throw new Error("unexpected algorithm");
+    return importX509(leaf.toString("pem"), "ES256");
+  });
+  return JSON.parse(new TextDecoder().decode(payload)) as T;
+}
+
+function toHex(buffer: ArrayBuffer): string {
+  return [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** The fields Council reads from Apple's JWSTransactionDecodedPayload. */
+export interface AppStoreTransaction {
+  bundleId: string;
+  productId: string;
+  originalTransactionId: string;
+  transactionId: string;
+  expiresDate?: number;
+  revocationDate?: number;
+  offerType?: number;
+  offerDiscountType?: string;
+  environment?: string;
+  type?: string;
+}
+
+interface NotificationPayload {
+  notificationType: string;
+  subtype?: string;
+  data?: { bundleId?: string; environment?: string; signedTransactionInfo?: string };
+}
+
+async function checkedTransaction(env: Env, deps: Deps, signed: string): Promise<AppStoreTransaction> {
+  let tx: AppStoreTransaction;
+  try {
+    tx = await verifyAppStoreJws<AppStoreTransaction>(signed, deps.appStoreRootFingerprint, new Date(deps.now()));
+  } catch {
+    throw new HttpError(400, "bad_transaction", "That purchase could not be checked with Apple.");
+  }
+  if (tx.bundleId !== env.APPLE_BUNDLE_ID) throw new HttpError(400, "bad_transaction", "That purchase is for another app.");
+  if (tx.environment && !list(env.APPSTORE_ENVIRONMENTS).includes(tx.environment)) {
+    throw new HttpError(400, "bad_transaction", "Purchases from that App Store environment are not accepted.");
+  }
+  return tx;
+}
+
+/** Record or refresh one App Store subscription. Returns its current owner. */
+async function upsertSubscription(db: D1Database, tx: AppStoreTransaction, userId: string | null, now: number) {
+  const isTrial = tx.offerType === 1 && tx.offerDiscountType === "FREE_TRIAL" ? 1 : 0;
+  // Each renewal is a new transaction under the same original id; keep the
+  // furthest expiry, but let a refund or revocation always win.
+  await db
+    .prepare(
+      `INSERT INTO subscriptions
+         (source, original_id, user_id, product_id, expires_at, is_trial, revoked, environment, updated_at)
+       VALUES ('appstore', ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+       ON CONFLICT (source, original_id) DO UPDATE SET
+         user_id = COALESCE(?2, subscriptions.user_id),
+         product_id = CASE WHEN excluded.expires_at >= subscriptions.expires_at THEN excluded.product_id ELSE subscriptions.product_id END,
+         is_trial = CASE WHEN excluded.expires_at >= subscriptions.expires_at THEN excluded.is_trial ELSE subscriptions.is_trial END,
+         expires_at = MAX(subscriptions.expires_at, excluded.expires_at),
+         revoked = CASE WHEN excluded.revoked = 1 THEN 1 WHEN excluded.expires_at > subscriptions.expires_at THEN 0 ELSE subscriptions.revoked END,
+         environment = excluded.environment,
+         updated_at = excluded.updated_at`,
+    )
+    .bind(
+      tx.originalTransactionId,
+      userId,
+      tx.productId,
+      tx.expiresDate ?? 0,
+      isTrial,
+      tx.revocationDate ? 1 : 0,
+      tx.environment ?? null,
+      now,
+    )
+    .run();
+  const row = await db
+    .prepare("SELECT user_id FROM subscriptions WHERE source = 'appstore' AND original_id = ?")
+    .bind(tx.originalTransactionId)
+    .first<{ user_id: string | null }>();
+  return row?.user_id ?? null;
+}
+
+/**
+ * The app sends each subscription transaction it sees (a purchase, a
+ * renewal, a restore). Signed in, the subscription joins the account.
+ * Not signed in, the person gets an anonymous account tied to this purchase,
+ * so Council AI works without signing in; a purchase that already belongs to
+ * a full account asks the person to sign in instead.
+ */
+export async function postTransaction(
+  env: Env,
+  deps: Deps,
+  signedTransaction: string,
+  session: Session | null,
+): Promise<{ token?: string; userId: string } | { signInRequired: true }> {
+  const tx = await checkedTransaction(env, deps, signedTransaction);
+  if (!featuresFor(tx.productId)) throw new HttpError(400, "unknown_product", "That product is not a Council plan.");
+  const db = env.DB;
+  const now = deps.now();
+
+  if (session) {
+    await upsertSubscription(db, tx, session.userId, now);
+    return { userId: session.userId };
+  }
+  const owner = await upsertSubscription(db, tx, null, now);
+  if (owner && !(await isAnonymous(db, owner))) return { signInRequired: true };
+  let userId = owner;
+  if (!userId) {
+    const linked = await db
+      .prepare("SELECT user_id FROM identities WHERE provider = 'appstore' AND subject = ?")
+      .bind(tx.originalTransactionId)
+      .first<{ user_id: string }>();
+    userId = linked?.user_id ?? (await createUser(db, now));
+    if (!linked) {
+      await db
+        .prepare("INSERT INTO identities (provider, subject, user_id, created_at) VALUES ('appstore', ?, ?, ?)")
+        .bind(tx.originalTransactionId, userId, now)
+        .run();
+    }
+    await db
+      .prepare("UPDATE subscriptions SET user_id = ? WHERE source = 'appstore' AND original_id = ?")
+      .bind(userId, tx.originalTransactionId)
+      .run();
+  }
+  return { token: await issueSession(db, userId, now), userId };
+}
+
+/** App Store Server Notifications V2: renewals, expiries, refunds, revocations. */
+export async function handleNotification(env: Env, deps: Deps, signedPayload: string): Promise<void> {
+  let notice: NotificationPayload;
+  try {
+    notice = await verifyAppStoreJws<NotificationPayload>(signedPayload, deps.appStoreRootFingerprint, new Date(deps.now()));
+  } catch {
+    throw new HttpError(400, "bad_notification", "Notification could not be checked.");
+  }
+  const signed = notice.data?.signedTransactionInfo;
+  if (!signed || notice.data?.bundleId !== env.APPLE_BUNDLE_ID) return;
+  const tx = await checkedTransaction(env, deps, signed);
+  if (!featuresFor(tx.productId)) return;
+  await upsertSubscription(env.DB, tx, null, deps.now());
+}
