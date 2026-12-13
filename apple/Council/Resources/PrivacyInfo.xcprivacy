@@ -4,10 +4,13 @@
   Council's privacy manifest. Apple requires one in every app that uses a
   "required reason" API, and App Store Connect checks it on upload.
 
-  Council tracks no one and collects nothing: no account, no analytics, no
-  server of its own. A question sent to a cloud AI goes to the provider the
-  reader chose, on the reader's own key, and only after they allow it
-  (CloudConsent); that is not data Council collects.
+  Council tracks no one and has no server, account or analytics of its own.
+  The one thing that leaves the device is a question (with the library
+  passages found for it) sent to a cloud AI the reader chose, on their own
+  key, and only after they allow it (CloudConsent). That provider may keep
+  it for a while, so it is declared below as Other User Content, not linked
+  to the reader and used only to answer, as the App Store privacy label
+  says too.
 
   The APIs below are used only on files inside the app's own container:
   - UserDefaults (CA92.1): settings, read and written by the app itself.
@@ -27,7 +30,20 @@
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
 	<key>NSPrivacyCollectedDataTypes</key>
-	<array/>
+	<array>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
 		<dict>
