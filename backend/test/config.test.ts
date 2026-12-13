@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+import { AI_MONTHLY_CAP_MICRO_USD, PLANS, PRODUCTS, STORE_SHARE, TRIAL_QUESTION_CAP, featuresFor } from "../src/config";
+import { costMicroUsd } from "../src/ai";
+
+describe("plan settings", () => {
+  it("keeps every AI plan's cap below what it earns after Apple's share, monthly and yearly", () => {
+    for (const plan of Object.values(PLANS)) {
+      if (!plan.features.ai) continue;
+      const netMonthly = Math.min(plan.monthlyUsd, plan.yearlyUsd / 12) * (1 - STORE_SHARE);
+      expect(AI_MONTHLY_CAP_MICRO_USD / 1e6).toBeLessThan(netMonthly / 2);
+    }
+  });
+
+  it("keeps a trial near ten cents typically and under thirty cents at worst", () => {
+    expect(TRIAL_QUESTION_CAP * costMicroUsd(15_000, 800)).toBeLessThan(100_000);
+    // The longest question the server forwards (about 30,000 tokens) and the longest answer.
+    expect(TRIAL_QUESTION_CAP * costMicroUsd(30_000, 4_096)).toBeLessThan(300_000);
+  });
+
+  it("prices a typical question near $0.002", () => {
+    expect(costMicroUsd(15_000, 800)).toBe(1_900);
+  });
+
+  it("maps every product id to a plan, monthly and yearly", () => {
+    for (const key of Object.keys(PLANS)) {
+      expect(PRODUCTS[`site.spencersmith.council.${key}.monthly`]).toBe(key);
+      expect(PRODUCTS[`site.spencersmith.council.${key}.yearly`]).toBe(key);
+    }
+    expect(featuresFor("site.spencersmith.council.both.yearly")).toEqual({ ai: true, sync: true, supporter: false });
+    expect(featuresFor("site.spencersmith.council.tip.small")).toBeUndefined();
+  });
+});

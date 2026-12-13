@@ -1,0 +1,32 @@
+// Council's account backend: sign-in, subscriptions, Council AI and Sync.
+// Deploy steps are in README.md. Secrets (ANTHROPIC_API_KEY) are set with
+// `wrangler secret put`, never written here.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "council-backend",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "council",
+      // Filled in by README step 2 (`wrangler d1 create council`).
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // Sign in with Apple: the app's bundle id (native sign-in) and, for
+    // Windows, Linux and Android, the Services ID used by the web flow.
+    "APPLE_AUDIENCES": "site.spencersmith.council",
+    // Google sign-in: OAuth client ids, comma separated.
+    "GOOGLE_AUDIENCES": "",
+    // App Store purchases must come from this app.
+    "APPLE_BUNDLE_ID": "site.spencersmith.council",
+    // "Production" only in the live app; Sandbox and Xcode purchases are
+    // accepted when this lists them (TestFlight uses Sandbox).
+    "APPSTORE_ENVIRONMENTS": "Production,Sandbox"
+  }
+}

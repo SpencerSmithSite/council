@@ -1,0 +1,36 @@
+# Council's account backend (backend/): type-check and run its tests inside
+# the Workers runtime whenever it changes. Nothing here deploys; deploying is
+# a manual step in backend/README.md.
+
+name: Backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # npm 10 trips over this dependency tree ("reading 'edgesOut'"); npm 11 doesn't.
+      - run: npx -y npm@11 ci
+      - run: npx tsc --noEmit -p .
+      - run: npx vitest run
