@@ -103,6 +103,8 @@ class _BrowseScreenState extends State<BrowseScreen> {
                     ),
                   // The bundled-Bible notice is about the whole library, not a
                   // search result, so it steps aside while searching.
+                  if (!searching && packs.collectionsToUpdate.isNotEmpty)
+                    const _UpdatesNotice(),
                   if (!searching) const _BundledNotice(),
                   if (manifest != null)
                     for (final group in _grouped(visible)) ...[
@@ -208,6 +210,75 @@ class _BundledNotice extends StatelessWidget {
   }
 }
 
+/// Newer text for collections the reader already has.
+///
+/// Installed collections otherwise only offer Remove, so a corrected
+/// fragment never reached anyone who had the old one. Offered rather than
+/// done behind the reader's back: it can be a large download, and a phone on
+/// a metered connection should not spend it unasked.
+class _UpdatesNotice extends StatelessWidget {
+  const _UpdatesNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final packs = context.watch<PackProvider>();
+    final scheme = Theme.of(context).colorScheme;
+    final count = packs.collectionsToUpdate.length;
+    final busy = packs.busyId != null;
+    final busyName = busy
+        ? packs.manifest?.collections
+            .where((c) => c.id == packs.busyId)
+            .map((c) => c.name)
+            .firstOrNull
+        : null;
+    final what = count == 1
+        ? 'one of your collections'
+        : '$count of your collections';
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.auto_stories_outlined,
+                  size: 18, color: scheme.onPrimaryContainer),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  busyName != null
+                      ? 'Updating $busyName…'
+                      : 'Updated text is ready for $what '
+                          '(${formatBytes(packs.updateBytes)}). Your '
+                          'highlights and notes stay on the words you marked.',
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onPrimaryContainer),
+                ),
+              ),
+            ],
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: busy ? null : packs.updateAll,
+              icon: const Icon(Icons.download),
+              label: Text(count == 1 ? 'Update' : 'Update all'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Collections in a deliberate order: the comparative baseline first, then
 /// broad periods, then traditions, then individual authors. Someone opening
 /// this for the first time should meet "Creeds & Confessions" before a list of
@@ -295,14 +366,27 @@ class _PackTile extends StatelessWidget {
               ),
             ] else if (installed) ...[
               const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed:
-                      blocked ? null : () => _confirmRemove(context, packs),
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Remove'),
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  // Newer text for what the reader already has: see
+                  // [_UpdatesNotice].
+                  if (packs.bytesToUpdate(pack) > 0) ...[
+                    FilledButton.tonalIcon(
+                      onPressed: blocked ? null : () => packs.install(pack),
+                      icon: const Icon(Icons.download),
+                      label: Text(
+                          'Update · ${formatBytes(packs.bytesToUpdate(pack))}'),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  TextButton.icon(
+                    onPressed:
+                        blocked ? null : () => _confirmRemove(context, packs),
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Remove'),
+                  ),
+                ],
               ),
             ] else if (packs.bytesToInstall(pack) > 0) ...[
               const SizedBox(height: 8),

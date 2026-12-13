@@ -20,9 +20,14 @@ class PackProvider extends ChangeNotifier {
   /// Separate from [refresh] because it needs no network: the coverage notice
   /// has to work on first launch, offline, before anyone opens Browse.
   Future<void> loadInstalled() async {
+    await _loadLocal();
+    notifyListeners();
+  }
+
+  Future<void> _loadLocal() async {
     _installed = await _service.installedCollections();
     _fragments = await _service.installedFragments();
-    notifyListeners();
+    _checksums = await _service.installedFragmentChecksums();
   }
 
   /// Which uninstalled collections would have helped answer [question].
@@ -47,6 +52,7 @@ class PackProvider extends ChangeNotifier {
   PackManifest? _manifest;
   Set<String> _installed = {};
   Set<String> _fragments = {};
+  Map<String, String?> _checksums = {};
   String? _error;
   bool _loading = false;
 
@@ -74,6 +80,51 @@ class PackProvider extends ChangeNotifier {
 
   bool isInstalled(String id) => _installed.contains(id);
 
+  /// Installed fragments the catalogue now offers in a newer version, such as
+  /// corrected text. Nothing replaces them until the reader chooses to:
+  /// `PackService.install` swaps a stale fragment, but an installed collection
+  /// otherwise only offers Remove, so without this a correction never reached
+  /// anyone who already had the text.
+  Set<String> get staleFragments =>
+      _manifest?.staleFragments(_checksums) ?? const {};
+
+  /// What updating this installed collection would download now.
+  int bytesToUpdate(Collection collection) => isInstalled(collection.id)
+      ? _manifest?.bytesToUpdate(collection, staleFragments) ?? 0
+      : 0;
+
+  /// Installed collections with something newer to download.
+  List<Collection> get collectionsToUpdate => [
+        for (final c in _manifest?.collections ?? const <Collection>[])
+          if (bytesToUpdate(c) > 0) c,
+      ];
+
+  /// The whole download for [updateAll], each fragment counted once however
+  /// many collections share it.
+  int get updateBytes {
+    final manifest = _manifest;
+    if (manifest == null) return 0;
+    final wanted = <String>{
+      for (final c in collectionsToUpdate)
+        ...c.fragments.where(staleFragments.contains),
+    };
+    return wanted.fold(0, (sum, id) => sum + (manifest.fragment(id)?.bytes ?? 0));
+  }
+
+  /// Brings every installed collection up to date, one at a time, stopping at
+  /// the first failure (which [error] then describes). Each update leaves the
+  /// old copy in place until its replacement is downloaded and checked, and
+  /// highlights and notes are re-found in the new text when next shown.
+  Future<void> updateAll() async {
+    for (final collection in collectionsToUpdate) {
+      // Re-checked each time: a fragment shared with a collection updated a
+      // moment ago is current now.
+      if (bytesToUpdate(collection) == 0) continue;
+      await install(collection);
+      if (_error != null) return;
+    }
+  }
+
   /// Load what is installed, then what is available.
   ///
   /// Installed packs come from the local database and are shown even when the
@@ -84,8 +135,7 @@ class PackProvider extends ChangeNotifier {
     _error = null;
     notifyListeners();
 
-    _installed = await _service.installedCollections();
-    _fragments = await _service.installedFragments();
+    await _loadLocal();
     notifyListeners();
 
     try {
@@ -123,8 +173,7 @@ class PackProvider extends ChangeNotifier {
           }
         },
       );
-      _installed = await _service.installedCollections();
-      _fragments = await _service.installedFragments();
+      await _loadLocal();
     } catch (error) {
       _error = '$error';
     } finally {
@@ -142,8 +191,7 @@ class PackProvider extends ChangeNotifier {
 
     try {
       await _service.uninstall(collection.id);
-      _installed = await _service.installedCollections();
-      _fragments = await _service.installedFragments();
+      await _loadLocal();
     } catch (error) {
       _error = '$error';
     } finally {

@@ -256,6 +256,28 @@ public struct PackManifest: Equatable, Sendable, Decodable {
         return total
     }
 
+    /// Installed fragments this catalogue now offers in a different version.
+    /// `staleFragments` in Dart.
+    ///
+    /// `installedChecksums` is `PackService.installedFragmentChecksums()`:
+    /// fragment id to the checksum it was installed from, nil for a copy
+    /// installed before checksums were recorded (which can't be shown to be
+    /// current, so it counts as stale, as `PackService.install` treats it). A
+    /// fragment the catalogue no longer lists is left alone.
+    public func staleFragments(installedChecksums: [String: String?]) -> Set<String> {
+        var stale: Set<String> = []
+        for (id, checksum) in installedChecksums {
+            if let offered = fragment(id), offered.sha256 != checksum { stale.insert(id) }
+        }
+        return stale
+    }
+
+    /// What bringing an installed `collection` up to date would download: its
+    /// `stale` fragments, each counted once. `bytesToUpdate` in Dart.
+    public func bytesToUpdate(_ collection: PackCollection, stale: Set<String>) -> Int {
+        Set(collection.fragments).intersection(stale).reduce(0) { $0 + (fragment($1)?.bytes ?? 0) }
+    }
+
     /// A size as the library shows it: "10.0 MB", "41 KB", "512 B".
     ///
     /// `formatBytes` in Dart. One decimal place for megabytes, whole kilobytes

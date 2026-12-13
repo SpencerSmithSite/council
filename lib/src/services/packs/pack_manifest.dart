@@ -169,6 +169,33 @@ class PackManifest {
     }
     return total;
   }
+
+  /// Installed fragments this catalogue now offers in a different version.
+  ///
+  /// [installedChecksums] is what `PackService.installedFragmentChecksums`
+  /// reads: fragment id to the checksum it was installed from, null for a
+  /// copy installed before checksums were recorded (which can't be shown to
+  /// be current, so it counts as stale, as `PackService.install` treats it).
+  /// A fragment the catalogue no longer lists is left alone.
+  Set<String> staleFragments(Map<String, String?> installedChecksums) {
+    final stale = <String>{};
+    installedChecksums.forEach((id, checksum) {
+      final offered = fragment(id);
+      if (offered != null && offered.sha256 != checksum) stale.add(id);
+    });
+    return stale;
+  }
+
+  /// What bringing an installed [collection] up to date would download: its
+  /// [stale] fragments, each counted once.
+  int bytesToUpdate(Collection collection, Set<String> stale) {
+    var total = 0;
+    for (final id in collection.fragments.toSet()) {
+      if (!stale.contains(id)) continue;
+      total += fragment(id)?.bytes ?? 0;
+    }
+    return total;
+  }
 }
 
 String formatBytes(int bytes) {

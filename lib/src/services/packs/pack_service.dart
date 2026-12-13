@@ -30,8 +30,22 @@ class PackService {
   /// GitHub Releases: static file hosting, free, CDN-backed and versioned,
   /// which is all this needs. No backend, and nothing requiring the Flutter
   /// web target that was dropped.
-  static const String defaultManifestUrl =
+  static const String latestManifestUrl =
       'https://github.com/SpencerSmithSite/council/releases/latest/download/manifest.json';
+
+  /// A test build's catalogue, given at build time with
+  /// `--dart-define=COUNCIL_PACKS_MANIFEST=<url of a manifest.json>`.
+  ///
+  /// A release that changes the id space needs packs the shipping apps would
+  /// refuse, so those packs go up as a pre-release first, and a release
+  /// candidate is pointed at that release's manifest rather than at "latest".
+  /// Fragment files are found beside whichever manifest is used. Left unset,
+  /// as in every public build, the app reads [latestManifestUrl].
+  static const String _manifestOverride =
+      String.fromEnvironment('COUNCIL_PACKS_MANIFEST');
+
+  static const String defaultManifestUrl =
+      _manifestOverride == '' ? latestManifestUrl : _manifestOverride;
 
   /// How long to wait for the catalogue before calling it unreachable.
   ///

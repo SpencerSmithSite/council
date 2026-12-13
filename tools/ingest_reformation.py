@@ -318,13 +318,27 @@ def is_reference_apparatus(paragraph):
     return sum(len(u) for u in urls) / len(paragraph) > 0.5
 
 
+def is_site_note(paragraph):
+    """A bracketed note from CCEL's website rather than from the book.
+
+    *Morning and Evening* opened with one — "[Here's an idea submitted by a
+    reader: … set your browser start page to [1]http://www.ccel.org/…]" — and
+    it shipped as the first reading of the book. The shape is what gives it
+    away: the whole paragraph is one bracket, and it carries a link. The
+    author's own bracketed asides do not point at a web address.
+    """
+    return (paragraph.startswith("[") and paragraph.endswith("]")
+            and URL_TEXT.search(paragraph) is not None)
+
+
 def clean(block):
     block = NOISE.sub("", block)
     paragraphs = [re.sub(r"\s+", " ", p).strip() for p in re.split(r"\n\s*\n", block)]
     kept = [p for p in paragraphs
             if len(p) > 1
             and not FOOTNOTES.match(p)
-            and not is_reference_apparatus(p)]
+            and not is_reference_apparatus(p)
+            and not is_site_note(p)]
     return "\n\n".join(kept).strip()
 
 
@@ -343,6 +357,14 @@ def segments(text):
 
 
 PARAGRAPH = re.compile(r"\n\s*\n")
+
+# A hyperlink from the web edition standing on its own line: every reading in
+# *Morning and Evening* is followed by "[33]Go To Evening Reading", which the
+# heading rule below took for a subtitle — 731 readings were titled
+# "Morning, January 1 — [33]Go To Evening Reading". The bracketed number is how
+# CCEL's text export writes a link, so a block that is nothing but a numbered
+# link saying where to go next is navigation, not the book.
+NAV_LINK = re.compile(r"^\[\d+\]\s*Go to (?:the )?(?:Morning|Evening) Reading\.?$", re.I)
 SENTENCE_END = (".", "?", "!", ",", ";", ":")
 
 # At most this many leading blocks become the title. Two is enough for the
@@ -374,6 +396,10 @@ def title_and_body(segment):
         if not first:
             blocks.pop(0)
             continue
+        # A navigation link ends the heading: what follows it is the text.
+        if NAV_LINK.match(first):
+            blocks.pop(0)
+            break
         # Never take the last block: a segment that is nothing but a heading is
         # the heading *for the next one*, and the caller handles that.
         standalone = len(blocks) > 1 and len(first) <= 90
@@ -584,6 +610,13 @@ def parse_work(entry, text, rights_override=None):
             continue
         content = clean(body)
 
+        if not content and body.strip():
+            # Nothing but website furniture (see `is_site_note`). A heading
+            # carried into it was titling the furniture, not the next passage:
+            # *Morning and Evening*'s epigraph would otherwise be glued onto
+            # the title of the first reading.
+            carried = None
+            continue
         if is_display_matter(content):
             # A title page is not a heading for what follows it. Carrying it
             # forward prefixed Calvin's translator's preface with "COMMENTARIES
