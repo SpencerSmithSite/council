@@ -5,6 +5,19 @@ All notable changes to Council will be documented in this file.
 Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 `30.0.0` predate that scheme and are left as they were written.
 
+## [Unreleased]
+
+### New
+
+- **Tick off any day of a reading plan.** "Every day" on a plan lists all its
+  days with their readings, each with a check box, so you can mark days read
+  or unread in any order: catch up on a week away, or note a day you read
+  ahead.
+- **Go by the date, if you like.** A plan can now follow the calendar: today's
+  reading is the date's, even after a missed day, and Home says how many days
+  behind you are (tap it to catch up from the list). Plans still wait for you
+  by default; switch from the plan's menu or the list of days.
+
 ## [2026.12.13+11] - 2026-12-13
 
 ### New

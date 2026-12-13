@@ -140,5 +140,114 @@ import Testing
         #expect(entry["done"] as? Int == 1)
         #expect(entry["started"] as? Int == 1_765_497_600_000)
         #expect(entry["lastDone"] as? Int == 1_765_526_400_000)
+        #expect(entry["read"] as? [Int] == [0])
+        #expect(entry["lastDay"] as? Int == 0)
+    }
+
+    private var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    private func day(_ year: Int, _ month: Int, _ day: Int, hour: Int = 0) -> Date {
+        utc.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
+    }
+
+    @Test func anyDayCanBeTickedOrUntickedInAnyOrder() throws {
+        let store = ReadingPlanStore(defaults: suite.defaults)
+        store.add(plan())
+        let at = day(2026, 12, 12, hour: 7)
+        store.setRead("1", day: 4, true, at: at)
+        store.setRead("1", day: 0, true, at: at)
+        var p = try #require(store.plans().first)
+        #expect(p.readDays == [0, 4])
+        #expect(p.done == 2)
+        #expect(p.nextUnread == 1)
+        #expect(p.current == 3..<6)
+        // Self-paced, Home shows the first day not yet read.
+        #expect(p.day(on: day(2027, 3, 1), calendar: utc) == 1)
+
+        // Marking with no day marks the first unread one.
+        store.markRead("1", at: at)
+        p = try #require(store.plans().first)
+        #expect(p.readDays == [0, 1, 4])
+        #expect(p.lastDay == 1)
+
+        // Unticking the day marked last means today is no longer read.
+        store.setRead("1", day: 1, false, at: at)
+        p = try #require(store.plans().first)
+        #expect(p.readDays == [0, 4])
+        #expect(!p.read(on: at, calendar: utc))
+
+        // Taking back with nothing marked last takes back the latest day.
+        store.markUnread("1")
+        #expect(store.plans().first?.readDays == [0])
+    }
+
+    @Test func anOlderPlanReadsItsCountAsTheFirstDays() {
+        suite.defaults.set(
+            #"[{"id":"1","name":"x","sourceId":1,"title":"x","first":0,"count":10,"days":5,"done":3,"started":0}]"#,
+            forKey: "reading_plans")
+        let p = ReadingPlanStore(defaults: suite.defaults).plans().first
+        #expect(p?.readDays == [0, 1, 2])
+        #expect(p?.byDate == false)
+    }
+
+    @Test func olderAppsSeeTheDaysReadWithoutAGapAsTheCount() throws {
+        var p = plan(count: 10, days: 10)
+        p.readDays = [0, 1, 5]
+        #expect(p.json["done"] as? Int == 2)
+        #expect(p.json["read"] as? [Int] == [0, 1, 5])
+        #expect(ReadingPlan(json: p.json)?.readDays == [0, 1, 5])
+    }
+
+    @Test func byTheDateTodayIsTheDatesDayAndMissedDaysAreBehind() throws {
+        let store = ReadingPlanStore(defaults: suite.defaults)
+        store.add(plan())
+        store.setRead("1", day: 0, true, at: day(2026, 12, 1))
+        store.setRead("1", day: 1, true, at: day(2026, 12, 2))
+        // Going by the date makes the first unread day today's: nothing behind.
+        store.goByDate("1", true, at: day(2026, 12, 3, hour: 9), calendar: utc)
+        var p = try #require(store.plans().first)
+        #expect(p.byDate)
+        #expect(p.dayOne == day(2026, 12, 1))
+        #expect(p.day(on: day(2026, 12, 3, hour: 20), calendar: utc) == 2)
+        #expect(p.behind(on: day(2026, 12, 3), calendar: utc) == 0)
+
+        // Three days on, without reading: day 6, three behind.
+        #expect(p.day(on: day(2026, 12, 6), calendar: utc) == 5)
+        #expect(p.behind(on: day(2026, 12, 6), calendar: utc) == 3)
+        #expect(p.date(of: 5, calendar: utc) == day(2026, 12, 6))
+
+        // Reading a missed day brings it down; today's own day doesn't count.
+        store.setRead("1", day: 3, true, at: day(2026, 12, 6))
+        store.setRead("1", day: 5, true, at: day(2026, 12, 6))
+        p = try #require(store.plans().first)
+        #expect(p.behind(on: day(2026, 12, 6), calendar: utc) == 2)
+        #expect(p.isRead(try #require(p.day(on: day(2026, 12, 6), calendar: utc))))
+
+        // Before day one it shows the first day; past the last, the first
+        // unread one.
+        #expect(p.day(on: day(2026, 11, 1), calendar: utc) == 0)
+        #expect(p.day(on: day(2028, 1, 1), calendar: utc) == 2)
+        #expect(p.behind(on: day(2028, 1, 1), calendar: utc) == 365 - 4)
+
+        // Back to the reader's own pace.
+        store.goByDate("1", false)
+        p = try #require(store.plans().first)
+        #expect(!p.byDate)
+        #expect(p.behind(on: day(2026, 12, 6), calendar: utc) == 0)
+        #expect(p.day(on: day(2026, 12, 6), calendar: utc) == 2)
+    }
+
+    @Test func startingOverByTheDateBeginsToday() throws {
+        let store = ReadingPlanStore(defaults: suite.defaults)
+        store.add(plan())
+        store.goByDate("1", true, at: day(2026, 1, 1), calendar: utc)
+        store.restart("1", at: day(2026, 12, 6, hour: 15), calendar: utc)
+        let p = try #require(store.plans().first)
+        #expect(p.dayOne == day(2026, 12, 6))
+        #expect(p.readDays.isEmpty)
     }
 }

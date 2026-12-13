@@ -154,8 +154,10 @@ void main() {
       'count': 1189,
       'days': 365,
       'done': 1,
+      'read': [0],
       'started': DateTime(2026, 12, 12).millisecondsSinceEpoch,
       'lastDone': 1765526400000,
+      'lastDay': 0,
     });
 
     final decoded = ReadingPlanStore.decode(jsonEncode([
@@ -166,5 +168,110 @@ void main() {
     ]));
     expect(decoded.map((p) => p.id), ['1']);
     expect(ReadingPlanStore.decode('not json'), isEmpty);
+  });
+
+  test('any day can be ticked or unticked, in any order', () async {
+    final store = ReadingPlanStore();
+    await store.add(plan());
+    final at = DateTime(2026, 12, 12, 7, 30);
+    await store.setRead('1', 4, true, at);
+    await store.setRead('1', 0, true, at);
+    var p = (await store.load()).single;
+    expect(p.readDays, {0, 4});
+    expect(p.done, 2);
+    expect(p.nextUnread, 1);
+    expect(p.current, (start: 3, end: 6));
+    // Self-paced, Home shows the first day not yet read.
+    expect(p.dayOn(DateTime(2027, 3, 1)), 1);
+
+    // Marking with no day marks the first unread one.
+    await store.markRead('1', at);
+    p = (await store.load()).single;
+    expect(p.readDays, {0, 1, 4});
+    expect(p.lastDay, 1);
+
+    // Unticking the day marked last means today is no longer read.
+    await store.setRead('1', 1, false, at);
+    p = (await store.load()).single;
+    expect(p.readDays, {0, 4});
+    expect(p.readOn(at), isFalse);
+
+    // Taking back with nothing marked last takes back the latest day.
+    await store.markUnread('1');
+    expect((await store.load()).single.readDays, {0});
+  });
+
+  test('an older plan reads its count as the first days', () {
+    final p = ReadingPlan.fromJson({
+      'id': '1',
+      'name': 'x',
+      'sourceId': 1,
+      'title': 'x',
+      'first': 0,
+      'count': 10,
+      'days': 5,
+      'done': 3,
+      'started': 0,
+    })!;
+    expect(p.readDays, {0, 1, 2});
+    expect(p.byDate, isFalse);
+  });
+
+  test('older apps see the days read without a gap as the count', () {
+    final p = plan(days: 10, count: 10).copyWith(readDays: {0, 1, 5});
+    expect(p.toJson()['done'], 2);
+    expect(p.toJson()['read'], [0, 1, 5]);
+    final again = ReadingPlan.fromJson(p.toJson())!;
+    expect(again.readDays, {0, 1, 5});
+  });
+
+  test('by the date, today is the date\'s day and missed days are behind',
+      () async {
+    final store = ReadingPlanStore();
+    await store.add(plan());
+    await store.setRead('1', 0, true, DateTime(2026, 12, 1));
+    await store.setRead('1', 1, true, DateTime(2026, 12, 2));
+    // Going by the date makes the first unread day today's: nothing behind.
+    await store.goByDate('1', true, DateTime(2026, 12, 3, 9));
+    var p = (await store.load()).single;
+    expect(p.byDate, isTrue);
+    expect(p.dayOne, DateTime(2026, 12, 1));
+    expect(p.dayOn(DateTime(2026, 12, 3, 20)), 2);
+    expect(p.behindOn(DateTime(2026, 12, 3)), 0);
+
+    // Three days on, without reading: day 6, three behind.
+    expect(p.dayOn(DateTime(2026, 12, 6)), 5);
+    expect(p.behindOn(DateTime(2026, 12, 6)), 3);
+    expect(p.dateOf(5), DateTime(2026, 12, 6));
+
+    // Reading a missed day brings it down; today's own day doesn't count.
+    await store.setRead('1', 3, true, DateTime(2026, 12, 6));
+    await store.setRead('1', 5, true, DateTime(2026, 12, 6));
+    p = (await store.load()).single;
+    expect(p.behindOn(DateTime(2026, 12, 6)), 2);
+    expect(p.isRead(p.dayOn(DateTime(2026, 12, 6))!), isTrue);
+
+    // Before day one it shows the first day; past the last, the first
+    // unread one.
+    expect(p.dayOn(DateTime(2026, 11, 1)), 0);
+    expect(p.dayOn(DateTime(2028, 1, 1)), 2);
+    expect(p.behindOn(DateTime(2028, 1, 1)), 365 - 4);
+
+    // Back to the reader's own pace.
+    await store.goByDate('1', false, DateTime(2026, 12, 6));
+    p = (await store.load()).single;
+    expect(p.byDate, isFalse);
+    expect(p.behindOn(DateTime(2026, 12, 6)), 0);
+    expect(p.dayOn(DateTime(2026, 12, 6)), 2);
+  });
+
+  test('starting over by the date begins today', () async {
+    final store = ReadingPlanStore();
+    await store.add(plan());
+    await store.goByDate('1', true, DateTime(2026, 1, 1));
+    await store.restart('1', DateTime(2026, 12, 6, 15));
+    final p = (await store.load()).single;
+    expect(p.dayOne, DateTime(2026, 12, 6));
+    expect(p.readDays, isEmpty);
   });
 }

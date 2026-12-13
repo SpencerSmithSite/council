@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import '../theme/floating_insets.dart';
 import '../theme/floating_controls.dart';
 import '../theme/quiet_widgets.dart';
+import '../widgets/reading_plan_days.dart';
 import '../widgets/reading_plan_picker.dart';
 import 'settings_screen.dart';
 import 'source_reader_screen.dart';
@@ -79,6 +80,30 @@ class HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     setState(() => _plans = plans);
     await _loadDetails(_recent ?? const []);
+  }
+
+  /// Every day of [plan], to tick any of them or go by the date.
+  Future<void> _showDays(ReadingPlan plan) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ReadingPlanDaysScreen(
+          planId: plan.id,
+          titles: _planTitles[plan.sourceId],
+          onOpen: (index) => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => SourceReaderScreen(
+                sourceId: plan.sourceId,
+                title: plan.title,
+                initialIndex: index,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await refresh();
   }
 
   Future<void> _beginPlan() async {
@@ -282,6 +307,9 @@ class HomeScreenState extends State<HomeScreen> {
                       plan: plan,
                       onMarkUnread: () =>
                           _changePlans((s) => s.markUnread(plan.id)),
+                      onShowDays: () => _showDays(plan),
+                      onByDate: (on) => _changePlans(
+                          (s) => s.goByDate(plan.id, on, DateTime.now())),
                       onRestart: () => _changePlans((s) => s.restart(plan.id)),
                       onStop: () => _changePlans((s) => s.remove(plan.id)),
                       onBeginAnother: _beginPlan,
@@ -293,8 +321,9 @@ class HomeScreenState extends State<HomeScreen> {
                     now: now,
                     onOpen: (index) =>
                         _open(plan.sourceId, plan.title, index: index),
-                    onMarkRead: () => _changePlans(
-                        (s) => s.markRead(plan.id, DateTime.now())),
+                    onMarkRead: (day) => _changePlans(
+                        (s) => s.markRead(plan.id, DateTime.now(), day: day)),
+                    onShowDays: () => _showDays(plan),
                   ),
                 ],
                 if (_plans.isEmpty && _recent != null)
@@ -641,9 +670,12 @@ class _CatechismMenu extends StatelessWidget {
 
 /// A plan's reading for today: the portion in the display serif ("Genesis
 /// 1–3"), which day of the plan it is, a hairline of the plan's progress,
-/// and "Mark as read" ("Done for today" in its place once a portion has been
-/// marked today, when what shows is the next, to read ahead). Tapping the portion opens the work at its first section. A plan
-/// whose work isn't installed says so; a finished one says when.
+/// and "Mark as read" ("Done for today" in its place once today's reading is
+/// marked; self-paced, what then shows is the next, to read ahead), with
+/// "Every day" beside it for the list of days. Going by the date, the days
+/// missed show as "3 days behind", which opens the list. Tapping the portion
+/// opens the work at its first section. A plan whose work isn't installed
+/// says so; a finished one says when.
 class _PlanToday extends StatelessWidget {
   final ReadingPlan plan;
 
@@ -651,7 +683,8 @@ class _PlanToday extends StatelessWidget {
   final List<String?>? titles;
   final DateTime now;
   final ValueChanged<int> onOpen;
-  final VoidCallback onMarkRead;
+  final ValueChanged<int> onMarkRead;
+  final VoidCallback onShowDays;
 
   const _PlanToday({
     required this.plan,
@@ -659,6 +692,7 @@ class _PlanToday extends StatelessWidget {
     required this.now,
     required this.onOpen,
     required this.onMarkRead,
+    required this.onShowDays,
   });
 
   @override
@@ -666,7 +700,8 @@ class _PlanToday extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final titles = this.titles;
-    final portion = plan.current;
+    final day = plan.dayOn(now);
+    final portion = day == null ? null : plan.portion(day);
     final meta = theme.textTheme.bodyMedium?.copyWith(
       color: scheme.onSurfaceVariant,
       fontFeatures: const [FontFeature.tabularFigures()],
@@ -674,7 +709,7 @@ class _PlanToday extends StatelessWidget {
     final heading =
         theme.textTheme.headlineLarge?.copyWith(fontSize: 28, height: 1.2);
 
-    if (portion == null) {
+    if (day == null || portion == null) {
       final last = plan.lastDone;
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
@@ -694,11 +729,12 @@ class _PlanToday extends StatelessWidget {
       );
     }
 
-    final read = plan.readOn(now);
+    final read = plan.byDate ? plan.isRead(day) : plan.readOn(now);
+    final behind = plan.behindOn(now);
     final name = titles == null
         ? null
         : PortionTitle.of(titles, portion.start, portion.end);
-    final dayLine = 'Day ${plan.done + 1} of ${plan.days}';
+    final dayLine = 'Day ${day + 1} of ${plan.days}';
 
     final body = Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -759,34 +795,69 @@ class _PlanToday extends StatelessWidget {
             excludeSemantics: true,
             child: InkWell(onTap: () => onOpen(portion.start), child: body),
           ),
-        const SizedBox(height: 4),
-        // Once today's portion is read, what shows is tomorrow's: it can be
-        // read ahead (the reader still offers Mark as read at its end), but
-        // Home says it's done rather than inviting another mark.
-        if (read)
-          SizedBox(
-            height: 40,
-            child: Row(
-              children: [
-                Icon(AppIcons.check, size: 16, color: scheme.onSurfaceVariant),
-                const SizedBox(width: 6),
-                Text('Done for today', style: meta),
-              ],
+        if (behind > 0)
+          InkWell(
+            onTap: onShowDays,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                behind == 1 ? '1 day behind' : '$behind days behind',
+                style: meta?.copyWith(color: scheme.primary),
+              ),
             ),
-          )
-        else
-          TextButton(
-            onPressed: onMarkRead,
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              minimumSize: const Size(0, 40),
-              alignment: Alignment.centerLeft,
-              foregroundColor: scheme.primary,
-            ),
-            child: Text('Mark as read',
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: scheme.primary)),
           ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            // Once today's reading is marked, Home says so rather than
+            // inviting another mark. Self-paced, what shows is then the next
+            // day's, to read ahead (the reader still offers Mark as read at
+            // its end).
+            if (read)
+              SizedBox(
+                height: 40,
+                child: Row(
+                  children: [
+                    Icon(AppIcons.check,
+                        size: 16, color: scheme.onSurfaceVariant),
+                    const SizedBox(width: 6),
+                    Text('Done for today', style: meta),
+                  ],
+                ),
+              )
+            else
+              TextButton(
+                onPressed: () => onMarkRead(day),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  minimumSize: const Size(0, 40),
+                  alignment: Alignment.centerLeft,
+                  foregroundColor: scheme.primary,
+                ),
+                child: Text('Mark as read',
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(color: scheme.primary)),
+              ),
+            const Spacer(),
+            TextButton(
+              onPressed: onShowDays,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                minimumSize: const Size(0, 40),
+                foregroundColor: scheme.onSurfaceVariant,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Every day', style: meta),
+                  const SizedBox(width: 2),
+                  Icon(AppIcons.chevronRight,
+                      size: 16, color: scheme.onSurfaceVariant),
+                ],
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -795,11 +866,14 @@ class _PlanToday extends StatelessWidget {
       '${d.day} ${HomeScreenState._months[d.month - 1]}';
 }
 
-/// A plan's menu, at its label's right: the day it is on, and taking back the
-/// last mark, starting over, stopping, or beginning another plan.
+/// A plan's menu, at its label's right: every day of it, going by the date
+/// or at the reader's own pace, taking back the last mark, starting over,
+/// stopping, or beginning another plan.
 class _PlanMenu extends StatelessWidget {
   final ReadingPlan plan;
   final VoidCallback onMarkUnread;
+  final VoidCallback onShowDays;
+  final ValueChanged<bool> onByDate;
   final VoidCallback onRestart;
   final VoidCallback onStop;
   final VoidCallback onBeginAnother;
@@ -807,6 +881,8 @@ class _PlanMenu extends StatelessWidget {
   const _PlanMenu({
     required this.plan,
     required this.onMarkUnread,
+    required this.onShowDays,
+    required this.onByDate,
     required this.onRestart,
     required this.onStop,
     required this.onBeginAnother,
@@ -821,17 +897,24 @@ class _PlanMenu extends StatelessWidget {
       position: PopupMenuPosition.under,
       onSelected: (value) => switch (value) {
         'unread' => onMarkUnread(),
+        'days' => onShowDays(),
+        'bydate' => onByDate(!plan.byDate),
         'restart' => onRestart(),
         'stop' => onStop(),
         _ => onBeginAnother(),
       },
       itemBuilder: (context) => [
-        if (plan.done > 0)
+        const PopupMenuItem(value: 'days', child: Text('Every day')),
+        CheckedPopupMenuItem(
+          value: 'bydate',
+          checked: plan.byDate,
+          child: const Text('Go by the date'),
+        ),
+        const PopupMenuDivider(),
+        if (plan.lastDay case final last?)
           PopupMenuItem(
             value: 'unread',
-            child: Text(plan.isFinished
-                ? 'Mark the last day unread'
-                : 'Mark day ${plan.done} unread'),
+            child: Text('Mark day ${last + 1} unread'),
           ),
         if (plan.done > 0)
           const PopupMenuItem(value: 'restart', child: Text('Start over')),

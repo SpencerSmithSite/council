@@ -155,6 +155,10 @@ Around the library:
 - **Home** greets you with a verse and a catechism question each day
   (Westminster Shorter, Heidelberg, Luther's Small, Spurgeon's or Philaret's),
   answer one tap away, and keeps your place under Continue reading.
+- **Reading plans** on Home: the Bible in a year, the New Testament in 90
+  days, the Psalms in a month, or any work at your own pace. Tick off any day
+  from the list of every day, and choose whether a plan waits for you or goes
+  by the date.
 - **Search or Ask within one author or work** with the "Whole Library"
   control, or from a work's menu on the shelf. Search puts a line typed as
   written first, and marks each result Exact or Close.

@@ -45,7 +45,7 @@ struct SourceReaderView: View {
     @State private var plans: [ReadingPlan] = []
     /// The section a portion was just marked read at, the plan as it was,
     /// and what to say there.
-    @State private var marked: (sectionID: Int, plan: ReadingPlan, text: String)?
+    @State private var marked: (sectionID: Int, plan: ReadingPlan, day: Int, text: String)?
 
     init(sourceID: Int, title: String, initialUnitID: Int? = nil, find: SearchHits? = nil) {
         self.sourceID = sourceID
@@ -194,8 +194,9 @@ struct SourceReaderView: View {
                                   onSpeaking: { follow.keepInView($0, reader: reader, geometry: reveal.geometry) },
                                   follow: follow,
                                   planEnds: plansEnding(at: section.id),
-                                  marked: marked?.sectionID == section.id ? marked.map { (plan: $0.plan, text: $0.text) } : nil,
-                                  onMarkRead: { markRead($0, at: section.id) })
+                                  marked: marked?.sectionID == section.id
+                                      ? marked.map { (plan: $0.plan, day: $0.day, text: $0.text) } : nil,
+                                  onMarkRead: { markRead($0.plan, day: $0.day, at: section.id) })
                         .padding(.horizontal, style.horizontalMargin)
                         .frame(maxWidth: 720)
                         .frame(maxWidth: .infinity)
@@ -281,22 +282,30 @@ struct SourceReaderView: View {
         }
     }
 
-    /// The plans whose portion for today ends with section `id`.
-    private func plansEnding(at id: Int) -> [ReadingPlan] {
-        plans.filter { plan in
-            guard let portion = plan.current else { return false }
-            let last = portion.upperBound - 1
-            return reader.sections.indices.contains(last) && reader.sections[last].id == id
+    /// The plans with a day to mark whose portion ends with section `id`,
+    /// and that day: today's (the first unread, self-paced), or, going by
+    /// the date, a missed day being caught up on.
+    private func plansEnding(at id: Int) -> [PlanDayEnd] {
+        let now = Date.now
+        return plans.compactMap { plan in
+            guard let today = plan.day(on: now) else { return nil }
+            func endsHere(_ day: Int) -> Bool {
+                let last = plan.portion(day).upperBound - 1
+                return !plan.isRead(day) && reader.sections.indices.contains(last) && reader.sections[last].id == id
+            }
+            if endsHere(today) { return PlanDayEnd(plan: plan, day: today) }
+            guard let dateDay = plan.dateDay(now) else { return nil }
+            return (0..<max(0, min(dateDay, plan.days))).first(where: endsHere).map { PlanDayEnd(plan: plan, day: $0) }
         }
     }
 
-    private func markRead(_ plan: ReadingPlan, at sectionID: Int) {
-        let day = plan.done + 1
+    private func markRead(_ plan: ReadingPlan, day: Int, at sectionID: Int) {
         withAnimation(.smooth(duration: 0.3)) {
-            model.changePlans { $0.markRead(plan.id) }
+            model.changePlans { $0.markRead(plan.id, day: day) }
             plans = model.readingPlans.plans().filter { $0.sourceID == sourceID }
-            marked = (sectionID, plan, day >= plan.days ? String(localized: "Plan read through. Well done.")
-                                                  : String(localized: "Day \(day) of \(plan.days) read"))
+            marked = (sectionID, plan, day, plan.done + 1 >= plan.days
+                      ? String(localized: "Plan read through. Well done.")
+                      : String(localized: "Day \(day + 1) of \(plan.days) read"))
         }
     }
 
@@ -414,11 +423,11 @@ private struct ReaderSection: View {
     let onSpeaking: (CGRect) -> Void
     let follow: SpeakingFollow
     /// The plans whose day's portion ends with this section.
-    let planEnds: [ReadingPlan]
-    /// The plan (as it was) whose portion was just marked read here, and what
-    /// to say.
-    let marked: (plan: ReadingPlan, text: String)?
-    let onMarkRead: (ReadingPlan) -> Void
+    let planEnds: [PlanDayEnd]
+    /// The plan (as it was) whose portion was just marked read here, the
+    /// day, and what to say.
+    let marked: (plan: ReadingPlan, day: Int, text: String)?
+    let onMarkRead: (PlanDayEnd) -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(WindowRouter.self) private var router: WindowRouter?
@@ -440,13 +449,13 @@ private struct ReaderSection: View {
             }
             if let loaded {
                 passage(loaded)
-                ForEach(planEnds) { plan in
-                    PlanEnd(plan: plan, done: nil) { onMarkRead(plan) }
+                ForEach(planEnds) { end in
+                    PlanEnd(plan: end.plan, day: end.day, done: nil) { onMarkRead(end) }
                 }
                 if let marked {
                     // The same block, the button giving way to the
                     // confirmation, so the page above doesn't move.
-                    PlanEnd(plan: marked.plan, done: marked.text) {}
+                    PlanEnd(plan: marked.plan, day: marked.day, done: marked.text) {}
                 }
             } else {
                 Color.clear
@@ -489,12 +498,21 @@ private struct ReaderSection: View {
     }
 }
 
+/// A plan with a day whose portion ends at a section, for `PlanEnd`.
+struct PlanDayEnd: Identifiable {
+    let plan: ReadingPlan
+    let day: Int
+    var id: String { plan.id }
+}
+
 /// At the foot of the last section of a day's portion: a short rule in the
 /// accent, which plan this was the reading for, and Mark as Read in Liquid
 /// Glass. Set quietly after the text, where the reader arrives at it.
 private struct PlanEnd: View {
     @Environment(\.councilPalette) private var palette
     let plan: ReadingPlan
+    /// The day (0 for the first) this portion is.
+    let day: Int
     /// What to say once the portion is marked, in the button's place.
     let done: String?
     let markRead: () -> Void
@@ -505,7 +523,7 @@ private struct PlanEnd: View {
                 .fill(palette.accent)
                 .frame(width: 24, height: 1)
                 .accessibilityHidden(true)
-            Text("The end of day \(plan.done + 1) in \(plan.name)")
+            Text("The end of day \(day + 1) in \(plan.name)")
                 .font(.quietSecondary)
                 .foregroundStyle(palette.secondaryLabel)
                 .multilineTextAlignment(.center)
