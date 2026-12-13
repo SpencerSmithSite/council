@@ -30,6 +30,8 @@ name: Search goldens
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/project-thread-0kjsjc]  # TEMPORARY: remove before merge
 
 permissions:
   contents: read
