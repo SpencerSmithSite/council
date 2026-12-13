@@ -5,6 +5,20 @@ All notable changes to Council will be documented in this file.
 Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 `30.0.0` predate that scheme and are left as they were written.
 
+## [Unreleased]
+
+### New
+
+- **Ask says how close each source is, and whether a quote is real.** Put
+  a line in quote marks in a question to Ask, such as *Did Luther say "Here
+  I stand"?*, and the answer opens with what Search would say of it: word
+  for word, nearly, only in part, or not in your library, with the words as
+  the source has them and who wrote them. The passage that holds the line is
+  among the sources the answer is written from, even when the question's
+  other words would have missed it. Each source under an answer that holds
+  the line is marked Exact or Close, as in Search, so a passage that is only
+  on the topic is never read as where the words come from.
+
 ## [2026.12.13+11] - 2026-12-13
 
 ### New

@@ -648,10 +648,11 @@ private struct QuoteVerdictFound: Sendable, Hashable {
     let words: String
 }
 
-/// "Exact" or "Close" beside a result: how much weight it can bear as the
-/// source of what was typed. Nothing for a passage that only shares words.
+/// "Exact" or "Close" beside a result or an Ask citation: how much weight it
+/// can bear as the source of what was typed. Nothing for a passage that only shares words.
 /// Part of the row (the content layer), so a tinted capsule, not glass.
-private struct MatchLabel: View {
+/// Ask's citations wear it too (`ChatView`).
+struct MatchLabel: View {
     let kind: QuoteMatchKind
     @Environment(\.councilPalette) private var palette
 
