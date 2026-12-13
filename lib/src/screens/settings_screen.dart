@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/daily_catechism.dart';
+import '../services/daily_devotional.dart';
 import '../services/database_service.dart';
 import '../services/settings_provider.dart';
 import '../services/inference/inference_provider.dart';
@@ -436,8 +437,9 @@ class _Value extends StatelessWidget {
   }
 }
 
-/// Home: which catechism Home asks a question from each day, or none, the
-/// same choice as the menu beside the question on Home.
+/// Home: which catechism Home asks a question from each day, and which of
+/// Spurgeon's books it reads from, or none, the same choices as the menus
+/// beside them on Home.
 class _HomeGroup extends StatelessWidget {
   const _HomeGroup();
 
@@ -450,6 +452,7 @@ class _HomeGroup extends StatelessWidget {
         final catechisms = snapshot.data;
         if (catechisms == null) return const SizedBox.shrink();
         final current = catechisms.catechismFor(settings.dailyCatechism);
+        final devotional = DailyDevotionals.bookFor(settings.dailyDevotional);
         return InsetGroup(
           header: 'Home',
           children: [
@@ -469,6 +472,24 @@ class _HomeGroup extends StatelessWidget {
                   ),
                 ],
                 child: _Value(current?.shortTitle ?? 'None'),
+              ),
+            ),
+            ListTile(
+              leading: Icon(AppIcons.read),
+              title: const Text('Daily Devotional'),
+              trailing: PopupMenuButton<String>(
+                tooltip: 'Daily Devotional',
+                initialValue: devotional?.id ?? DailyDevotionals.off,
+                onSelected: settings.setDailyDevotional,
+                itemBuilder: (context) => [
+                  for (final b in DevotionalBook.values)
+                    PopupMenuItem(value: b.id, child: Text(b.shortTitle)),
+                  const PopupMenuItem(
+                    value: DailyDevotionals.off,
+                    child: Text('None'),
+                  ),
+                ],
+                child: _Value(devotional?.shortTitle ?? 'None'),
               ),
             ),
           ],
