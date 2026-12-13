@@ -921,7 +921,9 @@ cases you are in:
   visit to Settings → Library. No app release needed.
 - **"this build reassigned ids"** — raise `DatabaseService.idSpace` to match,
   and publish the packs *with* the app build, not before it. The tool prints
-  which sources moved.
+  which sources moved. Readers' highlights, notes and bookmarks on those
+  sources are keyed on the old ids and are not carried over yet; see *Keep
+  notes, highlights and bookmarks when a work is replaced* under *App work*.
 
 The bundled core (`assets/theology.db.gz`) is inside the binary, so a change to
 it always needs a release regardless — bump `DatabaseService.corpusVersion`.
@@ -1735,6 +1737,47 @@ see; the Mac's came off.
       builds may ignore. Note the Windows version and build when testing, and
       if a material can't be made to show, map the stop to one that can rather
       than offering a setting that does nothing.
+
+- [ ] **Keep notes, highlights and bookmarks when a work is replaced.**
+      Asked for 2026-12-13. PR #155 finds a highlight or note again by its
+      quote when a passage's text changes under the same unit id. It does
+      nothing when a whole work is reloaded under new ids, as
+      `tools/refresh_newadvent.py` does for a work whose new parse differs.
+      Highlights and notes live in the user database and bookmarks in the
+      app's settings, all keyed on `content_units.id`, so everything a reader
+      saved on the old copy is left pointing at ids that no longer exist.
+      Nothing deletes those entries, but no screen shows them again.
+
+      It can also be worse than a loss. `replace_units` takes its next id
+      from `max(id)` *after* deleting the old units, so a work that sat at the
+      top of the id range gets its old ids back for different text. A
+      highlight's quote no longer matches and it hides, but a note is shown
+      by unit, so it would appear beside the wrong passage.
+      `check_id_space` reports this as `rewritten` and bumps the id space,
+      which makes readers update the app, but the update does nothing for
+      their annotations.
+
+      The plan, in both apps:
+      1. Whenever a build reassigns ids, have `build_packs.py` write an
+         old-to-new unit id map for the affected sources (matched by
+         `source_url` and then by unit text, as the refresh tool already
+         compares them), and ship it inside the app with the release that
+         raises `idSpace`.
+      2. On first launch after that update, move each highlight, note and
+         bookmark to its new unit id, then let the PR #155 quote search
+         settle the offsets inside the new unit. Anything that can't be
+         placed stays in the database and is listed in Notes under the work's
+         name, rather than shown on the wrong passage or dropped.
+      3. Give new units fresh ids above every id ever published (the id
+         ledger knows the high-water mark) instead of `max(id)` of what is
+         left, so an id never comes back for different text.
+      4. A golden fixture shared by Dart and Swift, as for the anchors.
+
+      **Until this lands, renumbering ships with an app release, never
+      through packs alone.** That is already the rule in *Publishing a corpus
+      change* ("this build reassigned ids"); it matters more here, because
+      only an app release can carry the id map and move readers' annotations
+      before the new text appears.
 
 ### Features seen elsewhere that Council lacks — added 2026-12-09
 
