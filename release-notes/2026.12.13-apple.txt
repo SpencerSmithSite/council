@@ -1,0 +1,14 @@
+New
+• Reading plans on Home: the Bible in a year, the New Testament in 90 days, the Psalms in a month, or any work in your library at a pace you choose.
+• A catechism question each day on Home, with its answer one tap away.
+• "Is this quote real?" Put a line in quote marks in Search, and Council says whether your library has it word for word, nearly, in part or not at all, and who wrote it.
+• Famous lines come first in Search, and each result says whether it's an Exact or Close match.
+• Search or Ask within one author or a single work.
+• Export your notes, highlights and bookmarks to one Markdown file.
+
+Improved
+• Cleaner library text: Heidelberg's answers are whole again, Spurgeon's Morning and Evening loses its website leftovers, and stray spaces before punctuation are gone. Open Collections and tap Update All to get it. Your highlights and notes stay on the words you marked.
+• Ask stays with its sources, and finds the passage a question paraphrases.
+• Font Size now changes the whole app.
+• Quieter Settings, calmer privacy warnings, and a quotation mark in place of the coloured bar on quoted passages.
+• Voice samples play with the silent switch on.
