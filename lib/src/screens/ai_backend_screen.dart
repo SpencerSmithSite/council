@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/inference/cloud_backend.dart';
+import '../services/inference/cloud_consent.dart';
 import '../services/inference/inference_backend.dart';
 import '../services/inference/inference_provider.dart';
 import '../services/device_storage.dart';
@@ -894,7 +895,7 @@ class _CloudSettingsState extends State<_CloudSettings> {
           // the app's central promise reversed. A caution in amber, not the
           // error red (nothing is broken), to be read once and dismissed.
           if (_warningDismissed == false &&
-              !(isCustom && _isOwnNetworkAddress(inference.customBaseUrl))) ...[
+              !(isCustom && isOwnNetworkAddress(inference.customBaseUrl))) ...[
             const SizedBox(height: 16),
             Card(
               color: caution.withValues(alpha: 0.10),
@@ -1593,36 +1594,4 @@ class _LocalModelUnavailableState extends State<_LocalModelUnavailable> {
       ),
     );
   }
-}
-
-/// Whether a custom service's [address] is on this machine or the reader's
-/// own network (a private or link-local address, or a .local name), where
-/// questions never leave their hands, so the off-device card isn't shown.
-/// The Apple app's `BackendChoice.Privacy.server` draws the same line.
-bool _isOwnNetworkAddress(String address) {
-  final trimmed = address.trim();
-  final uri =
-      Uri.tryParse(trimmed.contains('://') ? trimmed : 'http://$trimmed');
-  final host = (uri?.host ?? '').toLowerCase();
-  if (host.isEmpty) return false;
-  if (host == 'localhost' ||
-      host.endsWith('.localhost') ||
-      host == '::1' ||
-      host.endsWith('.local') ||
-      host.endsWith('.lan') ||
-      host.endsWith('.home.arpa')) {
-    return true;
-  }
-  if (host.contains(':')) {
-    // IPv6: link-local fe80::/10 and unique local fc00::/7.
-    return RegExp(r'^(fe[89ab]|f[cd])').hasMatch(host);
-  }
-  final parts = host.split('.').map(int.tryParse).toList();
-  if (parts.length != 4 || parts.any((p) => p == null)) return false;
-  final a = parts[0]!, b = parts[1]!;
-  return a == 127 ||
-      a == 10 ||
-      (a == 192 && b == 168) ||
-      (a == 169 && b == 254) ||
-      (a == 172 && b >= 16 && b <= 31);
 }

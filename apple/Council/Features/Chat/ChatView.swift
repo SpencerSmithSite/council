@@ -77,6 +77,12 @@ struct ChatView: View {
                 }
             }
             .safeAreaBar(edge: .bottom) { composerBar }
+            .alert(consentTitle, isPresented: consentShown, presenting: session.pendingConsent) { pending in
+                Button("Allow") { allowSending(pending) }
+                Button("Don't Allow", role: .cancel) { refuseSending(pending) }
+            } message: { pending in
+                Text(Self.consentMessage(pending.request))
+            }
             .toolbar {
                 #if os(macOS)
                 // At the trailing end, where a Mac window keeps its actions:
@@ -332,6 +338,55 @@ struct ChatView: View {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !session.isLoading else { return }
         draft = ""
         Task { await session.send(text, app: model) }
+    }
+
+    // MARK: - Asking before a cloud AI (CloudConsent)
+
+    private var consentShown: Binding<Bool> {
+        Binding {
+            session.pendingConsent != nil
+        } set: { shown in
+            if !shown { session.pendingConsent = nil }
+        }
+    }
+
+    private var consentTitle: Text {
+        guard let request = session.pendingConsent?.request else { return Text(verbatim: "") }
+        return Text("Send your questions to \(request.service)?")
+    }
+
+    /// Names who receives what, and on whose account, as Guideline 5.1.2(i)
+    /// asks: the company, not only the product.
+    static func consentMessage(_ request: CloudConsent.Request) -> String {
+        if request.service == request.company {
+            return String(localized: """
+                Each question you ask, with the passages Council finds for it, will be sent to \
+                \(request.company), the service you set up, so it can write the answer. Its own privacy policy \
+                covers what it receives. Council collects nothing itself.
+
+                You can choose another way to answer in Settings, under AI Backend.
+                """)
+        }
+        return String(localized: """
+            Each question you ask, with the passages Council finds for it, will be sent to \(request.company), \
+            the maker of \(request.service), on your API key, so it can write the answer. \(request.company)'s \
+            privacy policy covers what it receives. Council collects nothing itself.
+
+            You can choose another way to answer in Settings, under AI Backend.
+            """)
+    }
+
+    private func allowSending(_ pending: ChatSession.PendingConsent) {
+        session.pendingConsent = nil
+        CloudConsent.allow(pending.request)
+        send(pending.question)
+    }
+
+    /// The question goes back into the composer, unsent, so nothing typed is
+    /// lost.
+    private func refuseSending(_ pending: ChatSession.PendingConsent) {
+        session.pendingConsent = nil
+        if draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { draft = pending.question }
     }
 
     private func openPassage(_ id: Int) {

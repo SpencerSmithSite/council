@@ -221,8 +221,16 @@ struct UpdateSheet: View {
 
 extension View {
     /// The launch check and the sheet it raises: `RootView` carries this.
+    /// The Mac only. iPhone and iPad builds come from the App Store (or
+    /// TestFlight), which updates them itself and doesn't allow an app to
+    /// send readers elsewhere for its updates.
+    @ViewBuilder
     func updateLaunchOffer() -> some View {
+        #if os(macOS)
         modifier(UpdateLaunchOffer())
+        #else
+        self
+        #endif
     }
 }
 

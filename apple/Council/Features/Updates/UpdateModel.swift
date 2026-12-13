@@ -17,8 +17,11 @@ import AppKit
 /// - **Mac:** `MacUpdateInstaller` replaces the running app in place and
 ///   relaunches when it safely can, and otherwise opens the verified disk
 ///   image in the Finder, which is all the Flutter app's `_macos` path does.
-/// - **iPhone and iPad:** nothing installs; the sheet opens TestFlight, as
-///   the Flutter app does on iOS.
+/// - **iPhone and iPad:** not checked at all since the App Store release:
+///   the App Store and TestFlight update the app themselves, and App Review
+///   rejects an app that sends readers to TestFlight. `updateLaunchOffer()`
+///   and Settings' Updates section are Mac only. The store branch below is
+///   kept because `UpdateFlow` and its tests are shared.
 @Observable @MainActor
 final class UpdateModel {
     let flow: UpdateFlow

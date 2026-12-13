@@ -51,6 +51,18 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Changes
 
+- **Council asks before your first question goes to a cloud AI.** With
+  your own API key for Claude, ChatGPT, Gemini or Grok, or an
+  OpenAI-compatible service away from your own network, the first question
+  to each one asks whether to send it, and names the company that will
+  receive it. Say Don't Allow and the question stays in the box, unsent.
+  Apple Intelligence, a downloaded model, Ollama and a service on your own
+  network never ask, because nothing leaves your hands.
+- **iPhone and iPad no longer check for updates themselves.** The App
+  Store (or TestFlight) keeps Council up to date, so Settings shows the
+  version under About and the launch-time update offer is gone. The Mac
+  keeps its own updater.
+
 - **On Android, scrolled pages no longer run under the clock.** The page's
   colour sits behind the status bar and fades out across the floating menu
   and settings buttons.

@@ -93,6 +93,18 @@ final class ChatSession {
     /// The answer bubble being streamed into, if any.
     private(set) var streamingMessageID: Message.ID?
 
+    /// A question held back until the reader allows sending it to a cloud
+    /// AI they haven't been asked about yet (`CloudConsent`). `ChatView`
+    /// asks; allowed, the question is sent again, and refused, it goes back
+    /// into the composer.
+    var pendingConsent: PendingConsent?
+
+    struct PendingConsent: Identifiable {
+        let id = UUID()
+        let question: String
+        let request: CloudConsent.Request
+    }
+
     private var generation: Generation?
     private var epoch = 0
 
@@ -112,6 +124,14 @@ final class ChatSession {
     func send(_ question: String, app: AppModel) async {
         let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isLoading else { return }
+
+        // Nothing goes to someone else's AI until the reader has said yes to
+        // that service (App Review 5.1.2(i)). Asked before the question
+        // joins the transcript, so a refusal leaves no trace of it.
+        if let request = CloudConsent.request(for: app.inference.backend), !CloudConsent.isAllowed(request) {
+            pendingConsent = PendingConsent(question: text, request: request)
+            return
+        }
 
         // Read once, up front: a settings change mid-answer applies to the
         // next question, not to this one halfway through.

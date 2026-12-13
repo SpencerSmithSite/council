@@ -23,7 +23,8 @@ import SwiftUI
 /// - **AI**: the backend (pushes `AIBackendView`) and Show Citations
 ///   (`show_citations`), which the Ask tab reads to hide the sources under
 ///   each answer.
-/// - **Updates**: `UpdateSettingsSection`, owned by the updates feature.
+/// - **Updates** (Mac only): `UpdateSettingsSection`, owned by the updates
+///   feature. iPhone and iPad are updated by the App Store.
 /// - **About**: the version and how much the library holds, linked to the
 ///   website's Sources page.
 /// - **Show Onboarding** (`OnboardingGate.replay`) and **Reset All
@@ -55,7 +56,11 @@ struct SettingsView: View {
             notesSection
             readAloudSection
             aiSection
+            // The Mac's own updater. On iPhone and iPad the App Store
+            // updates Council; the version is in About.
+            #if os(macOS)
             UpdateSettingsSection()
+            #endif
             aboutSection
             resetSection
         }
