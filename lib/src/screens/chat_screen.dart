@@ -14,6 +14,7 @@ import '../services/search/library_scope.dart';
 import '../services/settings_provider.dart';
 import '../services/inference/chat_prompt.dart';
 import '../services/inference/citation_check.dart';
+import '../services/inference/cloud_consent.dart';
 import '../services/inference/inference_backend.dart';
 import '../services/inference/inference_provider.dart';
 import 'content_detail_screen.dart';
@@ -313,6 +314,27 @@ class ChatScreenState extends State<ChatScreen> {
     final within = _scope;
 
     final backend = context.read<InferenceProvider>().backend;
+    final packs = context.read<PackProvider>();
+
+    // Nothing goes to someone else's AI until the reader has said yes to
+    // that service (cloud_consent.dart). Asked before the question joins the
+    // transcript; refused, the question stays in the composer, unsent.
+    final consent = cloudConsentRequestFor(backend);
+    if (consent != null && !await isCloudConsentGiven(consent)) {
+      if (!mounted) return;
+      final allowed = await _askCloudConsent(consent);
+      if (!mounted) return;
+      if (!allowed) {
+        if (_messageController.text.trim().isEmpty) {
+          _messageController.text = text;
+        }
+        return;
+      }
+      await giveCloudConsent(consent);
+    }
+    // The consent check may have waited; the screen or another question may
+    // have moved on meanwhile.
+    if (!mounted || _isLoading) return;
 
     setState(() {
       _messages.add(ChatMessage(
@@ -332,10 +354,10 @@ class ChatScreenState extends State<ChatScreen> {
 
     // Worked out before retrieval runs, from the question rather than from
     // its results: the whole point is to describe sources that are *absent*,
-    // which by definition cannot appear in what was retrieved. Read from the
-    // provider before the first await, so nothing here touches a context that
-    // may have been disposed in the meantime.
-    _gaps = context.read<PackProvider>().coverageGapsFor(
+    // which by definition cannot appear in what was retrieved. The provider
+    // was read before the first await, so nothing here touches a context
+    // that may have been disposed in the meantime.
+    _gaps = packs.coverageGapsFor(
           text,
           _databaseService.extractTags(text),
         );
@@ -861,6 +883,28 @@ class ChatScreenState extends State<ChatScreen> {
               'How does it describe faith?',
               'What does it say about prayer?',
             ];
+
+  /// Whether the reader allows sending questions to [request]'s service.
+  Future<bool> _askCloudConsent(CloudConsentRequest request) async {
+    final allowed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(request.title),
+        content: Text(request.message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text("Don't Allow"),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Allow'),
+          ),
+        ],
+      ),
+    );
+    return allowed ?? false;
+  }
 
   void _submitSuggestion(String text) {
     _messageController.text = text;
