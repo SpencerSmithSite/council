@@ -928,6 +928,18 @@ cases you are in:
 The bundled core (`assets/theology.db.gz`) is inside the binary, so a change to
 it always needs a release regardless — bump `DatabaseService.corpusVersion`.
 
+**A correction to text already in the corpus** goes through
+`tools/correct_in_place.py` instead of the loader, after re-parsing:
+
+```bash
+python3 tools/correct_in_place.py --units tools/data/<whatever>_units.json        # report
+python3 tools/correct_in_place.py --units tools/data/<whatever>_units.json --write
+```
+
+It updates units where they stand, so readers' annotations stay attached, and
+then the same chunk, embedding and pack steps follow. It is a rewrite of
+settled ids, so expect the id space to bump.
+
 ## Performance — one fix deferred, deliberately
 
 - [ ] **Store chunk vectors as contiguous blocks rather than 434,764 rows.**
@@ -1304,6 +1316,9 @@ see; the Mac's came off.
       corpus, which Council has never done (packs are static files). The scan
       links also depend on each archive's terms for deep links, so check those
       per archive rather than assuming them.
+
+      The same tools should answer Siri on Apple devices: see *Ask Council
+      through Siri and Apple Intelligence* (added 2026-12-13, at the end).
 
 - [x] ~~Test on macOS~~ — done 2026-07-26. The app builds and runs there, and
       `integration_test/retrieval_test.dart` passes all 24 tests on it against
@@ -1948,19 +1963,47 @@ iOS 27.2, and the Mac, while capturing footage. Left for later.
 
 Text:
 
-- [ ] **Heidelberg Catechism, Question 1 is missing words.** The answer reads
-      without "am not my own", "precious blood" and "has fully satisfied", so
-      words were lost at ingest. Check the rest of the catechism against its
-      source while there.
-      **Fixed in PR #145** (open), with the two below: corpus v19 corrects
-      these in place under the same ids, so it ships with the next release.
-      It needed highlights re-anchored by quote first, which PR #155 did.
-- [ ] **Spurgeon's *Morning and Evening* carries website leftovers.** It opens
-      with "set your browser start page to…", and section titles keep link
-      text such as "[59]Go To Evening Reading".
-- [ ] **Stray spaces before punctuation** in *Confessions* and *On the
-      Incarnation* ("in You .", "God ;"). Likely others from the same source;
-      worth one pass across the corpus.
+- [x] **Heidelberg Catechism, Question 1 is missing words.** Fixed in
+      `ingest_ccel.py`, 2026-12-11. Footnote bodies were dropped by the
+      *line*, and a wrapped line of an answer can open with a marker too
+      ("[6] but belong unto my faithful Saviour…"), so 56 of the 129 answers
+      had lines cut out of the middle. They are now dropped by the paragraph,
+      and all 129 answers match the CCEL export word for word. The Lord's Day
+      and Part headings no longer trail onto the answer before them ("…for
+      such deliverance. The First Part--Of The Misery Of Man Lord's Day 2"),
+      nor Dordt's head-of-doctrine titles onto its articles.
+- [x] **Spurgeon's *Morning and Evening* carries website leftovers.** Fixed
+      in `ingest_reformation.py`: the bracketed "set your browser start page"
+      note is dropped (`is_site_note`), and the "[33]Go To Evening Reading"
+      link ends a heading instead of being part of it (`NAV_LINK`), so all 731
+      readings are titled "Morning, January 1" and so on. No other CCEL work
+      changes.
+- [x] **Stray spaces before punctuation** in *Confessions* and *On the
+      Incarnation* ("in You .", "God ;"). One pass across the corpus found
+      375,000, nearly all from one cause: the HTML ingesters replaced every
+      tag with a space, and New Advent links almost every noun, so a space
+      landed before each comma or stop after a link. `tools/html_text.py` now
+      deletes inline tags (keeping a space only where a tag is all that parts
+      two words) and closes up the old printers' spaced punctuation. New
+      Advent 287,635 → 13, the Summa 80,657 → 0, Philaret 491 → 20. Unit
+      boundaries do not move (see `units_from_paragraphs`). Two finds on the
+      way: eleven New Advent passages had lost up to a paragraph each to a
+      stray "<baptized" in the page, and Philaret's question 288 had been run
+      into the answer to 287; both are back.
+      **Ships as corpus v19 with release 2026.12.13.** `tools/correct_in_place.py` writes
+      the corrected text over the stored units, keeping their ids, so
+      highlights, notes and bookmarks stay on their passages, and both apps
+      re-find a highlight inside a corrected passage by its quote (PR #155). Tried on a copy of the corpus: 385 sources,
+      27,843 units, 86,923 chunks to re-embed. Because settled ids change
+      their text, `build_packs.py` bumps the id space to 3, so the packs must
+      ship *with* an app release that raises `DatabaseService.idSpace` and
+      `CorpusConstants.idSpace` to 3 — not before it.
+- [ ] **Wikisource has the same stray spaces, about 3,000** (Menno Simons, *The
+      Nestorians and their Rituals*, *De Ecclesia*). Left out of the pass
+      above because Wikisource units are cut by length (`split_oversized`), so
+      shorter text moves unit boundaries in six works; it needs the same
+      legacy-length grouping New Advent got before it can be corrected in
+      place.
 
 Search and Ask:
 
@@ -1972,6 +2015,8 @@ Search and Ask:
       full library on the Mac: Athanasius comes first for this line, as do
       the Shorter Catechism, Heidelberg, Irenaeus, Tertullian and Aquinas
       for theirs.
+      Not the stray spaces: the line was intact apart from "God ;", and the
+      full-text index ignores punctuation. A ranking question.
 - [x] **Ask missed *Confessions* for a close paraphrase.** "What does Augustine
       mean when he says our heart is restless?" did not retrieve it; "Why does
       Augustine say our hearts are restless until they rest in God?" does.
@@ -2047,3 +2092,107 @@ toolbar, menus and AI panel use Liquid Glass.
 - [ ] **Writing comforts.** Word count and reading time (for a sermon's
       length), a distraction-free focus mode, and export of one note to PDF
       or Word as well as Markdown.
+
+### Studies, the car, Siri and a home server — added 2026-12-13
+
+Five ideas from Captain on 2026-12-13. Nothing here is built. On Apple
+devices each one uses Liquid Glass where it has any interface of its own.
+
+- [ ] **Bible studies and devotionals you read like any other work.**
+      Open-licensed and public-domain studies and daily devotionals, in the
+      library as works, so the reader can highlight, take notes, bookmark,
+      search, Ask and cite them exactly as they do now. Two things the reader
+      does not do today are worth adding with them:
+      - **Today's entry.** A dated devotional (Spurgeon's *Morning and
+        Evening* is already in the library, *Faith's Checkbook* too) opens at
+        today's page, and Home can offer it beside the daily verse and the
+        catechism question.
+      - **Questions to answer.** Studies that come with questions (see the
+        open-licensed sets in SOURCES.md) show each question with room for
+        the reader's answer, stored as a note on that passage so it is
+        exported and, later, synced like every other note.
+      Candidates, what is already in, and the licence of each are in
+      SOURCES.md under *Devotionals and Bible studies*. **Decide before
+      building:** whether a pack may carry a CC BY-SA licence (the same
+      question as the Open Greek and Latin texts), since the best modern
+      open studies use it.
+
+- [ ] **Bible in a year: check off any day, or follow the calendar.**
+      *Reading plans* (above, done 2026-12-12) already give the Bible in a
+      year with today's portion on Home and a Mark as read button, so most of
+      this is built. What is still missing:
+      - **A list of every day** in the plan, each with its passages and a
+        check box, so a day can be ticked or unticked out of order. Today only
+        the next day can be marked and only the last one unmarked, because a
+        plan stores a count (`done`) rather than which days are read; that
+        becomes a set of day numbers, read from the old count when an
+        existing plan loads (both apps, same JSON).
+      - **By the calendar, as a choice.** Day 1 is 1 January (or the start
+        date), so today's reading is the date's reading even after a missed
+        day, with "3 days behind" and the missed days one tap away. The
+        self-paced plan stays the default.
+      - **Old and New Testament each day,** already noted as not done: the
+        M'Cheyne calendar (1842, public domain) is the classic one and a good
+        first preset for it.
+
+- [ ] **CarPlay: listen in the car.** A CarPlay app that lists the reader's
+      readings (today's reading plan portion, Continue reading with where
+      they left off, and recently read works) and plays them with the Read
+      Aloud voices through the car's speakers, carrying on from the saved
+      place. Read Aloud already reports to Now Playing and answers the lock
+      screen controls (`ReadAloudPlayer.swift`), which is what CarPlay's
+      player uses.
+      - **Needs Apple's permission first.** CarPlay apps need a CarPlay
+        entitlement that Apple grants on request, per category; this is the
+        audio category (`com.apple.developer.carplay-audio`). Request it
+        early, since approval is not instant and nothing can be tested on a
+        real car before it.
+      - Built from CarPlay's own templates (a list of readings, then the Now
+        Playing screen), as every CarPlay app must be; no text is shown to
+        read while driving. Works with the on-device and system voices with
+        no signal; cloud voices only when there is one.
+      - Finishing a reading plan's portion by listening offers to mark the
+        day read.
+      Apple only (CarPlay). Android Auto is the same idea for the Flutter
+      app if it is wanted later.
+
+- [ ] **Self-hosted sync: a Council server you run yourself.** A Docker
+      container that runs the same sync server as the planned Council Sync
+      service, packaged as an Umbrel OS app (an Umbrel app is a
+      `docker-compose.yml` plus an `umbrel-app.yml`, offered through a
+      community app store or Umbrel's own), so anyone can sync their notes,
+      highlights, bookmarks, reading plans and Ask history between their
+      devices for free on their own hardware. The apps get a "Sync with my
+      own server" choice that takes the server's address.
+      - **Keep the sync protocol portable.** Council Sync is planned as a
+        Cloudflare Worker with a D1 (SQLite) database, so write the sync
+        logic once against plain HTTP and SQL, with the Cloudflare parts in
+        a thin layer, and the same code then runs on Node or Bun with
+        ordinary SQLite inside the container. One protocol, two homes.
+      - Sign-in on a home server is a simple account or token of its own,
+        not Sign in with Apple or Google, and reaching it away from home is
+        the owner's choice (Umbrel offers Tailscale for that).
+      - Same data changes as hosted sync, needed first in both apps: every
+        row gets an id, an updated time and a deleted flag, and bookmarks move
+        from preferences into the user database.
+      - Self-hosting never needs a subscription. It is what the hosted
+        Council Sync is for people who would rather not run a server.
+
+- [ ] **Ask Council through Siri and Apple Intelligence.** "Hey Siri, ask
+      Council what is the Trinity": Siri passes the question to Council,
+      Council answers from its library as Ask does (quoting and citing, and
+      saying when the library does not cover it), and Siri reads the answer
+      back, with the cited passages shown to open in the app.
+      - Built on **App Intents**: an Ask intent with an App Shortcut phrase
+        for Siri, Spotlight and the Shortcuts app; passages and works as
+        indexed app entities so Apple Intelligence can find them by meaning;
+        and an "is this quote real?" intent beside it. Siri's newer ability
+        to act in and read from third-party apps through App Intents is
+        rolling out in iOS 27.3, so check what it supports when building.
+      - The answer comes from whichever backend the reader has chosen
+        (on-device model, Council AI, or their own key), so it works
+        offline with a downloaded model.
+      - **The same tools as the MCP server** (*Council as an MCP server*,
+        above): one set of actions (ask, quote and cite, check a quote, open
+        a passage) behind both, so the question works the same from Siri and
+        from any AI app that speaks MCP. Build the shared layer once.

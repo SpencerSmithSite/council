@@ -887,6 +887,73 @@ is covered: the *Institutes* and 45 volumes of commentary are in.
 - **Luther's *Bondage of the Will*** in Henry Cole's 1823 translation,
   already on `TODO.md`'s refused list for want of a dated edition.
 
+## Devotionals and Bible studies — 2026-12-13
+
+For *Bible studies and devotionals you read like any other work* in
+`TODO.md`. Checked quickly on the day, so every entry below still goes
+through the usual checks (provenance, a dated edition, `audit_corpus.py`)
+before it goes in. **Free to read is not free to ship:** many ministries
+publish studies and devotionals at no charge under terms of their own, which
+is not an open licence and would need written permission. Only public-domain
+and openly licensed texts are listed.
+
+**Already in the library:** Spurgeon's *Morning and Evening* and *Faith's
+Checkbook* (both dated, one reading a day), Andrew Murray's *The True Vine*
+(a month of meditations) and *With Christ in the School of Prayer* (31
+lessons), *The Imitation of Christ*, and Law's *Serious Call*.
+
+### Public domain, located as keyed text
+
+| work | date | where | note |
+|---|---|---|---|
+| **J. H. Jowett**, *My Daily Meditation for the Circling Year* | 1914 | Project Gutenberg #23241 | One page for each day of the year. A proofread Gutenberg transcription, the same route as the Brethren works |
+| ***Daily Light on the Daily Path*** (Samuel Bagster and family) | 1875 | CCEL `/ccel/anonymous/daily_light` | Morning and evening readings made entirely of Scripture, in the King James wording. CCEL gives no edition, so find a dated printing to corroborate against |
+
+### Public domain by date, not yet located as text
+
+- **L. B. Cowman**, *Streams in the Desert* (Los Angeles, 1925). Out of
+  copyright by date since 2021. Only the 1925 text: the revised editions
+  from 1997 on are in copyright, and the daily pages on devotional websites
+  are those sites' copies. No transcription found in this check.
+- **Andrew Murray**, *Abide in Christ* (1882) and *Waiting on God* (1896,
+  31 days), beside the two of his already in.
+- **F. B. Meyer**, *Our Daily Homily* (1898–99), short readings through the
+  whole Bible; **Mary Tileston**, *Daily Strength for Daily Needs* (1884);
+  and **Bogatzky's** *Golden Treasury*, already listed under *Pietism* above.
+- Bible studies with an outline to follow: **R. A. Torrey**, *What the
+  Bible Teaches* (1898), and **James M. Gray**, *Synthetic Bible Studies*
+  (1906).
+
+### Openly licensed, modern
+
+Both are **CC BY-SA 4.0**: credit is required, and a pack that carries them
+has to be shared under the same licence. Decide that once, together with the
+Open Greek and Latin texts under *Fathers* above, before either goes in.
+
+- **Tyndale Open Study Notes** (2022): Tyndale House Publishers released
+  their study notes under CC BY-SA 4.0. They were written against the New
+  Living Translation, which is *not* open, so check how much NLT wording the
+  notes quote, and whether the companion materials (book introductions,
+  theme notes) carry the same licence, before relying on them. An adapted
+  copy is kept by the Open Bible Data project at freely-given.org.
+- **unfoldingWord Open Bible Stories**: 50 short stories from Creation to
+  Christ's return, with study notes and questions for each story (the
+  `en_obs-sn` and `en_obs-tq` sets on door43.org). A ready-made beginner's
+  study course with questions. The artwork is CC BY-SA 3.0, and the
+  unfoldingWord name and logo are trademarks that may not be used, so the
+  text goes in without either. Their per-chapter translation notes and
+  questions on the whole Bible are open too; check each set's own licence
+  file.
+
+### Closed for now
+
+- **Oswald Chambers**, *My Utmost for His Highest*. First published in
+  Britain (c. 1924–27); the American edition of 1935 had its copyright
+  renewed in 1963, which keeps it in copyright in the United States through
+  2030. Whether the earlier British printing is free here is a real
+  question, but it must not be claimed until someone settles it, and the
+  updated-language editions are in copyright regardless.
+
 ---
 
 ## The copyright audit — 2026-08-30

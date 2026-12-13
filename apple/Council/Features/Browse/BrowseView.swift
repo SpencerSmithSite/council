@@ -149,6 +149,13 @@ struct BrowseView: View {
             .quietListRow()
         }
 
+        if !searching, !library.collectionsToUpdate.isEmpty {
+            Section {
+                UpdatesNotice()
+            }
+            .quietListRow()
+        }
+
         if !searching {
             Section {
                 BundledNotice()
@@ -165,6 +172,7 @@ struct BrowseView: View {
                             name: collection.name,
                             description: collection.description,
                             bytesToInstall: library.bytesToInstall(collection),
+                            bytesToUpdate: library.bytesToUpdate(collection),
                             install: { Task { await library.install(collection) } }
                         )
                         .quietListRow()
@@ -193,7 +201,7 @@ struct BrowseView: View {
             Section {
                 ForEach(offlineInstalled, id: \.id) { entry in
                     CollectionRow(id: entry.id, name: entry.name, description: "",
-                                  bytesToInstall: 0, install: nil)
+                                  bytesToInstall: 0, bytesToUpdate: 0, install: nil)
                         .quietListRow()
                 }
             } header: {
@@ -241,6 +249,46 @@ private struct BundledNotice: View {
     }
 }
 
+/// Newer text for collections the reader already has (Flutter's
+/// `_UpdatesNotice`). Installed collections otherwise only offer Remove, so a
+/// corrected fragment never reached anyone who had the old one. Offered
+/// rather than done behind the reader's back: it can be a large download.
+private struct UpdatesNotice: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.councilPalette) private var palette
+
+    private var library: PackLibrary { model.packLibrary }
+
+    var body: some View {
+        let count = library.collectionsToUpdate.count
+        let busyName = library.busyID.flatMap { library.collection($0)?.name }
+        VStack(alignment: .leading, spacing: QuietSpace.s) {
+            Label {
+                Group {
+                    if let busyName {
+                        Text("Updating \(busyName)…")
+                    } else {
+                        Text("Updated text is ready for \(count == 1 ? "one of your collections" : "\(count) of your collections") (\(PackManifest.formatBytes(library.updateBytes))). Your highlights and notes stay on the words you marked.")
+                    }
+                }
+                .foregroundStyle(palette.text)
+            } icon: {
+                Image(systemName: "book.pages")
+                    .foregroundStyle(palette.accent)
+            }
+            .font(.quietSecondary)
+            Button(count == 1 ? "Update" : "Update All", systemImage: "arrow.down.circle") {
+                Task { await library.updateAll() }
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .tint(palette.accent)
+            .disabled(library.busyID != nil)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+    }
+}
+
 /// One collection (Flutter's `_PackTile`): the name with, at its trailing
 /// edge, a check when installed or what adding it would cost now; the
 /// description; then the one action that applies.
@@ -249,7 +297,7 @@ private struct BundledNotice: View {
 ///   indeterminate until the first bytes arrive so it doesn't sit empty
 ///   looking stalled while the request connects; removing is a spinner.
 /// - Installed: Remove, confirmed first, because re-downloading costs the
-///   reader data.
+///   reader data; beside it Update, when the catalogue offers newer text.
 /// - Costs bytes: Download.
 /// - Already present through another collection (zero bytes): no button at
 ///   all, as in Flutter. The header already reads "Already downloaded", and
@@ -263,6 +311,9 @@ private struct CollectionRow: View {
     let name: String
     let description: String
     let bytesToInstall: Int
+    /// What updating it would download now; above zero only when installed
+    /// and the catalogue offers newer text.
+    let bytesToUpdate: Int
     /// Nil where there is no manifest to install from (the offline list).
     let install: (() -> Void)?
 
@@ -329,7 +380,7 @@ private struct CollectionRow: View {
     @ViewBuilder
     private var action: some View {
         if busy {
-            if installed {
+            if library.busyIsRemoval {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
                     Text("Removing…").foregroundStyle(palette.secondaryLabel)
@@ -356,17 +407,28 @@ private struct CollectionRow: View {
                 .padding(.top, 4)
             }
         } else if installed {
-            Button("Remove", systemImage: "trash", role: .destructive) {
-                confirmingRemoval = true
+            HStack(spacing: 8) {
+                // Newer text for what the reader already has: see UpdatesNotice.
+                if let install, bytesToUpdate > 0 {
+                    Button("Update · \(PackManifest.formatBytes(bytesToUpdate))",
+                           systemImage: "arrow.down.circle", action: install)
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .tint(palette.accent)
+                        .disabled(blocked)
+                }
+                Button("Remove", systemImage: "trash", role: .destructive) {
+                    confirmingRemoval = true
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                // The red for the fill and for the symbol: a `Form` row draws a
+                // label's icon in the accent, so without the foreground style
+                // only the title would be red.
+                .tint(palette.error)
+                .foregroundStyle(palette.error)
+                .disabled(blocked)
             }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            // The red for the fill and for the symbol: a `Form` row draws a
-            // label's icon in the accent, so without the foreground style
-            // only the title would be red.
-            .tint(palette.error)
-            .foregroundStyle(palette.error)
-            .disabled(blocked)
             .frame(maxWidth: .infinity, alignment: .trailing)
         } else if let install, bytesToInstall > 0 {
             Button("Download", systemImage: "arrow.down.circle", action: install)

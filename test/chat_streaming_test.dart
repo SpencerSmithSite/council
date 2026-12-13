@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -9,6 +11,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:council/src/screens/chat_screen.dart';
 import 'package:council/src/services/chat_history_service.dart';
 import 'package:council/src/services/database_service.dart';
+import 'package:council/src/services/inference/cloud_backend.dart';
+import 'package:council/src/services/inference/cloud_consent.dart';
 import 'package:council/src/services/inference/inference_backend.dart';
 import 'package:council/src/services/inference/inference_provider.dart';
 import 'package:council/src/services/packs/pack_catalogue.dart';
@@ -308,5 +312,48 @@ void main() {
     expect(stored, everyElement(isNot(contains('RangeError'))));
     expect(stored.any((t) => t.contains('Baptism is the sign')), isTrue,
         reason: 'what was generated belongs to the thread it was asked in');
+  });
+  testWidgets('a question waits for a yes before it goes to a cloud AI',
+      (tester) async {
+    // The scripted backend's stream is never read here; tearDown's close()
+    // waits for a listener.
+    tokens.stream.listen(null);
+    var requests = 0;
+    inference.useBackendForTesting(CloudBackend(
+      provider: CloudProvider.anthropic,
+      model: 'claude-test',
+      apiKey: 'key',
+      client: () => MockClient((_) async {
+        requests++;
+        return http.Response('{}', 500);
+      }),
+    ));
+    await show(tester);
+
+    await ask(tester, 'What is baptism?');
+    expect(find.text('Send your questions to Claude?'), findsOneWidget);
+    expect(find.textContaining('sent to Anthropic, the maker of Claude'),
+        findsOneWidget);
+
+    await tester.tap(find.text("Don't Allow"));
+    await settle(tester);
+    expect(requests, 0, reason: 'nothing is sent without a yes');
+    expect(find.widgetWithText(TextField, 'What is baptism?'), findsOneWidget,
+        reason: 'the refused question goes back into the composer');
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(cloudConsentKey), isNull);
+
+    await tester.tap(find.byIcon(AppIcons.send));
+    await settle(tester);
+    expect(find.text('Send your questions to Claude?'), findsOneWidget,
+        reason: 'refusing once is not a standing no');
+    await tester.tap(find.text('Allow'));
+    await settle(tester);
+    expect(requests, greaterThan(0));
+    expect(prefs.getString(cloudConsentKey), 'cloud:anthropic');
+
+    // Asked once per service: the next question goes straight through.
+    await ask(tester, 'What is grace?');
+    expect(find.text('Send your questions to Claude?'), findsNothing);
   });
 }

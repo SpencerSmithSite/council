@@ -37,6 +37,33 @@ void main() {
     expect(manifest.fragment('f-augustine')!.units, 2496);
   });
 
+  group('updates to installed text', () {
+    // Mirrors PackManifestTests.swift. A corrected corpus reaches a reader who
+    // already has the text only if the library can see it.
+    final manifest = PackManifest.parse(body);
+    final nicene = manifest.collections.firstWhere((c) => c.id == 'nicene');
+    final augustine =
+        manifest.collections.firstWhere((c) => c.id == 'author-augustine');
+
+    test('stale fragments are installed ones offered in a new version', () {
+      expect(manifest.staleFragments({}), isEmpty);
+      expect(manifest.staleFragments({'f-augustine': 'aa'}), isEmpty);
+      expect(manifest.staleFragments({'f-augustine': 'old'}), {'f-augustine'});
+      // Installed before checksums were recorded: can't be shown current.
+      expect(manifest.staleFragments({'f-chrysostom': null}), {'f-chrysostom'});
+      // No longer in the catalogue: nothing to update it to.
+      expect(manifest.staleFragments({'f-gone': 'zz'}), isEmpty);
+    });
+
+    test('an update costs only the stale fragments', () {
+      final stale =
+          manifest.staleFragments({'f-augustine': 'old', 'f-chrysostom': 'bb'});
+      expect(manifest.bytesToUpdate(nicene, stale), 4194304);
+      expect(manifest.bytesToUpdate(augustine, stale), 4194304);
+      expect(manifest.bytesToUpdate(nicene, {}), 0);
+    });
+  });
+
   group('what a collection costs', () {
     final manifest = PackManifest.parse(body);
     final nicene = manifest.collections.firstWhere((c) => c.id == 'nicene');

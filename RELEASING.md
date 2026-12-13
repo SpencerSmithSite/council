@@ -31,6 +31,17 @@ or `flutter build macos`.
 
 ## 3. Publish
 
+Every release tells readers what's new in three places, written for them
+rather than for developers. Write the notes before you publish:
+
+- **GitHub release:** the release's section of `CHANGELOG.md` as the notes
+  (`gh release create … --notes-file`), every platform.
+- **TestFlight:** the build's **What to Test** in App Store Connect, from
+  `release-notes/<version>-apple.txt` (plain text, iPhone and iPad items
+  only, at most 4,000 characters).
+- **App Store:** the same text as the version's **What's New** when the
+  release is submitted to the App Store.
+
 - Create the GitHub release `v2026.12.9` **as a pre-release**, with the DMG
   and the APK, then run the desktop workflow. App releases must stay
   pre-releases: the repository's "latest" release is the library's content
@@ -43,3 +54,27 @@ or `flutter build macos`.
   `docs/council-site.md` in that repository.
 - Update the Download table in `README.md` with the new links.
 - In App Store Connect, add the TestFlight build to the external testing group.
+
+## Release candidates and new packs
+
+A release that raises the id space (`DatabaseService.idSpace` and
+`CorpusConstants.idSpace`) needs packs that every shipping app refuses, so
+the packs can't become "latest" until the release itself goes out. Test it
+first as a release candidate:
+
+1. Publish the packs as a **pre-release** (`corpus-v19`): `manifest.json`
+   and every `f-*.db.gz`. A pre-release never becomes "latest", so nobody's
+   app sees it.
+2. Build the candidate pointed at that release's manifest,
+   `https://github.com/SpencerSmithSite/council/releases/download/corpus-v19/manifest.json`:
+   - Mac: `COUNCIL_PACKS_MANIFEST=<url> apple/scripts/release-mac.sh`
+   - iOS Simulator: `xcodebuild … COUNCIL_PACKS_MANIFEST=<url>`
+   - Android: `flutter build apk --release --dart-define=COUNCIL_PACKS_MANIFEST=<url>`
+   - Windows and Linux: `gh workflow run release-desktop.yml --ref <branch> -f tag=<rc tag> -f packs_manifest=<url>`
+3. Attach the candidate's installers to an app pre-release such as
+   `v2026.12.12-rc1`. The site's `updates.json` is not touched, so no one is
+   offered it.
+4. When it passes, rebuild without `COUNCIL_PACKS_MANIFEST` under the next
+   build number, publish as above, and at the same moment mark the packs
+   release as the latest (`gh release edit corpus-v19 --prerelease=false
+   --latest`).

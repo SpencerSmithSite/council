@@ -5,7 +5,7 @@ All notable changes to Council will be documented in this file.
 Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 `30.0.0` predate that scheme and are left as they were written.
 
-## [Unreleased]
+## [2026.12.13+11] - 2026-12-13
 
 ### New
 
@@ -50,6 +50,18 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   on the Library shelf (long press or right-click) offers the same.
 
 ### Changes
+
+- **Council asks before your first question goes to a cloud AI.** With
+  your own API key for Claude, ChatGPT, Gemini or Grok, or an
+  OpenAI-compatible service away from your own network, the first question
+  to each one asks whether to send it, and names the company that will
+  receive it. Say Don't Allow and the question stays in the box, unsent.
+  Apple Intelligence, a downloaded model, Ollama and a service on your own
+  network never ask, because nothing leaves your hands.
+- **iPhone and iPad no longer check for updates themselves.** The App
+  Store (or TestFlight) keeps Council up to date, so Settings shows the
+  version under About and the launch-time update offer is gone. The Mac
+  keeps its own updater.
 
 - **On Android, scrolled pages no longer run under the clock.** The page's
   colour sits behind the status bar and fades out across the floating menu
@@ -121,6 +133,17 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 - **The model picker knows how much memory a Windows PC has.** It couldn't
   read it before, so every Windows machine was offered every model and told
   the 4B was the one to pick.
+- **Cleaner text across the library.** The Church Fathers and the Summa had a
+  stray space before almost every comma or full stop that followed a linked
+  word ("rest in You ."); those are gone. Heidelberg's answers are whole again,
+  Question 1 included, Spurgeon's *Morning and Evening* no longer carries the
+  website's "Go To Evening Reading" links, eleven Fathers passages get back
+  text a broken link had swallowed, and Philaret's catechism regains question
+  288. Your highlights, notes and bookmarks stay on their passages. Arrives
+  with the library update that ships alongside this release: Collections
+  shows "Updated text is ready" with Update All, and each collection you
+  have that has newer text gets an Update button. Before this, a collection
+  you already had never picked up corrected text.
 - **Light and Strong blur work on Windows.** Light filled the window with a
   flat grey (near black in dark mode) instead of blurring; it blurs now.
   Strong was Mica, which on most wallpapers looks like a solid window; it is

@@ -32,11 +32,17 @@ final class PackLibrary {
     /// Fragments physically present, as opposed to collections the reader
     /// chose.
     private(set) var installedFragments: Set<String> = []
+    /// Installed fragment id -> the checksum it was installed from, to tell
+    /// which ones the catalogue now offers in a newer version.
+    private(set) var installedChecksums: [String: String?] = [:]
     private(set) var error: String?
     private(set) var loading = false
     /// The collection downloading, and its progress in 0...1.
     private(set) var busyID: String?
     private(set) var progress: Double = 0
+    /// Whether the operation on `busyID` is a removal rather than a download
+    /// (an update downloads into a collection that is already installed).
+    private(set) var busyIsRemoval = false
 
     @ObservationIgnored private var service: PackService?
 
@@ -72,6 +78,7 @@ final class PackLibrary {
             installed = try await service.installedCollections()
             installedFragments = try await service.installedFragments()
             installedNames = try await service.installedCollectionNames()
+            installedChecksums = try await service.installedFragmentChecksums()
         } catch {
             Self.logger.error("Couldn't read installed packs: \(String(describing: error), privacy: .public)")
         }
@@ -107,6 +114,53 @@ final class PackLibrary {
 
     func isInstalled(_ id: String) -> Bool {
         installed.contains(id)
+    }
+
+    /// Installed fragments the catalogue now offers in a newer version, such
+    /// as corrected text. Nothing replaces them until the reader chooses to:
+    /// `PackService.install` swaps a stale fragment, but an installed
+    /// collection otherwise only offers Remove, so without this a correction
+    /// never reached anyone who already had the text.
+    var staleFragments: Set<String> {
+        manifest?.staleFragments(installedChecksums: installedChecksums) ?? []
+    }
+
+    /// What updating this installed collection would download now.
+    func bytesToUpdate(_ collection: PackCollection) -> Int {
+        guard isInstalled(collection.id), let manifest else { return 0 }
+        return manifest.bytesToUpdate(collection, stale: staleFragments)
+    }
+
+    /// Installed collections with something newer to download.
+    var collectionsToUpdate: [PackCollection] {
+        let stale = staleFragments
+        guard let manifest, !stale.isEmpty else { return [] }
+        return manifest.collections.filter {
+            isInstalled($0.id) && manifest.bytesToUpdate($0, stale: stale) > 0
+        }
+    }
+
+    /// The whole download for `updateAll`, each fragment counted once however
+    /// many collections share it.
+    var updateBytes: Int {
+        guard let manifest else { return 0 }
+        let stale = staleFragments
+        let wanted = Set(collectionsToUpdate.flatMap(\.fragments)).intersection(stale)
+        return wanted.reduce(0) { $0 + (manifest.fragment($1)?.bytes ?? 0) }
+    }
+
+    /// Brings every installed collection up to date, one at a time, stopping
+    /// at the first failure (which `error` then describes). Each update keeps
+    /// the old copy until its replacement is downloaded and checked, and
+    /// highlights and notes are re-found in the new text when next shown.
+    func updateAll() async {
+        for collection in collectionsToUpdate {
+            // Re-checked each time: a fragment shared with a collection
+            // updated a moment ago is current now.
+            guard bytesToUpdate(collection) > 0 else { continue }
+            await install(collection)
+            if error != nil { return }
+        }
     }
 
     /// Loads what is installed, then what is available. Installed packs come
@@ -175,8 +229,12 @@ final class PackLibrary {
     func uninstall(_ id: String) async {
         guard let service, busyID == nil else { return }
         busyID = id
+        busyIsRemoval = true
         error = nil
-        defer { busyID = nil }
+        defer {
+            busyID = nil
+            busyIsRemoval = false
+        }
         do {
             try await service.uninstall(id)
         } catch {

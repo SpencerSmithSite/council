@@ -1022,6 +1022,23 @@ the reader what didn't come across, one alert at a time. 22 tests in
       App Store Connect on 2026-12-11: name "Council - Bible Study", subtitle
       "Christian & Theology Research" (the store only; the app keeps its own
       name and tagline).
+      Before submitting, checked 2026-12-13 against App Review's current
+      rules:
+      - [x] No update offer on iPhone and iPad: it opened TestFlight, which
+            App Review rejects in a store build, and the App Store updates
+            the app itself. `updateLaunchOffer()` and Settings' Updates
+            section are Mac only; the version is in About.
+      - [x] A privacy manifest (`Council/Resources/PrivacyInfo.xcprivacy`):
+            no tracking, nothing collected, and the reasons for
+            `UserDefaults`, file timestamps and free disk space.
+      - [x] Guideline 5.1.2(i): the first question to each cloud AI asks
+            first and names the company (`CloudConsent`, both apps).
+      - [ ] App Store Connect: a privacy policy URL (a page of its own, not
+            the docs page's section), the App Privacy answers, the age
+            rating questions, iPhone 6.9" and iPad 13" screenshots, and
+            review notes saying Apple Intelligence answers with no key.
+      - [ ] On a real iPhone or iPad: the Flutter install's data carrying
+            across (Phase 7), and a VoiceOver pass (Phase 3).
 - [x] Notarised DMG release; `updates.json` and the site download page
       updated. Done with 2026.12.9 (2026-12-10).
 - [x] Remove `ios/` and `macos/` from the Flutter project and its CI, delete

@@ -22,8 +22,11 @@ public enum CorpusConstants {
     /// per build. Only a rebuild that reassigns ids, or reshapes a table a pack
     /// carries (the merge copies columns by position), advances this. Space 2
     /// was the latter: `traditions` gained four columns with the branch
-    /// taxonomy.
-    public static let idSpace = 2
+    /// taxonomy. Space 3 was the former in kind if not in name: the text of
+    /// 385 settled sources was corrected where it stands (stray spaces,
+    /// Heidelberg's lost lines), and an app on space 2 is not to be handed
+    /// packs that rewrite ids it already holds.
+    public static let idSpace = 3
 
     /// The model the corpus vectors were built with. Compared against a pack
     /// manifest's `embeddingModel`; vectors from different models are noise
