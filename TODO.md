@@ -1925,6 +1925,10 @@ does with them, not in the library:
       ask about it, the way pinning a passage from the reader already does.
       Pasting a passage of Scripture or of any work finds it and pins it the
       same way.
+      **Partly done 2026-12-13** (PR #175): a reference typed into Search
+      opens the chapter at the verse, Ask offers to pin it, and a question
+      naming a chapter puts it first among the passages. Still to do: the
+      verse sheet, pasting a passage, other installed translations.
 
 - [ ] **Bring your own notes.** Paste or import a document of the reader's
       own (class notes, a draft lesson, a sermon) and ask the library about
