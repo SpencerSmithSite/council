@@ -4,6 +4,7 @@ import '../theme/app_theme.dart';
 import '../theme/quiet.dart';
 import '../theme/themes.dart';
 import '../theme/window_translucency.dart';
+import 'reading_reminders.dart';
 import 'settings_service.dart';
 
 /// Reactive view over [SettingsService].
@@ -176,5 +177,7 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> resetAll() async {
     await _settings.clearAll();
     await load();
+    // The reading-plan reminder is off again: take its notifications away.
+    await ReadingReminders.instance.reschedule();
   }
 }

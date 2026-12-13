@@ -41,6 +41,7 @@ struct HomeView: View {
     @State private var plans: [ReadingPlan] = []
     @State private var planSections: [Int: [SectionHeader]] = [:]
     @State private var showingPlanPicker = false
+    @State private var showingReminder = false
 
     var body: some View {
         ScrollView {
@@ -68,7 +69,8 @@ struct HomeView: View {
                     HStack(alignment: .firstTextBaseline) {
                         QuietLabel(verbatim: plan.name)
                         Spacer(minLength: QuietSpace.m)
-                        PlanMenu(plan: plan) { showingPlanPicker = true }
+                        PlanMenu(plan: plan, beginAnother: { showingPlanPicker = true },
+                                 setReminder: { showingReminder = true })
                     }
                     .padding(.bottom, QuietSpace.m)
                     .padding(.top, QuietSpace.section)
@@ -151,6 +153,10 @@ struct HomeView: View {
                 model.changePlans { $0.add(plan) }
             }
             .councilTextScale()
+        }
+        .sheet(isPresented: $showingReminder) {
+            ReadingReminderSheet()
+                .councilTextScale()
         }
         .task(id: PlansKey(revision: model.readingPlansRevision, content: model.contentRevision,
                            libraryReady: model.library != nil)) {
@@ -699,12 +705,16 @@ private struct PlanToday: View {
 }
 
 /// A plan's menu, at its label's right (glass, as every menu is): taking
-/// back the last mark, starting over, beginning another plan, or stopping.
+/// back the last mark, starting over, the daily reminder, beginning another
+/// plan, or stopping.
 private struct PlanMenu: View {
     @Environment(AppModel.self) private var model
     @Environment(\.councilPalette) private var palette
+    @AppStorage(ReadingReminderSettings.enabledKey) private var reminding = false
+    @AppStorage(ReadingReminderSettings.minutesKey) private var minutes = ReadingReminderSettings.defaultMinutes
     let plan: ReadingPlan
     let beginAnother: () -> Void
+    let setReminder: () -> Void
 
     var body: some View {
         Menu {
@@ -717,6 +727,9 @@ private struct PlanMenu: View {
                     model.changePlans { $0.restart(plan.id) }
                 }
             }
+            // Every plan shares the one reminder, so each menu reaches it.
+            Button(reminding ? "Reminder at \(reminderTime)…" : "Remind Me Each Day…",
+                   systemImage: "bell") { setReminder() }
             Button("Begin Another Plan", systemImage: "plus") { beginAnother() }
             Divider()
             // No icon: a menu draws it in the app's accent, not the
@@ -738,6 +751,44 @@ private struct PlanMenu: View {
         #endif
         .fixedSize()
         .accessibilityLabel("Plan Options")
+    }
+
+    /// "7:00" or "7:00 AM", as the reader's locale writes a time.
+    private var reminderTime: String {
+        let date = Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: .now) ?? .now
+        return date.formatted(date: .omitted, time: .shortened)
+    }
+}
+
+/// The daily reading-plan reminder, from a plan's menu on Home: the same
+/// rows as Settings ▸ Home, in a small sheet of their own.
+private struct ReadingReminderSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    ReadingReminderRows()
+                }
+                .councilListRow()
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Daily Reminder")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .councilScreenBackground(grouped: true)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(role: .confirm) { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium])
+        #if os(macOS)
+        .frame(minWidth: 400, idealWidth: 420, minHeight: 240, idealHeight: 260)
+        #endif
     }
 }
 

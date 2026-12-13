@@ -119,6 +119,7 @@ struct RootView: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         navigation
@@ -135,6 +136,20 @@ struct RootView: View {
             openedOpening = true
             selection = .read
             readPath.append(opening.readingRoute)
+        }
+        // A reading-plan reminder was tapped: Home, and the day's reading
+        // opened on it when the reminder named one plan's. Initial, for the
+        // tap that launched the app before this window was built.
+        .onChange(of: model.reminderTap, initial: true) { _, tap in
+            guard let tap else { return }
+            model.reminderTap = nil
+            selection = .home
+            otherPaths[.home] = tap.route.map { NavigationPath([$0]) } ?? NavigationPath()
+        }
+        // Back in front, perhaps on another day: the reminders ahead move on.
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await model.scheduleReadingReminders() }
         }
         // A section chosen from the menu bar (View ▸ Ask, ⌘1, …).
         .onChange(of: router.pendingSection) { _, section in

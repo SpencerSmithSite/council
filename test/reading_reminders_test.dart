@@ -1,0 +1,164 @@
+import 'package:council/src/services/reading_plans.dart';
+import 'package:council/src/services/reading_reminders.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// The daily reading-plan reminder: which days get one, what it says and
+/// what a tap opens. The Apple app's ReadingReminderTests check the same
+/// cases.
+void main() {
+  final genesis = <String?>[
+    for (var i = 1; i <= 50; i++) 'Genesis $i',
+    for (var i = 1; i <= 40; i++) 'Exodus $i',
+  ];
+  final psalms = <String?>[for (var i = 1; i <= 150; i++) 'Psalms $i'];
+
+  /// 13 Dec 2026 at [hour]:[minute], local time.
+  DateTime at(int hour, [int minute = 0, int day = 13]) =>
+      DateTime(2026, 12, day, hour, minute);
+
+  ReadingPlan bible({int done = 1, DateTime? lastDone}) => ReadingPlan(
+        id: '1',
+        name: 'The Bible in a year',
+        sourceId: 970,
+        title: 'The Holy Bible',
+        first: 0,
+        count: 90,
+        days: 30,
+        done: done,
+        started: DateTime(2026),
+        lastDone: lastDone,
+      );
+
+  ReadingPlan psalter() => ReadingPlan(
+        id: '2',
+        name: 'The Psalms in a month',
+        sourceId: 971,
+        title: 'Psalms',
+        first: 0,
+        count: 150,
+        days: 30,
+        started: DateTime(2026),
+      );
+
+  test('one reminder a day at the reader’s time, naming the next portion', () {
+    final reminders = ReadingReminderSchedule.reminders(
+        plans: [bible()],
+        titles: {970: genesis},
+        minutes: 7 * 60 + 30,
+        now: at(6));
+    expect(reminders, hasLength(ReadingReminderSchedule.daysAhead));
+    final first = reminders.first;
+    expect(first.when, at(7, 30));
+    expect(first.title, 'The Bible in a year');
+    expect(first.body, 'Today: Genesis 4–6');
+    expect(first.opening?.sourceId, 970);
+    expect(first.opening?.section, 3);
+    expect(first.id, 20261213);
+    // Self-paced: until it is marked read, every later day names it too.
+    expect(reminders.every((r) => r.body == 'Today: Genesis 4–6'), isTrue);
+    expect(reminders.last.when.day, 19);
+  });
+
+  test('no reminder for a time already past or a day already read', () {
+    final late = ReadingReminderSchedule.reminders(
+        plans: [bible()], titles: {970: genesis}, minutes: 7 * 60, now: at(8));
+    expect(late.first.when.day, 14);
+    expect(late, hasLength(ReadingReminderSchedule.daysAhead - 1));
+
+    final read = ReadingReminderSchedule.reminders(
+        plans: [bible(done: 2, lastDone: at(6))],
+        titles: {970: genesis},
+        minutes: 20 * 60,
+        now: at(6, 30));
+    expect(read.first.when.day, 14);
+    expect(read.first.body, 'Today: Genesis 7–9');
+  });
+
+  test('several plans due share one reminder that opens Home', () {
+    final first = ReadingReminderSchedule.reminders(
+            plans: [bible(), psalter()],
+            titles: {970: genesis, 971: psalms},
+            minutes: 7 * 60,
+            now: at(6))
+        .first;
+    expect(first.title, 'Today’s reading');
+    expect(first.body, 'Genesis 4–6 and Psalms 1–5');
+    expect(first.opening, isNull);
+  });
+
+  test('finished plans and works not installed are left out', () {
+    final finished = ReadingPlan(
+        id: '3',
+        name: 'Done',
+        sourceId: 970,
+        title: 'The Holy Bible',
+        first: 0,
+        count: 90,
+        days: 30,
+        done: 30,
+        started: DateTime(2026));
+    expect(
+        ReadingReminderSchedule.reminders(
+            plans: [finished],
+            titles: {970: genesis},
+            minutes: 420,
+            now: at(6)),
+        isEmpty);
+    final reminders = ReadingReminderSchedule.reminders(
+        plans: [bible(), psalter()],
+        titles: {971: psalms},
+        minutes: 420,
+        now: at(6));
+    expect(reminders.first.title, 'The Psalms in a month');
+    expect(reminders.first.body, 'Today: Psalms 1–5');
+  });
+
+  test('portions without numbers say how many more', () {
+    expect(
+        ReadingReminderSchedule.portionName(
+            PortionTitle.of(['A', 'B', 'C'], 0, 3)),
+        'A and 2 more sections');
+    expect(
+        ReadingReminderSchedule.portionName(PortionTitle.of(['A', 'B'], 0, 2)),
+        'A and the next section');
+    expect(ReadingReminderSchedule.list(['A', 'B', 'C']), 'A, B and C');
+  });
+
+  test('a tap’s payload carries the portion there and back', () {
+    const opening = ReminderOpening(
+        planId: '1', sourceId: 970, title: 'The Holy Bible', section: 3);
+    final back = ReminderOpening.fromPayload(opening.toPayload());
+    expect(back?.planId, '1');
+    expect(back?.sourceId, 970);
+    expect(back?.title, 'The Holy Bible');
+    expect(back?.section, 3);
+    expect(ReminderOpening.fromPayload(null), isNull);
+    expect(ReminderOpening.fromPayload('junk'), isNull);
+  });
+
+  test('the setting is stored under the keys the Apple app reads', () async {
+    SharedPreferences.setMockInitialValues({});
+    var settings = await ReadingReminderSettings.load();
+    expect(settings.enabled, isFalse);
+    expect(settings.minutes, 420);
+    await ReadingReminderSettings.setEnabled(true);
+    await ReadingReminderSettings.setMinutes(21 * 60 + 15);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('reading_reminder'), isTrue);
+    expect(prefs.getInt('reading_reminder_minutes'), 1275);
+    settings = await ReadingReminderSettings.load();
+    expect(settings.enabled, isTrue);
+    expect(settings.minutes, 1275);
+  });
+
+  test('a write to the plans tells the reminders', () async {
+    SharedPreferences.setMockInitialValues({});
+    var told = 0;
+    ReadingPlanStore.onChanged = () => told++;
+    await ReadingPlanStore().add(bible());
+    await ReadingPlanStore().markRead('1', at(9));
+    expect(told, 2);
+    ReadingPlanStore.onChanged = null;
+  });
+}

@@ -5,6 +5,7 @@ import '../services/daily_catechism.dart';
 import '../services/daily_verse.dart';
 import '../services/database_service.dart';
 import '../services/reading_plans.dart';
+import '../services/reading_reminders.dart';
 import '../services/recent_reading.dart';
 import '../services/settings_provider.dart';
 import '../theme/app_theme.dart';
@@ -12,6 +13,7 @@ import '../theme/floating_insets.dart';
 import '../theme/floating_controls.dart';
 import '../theme/quiet_widgets.dart';
 import '../widgets/reading_plan_picker.dart';
+import '../widgets/reading_reminder_tiles.dart';
 import 'settings_screen.dart';
 import 'source_reader_screen.dart';
 
@@ -285,6 +287,7 @@ class HomeScreenState extends State<HomeScreen> {
                       onRestart: () => _changePlans((s) => s.restart(plan.id)),
                       onStop: () => _changePlans((s) => s.remove(plan.id)),
                       onBeginAnother: _beginPlan,
+                      onReminder: () => showReadingReminderSheet(context),
                     ),
                   ),
                   _PlanToday(
@@ -804,12 +807,16 @@ class _PlanMenu extends StatelessWidget {
   final VoidCallback onStop;
   final VoidCallback onBeginAnother;
 
+  /// The daily reminder, which every plan shares (Android only for now).
+  final VoidCallback onReminder;
+
   const _PlanMenu({
     required this.plan,
     required this.onMarkUnread,
     required this.onRestart,
     required this.onStop,
     required this.onBeginAnother,
+    required this.onReminder,
   });
 
   @override
@@ -823,6 +830,7 @@ class _PlanMenu extends StatelessWidget {
         'unread' => onMarkUnread(),
         'restart' => onRestart(),
         'stop' => onStop(),
+        'reminder' => onReminder(),
         _ => onBeginAnother(),
       },
       itemBuilder: (context) => [
@@ -835,6 +843,9 @@ class _PlanMenu extends StatelessWidget {
           ),
         if (plan.done > 0)
           const PopupMenuItem(value: 'restart', child: Text('Start over')),
+        if (ReadingReminders.supported)
+          const PopupMenuItem(
+              value: 'reminder', child: Text('Daily reminder…')),
         const PopupMenuItem(
             value: 'another', child: Text('Begin another plan')),
         const PopupMenuDivider(),

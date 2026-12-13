@@ -219,5 +219,9 @@ class SettingsService {
     await prefs.remove('privacy_notices_dismissed');
     // Home's catechism goes back to the default (DailyCatechisms.key).
     await prefs.remove('daily_catechism');
+    // The reading-plan reminder goes off (ReadingReminderSettings); the
+    // caller reschedules, which takes the pending ones away.
+    await prefs.remove('reading_reminder');
+    await prefs.remove('reading_reminder_minutes');
   }
 }

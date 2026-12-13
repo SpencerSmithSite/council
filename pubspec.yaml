@@ -106,6 +106,8 @@ dependencies:
   # (lib/src/widgets/export_notes.dart). Android shares the file instead,
   # through share_plus, which can't send a file on Linux.
   file_selector: ^1.1.0
+  flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:

@@ -39,6 +39,8 @@ public enum AppSettings {
         autoCheckUpdatesKey,
         privacyNoticesDismissedKey,
         DailyCatechisms.key,
+        ReadingReminderSettings.enabledKey,
+        ReadingReminderSettings.minutesKey,
         ReadAloudSettings.Key.rate,
         ReadAloudSettings.Key.voice,
     ]
