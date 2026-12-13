@@ -1987,7 +1987,7 @@ Text:
       way: eleven New Advent passages had lost up to a paragraph each to a
       stray "<baptized" in the page, and Philaret's question 288 had been run
       into the answer to 287; both are back.
-      **Ships as corpus v19 with release 2026.12.12.** `tools/correct_in_place.py` writes
+      **Ships as corpus v19 with release 2026.12.13.** `tools/correct_in_place.py` writes
       the corrected text over the stored units, keeping their ids, so
       highlights, notes and bookmarks stay on their passages, and both apps
       re-find a highlight inside a corrected passage by its quote (PR #155). Tried on a copy of the corpus: 385 sources,
