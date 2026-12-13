@@ -202,13 +202,13 @@ public struct AccountClient: Sendable {
     public func signInWithApple(identityToken: String, name: String?, token: String? = nil) async throws -> AccountSession {
         var body: [String: String] = ["identity_token": identityToken]
         if let name, !name.isEmpty { body["name"] = name }
-        return try await session(try await send("POST", "v1/auth/apple", token: token, json: body))
+        return try session(try await send("POST", "v1/auth/apple", token: token, json: body))
     }
 
     /// Signs in with a Google ID token (Android, Windows and Linux; offered
     /// on Apple devices too for an account first made on one of those).
     public func signInWithGoogle(idToken: String, token: String? = nil) async throws -> AccountSession {
-        try await session(try await send("POST", "v1/auth/google", token: token, json: ["id_token": idToken]))
+        try session(try await send("POST", "v1/auth/google", token: token, json: ["id_token": idToken]))
     }
 
     /// Ends this session on the server. The account and its data stay.
@@ -237,8 +237,8 @@ public struct AccountClient: Sendable {
     /// purchase's own, and its token comes back. Throws `sign_in_required`
     /// when the purchase already belongs to an account someone signed in to.
     public func linkPurchase(signedTransaction: String, token: String?) async throws -> AccountSession {
-        try await session(try await send("POST", "v1/appstore/transactions", token: token,
-                                         json: ["signed_transaction": signedTransaction]))
+        try session(try await send("POST", "v1/appstore/transactions", token: token,
+                                   json: ["signed_transaction": signedTransaction]))
     }
 
     // MARK: - Sync
