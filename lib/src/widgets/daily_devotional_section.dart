@@ -399,22 +399,33 @@ class _DownloadOffer extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              busy && progress > 0
-                  ? 'Downloading Spurgeon\u2019s works  \u00b7  '
-                      '${(progress * 100).round()}%'
-                  : 'Downloading Spurgeon\u2019s works',
-              style: meta,
-            ),
+            Text('Downloading Spurgeon\u2019s works', style: meta),
             const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(1),
-              child: LinearProgressIndicator(
-                value: busy && progress > 0 ? progress : null,
-                minHeight: 2,
-                color: scheme.primary,
-                backgroundColor: theme.dividerColor,
-              ),
+            // The percentage beside the bar, where it can't wrap.
+            Row(
+              children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(1),
+                    child: LinearProgressIndicator(
+                      value: busy && progress > 0 ? progress : null,
+                      minHeight: 2,
+                      color: scheme.primary,
+                      backgroundColor: theme.dividerColor,
+                    ),
+                  ),
+                ),
+                if (busy && progress > 0) ...[
+                  const SizedBox(width: 12),
+                  Text(
+                    '${(progress * 100).round()}%',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ],
             ),
           ],
         ),
@@ -430,13 +441,18 @@ class _DownloadOffer extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // The size goes under the link, not on it: beside Evening reading
+        // on a phone the link would break onto two lines.
         _Link(
-          bytes > 0
-              ? 'Get the whole reading  \u00b7  ${formatBytes(bytes)}'
-              : 'Get the whole reading',
+          'Get the whole reading',
           onTap: packs.busyId != null ? null : onDownload,
         ),
-        Text(problem ?? 'It comes with Spurgeon\u2019s works, for the library.',
+        Text(
+            problem ??
+                (bytes > 0
+                    ? 'It comes with Spurgeon\u2019s works, for the library  '
+                        '\u00b7  ${formatBytes(bytes)}'
+                    : 'It comes with Spurgeon\u2019s works, for the library.'),
             style: theme.textTheme.bodySmall
                 ?.copyWith(color: scheme.onSurfaceVariant)),
       ],
