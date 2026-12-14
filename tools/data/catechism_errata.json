@@ -1,0 +1,433 @@
+{
+ "comment": "Corrections to the catechisms' text, checked against the printed editions they come from (Westminster 1647; the Heidelberg translation in Brannan's Historic Creeds and Confessions; Robert E. Smith's translation of Luther; Spurgeon's 1855 Puritan Catechism; Blackmore's Philaret in Schaff's Creeds of Christendom). Each fix replaces old with new, and old must occur exactly once in that source. q names the question for the reader of this file. Applied by tools/apply_errata.py.",
+ "sources": [
+  {
+   "slug": "the-westminster-shorter-catechism",
+   "title": "The Westminster Shorter Catechism",
+   "url": "https://www.ccel.org/ccel/anonymous/westminster1/cache/westminster1.txt",
+   "fixes": [
+    {
+     "q": "7",
+     "old": "his will, hereby, for",
+     "new": "his will, whereby, for",
+     "why": "typo; 1647 reads \"whereby\""
+    },
+    {
+     "q": "22",
+     "old": "born of her yet without",
+     "new": "born of her, yet without",
+     "why": "lost comma"
+    },
+    {
+     "q": "42",
+     "old": "is, \"to love the Lord our God\" with all our heart, all our soul,",
+     "new": "is, to love the Lord our God with all our heart, with all our soul,",
+     "why": "stray quotation marks; lost \"with\""
+    },
+    {
+     "q": "43",
+     "old": "\"I am the Lord your God, who brought you out of the land of Egypt, out of the house OF SLAVERY.\"",
+     "new": "\"I am the LORD thy God, which have brought thee out of the land of Egypt, out of the house of bondage.\"",
+     "why": "the e-text modernized the preface; 1647 quotes Exodus 20:2 in the KJV"
+    },
+    {
+     "q": "46",
+     "old": "God to be only true God",
+     "new": "God to be the only true God",
+     "why": "lost \"the\""
+    },
+    {
+     "q": "47",
+     "old": "as God, [and our God,] and",
+     "new": "as God, and our God; and",
+     "why": "editor's brackets; the words are part of the 1647 text"
+    },
+    {
+     "q": "52",
+     "old": "The reasoned annexed to the Second Commandment are, God's sovereignty over us, and the zeal",
+     "new": "The reasons annexed to the Second Commandment are, God's sovereignty over us, his propriety in us, and the zeal",
+     "why": "typo, and the lost clause \"his propriety in us\""
+    },
+    {
+     "q": "55",
+     "old": "abusing [of] anything",
+     "new": "abusing of any thing",
+     "why": "editor's brackets; 1647 reads \"of any thing\""
+    },
+    {
+     "q": "58",
+     "old": "as He appointed",
+     "new": "as He hath appointed",
+     "why": "lost \"hath\""
+    },
+    {
+     "q": "65",
+     "old": "What is the forbidden in",
+     "new": "What is forbidden in",
+     "why": "stray \"the\""
+    },
+    {
+     "q": "71",
+     "old": "chasity",
+     "new": "chastity",
+     "why": "spelling"
+    },
+    {
+     "q": "76",
+     "old": "What is the Ninth Commandment?",
+     "new": "Which is the Ninth Commandment?",
+     "why": "1647 asks \"Which is\", as for the other commandments"
+    },
+    {
+     "q": "78",
+     "old": "prejudical",
+     "new": "prejudicial",
+     "why": "spelling"
+    },
+    {
+     "q": "80",
+     "old": "and all this is his.",
+     "new": "and all that is his.",
+     "why": "1647 reads \"all that is his\""
+    },
+    {
+     "q": "81",
+     "old": "our own own estate",
+     "new": "our own estate",
+     "why": "doubled word"
+    },
+    {
+     "q": "83",
+     "old": "Are all transgression of",
+     "new": "Are all transgressions of",
+     "why": "plural lost"
+    },
+    {
+     "q": "90",
+     "old": "The the Word may",
+     "new": "That the Word may",
+     "why": "typo"
+    },
+    {
+     "q": "96",
+     "old": "the worth receivers",
+     "new": "the worthy receivers",
+     "why": "spelling"
+    },
+    {
+     "q": "97",
+     "old": "required to be the worthy receiving",
+     "new": "required to the worthy receiving",
+     "why": "stray \"be\""
+    },
+    {
+     "q": "102",
+     "old": "and the kingdom of glory",
+     "new": "and that the kingdom of glory",
+     "why": "lost \"that\""
+    },
+    {
+     "q": "105",
+     "old": "which we are able to be rather encouraged",
+     "new": "which we are the rather encouraged",
+     "why": "garbled; 1647 reads \"we are the rather encouraged\""
+    },
+    {
+     "q": "107",
+     "old": "the conclusion the Lord's prayer",
+     "new": "the conclusion of the Lord's prayer",
+     "why": "lost \"of\""
+    }
+   ]
+  },
+  {
+   "slug": "the-heidelberg-catechism",
+   "title": "The Heidelberg Catechism",
+   "url": "https://www.ccel.org/ccel/brannan/hstcrcon/cache/hstcrcon.txt",
+   "fixes": [
+    {
+     "q": "20",
+     "old": "into him, and, receive",
+     "new": "into him, and receive",
+     "why": "stray comma"
+    },
+    {
+     "q": "26",
+     "old": "soul and body and further,",
+     "new": "soul and body; and further,",
+     "why": "lost semicolon"
+    },
+    {
+     "q": "27",
+     "old": "but be his fatherly hand",
+     "new": "but by his fatherly hand",
+     "why": "typo"
+    },
+    {
+     "q": "32",
+     "old": "and afterwards I reign",
+     "new": "and afterwards reign",
+     "why": "stray \"I\""
+    },
+    {
+     "q": "48",
+     "old": "Not as all,",
+     "new": "Not at all,",
+     "why": "typo"
+    },
+    {
+     "q": "60",
+     "old": "How are thou righteous",
+     "new": "How art thou righteous",
+     "why": "typo"
+    },
+    {
+     "q": "71",
+     "old": "the washing of regenerations",
+     "new": "the washing of regeneration",
+     "why": "Titus 3:5 reads \"regeneration\""
+    },
+    {
+     "q": "77",
+     "old": "his body and bleed,",
+     "new": "his body and blood,",
+     "why": "typo"
+    },
+    {
+     "q": "77",
+     "old": "and: said: eat,",
+     "new": "and said: eat,",
+     "why": "stray colon"
+    },
+    {
+     "q": "98",
+     "old": "dump images",
+     "new": "dumb images",
+     "why": "typo"
+    },
+    {
+     "q": "112",
+     "old": "the horror and good character",
+     "new": "the honour and good character",
+     "why": "typo"
+    }
+   ]
+  },
+  {
+   "slug": "luther-s-small-catechism",
+   "title": "Luther's Small Catechism",
+   "url": "https://www.gutenberg.org/ebooks/1670",
+   "fixes": [
+    {
+     "q": "First Article",
+     "old": "danger. he shields",
+     "new": "danger. He shields",
+     "why": "capital, as everywhere else in the translation"
+    },
+    {
+     "q": "Second Article",
+     "old": "His innocent body--His death!",
+     "new": "His innocent body—His death!",
+     "why": "typewriter dash"
+    },
+    {
+     "q": "Third Request",
+     "old": "As it is Heaven,",
+     "new": "As it is in Heaven,",
+     "why": "lost \"in\""
+    },
+    {
+     "q": "Third Request",
+     "old": "in this request that is accomplished",
+     "new": "in this request that it is accomplished",
+     "why": "lost \"it\""
+    },
+    {
+     "q": "Third Request",
+     "old": "the world's will and will of our",
+     "new": "the world's will and the will of our",
+     "why": "lost \"the\""
+    },
+    {
+     "q": "Confession",
+     "old": "admits his sin Second,",
+     "new": "admits his sin. Second,",
+     "why": "lost full stop"
+    },
+    {
+     "q": "Confession",
+     "old": "only the sins we know about, which we know about and feel",
+     "new": "only the sins which we know about and feel",
+     "why": "doubled phrase"
+    },
+    {
+     "q": "Ninth Commandment",
+     "old": "etc. but help him to keep & improve it.",
+     "new": "etc., but help him to keep and improve it.",
+     "why": "lost comma; ampersand"
+    },
+    {
+     "q": "Conclusion",
+     "old": "valley of tears. Amen\n\nWhat does this mean?",
+     "new": "valley of tears.\n\nThe Conclusion\n\nAmen.\n\nWhat does this mean?",
+     "why": "the Conclusion's \"Amen\" ran into the Seventh Request, so its question had no subject"
+    }
+   ]
+  },
+  {
+   "slug": "a-puritan-catechism-2",
+   "title": "A Puritan Catechism",
+   "url": "https://www.ccel.org/ccel/spurgeon/catechism",
+   "fixes": [
+    {
+     "q": "49",
+     "old": "nor they cattle",
+     "new": "nor thy cattle",
+     "why": "typo; Exodus 20:10 reads \"thy cattle\""
+    },
+    {
+     "q": "65",
+     "old": "able in his life perfectly",
+     "new": "able in this life perfectly",
+     "why": "typo"
+    },
+    {
+     "q": "77",
+     "old": "such as are professing to be baptised?",
+     "new": "such as are professing believers to be baptised?",
+     "why": "lost \"believers\""
+    }
+   ]
+  },
+  {
+   "slug": "the-longer-catechism-of-the-orthodox-catholic-eastern-church",
+   "title": "The Longer Catechism of the Orthodox, Catholic, Eastern Church",
+   "url": "http://www.pravoslavieto.com/docs/eng/Orthodox_Catechism_of_Philaret.htm",
+   "fixes": [
+    {
+     "q": "5",
+     "old": "is dead James ii. 20.",
+     "new": "is dead. James ii. 20.",
+     "why": "lost full stop"
+    },
+    {
+     "q": "24",
+     "old": "from written instruction. but some we have received from, apostolical",
+     "new": "from written instruction, but some we have received from apostolical",
+     "why": "stray full stop and comma (Schaff: \"from written instruction, but\")"
+    },
+    {
+     "q": "46",
+     "old": "the Greek work Evangely",
+     "new": "the Greek word Evangely",
+     "why": "printer's error, \"work\" for \"word\" (in Schaff 1877 too)"
+    },
+    {
+     "q": "110",
+     "old": "Why Are the evil angels called devils that is,",
+     "new": "Why are the evil angels called devils, that is,",
+     "why": "capital and lost comma"
+    },
+    {
+     "q": "110",
+     "old": "Why Are the evil angels called devils that is,",
+     "new": "Why are the evil angels called devils, that is,",
+     "why": "capital and lost comma (the unit's title too)",
+     "field": "title"
+    },
+    {
+     "q": "172",
+     "old": "the serpents head",
+     "new": "the serpent's head",
+     "why": "lost apostrophe"
+    },
+    {
+     "q": "186",
+     "old": "during the birth, VOL. II.--H H and after",
+     "new": "during the birth, and after",
+     "why": "the printed page's running head ran into the answer"
+    },
+    {
+     "q": "246",
+     "old": "from heaven. Pet. i. 12.",
+     "new": "from heaven. 1 Pet. i. 12.",
+     "why": "lost \"1\""
+    },
+    {
+     "q": "329",
+     "old": "lCor.x.17.",
+     "new": "1 Cor. x. 17.",
+     "why": "scan error"
+    },
+    {
+     "q": "336",
+     "old": "\"With what does it end?",
+     "new": "With what does it end?",
+     "why": "stray quotation mark"
+    },
+    {
+     "q": "336",
+     "old": "\"With what does it end?",
+     "new": "With what does it end?",
+     "why": "stray quotation mark (the unit's title too)",
+     "field": "title"
+    },
+    {
+     "q": "383",
+     "old": "Matt. xxv 46.",
+     "new": "Matt. xxv. 46.",
+     "why": "lost full stop"
+    },
+    {
+     "q": "418",
+     "old": "Lect, Myst.",
+     "new": "Lect. Myst.",
+     "why": "comma for full stop"
+    },
+    {
+     "q": "487",
+     "old": "transgressions.. Gal.",
+     "new": "transgressions. Gal.",
+     "why": "doubled full stop"
+    },
+    {
+     "q": "570",
+     "old": "the flock.. 1 Pet.",
+     "new": "the flock. 1 Pet.",
+     "why": "doubled full stop"
+    },
+    {
+     "q": "596",
+     "old": "thou shalt hare treasure",
+     "new": "thou shalt have treasure",
+     "why": "typo"
+    },
+    {
+     "q": "604",
+     "old": "what passion is thereby Envy.",
+     "new": "what passion is thereby cut off? Envy.",
+     "why": "lost \"cut off?\""
+    },
+    {
+     "q": "604",
+     "old": "what passion is thereby",
+     "new": "what passion is thereby cut off?",
+     "why": "lost \"cut off?\" (the unit's title)",
+     "field": "title"
+    },
+    {
+     "q": "608",
+     "old": " 2 [Greek: Ἡ κοίμησις . German: Der Tag der Entschlafung .--Ed.] 3 Greek: πνευματικὴ ἱεροσυλία. German: Simonie .",
+     "new": "",
+     "why": "two footnotes from elsewhere ran into the answer"
+    },
+    {
+     "q": "610",
+     "old": "Not only should lie immediately",
+     "new": "Not only should he immediately",
+     "why": "typo"
+    }
+   ]
+  }
+ ]
+}

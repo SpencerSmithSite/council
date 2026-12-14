@@ -5,6 +5,20 @@ All notable changes to Council will be documented in this file.
 Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 `30.0.0` predate that scheme and are left as they were written.
 
+## [Unreleased]
+
+### Fixed
+
+- **Catechism wording.** 59 typing and scanning errors in the catechisms'
+  e-texts are corrected to match the printed editions: "dumb images" (not
+  "dump") in Heidelberg 98, "chastity" in Westminster 71, the Westminster
+  preface to the Ten Commandments as the 1647 text has it, a page heading
+  that ran into Philaret 186, and others across the Westminster Shorter,
+  Heidelberg, Luther's Small, Spurgeon's Puritan and Philaret catechisms. The
+  old wording that is simply old ("thee", "hath", "Evangely") is unchanged.
+  Home's catechism question now also asks Luther's "Amen. What does this
+  mean?" and Philaret 604, which the errors had hidden.
+
 ## [2026.12.13+11] - 2026-12-13
 
 ### New
