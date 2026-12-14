@@ -100,6 +100,11 @@ struct GoldenQuery: Decodable, Sendable, CustomTestStringConvertible {
         let ranks: [Double?]
     }
 
+    struct ScriptureCall: Decodable, Sendable, Equatable {
+        let title: String
+        let ids: [Int]
+    }
+
     struct Rag: Decodable, Sendable {
         let lexicalCalls: [LexicalCall]
         let lexical: [Int]
@@ -113,6 +118,8 @@ struct GoldenQuery: Decodable, Sendable, CustomTestStringConvertible {
         let semantic: [Int]
         let fused: [Int]
         let namedTraditionCalls: [LexicalCall]
+        /// The KJV chapters the question names, as looked up.
+        let scripture: [ScriptureCall]
         let final: [Int]
         let finalContent: [FinalContent]
 
