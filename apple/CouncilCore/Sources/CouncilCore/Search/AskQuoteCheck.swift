@@ -121,30 +121,9 @@ public enum AskQuoteCheck {
         return AskQuotePlan(retrieved: rows, matches: matches.map(\.kind), verdict: record)
     }
 
-    /// The words of `content` that `match` covers, on one line, cut to 280
-    /// code units: the source's own words, which may differ from the
-    /// reader's.
+    /// The source's own words for `match` (`QuoteCheck.sourceWords`).
     public static func quotedWords(_ content: String, _ match: QuoteMatch) -> String {
-        let units = Array(content.utf16)
-        guard match.range.lowerBound >= 0, match.range.upperBound <= units.count else { return "" }
-        // `replaceAll(RegExp(r'\s+'), ' ')`, then `trim()`.
-        var collapsed: [UInt16] = []
-        var inSpace = false
-        for unit in units[match.range] {
-            if DartText.isRegExpWhitespace(unit) {
-                if !inSpace { collapsed.append(0x20) }
-                inSpace = true
-            } else {
-                collapsed.append(unit)
-                inSpace = false
-            }
-        }
-        let words = DartText.trimmed(String(decoding: collapsed, as: UTF16.self))
-        let wordUnits = Array(words.utf16)
-        guard wordUnits.count > 280 else { return words }
-        var end = 280
-        if isHighSurrogate(wordUnits[end - 1]) { end -= 1 }
-        return DartText.trimmedRight(String(decoding: wordUnits[..<end], as: UTF16.self)) + "\u{2026}"
+        QuoteCheck.sourceWords(content, match)
     }
 
     /// About `excerptLength` code units of `content` around `match`, for the
@@ -230,7 +209,7 @@ public struct AskQuoteVerdict: Sendable, Hashable {
     /// Which of the answer's citations holds it, counted from 0, or nil
     /// when none does.
     public let citation: Int?
-    /// The source's own words where it matched (`AskQuoteCheck.quotedWords`).
+    /// The source's own words where it matched (`QuoteCheck.sourceWords`).
     public let words: String?
     /// How many works hold it as closely.
     public let alsoIn: Int

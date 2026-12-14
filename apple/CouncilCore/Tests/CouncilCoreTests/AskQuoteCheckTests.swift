@@ -49,7 +49,7 @@ struct AskQuoteCheckTests {
         #expect(verdict.kind == .exact)
         #expect(verdict.quote == Self.line)
         #expect(verdict.citation == 0)
-        #expect(verdict.words == "our heart is restless, until it repose in Thee")
+        #expect(verdict.words == "\u{2026}our heart is restless, until it repose in Thee.")
         #expect(verdict.alsoIn == 2)
         #expect(verdict.namedAuthor == "Martin Luther")
         #expect(verdict.headline == "Word for word")
@@ -105,7 +105,7 @@ struct AskQuoteCheckTests {
         #expect(plan.matches == [.none, .exact])
         #expect(plan.verdict?.kind == .exact)
         #expect(plan.verdict?.citation == 1)
-        #expect(plan.verdict?.words == "our heart is restless until it repose in Thee")
+        #expect(plan.verdict?.words == "\u{2026}our heart is restless until it repose in Thee\u{2026}")
     }
 
     @Test func oneWordHasNothingToCheck() {

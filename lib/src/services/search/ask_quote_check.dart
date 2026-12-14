@@ -166,19 +166,9 @@ class AskQuoteCheck {
   static String _content(Map<String, dynamic> row) =>
       row['content'] as String? ?? '';
 
-  /// The words of [content] that [match] covers, on one line, cut to 280
-  /// code units: the source's own words, which may differ from the reader's.
-  static String quotedWords(String content, QuoteMatch match) {
-    if (match.start < 0 || match.end > content.length) return '';
-    final words = content
-        .substring(match.start, match.end)
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-    if (words.length <= 280) return words;
-    var end = 280;
-    if (_isHighSurrogate(words.codeUnitAt(end - 1))) end--;
-    return '${words.substring(0, end).trimRight()}…';
-  }
+  /// The source's own words for [match] ([QuoteCheck.sourceWords]).
+  static String quotedWords(String content, QuoteMatch match) =>
+      QuoteCheck.sourceWords(content, match);
 
   /// About [excerptLength] code units of [content] around [match], for the
   /// model: from the start of the sentence the matched words are in (when
@@ -261,7 +251,7 @@ class AskQuoteVerdict {
   /// none does.
   final int? citation;
 
-  /// The source's own words where it matched ([AskQuoteCheck.quotedWords]).
+  /// The source's own words where it matched ([QuoteCheck.sourceWords]).
   final String? words;
 
   /// How many works hold it as closely.

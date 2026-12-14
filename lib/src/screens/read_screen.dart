@@ -1316,16 +1316,11 @@ String _snippetAt(String body, int start) {
 /// first result) when a passage holds the line.
 Widget _verdictCard(BuildContext context, QuoteVerdict verdict,
     Map<String, dynamic>? row, LibraryScope? scope) {
-  final content = row?['content'] as String? ?? '';
   final found = row != null && verdict.kind != QuoteMatchKind.none;
-  var words = found
-      ? content
-          .substring(verdict.match.start, verdict.match.end)
-          .replaceAll(RegExp(r'\s+'), ' ')
+  final words = found
+      ? QuoteCheck.sourceWords(
+          row['content'] as String? ?? '', verdict.match)
       : null;
-  if (words != null && words.length > 280) {
-    words = '${words.substring(0, 280).trimRight()}…';
-  }
   return QuoteVerdictCard(
     verdict: verdict,
     words: words,

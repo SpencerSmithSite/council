@@ -169,7 +169,9 @@ struct QuoteCheckTests {
         #expect(found.alsoNote == "Also in 2 other works.")
         let partial = QuoteVerdict(kind: .partial, quote: "x y", alsoIn: 2, namedAuthor: "Martin Luther")
         #expect(partial.headline() == "Only in part")
-        #expect(partial.attributionNote("John Calvin") == nil)
+        #expect(partial.attributionNote("John Calvin") == "Closest found in John Calvin, not Martin Luther.")
+        #expect(partial.attributionNote("Luther") == nil)
+        #expect(partial.attributionNote(nil) == nil)
         #expect(partial.alsoNote == "Also in 1 other work.")
         let none = QuoteVerdict(kind: .none, quote: "x y")
         #expect(none.headline() == "Not in your library")
@@ -192,5 +194,41 @@ struct QuoteCheckTests {
         #expect(QuoteCheck.yearOf("150 BC") == -150)
         #expect(QuoteCheck.yearOf("unknown") > 3000)
         #expect(QuoteCheck.yearOf(nil) > 3000)
+    }
+
+    // MARK: sourceWords
+
+    private func shown(_ quote: String, _ content: String) -> String {
+        QuoteCheck.sourceWords(content, QuoteCheck.match(quote, content))
+    }
+
+    static let madeGod = "He was made man that we might be made God."
+
+    @Test func sourceWordsWordForWordWithTheirFullStop() {
+        #expect(shown("our heart is restless until it repose in Thee", Self.augustine)
+            == "\u{2026}our heart is restless, until it repose in Thee.")
+        #expect(shown("made man that we might be made God", Self.madeGod)
+            == "\u{2026}made man that we might be made God.")
+    }
+
+    @Test func sourceWordsCloseMatchReachesToTheEndsOfItsSentence() {
+        #expect(shown("he was made man so that we might be made God", Self.madeGod)
+            == "He was made man that we might be made God.")
+        let translated = "Thou hast made us for Thyself, and our hearts are restless until they rest in You."
+        let m = QuoteCheck.match("our heart is restless until it rests in thee", translated)
+        #expect(m.kind == .partial)
+        #expect(QuoteCheck.sourceWords(translated, m) == "\u{2026}our hearts are restless until they rest in You.")
+    }
+
+    @Test func sourceWordsNotMoreThanSixWordsAndSaysWhereItStopsShort() {
+        let long = "One two three four five six seven eight nine our heart is restless until it rests in thee "
+            + "and ten eleven twelve thirteen fourteen fifteen sixteen"
+        let m = QuoteCheck.match("our heart is restless until it rest in thee", long)
+        #expect(m.kind == .near)
+        #expect(QuoteCheck.sourceWords(long, m) == "\u{2026}our heart is restless until it rests in thee\u{2026}")
+    }
+
+    @Test func sourceWordsNothingForNoMatch() {
+        #expect(QuoteCheck.sourceWords(Self.madeGod, .nothing) == "")
     }
 }

@@ -4,31 +4,49 @@ import '../services/search/quote_check.dart';
 import '../theme/app_theme.dart';
 import '../theme/quiet_widgets.dart';
 
-/// "Exact" or "Close" beside a search result or an Ask citation: how much
-/// weight it can bear as the source of the words asked about. Nothing for a
-/// passage that only shares words.
+/// "Exact", "Close" or "In part" beside a search result or an Ask citation:
+/// how much weight it can bear as the source of the words asked about, in
+/// the verdict's own terms (word for word, nearly, only in part). Nothing for
+/// a passage that only shares words.
 class QuoteMatchLabel extends StatelessWidget {
   final QuoteMatchKind kind;
 
   const QuoteMatchLabel(this.kind, {super.key});
 
+  /// The label's word, or null for a passage that doesn't hold the words.
+  static String? word(QuoteMatchKind kind) => switch (kind) {
+        QuoteMatchKind.exact => 'Exact',
+        QuoteMatchKind.near => 'Close',
+        QuoteMatchKind.partial => 'In part',
+        QuoteMatchKind.none => null,
+      };
+
   @override
   Widget build(BuildContext context) {
+    final text = word(kind);
+    if (text == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final exact = kind == QuoteMatchKind.exact;
     final colour =
         exact ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant;
     return Semantics(
-      label: exact ? 'Exact match' : 'Close match',
+      label: switch (kind) {
+        QuoteMatchKind.exact => 'Exact match',
+        QuoteMatchKind.near => 'Close match',
+        _ => 'Matches in part',
+      },
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: colour.withValues(alpha: 0.5), width: 0.5),
+          border: Border.all(
+              color: colour.withValues(
+                  alpha: kind == QuoteMatchKind.partial ? 0.3 : 0.5),
+              width: 0.5),
         ),
         child: Text(
-          exact ? 'Exact' : 'Close',
+          text,
           style: theme.textTheme.labelSmall?.copyWith(
             color: colour,
             fontWeight: FontWeight.w600,

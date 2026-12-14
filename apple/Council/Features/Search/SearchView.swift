@@ -18,7 +18,8 @@ import SwiftUI
 /// search screens do.
 ///
 /// Each result that holds what was typed word for word is labelled Exact,
-/// one that nearly does Close (`QuoteCheck`). A quotation in quote marks, or
+/// one that nearly does Close, one that holds most of it In part
+/// (`QuoteCheck`). A quotation in quote marks, or
 /// a long line found as typed, gets a verdict in a glass banner under the
 /// scope control (`QuoteVerdictBanner`): word for word, nearly, only in
 /// part, or not in the library, with the source's own words and whose they
@@ -438,7 +439,7 @@ private struct SearchResults: Sendable {
                     verdictRow = QuoteVerdictFound(
                         unitID: row.id, sourceID: row.sourceId ?? -1, sourceTitle: row.sourceTitle ?? "Untitled",
                         title: row.title, author: row.sourceAuthor,
-                        words: Self.quotedWords(row.content, judged.match.range))
+                        words: QuoteCheck.sourceWords(row.content, judged.match))
                 }
             }
         }
@@ -474,16 +475,6 @@ private struct SearchResults: Sendable {
         }
         return SearchResults(query: query, scope: scope, hits: hits, groups: order.compactMap { groups[$0] },
                              verdict: verdict, verdictRow: verdictRow)
-    }
-
-    /// The words of `content` in `range` (UTF-16), on one line, cut to about
-    /// three lines of the banner.
-    nonisolated static func quotedWords(_ content: String, _ range: Range<Int>) -> String {
-        let units = Array(content.utf16)
-        guard range.lowerBound >= 0, range.upperBound <= units.count else { return "" }
-        let words = String(decoding: units[range], as: UTF16.self)
-            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        return words.count > 280 ? String(words.prefix(280)).trimmingCharacters(in: .whitespaces) + "\u{2026}" : words
     }
 
     /// Whether these are the results for `query` within `scope`, rather than
@@ -648,25 +639,45 @@ private struct QuoteVerdictFound: Sendable, Hashable {
     let words: String
 }
 
-/// "Exact" or "Close" beside a result or an Ask citation: how much weight it
-/// can bear as the source of what was typed. Nothing for a passage that only shares words.
-/// Part of the row (the content layer), so a tinted capsule, not glass.
-/// Ask's citations wear it too (`ChatView`).
+/// "Exact", "Close" or "In part" beside a result or an Ask citation: how
+/// much weight it can bear as the source of what was typed, in the verdict's
+/// own terms (word for word, nearly, only in part). Nothing for a passage
+/// that only shares words. Part of the row (the content layer), so a tinted
+/// capsule, not glass. Ask's citations wear it too (`ChatView`).
 struct MatchLabel: View {
     let kind: QuoteMatchKind
     @Environment(\.councilPalette) private var palette
 
     var body: some View {
-        let exact = kind == .exact
-        let tint = exact ? palette.accent : palette.secondaryLabel
-        Text(exact ? "Exact" : "Close")
-            .font(.quietMeta.weight(.semibold))
-            .foregroundStyle(tint)
-            .padding(.horizontal, QuietSpace.s)
-            .padding(.vertical, 2)
-            .background(tint.opacity(exact ? 0.12 : 0.08), in: .capsule)
-            .fixedSize()
-            .accessibilityLabel(exact ? "Exact match" : "Close match")
+        if let word {
+            let exact = kind == .exact
+            let tint = exact ? palette.accent : palette.secondaryLabel
+            Text(word)
+                .font(.quietMeta.weight(.semibold))
+                .foregroundStyle(tint)
+                .padding(.horizontal, QuietSpace.s)
+                .padding(.vertical, 2)
+                .background(tint.opacity(exact ? 0.12 : kind == .near ? 0.08 : 0.05), in: .capsule)
+                .fixedSize()
+                .accessibilityLabel(accessibilityText)
+        }
+    }
+
+    private var word: String? {
+        switch kind {
+        case .exact: "Exact"
+        case .near: "Close"
+        case .partial: "In part"
+        case .none: nil
+        }
+    }
+
+    private var accessibilityText: String {
+        switch kind {
+        case .exact: "Exact match"
+        case .near: "Close match"
+        default: "Matches in part"
+        }
     }
 }
 

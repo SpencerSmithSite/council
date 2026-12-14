@@ -110,17 +110,19 @@ class QuoteVerdict {
       };
 
   /// Who the line was found under, when the reader pinned it on someone
-  /// else: "Found in John Calvin, not Martin Luther." Null when they named
-  /// no one, when it is theirs, and when it wasn't found closely enough to
-  /// say (in part, or not at all).
+  /// else: "Found in John Calvin, not Martin Luther." Found only in part (a
+  /// line remembered in another translation, say), the closest words are
+  /// still named: "Closest found in John Calvin, not Martin Luther." Null
+  /// when they named no one, when it is theirs, and when it wasn't found at
+  /// all.
   String? attributionNote(String? foundAuthor) {
     final named = namedAuthor;
-    if (named == null) return null;
-    if (kind != QuoteMatchKind.exact && kind != QuoteMatchKind.near) {
-      return null;
-    }
+    if (named == null || kind == QuoteMatchKind.none) return null;
     final found = foundAuthor?.trim() ?? '';
     if (found.isNotEmpty && QuoteCheck.sameAuthor(named, found)) return null;
+    if (kind == QuoteMatchKind.partial) {
+      return found.isEmpty ? null : 'Closest found in $found, not $named.';
+    }
     return found.isEmpty
         ? 'Not found under $named.'
         : 'Found in $found, not $named.';
@@ -627,4 +629,112 @@ class QuoteCheck {
     }
     return word.toLowerCase();
   }
+
+  /// How many words [sourceWords] reaches past a close match, to the end of
+  /// its sentence, to show what the source has where the reader's words
+  /// differ.
+  static const int contextWords = 6;
+
+  /// The source's own words for [match] in [content], on one line, as a
+  /// verdict shows them: cut to 280 code units, with "…" where they stop
+  /// short of their sentence.
+  ///
+  /// A close match (near or partial) reaches on to the start and end of its
+  /// sentence when that is no more than [contextWords] words away, so a line
+  /// remembered as "…rests in thee" shows the source's "…rest in You."
+  /// rather than stopping at "in". A full stop (or ? ! ; :) straight after
+  /// the words is kept.
+  static String sourceWords(String content, QuoteMatch match) {
+    final n = content.length;
+    if (match.kind == QuoteMatchKind.none ||
+        match.start < 0 ||
+        match.end > n ||
+        match.start >= match.end) {
+      return '';
+    }
+    var from = match.start, to = match.end;
+    if (match.kind != QuoteMatchKind.exact) {
+      // Forward to the end of the sentence.
+      var words = 0, inWord = false, reached = false, end = to, i = to;
+      for (; i < n; i++) {
+        final c = content.codeUnitAt(i);
+        if (c == 0x0A) {
+          reached = true;
+          break;
+        }
+        if (_isTerminator(c)) {
+          end = i + 1;
+          reached = true;
+          break;
+        }
+        if (_isSpaceUnit(c)) {
+          inWord = false;
+        } else {
+          if (!inWord && ++words > contextWords) break;
+          inWord = true;
+          end = i + 1;
+        }
+      }
+      if (i >= n) reached = true;
+      if (reached) to = end;
+      // Back to its start.
+      words = 0;
+      inWord = false;
+      reached = false;
+      var start = from;
+      i = from - 1;
+      for (; i >= 0; i--) {
+        final c = content.codeUnitAt(i);
+        if (c == 0x0A || _isTerminator(c)) {
+          reached = true;
+          break;
+        }
+        if (_isSpaceUnit(c)) {
+          inWord = false;
+        } else {
+          if (!inWord && ++words > contextWords) break;
+          inWord = true;
+          start = i;
+        }
+      }
+      if (i < 0) reached = true;
+      if (reached) from = start;
+    }
+    if (to < n && _isTerminator(content.codeUnitAt(to))) to++;
+    var before = from - 1;
+    while (before >= 0 && _isSpaceUnit(content.codeUnitAt(before))) {
+      before--;
+    }
+    final opens = before < 0 ||
+        content.codeUnitAt(before) == 0x0A ||
+        _isTerminator(content.codeUnitAt(before));
+    var after = to;
+    while (after < n &&
+        _isSpaceUnit(content.codeUnitAt(after)) &&
+        content.codeUnitAt(after) != 0x0A) {
+      after++;
+    }
+    final closes = (to > 0 && _isTerminator(content.codeUnitAt(to - 1))) ||
+        after >= n ||
+        content.codeUnitAt(after) == 0x0A;
+    var text = content
+        .substring(from, to)
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    var cut = !closes;
+    if (text.length > 280) {
+      var end = 280;
+      final unit = text.codeUnitAt(end - 1);
+      if (unit >= 0xD800 && unit <= 0xDBFF) end--;
+      text = text.substring(0, end).trimRight();
+      cut = true;
+    }
+    return '${opens ? '' : '…'}$text${cut ? '…' : ''}';
+  }
+
+  static bool _isTerminator(int c) =>
+      c == 0x2E || c == 0x3F || c == 0x21 || c == 0x3B || c == 0x3A;
+
+  static bool _isSpaceUnit(int c) =>
+      c == 0x20 || c == 0x09 || c == 0x0A || c == 0x0D || c == 0xA0;
 }

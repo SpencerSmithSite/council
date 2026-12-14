@@ -81,7 +81,7 @@ void main() {
       expect(verdict.kind, QuoteMatchKind.exact);
       expect(verdict.quote, line);
       expect(verdict.citation, 0);
-      expect(verdict.words, 'our heart is restless, until it repose in Thee');
+      expect(verdict.words, '…our heart is restless, until it repose in Thee.');
       expect(verdict.alsoIn, 2);
       expect(verdict.namedAuthor, 'Martin Luther');
       expect(verdict.headline, 'Word for word');
@@ -158,8 +158,8 @@ void main() {
       expect(plan.matches, [QuoteMatchKind.none, QuoteMatchKind.exact]);
       expect(plan.verdict!.kind, QuoteMatchKind.exact);
       expect(plan.verdict!.citation, 1);
-      expect(
-          plan.verdict!.words, 'our heart is restless until it repose in Thee');
+      expect(plan.verdict!.words,
+          '…our heart is restless until it repose in Thee…');
     });
 
     test('one word has nothing to check', () {

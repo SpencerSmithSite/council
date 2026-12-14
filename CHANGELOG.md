@@ -16,8 +16,18 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   the source has them and who wrote them. The passage that holds the line is
   among the sources the answer is written from, even when the question's
   other words would have missed it. Each source under an answer that holds
-  the line is marked Exact or Close, as in Search, so a passage that is only
-  on the topic is never read as where the words come from.
+  the line is marked Exact, Close or In part, as in Search, so a passage that
+  is only on the topic is never read as where the words come from.
+
+### Changes
+
+- **A line found only in part is labelled In part, not Close,** in Search
+  and Ask, so the label agrees with the verdict above it.
+- **"Is this quote real?" names the closest source even for a line found
+  only in part,** such as one remembered from another translation: *Closest
+  found in Augustine of Hippo, not Martin Luther.* The source's words run on
+  to the end of their sentence, so you see what it has where your words
+  differ ("…until they rest in You."), and a cut is marked with "…".
 
 ## [2026.12.13+11] - 2026-12-13
 
