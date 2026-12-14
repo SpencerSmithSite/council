@@ -5,15 +5,6 @@ All notable changes to Council will be documented in this file.
 Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 `30.0.0` predate that scheme and are left as they were written.
 
-## [Unreleased]
-
-### New
-
-- **Three more catechisms in the library.** The Baltimore Catechism (Nos. 1
-  and 2), the Catholic catechism of 1885, and the Catechism of the Church of
-  England from the 1662 Prayer Book. The Baltimore No. 2 and the Anglican
-  catechism can be picked for the question on Home.
-
 ## [2026.12.13+11] - 2026-12-13
 
 ### New

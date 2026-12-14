@@ -38,8 +38,6 @@ _CCEL_FOOTER = re.compile(
 # shown half there. Philaret 604 reads "what passion is thereby Envy."
 SKIP = {
     "the-longer-catechism-of-the-orthodox-catholic-eastern-church": {604},
-    # "What is your name?" "N. or M." is a blank for the child's own name.
-    "the-catechism-of-the-church-of-england": {1},
 }
 
 
@@ -240,6 +238,10 @@ def luther_small(db, slug):
 
 _SPEAKER = re.compile(r"^(?:Question|Ques|Que|Catechist|Answer|Ans|Q|A)\.\s+")
 
+# Not questions for Home: the Anglican "What is your name?", whose answer
+# "N. or M." is a blank for the child's own name.
+_NOT_FOR_HOME = {"the-catechism-of-the-church-of-england": {1}}
+
 
 def speaker_units(db, slug):
     """Catechisms from tools/ingest_catechisms.py: one unit per question,
@@ -257,7 +259,7 @@ def speaker_units(db, slug):
         m = re.search(r"(?:^Question |\u2014 Q\. )(\d+[a-z]?)$", title)
         if not m:
             continue
-        if number in SKIP.get(slug, ()):
+        if number in SKIP.get(slug, ()) or number in _NOT_FOR_HOME.get(slug, ()):
             continue
         question, _, answer = content.partition("\n\n")
         paras = [p for p in answer.split("\n\n")

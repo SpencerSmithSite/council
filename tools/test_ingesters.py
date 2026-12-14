@@ -13,6 +13,7 @@ Each case here is one that was actually got wrong, and the comment says how.
     python3 tools/test_ingesters.py
 """
 
+import json
 import sqlite3
 import sys
 from pathlib import Path
@@ -23,6 +24,7 @@ import build_packs  # noqa: E402
 import html_text  # noqa: E402
 import ingest_catechisms as catechisms  # noqa: E402
 import ingest_ccel as ccel  # noqa: E402
+import load_ccel  # noqa: E402
 import ingest_reformation as reformation  # noqa: E402
 import ingest_orthodox as orthodox  # noqa: E402
 import ingest_treasury as treasury  # noqa: E402
@@ -498,13 +500,51 @@ def test_anglican_catechism():
         check("a correction that no longer matches stops the run", True, True)
 
 
+def test_loading_keeps_readers_ids():
+    """Readers' highlights and notes are stored against content-unit ids, so
+    loading new works must only append: new units go above every id the
+    published packs have carried, even when the database's own top id has
+    fallen below that, and a source readers may hold is never replaced
+    without saying so. The catechisms added by ingest_catechisms.py replace
+    nothing published."""
+    conn = sqlite3.connect(":memory:")
+    conn.executescript("""
+        CREATE TABLE sources (id INTEGER PRIMARY KEY, title TEXT);
+        CREATE TABLE content_units (id INTEGER PRIMARY KEY, source_id INTEGER);
+        INSERT INTO sources VALUES (1, 'The Heidelberg Catechism'),
+                                   (2, 'A Draft Not Yet Published');
+        INSERT INTO content_units VALUES (10, 1), (11, 1), (40, 2);
+    """)
+    # Everything up to 50 has been published; unit 50 was later pruned.
+    assert load_ccel.first_free_id(conn, 50) == 51
+    assert load_ccel.first_free_id(conn, 0) == 41
+
+    def replacing(title, supersedes=()):
+        record = {"title": title, "supersedes": list(supersedes)}
+        return load_ccel.published_replacements(conn, [record], 30)
+
+    assert replacing("The Heidelberg Catechism") == [(1, "The Heidelberg Catechism")]
+    assert replacing("New Title", ["The Heidelberg Catechism"]) == [
+        (1, "The Heidelberg Catechism")]
+    assert replacing("A Draft Not Yet Published") == []
+    assert replacing("Baltimore Catechism No. 2") == []
+
+    ledger = json.loads(load_ccel.LEDGER.read_text(encoding="utf-8"))
+    published = {entry["title"] for entry in ledger["sources"].values()}
+    assert load_ccel.published_mark() == ledger["maxUnitId"]
+    records = json.loads(catechisms.UNITS.read_text(encoding="utf-8"))
+    for record in records:
+        for title in [record["title"], *record.get("supersedes", [])]:
+            assert title not in published, title
+
+
 def main():
     for test in (test_creators, test_public_domain, test_display_matter,
                  test_titles, test_containment, test_reference_apparatus,
                  test_front_matter, test_psalm_pages,
                  test_ledger_keys, test_ledger_shape, test_inline_tags,
                  test_ccel_footnote_lines, test_web_edition_leftovers,
-                 test_anglican_catechism):
+                 test_anglican_catechism, test_loading_keeps_readers_ids):
         test()
 
     print()
