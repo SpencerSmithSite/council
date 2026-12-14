@@ -83,6 +83,32 @@ class HomeScreenState extends State<HomeScreen> {
     await _loadDetails(_recent ?? const []);
   }
 
+  /// Stopping throws away the plan's place, and the menu item sits by the
+  /// menu's button, where a second quick tap lands: so it asks first.
+  Future<void> _confirmStop(ReadingPlan plan) async {
+    final stop = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Stop this reading plan?'),
+        content: Text(plan.done == 0 || plan.isFinished
+            ? '${plan.name} will be removed from Home.'
+            : 'Your place in ${plan.name}, day ${plan.done + 1} of '
+                '${plan.days}, will be lost.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Stop plan'),
+          ),
+        ],
+      ),
+    );
+    if (stop ?? false) await _changePlans((s) => s.remove(plan.id));
+  }
+
   Future<void> _beginPlan() async {
     final plan = await showReadingPlanPicker(context);
     if (plan == null) return;
@@ -285,7 +311,7 @@ class HomeScreenState extends State<HomeScreen> {
                       onMarkUnread: () =>
                           _changePlans((s) => s.markUnread(plan.id)),
                       onRestart: () => _changePlans((s) => s.restart(plan.id)),
-                      onStop: () => _changePlans((s) => s.remove(plan.id)),
+                      onStop: () => _confirmStop(plan),
                       onBeginAnother: _beginPlan,
                       onReminder: () => showReadingReminderSheet(context),
                     ),
@@ -849,7 +875,7 @@ class _PlanMenu extends StatelessWidget {
         const PopupMenuItem(
             value: 'another', child: Text('Begin another plan')),
         const PopupMenuDivider(),
-        const PopupMenuItem(value: 'stop', child: Text('Stop this plan')),
+        const PopupMenuItem(value: 'stop', child: Text('Stop this plan…')),
       ],
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),

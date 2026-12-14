@@ -715,6 +715,9 @@ private struct PlanMenu: View {
     let plan: ReadingPlan
     let beginAnother: () -> Void
     let setReminder: () -> Void
+    /// Stopping throws away the plan's place, and the item sits by the
+    /// menu's button, where a second quick tap lands: so it asks first.
+    @State private var confirmingStop = false
 
     var body: some View {
         Menu {
@@ -734,8 +737,8 @@ private struct PlanMenu: View {
             Divider()
             // No icon: a menu draws it in the app's accent, not the
             // destructive red of the title.
-            Button("Stop This Plan", role: .destructive) {
-                model.changePlans { $0.remove(plan.id) }
+            Button("Stop This Plan…", role: .destructive) {
+                confirmingStop = true
             }
         } label: {
             Image(systemName: "ellipsis")
@@ -751,6 +754,20 @@ private struct PlanMenu: View {
         #endif
         .fixedSize()
         .accessibilityLabel("Plan Options")
+        .confirmationDialog("Stop this reading plan?", isPresented: $confirmingStop, titleVisibility: .visible) {
+            Button("Stop Plan", role: .destructive) {
+                model.changePlans { $0.remove(plan.id) }
+            }
+        } message: {
+            Text(stopMessage)
+        }
+    }
+
+    /// What stopping loses: the days marked read, if any.
+    private var stopMessage: String {
+        plan.done == 0 || plan.isFinished
+            ? "\(plan.name) will be removed from Home."
+            : "Your place in \(plan.name), day \(plan.done + 1) of \(plan.days), will be lost."
     }
 
     /// "7:00" or "7:00 AM", as the reader's locale writes a time.
