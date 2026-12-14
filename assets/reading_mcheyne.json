@@ -1,0 +1,7 @@
+{
+  "comment": "Robert Murray M'Cheyne's Calendar for Daily Readings (1842, public domain). The days are filled in from the printed calendar; until then the list is empty and the plan isn't offered.",
+  "id": "mcheyne",
+  "name": "M'Cheyne's calendar",
+  "detail": "Old Testament once, New Testament and Psalms twice; four readings a day",
+  "days": []
+}

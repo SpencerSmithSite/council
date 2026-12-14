@@ -274,4 +274,68 @@ void main() {
     expect(p.dayOne, DateTime(2026, 12, 6));
     expect(p.readDays, isEmpty);
   });
+
+  group('calendars', () {
+    final titles = <String?>[
+      for (var i = 1; i <= 3; i++) 'Genesis $i',
+      for (var i = 1; i <= 2; i++) 'Luke $i',
+      'Psalms 1',
+    ];
+    final calendar = ReadingSchedule.parse(jsonEncode({
+      'id': 'test',
+      'name': 'A test calendar',
+      'detail': 'Two readings a day',
+      'days': [
+        ['Genesis 1', 'Luke 1:1-38'],
+        ['Genesis 2-3', 'Psalms 1'],
+      ],
+    }));
+
+    test('readings are chapters or verses of one, found by title', () {
+      expect(ScheduledReading.parse('Genesis 9-10')!.label, 'Genesis 9–10');
+      expect(ScheduledReading.parse('Luke 1:39-80')!.label, 'Luke 1:39–80');
+      expect(
+          ScheduledReading.parse('1 Corinthians 2')!.label, '1 Corinthians 2');
+      expect(ScheduledReading.parse('Genesis'), isNull);
+      expect(ScheduledReading.parse('Genesis 3-2'), isNull);
+      expect(ScheduledReading.parse('Genesis 2-3')!.sectionsIn(titles),
+          (start: 1, end: 3));
+      expect(ScheduledReading.parse('Genesis 3-4')!.sectionsIn(titles), isNull);
+      expect(calendar.fits(titles), isTrue);
+      expect(calendar.fits(titles.sublist(0, 3)), isFalse);
+    });
+
+    test('a calendar plan reads its day from the calendar', () {
+      final plan = ReadingPlan(
+        id: '1',
+        name: 'A test calendar',
+        sourceId: 970,
+        title: 'The Holy Bible',
+        first: 0,
+        count: 0,
+        days: 2,
+        started: DateTime(2026, 12, 14),
+        schedule: 'test',
+      );
+      expect(plan.readings(0, titles, calendar), const [
+        PlanReading(0, 1, label: 'Genesis 1'),
+        PlanReading(3, 4, label: 'Luke 1:1–38'),
+      ]);
+      expect(plan.readings(1, titles, calendar).first,
+          const PlanReading(1, 3, label: 'Genesis 2–3'));
+      // Without its calendar there is nothing to show.
+      expect(plan.readings(0, titles, null), isEmpty);
+
+      // Stored with a count of 0, which an older app skips.
+      final json = plan.toJson();
+      expect(json['schedule'], 'test');
+      expect(json['count'], 0);
+      expect(ReadingPlan.fromJson(json)!.schedule, 'test');
+      expect(ReadingPlan.fromJson({...json}..remove('schedule')), isNull);
+    });
+
+    test('a stretch plan has one reading, its portion', () {
+      expect(plan().readings(1, const [], null), const [PlanReading(3, 6)]);
+    });
+  });
 }

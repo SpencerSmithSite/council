@@ -450,6 +450,21 @@ private struct SidebarGlow: View {
 }
 #endif
 
+extension ReadingSchedule {
+    /// assets/reading_mcheyne.json, read once.
+    static let mcheyne: ReadingSchedule? = {
+        guard let url = Bundle.main.url(forResource: "reading_mcheyne", withExtension: "json"),
+              let data = try? Data(contentsOf: url)
+        else { return nil }
+        return try? ReadingSchedule(data: data)
+    }()
+
+    /// The calendar a plan follows, if it follows one this app has.
+    static func forPlan(_ plan: ReadingPlan) -> ReadingSchedule? {
+        plan.schedule == "mcheyne" ? mcheyne : nil
+    }
+}
+
 extension DailyCatechisms {
     /// assets/daily_catechism.json, read once, for Home and Settings.
     static let bundled: DailyCatechisms? = {
@@ -607,8 +622,13 @@ private struct PlanToday: View {
         if let day = plan.day(on: today) {
             let portion = plan.portion(day)
             let behind = plan.behind(on: today)
+            let readings: [PlanReading] = plan.schedule == nil ? [] : sections.map {
+                plan.readings(day, titles: $0.map(\.title), schedule: ReadingSchedule.forPlan(plan))
+            } ?? []
             VStack(alignment: .leading, spacing: QuietSpace.s) {
-                if let sections, sections.indices.contains(portion.lowerBound) {
+                if let sections, !readings.isEmpty {
+                    calendarDay(readings, day: day, sections: sections)
+                } else if plan.schedule == nil, let sections, sections.indices.contains(portion.lowerBound) {
                     NavigationLink(value: ReadingRoute.source(id: plan.sourceID, title: plan.title,
                                                               unitID: sections[portion.lowerBound].id)) {
                         summary(portion, day: day, titles: sections.map(\.title))
@@ -681,6 +701,45 @@ private struct PlanToday: View {
             .padding(.vertical, QuietSpace.xs)
             .accessibilityElement(children: .combine)
         }
+    }
+
+    /// A calendar plan's day: a few readings from across the Bible, each its
+    /// own line that opens where it starts, then the hairline.
+    private func calendarDay(_ readings: [PlanReading], day: Int, sections: [SectionHeader]) -> some View {
+        VStack(alignment: .leading, spacing: QuietSpace.xs) {
+            ForEach(Array(readings.enumerated()), id: \.offset) { index, reading in
+                NavigationLink(value: ReadingRoute.source(id: plan.sourceID, title: plan.title,
+                                                          unitID: sections[reading.sections.lowerBound].id)) {
+                    HStack(alignment: .lastTextBaseline, spacing: QuietSpace.m) {
+                        Text(reading.label ?? "")
+                            .font(.councilDisplay(size: 22, relativeTo: .title3))
+                            .foregroundStyle(palette.text)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        if index == 0 {
+                            Text("Day \(day + 1) of \(plan.days)")
+                                .font(.quietSecondary)
+                                .monospacedDigit()
+                                .foregroundStyle(palette.secondaryLabel)
+                        }
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens this reading")
+            }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(palette.separator)
+                    Capsule().fill(palette.accent)
+                        .frame(width: proxy.size.width * plan.fraction)
+                }
+            }
+            .frame(height: 2)
+            .padding(.top, QuietSpace.s)
+            .accessibilityHidden(true)
+        }
+        .padding(.vertical, QuietSpace.xs)
     }
 
     /// The portion's name and the day, any note under it, and the hairline.
@@ -871,10 +930,20 @@ struct ReadingPlanDaysView: View {
     }
 
     private func row(_ plan: ReadingPlan, day: Int, isToday: Bool) -> some View {
-        let portion = plan.portion(day)
-        let name = sections.map { PortionTitle(titles: $0.map(\.title), portion: portion) }
-        let title = name.map { $0.more == 0 ? $0.title : String(localized: "\($0.title) and \($0.more) more") }
-            ?? String(localized: "Day \(day + 1)")
+        let titles = sections?.map(\.title)
+        let readings = titles.map { plan.readings(day, titles: $0, schedule: ReadingSchedule.forPlan(plan)) } ?? []
+        let portion = readings.first?.sections ?? plan.portion(day)
+        let title: String
+        if let titles, let first = readings.first {
+            if plan.schedule != nil {
+                title = readings.compactMap(\.label).joined(separator: " · ")
+            } else {
+                let name = PortionTitle(titles: titles, portion: first.sections)
+                title = name.more == 0 ? name.title : String(localized: "\(name.title) and \(name.more) more")
+            }
+        } else {
+            title = String(localized: "Day \(day + 1)")
+        }
         let read = plan.isRead(day)
         var detail = String(localized: "Day \(day + 1)")
         if let date = plan.date(of: day) {
@@ -919,7 +988,7 @@ struct ReadingPlanDaysView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)
 
-            if let sections, sections.indices.contains(portion.lowerBound) {
+            if let sections, !readings.isEmpty, sections.indices.contains(portion.lowerBound) {
                 NavigationLink(value: ReadingRoute.source(id: plan.sourceID, title: plan.title,
                                                           unitID: sections[portion.lowerBound].id)) {
                     label
@@ -945,6 +1014,7 @@ struct ReadingPlanPicker: View {
     @State private var works: [ShelfSource]?
     /// The KJV, its title and sections, for the Bible plans.
     @State private var bible: (source: ShelfSource, titles: [String?])?
+    @State private var calendar: ReadingSchedule?
     @State private var failed = false
 
     var body: some View {
@@ -998,6 +1068,15 @@ struct ReadingPlanPicker: View {
                                 }
                                 .buttonStyle(.plain)
                             }
+                        }
+                        if let calendar {
+                            Button {
+                                start(name: calendar.name, work: bible.source, first: 0, count: 0,
+                                      days: calendar.days.count, schedule: calendar.id)
+                            } label: {
+                                row(title: calendar.name, detail: calendar.detail, isWork: false)
+                            }
+                            .buttonStyle(.plain)
                         }
                     } header: {
                         QuietLabel("The Bible")
@@ -1054,11 +1133,12 @@ struct ReadingPlanPicker: View {
             || (work.author ?? "").localizedCaseInsensitiveContains(text)
     }
 
-    private func start(name: String, work: ShelfSource, first: Int, count: Int, days: Int) {
+    private func start(name: String, work: ShelfSource, first: Int, count: Int, days: Int,
+                       schedule: String? = nil) {
         let now = Date.now
         begin(ReadingPlan(id: String(Int((now.timeIntervalSince1970 * 1000).rounded())), name: name,
                           sourceID: work.id, title: work.title, first: first, count: count, days: days,
-                          started: now))
+                          readDays: [], started: now, schedule: schedule))
         dismiss()
     }
 
@@ -1070,6 +1150,8 @@ struct ReadingPlanPicker: View {
             if let bibleID = HomeView.verses?.verse(for: .now)?.sourceID, let source = shelf.first(where: { $0.id == bibleID }) {
                 let titles = try await library.sections(ofSource: bibleID).map(\.title)
                 bible = titles.isEmpty ? nil : (source, titles)
+                // M'Cheyne's calendar, where the Bible has all its readings.
+                calendar = ReadingSchedule.mcheyne.flatMap { $0.fits(titles) ? $0 : nil }
             }
         } catch {
             failed = true

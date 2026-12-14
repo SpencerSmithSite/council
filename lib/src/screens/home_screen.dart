@@ -48,6 +48,9 @@ class HomeScreenState extends State<HomeScreen> {
   List<ReadingPlan> _plans = const [];
   Map<int, List<String?>> _planTitles = const {};
 
+  /// M'Cheyne's calendar, for plans that follow it.
+  ReadingSchedule? _mcheyne;
+
   @override
   void initState() {
     super.initState();
@@ -61,8 +64,12 @@ class HomeScreenState extends State<HomeScreen> {
     final catechisms = await DailyCatechisms.load();
     final recent = await RecentReadingStore().load();
     final plans = await ReadingPlanStore().load();
+    final mcheyne = plans.any((p) => p.schedule != null)
+        ? await ReadingSchedule.loadMcheyne()
+        : null;
     if (!mounted) return;
     setState(() {
+      _mcheyne = mcheyne;
       _verse = verses.forDate(DateTime.now());
       _catechisms = catechisms;
       _recent = recent;
@@ -90,6 +97,7 @@ class HomeScreenState extends State<HomeScreen> {
         builder: (_) => ReadingPlanDaysScreen(
           planId: plan.id,
           titles: _planTitles[plan.sourceId],
+          calendar: plan.schedule == null ? null : _mcheyne,
           onOpen: (index) => Navigator.push(
             context,
             MaterialPageRoute(
@@ -318,6 +326,7 @@ class HomeScreenState extends State<HomeScreen> {
                   _PlanToday(
                     plan: plan,
                     titles: _planTitles[plan.sourceId],
+                    calendar: plan.schedule == null ? null : _mcheyne,
                     now: now,
                     onOpen: (index) =>
                         _open(plan.sourceId, plan.title, index: index),
@@ -686,9 +695,13 @@ class _PlanToday extends StatelessWidget {
   final ValueChanged<int> onMarkRead;
   final VoidCallback onShowDays;
 
+  /// The calendar the plan follows, when it follows one.
+  final ReadingSchedule? calendar;
+
   const _PlanToday({
     required this.plan,
     required this.titles,
+    required this.calendar,
     required this.now,
     required this.onOpen,
     required this.onMarkRead,
@@ -731,7 +744,7 @@ class _PlanToday extends StatelessWidget {
 
     final read = plan.byDate ? plan.isRead(day) : plan.readOn(now);
     final behind = plan.behindOn(now);
-    final name = titles == null
+    final name = titles == null || plan.schedule != null
         ? null
         : PortionTitle.of(titles, portion.start, portion.end);
     final dayLine = 'Day ${day + 1} of ${plan.days}';
@@ -757,7 +770,7 @@ class _PlanToday extends StatelessWidget {
               Text(dayLine, style: meta),
             ],
           ),
-          if (titles == null) ...[
+          if (titles == null || plan.schedule != null) ...[
             const SizedBox(height: 4),
             Text('Install this work again to carry on.', style: meta),
           ] else if (name != null && name.more > 0) ...[
@@ -782,10 +795,67 @@ class _PlanToday extends StatelessWidget {
       ),
     );
 
+    // A calendar plan's day is a few readings from across the Bible, each
+    // its own line that opens where it starts.
+    final readings = plan.schedule == null || titles == null
+        ? null
+        : plan.readings(day, titles, calendar);
+    final calendarBody = readings == null || readings.isEmpty
+        ? null
+        : Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (i, r) in readings.indexed)
+                  Semantics(
+                    button: true,
+                    label: i == 0 ? '${r.label}. $dayLine' : r.label,
+                    hint: 'Opens this reading',
+                    excludeSemantics: true,
+                    child: InkWell(
+                      onTap: () => onOpen(r.start),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Expanded(
+                              child: Text(r.label ?? '',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: heading?.copyWith(fontSize: 22)),
+                            ),
+                            if (i == 0) ...[
+                              const SizedBox(width: 12),
+                              Text(dayLine, style: meta),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 14),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(1),
+                  child: LinearProgressIndicator(
+                    value: plan.fraction,
+                    minHeight: 2,
+                    color: scheme.primary,
+                    backgroundColor: theme.dividerColor,
+                  ),
+                ),
+              ],
+            ),
+          );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (titles == null)
+        if (calendarBody != null)
+          calendarBody
+        else if (titles == null || plan.schedule != null)
           body
         else
           Semantics(

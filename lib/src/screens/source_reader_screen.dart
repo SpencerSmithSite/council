@@ -68,6 +68,9 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   /// what to say there.
   ({int index, ReadingPlan plan, int day, String text})? _marked;
 
+  /// M'Cheyne's calendar, for plans through this work that follow it.
+  ReadingSchedule? _mcheyne;
+
   /// The section read-aloud was last heard in, to tell whether the reader is
   /// following it (still on that section) when it moves on to the next.
   int? _lastSpokenUnit;
@@ -140,9 +143,13 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
       WHERE source_id = ? ORDER BY sequence
     ''', [widget.sourceId]);
     final plans = await ReadingPlanStore().load();
+    final mcheyne = plans.any((p) => p.schedule != null)
+        ? await ReadingSchedule.loadMcheyne()
+        : null;
     if (!mounted) return;
     setState(() {
       _sections = sections;
+      _mcheyne = mcheyne;
       _plans = [
         for (final p in plans)
           if (p.sourceId == widget.sourceId) p
@@ -211,8 +218,18 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   int? _dayEndingHere(ReadingPlan plan, DateTime now) {
     final today = plan.dayOn(now);
     if (today == null) return null;
-    bool endsHere(int d) =>
-        !plan.isRead(d) && plan.portion(d).end - 1 == _index;
+    final titles = [
+      for (final s in _sections ?? const <Map<String, dynamic>>[])
+        s['title'] as String?
+    ];
+    final calendar = plan.schedule == null ? null : _mcheyne;
+    // A day ends with the end of its last reading.
+    bool endsHere(int d) {
+      if (plan.isRead(d)) return false;
+      final readings = plan.readings(d, titles, calendar);
+      return readings.isNotEmpty && readings.last.end - 1 == _index;
+    }
+
     if (endsHere(today)) return today;
     final dateDay = plan.dateDay(now);
     if (dateDay == null) return null;

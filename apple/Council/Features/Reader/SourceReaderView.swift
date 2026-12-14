@@ -290,9 +290,14 @@ struct SourceReaderView: View {
         let sections = reader.sections
         return plans.compactMap { plan in
             guard let today = plan.day(on: now) else { return nil }
+            let titles = sections.map(\.title)
+            let calendar = ReadingSchedule.forPlan(plan)
+            // A day ends with the end of its last reading.
             func endsHere(_ day: Int) -> Bool {
-                let last = plan.portion(day).upperBound - 1
-                return !plan.isRead(day) && sections.indices.contains(last) && sections[last].id == id
+                guard !plan.isRead(day),
+                      let last = plan.readings(day, titles: titles, schedule: calendar).last?.sections.upperBound
+                else { return false }
+                return sections.indices.contains(last - 1) && sections[last - 1].id == id
             }
             if endsHere(today) { return PlanDayEnd(plan: plan, day: today) }
             guard let dateDay = plan.dateDay(now) else { return nil }

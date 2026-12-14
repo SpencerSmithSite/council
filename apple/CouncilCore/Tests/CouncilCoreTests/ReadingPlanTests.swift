@@ -250,4 +250,53 @@ import Testing
         #expect(p.dayOne == day(2026, 12, 6))
         #expect(p.readDays.isEmpty)
     }
+
+    private let calendarTitles: [String?] = (1...3).map { "Genesis \($0)" } + (1...2).map { "Luke \($0)" } + ["Psalms 1"]
+
+    private var testCalendar: ReadingSchedule {
+        get throws {
+            try ReadingSchedule(data: Data(#"""
+            {"id":"test","name":"A test calendar","detail":"Two readings a day",
+             "days":[["Genesis 1","Luke 1:1-38"],["Genesis 2-3","Psalms 1"]]}
+            """#.utf8))
+        }
+    }
+
+    @Test func readingsAreChaptersOrVersesOfOneFoundByTitle() throws {
+        #expect(ScheduledReading("Genesis 9-10")?.label == "Genesis 9–10")
+        #expect(ScheduledReading("Luke 1:39-80")?.label == "Luke 1:39–80")
+        #expect(ScheduledReading("1 Corinthians 2")?.label == "1 Corinthians 2")
+        #expect(ScheduledReading("Genesis") == nil)
+        #expect(ScheduledReading("Genesis 3-2") == nil)
+        #expect(ScheduledReading("Genesis 2-3")?.sections(in: calendarTitles) == 1..<3)
+        #expect(ScheduledReading("Genesis 3-4")?.sections(in: calendarTitles) == nil)
+        #expect(try testCalendar.fits(calendarTitles))
+        #expect(try !testCalendar.fits(Array(calendarTitles.prefix(3))))
+    }
+
+    @Test func aCalendarPlanReadsItsDayFromTheCalendar() throws {
+        let calendar = try testCalendar
+        let p = ReadingPlan(id: "1", name: "A test calendar", sourceID: 970, title: "The Holy Bible",
+                            first: 0, count: 0, days: 2, readDays: [], schedule: "test")
+        #expect(p.readings(0, titles: calendarTitles, schedule: calendar) == [
+            PlanReading(sections: 0..<1, label: "Genesis 1"),
+            PlanReading(sections: 3..<4, label: "Luke 1:1–38"),
+        ])
+        #expect(p.readings(1, titles: calendarTitles, schedule: calendar).first
+                == PlanReading(sections: 1..<3, label: "Genesis 2–3"))
+        // Without its calendar there is nothing to show.
+        #expect(p.readings(0, titles: calendarTitles, schedule: nil).isEmpty)
+
+        // Stored with a count of 0, which an older app skips.
+        #expect(p.json["schedule"] as? String == "test")
+        #expect(p.json["count"] as? Int == 0)
+        #expect(ReadingPlan(json: p.json)?.schedule == "test")
+        var stretch = p.json
+        stretch["schedule"] = nil
+        #expect(ReadingPlan(json: stretch) == nil)
+    }
+
+    @Test func aStretchPlanHasOneReadingItsPortion() {
+        #expect(plan().readings(1, titles: [], schedule: nil) == [PlanReading(sections: 3..<6, label: nil)])
+    }
 }

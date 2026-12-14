@@ -15,6 +15,9 @@ class ReadingPlanDaysScreen extends StatefulWidget {
   /// installed.
   final List<String?>? titles;
 
+  /// The calendar the plan follows, when it follows one.
+  final ReadingSchedule? calendar;
+
   /// Opens the work at section [index].
   final Future<void> Function(int index) onOpen;
 
@@ -22,6 +25,7 @@ class ReadingPlanDaysScreen extends StatefulWidget {
     super.key,
     required this.planId,
     required this.titles,
+    this.calendar,
     required this.onOpen,
   });
 
@@ -156,16 +160,22 @@ class _ReadingPlanDaysScreenState extends State<ReadingPlanDaysScreen> {
       {required bool isToday, required TextStyle? meta}) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final portion = plan.portion(day);
     final titles = widget.titles;
-    final name = titles == null
-        ? null
-        : PortionTitle.of(titles, portion.start, portion.end);
-    final title = name == null
-        ? 'Day ${day + 1}'
-        : name.more == 0
-            ? name.title
-            : '${name.title} and ${name.more} more';
+    final readings = titles == null
+        ? const <PlanReading>[]
+        : plan.readings(day, titles, widget.calendar);
+    final opens = readings.isEmpty ? null : readings.first.start;
+    final String title;
+    if (readings.isEmpty) {
+      title = 'Day ${day + 1}';
+    } else if (plan.schedule != null) {
+      title = readings.map((r) => r.label).join(' · ');
+    } else {
+      final name =
+          PortionTitle.of(titles!, readings.first.start, readings.first.end);
+      title =
+          name.more == 0 ? name.title : '${name.title} and ${name.more} more';
+    }
     final date = plan.dateOf(day);
     final read = plan.isRead(day);
     final detail = [
@@ -192,10 +202,10 @@ class _ReadingPlanDaysScreenState extends State<ReadingPlanDaysScreen> {
         const SizedBox(width: 4),
         Expanded(
           child: InkWell(
-            onTap: titles == null
+            onTap: opens == null
                 ? null
                 : () async {
-                    await widget.onOpen(portion.start);
+                    await widget.onOpen(opens);
                     await _load();
                   },
             child: Padding(
@@ -229,7 +239,7 @@ class _ReadingPlanDaysScreenState extends State<ReadingPlanDaysScreen> {
             ),
           ),
         ),
-        if (titles != null)
+        if (opens != null)
           Icon(AppIcons.chevronRight, size: 18, color: scheme.onSurfaceVariant),
       ],
     );

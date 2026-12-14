@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A reading plan: a stretch of one work's sections, read a portion a day.
@@ -50,6 +51,12 @@ class ReadingPlan {
   /// it is self-paced.
   final DateTime? dayOne;
 
+  /// The calendar the plan follows when it isn't one stretch of the work
+  /// ([ReadingSchedule.id], "mcheyne"); null for a stretch. Such a plan
+  /// stores [first] and [count] as 0, so an app from before calendars skips
+  /// it rather than reading it as a stretch.
+  final String? schedule;
+
   ReadingPlan({
     required this.id,
     required this.name,
@@ -64,6 +71,7 @@ class ReadingPlan {
     this.lastDone,
     this.lastDay,
     this.dayOne,
+    this.schedule,
   }) : readDays = {
           for (final d
               in readDays ?? {for (var i = 0; i < done.clamp(0, days); i++) i})
@@ -86,6 +94,27 @@ class ReadingPlan {
       if (!readDays.contains(d)) return d;
     }
     return null;
+  }
+
+  /// What to read on day [day]: the day's portion for a stretch, or the
+  /// calendar's readings found among the work's section [titles].
+  List<PlanReading> readings(
+      int day, List<String?> titles, ReadingSchedule? calendar) {
+    if (schedule == null) {
+      final p = portion(day);
+      return [PlanReading(p.start, p.end)];
+    }
+    if (calendar == null ||
+        calendar.id != schedule ||
+        day < 0 ||
+        day >= calendar.days.length) {
+      return const [];
+    }
+    return [
+      for (final r in calendar.days[day])
+        if (r.sectionsIn(titles) case final s?)
+          PlanReading(s.start, s.end, label: r.label),
+    ];
   }
 
   /// The portion for day [day] (0 for the first): sections spread evenly, so
@@ -184,6 +213,7 @@ class ReadingPlan {
         lastDone: clearLastDone ? null : lastDone ?? this.lastDone,
         lastDay: clearLastDay ? null : lastDay ?? this.lastDay,
         dayOne: clearDayOne ? null : dayOne ?? this.dayOne,
+        schedule: schedule,
       );
 
   Map<String, Object?> toJson() => {
@@ -200,6 +230,7 @@ class ReadingPlan {
         if (lastDone != null) 'lastDone': lastDone!.millisecondsSinceEpoch,
         if (lastDay != null) 'lastDay': lastDay,
         if (dayOne != null) 'dayOne': dayOne!.millisecondsSinceEpoch,
+        if (schedule != null) 'schedule': schedule,
       };
 
   static ReadingPlan? fromJson(Object? raw) {
@@ -217,6 +248,7 @@ class ReadingPlan {
     final read = raw['read'];
     final lastDay = raw['lastDay'];
     final dayOne = raw['dayOne'];
+    final schedule = raw['schedule'];
     if (id is! String ||
         name is! String ||
         sourceId is! int ||
@@ -228,9 +260,8 @@ class ReadingPlan {
         started is! int) {
       return null;
     }
-    if (first < 0 || count < 1 || days < 1 || days > count || done < 0) {
-      return null;
-    }
+    if (first < 0 || days < 1 || done < 0) return null;
+    if (schedule is! String && (count < 1 || days > count)) return null;
     DateTime? date(Object? ms) =>
         ms is int ? DateTime.fromMillisecondsSinceEpoch(ms) : null;
     return ReadingPlan(
@@ -250,6 +281,7 @@ class ReadingPlan {
       lastDay:
           lastDay is int && lastDay >= 0 && lastDay < days ? lastDay : null,
       dayOne: date(dayOne),
+      schedule: schedule is String ? schedule : null,
     );
   }
 }
@@ -360,6 +392,154 @@ class ReadingPlanStore {
     } on FormatException {
       return const [];
     }
+  }
+}
+
+/// One thing to read on a plan's day: a stretch of the work's sections
+/// ([start] to before [end]), and for a calendar's reading its own name
+/// ("Luke 1:1–38"), since part of a chapter opens as the whole chapter.
+class PlanReading {
+  final int start;
+  final int end;
+  final String? label;
+
+  const PlanReading(this.start, this.end, {this.label});
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlanReading &&
+      other.start == start &&
+      other.end == end &&
+      other.label == label;
+
+  @override
+  int get hashCode => Object.hash(start, end, label);
+
+  @override
+  String toString() => 'PlanReading($start, $end, $label)';
+}
+
+/// A reading calendar: for each day, a few readings from across the Bible,
+/// as M'Cheyne's 1842 calendar gives Old and New Testament each day. Read
+/// from a bundled JSON file (assets/reading_mcheyne.json), the same file the
+/// native Apple app reads.
+class ReadingSchedule {
+  /// What a plan stores to name it: "mcheyne".
+  final String id;
+  final String name;
+
+  /// One line for the chooser.
+  final String detail;
+  final List<List<ScheduledReading>> days;
+
+  const ReadingSchedule(this.id, this.name, this.detail, this.days);
+
+  static const mcheyneAsset = 'assets/reading_mcheyne.json';
+
+  static ReadingSchedule? _mcheyne;
+
+  /// M'Cheyne's calendar, read once from the app's assets; null when it
+  /// can't be read.
+  static Future<ReadingSchedule?> loadMcheyne() async {
+    try {
+      return _mcheyne ??=
+          ReadingSchedule.parse(await rootBundle.loadString(mcheyneAsset));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The calendar a plan follows, if it follows one this app has.
+  static Future<ReadingSchedule?> forPlan(ReadingPlan plan) async =>
+      plan.schedule == 'mcheyne' ? loadMcheyne() : null;
+
+  /// Reads the JSON file's text; throws [FormatException] when it can't.
+  factory ReadingSchedule.parse(String text) {
+    final raw = jsonDecode(text);
+    if (raw is! Map ||
+        raw['id'] is! String ||
+        raw['name'] is! String ||
+        raw['detail'] is! String ||
+        raw['days'] is! List) {
+      throw const FormatException('Not a reading calendar');
+    }
+    return ReadingSchedule(
+      raw['id'] as String,
+      raw['name'] as String,
+      raw['detail'] as String,
+      [
+        for (final day in raw['days'] as List)
+          [
+            for (final text in day as List)
+              ScheduledReading.parse(text as String) ??
+                  (throw FormatException('Unreadable reading', text)),
+          ],
+      ],
+    );
+  }
+
+  /// Whether every reading is in a work with these section titles.
+  bool fits(List<String?> titles) =>
+      days.isNotEmpty &&
+      days.every((d) => d.every((r) => r.sectionsIn(titles) != null));
+}
+
+/// One reading in a calendar: chapters of a book ("Genesis 9–10"), or verses
+/// of one chapter ("Luke 1:1–38"). Books by their KJV section titles' names,
+/// so "Psalms 46" is found as the title "Psalms 46".
+class ScheduledReading {
+  final String book;
+  final int firstChapter;
+  final int lastChapter;
+
+  /// Verses of the one chapter, or null for whole chapters.
+  final ({int first, int last})? verses;
+
+  const ScheduledReading(this.book, this.firstChapter, this.lastChapter,
+      {this.verses});
+
+  static final _pattern =
+      RegExp(r'^(.+?)\s+(\d+)(?:[-–](\d+)|:(\d+)[-–](\d+))?$');
+
+  /// "Genesis 1", "Genesis 9-10", "Luke 1:1-38"; null for anything else.
+  static ScheduledReading? parse(String text) {
+    final m = _pattern.firstMatch(text.trim());
+    if (m == null) return null;
+    final book = m.group(1)!;
+    final chapter = int.parse(m.group(2)!);
+    if (m.group(3) case final last?) {
+      final to = int.parse(last);
+      return to > chapter ? ScheduledReading(book, chapter, to) : null;
+    }
+    if (m.group(4) case final from?) {
+      final a = int.parse(from);
+      final b = int.parse(m.group(5)!);
+      return b >= a
+          ? ScheduledReading(book, chapter, chapter,
+              verses: (first: a, last: b))
+          : null;
+    }
+    return ScheduledReading(book, chapter, chapter);
+  }
+
+  /// "Genesis 9–10", "Luke 1:1–38".
+  String get label {
+    final v = verses;
+    if (v != null) return '$book $firstChapter:${v.first}–${v.last}';
+    if (lastChapter > firstChapter) return '$book $firstChapter–$lastChapter';
+    return '$book $firstChapter';
+  }
+
+  /// The sections it opens, found by title ("Genesis 9" through
+  /// "Genesis 10"), or null when the work lacks them.
+  ({int start, int end})? sectionsIn(List<String?> titles) {
+    final start = titles.indexOf('$book $firstChapter');
+    if (start < 0) return null;
+    final end = start + lastChapter - firstChapter;
+    if (end >= titles.length || titles[end] != '$book $lastChapter') {
+      return null;
+    }
+    return (start: start, end: end + 1);
   }
 }
 
