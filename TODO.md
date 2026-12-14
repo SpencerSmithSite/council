@@ -1877,8 +1877,12 @@ SOURCES.md, under *Found by comparison*.
       the New Testament in 90 days, the Psalms in a month, or any work at a
       chosen pace; self-paced (a day moves on when marked read, at Home or at
       the end of its last section in the reader). Stored under
-      `reading_plans` in both apps. Not yet: reminders, and plans that
-      weave Old and New Testament together each day.
+      `reading_plans` in both apps. Not yet: plans that weave Old and New
+      Testament together each day.
+      **Daily reminder done 2026-12-14** (PR 172): a notification at a time
+      the reader picks naming the day's portion, which opens it; Settings ▸
+      Home or a plan's menu. iPhone, iPad, Mac and Android; Windows and Linux
+      still to come. Stopping a plan now asks first.
 
 - [x] **Export notes, highlights and bookmarks.** One readable Markdown file
       of everything the reader has written, marked and kept, until there is
