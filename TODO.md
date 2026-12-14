@@ -951,7 +951,12 @@ python3 tools/build_daily_catechism.py                                # Home's q
 ```
 
 It corrects units in place as `correct_in_place.py` does, and the same chunk,
-embedding and pack steps follow. `--units tools/data/<whatever>_units.json`
+embedding and pack steps follow. Changed text under kept ids is what `build_packs`
+calls `rewritten`, so the build raises the id space: the packs go out with an
+app release that raises `idSpace` to match, as corpus v19 did with 2026.12.13,
+not as a pack-only update. Unit ids do not move, so highlights and notes stay
+on their units, and re-anchoring by quote finds them in the corrected text
+(`shared/golden/anchors` has a case for every unit the errata touch). `--units tools/data/<whatever>_units.json`
 corrects the ingested file too; the four that hold catechisms already carry
 the corrections, but a fresh `fetch && parse` brings the typos back, so run
 it after any re-ingest of them. Spurgeon's *Puritan Catechism* has no units
