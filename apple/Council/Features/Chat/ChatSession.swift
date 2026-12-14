@@ -176,7 +176,7 @@ final class ChatSession {
             if let query = AskQuoteCheck.lookupQuery(text) {
                 lookup = try await retrieval.lexicalSearch(query, limit: AskQuoteCheck.lookupLimit,
                                                            within: within).rows
-                known = await Self.authors(in: app.library)
+                known = await Self.authors(in: app.library, catalogue: app.packLibrary.catalogue)
             }
             let quote = await Self.planQuote(question: text, retrieved: found, lookup: lookup, pinned: pinned,
                                              known: known, within: within?.name)
@@ -281,16 +281,19 @@ final class ChatSession {
                            known: known, within: within)
     }
 
-    /// Every author on the shelf, so a quotation pinned on one of them
-    /// ("… — Luther") can be checked against who the library says wrote it.
-    private static func authors(in library: Library?) async -> [String] {
-        guard let shelf = try? await library?.shelf() else { return [] }
+    /// Every author on the shelf and in every collection, installed or not,
+    /// so a quotation pinned on one of them ("… — Luther") can be checked
+    /// against who the library says wrote it: a line is most often pinned on
+    /// someone the reader doesn't have.
+    private static func authors(in library: Library?, catalogue: PackCatalogue?) async -> [String] {
+        let shelf = (try? await library?.shelf()) ?? []
         var seen = Set<String>()
-        return shelf.compactMap { source in
+        let installed = shelf.compactMap { source -> String? in
             guard let author = source.author?.trimmingCharacters(in: .whitespacesAndNewlines), !author.isEmpty,
                   seen.insert(author).inserted else { return nil }
             return author
         }
+        return installed + (catalogue?.authors ?? []).filter { seen.insert($0).inserted }
     }
 
     /// What to say when nothing was found, naming the author or work looked

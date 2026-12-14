@@ -236,6 +236,23 @@ void main() {
     expect(jsonEncode(stored.citations), contains('"match":"exact"'));
   });
 
+  testWidgets('a line pinned on an author who is not installed',
+      (tester) async {
+    // Luther's works aren't on the shelf, but the collections hold him, so
+    // the line can still be said not to be his.
+    await tester.runAsync(() async {
+      await corpus.delete('content_units', where: 'source_id = 3');
+      await corpus.delete('sources', where: 'id = 3');
+      await corpus
+          .execute("INSERT INTO content_fts(content_fts) VALUES('rebuild')");
+    });
+    await ask(tester,
+        'Did Luther really say "our heart is restless until it repose in Thee"?');
+
+    expect(find.text('Found in Augustine of Hippo, not Martin Luther.'),
+        findsOneWidget);
+  });
+
   testWidgets('a question about a topic gets neither', (tester) async {
     await ask(tester, 'Why is the heart restless?');
 

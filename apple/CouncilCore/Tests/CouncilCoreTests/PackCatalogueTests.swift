@@ -39,6 +39,14 @@ import Testing
         #expect(catalogue.name(of: "no-such-pack") == "no-such-pack")
     }
 
+    @Test func everyAuthorAnyCollectionHoldsEachOnce() {
+        let authors = catalogue.authors
+        #expect(authors.contains("Martin Luther"))
+        #expect(authors.contains("Augustine of Hippo"))
+        #expect(Set(authors).count == authors.count)
+        #expect(authors.count >= catalogue.packs["church-fathers"]!.authors.count)
+    }
+
     @Test func packsKeepTheCataloguesOrder() throws {
         // suggest() walks them in this order and breaks ties by it, as the
         // Dart map from jsonDecode does.

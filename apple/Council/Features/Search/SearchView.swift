@@ -48,8 +48,9 @@ struct SearchView: View {
     @State private var results: SearchResults?
     @State private var errorMessage: String?
     @State private var recents: [String] = []
-    /// Every author on the shelf, so a quotation pinned on one of them
-    /// ("… — Luther") can be checked against who the library says wrote it.
+    /// Every author on the shelf and in the collections, so a quotation
+    /// pinned on one of them ("… — Luther") can be checked against who the
+    /// library says wrote it.
     @State private var authors: [String] = []
     /// The query whose quotation verdict the reader closed.
     @State private var dismissedVerdict: String?
@@ -344,14 +345,17 @@ struct SearchView: View {
         .frame(maxWidth: quietMeasureWidth)
     }
 
+    /// The shelf's authors and every collection's, installed or not: a line
+    /// is most often pinned on someone the reader doesn't have.
     private func loadAuthors() async {
         guard let shelf = try? await model.library?.shelf() else { return }
         var seen = Set<String>()
-        authors = shelf.compactMap { source in
+        let installed = shelf.compactMap { source -> String? in
             guard let author = source.author?.trimmingCharacters(in: .whitespacesAndNewlines), !author.isEmpty,
                   seen.insert(author).inserted else { return nil }
             return author
         }
+        authors = installed + (model.packLibrary.catalogue?.authors ?? []).filter { seen.insert($0).inserted }
     }
 
     private func search(_ text: String, within: LibraryScope?) async {

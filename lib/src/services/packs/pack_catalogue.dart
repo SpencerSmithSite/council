@@ -119,6 +119,15 @@ class PackCatalogue {
 
   const PackCatalogue(this.packs, this.core, {this.fragments = const {}});
 
+  /// Every author any collection holds, installed or not, each once, in the
+  /// catalogue's order. "Is this quote real?" checks a line pinned on an
+  /// author against these as well as the shelf, because a line is most often
+  /// pinned on someone whose works the reader doesn't have.
+  List<String> get authors => {
+        for (final p in packs.values) ...p.authors,
+        for (final f in fragments.values) ...f.authors,
+      }.toList();
+
   static Future<PackCatalogue> load() async {
     final body = await rootBundle.loadString(_asset);
     return PackCatalogue.parse(body);

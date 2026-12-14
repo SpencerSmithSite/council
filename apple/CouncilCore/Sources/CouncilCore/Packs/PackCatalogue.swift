@@ -133,6 +133,23 @@ public struct PackCatalogue: Sendable {
     /// entirely from whether an author's text is present.
     public let fragments: [String: PackContents]
 
+    /// Every author any collection holds, installed or not, each once, in
+    /// the catalogue's order (Dart's `authors`). "Is this quote real?" checks
+    /// a line pinned on an author against these as well as the shelf,
+    /// because a line is most often pinned on someone whose works the reader
+    /// doesn't have.
+    public var authors: [String] {
+        var seen = Set<String>()
+        var out: [String] = []
+        for (_, contents) in orderedPacks {
+            for author in contents.authors where seen.insert(author).inserted { out.append(author) }
+        }
+        for id in fragments.keys.sorted() {
+            for author in fragments[id]!.authors where seen.insert(author).inserted { out.append(author) }
+        }
+        return out
+    }
+
     public init(packs: [(id: String, contents: PackContents)], core: [String: Int] = [:], fragments: [String: PackContents] = [:]) {
         self.orderedPacks = packs
         // Last one wins on a repeated id, as a Dart map literal or jsonDecode would.

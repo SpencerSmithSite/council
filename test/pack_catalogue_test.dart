@@ -44,6 +44,14 @@ void main() {
     expect(catalogue.packs['church-fathers']!.authors.length, greaterThan(50));
   });
 
+  test('every author any collection holds, each once', () {
+    final authors = catalogue.authors;
+    expect(authors, containsAll(['Martin Luther', 'Augustine of Hippo']));
+    expect(authors.toSet().length, authors.length);
+    expect(authors.length,
+        greaterThanOrEqualTo(catalogue.packs['church-fathers']!.authors.length));
+  });
+
   group('naming an author', () {
     test('a question about Augustine points at the Augustine pack', () {
       final suggestions = suggest('What did Augustine say about grace?');

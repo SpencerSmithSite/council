@@ -28,6 +28,10 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   found in Augustine of Hippo, not Martin Luther.* The source's words run on
   to the end of their sentence, so you see what it has where your words
   differ ("…until they rest in You."), and a cut is marked with "…".
+- **A line pinned on an author you haven't installed is still checked.**
+  "Is this quote real?" knows every author the collections hold, so a line
+  credited to Luther with none of his works on the device still gets
+  *Found in Augustine of Hippo, not Martin Luther.*
 
 ## [2026.12.13+11] - 2026-12-13
 

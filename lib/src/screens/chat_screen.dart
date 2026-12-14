@@ -389,12 +389,15 @@ class ChatScreenState extends State<ChatScreen> {
           ? null
           : await _databaseService.search(lookupQuery,
               limit: AskQuoteCheck.lookupLimit, within: within);
+      // The shelf's authors and every collection's, installed or not: a line
+      // is most often pinned on someone the reader doesn't have.
       final known = lookup == null
           ? const <String>[]
           : <String>{
               for (final s in await _databaseService.scopeSources())
                 if ((s['author'] as String?)?.trim().isNotEmpty ?? false)
                   (s['author'] as String).trim(),
+              ...packs.catalogue.authors,
             }.toList();
       // Off the main isolate: forty chapters compared word by word.
       final quote = await compute(_planQuote, (

@@ -282,11 +282,14 @@ class _ReadScreenState extends State<ReadScreen> {
         contents: [for (final r in rows) r['content'] as String? ?? ''],
         years: [for (final r in rows) r['date_composed'] as String?],
         works: [for (final r in rows) r['source_id'] as int?],
-        known: [
+        // The shelf's authors and every collection's, installed or not: a
+        // line is most often pinned on someone the reader doesn't have.
+        known: {
           for (final s in _sources ?? const <Map<String, dynamic>>[])
             if ((s['author'] as String?)?.trim().isNotEmpty ?? false)
               (s['author'] as String).trim(),
-        ],
+          ...?_packs?.catalogue.authors,
+        }.toList(),
       ));
       if (!mounted || _query.text != text) return;
       // The passage the verdict is about leads, so the card and the first
