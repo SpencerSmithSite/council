@@ -55,6 +55,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 import shutil
 import sqlite3
 import sys
@@ -357,12 +358,38 @@ def pack_catalogue(conn, source_ids):
             source_ids,
         )
     ]
+    works = sorted(
+        {
+            (title, author)
+            for title, author in conn.execute(
+                f"SELECT title, author FROM sources WHERE id IN ({marks})",
+                source_ids,
+            )
+        },
+        key=lambda work: work_sort_key(work[0]),
+    )
     return {
         "authors": sorted(authors),
         "titles": sorted(titles),
         "tags": tags,
         "traditions": sorted(traditions),
+        # Each work with its author, in reading order, for the list a reader
+        # sees on a pack's page before downloading it. Titles alone can't say
+        # whose a work is once fragments are merged into a collection, and a
+        # list of 338 titles with no names beside them is no help in choosing.
+        # Only fragments carry it (`merge_catalogues` leaves it out): a
+        # collection's works are its fragments' works, so storing them twice
+        # would only make the bundled file larger.
+        "works": [{"title": title, "author": author} for title, author in works],
     }
+
+
+def work_sort_key(title):
+    """Sort titles as a reader would: past a leading article, and with
+    "Volume 2" before "Volume 10"."""
+    text = re.sub(r"^(the|a|an)\s+", "", title.strip().lower())
+    return [(0, int(part), "") if part.isdigit() else (1, 0, part)
+            for part in re.split(r"(\d+)", text) if part]
 
 
 def merge_catalogues(name, parts):

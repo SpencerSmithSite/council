@@ -5,6 +5,26 @@ All notable changes to Council will be documented in this file.
 Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 `30.0.0` predate that scheme and are left as they were written.
 
+## [Unreleased]
+
+### New
+
+- **See what's in a collection before you download it.** Tap a collection
+  on the Collections page to open it: every work it holds, listed under its
+  author, with its size and the Download button. The list is built in, so it
+  works offline too.
+- **Search packs finds the works inside them.** The search at the top of
+  Collections now looks through the titles and authors of every work in
+  every pack, not only the pack's name, so "Pilgrim's Progress" finds
+  Baptist and John Bunyan, and "Wesley" finds Methodist & Wesleyan and
+  Holiness. A pack found this way says which of its works matched. Accents
+  don't matter: "Muller" finds George Müller.
+
+### Changes
+
+- **Clearer collection descriptions.** Each pack's description now says
+  plainly what is in it, in a sentence or two.
+
 ## [2026.12.13+11] - 2026-12-13
 
 ### New

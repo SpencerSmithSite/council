@@ -36,7 +36,14 @@ import SwiftUI
 ///
 /// Refreshes when it appears and on pull, as Flutter refreshes in
 /// `initState` and through its `RefreshIndicator`. `.searchable` filters by
-/// name and description (`PackCollection.matches`, Flutter's `_matching`).
+/// name and description, and by the titles and authors of the works inside
+/// each collection as the bundled catalogue lists them
+/// (`PackCollection.matches(_:in:)`, Flutter's `_matching`). A collection
+/// found only by a work inside it says which.
+///
+/// Choosing a collection opens its page (`PackDetailView`, Flutter's
+/// `PackDetailScreen`): every work in it under its author, before anything
+/// is downloaded.
 struct BrowseView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.councilPalette) private var palette
@@ -60,12 +67,18 @@ struct BrowseView: View {
 
     private var searching: Bool { !trimmedQuery.isEmpty }
 
+    /// The collection whose page is open.
+    @State private var openCollection: PackCollection?
+
     var body: some View {
         content
             .quietNavigationTitle("Collections")
             .councilScreenBackground(grouped: true)
             .quietMeasure()
             .searchable(text: queryBinding, prompt: "Search packs")
+            .navigationDestination(item: $openCollection) { collection in
+                PackDetailView(collection: collection)
+            }
             // Waits for the pack service, which arrives a moment after the
             // corpus opens on a cold launch.
             .task(id: library.attached) { await library.refresh() }
@@ -164,7 +177,7 @@ struct BrowseView: View {
         }
 
         if let manifest = library.manifest {
-            ForEach(CollectionGroup.grouping(manifest.collections.filter { $0.matches(query) })) { group in
+            ForEach(CollectionGroup.grouping(manifest.collections.filter { $0.matches(query, in: library.catalogue) })) { group in
                 Section {
                     ForEach(group.collections, id: \.id) { collection in
                         CollectionRow(
@@ -173,7 +186,15 @@ struct BrowseView: View {
                             description: collection.description,
                             bytesToInstall: library.bytesToInstall(collection),
                             bytesToUpdate: library.bytesToUpdate(collection),
-                            install: { Task { await library.install(collection) } }
+                            works: library.catalogue?.works(in: collection.id).count ?? 0,
+                            // Which works the search found, when the
+                            // collection's own name and description didn't
+                            // match, so a result says why it is there.
+                            matchedWorks: searching && !collection.matches(query)
+                                ? library.catalogue?.works(in: collection.id, matching: query) ?? []
+                                : [],
+                            install: { Task { await library.install(collection) } },
+                            open: { openCollection = collection }
                         )
                         .quietListRow()
                     }
@@ -201,7 +222,7 @@ struct BrowseView: View {
             Section {
                 ForEach(offlineInstalled, id: \.id) { entry in
                     CollectionRow(id: entry.id, name: entry.name, description: "",
-                                  bytesToInstall: 0, bytesToUpdate: 0, install: nil)
+                                  bytesToInstall: 0, bytesToUpdate: 0, install: nil, open: nil)
                         .quietListRow()
                 }
             } header: {
@@ -224,7 +245,7 @@ struct BrowseView: View {
 
     private var nothingMatches: Bool {
         if let manifest = library.manifest {
-            return !manifest.collections.contains { $0.matches(query) }
+            return !manifest.collections.contains { $0.matches(query, in: library.catalogue) }
         }
         return !library.loading && offlineInstalled.isEmpty
     }
@@ -289,23 +310,19 @@ private struct UpdatesNotice: View {
     }
 }
 
+/// "17 works", or "1 work".
+private func worksCount(_ n: Int) -> String {
+    n == 1 ? "1 work" : "\(n) works"
+}
+
 /// One collection (Flutter's `_PackTile`): the name with, at its trailing
 /// edge, a check when installed or what adding it would cost now; the
-/// description; then the one action that applies.
+/// description; then how many works it holds, which opens its page, and the
+/// one action that applies (`CollectionAction`).
 ///
-/// - Busy: progress, and no button. Downloading shows how far it has got,
-///   indeterminate until the first bytes arrive so it doesn't sit empty
-///   looking stalled while the request connects; removing is a spinner.
-/// - Installed: Remove, confirmed first, because re-downloading costs the
-///   reader data; beside it Update, when the catalogue offers newer text.
-/// - Costs bytes: Download.
-/// - Already present through another collection (zero bytes): no button at
-///   all, as in Flutter. The header already reads "Already downloaded", and
-///   offering a download that would fetch nothing was the bug Flutter fixed.
-///
-/// While any collection is busy every other button is disabled: one
-/// operation at a time, because two concurrent merges would interleave
-/// writes to the same tables and index (`PackService`'s rule).
+/// The name and description are a button of their own that opens the page,
+/// as is the count, so the action buttons beside them keep their own taps in
+/// a list row.
 private struct CollectionRow: View {
     let id: String
     let name: String
@@ -314,21 +331,55 @@ private struct CollectionRow: View {
     /// What updating it would download now; above zero only when installed
     /// and the catalogue offers newer text.
     let bytesToUpdate: Int
+    /// How many works the bundled catalogue lists in it.
+    var works: Int = 0
+    /// The works the search matched, when the name and description didn't.
+    var matchedWorks: [PackWork] = []
     /// Nil where there is no manifest to install from (the offline list).
     let install: (() -> Void)?
+    /// Opens the collection's page; nil in the offline list.
+    let open: (() -> Void)?
 
     @Environment(AppModel.self) private var model
     @Environment(\.councilPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    @State private var confirmingRemoval = false
-
     private var library: PackLibrary { model.packLibrary }
     private var installed: Bool { library.isInstalled(id) }
-    private var busy: Bool { library.busyID == id }
-    private var blocked: Bool { library.busyID != nil && !busy }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: QuietSpace.s) {
+            if let open {
+                Button(action: open) { summary }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Shows the works in this collection.")
+            } else {
+                summary
+            }
+
+            HStack(alignment: .center, spacing: QuietSpace.s) {
+                if works > 0, let open {
+                    Button(action: open) {
+                        HStack(spacing: 2) {
+                            Text(worksCount(works))
+                            Image(systemName: "chevron.forward")
+                                .imageScale(.small)
+                        }
+                        .font(.quietMeta)
+                        .foregroundStyle(palette.secondaryLabel)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+                Spacer(minLength: 0)
+                CollectionAction(id: id, name: name, bytesToInstall: bytesToInstall,
+                                 bytesToUpdate: bytesToUpdate, install: install)
+            }
+        }
+    }
+
+    /// The name, status and description, which open the page.
+    private var summary: some View {
         VStack(alignment: .leading, spacing: QuietSpace.s) {
             header
             if !description.isEmpty {
@@ -337,15 +388,22 @@ private struct CollectionRow: View {
                     .foregroundStyle(palette.secondaryLabel)
                     .lineSpacing(2)
             }
-            action
-        }
-        .confirmationDialog("Remove \(name)?", isPresented: $confirmingRemoval, titleVisibility: .visible) {
-            Button("Remove", role: .destructive) {
-                Task { await library.uninstall(id) }
+            if !matchedWorks.isEmpty {
+                Text(includes)
+                    .font(.quietSecondary)
+                    .foregroundStyle(palette.accent)
             }
-        } message: {
-            Text("Anything also included in another collection you have downloaded will be kept.")
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+    }
+
+    /// "Includes The Pilgrim's Progress and The Holy War", naming at most two.
+    private var includes: String {
+        let names = matchedWorks.prefix(2).map(\.title)
+        let rest = matchedWorks.count - names.count
+        if rest > 0 { return "Includes \(names.joined(separator: ", ")) and \(rest) more" }
+        return "Includes \(names.joined(separator: " and "))"
     }
 
     /// Name and status side by side, stacked at accessibility text sizes so
@@ -376,9 +434,59 @@ private struct CollectionRow: View {
             }
         }
     }
+}
+
+/// The one action that applies to a collection, on its row and on its page
+/// (Flutter's `_PackActions`).
+///
+/// - Busy: progress, and no button. Downloading shows how far it has got,
+///   indeterminate until the first bytes arrive so it doesn't sit empty
+///   looking stalled while the request connects; removing is a spinner.
+/// - Installed: Remove, confirmed first, because re-downloading costs the
+///   reader data; beside it Update, when the catalogue offers newer text.
+/// - Costs bytes: Download.
+/// - Already present through another collection (zero bytes): no button at
+///   all, as in Flutter. The header already reads "Already downloaded", and
+///   offering a download that would fetch nothing was the bug Flutter fixed.
+///
+/// While any collection is busy every other button is disabled: one
+/// operation at a time, because two concurrent merges would interleave
+/// writes to the same tables and index (`PackService`'s rule).
+///
+/// `prominent` is the page's version: Liquid Glass buttons, the Download one
+/// filled, as the page's one call to action. The rows keep bordered capsules,
+/// so a list of forty doesn't become forty bright buttons.
+private struct CollectionAction: View {
+    let id: String
+    let name: String
+    let bytesToInstall: Int
+    let bytesToUpdate: Int
+    let install: (() -> Void)?
+    var prominent = false
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.councilPalette) private var palette
+
+    @State private var confirmingRemoval = false
+
+    private var library: PackLibrary { model.packLibrary }
+    private var installed: Bool { library.isInstalled(id) }
+    private var busy: Bool { library.busyID == id }
+    private var blocked: Bool { library.busyID != nil && !busy }
+
+    var body: some View {
+        content
+            .confirmationDialog("Remove \(name)?", isPresented: $confirmingRemoval, titleVisibility: .visible) {
+                Button("Remove", role: .destructive) {
+                    Task { await library.uninstall(id) }
+                }
+            } message: {
+                Text("Anything also included in another collection you have downloaded will be kept.")
+            }
+    }
 
     @ViewBuilder
-    private var action: some View {
+    private var content: some View {
         if busy {
             if library.busyIsRemoval {
                 HStack(spacing: 8) {
@@ -386,7 +494,6 @@ private struct CollectionRow: View {
                     Text("Removing…").foregroundStyle(palette.secondaryLabel)
                 }
                 .font(.quietMeta)
-                .frame(maxWidth: .infinity, alignment: .trailing)
             } else if library.progress > 0 {
                 ProgressView(value: library.progress) {
                     Text("Downloading…").foregroundStyle(palette.secondaryLabel)
@@ -395,7 +502,7 @@ private struct CollectionRow: View {
                         .foregroundStyle(palette.secondaryLabel)
                 }
                 .font(.quietMeta)
-                .padding(.top, 4)
+                .frame(maxWidth: 220)
             } else {
                 // A spinner rather than an indeterminate bar: iOS draws that
                 // as an empty, motionless track, which reads as stalled.
@@ -404,24 +511,19 @@ private struct CollectionRow: View {
                     Text("Downloading…").foregroundStyle(palette.secondaryLabel)
                 }
                 .font(.quietMeta)
-                .padding(.top, 4)
             }
         } else if installed {
             HStack(spacing: 8) {
                 // Newer text for what the reader already has: see UpdatesNotice.
                 if let install, bytesToUpdate > 0 {
-                    Button("Update · \(PackManifest.formatBytes(bytesToUpdate))",
-                           systemImage: "arrow.down.circle", action: install)
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
+                    styled(Button("Update · \(PackManifest.formatBytes(bytesToUpdate))",
+                                  systemImage: "arrow.down.circle", action: install), filled: false)
                         .tint(palette.accent)
                         .disabled(blocked)
                 }
-                Button("Remove", systemImage: "trash", role: .destructive) {
+                styled(Button("Remove", systemImage: "trash", role: .destructive) {
                     confirmingRemoval = true
-                }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
+                }, filled: false)
                 // The red for the fill and for the symbol: a `Form` row draws a
                 // label's icon in the accent, so without the foreground style
                 // only the title would be red.
@@ -429,15 +531,162 @@ private struct CollectionRow: View {
                 .foregroundStyle(palette.error)
                 .disabled(blocked)
             }
-            .frame(maxWidth: .infinity, alignment: .trailing)
         } else if let install, bytesToInstall > 0 {
-            Button("Download", systemImage: "arrow.down.circle", action: install)
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
+            styled(Button("Download", systemImage: "arrow.down.circle", action: install), filled: true)
                 .tint(palette.accent)
                 .disabled(blocked)
-                .frame(maxWidth: .infinity, alignment: .trailing)
         }
+    }
+
+    @ViewBuilder
+    private func styled(_ button: some View, filled: Bool) -> some View {
+        if prominent {
+            if filled {
+                button.buttonStyle(.glassProminent)
+            } else {
+                button.buttonStyle(.glass)
+            }
+        } else {
+            button
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+        }
+    }
+}
+
+/// One collection's page (Flutter's `PackDetailScreen`): what it is, what it
+/// would cost, and every work in it under its author, so a reader can see
+/// exactly what they would get before downloading it.
+///
+/// The list comes from the bundled catalogue, so it is there offline and for
+/// collections not yet installed. One published after this build has no
+/// entry there, and its page shows the description alone.
+///
+/// Laid out as Browse is: a grouped form on iPhone and iPad, a list of cards
+/// on the Mac. Each author's works are one section; on the Mac one card,
+/// since a card per title would make 338 cards of Church Fathers.
+struct PackDetailView: View {
+    let collection: PackCollection
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.councilPalette) private var palette
+
+    private var library: PackLibrary { model.packLibrary }
+
+    private var groups: [PackWorkGroup] {
+        library.catalogue?.worksByAuthor(in: collection.id) ?? []
+    }
+
+    var body: some View {
+        container
+            .navigationTitle(collection.name)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.large)
+            #endif
+            .councilScreenBackground(grouped: true)
+            .quietMeasure()
+    }
+
+    @ViewBuilder
+    private var container: some View {
+        #if os(macOS)
+        // No page header: a pushed page keeps its title in the bar beside
+        // Back (`quietNavigationTitle`'s rule).
+        List {
+            sections
+        }
+        #else
+        Form {
+            sections
+        }
+        .formStyle(.grouped)
+        #endif
+    }
+
+    @ViewBuilder
+    private var sections: some View {
+        let groups = groups
+        Section {
+            VStack(alignment: .leading, spacing: QuietSpace.m) {
+                if !collection.description.isEmpty {
+                    Text(collection.description)
+                        .font(.quietSecondary)
+                        .foregroundStyle(palette.text)
+                        .lineSpacing(2)
+                }
+                HStack(alignment: .center, spacing: QuietSpace.s) {
+                    Text(facts(groups))
+                        .font(.quietMeta)
+                        .monospacedDigit()
+                        .foregroundStyle(palette.secondaryLabel)
+                    Spacer(minLength: 0)
+                    CollectionAction(
+                        id: collection.id,
+                        name: collection.name,
+                        bytesToInstall: library.bytesToInstall(collection),
+                        bytesToUpdate: library.bytesToUpdate(collection),
+                        install: { Task { await library.install(collection) } },
+                        prominent: true
+                    )
+                }
+            }
+        }
+        .quietListRow()
+
+        ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
+            Section {
+                #if os(macOS)
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(group.works.enumerated()), id: \.offset) { index, work in
+                        if index > 0 { Divider() }
+                        workRow(work)
+                            .padding(.vertical, QuietSpace.s)
+                    }
+                }
+                .quietListRow()
+                #else
+                ForEach(Array(group.works.enumerated()), id: \.offset) { _, work in
+                    workRow(work)
+                }
+                .quietListRow()
+                #endif
+            } header: {
+                QuietLabel(verbatim: heading(for: group, among: groups.count))
+                    .quietListHeader()
+            }
+        }
+    }
+
+    private func workRow(_ work: PackWork) -> some View {
+        Text(work.title)
+            .font(.quietSecondary)
+            .foregroundStyle(palette.text)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// A section's heading: the author, or "Church documents" for the
+    /// confessions and decrees that have none. A collection that is all one
+    /// group just says "Contents", since the author would only repeat the
+    /// title.
+    private func heading(for group: PackWorkGroup, among count: Int) -> String {
+        if count == 1 { return "Contents" }
+        return group.author ?? "Church documents"
+    }
+
+    /// "17 works · 3 authors · 5.3 MB".
+    private func facts(_ groups: [PackWorkGroup]) -> String {
+        let works = groups.reduce(0) { $0 + $1.works.count }
+        let authors = groups.filter { $0.author != nil }.count
+        var parts: [String] = []
+        if works > 0 { parts.append(worksCount(works)) }
+        if authors > 1 { parts.append("\(authors) authors") }
+        if library.isInstalled(collection.id) {
+            parts.append("Downloaded")
+        } else {
+            let bytes = library.bytesToInstall(collection)
+            parts.append(bytes == 0 ? "Already downloaded" : PackManifest.formatBytes(bytes))
+        }
+        return parts.joined(separator: " · ")
     }
 }
 

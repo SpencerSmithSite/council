@@ -4,6 +4,7 @@ import '../theme/floating_controls.dart';
 import '../theme/quiet_widgets.dart';
 import 'package:provider/provider.dart';
 
+import '../services/packs/pack_catalogue.dart';
 import '../services/packs/pack_manifest.dart';
 import '../services/packs/pack_provider.dart';
 
@@ -47,18 +48,21 @@ class _BrowseScreenState extends State<BrowseScreen> {
     super.dispose();
   }
 
-  /// The collections matching the search box, by name and description.
+  /// The collections matching the search box: by name and description, and
+  /// by the titles and authors of the works inside them.
   ///
-  /// A reader looking for the Westminster standards should find the pack that
-  /// contains them without knowing it is called "Reformed & Presbyterian", so
-  /// the description is searched as well as the title — the description is where
-  /// the individual works are named.
-  List<Collection> _matching(List<Collection> all) {
-    final query = _query.text.trim().toLowerCase();
+  /// A reader looking for the Westminster Confession, or for Wesley, should
+  /// find the packs that hold them without knowing they are called "Reformed
+  /// & Presbyterian" or "Methodist & Wesleyan". The works come from the
+  /// bundled catalogue, so this works offline and for packs not yet
+  /// downloaded.
+  List<Collection> _matching(List<Collection> all, PackCatalogue catalogue) {
+    final query = PackCatalogue.foldForSearch(_query.text.trim());
     if (query.isEmpty) return all;
     return all.where((c) {
-      return c.name.toLowerCase().contains(query) ||
-          c.description.toLowerCase().contains(query);
+      return PackCatalogue.foldForSearch(c.name).contains(query) ||
+          PackCatalogue.foldForSearch(c.description).contains(query) ||
+          catalogue.worksMatching(c.id, _query.text).isNotEmpty;
     }).toList();
   }
 
@@ -68,8 +72,9 @@ class _BrowseScreenState extends State<BrowseScreen> {
     final manifest = packs.manifest;
     final searching = _query.text.trim().isNotEmpty;
 
-    final visible =
-        manifest == null ? const <Collection>[] : _matching(manifest.collections);
+    final visible = manifest == null
+        ? const <Collection>[]
+        : _matching(manifest.collections, packs.catalogue);
     final top = MediaQuery.of(context).padding.top;
 
     final content = Builder(
@@ -114,7 +119,17 @@ class _BrowseScreenState extends State<BrowseScreen> {
                             style: Theme.of(context).textTheme.titleSmall),
                       ),
                       for (final collection in group.value)
-                        _PackTile(pack: collection),
+                        _PackTile(
+                          pack: collection,
+                          // Which works matched, when the pack's own name and
+                          // description didn't, so a result found by a title
+                          // inside it says why it is there.
+                          matchedWorks: searching &&
+                                  !_namedBy(collection, _query.text)
+                              ? packs.catalogue
+                                  .worksMatching(collection.id, _query.text)
+                              : const [],
+                        ),
                     ],
                   if (manifest != null &&
                       manifest.collections.isEmpty &&
@@ -172,6 +187,13 @@ class _BrowseScreenState extends State<BrowseScreen> {
             ),
     );
   }
+}
+
+/// Whether [query] appears in [pack]'s own name or description.
+bool _namedBy(Collection pack, String query) {
+  final needle = PackCatalogue.foldForSearch(query.trim());
+  return PackCatalogue.foldForSearch(pack.name).contains(needle) ||
+      PackCatalogue.foldForSearch(pack.description).contains(needle);
 }
 
 /// What ships with the app.
@@ -300,10 +322,129 @@ List<MapEntry<String, List<Collection>>> _grouped(List<Collection> all) {
   return groups;
 }
 
+/// "17 works", or "1 work".
+String _worksCount(int n) => n == 1 ? '1 work' : '$n works';
+
 class _PackTile extends StatelessWidget {
   final Collection pack;
 
-  const _PackTile({required this.pack});
+  /// The works inside [pack] that the search matched, when its name and
+  /// description did not.
+  final List<PackWork> matchedWorks;
+
+  const _PackTile({required this.pack, this.matchedWorks = const []});
+
+  @override
+  Widget build(BuildContext context) {
+    final packs = context.watch<PackProvider>();
+    final installed = packs.isInstalled(pack.id);
+    final theme = Theme.of(context);
+    final works = packs.catalogue.worksIn(pack.id).length;
+
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        // The whole card opens the pack's page, which lists what is in it
+        // before anything is downloaded. The buttons inside keep their own
+        // taps.
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => PackDetailScreen(pack: pack),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(pack.name, style: theme.textTheme.titleMedium),
+                  ),
+                  if (installed)
+                    const Icon(Icons.check_circle, size: 20)
+                  else
+                    Text(
+                      // What it costs *now*. Zero is common and honest:
+                      // someone holding Church Fathers already has everything
+                      // Augustine needs, and quoting a download that will not
+                      // happen would be a routine small lie.
+                      packs.bytesToInstall(pack) == 0
+                          ? 'Already downloaded'
+                          : formatBytes(packs.bytesToInstall(pack)),
+                      style: theme.textTheme.labelMedium,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(pack.description, style: theme.textTheme.bodySmall),
+              if (matchedWorks.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  _includes(matchedWorks),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              // The count at the start of the line and the action at its end,
+              // or one above the other where the two don't fit side by side
+              // (a narrow phone, a large font, Update beside Remove).
+              OverflowBar(
+                alignment: MainAxisAlignment.spaceBetween,
+                overflowAlignment: OverflowBarAlignment.end,
+                overflowSpacing: 8,
+                children: [
+                  // Says the card opens, and what it opens to.
+                  if (works == 0)
+                    const SizedBox.shrink()
+                  else
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _worksCount(works),
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        Icon(Icons.chevron_right,
+                            size: 16, color: theme.colorScheme.onSurfaceVariant),
+                      ],
+                    ),
+                  _PackActions(pack: pack),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// "Includes The Pilgrim's Progress and The Holy War", naming at most two.
+  static String _includes(List<PackWork> works) {
+    final names = works.take(2).map((w) => w.title).toList();
+    final rest = works.length - names.length;
+    if (rest > 0) return 'Includes ${names.join(', ')} and $rest more';
+    return 'Includes ${names.join(' and ')}';
+  }
+}
+
+/// The one action that applies to [pack], on its card and on its page:
+///   • busy      → an App Store-style progress ring, no button
+///   • installed → Remove, and Update when newer text is offered
+///   • costs bytes → Download
+///   • already present via another pack (0 bytes) → nothing; the header
+///     already reads "Already downloaded", and offering a download that would
+///     fetch nothing was the bug.
+class _PackActions extends StatelessWidget {
+  final Collection pack;
+
+  const _PackActions({required this.pack});
 
   @override
   Widget build(BuildContext context) {
@@ -314,95 +455,42 @@ class _PackTile extends StatelessWidget {
     // to the same tables and index.
     final blocked = packs.busyId != null && !busy;
 
-    return Card(
-      margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(pack.name,
-                      style: Theme.of(context).textTheme.titleMedium),
-                ),
-                if (installed)
-                  const Icon(Icons.check_circle, size: 20)
-                else
-                  Text(
-                    // What it costs *now*. Zero is common and honest: someone
-                    // holding Church Fathers already has everything Augustine
-                    // needs, and quoting a download that will not happen would
-                    // be a routine small lie.
-                    packs.bytesToInstall(pack) == 0
-                        ? 'Already downloaded'
-                        : formatBytes(packs.bytesToInstall(pack)),
-                    style: Theme.of(context).textTheme.labelMedium,
-                  ),
-              ],
+    if (busy) {
+      return _DownloadRing(
+        // Indeterminate until the first bytes arrive, so the ring does not sit
+        // empty looking stalled while the request connects.
+        value: packs.progress > 0 ? packs.progress : null,
+      );
+    }
+    if (installed) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Newer text for what the reader already has: see [_UpdatesNotice].
+          if (packs.bytesToUpdate(pack) > 0) ...[
+            FilledButton.tonalIcon(
+              onPressed: blocked ? null : () => packs.install(pack),
+              icon: const Icon(Icons.download),
+              label: Text('Update · ${formatBytes(packs.bytesToUpdate(pack))}'),
             ),
-            const SizedBox(height: 6),
-            Text(pack.description,
-                style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 6),
-
-            // The action, at the bottom-right of the cell:
-            //   • busy      → an App Store-style progress ring, no button
-            //   • installed → Remove
-            //   • costs bytes → Download
-            //   • already present via another pack (0 bytes) → no button at
-            //     all; the header already reads "Already downloaded", and
-            //     offering a download that would fetch nothing was the bug.
-            if (busy) ...[
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerRight,
-                child: _DownloadRing(
-                  // Indeterminate until the first bytes arrive, so the ring does
-                  // not sit empty looking stalled while the request connects.
-                  value: packs.progress > 0 ? packs.progress : null,
-                ),
-              ),
-            ] else if (installed) ...[
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  // Newer text for what the reader already has: see
-                  // [_UpdatesNotice].
-                  if (packs.bytesToUpdate(pack) > 0) ...[
-                    FilledButton.tonalIcon(
-                      onPressed: blocked ? null : () => packs.install(pack),
-                      icon: const Icon(Icons.download),
-                      label: Text(
-                          'Update · ${formatBytes(packs.bytesToUpdate(pack))}'),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  TextButton.icon(
-                    onPressed:
-                        blocked ? null : () => _confirmRemove(context, packs),
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Remove'),
-                  ),
-                ],
-              ),
-            ] else if (packs.bytesToInstall(pack) > 0) ...[
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.tonalIcon(
-                  onPressed: blocked ? null : () => packs.install(pack),
-                  icon: const Icon(Icons.download),
-                  label: const Text('Download'),
-                ),
-              ),
-            ],
+            const SizedBox(width: 8),
           ],
-        ),
-      ),
-    );
+          TextButton.icon(
+            onPressed: blocked ? null : () => _confirmRemove(context, packs),
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Remove'),
+          ),
+        ],
+      );
+    }
+    if (packs.bytesToInstall(pack) > 0) {
+      return FilledButton.tonalIcon(
+        onPressed: blocked ? null : () => packs.install(pack),
+        icon: const Icon(Icons.download),
+        label: const Text('Download'),
+      );
+    }
+    return const SizedBox.shrink();
   }
 
   /// Removing is destructive and re-downloading costs the user data, so it is
@@ -432,6 +520,131 @@ class _PackTile extends StatelessWidget {
       ),
     );
     if (confirmed == true) await packs.uninstall(pack);
+  }
+}
+
+/// One pack's page: what it is, what it would cost, and every work in it
+/// under its author, so a reader can see exactly what they would get before
+/// downloading it.
+///
+/// The list comes from the bundled catalogue, so it is there offline and for
+/// packs not yet installed. A pack published after this build has no entry
+/// there, and its page shows the description alone.
+class PackDetailScreen extends StatelessWidget {
+  final Collection pack;
+
+  const PackDetailScreen({super.key, required this.pack});
+
+  @override
+  Widget build(BuildContext context) {
+    final packs = context.watch<PackProvider>();
+    final theme = Theme.of(context);
+    final groups = packs.catalogue.worksByAuthor(pack.id);
+    final works = groups.fold<int>(0, (n, g) => n + g.works.length);
+    final authors = groups.where((g) => g.author != null).length;
+    final installed = packs.isInstalled(pack.id);
+    final bytes = packs.bytesToInstall(pack);
+    final inset = quietExtraInset(MediaQuery.sizeOf(context).width);
+    final top = MediaQuery.of(context).padding.top;
+    final muted =
+        theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+
+    final facts = [
+      if (works > 0) _worksCount(works),
+      if (authors > 1) '$authors authors',
+      if (installed)
+        'Downloaded'
+      else if (bytes == 0)
+        'Already downloaded'
+      else
+        formatBytes(bytes),
+    ].join(' · ');
+
+    return Scaffold(
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: ListView(
+              padding: EdgeInsets.only(
+                left: inset,
+                right: inset,
+                bottom: MediaQuery.of(context).padding.bottom + 32,
+              ),
+              children: [
+                LargeTitle(pack.name),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                  child: Text(pack.description,
+                      style: theme.textTheme.bodyMedium),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 16, 0),
+                  child: OverflowBar(
+                    alignment: MainAxisAlignment.spaceBetween,
+                    overflowAlignment: OverflowBarAlignment.end,
+                    overflowSpacing: 8,
+                    children: [
+                      Text(facts, style: muted),
+                      _PackActions(pack: pack),
+                    ],
+                  ),
+                ),
+                if (groups.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  for (final group in groups) ...[
+                    // The author over their works, or "Church documents" for
+                    // the confessions and decrees that have none. A pack that
+                    // is all one group just says "Contents", since the author
+                    // would only repeat the title.
+                    QuietLabel(
+                      groups.length == 1
+                          ? 'Contents'
+                          : group.author ?? 'Church documents',
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      child: QuietCell(
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < group.works.length; i++) ...[
+                              if (i > 0)
+                                Divider(
+                                    height: 0.5,
+                                    thickness: 0.5,
+                                    indent: 16,
+                                    color: theme.dividerColor),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 12),
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(group.works[i].title,
+                                      style: theme.textTheme.bodyMedium),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ],
+            ),
+          ),
+          Positioned(
+            top: top + 8,
+            left: ChromeMetrics.edgeInset,
+            child: FloatingBubble(
+              icon: AppIcons.back,
+              tooltip: 'Back',
+              onTap: () => Navigator.of(context).maybePop(),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
