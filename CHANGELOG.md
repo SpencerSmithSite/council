@@ -48,6 +48,11 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   Ask answers only from them, saying plainly when they don't address the
   question rather than reaching into the rest of the library. A work's menu
   on the Library shelf (long press or right-click) offers the same.
+- **Use any OpenAI-compatible AI service.** Choose Custom among the cloud
+  providers and give its address, the model, and a key if it needs one.
+  Test connection lists the service's models to pick from. It works with a
+  server on your own computer or network, such as Ollama or LM Studio, and
+  with hosted services that speak the same language, in every app.
 
 ### Changes
 
@@ -158,6 +163,17 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 - **No update offers for a build your system can't run.** A release can now
   name the oldest iOS or macOS it needs, and the update check stays quiet on
   anything older, instead of offering a download that won't open.
+- **Search's suggestions wrap on iPhone** onto a second line instead of
+  squeezing, so a name like Augustine is no longer broken with a hyphen.
+- **Highlight colours show in dark mode on iPhone and iPad.** The colour dots
+  in the highlight menu and beside highlights in Notes use brighter shades on
+  a dark background, where the deep ones nearly vanished.
+- **The reader's title keeps up when you scroll back.** Scrolling up from
+  Romans 9 into Romans 8 now changes the title at the top straight away on
+  iPhone and iPad.
+- **A long section title in Notes no longer crowds out the rest** on iPhone
+  and iPad. It takes the first line, cut short if it must be, and the work's
+  name and the date keep the second.
 
 ## [2026.12.9+9] - 2026-12-09
 
