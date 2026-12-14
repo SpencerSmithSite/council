@@ -35,8 +35,11 @@ skips or repeats, are left out of the text and summarised in the record.
 The transcription follows a 1977 printing, which updated one answer (the fast
 before Communion) and marks it with a bracketed note; the note is kept with
 the answer, so a reader sees that this one answer is not the 1885 wording.
-No. 3 (Kinkead's 1891 edition, 1,400 questions with its own numbering and
-the No. 2 numbers beside them) needs a parser of its own and is not here yet.
+No. 3 is Kinkead's edition (Gutenberg 14553, imprimatur 1921): 1,400
+questions numbered on their own, under lesson headings, with the No. 2
+question numbers in braces beside many answers. Those cross-references and
+the transcriber's notes are left out, one question per unit, and the answer's
+numbered points are set as paragraphs.
 
     python3 tools/ingest_catechisms.py fetch
     python3 tools/ingest_catechisms.py parse
@@ -73,6 +76,11 @@ CORRECTIONS = {
     "baltimore-1": [
         ("LESSON NINTEENTH", "LESSON NINETEENTH",
          "the transcription's misspelling of a lesson heading"),
+    ],
+    "baltimore-3": [
+        ("attached to actual sins?\nThere is a double",
+         "attached to actual sins?\nA. There is a double",
+         "the transcription lost the answer's \"A.\" at Q. 630"),
     ],
 }
 
@@ -155,6 +163,35 @@ WORKS = [
                      "brought the answer on the fast before Communion "
                      "(Q. 257) up to date and says so in a bracketed note "
                      "kept with it.",
+        },
+    },
+    {
+        "id": "baltimore-3",
+        "cache": "gutenberg-14553.html",
+        "url": "https://archive.org/stream/baltimorecatechi14553gut/14553.txt",
+        "parser": "baltimore3",
+        "questions": 1400,
+        "record": {
+            "title": "Baltimore Catechism No. 3",
+            "date": "1921",
+            "tradition": "Catholic",
+            "kind": "Catechism",
+            "url": "https://www.gutenberg.org/ebooks/14553",
+            "rights": "Public domain in the US (Kinkead's edition, "
+                      "imprimatur 1921)",
+            "collection": "Project Gutenberg eBook 14553, read from the "
+                          "archive.org Gutenberg collection",
+            "author": "Third Plenary Council of Baltimore",
+            "editor": "Thomas L. Kinkead",
+            "notes": "A Catechism of Christian Doctrine, No. 3, for "
+                     "post-confirmation classes: No. 2's questions with "
+                     "Kinkead's added ones, revised for the 1917 Code of "
+                     "Canon Law (imprimatur 1921), numbered 1 to 1400. The "
+                     "braces giving each question's number in No. 2 are "
+                     "left out, as are the transcriber's notes. The "
+                     "transcription follows a later reprint, whose answers "
+                     "on the fast before Communion (Q. 905 and 906) give "
+                     "the one-hour rule of 1964, not the 1921 text.",
         },
     },
 ]
@@ -348,7 +385,81 @@ def parse_baltimore(text):
     return units
 
 
-PARSERS = {"anglican": parse_anglican, "baltimore": parse_baltimore}
+QUESTION3 = re.compile(r"^Q\. (\d+)\.? ", re.M)  # Q. 53 and 74 lack the full stop
+HEADING3 = re.compile(r"^(?:LESSON ([A-Z-]+)\.\n([A-Z][^\n]*?)\.?|([A-Z][A-Z ,'.;:()-]+?)\.)$",
+                      re.M)
+CROSS_REF = re.compile(r"\{\d+\} ")
+
+
+def _answer_paras(answer):
+    """An answer's paragraphs, whitespace collapsed, a numbered list's items
+    "(1) ..." each a paragraph of its own."""
+    out = []
+    for para in re.split(r"\n\s*\n", answer):
+        for item in re.split(r"\n(?=\(\d+\) )", para):
+            item = re.sub(r"\s+", " ", item).strip()
+            if item:
+                out.append(item)
+    return out
+
+
+def parse_baltimore3(text):
+    """Baltimore No. 3 (Kinkead's 1921 revision): "Q. 1. ..." and "A. ..."
+    paragraphs, numbered 1 to 1400 straight through, under the prayers' and
+    then the lessons' headings. The braces before some questions give the
+    same question's number in No. 2 ("Q. 130. {1} Who made the world?") and
+    are taken out. One unit per question, titled with its section and number."""
+    start = re.search(r"^CATECHISM\n\n+THE LORD'S PRAYER\.$", text, re.M)
+    if not start:
+        raise SystemExit("baltimore-3: no start of the catechism")
+    body = NOTE.sub("", text[start.end() - len("THE LORD'S PRAYER."):])
+    if "{" in CROSS_REF.sub("", body):
+        raise SystemExit("baltimore-3: a brace that is not a cross-reference "
+                         "or a transcriber's note")
+    body = CROSS_REF.sub("", body)
+
+    marks = []
+    for h in HEADING3.finditer(body):
+        if h[1]:
+            name = f"Lesson {title_case(h[1])}: {title_case(h[2])}"
+        elif h[3] == "CATECHISM":
+            continue
+        else:
+            name = title_case(h[3])
+        marks.append((h.start(), h.end(), name))
+    questions = list(QUESTION3.finditer(body))
+    units = []
+    for j, q in enumerate(questions):
+        end = questions[j + 1].start() if j + 1 < len(questions) else len(body)
+        heading = None
+        for m_start, m_end, name in marks:
+            if m_start < q.start():
+                heading = name
+            elif m_start < end:
+                end = m_start
+                break
+        block = body[q.start():end].strip()
+        question, sep, answer = block.partition("\nA. ")
+        if not sep:
+            raise SystemExit(f"baltimore-3: Q. {q[1]} has no answer")
+        question = "Q. " + re.sub(r"\s+", " ", question[len(q[0]):]).strip()
+        units.append({
+            "number": int(q[1]),
+            "title": f"{heading} \u2014 Q. {q[1]}",
+            "content": f"{question}\n\nA. " + "\n\n".join(_answer_paras(answer)),
+        })
+    for m_start, m_end, name in marks:
+        between = body[m_end:]
+        nxt = QUESTION3.search(between)
+        gap = between[:nxt.start()] if nxt else between
+        gap = re.sub(r"^LESSON [A-Z-]+\.$", "", gap, flags=re.M)
+        if gap.strip() and nxt and not HEADING3.match(gap.strip()):
+            raise SystemExit(f"baltimore-3: text between {name} and its first question")
+    return units
+
+
+PARSERS = {"anglican": parse_anglican, "baltimore": parse_baltimore,
+           "baltimore3": parse_baltimore3}
 
 
 def is_question(unit):

@@ -14,6 +14,7 @@ Each case here is one that was actually got wrong, and the comment says how.
 """
 
 import json
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -500,6 +501,63 @@ def test_anglican_catechism():
         check("a correction that no longer matches stops the run", True, True)
 
 
+def test_baltimore_three():
+    """Baltimore No. 3: the No. 2 numbers in braces go, a question without
+    its full stop is still a question, the numbered points of an answer are
+    paragraphs, and a brace that is not a cross-reference stops the run. The
+    parsed file holds every question once, 1 to 1400, in order."""
+    text = ("CATECHISM\n\nTHE LORD'S PRAYER.\n\n"
+            "LESSON FIRST.\nON THE END OF MAN.\n\n"
+            "Q. 1. Who made the world?\nA. God made the world.\n\n"
+            "Q. 2 {1} Who is God?\nA. God is the Creator.\n\n"
+            "Q. 3. What are the effects?\nA. The effects are: (1) one; (2) two.\n")
+    units = catechisms.parse_baltimore3(text)
+    check("one unit per question, under its lesson",
+          [u["title"] for u in units],
+          ["Lesson First: On the End of Man \u2014 Q. 1",
+           "Lesson First: On the End of Man \u2014 Q. 2",
+           "Lesson First: On the End of Man \u2014 Q. 3"])
+    check("cross-reference removed, missing full stop read",
+          units[1]["content"], "Q. Who is God?\n\nA. God is the Creator.")
+    try:
+        catechisms.parse_baltimore3(text.replace("{1}", "{see 1}"))
+        check("an unknown brace stops the run", False, True)
+    except SystemExit:
+        check("an unknown brace stops the run", True, True)
+
+    records = json.loads(catechisms.UNITS.read_text(encoding="utf-8"))
+    three = next(r for r in records if r["title"] == "Baltimore Catechism No. 3")
+    check("1,400 questions in order",
+          [u["number"] for u in three["units"]], list(range(1, 1401)))
+    check("every unit is a question and an answer with no braces left",
+          [u["number"] for u in three["units"]
+           if not u["content"].startswith("Q. ")
+           or "\n\nA. " not in u["content"]
+           or "{" in u["content"] or "}" in u["content"]], [])
+
+
+def test_schaff_confessions():
+    """The five confessions from Schaff III: each has its articles, nothing
+    left from the scan's markup, and none shares a title with a published
+    source, so loading them only appends."""
+    import ingest_schaff_more as more
+    records = json.loads(more.UNITS.read_text(encoding="utf-8"))
+    counts = {r["title"]: len(r["units"]) for r in records}
+    check("five confessions and their units", counts, {
+        "The Irish Articles of Religion": 106,
+        "The Methodist Articles of Religion": 25,
+        "The New Hampshire Baptist Confession": 18,
+        "The Declaration of the Congregational Union of England and Wales": 41,
+        "The Oberlin Declaration of the National Congregational Council": 1})
+    ledger = json.loads(load_ccel.LEDGER.read_text(encoding="utf-8"))
+    published = {entry["title"] for entry in ledger["sources"].values()}
+    check("no confession replaces a published source",
+          [r["title"] for r in records if r["title"] in published], [])
+    check("no scan markup left",
+          [u["title"] for r in records for u in r["units"]
+           if re.search(r"[\[\]{}\u00a3]|l'[A-Z]", u["content"])], [])
+
+
 def test_loading_keeps_readers_ids():
     """Readers' highlights and notes are stored against content-unit ids, so
     loading new works must only append: new units go above every id the
@@ -544,7 +602,8 @@ def main():
                  test_front_matter, test_psalm_pages,
                  test_ledger_keys, test_ledger_shape, test_inline_tags,
                  test_ccel_footnote_lines, test_web_edition_leftovers,
-                 test_anglican_catechism, test_loading_keeps_readers_ids):
+                 test_anglican_catechism, test_baltimore_three, test_schaff_confessions,
+                 test_loading_keeps_readers_ids):
         test()
 
     print()

@@ -755,8 +755,8 @@ which still needs a proofread transcription or corroboration against a printing.
       `kebranagast`).
 - [ ] **Catholic before 1931, entirely absent.** The Baltimore Catechism (1885)
       and the encyclicals through *Casti Connubii* (1930). Baltimore Nos. 1
-      and 2 ingested 2026-12-14 (`tools/ingest_catechisms.py`), waiting on
-      the next corpus build; No. 3 needs its own parser.
+      and 2 and No. 3 (Kinkead) ingested 2026-12-14
+      (`tools/ingest_catechisms.py`), waiting on the next corpus build.
 - [x] **Brethren — opened 2026-08-30**, `tools/ingest_brethren.py`, and it was
       a search problem rather than a rights or transcription one. **Project
       Gutenberg has seventeen Brethren works as proofread transcriptions** and
