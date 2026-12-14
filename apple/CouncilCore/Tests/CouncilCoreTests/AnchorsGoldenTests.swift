@@ -66,7 +66,7 @@ enum GoldenAnchors {
 struct AnchorsGoldenTests {
     @Test func fixtureIsPresent() {
         let cases = GoldenAnchors.cases
-        #expect(cases.count == 47)
+        #expect(cases.count == 103)  // 47 hand-written, 56 from the catechism errata
         #expect(Set(cases.map(\.id)).count == cases.count)
         // Every outcome must be exercised, or a port that never moves
         // anything (say) could pass it.
