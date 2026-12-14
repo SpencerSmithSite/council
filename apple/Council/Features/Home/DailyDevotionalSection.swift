@@ -11,8 +11,8 @@ import SwiftUI
 /// rule. The books are in the Charles Spurgeon pack: with it installed the
 /// reading opens in full (the Checkbook at the day, as its sections hold
 /// several days); without it the section offers the download in place, a
-/// glass button with the size, then its progress. Page content, not a card.
-/// Its own view with its own loading, so Home only places it.
+/// glass button with the size beneath, then its progress. Page content, not
+/// a card. Its own view with its own loading, so Home only places it.
 struct DailyDevotionalSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.councilPalette) private var palette
@@ -103,21 +103,27 @@ struct DailyDevotionalSection: View {
     }
 
     /// Without the pack: a glass button that downloads Spurgeon's works,
-    /// with its size once the list of packs is known, and the download's
+    /// its size beneath once the list of packs is known, and the download's
     /// progress while it runs.
     @ViewBuilder
     private func downloadOffer(pack: String) -> some View {
         let library = model.packLibrary
         if library.busyID == pack || fetching {
+            // The percentage sits beside the bar rather than after the title:
+            // beside Evening reading on an iPhone the title has about 270
+            // points, and "· 13%" wrapped onto a line of its own.
             VStack(alignment: .leading, spacing: QuietSpace.s) {
-                Text(library.busyID == pack && library.progress > 0
-                     ? "Downloading Spurgeon\u{2019}s works \u{00b7} \(library.progress.formatted(.percent.precision(.fractionLength(0))))"
-                     : "Downloading Spurgeon\u{2019}s works")
+                Text("Downloading Spurgeon\u{2019}s works")
                     .font(.quietSecondary)
                     .foregroundStyle(palette.secondaryLabel)
-                    .monospacedDigit()
                 if library.busyID == pack, library.progress > 0 {
-                    ProgressView(value: library.progress)
+                    HStack(spacing: QuietSpace.m) {
+                        ProgressView(value: library.progress)
+                        Text(library.progress.formatted(.percent.precision(.fractionLength(0))))
+                            .font(.quietMeta)
+                            .foregroundStyle(palette.secondaryLabel)
+                            .monospacedDigit()
+                    }
                 } else {
                     ProgressView(value: nil as Double?)
                 }
@@ -130,24 +136,29 @@ struct DailyDevotionalSection: View {
                 Button {
                     Task { await download(pack: pack) }
                 } label: {
-                    Label(downloadTitle(pack: pack), systemImage: "arrow.down.circle")
+                    Label("Get the whole reading", systemImage: "arrow.down.circle")
                 }
                 .font(.quietSecondary.weight(.medium))
                 .foregroundStyle(palette.accent)
                 .buttonStyle(.glass)
                 .disabled(library.busyID != nil || !library.attached)
-                Text(problem ?? "It comes with Spurgeon\u{2019}s works, for the library.")
+                Text(problem ?? downloadNote(pack: pack))
                     .font(.quietMeta)
                     .foregroundStyle(palette.secondaryLabel)
             }
         }
     }
 
-    private func downloadTitle(pack: String) -> String {
+    /// Under the button: what comes with the reading, and its size once the
+    /// list of packs is known. The size was on the button, as in Flutter,
+    /// but beside Evening reading on an iPhone that broke the glass capsule
+    /// onto two lines.
+    private func downloadNote(pack: String) -> String {
+        let note = "It comes with Spurgeon\u{2019}s works, for the library"
         let library = model.packLibrary
-        guard let collection = library.collection(pack) else { return "Get the whole reading" }
+        guard let collection = library.collection(pack) else { return note + "." }
         let bytes = library.bytesToInstall(collection)
-        return bytes > 0 ? "Get the whole reading \u{00b7} \(PackManifest.formatBytes(bytes))" : "Get the whole reading"
+        return bytes > 0 ? "\(note) \u{00b7} \(PackManifest.formatBytes(bytes))" : note + "."
     }
 
     /// Downloads the pack holding both books, fetching the list of packs
