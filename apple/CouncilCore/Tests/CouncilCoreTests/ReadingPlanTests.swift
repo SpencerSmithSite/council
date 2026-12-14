@@ -266,6 +266,10 @@ import Testing
         #expect(ScheduledReading("Genesis 9-10")?.label == "Genesis 9–10")
         #expect(ScheduledReading("Luke 1:39-80")?.label == "Luke 1:39–80")
         #expect(ScheduledReading("1 Corinthians 2")?.label == "1 Corinthians 2")
+        #expect(ScheduledReading("Exodus 11:1-12:21")?.label == "Exodus 11:1–12:21")
+        #expect(ScheduledReading("Isaiah 9:8-10:4")?.sections(in: (1...12).map { "Isaiah \($0)" }) == 8..<10)
+        #expect(ScheduledReading("Genesis 1-2:3") == nil)
+        #expect(ScheduledReading("Luke 1:38-1") == nil)
         #expect(ScheduledReading("Genesis") == nil)
         #expect(ScheduledReading("Genesis 3-2") == nil)
         #expect(ScheduledReading("Genesis 2-3")?.sections(in: calendarTitles) == 1..<3)
@@ -298,5 +302,20 @@ import Testing
 
     @Test func aStretchPlanHasOneReadingItsPortion() {
         #expect(plan().readings(1, titles: [], schedule: nil) == [PlanReading(sections: 3..<6, label: nil)])
+    }
+
+    @Test func mcheynesCalendarIsAllInTheKJVAYearOfFourADay() throws {
+        let calendar = try ReadingSchedule(data: Data(contentsOf: Repo.root
+            .appending(path: "assets/reading_mcheyne.json")))
+        let kjv = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: Repo.root
+            .appending(path: "tools/data/kjv_units.json"))) as? [[String: Any]])
+        let units = try #require(kjv.first?["units"] as? [[String: Any]])
+        let titles = units.map { $0["title"] as? String }
+        #expect(calendar.id == "mcheyne")
+        #expect(calendar.days.count == 365)
+        #expect(calendar.fits(titles))
+        #expect(calendar.days.first?.map(\.label) == ["Genesis 1", "Matthew 1", "Ezra 1", "Acts 1"])
+        #expect(calendar.days.last?.map(\.label) == ["2 Chronicles 36", "Revelation 22", "Malachi 4", "John 21"])
+        #expect(calendar.days[58].first?.label == "Exodus 11:1–12:21")
     }
 }

@@ -484,48 +484,57 @@ class ReadingSchedule {
       days.every((d) => d.every((r) => r.sectionsIn(titles) != null));
 }
 
-/// One reading in a calendar: chapters of a book ("Genesis 9–10"), or verses
-/// of one chapter ("Luke 1:1–38"). Books by their KJV section titles' names,
-/// so "Psalms 46" is found as the title "Psalms 46".
+/// One reading in a calendar: chapters of a book ("Genesis 9–10"), or a run
+/// of verses ("Luke 1:1–38", "Exodus 11:1–12:21"), which opens its chapters
+/// whole. Books by their KJV section titles' names, so "Psalms 46" is found
+/// as the title "Psalms 46".
 class ScheduledReading {
   final String book;
   final int firstChapter;
   final int lastChapter;
 
-  /// Verses of the one chapter, or null for whole chapters.
-  final ({int first, int last})? verses;
+  /// The verse it starts at in its first chapter and ends at in its last, or
+  /// null for whole chapters.
+  final int? firstVerse;
+  final int? lastVerse;
 
   const ScheduledReading(this.book, this.firstChapter, this.lastChapter,
-      {this.verses});
+      {this.firstVerse, this.lastVerse});
 
   static final _pattern =
-      RegExp(r'^(.+?)\s+(\d+)(?:[-–](\d+)|:(\d+)[-–](\d+))?$');
+      RegExp(r'^(.+?)\s+(\d+)(?::(\d+))?(?:[-–](?:(\d+):)?(\d+))?$');
 
-  /// "Genesis 1", "Genesis 9-10", "Luke 1:1-38"; null for anything else.
+  /// "Genesis 1", "Genesis 9-10", "Luke 1:1-38", "Exodus 11:1-12:21"; null
+  /// for anything else.
   static ScheduledReading? parse(String text) {
     final m = _pattern.firstMatch(text.trim());
     if (m == null) return null;
     final book = m.group(1)!;
     final chapter = int.parse(m.group(2)!);
-    if (m.group(3) case final last?) {
-      final to = int.parse(last);
-      return to > chapter ? ScheduledReading(book, chapter, to) : null;
+    final firstVerse = int.tryParse(m.group(3) ?? '');
+    final lastChapter = int.tryParse(m.group(4) ?? '');
+    final end = int.tryParse(m.group(5) ?? '');
+    if (firstVerse != null) {
+      // A run of verses: "1:1-38" in one chapter, "11:1-12:21" across.
+      if (end == null) return null;
+      final last = lastChapter ?? chapter;
+      if (last < chapter || (last == chapter && end < firstVerse)) return null;
+      return ScheduledReading(book, chapter, last,
+          firstVerse: firstVerse, lastVerse: end);
     }
-    if (m.group(4) case final from?) {
-      final a = int.parse(from);
-      final b = int.parse(m.group(5)!);
-      return b >= a
-          ? ScheduledReading(book, chapter, chapter,
-              verses: (first: a, last: b))
-          : null;
-    }
-    return ScheduledReading(book, chapter, chapter);
+    if (lastChapter != null) return null;
+    if (end != null && end <= chapter) return null;
+    return ScheduledReading(book, chapter, end ?? chapter);
   }
 
-  /// "Genesis 9–10", "Luke 1:1–38".
+  /// "Genesis 9–10", "Luke 1:1–38", "Exodus 11:1–12:21".
   String get label {
-    final v = verses;
-    if (v != null) return '$book $firstChapter:${v.first}–${v.last}';
+    final (a, b) = (firstVerse, lastVerse);
+    if (a != null && b != null) {
+      return firstChapter == lastChapter
+          ? '$book $firstChapter:$a–$b'
+          : '$book $firstChapter:$a–$lastChapter:$b';
+    }
     if (lastChapter > firstChapter) return '$book $firstChapter–$lastChapter';
     return '$book $firstChapter';
   }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -296,6 +297,14 @@ void main() {
       expect(ScheduledReading.parse('Luke 1:39-80')!.label, 'Luke 1:39–80');
       expect(
           ScheduledReading.parse('1 Corinthians 2')!.label, '1 Corinthians 2');
+      expect(ScheduledReading.parse('Exodus 11:1-12:21')!.label,
+          'Exodus 11:1–12:21');
+      expect(
+          ScheduledReading.parse('Isaiah 9:8-10:4')!
+              .sectionsIn([for (var i = 1; i <= 12; i++) 'Isaiah $i']),
+          (start: 8, end: 10));
+      expect(ScheduledReading.parse('Genesis 1-2:3'), isNull);
+      expect(ScheduledReading.parse('Luke 1:38-1'), isNull);
       expect(ScheduledReading.parse('Genesis'), isNull);
       expect(ScheduledReading.parse('Genesis 3-2'), isNull);
       expect(ScheduledReading.parse('Genesis 2-3')!.sectionsIn(titles),
@@ -337,5 +346,23 @@ void main() {
     test('a stretch plan has one reading, its portion', () {
       expect(plan().readings(1, const [], null), const [PlanReading(3, 6)]);
     });
+  });
+
+  test('M\'Cheyne\'s calendar is all in the KJV, a year of four a day', () {
+    final calendar = ReadingSchedule.parse(
+        File(ReadingSchedule.mcheyneAsset).readAsStringSync());
+    final units =
+        (jsonDecode(File('tools/data/kjv_units.json').readAsStringSync())
+                as List)
+            .first['units'] as List;
+    final titles = [for (final u in units) u['title'] as String?];
+    expect(calendar.id, 'mcheyne');
+    expect(calendar.days, hasLength(365));
+    expect(calendar.fits(titles), isTrue);
+    expect([for (final r in calendar.days.first) r.label],
+        ['Genesis 1', 'Matthew 1', 'Ezra 1', 'Acts 1']);
+    expect([for (final r in calendar.days.last) r.label],
+        ['2 Chronicles 36', 'Revelation 22', 'Malachi 4', 'John 21']);
+    expect(calendar.days[58].first.label, 'Exodus 11:1–12:21');
   });
 }

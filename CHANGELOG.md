@@ -17,6 +17,10 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   reading is the date's, even after a missed day, and Home says how many days
   behind you are (tap it to catch up from the list). Plans still wait for you
   by default; switch from the plan's menu or the list of days.
+- **M'Cheyne's calendar.** Robert Murray M'Cheyne's classic 1842 plan joins
+  the Bible plans: four readings a day from across the Bible, the Old
+  Testament once and the New Testament and Psalms twice in a year. Home lists
+  the day's four readings, each opening where it starts.
 
 ## [2026.12.13+11] - 2026-12-13
 

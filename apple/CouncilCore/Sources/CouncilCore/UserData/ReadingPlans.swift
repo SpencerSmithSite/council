@@ -357,42 +357,57 @@ public struct ReadingSchedule: Sendable {
     }
 }
 
-/// One reading in a calendar: chapters of a book ("Genesis 9–10"), or verses
-/// of one chapter ("Luke 1:1–38"). Books by their KJV section titles'
-/// names, so "Psalms 46" is found as the title "Psalms 46".
+/// One reading in a calendar: chapters of a book ("Genesis 9–10"), or a
+/// run of verses ("Luke 1:1–38", "Exodus 11:1–12:21"), which opens its
+/// chapters whole. Books by their KJV section titles' names, so "Psalms 46"
+/// is found as the title "Psalms 46".
 public struct ScheduledReading: Sendable, Hashable {
     public let book: String
     public let chapters: ClosedRange<Int>
-    public let verses: ClosedRange<Int>?
+    /// The verse it starts at in its first chapter and ends at in its last,
+    /// or nil for whole chapters.
+    public let firstVerse: Int?
+    public let lastVerse: Int?
 
-    public init(book: String, chapters: ClosedRange<Int>, verses: ClosedRange<Int>? = nil) {
+    public init(book: String, chapters: ClosedRange<Int>, firstVerse: Int? = nil, lastVerse: Int? = nil) {
         self.book = book
         self.chapters = chapters
-        self.verses = verses
+        self.firstVerse = firstVerse
+        self.lastVerse = lastVerse
     }
 
-    /// "Genesis 1", "Genesis 9-10", "Luke 1:1-38"; nil for anything else.
+    /// "Genesis 1", "Genesis 9-10", "Luke 1:1-38", "Exodus 11:1-12:21"; nil
+    /// for anything else.
     public init?(_ text: String) {
-        let pattern = /^(.+?)\s+(\d+)(?:[-–](\d+)|:(\d+)[-–](\d+))?$/
+        let pattern = /^(.+?)\s+(\d+)(?::(\d+))?(?:[-–](?:(\d+):)?(\d+))?$/
         guard let match = text.trimmingCharacters(in: .whitespaces).wholeMatch(of: pattern),
               let chapter = Int(match.2) else { return nil }
         let book = String(match.1)
-        if let last = match.3.flatMap({ Int($0) }) {
-            guard last > chapter else { return nil }
-            self.init(book: book, chapters: chapter...last)
-        } else if let from = match.4.flatMap({ Int($0) }), let to = match.5.flatMap({ Int($0) }) {
-            guard to >= from else { return nil }
-            self.init(book: book, chapters: chapter...chapter, verses: from...to)
+        let firstVerse = match.3.flatMap { Int($0) }
+        let lastChapter = match.4.flatMap { Int($0) }
+        let end = match.5.flatMap { Int($0) }
+        if let firstVerse {
+            // A run of verses: "1:1-38" in one chapter, "11:1-12:21" across.
+            guard let lastVerse = end else { return nil }
+            let last = lastChapter ?? chapter
+            guard last > chapter || (last == chapter && lastVerse >= firstVerse) else { return nil }
+            self.init(book: book, chapters: chapter...last, firstVerse: firstVerse, lastVerse: lastVerse)
         } else {
-            self.init(book: book, chapters: chapter...chapter)
+            guard lastChapter == nil else { return nil }
+            let last = end ?? chapter
+            guard end == nil || last > chapter else { return nil }
+            self.init(book: book, chapters: chapter...last)
         }
     }
 
-    /// "Genesis 9–10", "Luke 1:1–38".
+    /// "Genesis 9–10", "Luke 1:1–38", "Exodus 11:1–12:21".
     public var label: String {
-        if let verses { return "\(book) \(chapters.lowerBound):\(verses.lowerBound)–\(verses.upperBound)" }
-        if chapters.count > 1 { return "\(book) \(chapters.lowerBound)–\(chapters.upperBound)" }
-        return "\(book) \(chapters.lowerBound)"
+        let (first, last) = (chapters.lowerBound, chapters.upperBound)
+        if let firstVerse, let lastVerse {
+            return first == last ? "\(book) \(first):\(firstVerse)–\(lastVerse)"
+                                 : "\(book) \(first):\(firstVerse)–\(last):\(lastVerse)"
+        }
+        return first == last ? "\(book) \(first)" : "\(book) \(first)–\(last)"
     }
 
     /// The sections it opens, found by title ("Genesis 9" through
