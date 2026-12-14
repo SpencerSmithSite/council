@@ -74,8 +74,10 @@ and `result` one of
    `start` and before the stored `end`, the best candidate is aligned if any
    is, then has the smallest `|start − near.start| + |end − near.end|`, the
    first in collection order winning ties.
-5. **Edges.** With no candidate, `head` is the first 32 letters of the first
-   piece (all of it if shorter) and `tail` the last 32 of the last piece. Pairs
+5. **Edges.** With no candidate, take `edge` = 32 when the quote has 64
+   letters or more, else half its letters (rounded down) but at least 12.
+   `head` is the first `edge` letters of the first piece (all of it if
+   shorter) and `tail` the last `edge` of the last piece. Pairs
    of a head occurrence and a tail occurrence at or after it, spanning between
    half and twice the quote's total letters (`2·span >= total` and
    `span <= 2·total`), are candidates chosen between as in 4. If there are none,

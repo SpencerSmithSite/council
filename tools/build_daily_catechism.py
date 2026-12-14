@@ -175,7 +175,8 @@ def luther_small(db, slug):
     confession, the prayers and the table of duties are not questions and
     are left out, as is a bare "What does this mean?" with no subject.
     (The Amen ending the Lord's Prayer lost its own paragraph in the e-text;
-    tools/data/catechism_errata.json gives it back under "The Conclusion".)"""
+    tools/data/catechism_errata.json gives it back, and it is asked under
+    "The Conclusion".)"""
     source_id, units = _units(db, slug)
     headings = {
         "The Sacrament of Holy Baptism": "Holy Baptism",
@@ -216,6 +217,8 @@ def luther_small(db, slug):
                 text = None
                 i += 1
                 continue
+            if p == "Amen.":  # the Lord's Prayer's conclusion, unheaded
+                label = "The Conclusion"
             if p.startswith("On ") and len(p) < 40:  # "On Creation"
                 i += 1
                 continue

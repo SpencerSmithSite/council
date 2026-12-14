@@ -67,8 +67,11 @@ class AnchorLost extends Anchor {
 }
 
 /// The first and last letters looked for when the quote as a whole is no
-/// longer in the passage.
-const int _edgeLength = 32;
+/// longer in the passage: 32, or for a quote of fewer than 64 letters half of
+/// it (at least 12), so that a short line with one word corrected in its
+/// middle ("What is the forbidden in the Fifth Commandment?" made "What is
+/// forbidden…") is still found by the half that wasn't touched.
+int _edgeLength(int total) => total >= 64 ? 32 : (total ~/ 2 < 12 ? 12 : total ~/ 2);
 
 /// A passage's text as the anchor search sees it: its letters, each with
 /// where it sits in the text.
@@ -357,10 +360,11 @@ class PassageAnchors {
     final length = pieces.fold<int>(0, (sum, piece) => sum + piece.length);
     final firstPiece = pieces.first;
     final lastPiece = pieces.last;
-    final head = firstPiece.sublist(
-        0, firstPiece.length < _edgeLength ? firstPiece.length : _edgeLength);
-    final tail = lastPiece.sublist(lastPiece.length -
-        (lastPiece.length < _edgeLength ? lastPiece.length : _edgeLength));
+    final edge = _edgeLength(length);
+    final head =
+        firstPiece.sublist(0, firstPiece.length < edge ? firstPiece.length : edge);
+    final tail = lastPiece.sublist(
+        lastPiece.length - (lastPiece.length < edge ? lastPiece.length : edge));
 
     final heads = _occurrences(hay, head);
     final tails = _occurrences(hay, tail);

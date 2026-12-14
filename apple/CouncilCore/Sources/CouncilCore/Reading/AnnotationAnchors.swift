@@ -44,8 +44,13 @@ public enum AnnotationAnchor: Sendable, Hashable {
 /// first time one has to be looked for.
 public final class PassageAnchors {
     /// The first and last letters looked for when the quote as a whole is no
-    /// longer in the passage.
-    static let edgeLength = 32
+    /// longer in the passage: 32, or for a quote of fewer than 64 letters half
+    /// of it (at least 12), so that a short line with one word corrected in its
+    /// middle is still found by the half that wasn't touched. As
+    /// `_edgeLength` in annotation_anchors.dart.
+    static func edgeLength(_ total: Int) -> Int {
+        total >= 64 ? 32 : max(12, total / 2)
+    }
 
     public let passage: SegmentedPassage
     private let units: [UInt16]
@@ -294,8 +299,9 @@ public final class PassageAnchors {
         let length = pieces.reduce(0) { $0 + $1.count }
         let firstPiece = pieces[0]
         let lastPiece = pieces[pieces.count - 1]
-        let head = Array(firstPiece.prefix(Self.edgeLength))
-        let tail = Array(lastPiece.suffix(Self.edgeLength))
+        let edge = Self.edgeLength(length)
+        let head = Array(firstPiece.prefix(edge))
+        let tail = Array(lastPiece.suffix(edge))
 
         let heads = Self.occurrences(hay, head)
         let tails = Self.occurrences(hay, tail)
