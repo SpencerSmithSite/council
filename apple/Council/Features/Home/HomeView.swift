@@ -971,7 +971,8 @@ struct ReadingPlanDaysView: View {
                 Text(title)
                     .font(.quietRowTitle)
                     .foregroundStyle(read ? palette.secondaryLabel : palette.text)
-                    .lineLimit(1)
+                    // A calendar day lists four readings: let them wrap.
+                    .lineLimit(plan.schedule == nil ? 1 : 2)
                 HStack(spacing: 0) {
                     Text(detail)
                         .foregroundStyle(palette.secondaryLabel)

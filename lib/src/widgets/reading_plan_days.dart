@@ -35,6 +35,11 @@ class ReadingPlanDaysScreen extends StatefulWidget {
 
 class _ReadingPlanDaysScreenState extends State<ReadingPlanDaysScreen> {
   static const _rowHeight = 64.0;
+  // Calendar days list four readings, so their rows wrap to two lines.
+  static const _calendarRowHeight = 84.0;
+
+  double _heightOf(ReadingPlan plan) =>
+      plan.schedule != null ? _calendarRowHeight : _rowHeight;
   static const _months = [
     'January', 'February', 'March', 'April', 'May', 'June', 'July', //
     'August', 'September', 'October', 'November', 'December',
@@ -68,7 +73,7 @@ class _ReadingPlanDaysScreenState extends State<ReadingPlanDaysScreen> {
         final focus = plan.dayOn(DateTime.now()) ?? plan.days - 1;
         _scroll = ScrollController(
             initialScrollOffset:
-                ((focus - 2) * _rowHeight).clamp(0, double.infinity));
+                ((focus - 2) * _heightOf(plan)).clamp(0, double.infinity));
       }
     });
   }
@@ -146,7 +151,7 @@ class _ReadingPlanDaysScreenState extends State<ReadingPlanDaysScreen> {
           child: ListView.builder(
             controller: _scroll,
             padding: EdgeInsets.fromLTRB(16 + extra, 0, 16 + extra, 32),
-            itemExtent: _rowHeight,
+            itemExtent: _heightOf(plan),
             itemCount: plan.days,
             itemBuilder: (context, day) =>
                 _row(context, plan, day, isToday: today == day, meta: meta),
@@ -216,7 +221,7 @@ class _ReadingPlanDaysScreenState extends State<ReadingPlanDaysScreen> {
                 children: [
                   Text(
                     title,
-                    maxLines: 1,
+                    maxLines: plan.schedule != null ? 2 : 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyLarge?.copyWith(
                       color: read ? scheme.onSurfaceVariant : null,
