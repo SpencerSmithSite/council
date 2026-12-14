@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import build_packs  # noqa: E402
 import html_text  # noqa: E402
+import ingest_catechisms as catechisms  # noqa: E402
 import ingest_ccel as ccel  # noqa: E402
 import ingest_reformation as reformation  # noqa: E402
 import ingest_orthodox as orthodox  # noqa: E402
@@ -459,12 +460,51 @@ def test_web_edition_leftovers():
           "[The Editor adds a word here.]")
 
 
+# --- The Anglican Catechism from Schaff -------------------------------------
+
+def test_anglican_catechism():
+    """The Catechist's bidding to say the Creed is a question, an answer runs
+    on over several paragraphs, Schaff's footnote markers go, and a
+    correction must match exactly once or the run stops."""
+    paras = [
+        "[The Catechism of the Church of England is found in all editions",
+        "of the Prayer Book.]",
+        "A Catechism;", "THAT IS TO SAY,",
+        "Ques. Who gave you this name?",
+        "Ans. My Godfathers and Godmothers [809] in my Baptism.",
+        "Catechist. Rehearse the Articles of thy Belief.",
+        "Answer. I believe in God the Father Almighty.",
+        "I believe in the Holy Ghost.",
+        "\u00b6 The Curate of every parish shall diligently instruct.",
+    ]
+    units = catechisms.parse_anglican(paras)
+    check("heading, two questions and the rubrics",
+          [u["title"] for u in units],
+          ["A Catechism", "Question 1", "Question 2",
+           "The rubrics after the Catechism"])
+    check("footnote marker removed",
+          units[1]["content"],
+          "Ques. Who gave you this name?\n\n"
+          "Ans. My Godfathers and Godmothers in my Baptism.")
+    check("a Catechist's bidding is a question with a long answer",
+          units[2]["content"].count("\n\n"), 2)
+    check("a correction that matches once is applied",
+          catechisms.correct("anglican", "Ques. Dost them not think so?"),
+          "Ques. Dost thou not think so?")
+    try:
+        catechisms.correct("anglican", "Dost thou not think so?")
+        check("a correction that no longer matches stops the run", False, True)
+    except SystemExit:
+        check("a correction that no longer matches stops the run", True, True)
+
+
 def main():
     for test in (test_creators, test_public_domain, test_display_matter,
                  test_titles, test_containment, test_reference_apparatus,
                  test_front_matter, test_psalm_pages,
                  test_ledger_keys, test_ledger_shape, test_inline_tags,
-                 test_ccel_footnote_lines, test_web_edition_leftovers):
+                 test_ccel_footnote_lines, test_web_edition_leftovers,
+                 test_anglican_catechism):
         test()
 
     print()

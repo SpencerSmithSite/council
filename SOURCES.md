@@ -1038,6 +1038,25 @@ presented a certificate this environment would not verify — and archive.org ha
 215 printings as scans. Recorded as *transcription-blocked, rights clear*,
 which is a different queue.
 
+### Catechisms added 2026-12-14
+
+`tools/ingest_catechisms.py` writes `tools/data/catechisms_units.json`:
+
+- **The Catechism of the Church of England** (1662), from Schaff's *Creeds of
+  Christendom* III (1877) via CCEL. English only in Schaff, so his parallel
+  columns are not a problem here. American spelling; footnote markers
+  removed; one scanning error ("Dost them not") corrected in `CORRECTIONS`.
+- **Baltimore Catechism Nos. 1 and 2** (1885), Project Gutenberg 14551 and
+  14552, read from archive.org's Gutenberg collection. Lessons only. The
+  transcription is of a 1977 printing that updated one answer (the fast
+  before Communion) and says so in a bracketed note, which is kept.
+
+Not yet: Baltimore No. 3 (14553, its own numbering), Stump's and Sverdrup's
+explanations of Luther (Gutenberg 9912 and 36081, fetched but each needs a
+parser), Boyce and Broadus (`www.reformedreader.org`, blocked from the
+environment that did this), and the rest of the list in the Council
+catechisms research doc.
+
 ### Genuinely closed, and confirmed so
 
 - **The Catechism of the Catholic Church** (1992) and the **Vatican II**
