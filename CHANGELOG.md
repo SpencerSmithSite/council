@@ -18,6 +18,28 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   other words would have missed it. Each source under an answer that holds
   the line is marked Exact, Close or In part, as in Search, so a passage that
   is only on the topic is never read as where the words come from.
+- **Tick off any day of a reading plan.** "Every day" on a plan lists all its
+  days with their readings, each with a check box, so you can mark days read
+  or unread in any order: catch up on a week away, or note a day you read
+  ahead.
+- **Go by the date, if you like.** A plan can now follow the calendar: today's
+  reading is the date's, even after a missed day, and Home says how many days
+  behind you are (tap it to catch up from the list). Plans still wait for you
+  by default; switch from the plan's menu or the list of days.
+- **M'Cheyne's calendar.** Robert Murray M'Cheyne's classic 1842 plan joins
+  the Bible plans: four readings a day from across the Bible, the Old
+  Testament once and the New Testament and Psalms twice in a year. Home lists
+  the day's four readings, each opening where it starts.
+- **See what's in a collection before you download it.** Tap a collection
+  on the Collections page to open it: every work it holds, listed under its
+  author, with its size and the Download button. The list is built in, so it
+  works offline too.
+- **Search packs finds the works inside them.** The search at the top of
+  Collections now looks through the titles and authors of every work in
+  every pack, not only the pack's name, so "Pilgrim's Progress" finds
+  Baptist and John Bunyan, and "Wesley" finds Methodist & Wesleyan and
+  Holiness. A pack found this way says which of its works matched. Accents
+  don't matter: "Muller" finds George Müller.
 
 ### Changes
 
@@ -32,6 +54,8 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   "Is this quote real?" knows every author the collections hold, so a line
   credited to Luther with none of his works on the device still gets
   *Found in Augustine of Hippo, not Martin Luther.*
+- **Clearer collection descriptions.** Each pack's description now says
+  plainly what is in it, in a sentence or two.
 
 ## [2026.12.13+11] - 2026-12-13
 
@@ -76,6 +100,11 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   Ask answers only from them, saying plainly when they don't address the
   question rather than reaching into the rest of the library. A work's menu
   on the Library shelf (long press or right-click) offers the same.
+- **Use any OpenAI-compatible AI service.** Choose Custom among the cloud
+  providers and give its address, the model, and a key if it needs one.
+  Test connection lists the service's models to pick from. It works with a
+  server on your own computer or network, such as Ollama or LM Studio, and
+  with hosted services that speak the same language, in every app.
 
 ### Changes
 
@@ -186,6 +215,17 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 - **No update offers for a build your system can't run.** A release can now
   name the oldest iOS or macOS it needs, and the update check stays quiet on
   anything older, instead of offering a download that won't open.
+- **Search's suggestions wrap on iPhone** onto a second line instead of
+  squeezing, so a name like Augustine is no longer broken with a hyphen.
+- **Highlight colours show in dark mode on iPhone and iPad.** The colour dots
+  in the highlight menu and beside highlights in Notes use brighter shades on
+  a dark background, where the deep ones nearly vanished.
+- **The reader's title keeps up when you scroll back.** Scrolling up from
+  Romans 9 into Romans 8 now changes the title at the top straight away on
+  iPhone and iPad.
+- **A long section title in Notes no longer crowds out the rest** on iPhone
+  and iPad. It takes the first line, cut short if it must be, and the work's
+  name and the date keep the second.
 
 ## [2026.12.9+9] - 2026-12-09
 

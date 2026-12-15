@@ -1,0 +1,1728 @@
+{
+  "comment": "Bible references: the contract between lib/src/services/scripture_reference.dart and apple/CouncilCore/Sources/CouncilCore/Reading/ScriptureReference.swift. See README.md.",
+  "pattern": "(?:([123]|iii|ii|i|1st|2nd|3rd|first|second|third)\\s*)?(canticle\\s+of\\s+canticles|acts\\s+of\\s+the\\s+apostles|song\\s+of\\s+solomon|song\\s+of\\s+songs|thessalonians|ecclesiastes|lamentations|corinthians|deuteronomy|philippians|revelations|song\\s+of\\s+sol|apocalypse|chronicles|colossians|revelation|canticles|ephesians|galatians|leviticus|zechariah|zephaniah|habakkuk|jeremiah|nehemiah|philemon|proverbs|qoheleth|ezekiel|genesis|hebrews|malachi|matthew|numbers|obadiah|timothy|daniel|eccles|esther|exodus|haggai|isaiah|joshua|judges|philem|psalms|romans|samuel|chron|ephes|hosea|james|jonah|kings|micah|nahum|peter|psalm|songs|thess|titus|acts|amos|cant|deut|eccl|esth|exod|ezek|ezra|jdgs|joel|john|josh|jude|judg|luke|mark|matt|numb|obad|phil|phlm|prov|pslm|ruth|song|thes|zech|zeph|act|chr|col|cor|dan|deu|ecc|eph|est|exo|eze|ezk|ezr|gal|gen|hab|hag|heb|hos|isa|jas|jde|jdg|jer|jhn|jnh|job|joh|jon|jos|jsh|kgs|kin|lam|lev|luk|mal|mat|mic|mrk|nah|neh|num|pet|phm|php|pro|prv|psa|psm|pss|qoh|rev|rom|rth|sam|sos|tim|tit|zec|zep|am|ch|dn|dt|ec|ex|gn|hb|hg|is|jb|jg|jl|jm|jn|jr|ki|lk|lv|mc|mk|ml|mt|nm|ob|ps|pt|rm|rv|sa|sm|th|tm|zc|zp)\\.?\\s*([0-9]{1,3})(?:\\s*[:.]\\s*([0-9]{1,3})[ab]?)?(?:\\s*[-‐‑–—]\\s*([0-9]{1,3})(?:\\s*[:.]\\s*([0-9]{1,3}))?[ab]?)?",
+  "books": [
+    {
+      "name": "Genesis",
+      "ordinal": null,
+      "chapters": 50,
+      "aliases": [
+        "genesis",
+        "gen",
+        "gn"
+      ]
+    },
+    {
+      "name": "Exodus",
+      "ordinal": null,
+      "chapters": 40,
+      "aliases": [
+        "exodus",
+        "exod",
+        "exo",
+        "ex"
+      ]
+    },
+    {
+      "name": "Leviticus",
+      "ordinal": null,
+      "chapters": 27,
+      "aliases": [
+        "leviticus",
+        "lev",
+        "lv"
+      ]
+    },
+    {
+      "name": "Numbers",
+      "ordinal": null,
+      "chapters": 36,
+      "aliases": [
+        "numbers",
+        "num",
+        "numb",
+        "nm"
+      ]
+    },
+    {
+      "name": "Deuteronomy",
+      "ordinal": null,
+      "chapters": 34,
+      "aliases": [
+        "deuteronomy",
+        "deut",
+        "deu",
+        "dt"
+      ]
+    },
+    {
+      "name": "Joshua",
+      "ordinal": null,
+      "chapters": 24,
+      "aliases": [
+        "joshua",
+        "josh",
+        "jos",
+        "jsh"
+      ]
+    },
+    {
+      "name": "Judges",
+      "ordinal": null,
+      "chapters": 21,
+      "aliases": [
+        "judges",
+        "judg",
+        "jdg",
+        "jdgs",
+        "jg"
+      ]
+    },
+    {
+      "name": "Ruth",
+      "ordinal": null,
+      "chapters": 4,
+      "aliases": [
+        "ruth",
+        "rth"
+      ]
+    },
+    {
+      "name": "1 Samuel",
+      "ordinal": 1,
+      "chapters": 31,
+      "aliases": [
+        "samuel",
+        "sam",
+        "sa",
+        "sm"
+      ]
+    },
+    {
+      "name": "2 Samuel",
+      "ordinal": 2,
+      "chapters": 24,
+      "aliases": [
+        "samuel",
+        "sam",
+        "sa",
+        "sm"
+      ]
+    },
+    {
+      "name": "1 Kings",
+      "ordinal": 1,
+      "chapters": 22,
+      "aliases": [
+        "kings",
+        "kgs",
+        "kin",
+        "ki"
+      ]
+    },
+    {
+      "name": "2 Kings",
+      "ordinal": 2,
+      "chapters": 25,
+      "aliases": [
+        "kings",
+        "kgs",
+        "kin",
+        "ki"
+      ]
+    },
+    {
+      "name": "1 Chronicles",
+      "ordinal": 1,
+      "chapters": 29,
+      "aliases": [
+        "chronicles",
+        "chron",
+        "chr",
+        "ch"
+      ]
+    },
+    {
+      "name": "2 Chronicles",
+      "ordinal": 2,
+      "chapters": 36,
+      "aliases": [
+        "chronicles",
+        "chron",
+        "chr",
+        "ch"
+      ]
+    },
+    {
+      "name": "Ezra",
+      "ordinal": null,
+      "chapters": 10,
+      "aliases": [
+        "ezra",
+        "ezr"
+      ]
+    },
+    {
+      "name": "Nehemiah",
+      "ordinal": null,
+      "chapters": 13,
+      "aliases": [
+        "nehemiah",
+        "neh"
+      ]
+    },
+    {
+      "name": "Esther",
+      "ordinal": null,
+      "chapters": 10,
+      "aliases": [
+        "esther",
+        "esth",
+        "est"
+      ]
+    },
+    {
+      "name": "Job",
+      "ordinal": null,
+      "chapters": 42,
+      "aliases": [
+        "job",
+        "jb"
+      ]
+    },
+    {
+      "name": "Psalms",
+      "ordinal": null,
+      "chapters": 150,
+      "aliases": [
+        "psalms",
+        "psalm",
+        "ps",
+        "psa",
+        "pss",
+        "psm",
+        "pslm"
+      ]
+    },
+    {
+      "name": "Proverbs",
+      "ordinal": null,
+      "chapters": 31,
+      "aliases": [
+        "proverbs",
+        "prov",
+        "prv",
+        "pro"
+      ]
+    },
+    {
+      "name": "Ecclesiastes",
+      "ordinal": null,
+      "chapters": 12,
+      "aliases": [
+        "ecclesiastes",
+        "eccl",
+        "eccles",
+        "ecc",
+        "ec",
+        "qoh",
+        "qoheleth"
+      ]
+    },
+    {
+      "name": "Song of Solomon",
+      "ordinal": null,
+      "chapters": 8,
+      "aliases": [
+        "song of solomon",
+        "song of songs",
+        "song of sol",
+        "canticle of canticles",
+        "canticles",
+        "cant",
+        "songs",
+        "song",
+        "sos"
+      ]
+    },
+    {
+      "name": "Isaiah",
+      "ordinal": null,
+      "chapters": 66,
+      "aliases": [
+        "isaiah",
+        "isa",
+        "is"
+      ]
+    },
+    {
+      "name": "Jeremiah",
+      "ordinal": null,
+      "chapters": 52,
+      "aliases": [
+        "jeremiah",
+        "jer",
+        "jr"
+      ]
+    },
+    {
+      "name": "Lamentations",
+      "ordinal": null,
+      "chapters": 5,
+      "aliases": [
+        "lamentations",
+        "lam"
+      ]
+    },
+    {
+      "name": "Ezekiel",
+      "ordinal": null,
+      "chapters": 48,
+      "aliases": [
+        "ezekiel",
+        "ezek",
+        "eze",
+        "ezk"
+      ]
+    },
+    {
+      "name": "Daniel",
+      "ordinal": null,
+      "chapters": 12,
+      "aliases": [
+        "daniel",
+        "dan",
+        "dn"
+      ]
+    },
+    {
+      "name": "Hosea",
+      "ordinal": null,
+      "chapters": 14,
+      "aliases": [
+        "hosea",
+        "hos"
+      ]
+    },
+    {
+      "name": "Joel",
+      "ordinal": null,
+      "chapters": 3,
+      "aliases": [
+        "joel",
+        "jl"
+      ]
+    },
+    {
+      "name": "Amos",
+      "ordinal": null,
+      "chapters": 9,
+      "aliases": [
+        "amos",
+        "am"
+      ]
+    },
+    {
+      "name": "Obadiah",
+      "ordinal": null,
+      "chapters": 1,
+      "aliases": [
+        "obadiah",
+        "obad",
+        "ob"
+      ]
+    },
+    {
+      "name": "Jonah",
+      "ordinal": null,
+      "chapters": 4,
+      "aliases": [
+        "jonah",
+        "jon",
+        "jnh"
+      ]
+    },
+    {
+      "name": "Micah",
+      "ordinal": null,
+      "chapters": 7,
+      "aliases": [
+        "micah",
+        "mic",
+        "mc"
+      ]
+    },
+    {
+      "name": "Nahum",
+      "ordinal": null,
+      "chapters": 3,
+      "aliases": [
+        "nahum",
+        "nah"
+      ]
+    },
+    {
+      "name": "Habakkuk",
+      "ordinal": null,
+      "chapters": 3,
+      "aliases": [
+        "habakkuk",
+        "hab",
+        "hb"
+      ]
+    },
+    {
+      "name": "Zephaniah",
+      "ordinal": null,
+      "chapters": 3,
+      "aliases": [
+        "zephaniah",
+        "zeph",
+        "zep",
+        "zp"
+      ]
+    },
+    {
+      "name": "Haggai",
+      "ordinal": null,
+      "chapters": 2,
+      "aliases": [
+        "haggai",
+        "hag",
+        "hg"
+      ]
+    },
+    {
+      "name": "Zechariah",
+      "ordinal": null,
+      "chapters": 14,
+      "aliases": [
+        "zechariah",
+        "zech",
+        "zec",
+        "zc"
+      ]
+    },
+    {
+      "name": "Malachi",
+      "ordinal": null,
+      "chapters": 4,
+      "aliases": [
+        "malachi",
+        "mal",
+        "ml"
+      ]
+    },
+    {
+      "name": "Matthew",
+      "ordinal": null,
+      "chapters": 28,
+      "aliases": [
+        "matthew",
+        "matt",
+        "mat",
+        "mt"
+      ]
+    },
+    {
+      "name": "Mark",
+      "ordinal": null,
+      "chapters": 16,
+      "aliases": [
+        "mark",
+        "mrk",
+        "mk"
+      ]
+    },
+    {
+      "name": "Luke",
+      "ordinal": null,
+      "chapters": 24,
+      "aliases": [
+        "luke",
+        "luk",
+        "lk"
+      ]
+    },
+    {
+      "name": "John",
+      "ordinal": null,
+      "chapters": 21,
+      "aliases": [
+        "john",
+        "jn",
+        "jhn",
+        "joh"
+      ]
+    },
+    {
+      "name": "Acts",
+      "ordinal": null,
+      "chapters": 28,
+      "aliases": [
+        "acts of the apostles",
+        "acts",
+        "act"
+      ]
+    },
+    {
+      "name": "Romans",
+      "ordinal": null,
+      "chapters": 16,
+      "aliases": [
+        "romans",
+        "rom",
+        "rm"
+      ]
+    },
+    {
+      "name": "1 Corinthians",
+      "ordinal": 1,
+      "chapters": 16,
+      "aliases": [
+        "corinthians",
+        "cor"
+      ]
+    },
+    {
+      "name": "2 Corinthians",
+      "ordinal": 2,
+      "chapters": 13,
+      "aliases": [
+        "corinthians",
+        "cor"
+      ]
+    },
+    {
+      "name": "Galatians",
+      "ordinal": null,
+      "chapters": 6,
+      "aliases": [
+        "galatians",
+        "gal"
+      ]
+    },
+    {
+      "name": "Ephesians",
+      "ordinal": null,
+      "chapters": 6,
+      "aliases": [
+        "ephesians",
+        "ephes",
+        "eph"
+      ]
+    },
+    {
+      "name": "Philippians",
+      "ordinal": null,
+      "chapters": 4,
+      "aliases": [
+        "philippians",
+        "phil",
+        "php"
+      ]
+    },
+    {
+      "name": "Colossians",
+      "ordinal": null,
+      "chapters": 4,
+      "aliases": [
+        "colossians",
+        "col"
+      ]
+    },
+    {
+      "name": "1 Thessalonians",
+      "ordinal": 1,
+      "chapters": 5,
+      "aliases": [
+        "thessalonians",
+        "thess",
+        "thes",
+        "th"
+      ]
+    },
+    {
+      "name": "2 Thessalonians",
+      "ordinal": 2,
+      "chapters": 3,
+      "aliases": [
+        "thessalonians",
+        "thess",
+        "thes",
+        "th"
+      ]
+    },
+    {
+      "name": "1 Timothy",
+      "ordinal": 1,
+      "chapters": 6,
+      "aliases": [
+        "timothy",
+        "tim",
+        "tm"
+      ]
+    },
+    {
+      "name": "2 Timothy",
+      "ordinal": 2,
+      "chapters": 4,
+      "aliases": [
+        "timothy",
+        "tim",
+        "tm"
+      ]
+    },
+    {
+      "name": "Titus",
+      "ordinal": null,
+      "chapters": 3,
+      "aliases": [
+        "titus",
+        "tit"
+      ]
+    },
+    {
+      "name": "Philemon",
+      "ordinal": null,
+      "chapters": 1,
+      "aliases": [
+        "philemon",
+        "philem",
+        "phm",
+        "phlm"
+      ]
+    },
+    {
+      "name": "Hebrews",
+      "ordinal": null,
+      "chapters": 13,
+      "aliases": [
+        "hebrews",
+        "heb"
+      ]
+    },
+    {
+      "name": "James",
+      "ordinal": null,
+      "chapters": 5,
+      "aliases": [
+        "james",
+        "jas",
+        "jm"
+      ]
+    },
+    {
+      "name": "1 Peter",
+      "ordinal": 1,
+      "chapters": 5,
+      "aliases": [
+        "peter",
+        "pet",
+        "pt"
+      ]
+    },
+    {
+      "name": "2 Peter",
+      "ordinal": 2,
+      "chapters": 3,
+      "aliases": [
+        "peter",
+        "pet",
+        "pt"
+      ]
+    },
+    {
+      "name": "1 John",
+      "ordinal": 1,
+      "chapters": 5,
+      "aliases": [
+        "john",
+        "jn",
+        "jhn",
+        "joh"
+      ]
+    },
+    {
+      "name": "2 John",
+      "ordinal": 2,
+      "chapters": 1,
+      "aliases": [
+        "john",
+        "jn",
+        "jhn",
+        "joh"
+      ]
+    },
+    {
+      "name": "3 John",
+      "ordinal": 3,
+      "chapters": 1,
+      "aliases": [
+        "john",
+        "jn",
+        "jhn",
+        "joh"
+      ]
+    },
+    {
+      "name": "Jude",
+      "ordinal": null,
+      "chapters": 1,
+      "aliases": [
+        "jude",
+        "jde"
+      ]
+    },
+    {
+      "name": "Revelation",
+      "ordinal": null,
+      "chapters": 22,
+      "aliases": [
+        "revelation",
+        "revelations",
+        "apocalypse",
+        "rev",
+        "rv"
+      ]
+    }
+  ],
+  "parse": [
+    {
+      "input": "Romans 3:28",
+      "expected": {
+        "book": "Romans",
+        "chapter": 3,
+        "verse": 28,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Romans 3:28"
+      }
+    },
+    {
+      "input": "Rom 8",
+      "expected": {
+        "book": "Romans",
+        "chapter": 8,
+        "verse": null,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Romans 8"
+      }
+    },
+    {
+      "input": "rom 8",
+      "expected": {
+        "book": "Romans",
+        "chapter": 8,
+        "verse": null,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Romans 8"
+      }
+    },
+    {
+      "input": "Ps 23",
+      "expected": {
+        "book": "Psalms",
+        "chapter": 23,
+        "verse": null,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Psalm 23"
+      }
+    },
+    {
+      "input": "psalm 23",
+      "expected": {
+        "book": "Psalms",
+        "chapter": 23,
+        "verse": null,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Psalm 23"
+      }
+    },
+    {
+      "input": "Psalms 119:105",
+      "expected": {
+        "book": "Psalms",
+        "chapter": 119,
+        "verse": 105,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Psalm 119:105"
+      }
+    },
+    {
+      "input": "Pss 1",
+      "expected": {
+        "book": "Psalms",
+        "chapter": 1,
+        "verse": null,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Psalm 1"
+      }
+    },
+    {
+      "input": "1 Cor 13:4-7",
+      "expected": {
+        "book": "1 Corinthians",
+        "chapter": 13,
+        "verse": 4,
+        "endChapter": null,
+        "endVerse": 7,
+        "display": "1 Corinthians 13:4–7"
+      }
+    },
+    {
+      "input": "1Cor 13",
+      "expected": {
+        "book": "1 Corinthians",
+        "chapter": 13,
+        "verse": null,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "1 Corinthians 13"
+      }
+    },
+    {
+      "input": "I Corinthians 13",
+      "expected": {
+        "book": "1 Corinthians",
+        "chapter": 13,
+        "verse": null,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "1 Corinthians 13"
+      }
+    },
+    {
+      "input": "II Kings 2:11",
+      "expected": {
+        "book": "2 Kings",
+        "chapter": 2,
+        "verse": 11,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "2 Kings 2:11"
+      }
+    },
+    {
+      "input": "iii john 4",
+      "expected": {
+        "book": "3 John",
+        "chapter": 1,
+        "verse": 4,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "3 John 4"
+      }
+    },
+    {
+      "input": "First John 4:8",
+      "expected": {
+        "book": "1 John",
+        "chapter": 4,
+        "verse": 8,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "1 John 4:8"
+      }
+    },
+    {
+      "input": "1st Peter 5:7",
+      "expected": {
+        "book": "1 Peter",
+        "chapter": 5,
+        "verse": 7,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "1 Peter 5:7"
+      }
+    },
+    {
+      "input": "Second Timothy 3:16",
+      "expected": {
+        "book": "2 Timothy",
+        "chapter": 3,
+        "verse": 16,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "2 Timothy 3:16"
+      }
+    },
+    {
+      "input": "2 Tim. 3:16",
+      "expected": {
+        "book": "2 Timothy",
+        "chapter": 3,
+        "verse": 16,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "2 Timothy 3:16"
+      }
+    },
+    {
+      "input": "jn 3:16",
+      "expected": {
+        "book": "John",
+        "chapter": 3,
+        "verse": 16,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "John 3:16"
+      }
+    },
+    {
+      "input": "John 3:16–18",
+      "expected": {
+        "book": "John",
+        "chapter": 3,
+        "verse": 16,
+        "endChapter": null,
+        "endVerse": 18,
+        "display": "John 3:16–18"
+      }
+    },
+    {
+      "input": "John 3:16 - 18",
+      "expected": {
+        "book": "John",
+        "chapter": 3,
+        "verse": 16,
+        "endChapter": null,
+        "endVerse": 18,
+        "display": "John 3:16–18"
+      }
+    },
+    {
+      "input": "John 3:16—18",
+      "expected": {
+        "book": "John",
+        "chapter": 3,
+        "verse": 16,
+        "endChapter": null,
+        "endVerse": 18,
+        "display": "John 3:16–18"
+      }
+    },
+    {
+      "input": "John 3:16-3:18",
+      "expected": {
+        "book": "John",
+        "chapter": 3,
+        "verse": 16,
+        "endChapter": null,
+        "endVerse": 18,
+        "display": "John 3:16–18"
+      }
+    },
+    {
+      "input": "Romans 3:21-4:2",
+      "expected": {
+        "book": "Romans",
+        "chapter": 3,
+        "verse": 21,
+        "endChapter": 4,
+        "endVerse": 2,
+        "display": "Romans 3:21–4:2"
+      }
+    },
+    {
+      "input": "Romans 1-3",
+      "expected": {
+        "book": "Romans",
+        "chapter": 1,
+        "verse": null,
+        "endChapter": 3,
+        "endVerse": null,
+        "display": "Romans 1–3"
+      }
+    },
+    {
+      "input": "Romans 1-3:5",
+      "expected": {
+        "book": "Romans",
+        "chapter": 1,
+        "verse": null,
+        "endChapter": 3,
+        "endVerse": 5,
+        "display": "Romans 1–3:5"
+      }
+    },
+    {
+      "input": "Romans 3-3",
+      "expected": {
+        "book": "Romans",
+        "chapter": 3,
+        "verse": null,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Romans 3"
+      }
+    },
+    {
+      "input": "Romans 3:28-28",
+      "expected": {
+        "book": "Romans",
+        "chapter": 3,
+        "verse": 28,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Romans 3:28"
+      }
+    },
+    {
+      "input": "Jude 5",
+      "expected": {
+        "book": "Jude",
+        "chapter": 1,
+        "verse": 5,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Jude 5"
+      }
+    },
+    {
+      "input": "Jude 1:5",
+      "expected": {
+        "book": "Jude",
+        "chapter": 1,
+        "verse": 5,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Jude 5"
+      }
+    },
+    {
+      "input": "Jude 5-7",
+      "expected": {
+        "book": "Jude",
+        "chapter": 1,
+        "verse": 5,
+        "endChapter": null,
+        "endVerse": 7,
+        "display": "Jude 5–7"
+      }
+    },
+    {
+      "input": "Jude",
+      "expected": null
+    },
+    {
+      "input": "Obadiah 3",
+      "expected": {
+        "book": "Obadiah",
+        "chapter": 1,
+        "verse": 3,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Obadiah 3"
+      }
+    },
+    {
+      "input": "Philemon 4",
+      "expected": {
+        "book": "Philemon",
+        "chapter": 1,
+        "verse": 4,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Philemon 4"
+      }
+    },
+    {
+      "input": "3 John 2",
+      "expected": {
+        "book": "3 John",
+        "chapter": 1,
+        "verse": 2,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "3 John 2"
+      }
+    },
+    {
+      "input": "2 John 1:12",
+      "expected": {
+        "book": "2 John",
+        "chapter": 1,
+        "verse": 12,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "2 John 12"
+      }
+    },
+    {
+      "input": "Song of Songs 2:1",
+      "expected": {
+        "book": "Song of Solomon",
+        "chapter": 2,
+        "verse": 1,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Song of Solomon 2:1"
+      }
+    },
+    {
+      "input": "Song of Solomon 2",
+      "expected": {
+        "book": "Song of Solomon",
+        "chapter": 2,
+        "verse": null,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Song of Solomon 2"
+      }
+    },
+    {
+      "input": "song 2",
+      "expected": {
+        "book": "Song of Solomon",
+        "chapter": 2,
+        "verse": null,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Song of Solomon 2"
+      }
+    },
+    {
+      "input": "Canticles 1:2",
+      "expected": {
+        "book": "Song of Solomon",
+        "chapter": 1,
+        "verse": 2,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Song of Solomon 1:2"
+      }
+    },
+    {
+      "input": "SOS 2:4",
+      "expected": {
+        "book": "Song of Solomon",
+        "chapter": 2,
+        "verse": 4,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Song of Solomon 2:4"
+      }
+    },
+    {
+      "input": "is 53:5",
+      "expected": {
+        "book": "Isaiah",
+        "chapter": 53,
+        "verse": 5,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Isaiah 53:5"
+      }
+    },
+    {
+      "input": "Is 53",
+      "expected": null
+    },
+    {
+      "input": "Isaiah 53",
+      "expected": {
+        "book": "Isaiah",
+        "chapter": 53,
+        "verse": null,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Isaiah 53"
+      }
+    },
+    {
+      "input": "Am 5:24",
+      "expected": {
+        "book": "Amos",
+        "chapter": 5,
+        "verse": 24,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Amos 5:24"
+      }
+    },
+    {
+      "input": "amos 5:24",
+      "expected": {
+        "book": "Amos",
+        "chapter": 5,
+        "verse": 24,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Amos 5:24"
+      }
+    },
+    {
+      "input": "Am 5",
+      "expected": null
+    },
+    {
+      "input": "Rom. 3.28",
+      "expected": {
+        "book": "Romans",
+        "chapter": 3,
+        "verse": 28,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Romans 3:28"
+      }
+    },
+    {
+      "input": " Romans 3:28 ",
+      "expected": {
+        "book": "Romans",
+        "chapter": 3,
+        "verse": 28,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Romans 3:28"
+      }
+    },
+    {
+      "input": "Genesis 1:1.",
+      "expected": {
+        "book": "Genesis",
+        "chapter": 1,
+        "verse": 1,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Genesis 1:1"
+      }
+    },
+    {
+      "input": "Rev 22:20?",
+      "expected": {
+        "book": "Revelation",
+        "chapter": 22,
+        "verse": 20,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Revelation 22:20"
+      }
+    },
+    {
+      "input": "John 3:16a",
+      "expected": {
+        "book": "John",
+        "chapter": 3,
+        "verse": 16,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "John 3:16"
+      }
+    },
+    {
+      "input": "Gen1:1",
+      "expected": {
+        "book": "Genesis",
+        "chapter": 1,
+        "verse": 1,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Genesis 1:1"
+      }
+    },
+    {
+      "input": "genesis1",
+      "expected": {
+        "book": "Genesis",
+        "chapter": 1,
+        "verse": null,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Genesis 1"
+      }
+    },
+    {
+      "input": "Mt 5:3-12",
+      "expected": {
+        "book": "Matthew",
+        "chapter": 5,
+        "verse": 3,
+        "endChapter": null,
+        "endVerse": 12,
+        "display": "Matthew 5:3–12"
+      }
+    },
+    {
+      "input": "Acts 2",
+      "expected": {
+        "book": "Acts",
+        "chapter": 2,
+        "verse": null,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Acts 2"
+      }
+    },
+    {
+      "input": "Phil 4:13",
+      "expected": {
+        "book": "Philippians",
+        "chapter": 4,
+        "verse": 13,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Philippians 4:13"
+      }
+    },
+    {
+      "input": "Eccl 3:1",
+      "expected": {
+        "book": "Ecclesiastes",
+        "chapter": 3,
+        "verse": 1,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Ecclesiastes 3:1"
+      }
+    },
+    {
+      "input": "Qoh 12:13",
+      "expected": {
+        "book": "Ecclesiastes",
+        "chapter": 12,
+        "verse": 13,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Ecclesiastes 12:13"
+      }
+    },
+    {
+      "input": "Lam 3:22-23",
+      "expected": {
+        "book": "Lamentations",
+        "chapter": 3,
+        "verse": 22,
+        "endChapter": null,
+        "endVerse": 23,
+        "display": "Lamentations 3:22–23"
+      }
+    },
+    {
+      "input": "Revelations 21",
+      "expected": {
+        "book": "Revelation",
+        "chapter": 21,
+        "verse": null,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Revelation 21"
+      }
+    },
+    {
+      "input": "Apocalypse 1",
+      "expected": {
+        "book": "Revelation",
+        "chapter": 1,
+        "verse": null,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Revelation 1"
+      }
+    },
+    {
+      "input": "Acts of the Apostles 2:38",
+      "expected": {
+        "book": "Acts",
+        "chapter": 2,
+        "verse": 38,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Acts 2:38"
+      }
+    },
+    {
+      "input": "Mark 16",
+      "expected": {
+        "book": "Mark",
+        "chapter": 16,
+        "verse": null,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Mark 16"
+      }
+    },
+    {
+      "input": "Mk 1:1",
+      "expected": {
+        "book": "Mark",
+        "chapter": 1,
+        "verse": 1,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Mark 1:1"
+      }
+    },
+    {
+      "input": "Rom 17",
+      "expected": null
+    },
+    {
+      "input": "Obadiah 2:1",
+      "expected": null
+    },
+    {
+      "input": "romans 3:0",
+      "expected": null
+    },
+    {
+      "input": "Romans 0",
+      "expected": null
+    },
+    {
+      "input": "Romans 3:28-27",
+      "expected": null
+    },
+    {
+      "input": "Romans 3:21-2:1",
+      "expected": null
+    },
+    {
+      "input": "Romans 3:28 and grace",
+      "expected": null
+    },
+    {
+      "input": "2 Romans 8",
+      "expected": null
+    },
+    {
+      "input": "Corinthians 13",
+      "expected": null
+    },
+    {
+      "input": "John",
+      "expected": null
+    },
+    {
+      "input": "John 3:16, 18",
+      "expected": null
+    },
+    {
+      "input": "Romans 8 9",
+      "expected": null
+    },
+    {
+      "input": "grace",
+      "expected": null
+    },
+    {
+      "input": "",
+      "expected": null
+    },
+    {
+      "input": "3:16",
+      "expected": null
+    },
+    {
+      "input": "Habakkuk 2:4",
+      "expected": {
+        "book": "Habakkuk",
+        "chapter": 2,
+        "verse": 4,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Habakkuk 2:4"
+      }
+    },
+    {
+      "input": "Zeph 3:17",
+      "expected": {
+        "book": "Zephaniah",
+        "chapter": 3,
+        "verse": 17,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Zephaniah 3:17"
+      }
+    },
+    {
+      "input": "Hebrews 11",
+      "expected": {
+        "book": "Hebrews",
+        "chapter": 11,
+        "verse": null,
+        "endChapter": null,
+        "endVerse": null,
+        "display": "Hebrews 11"
+      }
+    },
+    {
+      "input": "Heb 11:1-12:2",
+      "expected": {
+        "book": "Hebrews",
+        "chapter": 11,
+        "verse": 1,
+        "endChapter": 12,
+        "endVerse": 2,
+        "display": "Hebrews 11:1–12:2"
+      }
+    }
+  ],
+  "findAll": [
+    {
+      "input": "What does Paul mean in Rom 3:28 and Jas 2:24?",
+      "expected": [
+        {
+          "book": "Romans",
+          "chapter": 3,
+          "verse": 28,
+          "endChapter": null,
+          "endVerse": null,
+          "display": "Romans 3:28"
+        },
+        {
+          "book": "James",
+          "chapter": 2,
+          "verse": 24,
+          "endChapter": null,
+          "endVerse": null,
+          "display": "James 2:24"
+        }
+      ]
+    },
+    {
+      "input": "Romans 8 and the Holy Spirit",
+      "expected": [
+        {
+          "book": "Romans",
+          "chapter": 8,
+          "verse": null,
+          "endChapter": null,
+          "endVerse": null,
+          "display": "Romans 8"
+        }
+      ]
+    },
+    {
+      "input": "Compare 1 John 4:8 with John 3:16",
+      "expected": [
+        {
+          "book": "1 John",
+          "chapter": 4,
+          "verse": 8,
+          "endChapter": null,
+          "endVerse": null,
+          "display": "1 John 4:8"
+        },
+        {
+          "book": "John",
+          "chapter": 3,
+          "verse": 16,
+          "endChapter": null,
+          "endVerse": null,
+          "display": "John 3:16"
+        }
+      ]
+    },
+    {
+      "input": "it is 3:30 now",
+      "expected": []
+    },
+    {
+      "input": "Is 53:5 says he was wounded",
+      "expected": [
+        {
+          "book": "Isaiah",
+          "chapter": 53,
+          "verse": 5,
+          "endChapter": null,
+          "endVerse": null,
+          "display": "Isaiah 53:5"
+        }
+      ]
+    },
+    {
+      "input": "is 53:5 says he was wounded",
+      "expected": []
+    },
+    {
+      "input": "I got a job 2 days ago",
+      "expected": []
+    },
+    {
+      "input": "Job 2 is grim",
+      "expected": [
+        {
+          "book": "Job",
+          "chapter": 2,
+          "verse": null,
+          "endChapter": null,
+          "endVerse": null,
+          "display": "Job 2"
+        }
+      ]
+    },
+    {
+      "input": "mark 2:27 sabbath",
+      "expected": [
+        {
+          "book": "Mark",
+          "chapter": 2,
+          "verse": 27,
+          "endChapter": null,
+          "endVerse": null,
+          "display": "Mark 2:27"
+        }
+      ]
+    },
+    {
+      "input": "mark 2 items",
+      "expected": []
+    },
+    {
+      "input": "Mark 2 and the sabbath",
+      "expected": [
+        {
+          "book": "Mark",
+          "chapter": 2,
+          "verse": null,
+          "endChapter": null,
+          "endVerse": null,
+          "display": "Mark 2"
+        }
+      ]
+    },
+    {
+      "input": "read 2 Romans 8 please",
+      "expected": [
+        {
+          "book": "Romans",
+          "chapter": 8,
+          "verse": null,
+          "endChapter": null,
+          "endVerse": null,
+          "display": "Romans 8"
+        }
+      ]
+    },
+    {
+      "input": "Ps 23, Ps 24 and Psalm 121:1-2",
+      "expected": [
+        {
+          "book": "Psalms",
+          "chapter": 23,
+          "verse": null,
+          "endChapter": null,
+          "endVerse": null,
+          "display": "Psalm 23"
+        },
+        {
+          "book": "Psalms",
+          "chapter": 24,
+          "verse": null,
+          "endChapter": null,
+          "endVerse": null,
+          "display": "Psalm 24"
+        },
+        {
+          "book": "Psalms",
+          "chapter": 121,
+          "verse": 1,
+          "endChapter": null,
+          "endVerse": 2,
+          "display": "Psalm 121:1–2"
+        }
+      ]
+    },
+    {
+      "input": "how does Hebrews 11:1–12:2 define faith",
+      "expected": [
+        {
+          "book": "Hebrews",
+          "chapter": 11,
+          "verse": 1,
+          "endChapter": 12,
+          "endVerse": 2,
+          "display": "Hebrews 11:1–12:2"
+        }
+      ]
+    },
+    {
+      "input": "Jude 3 and 2 Peter 1:21",
+      "expected": [
+        {
+          "book": "Jude",
+          "chapter": 1,
+          "verse": 3,
+          "endChapter": null,
+          "endVerse": null,
+          "display": "Jude 3"
+        },
+        {
+          "book": "2 Peter",
+          "chapter": 1,
+          "verse": 21,
+          "endChapter": null,
+          "endVerse": null,
+          "display": "2 Peter 1:21"
+        }
+      ]
+    },
+    {
+      "input": "the numbers 6 and 7",
+      "expected": []
+    },
+    {
+      "input": "Numbers 6:24-26 blessing",
+      "expected": [
+        {
+          "book": "Numbers",
+          "chapter": 6,
+          "verse": 24,
+          "endChapter": null,
+          "endVerse": 26,
+          "display": "Numbers 6:24–26"
+        }
+      ]
+    },
+    {
+      "input": "Genesis1:1",
+      "expected": [
+        {
+          "book": "Genesis",
+          "chapter": 1,
+          "verse": 1,
+          "endChapter": null,
+          "endVerse": null,
+          "display": "Genesis 1:1"
+        }
+      ]
+    },
+    {
+      "input": "no reference here",
+      "expected": []
+    },
+    {
+      "input": "John 3:16a and 3 John 2",
+      "expected": [
+        {
+          "book": "John",
+          "chapter": 3,
+          "verse": 16,
+          "endChapter": null,
+          "endVerse": null,
+          "display": "John 3:16"
+        },
+        {
+          "book": "3 John",
+          "chapter": 1,
+          "verse": 2,
+          "endChapter": null,
+          "endVerse": null,
+          "display": "3 John 2"
+        }
+      ]
+    },
+    {
+      "input": "Rom 17 is not a chapter",
+      "expected": []
+    }
+  ]
+}

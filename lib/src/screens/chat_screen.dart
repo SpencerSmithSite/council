@@ -11,6 +11,7 @@ import '../services/packs/pack_provider.dart';
 import 'browse_screen.dart';
 import '../services/chat_history_service.dart';
 import '../services/database_service.dart';
+import '../services/scripture_reference.dart';
 import '../services/search/ask_quote_check.dart';
 import '../services/search/library_scope.dart';
 import '../services/settings_provider.dart';
@@ -158,6 +159,7 @@ class ChatScreenState extends State<ChatScreen> {
     // a duplicate handle.
     _databaseService = context.read<DatabaseService>();
     _passage = widget.passage;
+    _messageController.addListener(_readDraftReference);
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => context.read<InferenceProvider>().refreshStatus(),
     );
@@ -172,6 +174,7 @@ class ChatScreenState extends State<ChatScreen> {
     final generation = _generation;
     _generation = null;
     if (generation != null) unawaited(generation.stop());
+    _messageController.removeListener(_readDraftReference);
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -209,6 +212,41 @@ class ChatScreenState extends State<ChatScreen> {
   Future<void> _stopGenerating() async {
     if (mounted) setState(() => _cancelled = true);
     await _generation?.stop();
+  }
+
+  /// The first Bible reference in the question being typed, offered for
+  /// pinning ([_PinReferenceChip]) before the thread starts.
+  ScriptureReference? _draftReference;
+
+  void _readDraftReference() {
+    final found = ScriptureReference.findAll(_messageController.text);
+    final reference = found.isEmpty ? null : found.first;
+    if (reference != _draftReference) {
+      setState(() => _draftReference = reference);
+    }
+  }
+
+  /// Pins [reference]'s verses, as the reader's Ask pins a selection: the
+  /// answer is then about that text first. The question stays in the
+  /// composer, unsent.
+  Future<void> _pinReference(ScriptureReference reference) async {
+    final passage = await _databaseService.scripturePassage(reference);
+    if (!mounted) return;
+    if (passage == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('${reference.display} isn\'t in the library.'),
+        duration: const Duration(seconds: 2),
+      ));
+      return;
+    }
+    setState(() {
+      _passage = PinnedPassage(
+        contentUnitId: passage.unitId,
+        quote: passage.quote(),
+        reference: reference.display,
+        sourceTitle: passage.sourceTitle,
+      );
+    });
   }
 
   /// Put back the thread this screen was asked to show, if any.
@@ -378,8 +416,13 @@ class ChatScreenState extends State<ChatScreen> {
 
     try {
       final pinned = _passage;
-      final found =
-          await _databaseService.searchForRAG(text, limit: 6, within: within);
+      final found = [
+        for (final row in await _databaseService.searchForRAG(text,
+            limit: 6, within: within))
+          // The pinned passage is already first; a question naming the same
+          // chapter would otherwise cite it twice.
+          if (row['id'] != pinned?.contentUnitId) row,
+      ];
 
       // A quotation in the question is looked up as Search would look it up,
       // so "is this quote real?" gets Search's answer, and the passage that
@@ -750,6 +793,14 @@ class ChatScreenState extends State<ChatScreen> {
               ),
             ),
 
+          if (_passage == null &&
+              _messages.isEmpty &&
+              !_isLoading &&
+              _draftReference != null)
+            _PinReferenceChip(
+              reference: _draftReference!,
+              onPin: () => _pinReference(_draftReference!),
+            ),
           LibraryScopeBar(
             scope: _scope,
             onChanged: keepWithin,
@@ -948,6 +999,49 @@ class ChatScreenState extends State<ChatScreen> {
   void _submitSuggestion(String text) {
     _messageController.text = text;
     _sendMessage();
+  }
+}
+
+/// "Pin Romans 3:28": offered over the composer while the question being
+/// typed names a passage of Scripture and nothing is pinned yet.
+class _PinReferenceChip extends StatelessWidget {
+  final ScriptureReference reference;
+  final VoidCallback onPin;
+
+  const _PinReferenceChip({required this.reference, required this.onPin});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: theme.colorScheme.surface,
+        shape: StadiumBorder(
+          side: BorderSide(color: theme.dividerColor, width: 0.5),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPin,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.push_pin_outlined,
+                    size: 16, color: theme.colorScheme.primary),
+                const SizedBox(width: 6),
+                Text(
+                  'Pin ${reference.display}',
+                  style: theme.textTheme.labelLarge
+                      ?.copyWith(color: theme.colorScheme.primary),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

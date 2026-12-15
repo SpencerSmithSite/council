@@ -2,6 +2,27 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
+/// One work in a pack, with the author it is shelved under. [author] is null
+/// for documents with none, such as a confession issued by an assembly.
+class PackWork {
+  final String title;
+  final String? author;
+
+  const PackWork(this.title, [this.author]);
+
+  factory PackWork.fromJson(Map<String, dynamic> json) =>
+      PackWork(json['title'] as String? ?? '', json['author'] as String?);
+}
+
+/// A pack's works under one author, for the list on a pack's page. [author]
+/// is null for the works that have none, which come first.
+class PackWorkGroup {
+  final String? author;
+  final List<PackWork> works;
+
+  const PackWorkGroup(this.author, this.works);
+}
+
 /// What an uninstalled pack contains.
 ///
 /// Bundled with the app rather than fetched, because the app has to be able to
@@ -23,6 +44,11 @@ class PackContents {
   /// rather than over collections, because collections overlap.
   final List<String> fragments;
 
+  /// Each work with its author, in reading order. Carried by fragments only:
+  /// a collection's works are its fragments' works (see
+  /// [PackCatalogue.worksIn]).
+  final List<PackWork> works;
+
   const PackContents({
     required this.name,
     required this.authors,
@@ -30,6 +56,7 @@ class PackContents {
     required this.tags,
     this.traditions = const [],
     this.fragments = const [],
+    this.works = const [],
   });
 
   factory PackContents.fromJson(Map<String, dynamic> json) => PackContents(
@@ -41,6 +68,9 @@ class PackContents {
         ),
         traditions: (json['traditions'] as List? ?? []).cast<String>(),
         fragments: (json['fragments'] as List? ?? []).cast<String>(),
+        works: (json['works'] as List? ?? [])
+            .map((w) => PackWork.fromJson((w as Map).cast<String, dynamic>()))
+            .toList(),
       );
 }
 
@@ -152,6 +182,81 @@ class PackCatalogue {
     );
     return PackCatalogue(packs, core, fragments: fragments);
   }
+
+  /// The works in [packId], with their authors, in reading order: what a
+  /// reader sees on the pack's page before deciding to download it.
+  ///
+  /// Gathered from the pack's fragments, which hold each work once. A
+  /// catalogue from before works were recorded falls back to the pack's bare
+  /// titles; a pack published after this app was built has no entry and
+  /// gives an empty list.
+  List<PackWork> worksIn(String packId) {
+    final pack = packs[packId];
+    if (pack == null) return const [];
+    final works = <PackWork>[];
+    final seen = <String>{};
+    for (final id in pack.fragments) {
+      for (final work in fragments[id]?.works ?? const <PackWork>[]) {
+        if (seen.add('${work.author}\u0000${work.title}')) works.add(work);
+      }
+    }
+    if (works.isEmpty) return [for (final t in pack.titles) PackWork(t)];
+    return works;
+  }
+
+  /// [packId]'s works under their authors: works with no author first, then
+  /// authors with the most works, then alphabetically, so the writers a pack
+  /// is mostly made of lead.
+  List<PackWorkGroup> worksByAuthor(String packId) {
+    final byAuthor = <String?, List<PackWork>>{};
+    for (final work in worksIn(packId)) {
+      byAuthor.putIfAbsent(work.author, () => []).add(work);
+    }
+    final groups = [
+      for (final entry in byAuthor.entries) PackWorkGroup(entry.key, entry.value)
+    ];
+    groups.sort((a, b) {
+      if (a.author == null) return b.author == null ? 0 : -1;
+      if (b.author == null) return 1;
+      final bySize = b.works.length.compareTo(a.works.length);
+      return bySize != 0 ? bySize : a.author!.compareTo(b.author!);
+    });
+    return groups;
+  }
+
+  /// The works in [packId] whose title or author contains [query], ignoring
+  /// case and accents. What lets the Collections search find the pack that
+  /// holds "The Pilgrim's Progress" without the reader knowing it is called
+  /// "Baptist".
+  List<PackWork> worksMatching(String packId, String query) {
+    final needle = foldForSearch(query.trim());
+    if (needle.isEmpty) return const [];
+    return worksIn(packId)
+        .where((w) =>
+            foldForSearch(w.title).contains(needle) ||
+            (w.author != null && foldForSearch(w.author!).contains(needle)))
+        .toList();
+  }
+
+  /// [text] lower-cased with common Latin accents removed, so "Muller" finds
+  /// "Müller" and "Fenelon" finds "Fénelon".
+  static String foldForSearch(String text) {
+    final lower = text.toLowerCase();
+    final out = StringBuffer();
+    for (final rune in lower.runes) {
+      final char = String.fromCharCode(rune);
+      out.write(_accents[char] ?? char);
+    }
+    return out.toString();
+  }
+
+  static const Map<String, String> _accents = {
+    'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', 'æ': 'ae',
+    'ç': 'c', 'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e', 'ì': 'i', 'í': 'i',
+    'î': 'i', 'ï': 'i', 'ñ': 'n', 'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o',
+    'ö': 'o', 'ø': 'o', 'œ': 'oe', 'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u',
+    'ý': 'y', 'ÿ': 'y', '’': "'", '‘': "'",
+  };
 
   /// A name is only taken as naming a person or work when it appears as whole
   /// words. Substring matching turns "Origen" into a match for "original sin",

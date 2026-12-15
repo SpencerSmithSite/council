@@ -166,7 +166,10 @@ final class ChatSession {
             guard let retrieval = app.retrieval else {
                 throw InferenceError("The library is still being prepared. Ask again in a moment.")
             }
+            // The pinned passage is already first; a question naming the
+            // same chapter would otherwise cite it twice.
             let found = try await retrieval.searchForRAG(text, limit: 6, within: within)
+                .filter { $0.id != pinned?.contentUnitId }
 
             // A quotation in the question is looked up as Search would look
             // it up, so "is this quote real?" gets Search's answer, and the
@@ -332,6 +335,15 @@ final class ChatSession {
     /// leaves the one on screen in the history.
     func pin(_ passage: PinnedPassage, app: AppModel) async {
         await startNewConversation(app: app)
+        self.passage = passage
+    }
+
+    /// Pins `passage` in the thread on screen before its first question:
+    /// Ask's "Pin Romans 3:28", offered while a typed question names a
+    /// passage of Scripture. Unlike the reader's Ask it starts no new thread,
+    /// so the question being typed stays where it is.
+    func pinBeforeAsking(_ passage: PinnedPassage) {
+        guard messages.isEmpty else { return }
         self.passage = passage
     }
 

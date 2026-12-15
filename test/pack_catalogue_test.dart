@@ -308,6 +308,70 @@ void main() {
       );
     });
   });
+
+  group('what a pack holds, before it is downloaded', () {
+    test('every pack lists its works, with authors', () {
+      for (final id in catalogue.packs.keys) {
+        final works = catalogue.worksIn(id);
+        expect(works, isNotEmpty, reason: id);
+        // The same works the catalogue's title list names, no more, no fewer.
+        expect(works.map((w) => w.title).toSet(),
+            catalogue.packs[id]!.titles.toSet(),
+            reason: id);
+      }
+    });
+
+    test('works are grouped under their authors, largest first', () {
+      final groups = catalogue.worksByAuthor('tradition-brethren');
+      expect(groups.map((g) => g.author), [
+        'Charles Henry Mackintosh',
+        'George Müller',
+        'Anthony Norris Groves',
+      ]);
+      expect(groups.first.works, hasLength(12));
+    });
+
+    test('documents with no author come first', () {
+      final groups = catalogue.worksByAuthor('tradition-reformed');
+      expect(groups.first.author, isNull);
+      expect(groups.first.works.map((w) => w.title),
+          contains('The Westminster Confession of Faith'));
+    });
+
+    test('volumes sort by number, not as text', () {
+      final titles = catalogue
+          .worksIn('author-spurgeon')
+          .map((w) => w.title)
+          .where((t) => t.startsWith("Spurgeon's Sermons"))
+          .toList();
+      expect(titles.first, contains('Volume 01'));
+      expect(titles.last, contains('Volume 63'));
+    });
+
+    test('search finds a pack by a work inside it', () {
+      expect(catalogue.worksMatching('tradition-baptist', "pilgrim's progress"),
+          isNotEmpty);
+      expect(catalogue.worksMatching('tradition-anabaptist', 'martyrs mirror'),
+          isNotEmpty);
+      expect(catalogue.worksMatching('tradition-catholic', "pilgrim's"),
+          isEmpty);
+    });
+
+    test('search finds a pack by an author inside it, ignoring accents', () {
+      expect(catalogue.worksMatching('tradition-brethren', 'muller'),
+          hasLength(4));
+      expect(catalogue.worksMatching('tradition-holiness', 'wesley'),
+          isNotEmpty);
+    });
+
+    test('an empty search matches no works', () {
+      expect(catalogue.worksMatching('tradition-baptist', '  '), isEmpty);
+    });
+
+    test('an unknown pack has no works', () {
+      expect(catalogue.worksIn('not-a-pack'), isEmpty);
+    });
+  });
 }
 
 /// Whether the notice earns its place, rather than firing on everything

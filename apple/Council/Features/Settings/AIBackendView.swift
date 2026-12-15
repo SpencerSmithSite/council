@@ -188,6 +188,8 @@ struct AIBackendView: View {
             BackendChoicePicker(choices: choices, selected: selected) {
                 inference.settings.setBackend($0)
             }
+            // Not a choice yet: it opens the plans, until it can be bought.
+            CouncilAIChoiceRow()
         } header: {
             Text("Answers")
         }

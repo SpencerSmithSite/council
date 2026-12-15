@@ -269,6 +269,22 @@ struct ChatView: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
             }
+            // A passage of Scripture named in the question, offered for
+            // pinning before the first question is sent, as the reader's Ask
+            // pins a selection.
+            if let reference = pinnableReference {
+                Button {
+                    pin(reference)
+                } label: {
+                    Label("Pin \(reference.display)", systemImage: "pin")
+                }
+                .buttonStyle(.glass)
+                .help("Ask about \(reference.display) first")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal)
+                .frame(maxWidth: 760)
+                .transition(.blurReplace)
+            }
             // What the answers are kept inside, just above where the question
             // is typed: the place a reader looks before sending.
             LibraryScopeControl(scope: Bindable(session).scope)
@@ -294,6 +310,29 @@ struct ChatView: View {
         }
         .padding(.bottom, 8)
         .animation(.default, value: following)
+        .animation(.smooth, value: pinnableReference)
+    }
+
+    /// The first Bible reference in the question being typed, while nothing
+    /// is pinned and the thread hasn't started.
+    private var pinnableReference: ScriptureReference? {
+        guard session.passage == nil, session.messages.isEmpty, !session.isLoading else { return nil }
+        return ScriptureReference.findAll(draft).first
+    }
+
+    /// Pins `reference`'s verses (the whole chapter for a chapter) from the
+    /// KJV. The question stays in the composer, unsent.
+    private func pin(_ reference: ScriptureReference) {
+        Task {
+            guard let retrieval = model.retrieval,
+                  let found = try? await retrieval.scripturePassage(reference) else { return }
+            withAnimation(.smooth) {
+                session.pinBeforeAsking(PinnedPassage(contentUnitId: found.unitID, quote: found.quote(),
+                                                      reference: reference.display,
+                                                      sourceTitle: found.sourceTitle))
+            }
+            composerFocused = true
+        }
     }
 
     private var composerPrompt: String {

@@ -124,4 +124,83 @@ import Testing
             #expect(catechisms.question(for: .now, choice: catechism.id) != nil)
         }
     }
+
+    // MARK: - Daily devotional
+
+    private static func bundledDevotionals() throws -> DailyDevotionals {
+        try DailyDevotionals(data: Data(contentsOf: Repo.root.appendingPathComponent("assets/daily_devotional.json")))
+    }
+
+    private static var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    private static func at(_ year: Int, _ month: Int, _ day: Int, hour: Int) throws -> Date {
+        try #require(utc.date(from: DateComponents(year: year, month: month, day: day, hour: hour)))
+    }
+
+    @Test func morningAndEveningFollowTheTimeOfDay() throws {
+        let devotionals = try Self.bundledDevotionals()
+        let calendar = Self.utc
+        let morning = try #require(devotionals.reading(for: try Self.at(2026, 1, 1, hour: 9), choice: nil,
+                                                       calendar: calendar))
+        #expect(morning.book == .morningEvening)
+        #expect(morning.evening == false)
+        #expect(morning.reference == "Joshua 5:12")
+        #expect(morning.text == "They did eat of the fruit of the land of Canaan that year.")
+        #expect(morning.sourceTitle == "Morning and Evening: Daily Readings")
+        // From 5 PM the evening's; before 5 AM still the evening before.
+        let evening = try #require(devotionals.reading(for: try Self.at(2026, 1, 1, hour: 17), choice: nil,
+                                                       calendar: calendar))
+        #expect(evening.evening == true)
+        #expect(evening.reference == "Song of Solomon 1:4")
+        let late = devotionals.reading(for: try Self.at(2026, 1, 2, hour: 1), choice: nil, calendar: calendar)
+        #expect(late?.unitID == evening.unitID)
+        // The reader can turn to the other reading.
+        let turned = devotionals.reading(for: try Self.at(2026, 1, 1, hour: 9), choice: nil, evening: true,
+                                         calendar: calendar)
+        #expect(turned?.unitID == evening.unitID)
+        #expect(DailyDevotionals.nextChange(after: try Self.at(2026, 1, 1, hour: 9), calendar: calendar)
+            == (try Self.at(2026, 1, 1, hour: 17)))
+    }
+
+    @Test func theCheckbookFollowsTheDayWithTheLeapDayInLeapYears() throws {
+        let devotionals = try Self.bundledDevotionals()
+        let calendar = Self.utc
+        let jan1 = try #require(devotionals.reading(for: try Self.at(2026, 1, 1, hour: 9), choice: "checkbook",
+                                                    calendar: calendar))
+        #expect(jan1.book == .checkbook)
+        #expect(jan1.evening == nil)
+        #expect(jan1.title == "The Bible\u{2019}s First Promise")
+        #expect(jan1.reference == "Gen. 3:15")
+        #expect(jan1.find == "THE BIBLE'S FIRST PROMISE")
+        let leap = devotionals.reading(for: try Self.at(2028, 2, 29, hour: 9), choice: "checkbook", calendar: calendar)
+        #expect(leap?.title == "What Follows Us")
+    }
+
+    @Test func devotionalChoices() throws {
+        #expect(DailyDevotionals.book(for: nil) == .morningEvening)
+        #expect(DailyDevotionals.book(for: "retired") == .morningEvening)
+        #expect(DailyDevotionals.book(for: "checkbook") == .checkbook)
+        #expect(DailyDevotionals.book(for: DailyDevotionals.off) == nil)
+        #expect(try Self.bundledDevotionals().reading(for: .now, choice: DailyDevotionals.off) == nil)
+    }
+
+    @Test func everyDayOfALeapYearHasItsReadings() throws {
+        let devotionals = try Self.bundledDevotionals()
+        let calendar = Self.utc
+        var day = try Self.at(2028, 1, 1, hour: 12)
+        while calendar.component(.year, from: day) == 2028 {
+            for choice in ["morning-evening", "checkbook"] {
+                for evening in [false, true] {
+                    let reading = devotionals.reading(for: day, choice: choice, evening: evening, calendar: calendar)
+                    #expect(reading?.text.isEmpty == false, "\(choice) \(day)")
+                    #expect(reading?.excerpt.isEmpty == false, "\(choice) \(day)")
+                }
+            }
+            day = try #require(calendar.date(byAdding: .day, value: 1, to: day))
+        }
+    }
 }

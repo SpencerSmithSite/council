@@ -275,7 +275,9 @@ is listed under *Wanted, with no clean text anywhere* above.
   bar Berika, whose creed appears in full. A documentary anthology inside a
   frame, and the frame is recorded on the source. Wikisource's transcription is
   partial (chapters I–XXVIII, XLII, Appendix B); volume I is a travel narrative
-  and was deliberately left out.
+  and was deliberately left out. **Appendix B is Abdisho's *Marganitha***, the
+  church's own doctrinal manual, in Badger's translation (found 2026-12-14; it
+  still needs its name, see *Found by the library research*).
 - **Adventist** — Ellen G. White: four of the five Conflict of the Ages volumes
   (*The Story of Prophets and Kings*, *The Desire of Ages*, *The Acts of the
   Apostles*, *The Great Controversy*) and *Steps to Christ*. 968 units, 5.0 M
@@ -542,6 +544,13 @@ Ordered by how badly the absence distorts an answer.
       `ecumenical`, whose description it overlaps almost exactly. Either it
       means something `ecumenical` does not and should be documented, or it is
       left over from the generated corpus and should be merged into it.
+
+      **A use for it, proposed 2026-12-14** by the library research (see
+      `SOURCES.md`, *Library research*): the creeds every included tradition
+      holds in common, as texts of their own rather than buried in council
+      acts. The Apostles', Nicene and Athanasian creeds and the Definition of
+      Chalcedon, all in Schaff's *Creeds of Christendom* vol. II. Still to
+      decide: whether that is different enough from `ecumenical` to keep both.
 - [x] **Anabaptist, Mennonite, Quaker** — done for two of the three, 2026-08-02,
       corpus v17. Quaker is now Barclay's *Apology*, both volumes of Fox's
       *Journal*, Penn's *No Cross, No Crown*, Woolman's *Journal* and Sewel's
@@ -690,10 +699,14 @@ each needs either a proofread transcription or the two-witness route
 
       Still wanted for this branch, and both genuinely blocked on text rather
       than rights:
-      - **Abdisho bar Berika, *The Marganitha* (Book of the Pearl)** — the
-        church's own doctrinal manual, and the thing that ought to be here
-        instead of a description of it. Wikisource's `Marganitha` page is
-        **1,028 characters of stub**. No full transcription found anywhere.
+      - ~~**Abdisho bar Berika, *The Marganitha* (Book of the Pearl)**~~ —
+        **already in, untitled** (found 2026-12-14). Badger's Appendix B,
+        ingested with the volume as "Appendix B — Part 1" to "Part 5", is
+        his translation of it: its five parts are the Marganitha's five
+        (Of God, Creation, the Christian Dispensation, the Sacraments, the
+        World to Come). Wikisource's `Marganitha` page is a stub, which is
+        why nobody looked inside Badger. See *Found by the library research*
+        below for giving it its name.
       - **Nestorius, *The Bazaar of Heracleides*** (Driver & Hodgson, 1925,
         `nestoriusbazaaro0000nest`) — scans and raw OCR only. This one needs
         the two-witness route, and there is no clean transcription to
@@ -793,6 +806,48 @@ Review*, 1945), which would close the Anabaptist gap recorded above as having no
 clean text anywhere. The Stanford Copyright Renewal Database answers both and is
 behind a bot challenge, so this is a manual lookup. **Claim neither until it is
 done.**
+
+## Found by the library research — 2026-12-14
+
+An outside research pass went through every tradition for official teaching
+and pivotal figures with public-domain English. The candidate works are in
+`SOURCES.md` under *Library research — 2026-12-14*; nothing was ingested.
+These are the things it found wrong or missing in the app as it stands.
+
+- [ ] **Give the Marganitha its name.** Abdisho's *Marganitha*, the Church
+      of the East's own doctrinal manual, is in the library as Appendix B of
+      Badger's vol. II, and nothing on the shelf, in Search or in a citation
+      says so. Retitle its units (Part 1 to 5 as *The Marganitha*, Part I
+      *Of God* and so on), or split it into a source of its own credited to
+      Abdisho, translated by Badger. Retitling keeps readers' highlights and
+      notes where they are; a new source moves ids, so see *Id space 2* above
+      before choosing that.
+- [ ] **Badger's chapters XXIX–XLI are not in.** The ingest of 2026-08-30
+      took chapters I–XXVIII, XLII and Appendix B because those were all
+      English Wikisource had transcribed (`badger-2` in
+      `ingest_wikisource.py`). Check whether the missing chapters have been
+      transcribed since, and add them if they have.
+- [ ] **Darby may not be untranscribed after all.** This file, `SOURCES.md`
+      and the Brethren pack's description say none of his work is
+      transcribed and the scans are lending-only. Bible Truth Publishers and
+      STEM Publishing both host his *Collected Writings* as text. Check
+      their terms of use before treating either as a source; until then the
+      Brethren description should say he isn't in the library rather than
+      that nothing of his is transcribed.
+- [ ] **Give `universal` its creeds**, as proposed under *Don't have* above.
+- [ ] **Two traditions are not in the taxonomy at all.** The **Catholic
+      Apostolic Church** (its 1847 *Liturgy* is public domain) and the
+      **Mar Thoma Syrian Church** (no public-domain English found). Decide
+      whether each gets a family row in `tools/data/traditions.json`, and
+      under which branch.
+- [ ] **Nine of the 31 families hold nothing**: Messianic Jewish,
+      Evangelical, Nondenominational, Continuing Anglican, Eastern Catholic,
+      Ancient Church of the East, Polish National Catholic, Independent
+      Catholic and Charismatic. The research found public-domain candidates
+      for Messianic Jewish, Evangelical and Eastern Catholic (see
+      `SOURCES.md`). Polish National Catholic and Independent Catholic have no
+      public-domain sources at all, so they stay empty and the shelf keeps
+      hiding them.
 
 ## Known, small, deliberately not fixed yet
 
@@ -1815,6 +1870,7 @@ SOURCES.md, under *Found by comparison*.
       on. Misattributed quotations are everywhere in this field, and a library
       that holds the text is the thing that can settle them. In the app first
       (from Search and from Ask), then as an MCP tool beside the one above.
+      *Ask's half is PR #174, a draft as of 2026-12-14.*
 
 - [x] **Say how close each match is.** *Done: Search results are labelled
       Exact or Close since 2026-12-12, and Ask's citations since 2026-12-13
@@ -1823,7 +1879,8 @@ SOURCES.md, under *Found by comparison*.
       a passage as an exact, near or loose match for what was asked, so a
       passage that is merely on the topic is never read as the source of a
       phrase. The coverage notice already says when the library is thin; this
-      says how much weight each citation can bear.
+      says how much weight each citation can bear. *Ask's citations are PR
+      #174, a draft as of 2026-12-14.*
 
 - [ ] **Search that understands old spelling.** *vertue*, *heauen*, *euery*,
       *sinne*. Needed before any early-modern English text goes in (see EEBO in
@@ -1879,8 +1936,12 @@ SOURCES.md, under *Found by comparison*.
       the New Testament in 90 days, the Psalms in a month, or any work at a
       chosen pace; self-paced (a day moves on when marked read, at Home or at
       the end of its last section in the reader). Stored under
-      `reading_plans` in both apps. Not yet: reminders, and plans that
-      weave Old and New Testament together each day.
+      `reading_plans` in both apps. Not yet: plans that weave Old and New
+      Testament together each day.
+      **Daily reminder done 2026-12-14** (PR 172): a notification at a time
+      the reader picks naming the day's portion, which opens it; Settings ▸
+      Home or a plan's menu. iPhone, iPad, Mac and Android; Windows and Linux
+      still to come. Stopping a plan now asks first.
 
 - [x] **Export notes, highlights and bookmarks.** One readable Markdown file
       of everything the reader has written, marked and kept, until there is
@@ -1927,6 +1988,10 @@ does with them, not in the library:
       ask about it, the way pinning a passage from the reader already does.
       Pasting a passage of Scripture or of any work finds it and pins it the
       same way.
+      **Partly done 2026-12-13** (PR #175): a reference typed into Search
+      opens the chapter at the verse, Ask offers to pin it, and a question
+      naming a chapter puts it first among the passages. Still to do: the
+      verse sheet, pasting a passage, other installed translations.
 
 - [ ] **Bring your own notes.** Paste or import a document of the reader's
       own (class notes, a draft lesson, a sermon) and ask the library about
@@ -2119,10 +2184,15 @@ devices each one uses Liquid Glass where it has any interface of its own.
       question as the Open Greek and Latin texts), since the best modern
       open studies use it.
 
-- [ ] **Bible in a year: check off any day, or follow the calendar.**
-      *Reading plans* (above, done 2026-12-12) already give the Bible in a
-      year with today's portion on Home and a Mark as read button, so most of
-      this is built. What is still missing:
+- [x] **Bible in a year: check off any day, or follow the calendar.**
+      **Done 2026-12-14** (both apps, PR #173): "Every day" lists a plan's
+      days with check boxes, ticked in any order (plans store the set of days
+      read, `read`, beside the old `done` count); "Go by the date" is an
+      option in the plan's menu and the list, with "3 days behind" on Home;
+      M'Cheyne's calendar is a Bible plan, four readings a day
+      (assets/reading_mcheyne.json, built and checked verse by verse by
+      tools/build_mcheyne.py). Going by the date starts from the first unread
+      day, not 1 January. As planned:
       - **A list of every day** in the plan, each with its passages and a
         check box, so a day can be ticked or unticked out of order. Today only
         the next day can be marked and only the last one unmarked, because a

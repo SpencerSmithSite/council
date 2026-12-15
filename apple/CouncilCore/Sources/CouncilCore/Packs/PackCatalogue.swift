@@ -4,6 +4,31 @@
 
 import Foundation
 
+/// One work in a pack, with the author it is shelved under. `author` is nil
+/// for documents with none, such as a confession issued by an assembly.
+/// (`PackWork` in lib/src/services/packs/pack_catalogue.dart.)
+public struct PackWork: Equatable, Hashable, Sendable {
+    public let title: String
+    public let author: String?
+
+    public init(title: String, author: String? = nil) {
+        self.title = title
+        self.author = author
+    }
+}
+
+/// A pack's works under one author, for the list on a pack's page. `author`
+/// is nil for the works that have none, which come first.
+public struct PackWorkGroup: Equatable, Sendable {
+    public let author: String?
+    public let works: [PackWork]
+
+    public init(author: String?, works: [PackWork]) {
+        self.author = author
+        self.works = works
+    }
+}
+
 /// What an uninstalled pack contains.
 ///
 /// Bundled with the app rather than fetched, because the app has to be able to
@@ -25,13 +50,18 @@ public struct PackContents: Equatable, Sendable {
     /// rather than over collections, because collections overlap.
     public let fragments: [String]
 
+    /// Each work with its author, in reading order. Carried by fragments only:
+    /// a collection's works are its fragments' works (`PackCatalogue.works(in:)`).
+    public let works: [PackWork]
+
     public init(
         name: String = "",
         authors: [String] = [],
         titles: [String] = [],
         tags: [String: Int] = [:],
         traditions: [String] = [],
-        fragments: [String] = []
+        fragments: [String] = [],
+        works: [PackWork] = []
     ) {
         self.name = name
         self.authors = authors
@@ -39,6 +69,7 @@ public struct PackContents: Equatable, Sendable {
         self.tags = tags
         self.traditions = traditions
         self.fragments = fragments
+        self.works = works
     }
 
     init(json: OrderedJSON) throws {
@@ -49,6 +80,7 @@ public struct PackContents: Equatable, Sendable {
         tags = try json["tags"].map(PackCatalogue.counts) ?? [:]
         traditions = try json["traditions"].map(PackCatalogue.strings) ?? []
         fragments = try json["fragments"].map(PackCatalogue.strings) ?? []
+        works = try json["works"].map(PackCatalogue.works) ?? []
     }
 }
 
@@ -156,6 +188,75 @@ public struct PackCatalogue: Sendable {
         self.packs = Dictionary(packs.map { ($0.id, $0.contents) }, uniquingKeysWith: { _, last in last })
         self.core = core
         self.fragments = fragments
+    }
+
+    // MARK: - What a pack holds
+
+    /// The works in `packID`, with their authors, in reading order: what a
+    /// reader sees on the pack's page before deciding to download it.
+    ///
+    /// Gathered from the pack's fragments, which hold each work once. A
+    /// catalogue from before works were recorded falls back to the pack's bare
+    /// titles; a pack published after this app was built has no entry and
+    /// gives an empty list. (`worksIn` in Dart.)
+    public func works(in packID: String) -> [PackWork] {
+        guard let pack = packs[packID] else { return [] }
+        var seen = Set<PackWork>()
+        var works: [PackWork] = []
+        for id in pack.fragments {
+            for work in fragments[id]?.works ?? [] where seen.insert(work).inserted {
+                works.append(work)
+            }
+        }
+        return works.isEmpty ? pack.titles.map { PackWork(title: $0) } : works
+    }
+
+    /// `packID`'s works under their authors: works with no author first, then
+    /// authors with the most works, then alphabetically, so the writers a pack
+    /// is mostly made of lead. (`worksByAuthor` in Dart.)
+    public func worksByAuthor(in packID: String) -> [PackWorkGroup] {
+        var order: [String?] = []
+        var byAuthor: [String?: [PackWork]] = [:]
+        for work in works(in: packID) {
+            if byAuthor[work.author] == nil { order.append(work.author) }
+            byAuthor[work.author, default: []].append(work)
+        }
+        return order
+            .map { PackWorkGroup(author: $0, works: byAuthor[$0] ?? []) }
+            .sorted { a, b in
+                switch (a.author, b.author) {
+                case (nil, nil): return false
+                case (nil, _): return true
+                case (_, nil): return false
+                case let (x?, y?):
+                    if a.works.count != b.works.count { return a.works.count > b.works.count }
+                    return x < y
+                }
+            }
+    }
+
+    /// The works in `packID` whose title or author contains `query`, ignoring
+    /// case and accents. What lets the Collections search find the pack that
+    /// holds "The Pilgrim's Progress" without the reader knowing it is called
+    /// "Baptist". (`worksMatching` in Dart.)
+    public func works(in packID: String, matching query: String) -> [PackWork] {
+        let needle = Self.foldForSearch(query.trimmingCharacters(in: .whitespacesAndNewlines))
+        if needle.isEmpty { return [] }
+        return works(in: packID).filter { work in
+            Self.foldForSearch(work.title).contains(needle)
+                || (work.author.map { Self.foldForSearch($0).contains(needle) } ?? false)
+        }
+    }
+
+    /// `text` lower-cased with accents removed, so "Muller" finds "Müller" and
+    /// "Fenelon" finds "Fénelon". Curly apostrophes read as straight ones, as
+    /// iOS types them.
+    public static func foldForSearch(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+            .replacingOccurrences(of: "\u{2019}", with: "'")
+            .replacingOccurrences(of: "\u{2018}", with: "'")
+            .replacingOccurrences(of: "æ", with: "ae")
+            .replacingOccurrences(of: "œ", with: "oe")
     }
 
     public static func load(from url: URL) throws -> PackCatalogue {
@@ -565,6 +666,20 @@ public struct PackCatalogue: Sendable {
                 return s
             }
         default: throw formatError("expected a list")
+        }
+    }
+
+    static func works(_ json: OrderedJSON) throws -> [PackWork] {
+        switch json {
+        case .null: return []
+        case .array(let items):
+            return try items.map { item in
+                guard case .object = item else { throw formatError("a work is not an object") }
+                let author = try item["author"].map(string) ?? ""
+                return PackWork(title: try item["title"].map(string) ?? "",
+                                author: author.isEmpty ? nil : author)
+            }
+        default: throw formatError("expected a list of works")
         }
     }
 

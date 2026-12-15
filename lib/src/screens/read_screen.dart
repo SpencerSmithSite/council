@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../services/database_service.dart';
 import '../services/packs/pack_provider.dart';
 import '../services/read_shelf_service.dart';
+import '../services/scripture_reference.dart';
 import '../services/search/library_scope.dart';
 import '../services/search/quote_check.dart';
 import '../widgets/library_scope_picker.dart';
@@ -48,6 +49,11 @@ class _ReadScreenState extends State<ReadScreen> {
   /// Set when a search threw rather than returned nothing. The two look the
   /// same on screen otherwise, and they are not the same thing.
   String? _searchError;
+
+  /// The passage the search *is*, when what was typed is a Bible reference
+  /// ("Romans 3:28"): opened straight away, and kept at the top of the
+  /// results for coming back to.
+  ScripturePassage? _scripture;
 
   /// The author or work full-text search is kept inside, or null for the
   /// whole library. Not persisted, for the same reason as [_starredOnly].
@@ -266,6 +272,7 @@ class _ReadScreenState extends State<ReadScreen> {
       _searching = true;
       _searchError = null;
       _quote = null;
+      _scripture = null;
     });
     // Guarded, because the alternative is a spinner that never stops. A throw
     // out of search() — an FTS5 syntax error was one, before the query builder
@@ -274,6 +281,20 @@ class _ReadScreenState extends State<ReadScreen> {
     // the app. A reader is owed a sentence and a usable tab.
     final db = context.read<DatabaseService>();
     try {
+      // A reference goes to its verse: looked up in the King James Version,
+      // unless the search is kept to works that leave it out.
+      final reference = ScriptureReference.parse(text);
+      var scripture =
+          reference == null ? null : await db.scripturePassage(reference);
+      final scope = _scope;
+      if (scripture != null &&
+          scope != null &&
+          !scope.sourceIds.contains(scripture.sourceId)) {
+        scripture = null;
+      }
+      if (!mounted) return;
+      if (scripture != null && _query.text == text) _openScripture(scripture);
+
       var rows = await db.search(text, limit: 40, within: _scope);
       if (!mounted) return;
       // Off the main isolate: forty chapters compared word by word.
@@ -306,6 +327,7 @@ class _ReadScreenState extends State<ReadScreen> {
       }
       setState(() {
         _results = rows;
+        _scripture = scripture;
         _quote = quote == null
             ? null
             : _QuoteResult(
@@ -324,6 +346,22 @@ class _ReadScreenState extends State<ReadScreen> {
             'Try different wording.';
       });
     }
+  }
+
+  /// The reader, at the chapter [passage] is in, its verses marked and
+  /// scrolled to.
+  void _openScripture(ScripturePassage passage) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SourceReaderScreen(
+          sourceId: passage.sourceId,
+          title: passage.sourceTitle,
+          initialUnitId: passage.unitId,
+          initialVerses: passage.reference.versesInFirstChapter,
+        ),
+      ),
+    );
   }
 
   /// Search within [scope] from now on, and again for what is in the field
@@ -412,6 +450,8 @@ class _ReadScreenState extends State<ReadScreen> {
           : _results != null
               ? _Results(
                   rows: _results!,
+                  scripture: _scripture,
+                  onOpenScripture: _openScripture,
                   quote: _quote,
                   problem: _searchError,
                   scope: _scope,
@@ -1155,6 +1195,10 @@ _QuoteResult? _checkQuote(
 class _Results extends StatelessWidget {
   final List<Map<String, dynamic>> rows;
 
+  /// The passage the query names as a Bible reference, shown first.
+  final ScripturePassage? scripture;
+  final ValueChanged<ScripturePassage>? onOpenScripture;
+
   /// How closely each row holds the query, and the verdict on it as a
   /// quotation, when it has two words or more.
   final _QuoteResult? quote;
@@ -1172,6 +1216,8 @@ class _Results extends StatelessWidget {
 
   const _Results({
     required this.rows,
+    this.scripture,
+    this.onOpenScripture,
     this.quote,
     this.problem,
     this.scope,
@@ -1181,7 +1227,8 @@ class _Results extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final verdict = quote != null && quote!.offered ? quote!.verdict : null;
-    if (rows.isEmpty) {
+    final scripture = this.scripture;
+    if (rows.isEmpty && scripture == null) {
       final message = problem;
       // A quotation asked about and found nowhere: say so as the answer it
       // is, not as an empty search.
@@ -1232,11 +1279,24 @@ class _Results extends StatelessWidget {
         right: extra,
       ),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      itemCount: rows.length + (verdict == null ? 0 : 1),
-      separatorBuilder: (_, index) => verdict != null && index == 0
-          ? const SizedBox(height: 12)
-          : const Divider(height: 1),
-      itemBuilder: (context, item) {
+      itemCount: rows.length +
+          (verdict == null ? 0 : 1) +
+          (scripture == null ? 0 : 1),
+      separatorBuilder: (_, index) =>
+          index < (verdict == null ? 0 : 1) + (scripture == null ? 0 : 1)
+              ? const SizedBox(height: 12)
+              : const Divider(height: 1),
+      itemBuilder: (context, at) {
+        if (scripture != null && at == 0) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _ScriptureCard(
+              passage: scripture,
+              onOpen: () => onOpenScripture?.call(scripture),
+            ),
+          );
+        }
+        final item = scripture == null ? at : at - 1;
         if (verdict != null && item == 0) {
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1341,4 +1401,76 @@ Widget _verdictCard(BuildContext context, QuoteVerdict verdict,
               ),
             ),
   );
+}
+
+/// The verse a search for a Bible reference names, above the results: the
+/// reference, its words, and where they are from. Opens the chapter at it.
+class _ScriptureCard extends StatelessWidget {
+  final ScripturePassage passage;
+  final VoidCallback onOpen;
+
+  const _ScriptureCard({required this.passage, required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return QuietCell(
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const QuietLabel('Go to the passage',
+                  padding: EdgeInsets.only(bottom: 6)),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Text(
+                      passage.reference.display,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontFamily: kDisplayFontFamily,
+                        fontWeight: FontWeight.w400,
+                        fontSize: 24,
+                        height: 1.1,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, color: scheme.primary),
+                ],
+              ),
+              const SizedBox(height: 12),
+              QuietQuoted(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      passage.quote(maxLength: 280),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontFamily: kReadingFontFamily,
+                        color: scheme.onSurface,
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      passage.sourceTitle,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

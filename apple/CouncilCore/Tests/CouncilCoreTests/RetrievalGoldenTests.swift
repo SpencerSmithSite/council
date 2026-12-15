@@ -206,6 +206,12 @@ struct RetrievalGoldenTests {
     }
 
     @Test(arguments: GoldenSearch.queries)
+    func ragScripture(_ golden: GoldenQuery) async throws {
+        let rag = try await RetrievalRuns.shared.rag(golden)
+        #expect(rag.scripture.map { GoldenQuery.ScriptureCall(title: $0.title, ids: $0.ids) } == golden.rag.scripture)
+    }
+
+    @Test(arguments: GoldenSearch.queries)
     func ragFinal(_ golden: GoldenQuery) async throws {
         let rag = try await RetrievalRuns.shared.rag(golden)
         #expect(rag.rows.map(\.id) == golden.rag.final)

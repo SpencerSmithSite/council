@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Named only from Dart (lib/src/services/reading_reminders.dart), so the
+     release build's resource shrinker can't see it used. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_reading" />

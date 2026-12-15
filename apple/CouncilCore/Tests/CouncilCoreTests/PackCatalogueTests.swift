@@ -275,4 +275,56 @@ import Testing
         #expect(json.keys == ["b", "a"])
         #expect(json["b"] == .array([.int(1), .double(-25), .bool(true), .null, .string("a\"é😀\n")]))
     }
+
+    // MARK: What a pack holds, before it is downloaded
+
+    @Test func everyPackListsItsWorksWithAuthors() {
+        for id in catalogue.packs.keys {
+            let works = catalogue.works(in: id)
+            #expect(!works.isEmpty, "\(id)")
+            // The same works the catalogue's title list names, no more, no fewer.
+            #expect(Set(works.map(\.title)) == Set(catalogue.packs[id]!.titles), "\(id)")
+        }
+    }
+
+    @Test func worksAreGroupedUnderTheirAuthorsLargestFirst() {
+        let groups = catalogue.worksByAuthor(in: "tradition-brethren")
+        #expect(groups.map(\.author) == ["Charles Henry Mackintosh", "George Müller", "Anthony Norris Groves"])
+        #expect(groups.first?.works.count == 12)
+    }
+
+    @Test func documentsWithNoAuthorComeFirst() {
+        let groups = catalogue.worksByAuthor(in: "tradition-reformed")
+        #expect(groups.first?.author == nil)
+        #expect(groups.first?.works.map(\.title).contains("The Westminster Confession of Faith") == true)
+    }
+
+    @Test func volumesSortByNumber() {
+        let titles = catalogue.works(in: "author-spurgeon").map(\.title).filter { $0.hasPrefix("Spurgeon's Sermons") }
+        #expect(titles.first?.contains("Volume 01") == true)
+        #expect(titles.last?.contains("Volume 63") == true)
+    }
+
+    @Test func searchFindsAPackByAWorkInsideIt() {
+        #expect(!catalogue.works(in: "tradition-baptist", matching: "pilgrim's progress").isEmpty)
+        // As iOS types an apostrophe.
+        #expect(!catalogue.works(in: "tradition-baptist", matching: "Pilgrim\u{2019}s").isEmpty)
+        #expect(!catalogue.works(in: "tradition-anabaptist", matching: "martyrs mirror").isEmpty)
+        #expect(catalogue.works(in: "tradition-catholic", matching: "pilgrim's").isEmpty)
+    }
+
+    @Test func searchFindsAPackByAnAuthorIgnoringAccents() {
+        #expect(catalogue.works(in: "tradition-brethren", matching: "muller").count == 4)
+        #expect(!catalogue.works(in: "tradition-holiness", matching: "wesley").isEmpty)
+        #expect(catalogue.works(in: "tradition-baptist", matching: "  ").isEmpty)
+        #expect(catalogue.works(in: "not-a-pack").isEmpty)
+    }
+
+    @Test func aCollectionMatchesByTheWorksInsideIt() {
+        let baptist = PackCollection(id: "tradition-baptist", name: "Baptist", fragments: [])
+        #expect(baptist.matches("Holy War", in: catalogue))
+        #expect(!baptist.matches("Holy War"))
+        #expect(baptist.matches("baptist", in: nil))
+        #expect(!baptist.matches("Summa", in: catalogue))
+    }
 }
