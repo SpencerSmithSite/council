@@ -536,10 +536,30 @@ def test_baltimore_three():
            or "{" in u["content"] or "}" in u["content"]], [])
 
 
+# The highest unit id the packs carried before the nine works of 2026-12-14
+# were loaded (corpus v19).
+V19_MARK = 185868
+
+
+def not_appended(records):
+    """Titles of works that were not simply added after corpus v19: ones that
+    supersede a source, appear in the ledger more than once, or sit on ids
+    readers already held. A work not loaded yet is fine."""
+    ledger = json.loads(load_ccel.LEDGER.read_text(encoding="utf-8"))
+    wrong = []
+    for record in records:
+        entries = [entry for entry in ledger["sources"].values()
+                   if entry["title"] == record["title"]]
+        if (record.get("supersedes") or len(entries) > 1
+                or any(entry["min"] <= V19_MARK for entry in entries)):
+            wrong.append(record["title"])
+    return wrong
+
+
 def test_schaff_confessions():
     """The five confessions from Schaff III: each has its articles, nothing
-    left from the scan's markup, and none shares a title with a published
-    source, so loading them only appends."""
+    left from the scan's markup, and none replaces a source published
+    before them, so loading them only appends."""
     import ingest_schaff_more as more
     records = json.loads(more.UNITS.read_text(encoding="utf-8"))
     counts = {r["title"]: len(r["units"]) for r in records}
@@ -549,10 +569,7 @@ def test_schaff_confessions():
         "The New Hampshire Baptist Confession": 18,
         "The Declaration of the Congregational Union of England and Wales": 41,
         "The Oberlin Declaration of the National Congregational Council": 1})
-    ledger = json.loads(load_ccel.LEDGER.read_text(encoding="utf-8"))
-    published = {entry["title"] for entry in ledger["sources"].values()}
-    check("no confession replaces a published source",
-          [r["title"] for r in records if r["title"] in published], [])
+    check("no confession replaces a published source", not_appended(records), [])
     check("no scan markup left",
           [u["title"] for r in records for u in r["units"]
            if re.search(r"[\[\]{}\u00a3]|l'[A-Z]", u["content"])], [])
@@ -588,12 +605,9 @@ def test_loading_keeps_readers_ids():
     assert replacing("Baltimore Catechism No. 2") == []
 
     ledger = json.loads(load_ccel.LEDGER.read_text(encoding="utf-8"))
-    published = {entry["title"] for entry in ledger["sources"].values()}
     assert load_ccel.published_mark() == ledger["maxUnitId"]
     records = json.loads(catechisms.UNITS.read_text(encoding="utf-8"))
-    for record in records:
-        for title in [record["title"], *record.get("supersedes", [])]:
-            assert title not in published, title
+    assert not_appended(records) == []
 
 
 def main():

@@ -25,8 +25,10 @@ public enum CorpusConstants {
     /// taxonomy. Space 3 was the former in kind if not in name: the text of
     /// 385 settled sources was corrected where it stands (stray spaces,
     /// Heidelberg's lost lines), and an app on space 2 is not to be handed
-    /// packs that rewrite ids it already holds.
-    public static let idSpace = 3
+    /// packs that rewrite ids it already holds. Space 4 is the same kind of
+    /// change: misprints corrected in the five catechisms
+    /// (`tools/apply_errata.py`).
+    public static let idSpace = 4
 
     /// The model the corpus vectors were built with. Compared against a pack
     /// manifest's `embeddingModel`; vectors from different models are noise

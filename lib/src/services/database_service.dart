@@ -71,8 +71,10 @@ class DatabaseService {
   /// branch taxonomy, and an app on space 1 would refuse every new fragment.
   /// Space 3 corrected the text of 385 settled sources where they stand
   /// (`tools/correct_in_place.py`): the ids kept their meaning, so readers'
-  /// annotations stay put, but their text changed under them.
-  static const int idSpace = 3;
+  /// annotations stay put, but their text changed under them. Space 4 is the
+  /// same kind of change: misprints corrected in the five catechisms
+  /// (`tools/apply_errata.py`).
+  static const int idSpace = 4;
 
   /// The embedding model this build encodes queries with.
   ///

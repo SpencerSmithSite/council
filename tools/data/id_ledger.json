@@ -1,6 +1,6 @@
 {
  "format": 2,
- "maxUnitId": 185868,
+ "maxUnitId": 188114,
  "sources": {
   "553": {
    "url": "https://www.newadvent.org/fathers/0622.htm",
@@ -2904,7 +2904,7 @@
    "min": 22726,
    "max": 22854,
    "count": 129,
-   "hash": "8924be7817e036b2"
+   "hash": "f99fc370c3cc7743"
   },
   "960": {
    "url": "https://www.ccel.org/ccel/brannan/hstcrcon/cache/hstcrcon.txt",
@@ -2952,7 +2952,7 @@
    "min": 23097,
    "max": 23111,
    "count": 15,
-   "hash": "c04d3cb5b7e58633"
+   "hash": "6c6099421150dc90"
   },
   "966": {
    "url": "https://archive.org/details/thecanonsanddecr00unknuoft",
@@ -2968,7 +2968,7 @@
    "min": 23216,
    "max": 23322,
    "count": 107,
-   "hash": "88b958578b7d2852"
+   "hash": "3d29f60f5c1687b8"
   },
   "968": {
    "url": "https://www.ccel.org/ccel/anonymous/westminster2/cache/westminster2.txt",
@@ -3216,7 +3216,7 @@
    "min": 185260,
    "max": 185868,
    "count": 609,
-   "hash": "0b5c1e6ba720cb7f"
+   "hash": "3ae68eea9c05b59e"
   },
   "1000": {
    "url": "https://www.crivoice.org/creeddositheus.html",
@@ -3336,7 +3336,7 @@
    "min": 107824,
    "max": 107830,
    "count": 7,
-   "hash": "ba0dec648aab8b39"
+   "hash": "e6e9a3aadd3d6468"
   },
   "1204": {
    "url": "https://www.ccel.org/ccel/spurgeon/grace",
@@ -5785,6 +5785,78 @@
    "max": 185259,
    "count": 292,
    "hash": "ef92fdb26c4e3232"
+  },
+  "1614": {
+   "url": "https://ccel.org/ccel/schaff/creeds3",
+   "title": "The Catechism of the Church of England",
+   "min": 185869,
+   "max": 185895,
+   "count": 27,
+   "hash": "430d34d1de6a657f"
+  },
+  "1615": {
+   "url": "https://www.gutenberg.org/ebooks/14551",
+   "title": "Baltimore Catechism No. 1",
+   "min": 185896,
+   "max": 186102,
+   "count": 207,
+   "hash": "818c3311ed158ff8"
+  },
+  "1616": {
+   "url": "https://www.gutenberg.org/ebooks/14552",
+   "title": "Baltimore Catechism No. 2",
+   "min": 186103,
+   "max": 186523,
+   "count": 421,
+   "hash": "3a9bd8eec51c560f"
+  },
+  "1617": {
+   "url": "https://www.gutenberg.org/ebooks/14553",
+   "title": "Baltimore Catechism No. 3",
+   "min": 186524,
+   "max": 187923,
+   "count": 1400,
+   "hash": "c8edafd6c94b14f1"
+  },
+  "1618": {
+   "url": "https://www.ccel.org/ccel/schaff/creeds3/cache/creeds3.txt",
+   "title": "The Irish Articles of Religion",
+   "min": 187924,
+   "max": 188029,
+   "count": 106,
+   "hash": "a146bff275b29e0c"
+  },
+  "1619": {
+   "url": "https://www.ccel.org/ccel/schaff/creeds3/cache/creeds3.txt",
+   "title": "The Methodist Articles of Religion",
+   "min": 188030,
+   "max": 188054,
+   "count": 25,
+   "hash": "77e2e67053051c10"
+  },
+  "1620": {
+   "url": "https://www.ccel.org/ccel/schaff/creeds3/cache/creeds3.txt",
+   "title": "The New Hampshire Baptist Confession",
+   "min": 188055,
+   "max": 188072,
+   "count": 18,
+   "hash": "928eefd2f0187378"
+  },
+  "1621": {
+   "url": "https://www.ccel.org/ccel/schaff/creeds3/cache/creeds3.txt",
+   "title": "The Declaration of the Congregational Union of England and Wales",
+   "min": 188073,
+   "max": 188113,
+   "count": 41,
+   "hash": "3ecce9c4df925549"
+  },
+  "1622": {
+   "url": "https://www.ccel.org/ccel/schaff/creeds3/cache/creeds3.txt",
+   "title": "The Oberlin Declaration of the National Congregational Council",
+   "min": 188114,
+   "max": 188114,
+   "count": 1,
+   "hash": "329e8210df9288df"
   }
  },
  "tables": {
@@ -5887,5 +5959,5 @@
    "vector"
   ]
  },
- "idSpace": 3
+ "idSpace": 4
 }
