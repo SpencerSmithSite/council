@@ -140,6 +140,18 @@ class SettingsService {
     await prefs.setString('daily_catechism', id);
   }
 
+  /// Home's devotional: a book id from DevotionalBook, `off`, or null for
+  /// the default (`DailyDevotionals.key`).
+  Future<String?> getDailyDevotional() async {
+    final prefs = await _prefs;
+    return prefs.getString('daily_devotional');
+  }
+
+  Future<void> setDailyDevotional(String id) async {
+    final prefs = await _prefs;
+    await prefs.setString('daily_devotional', id);
+  }
+
   /// Set show citations preference
   Future<void> setShowCitations(bool show) async {
     final prefs = await _prefs;
@@ -219,6 +231,8 @@ class SettingsService {
     await prefs.remove('privacy_notices_dismissed');
     // Home's catechism goes back to the default (DailyCatechisms.key).
     await prefs.remove('daily_catechism');
+    // And its devotional (DailyDevotionals.key).
+    await prefs.remove('daily_devotional');
     // The reading-plan reminder goes off (ReadingReminderSettings); the
     // caller reschedules, which takes the pending ones away.
     await prefs.remove('reading_reminder');

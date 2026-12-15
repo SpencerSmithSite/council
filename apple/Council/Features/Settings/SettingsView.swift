@@ -8,15 +8,18 @@ import SwiftUI
 /// The native counterpart of `SettingsScreen` in
 /// lib/src/screens/settings_screen.dart, as a grouped `Form` in its order:
 ///
+/// - **Account**: Council AI & Sync (`AccountSettingsSection`), the plans,
+///   marked "Coming Soon" until the server launches.
 /// - **Appearance**: Theme (pushes `ThemePickerView`) and Font Size. Flutter
 ///   gives Font Size a "Reading" group of its own; with one row it reads
 ///   better beside the theme. It is the reader's `font_size` multiplier,
 ///   bound to the same `ReaderStyle` the reader's Aa sheet changes, so the
 ///   two always agree.
 /// - **Home**: which catechism Home asks a question from each day, or
-///   none (`daily_catechism`), the same choice as the menu on Home; and the
-///   daily reading-plan reminder and its time (`ReadingReminderRows`), as in
-///   the menu of each plan on Home.
+///   none (`daily_catechism`), and which of Spurgeon's books it reads from,
+///   or none (`daily_devotional`), the same choices as the menus on Home; and
+///   the daily reading-plan reminder and its time (`ReadingReminderRows`), as
+///   in the menu of each plan on Home.
 /// - **Library**: Content Packs (Flutter's "Manage content", pushing
 ///   `BrowseView`), and Semantic Search only when it couldn't start.
 /// - **Your Notes**: Export, every note, highlight and bookmark as one
@@ -39,6 +42,8 @@ struct SettingsView: View {
 
     /// Home's catechism: an id, `off`, or nil for the default.
     @AppStorage(DailyCatechisms.key) private var catechismChoice: String?
+    /// Home's devotional: a book id, `off`, or nil for the default.
+    @AppStorage(DailyDevotionals.key) private var devotionalChoice: String?
 
     /// `getShowCitations` in Dart: true unless switched off.
     @AppStorage(AppSettings.showCitationsKey) private var showCitations = AppSettings.defaultShowCitations
@@ -52,6 +57,9 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            // Council AI and Sync, first, as an account is in the system's
+            // own Settings. Marked "Coming Soon" until launch.
+            AccountSettingsSection()
             appearanceSection
             homeSection
             librarySection
@@ -112,6 +120,17 @@ struct SettingsView: View {
                     Text("None").tag(DailyCatechisms.off)
                 } label: {
                     Label("Daily Catechism", systemImage: "text.book.closed")
+                }
+                Picker(selection: Binding(
+                    get: { DailyDevotionals.book(for: devotionalChoice)?.id ?? DailyDevotionals.off },
+                    set: { devotionalChoice = $0 }
+                )) {
+                    ForEach(DevotionalBook.allCases) { book in
+                        Text(book.shortTitle).tag(book.id)
+                    }
+                    Text("None").tag(DailyDevotionals.off)
+                } label: {
+                    Label("Daily Devotional", systemImage: "sun.horizon")
                 }
             }
             ReadingReminderRows()

@@ -12,14 +12,15 @@ import '../theme/app_theme.dart';
 import '../theme/floating_insets.dart';
 import '../theme/floating_controls.dart';
 import '../theme/quiet_widgets.dart';
+import '../widgets/daily_devotional_section.dart';
 import '../widgets/reading_plan_picker.dart';
 import '../widgets/reading_reminder_tiles.dart';
 import 'settings_screen.dart';
 import 'source_reader_screen.dart';
 
 /// Home: the day, a verse set large, where the reader left off, today's
-/// reading from any plan, a catechism question, and what they have been
-/// reading lately.
+/// reading from any plan, a catechism question, Spurgeon's reading for the
+/// day, and what they have been reading lately.
 ///
 /// The Quiet design's front page. Nothing on it is a control panel: one verse
 /// to read, one place to pick up, one question to learn, a short list.
@@ -176,7 +177,7 @@ class HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _open(int sourceId, String title,
-      {int? unitId, int? index}) async {
+      {int? unitId, int? index, String? find}) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -185,6 +186,7 @@ class HomeScreenState extends State<HomeScreen> {
           title: title,
           initialUnitId: unitId,
           initialIndex: index,
+          initialFind: find,
         ),
       ),
     );
@@ -349,6 +351,12 @@ class HomeScreenState extends State<HomeScreen> {
                         : null,
                   ),
                 ],
+                DailyDevotionalSection(
+                  now: now,
+                  onOpen: (reading) => _open(
+                      reading.sourceId, reading.sourceTitle,
+                      unitId: reading.unitId, find: reading.find),
+                ),
                 if (recent.length > 1) ...[
                   const SizedBox(height: 52),
                   const QuietLabel('Recently'),

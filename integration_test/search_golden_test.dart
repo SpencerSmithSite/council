@@ -389,6 +389,13 @@ Map<String, Object?> _ragStages(
       for (final c in after.where((c) => c.kind == 'ftsScoped'))
         {'limit': c.limit, 'ids': c.ids, 'ranks': c.ranks},
     ],
+    // The KJV chapters the question names, looked up after fusion
+    // (`_namedScripture`): each title asked for and the unit found, if any.
+    // Those found lead `final`.
+    'scripture': [
+      for (final c in after.where((c) => c.kind == 'scripture'))
+        {'title': c.args[1], 'ids': c.ids},
+    ],
     'final': _ids(rows),
     'finalContent': [
       for (final r in rows)
@@ -453,6 +460,7 @@ class _Call {
     if (sql.contains('SELECT cu.id FROM content_units cu')) return 'scopeUnits';
     if (sql.contains('WHERE cu.id IN')) return 'unitsByIds';
     if (sql.contains('FROM traditions WHERE id IN')) return 'traditionNames';
+    if (sql.contains('WHERE s.slug = ? AND cu.title = ?')) return 'scripture';
     return 'other';
   }
 }

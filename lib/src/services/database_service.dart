@@ -10,6 +10,7 @@ import 'search/hybrid_ranker.dart';
 import 'search/library_scope.dart';
 import 'search/semantic_search.dart';
 import 'packs/pack_service.dart';
+import 'scripture_reference.dart';
 
 class DatabaseService {
   /// Optional semantic retrieval. Injected rather than constructed here so the
@@ -745,13 +746,82 @@ class DatabaseService {
     final balanced =
         await _ensureNamedTraditions(scopedMatch, scope, selected, limit);
 
+    // A question that names a passage of Scripture ("Romans 8 and the Holy
+    // Spirit", "what does Jas 2:24 mean?") is about that passage before
+    // anything else, and neither ranking can be trusted to find it: "Romans"
+    // is a word in every chapter's title, and "8" is no term at all. The
+    // chapters it names lead, each cut to the verses cited when it cites
+    // some, and the rest follow in the order they were ranked.
+    final named = await _namedScripture(query, within);
+    final namedIds = {for (final passage in named) passage.unitId};
+    final ordered = [
+      ...named,
+      for (final row in balanced)
+        if (!namedIds.contains(row['id'])) row,
+    ].take(limit);
+
     // Replace each unit's full text with the chunk that best matches the
     // query. A unit can be 162 KB; handing the model its first N characters
     // means the relevant passage is usually not in the window at all.
     return [
-      for (final row in balanced)
-        {...row, 'content': await _bestChunkText(row, query)},
+      for (final item in ordered)
+        if (item is ScripturePassage)
+          {
+            ...item.row,
+            'content': item.verseLines ?? await _bestChunkText(item.row, query),
+          }
+        else if (item is Map<String, dynamic>)
+          {...item, 'content': await _bestChunkText(item, query)},
     ];
+  }
+
+  /// The most passages of Scripture a question may put ahead of retrieval.
+  static const int maxNamedScripture = 3;
+
+  /// The KJV chapters [query] names ([ScriptureReference.findAll]), the
+  /// first [maxNamedScripture] distinct ones that exist, and inside [within]
+  /// when the reader chose one.
+  Future<List<ScripturePassage>> _namedScripture(
+      String query, LibraryScope? within) async {
+    final found = <ScripturePassage>[];
+    for (final reference in ScriptureReference.findAll(query)) {
+      if (found.length >= maxNamedScripture) break;
+      if (found.any((p) => p.reference.chapterTitle == reference.chapterTitle)) {
+        continue;
+      }
+      final passage = await scripturePassage(reference);
+      if (passage == null) continue;
+      if (within != null && !within.sourceIds.contains(passage.sourceId)) {
+        continue;
+      }
+      found.add(passage);
+    }
+    return found;
+  }
+
+  /// [reference] in the bundled King James Version: its chapter's row, and
+  /// the lines of the verses it cites. Null when the corpus has no such
+  /// chapter, or the chapter no such verse ("Romans 3:99").
+  Future<ScripturePassage?> scripturePassage(
+      ScriptureReference reference) async {
+    final rows = await database.rawQuery('''
+      SELECT $_contentUnitColumns
+      FROM content_units cu
+      JOIN sources s ON cu.source_id = s.id
+      LEFT JOIN traditions t ON s.tradition_id = t.id
+      LEFT JOIN source_types st ON s.source_type_id = st.id
+      WHERE s.slug = ? AND cu.title = ?
+      ORDER BY cu.id
+      LIMIT 1
+    ''', [kjvSourceSlug, reference.chapterTitle]);
+    if (rows.isEmpty) return null;
+    final row = rows.first;
+    final verses = reference.versesInFirstChapter;
+    if (verses == null) return ScripturePassage(reference, row, null);
+    final lines = scriptureVerseLines(
+        row['content'] as String? ?? '', verses.first, verses.last);
+    if (lines.isEmpty) return null;
+    return ScripturePassage(reference, row, lines);
   }
 
   /// A chosen scope as recognised entities: its works, or just the ones the

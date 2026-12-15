@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:council/src/services/daily_catechism.dart';
+import 'package:council/src/services/daily_devotional.dart';
 import 'package:council/src/services/daily_verse.dart';
 import 'package:council/src/services/recent_reading.dart';
 
@@ -84,8 +85,8 @@ void main() {
       {'sourceId': 'x'},
     ]));
     expect(entries.length, 1);
-    expect(entries.single.at,
-        DateTime.fromMillisecondsSinceEpoch(1765238400000));
+    expect(
+        entries.single.at, DateTime.fromMillisecondsSinceEpoch(1765238400000));
     expect(RecentReadingStore.decode('not json'), isEmpty);
   });
 
@@ -182,5 +183,73 @@ void main() {
         expect(q.answer, isNotEmpty, reason: '${c.id} ${q.label}');
       }
     }
+  });
+
+  group('daily devotional', () {
+    late DailyDevotionals devotionals;
+    setUpAll(() {
+      devotionals = DailyDevotionals.fromJson(
+          jsonDecode(File('assets/daily_devotional.json').readAsStringSync())
+              as Map<String, dynamic>);
+    });
+
+    test('Morning and Evening by the time of day', () {
+      final morning = devotionals.forTime(DateTime(2026, 1, 1, 9), null)!;
+      expect(morning.book, DevotionalBook.morningEvening);
+      expect(morning.evening, isFalse);
+      expect(morning.reference, 'Joshua 5:12');
+      expect(morning.text,
+          'They did eat of the fruit of the land of Canaan that year.');
+      expect(morning.sourceTitle, 'Morning and Evening: Daily Readings');
+
+      // From 5 PM the evening's; before 5 AM still the evening before.
+      final evening = devotionals.forTime(DateTime(2026, 1, 1, 17), null)!;
+      expect(evening.evening, isTrue);
+      expect(evening.reference, 'Song of Solomon 1:4');
+      final late = devotionals.forTime(DateTime(2026, 1, 2, 1, 30), null)!;
+      expect(late.unitId, evening.unitId);
+
+      // The reader can turn to the other reading.
+      final turned =
+          devotionals.forTime(DateTime(2026, 1, 1, 9), null, evening: true)!;
+      expect(turned.unitId, evening.unitId);
+    });
+
+    test("Faith's Checkbook by the day, 29 February in leap years", () {
+      final jan1 = devotionals.forTime(DateTime(2026, 1, 1, 9), 'checkbook')!;
+      expect(jan1.book, DevotionalBook.checkbook);
+      expect(jan1.evening, isNull);
+      expect(jan1.title, 'The Bible\u2019s First Promise');
+      expect(jan1.reference, 'Gen. 3:15');
+      final leap = devotionals.forTime(DateTime(2028, 2, 29, 9), 'checkbook')!;
+      expect(leap.title, 'What Follows Us');
+      final march = devotionals.forTime(DateTime(2027, 3, 1, 9), 'checkbook')!;
+      expect(march.unitId, isNot(leap.unitId));
+    });
+
+    test('choices: default, a retired book, off', () {
+      expect(DailyDevotionals.bookFor(null), DevotionalBook.morningEvening);
+      expect(
+          DailyDevotionals.bookFor('retired'), DevotionalBook.morningEvening);
+      expect(DailyDevotionals.bookFor('checkbook'), DevotionalBook.checkbook);
+      expect(DailyDevotionals.bookFor(DailyDevotionals.off), isNull);
+      expect(devotionals.forTime(DateTime.now(), DailyDevotionals.off), isNull);
+    });
+
+    test('every day of a leap year has its readings', () {
+      for (var d = DateTime(2028, 1, 1, 12);
+          d.year == 2028;
+          d = DateTime(d.year, d.month, d.day + 1, 12)) {
+        for (final choice in ['morning-evening', 'checkbook']) {
+          for (final evening in [false, true]) {
+            final r = devotionals.forTime(d, choice, evening: evening);
+            expect(r, isNotNull, reason: '$choice $d');
+            expect(r!.text, isNotEmpty, reason: '$choice $d');
+            expect(r.reference, isNotEmpty, reason: '$choice $d');
+            expect(r.excerpt, isNotEmpty, reason: '$choice $d');
+          }
+        }
+      }
+    });
   });
 }

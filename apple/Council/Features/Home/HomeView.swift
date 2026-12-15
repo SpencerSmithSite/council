@@ -2,8 +2,8 @@ import CouncilCore
 import SwiftUI
 
 /// Home: the day, a verse set large, where the reader left off, today's
-/// reading from any plan, a catechism question, and what they have been
-/// reading lately. The native counterpart of
+/// reading from any plan, a catechism question, Spurgeon's reading for the
+/// day, and what they have been reading lately. The native counterpart of
 /// lib/src/screens/home_screen.dart, and the Quiet design's front page.
 ///
 /// Content only: the Home tab supplies the NavigationStack, the Settings gear
@@ -113,6 +113,8 @@ struct HomeView: View {
                     .padding(.top, QuietSpace.section)
                     CatechismOfTheDay(question: question, opens: catechismInstalled, revealed: $answerShown)
                 }
+
+                DailyDevotionalSection()
 
                 if reading.count > 1 {
                     QuietLabel("Recently")
