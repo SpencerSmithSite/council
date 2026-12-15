@@ -99,7 +99,7 @@ applying it to documents instead of movements:
 | Reformed, Lutheran, Anglican | 16th–17th c. | public domain |
 | Methodist, Baptist, Quaker | 17th–18th c. | public domain |
 | Adventist, Restoration | 19th c. | public domain |
-| Holiness (Nazarene, Free Methodist, Salvation Army) | 19th–20th c. | **founding documents public domain**, current ones not |
+| Holiness (Nazarene, Free Methodist) | 19th–20th c. | **founding documents public domain**, current ones not |
 | Pentecostal (Assemblies of God, Foursquare) | 20th c. | **founding documents public domain**, current ones not |
 | Post-Vatican II Catholic | 20th c. | **in copyright**, and no route around it |
 
