@@ -2,6 +2,7 @@ import CouncilCore
 import Foundation
 import Observation
 import os
+import UserNotifications
 
 /// Owns CouncilCore for the life of the app: the installed corpus, retrieval,
 /// the pack service, the user database's stores and the AI backend
@@ -69,6 +70,13 @@ final class AppModel {
     /// `changePlans` so `readingPlansRevision` moves.
     let readingPlans = ReadingPlanStore()
     private(set) var readingPlansRevision = 0
+    /// A tapped reading-plan reminder, for a window to carry out: `RootView`
+    /// shows Home and, when the reminder named one plan's portion, opens it
+    /// there. The first window to see it clears it.
+    var reminderTap: ReminderTap?
+    /// Hears the reminders' taps (`ReadingReminderDelegate`). Held for the
+    /// life of the app: the notification centre keeps only a weak reference.
+    @ObservationIgnored private var reminderDelegate: ReadingReminderDelegate?
 
     /// The AI backend and its status: see `InferenceModel`. Started with the
     /// app, independently of the corpus, so the Ask tab knows what it is
@@ -106,6 +114,17 @@ final class AppModel {
     var migrationNoticeOwner: UUID?
 
     private var started = false
+
+    init() {
+        // Now rather than in `start`: a reminder tapped while Council wasn't
+        // running is handed over as the app launches, before any window's
+        // `.task`, and only a delegate already set hears it.
+        let delegate = ReadingReminderDelegate { [weak self] opening in
+            self?.reminderTap = ReminderTap(opening: opening)
+        }
+        reminderDelegate = delegate
+        UNUserNotificationCenter.current().delegate = delegate
+    }
 
     private static let logger = Logger(subsystem: "site.spencersmith.council", category: "App")
 
@@ -165,6 +184,8 @@ final class AppModel {
         Task { await packLibrary.attach(packs) }
         library = Library(database: corpus.database)
         state = .ready
+        // The reminders name the days ahead, so each launch moves them on.
+        Task { await scheduleReadingReminders() }
 
         // Unstructured, so closing the window whose `.task` called `start`
         // doesn't cancel a load the rest of the app is waiting on.
@@ -200,6 +221,39 @@ final class AppModel {
     func changePlans(_ change: (ReadingPlanStore) -> Void) {
         change(readingPlans)
         readingPlansRevision += 1
+        Task { await scheduleReadingReminders() }
+    }
+
+    /// Puts the reading-plan reminders for the days ahead in Notification
+    /// Centre, as the plans and the reminder setting now stand, replacing
+    /// those put there before; with the reminder off, takes them away.
+    /// Called at launch, on coming back to the foreground, and whenever a
+    /// plan or the setting changes.
+    func scheduleReadingReminders() async {
+        guard ReadingReminderSettings.isEnabled() else {
+            await ReadingReminderScheduler.replace(with: [])
+            return
+        }
+        // Before the library opens there are no portions to name; `start`
+        // calls again once it has.
+        guard let library else { return }
+        let plans = readingPlans.plans().filter { !$0.isFinished }
+        var sections: [Int: [SectionHeader]] = [:]
+        for plan in plans where sections[plan.sourceID] == nil {
+            if let found = try? await library.sections(ofSource: plan.sourceID), !found.isEmpty {
+                sections[plan.sourceID] = found
+            }
+        }
+        var schedules: [String: ReadingSchedule] = [:]
+        for plan in plans {
+            if let id = plan.schedule, schedules[id] == nil, let found = ReadingSchedule.forPlan(plan) {
+                schedules[id] = found
+            }
+        }
+        let reminders = ReadingReminderSchedule.reminders(plans: plans, sections: sections,
+                                                          minutes: ReadingReminderSettings.minutes(),
+                                                          schedules: schedules)
+        await ReadingReminderScheduler.replace(with: reminders)
     }
 
     /// Adds or removes the bookmark on a passage and tells the screens.
@@ -326,5 +380,44 @@ final class AppModel {
         #else
         return base
         #endif
+    }
+}
+
+/// A tapped reading-plan reminder (`AppModel.reminderTap`): the portion it
+/// named, or nil when it named several plans' and Home is what opens.
+struct ReminderTap: Equatable, Identifiable {
+    let id = UUID()
+    let opening: ReadingReminder.Opening?
+
+    /// Where the portion opens in the reader.
+    var route: ReadingRoute? {
+        opening.map { .source(id: $0.sourceID, title: $0.title, unitID: $0.unitID) }
+    }
+}
+
+/// Hears the reading-plan reminders: a tap hands what it opens to the app,
+/// and one arriving while Council is in front still shows, since the reader
+/// may be elsewhere in the app.
+final class ReadingReminderDelegate: NSObject, UNUserNotificationCenterDelegate {
+    private let open: @MainActor (ReadingReminder.Opening?) -> Void
+
+    init(open: @escaping @MainActor (ReadingReminder.Opening?) -> Void) {
+        self.open = open
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                            didReceive response: UNNotificationResponse) async {
+        let request = response.notification.request
+        guard ReadingReminderScheduler.isReminder(request.identifier),
+              response.actionIdentifier == UNNotificationDefaultActionIdentifier
+        else { return }
+        let opening = ReadingReminderScheduler.opening(from: request.content.userInfo)
+        await open(opening)
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                            willPresent notification: UNNotification) async
+        -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
     }
 }

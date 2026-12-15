@@ -8,13 +8,18 @@ import SwiftUI
 /// The native counterpart of `SettingsScreen` in
 /// lib/src/screens/settings_screen.dart, as a grouped `Form` in its order:
 ///
+/// - **Account**: Council AI & Sync (`AccountSettingsSection`), the plans,
+///   marked "Coming Soon" until the server launches.
 /// - **Appearance**: Theme (pushes `ThemePickerView`) and Font Size. Flutter
 ///   gives Font Size a "Reading" group of its own; with one row it reads
 ///   better beside the theme. It is the reader's `font_size` multiplier,
 ///   bound to the same `ReaderStyle` the reader's Aa sheet changes, so the
 ///   two always agree.
 /// - **Home**: which catechism Home asks a question from each day, or
-///   none (`daily_catechism`), the same choice as the menu on Home.
+///   none (`daily_catechism`), and which of Spurgeon's books it reads from,
+///   or none (`daily_devotional`), the same choices as the menus on Home; and
+///   the daily reading-plan reminder and its time (`ReadingReminderRows`), as
+///   in the menu of each plan on Home.
 /// - **Library**: Content Packs (Flutter's "Manage content", pushing
 ///   `BrowseView`), and Semantic Search only when it couldn't start.
 /// - **Your Notes**: Export, every note, highlight and bookmark as one
@@ -37,6 +42,8 @@ struct SettingsView: View {
 
     /// Home's catechism: an id, `off`, or nil for the default.
     @AppStorage(DailyCatechisms.key) private var catechismChoice: String?
+    /// Home's devotional: a book id, `off`, or nil for the default.
+    @AppStorage(DailyDevotionals.key) private var devotionalChoice: String?
 
     /// `getShowCitations` in Dart: true unless switched off.
     @AppStorage(AppSettings.showCitationsKey) private var showCitations = AppSettings.defaultShowCitations
@@ -50,6 +57,9 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            // Council AI and Sync, first, as an account is in the system's
+            // own Settings. Marked "Coming Soon" until launch.
+            AccountSettingsSection()
             appearanceSection
             homeSection
             librarySection
@@ -97,10 +107,9 @@ struct SettingsView: View {
 
     // MARK: - Home
 
-    @ViewBuilder
     private var homeSection: some View {
-        if let catechisms = DailyCatechisms.bundled {
-            Section("Home") {
+        Section("Home") {
+            if let catechisms = DailyCatechisms.bundled {
                 Picker(selection: Binding(
                     get: { catechisms.catechism(for: catechismChoice)?.id ?? DailyCatechisms.off },
                     set: { catechismChoice = $0 }
@@ -112,9 +121,21 @@ struct SettingsView: View {
                 } label: {
                     Label("Daily Catechism", systemImage: "text.book.closed")
                 }
+                Picker(selection: Binding(
+                    get: { DailyDevotionals.book(for: devotionalChoice)?.id ?? DailyDevotionals.off },
+                    set: { devotionalChoice = $0 }
+                )) {
+                    ForEach(DevotionalBook.allCases) { book in
+                        Text(book.shortTitle).tag(book.id)
+                    }
+                    Text("None").tag(DailyDevotionals.off)
+                } label: {
+                    Label("Daily Devotional", systemImage: "sun.horizon")
+                }
             }
-            .councilListRow()
+            ReadingReminderRows()
         }
+        .councilListRow()
     }
 
     // MARK: - Library
@@ -314,6 +335,8 @@ struct SettingsView: View {
         model.readAloud.rate = ReadAloudSettings.defaultRate
         AppSettings.clearAll()
         Task { await model.readAloud.loadVoices() }
+        // The reading-plan reminder is off again: take its notifications away.
+        Task { await model.scheduleReadingReminders() }
     }
 
     /// "2026.10.29 (8)": the CalVer release date and the build counter, both
@@ -671,4 +694,87 @@ private struct CloudVoicesSections: View {
         case .elevenlabs: String(localized: "Uses your own ElevenLabs key, kept in the Keychain. ") + billing
         }
     }
+}
+
+// MARK: - Reading reminder
+
+/// The daily reading-plan reminder: a switch, and the time once it is on.
+/// In Settings ▸ Home and in the sheet a plan's menu on Home opens, so the
+/// two are the same rows over the same preferences (`ReadingReminderSettings`,
+/// shared with the Flutter app).
+///
+/// Turning it on asks to show notifications the first time. Where Council's
+/// notifications have been turned off in the system's settings the switch
+/// stays off and says where to turn them on, as an instruction (Settings
+/// keeps no explanatory footers).
+struct ReadingReminderRows: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(ReadingReminderSettings.enabledKey) private var enabled = false
+    @AppStorage(ReadingReminderSettings.minutesKey) private var minutes = ReadingReminderSettings.defaultMinutes
+    /// Council's notifications are off in the system's settings.
+    @State private var denied = false
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { enabled && !denied }, set: turn)) {
+            Label("Reading Plan Reminder", systemImage: "bell")
+        }
+        // On arrival and on coming back from the system's settings, where
+        // the reader may just have allowed (or stopped) notifications.
+        .task(id: scenePhase) {
+            guard enabled, scenePhase == .active else { return }
+            denied = await ReadingReminderScheduler.isDenied()
+        }
+        if denied {
+            VStack(alignment: .leading, spacing: QuietSpace.s) {
+                Text(Self.deniedText)
+                    .font(.councilStyle(.footnote))
+                    .foregroundStyle(.secondary)
+                if let url = Self.settingsURL {
+                    Button(Self.settingsTitle) { openURL(url) }
+                        .councilLink()
+                }
+            }
+        } else if enabled {
+            DatePicker(selection: time, displayedComponents: .hourAndMinute) {
+                Label("Time", systemImage: "clock")
+            }
+        }
+    }
+
+    private func turn(_ on: Bool) {
+        guard on else {
+            enabled = false
+            Task { await model.scheduleReadingReminders() }
+            return
+        }
+        Task {
+            let allowed = await ReadingReminderScheduler.requestAuthorization()
+            denied = !allowed
+            enabled = allowed
+            await model.scheduleReadingReminders()
+        }
+    }
+
+    /// `minutes` as a time today, for the picker.
+    private var time: Binding<Date> {
+        Binding {
+            Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: .now) ?? .now
+        } set: { date in
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+            minutes = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+            Task { await model.scheduleReadingReminders() }
+        }
+    }
+
+    #if os(iOS)
+    private static let deniedText: LocalizedStringKey = "Notifications for Council are off. Turn them on in Settings ▸ Notifications ▸ Council."
+    private static let settingsURL = URL(string: UIApplication.openNotificationSettingsURLString)
+    private static let settingsTitle: LocalizedStringKey = "Open Settings"
+    #else
+    private static let deniedText: LocalizedStringKey = "Notifications for Council are off. Turn them on in System Settings ▸ Notifications ▸ Council."
+    private static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")
+    private static let settingsTitle: LocalizedStringKey = "Open System Settings"
+    #endif
 }

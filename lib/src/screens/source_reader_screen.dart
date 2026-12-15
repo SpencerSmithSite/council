@@ -36,12 +36,22 @@ class SourceReaderScreen extends StatefulWidget {
   /// duplicate. Takes precedence over [initialIndex] and over the saved place.
   final int? initialUnitId;
 
+  /// Text in [initialUnitId]'s section to bring into view on opening, such
+  /// as a day's title in a devotional whose sections hold several days.
+  final String? initialFind;
+
+  /// Verses of [initialUnitId] to mark and scroll to: a reference typed into
+  /// Search ("Romans 3:28"). `last` null marks to the end of the section.
+  final ({int first, int? last})? initialVerses;
+
   const SourceReaderScreen({
     super.key,
     required this.sourceId,
     required this.title,
     this.initialIndex,
     this.initialUnitId,
+    this.initialFind,
+    this.initialVerses,
   });
 
   @override
@@ -55,6 +65,10 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   Map<String, dynamic>? _current;
   int _index = 0;
   final _scroll = ScrollController();
+
+  /// Whether [SourceReaderScreen.initialVerses] still apply: until the reader
+  /// pages away from the section they are in.
+  bool _marking = true;
 
   final SettingsService _settings = SettingsService();
 
@@ -164,9 +178,29 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     // A named unit that is not in the list — a citation kept across a pack
     // change that dropped the passage — falls through to the saved place
     // rather than to nothing.
-    final asked = _indexOfUnit(sections) ?? widget.initialIndex;
+    final unitIndex = _indexOfUnit(sections);
+    final asked = unitIndex ?? widget.initialIndex;
     final start = asked ?? await _settings.getReadingPosition(widget.sourceId);
     await _open(start.clamp(0, sections.length - 1));
+    final find = widget.initialFind;
+    if (unitIndex != null && find != null) _scrollToText(find);
+  }
+
+  /// Brings [text] in the open section into view once it is laid out: as far
+  /// down the page as it is through the section's text, less a little so
+  /// what leads up to it shows. Proportional, not exact, which is near
+  /// enough to land on a day's title among a handful of days.
+  void _scrollToText(String text) {
+    final content = _current?['content'] as String? ?? '';
+    final at = content.indexOf(text);
+    if (at <= 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final position = _scroll.position;
+      final page = position.maxScrollExtent + position.viewportDimension;
+      final target = at / content.length * page - 120;
+      _scroll.jumpTo(target.clamp(0.0, position.maxScrollExtent));
+    });
   }
 
   /// Where [SourceReaderScreen.initialUnitId] sits in the running order.
@@ -188,6 +222,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     if (!mounted) return;
 
     setState(() {
+      if (_current != null) _marking = false;
       _index = bounded;
       _current = unit;
     });
@@ -373,6 +408,10 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                               widget.title,
                           speakingStart: speakingHere ? position?.start : null,
                           speakingEnd: speakingHere ? position?.end : null,
+                          markedVerses: _marking &&
+                                  _current?['id'] == widget.initialUnitId
+                              ? widget.initialVerses
+                              : null,
                           // Clear of the pager floating below. The
                           // selection toolbar is an overlay entry, so it
                           // measures from the true screen edge — hence the

@@ -56,6 +56,10 @@ targets:
       - path: ../assets/daily_catechism.json
         group: Council/Resources/Shared
         buildPhase: resources
+      # Home's devotional (tools/build_daily_devotional.py).
+      - path: ../assets/daily_devotional.json
+        group: Council/Resources/Shared
+        buildPhase: resources
       # M'Cheyne's reading calendar for reading plans (ReadingSchedule).
       - path: ../assets/reading_mcheyne.json
         group: Council/Resources/Shared

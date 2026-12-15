@@ -291,6 +291,10 @@ class ReadingPlan {
 class ReadingPlanStore {
   static const key = 'reading_plans';
 
+  /// Told after every write, so the reading-plan reminders
+  /// (`ReadingReminders.reschedule`) follow the plans. Set once by the app.
+  static void Function()? onChanged;
+
   Future<List<ReadingPlan>> load() async {
     final prefs = await SharedPreferences.getInstance();
     return decode(prefs.getString(key));
@@ -299,6 +303,7 @@ class ReadingPlanStore {
   Future<void> _save(List<ReadingPlan> plans) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(key, jsonEncode([for (final p in plans) p.toJson()]));
+    onChanged?.call();
   }
 
   /// Adds [plan] at the end.
@@ -670,5 +675,21 @@ class PortionTitle {
       return PortionTitle('$first – $last', 0);
     }
     return PortionTitle(first, end - start - 1);
+  }
+}
+
+/// What the daily reminder names (lib/src/services/reading_reminders.dart).
+extension ReadingPlanReminder on ReadingPlan {
+  /// The day a reminder on [date] names, or null when there is none to name:
+  /// the plan is finished, or that day is already read. Gone by the date, it
+  /// is [date]'s own day ([dayOn]), so a day read ahead isn't reminded of.
+  /// Self-paced, it is the first day not yet read, unless a day was already
+  /// marked read on [date]; a missed day's reading waits for the next
+  /// reminder. The Apple app's `ReadingPlan.reminderDay(on:)`.
+  int? reminderDay(DateTime date) {
+    final day = dayOn(date);
+    if (day == null || isRead(day)) return null;
+    if (!byDate && readOn(date)) return null;
+    return day;
   }
 }

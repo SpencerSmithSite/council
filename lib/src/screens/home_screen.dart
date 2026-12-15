@@ -5,20 +5,23 @@ import '../services/daily_catechism.dart';
 import '../services/daily_verse.dart';
 import '../services/database_service.dart';
 import '../services/reading_plans.dart';
+import '../services/reading_reminders.dart';
 import '../services/recent_reading.dart';
 import '../services/settings_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/floating_insets.dart';
 import '../theme/floating_controls.dart';
 import '../theme/quiet_widgets.dart';
+import '../widgets/daily_devotional_section.dart';
 import '../widgets/reading_plan_days.dart';
 import '../widgets/reading_plan_picker.dart';
+import '../widgets/reading_reminder_tiles.dart';
 import 'settings_screen.dart';
 import 'source_reader_screen.dart';
 
 /// Home: the day, a verse set large, where the reader left off, today's
-/// reading from any plan, a catechism question, and what they have been
-/// reading lately.
+/// reading from any plan, a catechism question, Spurgeon's reading for the
+/// day, and what they have been reading lately.
 ///
 /// The Quiet design's front page. Nothing on it is a control panel: one verse
 /// to read, one place to pick up, one question to learn, a short list.
@@ -114,6 +117,32 @@ class HomeScreenState extends State<HomeScreen> {
     await refresh();
   }
 
+  /// Stopping throws away the plan's place, and the menu item sits by the
+  /// menu's button, where a second quick tap lands: so it asks first.
+  Future<void> _confirmStop(ReadingPlan plan) async {
+    final stop = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Stop this reading plan?'),
+        content: Text(plan.done == 0 || plan.isFinished
+            ? '${plan.name} will be removed from Home.'
+            : 'Your place in ${plan.name}, day ${plan.done + 1} of '
+                '${plan.days}, will be lost.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Stop plan'),
+          ),
+        ],
+      ),
+    );
+    if (stop ?? false) await _changePlans((s) => s.remove(plan.id));
+  }
+
   Future<void> _beginPlan() async {
     final plan = await showReadingPlanPicker(context);
     if (plan == null) return;
@@ -181,7 +210,7 @@ class HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _open(int sourceId, String title,
-      {int? unitId, int? index}) async {
+      {int? unitId, int? index, String? find}) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -190,6 +219,7 @@ class HomeScreenState extends State<HomeScreen> {
           title: title,
           initialUnitId: unitId,
           initialIndex: index,
+          initialFind: find,
         ),
       ),
     );
@@ -319,8 +349,9 @@ class HomeScreenState extends State<HomeScreen> {
                       onByDate: (on) => _changePlans(
                           (s) => s.goByDate(plan.id, on, DateTime.now())),
                       onRestart: () => _changePlans((s) => s.restart(plan.id)),
-                      onStop: () => _changePlans((s) => s.remove(plan.id)),
+                      onStop: () => _confirmStop(plan),
                       onBeginAnother: _beginPlan,
+                      onReminder: () => showReadingReminderSheet(context),
                     ),
                   ),
                   _PlanToday(
@@ -358,6 +389,12 @@ class HomeScreenState extends State<HomeScreen> {
                         : null,
                   ),
                 ],
+                DailyDevotionalSection(
+                  now: now,
+                  onOpen: (reading) => _open(
+                      reading.sourceId, reading.sourceTitle,
+                      unitId: reading.unitId, find: reading.find),
+                ),
                 if (recent.length > 1) ...[
                   const SizedBox(height: 52),
                   const QuietLabel('Recently'),
@@ -948,6 +985,9 @@ class _PlanMenu extends StatelessWidget {
   final VoidCallback onStop;
   final VoidCallback onBeginAnother;
 
+  /// The daily reminder, which every plan shares (Android only for now).
+  final VoidCallback onReminder;
+
   const _PlanMenu({
     required this.plan,
     required this.onMarkUnread,
@@ -956,6 +996,7 @@ class _PlanMenu extends StatelessWidget {
     required this.onRestart,
     required this.onStop,
     required this.onBeginAnother,
+    required this.onReminder,
   });
 
   @override
@@ -971,6 +1012,7 @@ class _PlanMenu extends StatelessWidget {
         'bydate' => onByDate(!plan.byDate),
         'restart' => onRestart(),
         'stop' => onStop(),
+        'reminder' => onReminder(),
         _ => onBeginAnother(),
       },
       itemBuilder: (context) => [
@@ -988,10 +1030,13 @@ class _PlanMenu extends StatelessWidget {
           ),
         if (plan.done > 0)
           const PopupMenuItem(value: 'restart', child: Text('Start over')),
+        if (ReadingReminders.supported)
+          const PopupMenuItem(
+              value: 'reminder', child: Text('Daily reminder…')),
         const PopupMenuItem(
             value: 'another', child: Text('Begin another plan')),
         const PopupMenuDivider(),
-        const PopupMenuItem(value: 'stop', child: Text('Stop this plan')),
+        const PopupMenuItem(value: 'stop', child: Text('Stop this plan…')),
       ],
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),

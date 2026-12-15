@@ -8,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'src/services/database_service.dart';
+import 'src/services/reading_plans.dart';
+import 'src/services/reading_reminders.dart';
 import 'src/services/settings_provider.dart';
 import 'src/services/inference/inference_provider.dart';
 import 'src/services/inference/local_model_backend.dart';
@@ -26,6 +28,7 @@ import 'src/screens/notes_screen.dart';
 import 'src/screens/read_screen.dart';
 import 'src/screens/browse_screen.dart';
 import 'src/screens/settings_screen.dart';
+import 'src/screens/source_reader_screen.dart';
 import 'src/screens/onboarding_screen.dart';
 import 'src/theme/app_theme.dart';
 import 'src/theme/floating_controls.dart';
@@ -107,11 +110,23 @@ class _CouncilBootstrapState extends State<_CouncilBootstrap> {
           // was answered against the library as it was before it.
           dbService.invalidateRecogniser();
           await dbService.semantic?.reload();
+          // A plan's work may have come or gone, and its reminders with it.
+          unawaited(ReadingReminders.instance.reschedule());
         },
       ),
       await PackCatalogue.load(),
     );
     await packs.loadInstalled();
+
+    // The daily reading-plan reminders (Android): they name each day's
+    // portion from the library, follow every change to the plans, and are
+    // moved on to the days ahead at each launch. Taps are carried out by
+    // MainScreen.
+    final reminders = ReadingReminders.instance;
+    reminders.sectionTitles = dbService.getSectionTitles;
+    ReadingPlanStore.onChanged = () => unawaited(reminders.reschedule());
+    await reminders.initialise();
+    unawaited(reminders.reschedule());
     // Fetched at startup rather than when Browse is first opened. It is
     // 1.4 KB, and without it the coverage notice can name a collection but not
     // say what it costs. Not awaited, so a slow network never holds up launch.
@@ -346,17 +361,60 @@ enum _Area {
       };
 }
 
-class _MainScreenState extends State<MainScreen> {
+class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   _Area _area = _Area.home;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // A reading-plan reminder tapped, now or to launch the app.
+    ReadingReminders.instance.taps.addListener(_openReminder);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openReminder());
     // After the first frame, not during it: this is a network call, and the
     // reader is here to read rather than to wait for one. It says nothing at
     // all unless a newer build exists — no spinner, no error on a device with
     // no connection.
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkForUpdate());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    ReadingReminders.instance.taps.removeListener(_openReminder);
+    super.dispose();
+  }
+
+  /// Back in front, perhaps on another day: the reminders ahead move on.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(ReadingReminders.instance.reschedule());
+    }
+  }
+
+  /// A tapped reading-plan reminder: Home, with the day's reading opened
+  /// over it when the reminder named one plan's (several plans' open Home,
+  /// which lists them).
+  Future<void> _openReminder() async {
+    final tap = ReadingReminders.instance.taps.value;
+    if (tap == null || !mounted) return;
+    ReadingReminders.instance.taps.value = null;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    _select(_Area.home);
+    final opening = tap.opening;
+    if (opening == null) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SourceReaderScreen(
+          sourceId: opening.sourceId,
+          title: opening.title,
+          initialIndex: opening.section,
+        ),
+      ),
+    );
+    _homeKey.currentState?.refresh();
   }
 
   Future<void> _checkForUpdate() async {

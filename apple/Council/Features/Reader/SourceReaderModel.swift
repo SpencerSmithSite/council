@@ -227,6 +227,13 @@ final class SourceReaderModel {
             guard !scrolledSinceJump, openingID == target else { return }
             scrollPosition.scrollTo(id: target, anchor: .top)
         }
+        // While the neighbours took their real heights, one above the target
+        // could cross the top edge for a moment and report itself, and the
+        // target, already at the top, never reported again: opening Morning
+        // and Evening at 14 December saved the 13th's morning as the place.
+        // Once the page has come to rest on the target, that is the place.
+        do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
+        if !scrolledSinceJump, openingID == target { topID = target }
     }
 
     /// A section came on screen: make sure it and its neighbours are fetched.

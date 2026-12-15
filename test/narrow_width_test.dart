@@ -416,6 +416,29 @@ void main() {
 
     expect(find.textContaining('MB'), findsWidgets);
   });
+
+  testWidgets("a pack's page fits at the largest font size", (tester) async {
+    // Church Fathers: the most works, the most authors, and the longest
+    // titles ("A Letter of Mara, Son of Serapion (unknown date)").
+    final pack = packs.manifest!.collections
+        .firstWhere((c) => c.id == 'church-fathers');
+    await show(tester, PackDetailScreen(pack: pack), textScale: 1.5);
+
+    expect(find.textContaining(' works · '), findsOneWidget);
+    await scrollThrough(tester);
+  });
+
+  testWidgets('searching packs finds a work inside one', (tester) async {
+    await show(tester, const BrowseScreen(embedded: true));
+
+    await tester.enterText(find.byType(TextField), "pilgrim's progress");
+    await tester.pump();
+
+    expect(find.text('Baptist'), findsOneWidget);
+    expect(find.text('John Bunyan'), findsOneWidget);
+    expect(find.text("Includes The Pilgrim's Progress"), findsWidgets);
+    expect(find.text('Catholic'), findsNothing);
+  });
 }
 
 /// A manifest for every collection the bundled catalogue describes.
