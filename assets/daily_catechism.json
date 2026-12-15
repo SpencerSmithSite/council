@@ -5862,6 +5862,2692 @@
      "unitId": 185868
     }
    ]
+  },
+  {
+   "id": "baltimore",
+   "title": "Baltimore Catechism No. 2",
+   "shortTitle": "Baltimore (Catholic)",
+   "sourceId": 1616,
+   "questions": [
+    {
+     "label": "Q. 1",
+     "question": "Who made the world?",
+     "answer": "God made the world.",
+     "unitId": 186103
+    },
+    {
+     "label": "Q. 2",
+     "question": "Who is God?",
+     "answer": "God is the Creator of heaven and earth, and of all things.",
+     "unitId": 186104
+    },
+    {
+     "label": "Q. 3",
+     "question": "What is man?",
+     "answer": "Man is a creature composed of body and soul, and made to the image and likeness of God.",
+     "unitId": 186105
+    },
+    {
+     "label": "Q. 4",
+     "question": "Is this likeness in the body or in the soul?",
+     "answer": "This likeness is chiefly in the soul.",
+     "unitId": 186106
+    },
+    {
+     "label": "Q. 5",
+     "question": "How is the soul like to God?",
+     "answer": "The soul is like God because it is a spirit that will never die, and has understanding and free will.",
+     "unitId": 186107
+    },
+    {
+     "label": "Q. 6",
+     "question": "Why did God make you?",
+     "answer": "God made me to know Him, to love Him, and to serve Him in this world, and to be happy with Him forever in the next.",
+     "unitId": 186108
+    },
+    {
+     "label": "Q. 7",
+     "question": "Of which must we take more care, our soul or our body?",
+     "answer": "We must take more care of our soul than of our body.",
+     "unitId": 186109
+    },
+    {
+     "label": "Q. 8",
+     "question": "Why must we take more care of our soul than of our body?",
+     "answer": "We must take more care of our soul than of our body, because in losing our soul we lose God and everlasting happiness.",
+     "unitId": 186110
+    },
+    {
+     "label": "Q. 9",
+     "question": "What must we do to save our souls?",
+     "answer": "To save our souls we must worship God by faith, hope, and charity; that is, we must believe in Him, hope in Him, and love Him with all our heart.",
+     "unitId": 186111
+    },
+    {
+     "label": "Q. 10",
+     "question": "How shall we know the things which we are to believe?",
+     "answer": "We shall know the things which we are to believe from the Catholic Church, through which God speaks to us.",
+     "unitId": 186112
+    },
+    {
+     "label": "Q. 11",
+     "question": "Where shall we find the chief truths which the Church teaches?",
+     "answer": "We shall find the chief truths which the Church teaches in the Apostles’ Creed.",
+     "unitId": 186113
+    },
+    {
+     "label": "Q. 12",
+     "question": "Say the Apostles’ Creed.",
+     "answer": "I believe in God, the Father Almighty, Creator of heaven and earth; and in Jesus Christ, His only Son, our Lord; who was conceived by the Holy Ghost, born of the Virgin Mary, suffered under Pontius Pilate, was crucified; died, and was buried. He descended into hell: the third day He arose again from the dead: He ascended into heaven, and sitteth at the right hand of God, the Father Almighty; from thence He shall come to judge the living and the dead. I believe in the Holy Ghost, the Holy Catholic Church, the communion of Saints, the forgiveness of sins, the resurrection of the body, and the life everlasting. Amen.",
+     "unitId": 186114
+    },
+    {
+     "label": "Q. 13",
+     "question": "What is God?",
+     "answer": "God is a spirit infinitely perfect.",
+     "unitId": 186115
+    },
+    {
+     "label": "Q. 14",
+     "question": "Had God a beginning?",
+     "answer": "God had no beginning; He always was and He always will be.",
+     "unitId": 186116
+    },
+    {
+     "label": "Q. 15",
+     "question": "Where is God?",
+     "answer": "God is everywhere.",
+     "unitId": 186117
+    },
+    {
+     "label": "Q. 16",
+     "question": "If God is everywhere, why do we not see Him?",
+     "answer": "We do not see God, because He is a pure spirit and cannot be seen with bodily eyes.",
+     "unitId": 186118
+    },
+    {
+     "label": "Q. 17",
+     "question": "Does God see us?",
+     "answer": "God sees us and watches over us.",
+     "unitId": 186119
+    },
+    {
+     "label": "Q. 18",
+     "question": "Does God know all things?",
+     "answer": "God knows all things, even our most secret thoughts, words, and actions.",
+     "unitId": 186120
+    },
+    {
+     "label": "Q. 19",
+     "question": "Can God do all things?",
+     "answer": "God can do all things, and nothing is hard or impossible to Him.",
+     "unitId": 186121
+    },
+    {
+     "label": "Q. 20",
+     "question": "Is God just, holy, and merciful?",
+     "answer": "God is all just, all holy, all merciful, as He is infinitely perfect.",
+     "unitId": 186122
+    },
+    {
+     "label": "Q. 21",
+     "question": "Is there but one God?",
+     "answer": "Yes; there is but one God.",
+     "unitId": 186123
+    },
+    {
+     "label": "Q. 22",
+     "question": "Why can there be but one God?",
+     "answer": "There can be but one God, because God, being supreme and infinite, cannot have an equal.",
+     "unitId": 186124
+    },
+    {
+     "label": "Q. 23",
+     "question": "How many Persons are there in God?",
+     "answer": "In God there are three Divine Persons, really distinct, and equal in all things--the Father, the Son, and the Holy Ghost.",
+     "unitId": 186125
+    },
+    {
+     "label": "Q. 24",
+     "question": "Is the Father God?",
+     "answer": "The Father is God and the first Person of the Blessed Trinity.",
+     "unitId": 186126
+    },
+    {
+     "label": "Q. 25",
+     "question": "Is the Son God?",
+     "answer": "The Son is God and the second Person of the Blessed Trinity.",
+     "unitId": 186127
+    },
+    {
+     "label": "Q. 26",
+     "question": "Is the Holy Ghost God?",
+     "answer": "The Holy Ghost is God and the third Person of the Blessed Trinity.",
+     "unitId": 186128
+    },
+    {
+     "label": "Q. 27",
+     "question": "What do you mean by the Blessed Trinity?",
+     "answer": "By the Blessed Trinity I mean one God in three Divine Persons.",
+     "unitId": 186129
+    },
+    {
+     "label": "Q. 28",
+     "question": "Are the three Divine Persons equal in all things?",
+     "answer": "The three Divine Persons are equal in all things.",
+     "unitId": 186130
+    },
+    {
+     "label": "Q. 29",
+     "question": "Are the three Divine Persons one and the same God?",
+     "answer": "The three Divine Persons are one and the same God, having one and the same Divine nature and substance.",
+     "unitId": 186131
+    },
+    {
+     "label": "Q. 30",
+     "question": "Can we fully understand how the three Divine Persons are one and the same God?",
+     "answer": "We cannot fully understand how the three Divine Persons are one and the same God, because this is a mystery.",
+     "unitId": 186132
+    },
+    {
+     "label": "Q. 31",
+     "question": "What is a mystery?",
+     "answer": "A mystery is a truth which we cannot fully understand.",
+     "unitId": 186133
+    },
+    {
+     "label": "Q. 32",
+     "question": "Who created heaven and earth, and all things?",
+     "answer": "God created heaven and earth, and all things.",
+     "unitId": 186134
+    },
+    {
+     "label": "Q. 33",
+     "question": "How did God create heaven and earth?",
+     "answer": "God created heaven and earth from nothing by His word only; that is, by a single act of His all-powerful will.",
+     "unitId": 186135
+    },
+    {
+     "label": "Q. 34",
+     "question": "Which are the chief creatures of God?",
+     "answer": "The chief creatures of God are angels and men.",
+     "unitId": 186136
+    },
+    {
+     "label": "Q. 35",
+     "question": "What are angels?",
+     "answer": "Angels are pure spirits without a body, created to adore and enjoy God in heaven.",
+     "unitId": 186137
+    },
+    {
+     "label": "Q. 36",
+     "question": "Were the angels created for any other purpose?",
+     "answer": "The angels were also created to assist before the throne of God and to minister unto Him; they have often been sent as messengers from God to man; and are also appointed our guardians.",
+     "unitId": 186138
+    },
+    {
+     "label": "Q. 37",
+     "question": "Were the angels, as God created them, good and happy?",
+     "answer": "The angels, as God created them, were good and happy.",
+     "unitId": 186139
+    },
+    {
+     "label": "Q. 38",
+     "question": "Did all the angels remain good and happy?",
+     "answer": "All the angels did not remain good and happy; many of them sinned and were cast into hell, and these are called devils or bad angels.",
+     "unitId": 186140
+    },
+    {
+     "label": "Q. 39",
+     "question": "Who were the first man and woman?",
+     "answer": "The first man and woman were Adam and Eve.",
+     "unitId": 186141
+    },
+    {
+     "label": "Q. 40",
+     "question": "Were Adam and Eve innocent and holy when they came from the hand of God?",
+     "answer": "Adam and Eve were innocent and holy when they came from the hand of God.",
+     "unitId": 186142
+    },
+    {
+     "label": "Q. 41",
+     "question": "Did God give any command to Adam and Eve?",
+     "answer": "To try their obedience God commanded Adam and Eve not to eat of a certain fruit which grew in the garden of Paradise.",
+     "unitId": 186143
+    },
+    {
+     "label": "Q. 42",
+     "question": "Which were the chief blessings intended for Adam and Eve had they remained faithful to God?",
+     "answer": "The chief blessings intended for Adam and Eve, had they remained faithful to God, were a constant state of happiness in this life and everlasting glory in the next.",
+     "unitId": 186144
+    },
+    {
+     "label": "Q. 43",
+     "question": "Did Adam and Eve remain faithful to God?",
+     "answer": "Adam and Eve did not remain faithful to God; but broke His command by eating the forbidden fruit.",
+     "unitId": 186145
+    },
+    {
+     "label": "Q. 44",
+     "question": "What befell Adam and Eve on account of their sin?",
+     "answer": "Adam and Eve, on account of their sin, lost innocence and holiness, and were doomed to sickness and death.",
+     "unitId": 186146
+    },
+    {
+     "label": "Q. 45",
+     "question": "What evil befell us on account of the disobedience of our first parents?",
+     "answer": "On account of the disobedience of our first parents, we all share in their sin and punishment, as we should have shared in their happiness if they had remained faithful.",
+     "unitId": 186147
+    },
+    {
+     "label": "Q. 46",
+     "question": "What other effects followed from the sin of our first parents?",
+     "answer": "Our nature was corrupted by the sin of our first parents, which darkened our understanding, weakened our will, and left in us a strong inclination to evil.",
+     "unitId": 186148
+    },
+    {
+     "label": "Q. 47",
+     "question": "What is the sin called which we inherit from our first parents?",
+     "answer": "The sin which we inherit from our first parents is called original sin.",
+     "unitId": 186149
+    },
+    {
+     "label": "Q. 48",
+     "question": "Why is this sin called original?",
+     "answer": "This sin is called original because it comes down to us from our first parents, and we are brought into the world with its guilt on our soul.",
+     "unitId": 186150
+    },
+    {
+     "label": "Q. 49",
+     "question": "Does this corruption of our nature remain in us after original sin is forgiven?",
+     "answer": "This corruption of our nature and other punishments remain in us after original sin is forgiven.",
+     "unitId": 186151
+    },
+    {
+     "label": "Q. 50",
+     "question": "Was any one ever preserved from original sin?",
+     "answer": "The Blessed Virgin Mary, through the merits of her Divine Son, was preserved free from the guilt of original sin, and this privilege is called her Immaculate Conception.",
+     "unitId": 186152
+    },
+    {
+     "label": "Q. 51",
+     "question": "Is original sin the only kind of sin?",
+     "answer": "Original sin is not the only kind of sin; there is another kind of sin, which we commit ourselves, called actual sin.",
+     "unitId": 186153
+    },
+    {
+     "label": "Q. 52",
+     "question": "What is actual sin?",
+     "answer": "Actual sin is any wilful thought, word, deed, or omission contrary to the law of God.",
+     "unitId": 186154
+    },
+    {
+     "label": "Q. 53",
+     "question": "How many kinds of actual sin are there?",
+     "answer": "There are two kinds of actual sin--mortal and venial.",
+     "unitId": 186155
+    },
+    {
+     "label": "Q. 54",
+     "question": "What is mortal sin?",
+     "answer": "Mortal sin is a grievous offense against the law of God.",
+     "unitId": 186156
+    },
+    {
+     "label": "Q. 55",
+     "question": "Why is this sin called mortal?",
+     "answer": "This sin is called mortal because it deprives us of spiritual life, which is sanctifying grace, and brings everlasting death and damnation on the soul.",
+     "unitId": 186157
+    },
+    {
+     "label": "Q. 56",
+     "question": "How many things are necessary to make a sin mortal?",
+     "answer": "To make a sin mortal three things are necessary: a grievous matter, sufficient reflection, and full consent of the will.",
+     "unitId": 186158
+    },
+    {
+     "label": "Q. 57",
+     "question": "What is venial sin?",
+     "answer": "Venial sin is a slight offense against the law of God in matters of less importance, or in matters of great importance it is an offense committed without sufficient reflection or full consent of the will.",
+     "unitId": 186159
+    },
+    {
+     "label": "Q. 58",
+     "question": "Which are the effects of venial sin?",
+     "answer": "The effects of venial sin are the lessening of the love of God in our heart, the making us less worthy of His help, and the weakening of the power to resist mortal sin.",
+     "unitId": 186160
+    },
+    {
+     "label": "Q. 59",
+     "question": "Which are the chief sources of sin?",
+     "answer": "The chief sources of sin are seven: Pride, Covetousness, Lust, Anger, Gluttony, Envy, and Sloth; and they are commonly called capital sins.",
+     "unitId": 186161
+    },
+    {
+     "label": "Q. 60",
+     "question": "Did God abandon man after he fell into sin?",
+     "answer": "God did not abandon man after he fell into sin, but promised him a Redeemer, who was to satisfy for man’s sin and reopen to him the gates of heaven.",
+     "unitId": 186162
+    },
+    {
+     "label": "Q. 61",
+     "question": "Who is the Redeemer?",
+     "answer": "Our Blessed Lord and Saviour Jesus Christ is the Redeemer of mankind.",
+     "unitId": 186163
+    },
+    {
+     "label": "Q. 62",
+     "question": "What do you believe of Jesus Christ?",
+     "answer": "I believe that Jesus Christ is the Son of God, the second Person of the Blessed Trinity, true God and true man.",
+     "unitId": 186164
+    },
+    {
+     "label": "Q. 63",
+     "question": "Why is Jesus Christ true God?",
+     "answer": "Jesus Christ is true God because He is the true and only Son of God the Father.",
+     "unitId": 186165
+    },
+    {
+     "label": "Q. 64",
+     "question": "Why is Jesus Christ true man?",
+     "answer": "Jesus Christ is true man because He is the Son of the Blessed Virgin Mary and has a body and soul like ours.",
+     "unitId": 186166
+    },
+    {
+     "label": "Q. 65",
+     "question": "How many natures are there in Jesus Christ?",
+     "answer": "In Jesus Christ there are two natures, the nature of God and the nature of man.",
+     "unitId": 186167
+    },
+    {
+     "label": "Q. 66",
+     "question": "Is Jesus Christ more than one person?",
+     "answer": "No, Jesus Christ is but one Divine Person.",
+     "unitId": 186168
+    },
+    {
+     "label": "Q. 67",
+     "question": "Was Jesus Christ always God?",
+     "answer": "Jesus Christ was always God, as He is the second Person of the Blessed Trinity, equal to His Father from all eternity.",
+     "unitId": 186169
+    },
+    {
+     "label": "Q. 68",
+     "question": "Was Jesus Christ always man?",
+     "answer": "Jesus Christ was not always man, but became man at the time of His Incarnation.",
+     "unitId": 186170
+    },
+    {
+     "label": "Q. 69",
+     "question": "What do you mean by the Incarnation?",
+     "answer": "By the Incarnation I mean that the Son of God was made man.",
+     "unitId": 186171
+    },
+    {
+     "label": "Q. 70",
+     "question": "How was the Son of God made man?",
+     "answer": "The Son of God was conceived and made man by the power of the Holy Ghost, in the womb of the Blessed Virgin Mary.",
+     "unitId": 186172
+    },
+    {
+     "label": "Q. 71",
+     "question": "Is the Blessed Virgin Mary truly the Mother of God?",
+     "answer": "The Blessed Virgin Mary is truly the Mother of God, because the same Divine Person who is the Son of God is also the Son of the Blessed Virgin Mary.",
+     "unitId": 186173
+    },
+    {
+     "label": "Q. 72",
+     "question": "Did the Son of God become man immediately after the sin of our first parents?",
+     "answer": "The Son of God did not become man immediately after the sin of our first parents, but was promised to them as a Redeemer.",
+     "unitId": 186174
+    },
+    {
+     "label": "Q. 73",
+     "question": "How could they be saved who lived before the Son of God became man?",
+     "answer": "They who lived before the Son of God became man could be saved by believing in a Redeemer to come, and by keeping the commandments.",
+     "unitId": 186175
+    },
+    {
+     "label": "Q. 74",
+     "question": "On what day was the Son of God conceived and made man?",
+     "answer": "The Son of God was conceived and made man on Annunciation day--the day on which the Angel Gabriel announced to the Blessed Virgin Mary that she was to be the Mother of God.",
+     "unitId": 186176
+    },
+    {
+     "label": "Q. 75",
+     "question": "On what day was Christ born?",
+     "answer": "Christ was born on Christmas day in a stable at Bethlehem, over nineteen hundred years ago.",
+     "unitId": 186177
+    },
+    {
+     "label": "Q. 76",
+     "question": "How long did Christ live on earth?",
+     "answer": "Christ lived on earth about thirty-three years, and led a most holy life in poverty and suffering.",
+     "unitId": 186178
+    },
+    {
+     "label": "Q. 77",
+     "question": "Why did Christ live so long on earth?",
+     "answer": "Christ lived so long on earth to show us the way to heaven by His teachings and example.",
+     "unitId": 186179
+    },
+    {
+     "label": "Q. 78",
+     "question": "What did Jesus Christ suffer?",
+     "answer": "Jesus Christ suffered a bloody sweat, a cruel scourging, was crowned with thorns, and was crucified.",
+     "unitId": 186180
+    },
+    {
+     "label": "Q. 79",
+     "question": "On what day did Christ die?",
+     "answer": "Christ died on Good Friday.",
+     "unitId": 186181
+    },
+    {
+     "label": "Q. 80",
+     "question": "Why do you call that day “good” on which Christ died so sorrowful a death?",
+     "answer": "We call that day “good” on which Christ died because by His death He showed His great love for man, and purchased for him every blessing.",
+     "unitId": 186182
+    },
+    {
+     "label": "Q. 81",
+     "question": "Where did Christ die?",
+     "answer": "Christ died on Mount Calvary.",
+     "unitId": 186183
+    },
+    {
+     "label": "Q. 82",
+     "question": "How did Christ die?",
+     "answer": "Christ was nailed to the Cross and died on it between two thieves.",
+     "unitId": 186184
+    },
+    {
+     "label": "Q. 83",
+     "question": "Why did Christ suffer and die?",
+     "answer": "Christ suffered and died for our sins.",
+     "unitId": 186185
+    },
+    {
+     "label": "Q. 84",
+     "question": "What lessons do we learn from the sufferings and death of Christ?",
+     "answer": "From the sufferings and death of Christ we learn the great evil of sin, the hatred God bears to it, and the necessity of satisfying for it.",
+     "unitId": 186186
+    },
+    {
+     "label": "Q. 85",
+     "question": "Where did Christ’s soul go after His death?",
+     "answer": "After Christ’s death His soul descended into hell.",
+     "unitId": 186187
+    },
+    {
+     "label": "Q. 86",
+     "question": "Did Christ’s soul descend into the hell of the damned?",
+     "answer": "The hell into which Christ’s soul descended was not the hell of the damned, but a place or state of rest called Limbo, where the souls of the just were waiting for Him.",
+     "unitId": 186188
+    },
+    {
+     "label": "Q. 87",
+     "question": "Why did Christ descend into Limbo?",
+     "answer": "Christ descended into Limbo to preach to the souls who were in prison--that is, to announce to them the joyful tidings of their redemption.",
+     "unitId": 186189
+    },
+    {
+     "label": "Q. 88",
+     "question": "Where was Christ’s body while His soul was in Limbo?",
+     "answer": "While Christ’s soul was in Limbo His body was in the holy sepulchre.",
+     "unitId": 186190
+    },
+    {
+     "label": "Q. 89",
+     "question": "On what day did Christ rise from the dead?",
+     "answer": "Christ rose from the dead, glorious and immortal, on Easter Sunday, the third day after His death.",
+     "unitId": 186191
+    },
+    {
+     "label": "Q. 90",
+     "question": "How long did Christ stay on earth after His resurrection?",
+     "answer": "Christ stayed on earth forty days after His resurrection to show that He was truly risen from the dead, and to instruct His Apostles.",
+     "unitId": 186192
+    },
+    {
+     "label": "Q. 91",
+     "question": "After Christ had remained forty days on earth whither did He go?",
+     "answer": "After forty days Christ ascended into heaven, and the day on which He ascended into heaven is called Ascension day.",
+     "unitId": 186193
+    },
+    {
+     "label": "Q. 92",
+     "question": "Where is Christ in heaven?",
+     "answer": "In heaven Christ sits at the right hand of God the Father Almighty.",
+     "unitId": 186194
+    },
+    {
+     "label": "Q. 93",
+     "question": "What do you mean by saying that Christ sits at the right hand Of God?",
+     "answer": "When I say that Christ sits at the right hand of God I mean that Christ as God is equal to His Father in all things, and that as man He is in the highest place in heaven next to God.",
+     "unitId": 186195
+    },
+    {
+     "label": "Q. 94",
+     "question": "Who is the Holy Ghost?",
+     "answer": "The Holy Ghost is the third Person of the Blessed Trinity.",
+     "unitId": 186196
+    },
+    {
+     "label": "Q. 95",
+     "question": "From whom does the Holy Ghost proceed?",
+     "answer": "The Holy Ghost proceeds from the Father and the Son.",
+     "unitId": 186197
+    },
+    {
+     "label": "Q. 96",
+     "question": "Is the Holy Ghost equal to the Father and the Son?",
+     "answer": "The Holy Ghost is equal to the Father and the Son, being the same Lord and God as They are.",
+     "unitId": 186198
+    },
+    {
+     "label": "Q. 97",
+     "question": "On what day did the Holy Ghost come down upon the Apostles?",
+     "answer": "The Holy Ghost came down upon the Apostles ten days after the Ascension of our Lord; and the day on which He came down upon the Apostles is called Whitsunday, or Pentecost.",
+     "unitId": 186199
+    },
+    {
+     "label": "Q. 98",
+     "question": "How did the Holy Ghost come down upon the Apostles?",
+     "answer": "The Holy Ghost came down upon the Apostles in the form of tongues of fire.",
+     "unitId": 186200
+    },
+    {
+     "label": "Q. 99",
+     "question": "Who sent the Holy Ghost upon the Apostles?",
+     "answer": "Our Lord Jesus Christ sent the Holy Ghost upon the Apostles.",
+     "unitId": 186201
+    },
+    {
+     "label": "Q. 100",
+     "question": "Why did Christ send the Holy Ghost?",
+     "answer": "Christ sent the Holy Ghost to sanctify His Church, to enlighten and strengthen the Apostles, and to enable them to preach the Gospel.",
+     "unitId": 186202
+    },
+    {
+     "label": "Q. 101",
+     "question": "Will the Holy Ghost abide with the Church forever?",
+     "answer": "The Holy Ghost will abide with the Church forever, and guide it in the way of holiness and truth.",
+     "unitId": 186203
+    },
+    {
+     "label": "Q. 102",
+     "question": "Which are the chief effects of the Redemption?",
+     "answer": "The chief effects of the Redemption are two: The satisfaction of God’s justice by Christ’s sufferings and death, and the gaining of grace for men.",
+     "unitId": 186204
+    },
+    {
+     "label": "Q. 103",
+     "question": "What do you mean by grace?",
+     "answer": "By grace I mean a supernatural gift of God bestowed on us, through the merits of Jesus Christ, for our salvation.",
+     "unitId": 186205
+    },
+    {
+     "label": "Q. 104",
+     "question": "How many kinds of grace are there?",
+     "answer": "There are two kinds of grace, sanctifying grace and actual grace.",
+     "unitId": 186206
+    },
+    {
+     "label": "Q. 105",
+     "question": "What is sanctifying grace?",
+     "answer": "Sanctifying grace is that grace which makes the soul holy and pleasing to God.",
+     "unitId": 186207
+    },
+    {
+     "label": "Q. 106",
+     "question": "What do you call those graces or gifts of God by which we believe in Him, hope in Him, and love Him?",
+     "answer": "Those graces or gifts of God by which we believe in Him, and hope in Him, and love Him, are called the Divine virtues of Faith, Hope, and Charity.",
+     "unitId": 186208
+    },
+    {
+     "label": "Q. 107",
+     "question": "What is Faith?",
+     "answer": "Faith is a Divine virtue by which we firmly believe the truths which God has revealed.",
+     "unitId": 186209
+    },
+    {
+     "label": "Q. 108",
+     "question": "What is Hope?",
+     "answer": "Hope is a Divine virtue by which we firmly trust that God will give us eternal life and the means to obtain it.",
+     "unitId": 186210
+    },
+    {
+     "label": "Q. 109",
+     "question": "What is Charity?",
+     "answer": "Charity is a Divine virtue by which we love God above all things for His own sake, and our neighbor as ourselves for the love of God.",
+     "unitId": 186211
+    },
+    {
+     "label": "Q. 110",
+     "question": "What is actual grace?",
+     "answer": "Actual grace is that help of God which enlightens our mind and moves our will to shun evil and do good.",
+     "unitId": 186212
+    },
+    {
+     "label": "Q. 111",
+     "question": "Is grace necessary to salvation?",
+     "answer": "Grace is necessary to salvation, because without grace we can do nothing to merit heaven.",
+     "unitId": 186213
+    },
+    {
+     "label": "Q. 112",
+     "question": "Can we resist the grace of God?",
+     "answer": "We can and unfortunately often do resist the grace of God.",
+     "unitId": 186214
+    },
+    {
+     "label": "Q. 113",
+     "question": "What is the grace of perseverance?",
+     "answer": "The grace of perseverance is a particular gift of God which enables us to continue in the state of grace till death.",
+     "unitId": 186215
+    },
+    {
+     "label": "Q. 114",
+     "question": "Which are the means instituted by our Lord to enable men at all times to share in the fruits of the Redemption?",
+     "answer": "The means instituted by our Lord to enable men at all times to share in the fruits of His Redemption are the Church and the Sacraments.",
+     "unitId": 186216
+    },
+    {
+     "label": "Q. 115",
+     "question": "What is the Church?",
+     "answer": "The Church is the congregation of all those who profess the faith of Christ, partake of the same Sacraments, and are governed by their lawful pastors under one visible head.",
+     "unitId": 186217
+    },
+    {
+     "label": "Q. 116",
+     "question": "Who is the invisible Head of the Church?",
+     "answer": "Jesus Christ is the invisible Head of the Church.",
+     "unitId": 186218
+    },
+    {
+     "label": "Q. 117",
+     "question": "Who is the visible Head of the Church?",
+     "answer": "Our Holy Father the Pope, the Bishop of Rome, is the Vicar of Christ on earth and the visible Head of the Church.",
+     "unitId": 186219
+    },
+    {
+     "label": "Q. 118",
+     "question": "Why is the Pope, the Bishop of Rome, the visible Head of the Church?",
+     "answer": "The Pope, the Bishop of Rome, is the visible Head of the Church because he is the successor of St. Peter, whom Christ made the chief of the Apostles and the visible Head of the Church.",
+     "unitId": 186220
+    },
+    {
+     "label": "Q. 119",
+     "question": "Who are the successors of the other Apostles?",
+     "answer": "The successors of the other Apostles are the bishops of the Holy Catholic Church.",
+     "unitId": 186221
+    },
+    {
+     "label": "Q. 120",
+     "question": "Why did Christ found the Church?",
+     "answer": "Christ founded the Church to teach, govern, sanctify, and save all men.",
+     "unitId": 186222
+    },
+    {
+     "label": "Q. 121",
+     "question": "Are all bound to belong to the Church?",
+     "answer": "All are bound to belong to the Church, and he who knows the Church to be the true Church and remains out of it cannot be saved.",
+     "unitId": 186223
+    },
+    {
+     "label": "Q. 122",
+     "question": "Which are the attributes of the Church?",
+     "answer": "The attributes of the Church are three: authority infallibility, and indefectibility.",
+     "unitId": 186224
+    },
+    {
+     "label": "Q. 123",
+     "question": "What do you mean by the authority of the Church?",
+     "answer": "By the authority of the Church I mean the right and power which the Pope and the bishops, as the successors of the Apostles, have to teach and to govern the faithful.",
+     "unitId": 186225
+    },
+    {
+     "label": "Q. 124",
+     "question": "What do you mean by the infallibility of the Church?",
+     "answer": "By the infallibility of the Church I mean that the Church cannot err when it teaches a doctrine of faith or morals.",
+     "unitId": 186226
+    },
+    {
+     "label": "Q. 125",
+     "question": "When does the Church teach infallibly?",
+     "answer": "The Church teaches infallibly when it speaks through the Pope and the bishops, united in general council, or through the Pope alone when he proclaims to all the faithful a doctrine of faith or morals.",
+     "unitId": 186227
+    },
+    {
+     "label": "Q. 126",
+     "question": "What do you mean by the indefectibility of the Church?",
+     "answer": "By the indefectibility of the Church I mean that the Church, as Christ founded it, will last till the end of time.",
+     "unitId": 186228
+    },
+    {
+     "label": "Q. 127",
+     "question": "In whom are these attributes found in their fullness?",
+     "answer": "These attributes are found in their fullness in the Pope, the visible Head of the Church, whose infallible authority to teach bishops, priests, and people in matters of faith or morals will last till the end of the world.",
+     "unitId": 186229
+    },
+    {
+     "label": "Q. 128",
+     "question": "Has the Church any marks by which it may be known?",
+     "answer": "The Church has four marks by which it may be known: it is One; it is Holy; it is Catholic; it is Apostolic.",
+     "unitId": 186230
+    },
+    {
+     "label": "Q. 129",
+     "question": "How is the Church One?",
+     "answer": "The Church is One because all its members agree in one faith, are all in one communion, and are all under one Head.",
+     "unitId": 186231
+    },
+    {
+     "label": "Q. 130",
+     "question": "How is the Church Holy?",
+     "answer": "The Church is Holy because its founder, Jesus Christ, is holy; because it teaches a holy doctrine; invites all to a holy life; and because of the eminent holiness of so many thousands of its children.",
+     "unitId": 186232
+    },
+    {
+     "label": "Q. 131",
+     "question": "How is the Church Catholic or universal?",
+     "answer": "The Church is Catholic or universal because it subsists in all ages, teaches all nations, and maintains all truth.",
+     "unitId": 186233
+    },
+    {
+     "label": "Q. 132",
+     "question": "How is the Church Apostolic?",
+     "answer": "The Church is Apostolic because it was founded by Christ on His Apostles, and is governed by their lawful successors, and because it has never ceased, and never will cease, to teach their doctrine.",
+     "unitId": 186234
+    },
+    {
+     "label": "Q. 133",
+     "question": "In which Church are these attributes and marks found?",
+     "answer": "These attributes and marks are found in the Holy Roman Catholic Church alone.",
+     "unitId": 186235
+    },
+    {
+     "label": "Q. 134",
+     "question": "From whom does the Church derive its undying life and infallible authority?",
+     "answer": "The Church derives its undying life and infallible authority from the Holy Ghost, the spirit of truth, who abides with it forever.",
+     "unitId": 186236
+    },
+    {
+     "label": "Q. 135",
+     "question": "By whom is the Church made and kept One, Holy, and Catholic?",
+     "answer": "The Church is made and kept One, Holy, and Catholic by the Holy Ghost, the spirit of love and holiness, who unites and sanctifies its members throughout the world.",
+     "unitId": 186237
+    },
+    {
+     "label": "Q. 136",
+     "question": "What is a Sacrament?",
+     "answer": "A Sacrament is an outward sign instituted by Christ to give grace.",
+     "unitId": 186238
+    },
+    {
+     "label": "Q. 137",
+     "question": "How many Sacraments are there?",
+     "answer": "There are seven Sacraments: Baptism, Confirmation, Holy Eucharist, Penance, Extreme Unction, Holy Orders, and Matrimony.",
+     "unitId": 186239
+    },
+    {
+     "label": "Q. 138",
+     "question": "Whence have the Sacraments the power of giving grace?",
+     "answer": "The Sacraments have the power of giving grace from the merits of Jesus Christ.",
+     "unitId": 186240
+    },
+    {
+     "label": "Q. 139",
+     "question": "What grace do the Sacraments give?",
+     "answer": "Some of the Sacraments give sanctifying grace, and others increase it in our souls.",
+     "unitId": 186241
+    },
+    {
+     "label": "Q. 140",
+     "question": "Which are the Sacraments that give sanctifying grace?",
+     "answer": "The Sacraments that give sanctifying grace are Baptism and Penance; and they are called Sacraments of the dead.",
+     "unitId": 186242
+    },
+    {
+     "label": "Q. 141",
+     "question": "Why are Baptism and Penance called Sacraments of the dead?",
+     "answer": "Baptism and Penance are called Sacraments of the dead, because they take away sin, which is the death of the soul, and give grace, which is its life.",
+     "unitId": 186243
+    },
+    {
+     "label": "Q. 142",
+     "question": "Which are the Sacraments that increase sanctifying grace in our soul?",
+     "answer": "The Sacraments that increase sanctifying grace in our soul are: Confirmation, Holy Eucharist, Extreme Unction, Holy Orders, and Matrimony; and they are called Sacraments of the living.",
+     "unitId": 186244
+    },
+    {
+     "label": "Q. 143",
+     "question": "Why are Confirmation, Holy Eucharist, Extreme Unction, Holy Orders, and Matrimony called Sacraments of the living?",
+     "answer": "Confirmation, Holy Eucharist, Extreme Unction, Holy Orders, and Matrimony are called Sacraments of the living, because those who receive them worthily are already living the life of grace.",
+     "unitId": 186245
+    },
+    {
+     "label": "Q. 144",
+     "question": "What sin does he commit who receives the Sacraments of the living in mortal sin?",
+     "answer": "He who receives the Sacraments of the living in mortal sin commits a sacrilege, which is a great sin, because it is an abuse of a sacred thing.",
+     "unitId": 186246
+    },
+    {
+     "label": "Q. 145",
+     "question": "Besides sanctifying grace do the Sacraments give any other grace?",
+     "answer": "Besides sanctifying grace the Sacraments give another grace, called sacramental.",
+     "unitId": 186247
+    },
+    {
+     "label": "Q. 146",
+     "question": "What is sacramental grace?",
+     "answer": "Sacramental grace is a special help which God gives, to attain the end for which He instituted each Sacrament.",
+     "unitId": 186248
+    },
+    {
+     "label": "Q. 147",
+     "question": "Do the Sacraments always give grace?",
+     "answer": "The Sacraments always give grace, if we receive them with the right dispositions.",
+     "unitId": 186249
+    },
+    {
+     "label": "Q. 148",
+     "question": "Can we receive the Sacraments more than once?",
+     "answer": "We can receive the Sacraments more than once, except Baptism, Confirmation, and Holy Orders.",
+     "unitId": 186250
+    },
+    {
+     "label": "Q. 149",
+     "question": "Why can we not receive Baptism, Confirmation, and Holy Orders more than once?",
+     "answer": "We cannot receive Baptism, Confirmation, and Holy Orders more than once, because they imprint a character in the soul.",
+     "unitId": 186251
+    },
+    {
+     "label": "Q. 150",
+     "question": "What is the character which these Sacraments imprint in the soul?",
+     "answer": "The character which these Sacraments imprint in the soul is a spiritual mark which remains forever.",
+     "unitId": 186252
+    },
+    {
+     "label": "Q. 151",
+     "question": "Does this character remain in the soul even after death?",
+     "answer": "This character remains in the soul even after death: for the honor and glory of those who are saved; for the shame and punishment of those who are lost.",
+     "unitId": 186253
+    },
+    {
+     "label": "Q. 152",
+     "question": "What is Baptism?",
+     "answer": "Baptism is a Sacrament which cleanses us from original sin, makes us Christians, children of God, and heirs of heaven.",
+     "unitId": 186254
+    },
+    {
+     "label": "Q. 153",
+     "question": "Are actual sins ever remitted by Baptism?",
+     "answer": "Actual sins and all the punishment due to them are remitted by Baptism, if the person baptized be guilty of any.",
+     "unitId": 186255
+    },
+    {
+     "label": "Q. 154",
+     "question": "Is Baptism necessary to salvation?",
+     "answer": "Baptism is necessary to salvation, because without it we cannot enter into the kingdom of heaven.",
+     "unitId": 186256
+    },
+    {
+     "label": "Q. 155",
+     "question": "Who can administer Baptism?",
+     "answer": "The priest is the ordinary minister of Baptism; but in case of necessity any one who has the use of reason may baptize.",
+     "unitId": 186257
+    },
+    {
+     "label": "Q. 156",
+     "question": "How is Baptism given?",
+     "answer": "Whoever baptizes should pour water on the head of the person to be baptized, and say, while pouring the water: I baptize thee in the name of the Father, and of the Son, and of the Holy Ghost.",
+     "unitId": 186258
+    },
+    {
+     "label": "Q. 157",
+     "question": "How many kinds of Baptism are there?",
+     "answer": "There are three kinds of Baptism: Baptism of water, of desire, and of blood.",
+     "unitId": 186259
+    },
+    {
+     "label": "Q. 158",
+     "question": "What is Baptism of water?",
+     "answer": "Baptism of water is that which is given by pouring water on the head of the person to be baptized, and saying at the same time: I baptize thee in the name of the Father, and of the Son, and of the Holy Ghost.",
+     "unitId": 186260
+    },
+    {
+     "label": "Q. 159",
+     "question": "What is Baptism of desire?",
+     "answer": "Baptism of desire is an ardent wish to receive Baptism, and to do all that God has ordained for our salvation.",
+     "unitId": 186261
+    },
+    {
+     "label": "Q. 160",
+     "question": "What is Baptism of blood?",
+     "answer": "Baptism of blood is the shedding of one’s blood for the faith of Christ.",
+     "unitId": 186262
+    },
+    {
+     "label": "Q. 161",
+     "question": "Is Baptism of desire or of blood sufficient to produce the effects of Baptism of water?",
+     "answer": "Baptism of desire or of blood is sufficient to produce the effects of the Baptism of water, if it is impossible to receive the Baptism of water.",
+     "unitId": 186263
+    },
+    {
+     "label": "Q. 162",
+     "question": "What do we promise in Baptism?",
+     "answer": "In Baptism we promise to renounce the devil with all his works and pomps.",
+     "unitId": 186264
+    },
+    {
+     "label": "Q. 163",
+     "question": "Why is the name of a saint given in Baptism?",
+     "answer": "The name of a saint is given in Baptism in order that the person baptized may imitate his virtues and have him for a protector.",
+     "unitId": 186265
+    },
+    {
+     "label": "Q. 164",
+     "question": "Why are godfathers and godmothers given in Baptism?",
+     "answer": "Godfathers and godmothers are given in Baptism in order that they may promise, in the name of the child, what the child itself would promise if it had the use of reason.",
+     "unitId": 186266
+    },
+    {
+     "label": "Q. 165",
+     "question": "What is the obligation of a godfather and a godmother?",
+     "answer": "The obligation of a godfather and a godmother is to instruct the child in its religious duties, if the parents neglect to do so or die.",
+     "unitId": 186267
+    },
+    {
+     "label": "Q. 166",
+     "question": "What is Confirmation?",
+     "answer": "Confirmation is a Sacrament through which we receive the Holy Ghost to make us strong and perfect Christians and soldiers of Jesus Christ.",
+     "unitId": 186268
+    },
+    {
+     "label": "Q. 167",
+     "question": "Who administers Confirmation?",
+     "answer": "The bishop is the ordinary minister of Confirmation.",
+     "unitId": 186269
+    },
+    {
+     "label": "Q. 168",
+     "question": "How does the bishop give Confirmation?",
+     "answer": "The bishop extends his hands over those who are to be confirmed, prays that they may receive the Holy Ghost, and anoints the forehead of each with holy chrism in the form of a cross.",
+     "unitId": 186270
+    },
+    {
+     "label": "Q. 169",
+     "question": "What is holy chrism?",
+     "answer": "Holy chrism is a mixture of olive-oil and balm, consecrated by the bishop.",
+     "unitId": 186271
+    },
+    {
+     "label": "Q. 170",
+     "question": "What does the bishop say in anointing the person he confirms?",
+     "answer": "In anointing the person he confirms the bishop says: I sign thee with the sign of the cross, and I confirm thee with the chrism of salvation, in the name of the Father, and of the Son, and of the Holy Ghost.",
+     "unitId": 186272
+    },
+    {
+     "label": "Q. 171",
+     "question": "What is meant by anointing the forehead with chrism in the form of a cross?",
+     "answer": "By anointing the forehead with chrism in the form of a cross is meant, that the Christian who is confirmed must openly profess and practice his faith, never be ashamed of it, and rather die than deny it.",
+     "unitId": 186273
+    },
+    {
+     "label": "Q. 172",
+     "question": "Why does the bishop give the person he confirms a slight blow on the cheek?",
+     "answer": "The bishop gives the person he confirms a slight blow on the cheek, to put him in mind that he must be ready to suffer everything, even death, for the sake of Christ.",
+     "unitId": 186274
+    },
+    {
+     "label": "Q. 173",
+     "question": "To receive Confirmation worthily is it necessary to be in the state of grace?",
+     "answer": "To receive Confirmation worthily it is necessary to be in the state of grace.",
+     "unitId": 186275
+    },
+    {
+     "label": "Q. 174",
+     "question": "What special preparation should be made to receive Confirmation?",
+     "answer": "Persons of an age to learn should know the chief mysteries of faith and the duties of a Christian, and be instructed in the nature and effects of this Sacrament.",
+     "unitId": 186276
+    },
+    {
+     "label": "Q. 175",
+     "question": "Is it a sin to neglect Confirmation?",
+     "answer": "It is a sin to neglect Confirmation, especially in these evil days when faith and morals are exposed to so many and such violent temptations.",
+     "unitId": 186277
+    },
+    {
+     "label": "Q. 176",
+     "question": "Which are the effects of Confirmation?",
+     "answer": "The effects of Confirmation are an increase of sanctifying grace, the strengthening of our faith, and the gifts of the Holy Ghost.",
+     "unitId": 186278
+    },
+    {
+     "label": "Q. 177",
+     "question": "Which are the gifts of the Holy Ghost?",
+     "answer": "The gifts of the Holy Ghost are Wisdom, Understanding, Counsel, Fortitude, Knowledge, Piety and Fear of the Lord.",
+     "unitId": 186279
+    },
+    {
+     "label": "Q. 178",
+     "question": "Why do we receive the gift of Fear of the Lord?",
+     "answer": "We receive the gift of Fear of the Lord to fill us with a dread of sin.",
+     "unitId": 186280
+    },
+    {
+     "label": "Q. 179",
+     "question": "Why do we receive the gift of Piety?",
+     "answer": "We receive the gift of Piety to make us love God as a Father and obey Him because we love Him.",
+     "unitId": 186281
+    },
+    {
+     "label": "Q. 180",
+     "question": "Why do we receive the gift of Knowledge?",
+     "answer": "We receive the gift of Knowledge to enable us to discover the will of God in all things.",
+     "unitId": 186282
+    },
+    {
+     "label": "Q. 181",
+     "question": "Why do we receive the gift of Fortitude?",
+     "answer": "We receive the gift of Fortitude to strengthen us to do the will of God in all things.",
+     "unitId": 186283
+    },
+    {
+     "label": "Q. 182",
+     "question": "Why do we receive the gift of Counsel?",
+     "answer": "We receive the gift of Counsel to warn us of the deceits of the devil, and of the dangers to salvation.",
+     "unitId": 186284
+    },
+    {
+     "label": "Q. 183",
+     "question": "Why do we receive the gift of Understanding?",
+     "answer": "We receive the gift of Understanding to enable us to know more clearly the mysteries of faith.",
+     "unitId": 186285
+    },
+    {
+     "label": "Q. 184",
+     "question": "Why do we receive the gift of Wisdom?",
+     "answer": "We receive the gift of Wisdom to give us a relish for the things of God, and to direct our whole life and all our actions to His honor and glory.",
+     "unitId": 186286
+    },
+    {
+     "label": "Q. 185",
+     "question": "Which are the Beatitudes?",
+     "answer": "The Beatitudes are: 1. Blessed are the poor in spirit, for theirs is the kingdom of heaven. 2. Blessed are the meek, for they shall possess the land. 3. Blessed are they that mourn, for they shall be comforted. 4. Blessed are they that hunger and thirst after justice, for they shall be filled. 5. Blessed are the merciful, for they shall obtain mercy. 6. Blessed are the clean of heart, for they shall see God. 7. Blessed are the peacemakers, for they shall be called the children of God. 8. Blessed are they that suffer persecution for justice sake, for theirs is the kingdom of heaven.",
+     "unitId": 186287
+    },
+    {
+     "label": "Q. 186",
+     "question": "Which are the twelve fruits of the Holy Ghost?",
+     "answer": "The twelve fruits of the Holy Ghost are Charity, Joy, Peace, Patience, Benignity, Goodness, Long-suffering, Mildness, Faith, Modesty, Continency, and Chastity.",
+     "unitId": 186288
+    },
+    {
+     "label": "Q. 187",
+     "question": "What is the Sacrament of Penance?",
+     "answer": "Penance is a Sacrament in which the sins committed after Baptism are forgiven.",
+     "unitId": 186289
+    },
+    {
+     "label": "Q. 188",
+     "question": "How does the Sacrament of Penance remit sin, and restore to the soul the friendship of God?",
+     "answer": "The Sacrament of Penance remits sins and restores the friendship of God to the soul by means of the absolution of the priest.",
+     "unitId": 186290
+    },
+    {
+     "label": "Q. 189",
+     "question": "How do you know that the priest has the power of absolving from the sins committed after Baptism?",
+     "answer": "I know that the priest has the power of absolving from the sins committed after Baptism, because Jesus Christ granted that power to the priests of His Church when He said: “Receive ye the Holy Ghost. Whose sins you shall forgive, they are forgiven them; whose sins you shall retain, they are retained.”",
+     "unitId": 186291
+    },
+    {
+     "label": "Q. 190",
+     "question": "How do the priests of the Church exercise the power of forgiving sins?",
+     "answer": "The priests of the Church exercise the power of forgiving sins by hearing the confession of sins, and granting pardon for them as ministers of God and in His name.",
+     "unitId": 186292
+    },
+    {
+     "label": "Q. 191",
+     "question": "What must we do to receive the Sacrament of Penance worthily?",
+     "answer": "To receive the Sacrament of Penance worthily we must do five things: 1. We must examine our conscience. 2. We must have sorrow for our sins. 3. We must make a firm resolution never more to offend God. 4. We must confess our sins to the priest. 5. We must accept the penance which the priest gives us.",
+     "unitId": 186293
+    },
+    {
+     "label": "Q. 192",
+     "question": "What is the examination of conscience?",
+     "answer": "The examination of conscience is an earnest effort to recall to mind all the sins we have committed since our last worthy confession.",
+     "unitId": 186294
+    },
+    {
+     "label": "Q. 193",
+     "question": "How can we make a good examination of conscience?",
+     "answer": "We can make a good examination of conscience by calling to memory the commandments of God, the precepts of the Church, the seven capital sins, and the particular duties of our state in life, to find out the sins we have committed.",
+     "unitId": 186295
+    },
+    {
+     "label": "Q. 194",
+     "question": "What should we do before beginning the examination of conscience?",
+     "answer": "Before beginning the examination of conscience we should pray to God to give us light to know our sins and grace to detest them.",
+     "unitId": 186296
+    },
+    {
+     "label": "Q. 195",
+     "question": "What is contrition, or sorrow for sin?",
+     "answer": "Contrition, or sorrow for sin, is a hatred of sin and a true grief of the soul for having offended God, with a firm purpose of sinning no more.",
+     "unitId": 186297
+    },
+    {
+     "label": "Q. 196",
+     "question": "What kind of sorrow should we have for our sins?",
+     "answer": "The sorrow we should have for our sins should be interior, supernatural, universal, and sovereign.",
+     "unitId": 186298
+    },
+    {
+     "label": "Q. 197",
+     "question": "What do you mean by saying that our sorrow should be interior?",
+     "answer": "When I say that our sorrow should be interior, I mean that it should come from the heart, and not merely from the lips.",
+     "unitId": 186299
+    },
+    {
+     "label": "Q. 198",
+     "question": "What do you mean by saying that our sorrow should be supernatural?",
+     "answer": "When I say that our sorrow should be supernatural, I mean that it should be prompted by the grace of God, and excited by motives which spring from faith, and not by merely natural motives.",
+     "unitId": 186300
+    },
+    {
+     "label": "Q. 199",
+     "question": "What do you mean by saying that our sorrow should be universal?",
+     "answer": "When I say that our sorrow should be universal, I mean that we should be sorry for all our mortal sins without exception.",
+     "unitId": 186301
+    },
+    {
+     "label": "Q. 200",
+     "question": "What do you mean when you say that our sorrow should be sovereign?",
+     "answer": "When I say that our sorrow should be sovereign, I mean that we should grieve more for having offended God than for any other evil that can befall us.",
+     "unitId": 186302
+    },
+    {
+     "label": "Q. 201",
+     "question": "Why should we be sorry for our sins?",
+     "answer": "We should be sorry for our sins, because sin is the greatest of evils and an offense against God our Creator, Preserver, and Redeemer, and because it shuts us out of heaven and condemns us to the eternal pains of hell.",
+     "unitId": 186303
+    },
+    {
+     "label": "Q. 202",
+     "question": "How many kinds of contrition are there?",
+     "answer": "There are two kinds of contrition: perfect contrition and imperfect contrition.",
+     "unitId": 186304
+    },
+    {
+     "label": "Q. 203",
+     "question": "What is perfect contrition?",
+     "answer": "Perfect contrition is that which fills us with sorrow and hatred for sin, because it offends God, who is infinitely good in Himself and worthy of all love.",
+     "unitId": 186305
+    },
+    {
+     "label": "Q. 204",
+     "question": "What is imperfect contrition?",
+     "answer": "Imperfect contrition is that by which we hate what offends God, because by it we lose heaven and deserve hell; or because sin is so hateful in itself.",
+     "unitId": 186306
+    },
+    {
+     "label": "Q. 205",
+     "question": "Is imperfect contrition sufficient for a worthy confession?",
+     "answer": "Imperfect contrition is sufficient for a worthy confession, but we should endeavor to have perfect contrition.",
+     "unitId": 186307
+    },
+    {
+     "label": "Q. 206",
+     "question": "What do you mean by a firm purpose of sinning no more?",
+     "answer": "By a firm purpose of sinning no more I mean a fixed resolve not only to avoid all mortal sin, but also its near occasions.",
+     "unitId": 186308
+    },
+    {
+     "label": "Q. 207",
+     "question": "What do you mean by the near occasions of sin?",
+     "answer": "By the near occasions of sin I mean all the persons, places, and things that may easily lead us into sin.",
+     "unitId": 186309
+    },
+    {
+     "label": "Q. 208",
+     "question": "What is Confession?",
+     "answer": "Confession is the telling of our sins to a duly authorized priest, for the purpose of obtaining forgiveness.",
+     "unitId": 186310
+    },
+    {
+     "label": "Q. 209",
+     "question": "What sins are we bound to confess?",
+     "answer": "We are bound to confess all our mortal sins, but it is well also to confess our venial sins.",
+     "unitId": 186311
+    },
+    {
+     "label": "Q. 210",
+     "question": "Which are the chief qualities of a good Confession?",
+     "answer": "The chief qualities of a good Confession are three: it must be humble, sincere, and entire.",
+     "unitId": 186312
+    },
+    {
+     "label": "Q. 211",
+     "question": "When is our Confession humble?",
+     "answer": "Our Confession is humble, when we accuse our selves of our sins, with a deep sense of shame and sorrow for having offended God.",
+     "unitId": 186313
+    },
+    {
+     "label": "Q. 212",
+     "question": "When is our Confession sincere?",
+     "answer": "Our Confession is sincere, when we tell our sins honestly and truthfully, neither exaggerating nor excusing them.",
+     "unitId": 186314
+    },
+    {
+     "label": "Q. 213",
+     "question": "When is our Confession entire?",
+     "answer": "Our Confession is entire, when we tell the number and kinds of our sins and the circumstances which change their nature.",
+     "unitId": 186315
+    },
+    {
+     "label": "Q. 214",
+     "question": "What should we do if we cannot remember the number of our sins?",
+     "answer": "If we cannot remember the number of our sins, we should tell the number as nearly as possible, and say how often we may have sinned in a day, a week, or a month, and how long the habit or practice has lasted.",
+     "unitId": 186316
+    },
+    {
+     "label": "Q. 215",
+     "question": "Is our Confession worthy if, without our fault, we forget to confess a mortal sin?",
+     "answer": "If without our fault we forget to confess a mortal sin, our Confession is worthy, and the sin is forgiven; but it must be told in Confession if it again comes to our mind.",
+     "unitId": 186317
+    },
+    {
+     "label": "Q. 216",
+     "question": "Is it a grievous offense wilfully to conceal a mortal sin in Confession?",
+     "answer": "It is a grievous offense wilfully to conceal a mortal sin in Confession, because we thereby tell a lie to the Holy Ghost, and make our Confession worthless.",
+     "unitId": 186318
+    },
+    {
+     "label": "Q. 217",
+     "question": "What must he do who has wilfully concealed a mortal sin in Confession?",
+     "answer": "He who has wilfully concealed a mortal sin in Confession must not only confess it, but must also repeat all the sins he has committed since his last worthy Confession.",
+     "unitId": 186319
+    },
+    {
+     "label": "Q. 218",
+     "question": "Why does the priest give us a penance after Confession?",
+     "answer": "The priest gives us a penance after Confession, that we may satisfy God for the temporal punishment due to our sins.",
+     "unitId": 186320
+    },
+    {
+     "label": "Q. 219",
+     "question": "Does not the Sacrament of Penance remit all punishment due to sin?",
+     "answer": "The Sacrament of Penance remits the eternal punishment due to sin, but it does not always remit the temporal punishment which God requires as satisfaction for our sins.",
+     "unitId": 186321
+    },
+    {
+     "label": "Q. 220",
+     "question": "Why does God require a temporal punishment as a satisfaction for sin?",
+     "answer": "God requires a temporal punishment as a satisfaction for sin, to teach us the great evil of sin and to prevent us from falling again.",
+     "unitId": 186322
+    },
+    {
+     "label": "Q. 221",
+     "question": "Which are the chief means by which we satisfy God for the temporal punishment due to sin?",
+     "answer": "The chief means by which we satisfy God for the temporal punishment due to sin are: Prayer, Fasting, Almsgiving, all spiritual and corporal works of mercy, and the patient suffering of the ills of life.",
+     "unitId": 186323
+    },
+    {
+     "label": "Q. 222",
+     "question": "Which are the chief spiritual works of mercy?",
+     "answer": "The chief spiritual works of mercy are seven: To admonish the sinner, to instruct the ignorant, to counsel the doubtful, to comfort the sorrowful, to bear wrongs patiently, to forgive all injuries, and to pray for the living and the dead.",
+     "unitId": 186324
+    },
+    {
+     "label": "Q. 223",
+     "question": "Which are the chief corporal works of mercy?",
+     "answer": "The chief corporal works of mercy are seven: To feed the hungry, to give drink to the thirsty, to clothe the naked, to ransom the captive, to harbor the harborless, to visit the sick, and to bury the dead.",
+     "unitId": 186325
+    },
+    {
+     "label": "Q. 224",
+     "question": "What should we do on entering the confessional?",
+     "answer": "On entering the confessional we should kneel, make the sign of the Cross, and say to the priest, Bless me, Father; then add, I confess to Almighty God and to you, Father, that I have sinned.",
+     "unitId": 186326
+    },
+    {
+     "label": "Q. 225",
+     "question": "Which are the first things we should tell the priest in Confession?",
+     "answer": "The first things we should tell the priest in Confession are the time of our last Confession, and whether we said the penance and went to Holy Communion.",
+     "unitId": 186327
+    },
+    {
+     "label": "Q. 226",
+     "question": "After telling the time of our last Confession and Communion what should we do?",
+     "answer": "After telling the time of our last Confession and Communion we should confess all the mortal sins we have since committed, and all the venial sins we may wish to mention.",
+     "unitId": 186328
+    },
+    {
+     "label": "Q. 227",
+     "question": "What must we do when the confessor asks us questions?",
+     "answer": "When the confessor asks us questions we must answer them truthfully and clearly.",
+     "unitId": 186329
+    },
+    {
+     "label": "Q. 228",
+     "question": "What should we do after telling our sins?",
+     "answer": "After telling our sins we should listen with attention to the advice which the confessor may think proper to give.",
+     "unitId": 186330
+    },
+    {
+     "label": "Q. 229",
+     "question": "How should we end our Confession?",
+     "answer": "We should end our Confession by saying, I also accuse myself of all the sins of my past life, telling, if we choose, one or several of our past sins.",
+     "unitId": 186331
+    },
+    {
+     "label": "Q. 230",
+     "question": "What should we do while the priest is giving us absolution?",
+     "answer": "While the priest is giving us absolution we should from our heart renew the Act of Contrition.",
+     "unitId": 186332
+    },
+    {
+     "label": "Q. 231",
+     "question": "What is an Indulgence?",
+     "answer": "An Indulgence is the remission in whole or in part of the temporal punishment due to sin.",
+     "unitId": 186333
+    },
+    {
+     "label": "Q. 232",
+     "question": "Is an Indulgence a pardon of sin, or a license to commit sin?",
+     "answer": "An Indulgence is not a pardon of sin, nor a license to commit sin, and one who is in a state of mortal sin cannot gain an Indulgence.",
+     "unitId": 186334
+    },
+    {
+     "label": "Q. 233",
+     "question": "How many kinds of Indulgences are there?",
+     "answer": "There are two kinds of Indulgences--Plenary and Partial.",
+     "unitId": 186335
+    },
+    {
+     "label": "Q. 234",
+     "question": "What is a Plenary Indulgence?",
+     "answer": "A Plenary Indulgence is the full remission of the temporal punishment due to sin.",
+     "unitId": 186336
+    },
+    {
+     "label": "Q. 235",
+     "question": "What is a Partial Indulgence?",
+     "answer": "A Partial Indulgence is the remission of a part of the temporal punishment due to sin.",
+     "unitId": 186337
+    },
+    {
+     "label": "Q. 236",
+     "question": "How does the Church by means of Indulgences remit the temporal punishment due to sin?",
+     "answer": "The Church by means of Indulgences remits the temporal punishment due to sin by applying to us the merits of Jesus Christ, and the superabundant satisfactions of the Blessed Virgin Mary and of the saints; which merits and satisfactions are its spiritual treasury.",
+     "unitId": 186338
+    },
+    {
+     "label": "Q. 237",
+     "question": "What must we do to gain an Indulgence?",
+     "answer": "To gain an Indulgence we must be in the state of grace and perform the works enjoined.",
+     "unitId": 186339
+    },
+    {
+     "label": "Q. 238",
+     "question": "What is the Holy Eucharist?",
+     "answer": "The Holy Eucharist is the Sacrament which contains the body and blood, soul and divinity, of our Lord Jesus Christ under the appearances of bread and wine.",
+     "unitId": 186340
+    },
+    {
+     "label": "Q. 239",
+     "question": "When did Christ institute the Holy Eucharist?",
+     "answer": "Christ instituted the Holy Eucharist at the Last Supper, the night before He died.",
+     "unitId": 186341
+    },
+    {
+     "label": "Q. 240",
+     "question": "Who were present when our Lord instituted the Holy Eucharist?",
+     "answer": "When our Lord instituted the Holy Eucharist the twelve Apostles were present.",
+     "unitId": 186342
+    },
+    {
+     "label": "Q. 241",
+     "question": "How did our Lord institute the Holy Eucharist?",
+     "answer": "Our Lord instituted the Holy Eucharist by taking bread, blessing, breaking, and giving to His Apostles, saying: Take ye and eat. This is My body; and then by taking the cup of wine, blessing and giving it, saying to them: Drink ye all of this. This is My blood which shall be shed for the remission of sins. Do this for a commemoration of Me.",
+     "unitId": 186343
+    },
+    {
+     "label": "Q. 242",
+     "question": "What happened when our Lord said, This is My body; this is My blood?",
+     "answer": "When our Lord said, This is My body, the substance of the bread was changed into the substance of His body; when He said, This is My blood, the substance of the wine was changed into the substance of His blood.",
+     "unitId": 186344
+    },
+    {
+     "label": "Q. 243",
+     "question": "Is Jesus Christ whole and entire both under the form of bread and under the form of wine?",
+     "answer": "Jesus Christ is whole and entire both under the form of bread and under the form of wine.",
+     "unitId": 186345
+    },
+    {
+     "label": "Q. 244",
+     "question": "Did anything remain of the bread and wine after their substance had been changed into the substance of the body and blood of our Lord?",
+     "answer": "After the substance of the bread and wine had been changed into the substance of the body and blood of our Lord there remained only the appearances of bread and wine.",
+     "unitId": 186346
+    },
+    {
+     "label": "Q. 245",
+     "question": "What do you mean by the appearances of bread and wine?",
+     "answer": "By the appearances of bread and wine I mean the figure, the color, the taste, and whatever appears to the senses.",
+     "unitId": 186347
+    },
+    {
+     "label": "Q. 246",
+     "question": "What is this change of the bread and wine into the body and blood of our Lord called?",
+     "answer": "This change of the bread and wine into the body and blood of our Lord is called Transubstantiation.",
+     "unitId": 186348
+    },
+    {
+     "label": "Q. 247",
+     "question": "How was the substance of the bread and wine changed into the substance of the body and blood of Christ?",
+     "answer": "The substance of the bread and wine was changed into the substance of the body and blood of Christ by His almighty power.",
+     "unitId": 186349
+    },
+    {
+     "label": "Q. 248",
+     "question": "Does this change of bread and wine into the body and blood of Christ continue to be made in the Church?",
+     "answer": "This change of bread and wine into the body and blood of Christ continues to be made in the Church by Jesus Christ through the ministry of His priests.",
+     "unitId": 186350
+    },
+    {
+     "label": "Q. 249",
+     "question": "When did Christ give His priests the power to change bread and wine into His body and blood?",
+     "answer": "Christ gave His priests the power to change bread and wine into His body and blood when He said to the Apostles, Do this in commemoration of Me.",
+     "unitId": 186351
+    },
+    {
+     "label": "Q. 250",
+     "question": "How do the priests exercise this power of changing bread and wine into the body and blood of Christ?",
+     "answer": "The priests exercise this power of changing bread and wine into the body and blood of Christ through the words of consecration in the Mass, which are the words of Christ: This is My body; this is My blood.",
+     "unitId": 186352
+    },
+    {
+     "label": "Q. 251",
+     "question": "Why did Christ institute the Holy Eucharist?",
+     "answer": "Christ instituted the Holy Eucharist-- 1. To unite us to Himself and to nourish our soul with His divine life. 2. To increase sanctifying grace and all virtues in our soul. 3. To lessen our evil inclinations. 4. To be a pledge of everlasting life. 5. To fit our bodies for a glorious resurrection. 6. To continue the sacrifice of the Cross in His Church.",
+     "unitId": 186353
+    },
+    {
+     "label": "Q. 252",
+     "question": "How are we united to Jesus Christ in the Holy Eucharist?",
+     "answer": "We are united to Jesus Christ in the Holy Eucharist by means of Holy Communion.",
+     "unitId": 186354
+    },
+    {
+     "label": "Q. 253",
+     "question": "What is Holy Communion?",
+     "answer": "Holy Communion is the receiving of the body and blood of Christ.",
+     "unitId": 186355
+    },
+    {
+     "label": "Q. 254",
+     "question": "What is necessary to make a good Communion?",
+     "answer": "To make a good Communion it is necessary to be in the state of sanctifying grace, to have a right intention, and to obey the laws of fasting. (See Q. 257.)",
+     "unitId": 186356
+    },
+    {
+     "label": "Q. 255",
+     "question": "Does he who receives Communion in mortal sin receive the body and blood of Christ?",
+     "answer": "He who receives Communion in mortal sin receives the body and blood of Christ, but does not receive His grace, and he commits a great sacrilege.",
+     "unitId": 186357
+    },
+    {
+     "label": "Q. 256",
+     "question": "Is it enough to be free from mortal sin to receive plentifully the graces of Holy Communion?",
+     "answer": "To receive plentifully the graces of Holy Communion it is not enough to be free from mortal sin, but we should be free from all affection to venial sin, and should make acts of faith, hope, and love.",
+     "unitId": 186358
+    },
+    {
+     "label": "Q. 257",
+     "question": "What is the fast necessary for Holy Communion?",
+     "answer": "The fast necessary for Holy Communion is to abstain from all food, beverages, and alcoholic drinks for one hour before Holy Communion. Water may be taken at any time. The sick may take food, non-alcoholic drinks, and any medicine up to Communion time.",
+     "unitId": 186359
+    },
+    {
+     "label": "Q. 258",
+     "question": "Is any one ever allowed to receive Holy Communion when not fasting?",
+     "answer": "Any one in danger of death is allowed to receive Holy Communion when not fasting or when it is necessary to save the Blessed Sacrament from insult or injury.",
+     "unitId": 186360
+    },
+    {
+     "label": "Q. 259",
+     "question": "When are we bound to receive Holy Communion?",
+     "answer": "We are bound to receive Holy Communion, under pain of mortal sin, during the Easter time and when in danger of death.",
+     "unitId": 186361
+    },
+    {
+     "label": "Q. 260",
+     "question": "Is it well to receive Holy Communion often?",
+     "answer": "It is well to receive Holy Communion often, as nothing is a greater aid to a holy life than often to receive the Author of all grace and the Source of all good.",
+     "unitId": 186362
+    },
+    {
+     "label": "Q. 261",
+     "question": "What should we do after Holy Communion?",
+     "answer": "After Holy Communion we should spend some time in adoring our Lord, in thanking Him for the grace we have received, and in asking Him for the blessings we need.",
+     "unitId": 186363
+    },
+    {
+     "label": "Q. 262",
+     "question": "When and where are the bread and wine changed into the body and blood of Christ?",
+     "answer": "The bread and wine are changed into the body and blood of Christ at the Consecration in the Mass.",
+     "unitId": 186364
+    },
+    {
+     "label": "Q. 263",
+     "question": "What is the Mass?",
+     "answer": "The Mass is the unbloody sacrifice of the body and blood of Christ.",
+     "unitId": 186365
+    },
+    {
+     "label": "Q. 264",
+     "question": "What is a sacrifice?",
+     "answer": "A sacrifice is the offering of an object by a priest to God alone, and the consuming of it to acknowledge that He is the Creator and Lord of all things.",
+     "unitId": 186366
+    },
+    {
+     "label": "Q. 265",
+     "question": "Is the Mass the same sacrifice as that of the Cross?",
+     "answer": "The Mass is the same sacrifice as that of the Cross.",
+     "unitId": 186367
+    },
+    {
+     "label": "Q. 266",
+     "question": "How is the Mass the same sacrifice as that of the Cross?",
+     "answer": "The Mass is the same sacrifice as that of the Cross because the offering and the priest are the same--Christ our Blessed Lord; and the ends for which the sacrifice of the Mass is offered are the same as those of the sacrifice of the Cross.",
+     "unitId": 186368
+    },
+    {
+     "label": "Q. 267",
+     "question": "What were the ends for which the sacrifice of the Cross was offered?",
+     "answer": "The ends for which the sacrifice of the Cross was offered were: 1st, To honor and glorify God; 2d, To thank Him for all the graces bestowed on the whole world; 3d, To satisfy God’s justice for the sins of men; 4th, To obtain all graces and blessings.",
+     "unitId": 186369
+    },
+    {
+     "label": "Q. 268",
+     "question": "Is there any difference between the sacrifice of the Cross and the sacrifice of the Mass?",
+     "answer": "Yes; the manner in which the sacrifice is offered is different. On the Cross Christ really shed His blood and was really slain; in the Mass there is no real shedding of blood nor real death, because Christ can die no more; but the sacrifice of the Mass, through the separate consecration of the bread and the wine, represents His death on the Cross.",
+     "unitId": 186370
+    },
+    {
+     "label": "Q. 269",
+     "question": "How should we assist at Mass?",
+     "answer": "We should assist at Mass with great interior recollection and piety and with every outward mark of respect and devotion.",
+     "unitId": 186371
+    },
+    {
+     "label": "Q. 270",
+     "question": "Which is the best manner of hearing Mass?",
+     "answer": "The best manner of hearing Mass is to offer it to God with the priest for the same purpose for which it is said, to meditate on Christ’s sufferings and death, and to go to Holy Communion.",
+     "unitId": 186372
+    },
+    {
+     "label": "Q. 271",
+     "question": "What is the Sacrament of Extreme Unction?",
+     "answer": "Extreme Unction is the Sacrament which, through the anointing and prayer of the priest, gives health and strength to the soul, and sometimes to the body, when we are in danger of death from sickness.",
+     "unitId": 186373
+    },
+    {
+     "label": "Q. 272",
+     "question": "When should we receive Extreme Unction?",
+     "answer": "We should receive Extreme Unction when we are in danger of death from sickness, or from a wound or accident.",
+     "unitId": 186374
+    },
+    {
+     "label": "Q. 273",
+     "question": "Should we wait until we are in extreme danger before we receive Extreme Unction?",
+     "answer": "We should not wait until we are in extreme danger before we receive Extreme Unction, but if possible we should receive it whilst we have the use of our senses.",
+     "unitId": 186375
+    },
+    {
+     "label": "Q. 274",
+     "question": "Which are the effects of the Sacrament of Extreme Unction?",
+     "answer": "The effects of Extreme Unction are: 1st, To comfort us in the pains of sickness and to strengthen us against temptation; 2d, To remit venial sins and to cleanse our soul from the remains of sin; 3d, To restore us to health, when God sees fit.",
+     "unitId": 186376
+    },
+    {
+     "label": "Q. 275",
+     "question": "What do you mean by the remains of sin?",
+     "answer": "By the remains of sin I mean the inclination to evil and the weakness of the will which are the result of our sins, and which remain after our sins have been forgiven.",
+     "unitId": 186377
+    },
+    {
+     "label": "Q. 276",
+     "question": "How should we receive the Sacrament of Extreme Unction?",
+     "answer": "We should receive the Sacrament of Extreme Unction in the state of grace, and with lively faith and resignation to the will of God.",
+     "unitId": 186378
+    },
+    {
+     "label": "Q. 277",
+     "question": "Who is the minister of the Sacrament of Extreme Unction?",
+     "answer": "The priest is the minister of the Sacrament of Extreme Unction.",
+     "unitId": 186379
+    },
+    {
+     "label": "Q. 278",
+     "question": "What is the Sacrament of Holy Orders?",
+     "answer": "Holy Orders is a Sacrament by which bishops, priests, and other ministers of the Church are ordained and receive the power and grace to perform their sacred duties.",
+     "unitId": 186380
+    },
+    {
+     "label": "Q. 279",
+     "question": "What is necessary to receive Holy Orders worthily?",
+     "answer": "To receive Holy Orders worthily it is necessary to be in the state of grace, to have the necessary knowledge and a divine call to this sacred office.",
+     "unitId": 186381
+    },
+    {
+     "label": "Q. 280",
+     "question": "How should Christians look upon the priests of the Church?",
+     "answer": "Christians should look upon the priests of the Church as the messengers of God and the dispensers of His mysteries.",
+     "unitId": 186382
+    },
+    {
+     "label": "Q. 281",
+     "question": "Who can confer the Sacrament of Holy Orders?",
+     "answer": "Bishops can confer the Sacrament of Holy Orders.",
+     "unitId": 186383
+    },
+    {
+     "label": "Q. 282",
+     "question": "What is the Sacrament of Matrimony?",
+     "answer": "The Sacrament of Matrimony is the Sacrament which unites a Christian man and woman in lawful marriage.",
+     "unitId": 186384
+    },
+    {
+     "label": "Q. 283",
+     "question": "Can a Christian man and woman be united in lawful marriage in any other way than by the Sacrament of Matrimony?",
+     "answer": "A Christian man and woman cannot be united in lawful marriage in any other way than by the Sacrament of Matrimony, because Christ raised marriage to the dignity of a Sacrament.",
+     "unitId": 186385
+    },
+    {
+     "label": "Q. 284",
+     "question": "Can the bond of Christian marriage be dissolved by any human power?",
+     "answer": "The bond of Christian marriage cannot be dissolved by any human power.",
+     "unitId": 186386
+    },
+    {
+     "label": "Q. 285",
+     "question": "Which are the effects of the Sacrament of Matrimony?",
+     "answer": "The effects of the Sacrament of Matrimony are: 1st, To sanctify the love of husband and wife; 2d, To give them grace to bear with each other’s weaknesses; 3d, To enable them to bring up their children in the fear and love of God.",
+     "unitId": 186387
+    },
+    {
+     "label": "Q. 286",
+     "question": "To receive the Sacrament of matrimony worthily is it necessary to be in the state of grace?",
+     "answer": "To receive the Sacrament of Matrimony worthily it is necessary to be in the state of grace, and it is necessary also to comply with the laws of the Church.",
+     "unitId": 186388
+    },
+    {
+     "label": "Q. 287",
+     "question": "Who has the right to make laws concerning the Sacrament of marriage?",
+     "answer": "The Church alone has the right to make laws concerning the Sacrament of marriage, though the state also has the right to make laws concerning the civil effects of the marriage contract.",
+     "unitId": 186389
+    },
+    {
+     "label": "Q. 288",
+     "question": "Does the Church forbid the marriage of Catholics with persons who have a different religion or no religion at all?",
+     "answer": "The Church does forbid the marriage of Catholics with persons who have a different religion or no religion at all.",
+     "unitId": 186390
+    },
+    {
+     "label": "Q. 289",
+     "question": "Why does the Church forbid the marriage of Catholics with persons who have a different religion or no religion at all?",
+     "answer": "The Church forbids the marriage of Catholics with persons who have a different religion or no religion at all, because such marriages generally lead to indifference, loss of faith, and to the neglect of the religious education of the children.",
+     "unitId": 186391
+    },
+    {
+     "label": "Q. 290",
+     "question": "Why do many marriages prove unhappy?",
+     "answer": "Many marriages prove unhappy because they are entered into hastily and without worthy motives.",
+     "unitId": 186392
+    },
+    {
+     "label": "Q. 291",
+     "question": "How should Christians prepare for a holy and happy marriage?",
+     "answer": "Christians should prepare for a holy and happy marriage by receiving the Sacraments of Penance and Holy Eucharist; by begging God to grant them a pure intention and to direct their choice; and by seeking the advice of their parents and the blessing of their pastors.",
+     "unitId": 186393
+    },
+    {
+     "label": "Q. 292",
+     "question": "What is a sacramental?",
+     "answer": "A sacramental is anything set apart or blessed by the Church to excite good thoughts and to increase devotion, and through these movements of the heart to remit venial sin.",
+     "unitId": 186394
+    },
+    {
+     "label": "Q. 293",
+     "question": "What is the difference between the Sacraments and the sacramentals?",
+     "answer": "The difference between the Sacraments and the sacramentals is: 1st, The Sacraments were instituted by Jesus Christ and the sacramentals were instituted by the Church; 2d, The Sacraments give grace of themselves when we place no obstacle in the way; the sacramentals excite in us pious dispositions, by means of which we may obtain grace.",
+     "unitId": 186395
+    },
+    {
+     "label": "Q. 294",
+     "question": "Which is the chief sacramental used in the Church?",
+     "answer": "The chief sacramental used in the Church is the sign of the Cross.",
+     "unitId": 186396
+    },
+    {
+     "label": "Q. 295",
+     "question": "How do we make the sign of the Cross?",
+     "answer": "We make the sign of the Cross by putting the right hand to the forehead, then on the breast, and then to the left and right shoulders, saying, In the name of the Father, and of the Son, and of the Holy Ghost. Amen.",
+     "unitId": 186397
+    },
+    {
+     "label": "Q. 296",
+     "question": "Why do we make the sign of the Cross?",
+     "answer": "We make the sign of the Cross to show that we are Christians and to profess our belief in the chief mysteries of our religion.",
+     "unitId": 186398
+    },
+    {
+     "label": "Q. 297",
+     "question": "How is the sign of the Cross a profession of faith in the chief mysteries of our religion?",
+     "answer": "The sign of the Cross is a profession of faith in the chief mysteries of our religion because it expresses the mysteries of the Unity and Trinity of God and of the Incarnation and death of our Lord.",
+     "unitId": 186399
+    },
+    {
+     "label": "Q. 298",
+     "question": "How does the sign of the Cross express the mystery of the Unity and Trinity of God?",
+     "answer": "The words, In the name, express the Unity of God; the words that follow, of the Father, and of the Son, and of the Holy Ghost, express the mystery of the Trinity.",
+     "unitId": 186400
+    },
+    {
+     "label": "Q. 299",
+     "question": "How does the sign of the Cross express the mystery of the Incarnation and death of our Lord?",
+     "answer": "The sign of the Cross expresses the mystery of the Incarnation by reminding us that the Son of God, having become man, suffered death on the cross.",
+     "unitId": 186401
+    },
+    {
+     "label": "Q. 300",
+     "question": "What other sacramental is in very frequent use?",
+     "answer": "Another sacramental in very frequent use is holy water.",
+     "unitId": 186402
+    },
+    {
+     "label": "Q. 301",
+     "question": "What is holy water?",
+     "answer": "Holy water is water blessed by the priest with solemn prayer to beg God’s blessing on those who use it, and protection from the powers of darkness.",
+     "unitId": 186403
+    },
+    {
+     "label": "Q. 302",
+     "question": "Are there other sacramentals besides the sign of the Cross and holy water?",
+     "answer": "Besides the sign of the Cross and holy water there are many other sacramentals, such as blessed candles, ashes, palms, crucifixes, images of the Blessed Virgin and of the saints, rosaries, and scapulars.",
+     "unitId": 186404
+    },
+    {
+     "label": "Q. 303",
+     "question": "Is there any other means of obtaining God’s grace than the Sacraments?",
+     "answer": "There is another means of obtaining God’s grace, and it is prayer.",
+     "unitId": 186405
+    },
+    {
+     "label": "Q. 304",
+     "question": "What is prayer?",
+     "answer": "Prayer is the lifting up of our minds and hearts to God to adore Him, to thank Him for His benefits, to ask His forgiveness, and to beg of Him all the graces we need whether for soul or body.",
+     "unitId": 186406
+    },
+    {
+     "label": "Q. 305",
+     "question": "Is prayer necessary to salvation?",
+     "answer": "Prayer is necessary to salvation, and without it no one having the use of reason can be saved.",
+     "unitId": 186407
+    },
+    {
+     "label": "Q. 306",
+     "question": "At what particular times should we pray?",
+     "answer": "We should pray particularly on Sundays and holydays, every morning and night, in all dangers, temptations, and afflictions.",
+     "unitId": 186408
+    },
+    {
+     "label": "Q. 307",
+     "question": "How should we pray?",
+     "answer": "We should pray: 1st, With attention; 2d, With a sense of our own helplessness and dependence upon God; 3d, With a great desire for the graces we beg of God; 4th, With trust in God’s goodness; 5th, With perseverance.",
+     "unitId": 186409
+    },
+    {
+     "label": "Q. 308",
+     "question": "Which are the prayers most recommended to us?",
+     "answer": "The prayers most recommended to us are the Lord’s Prayer, the Hail Mary, the Apostles’ Creed, the Confiteor, and the Acts of Faith, Hope, Love, and Contrition.",
+     "unitId": 186410
+    },
+    {
+     "label": "Q. 309",
+     "question": "Are prayers said with distractions of any avail?",
+     "answer": "Prayers said with wilful distractions are of no avail.",
+     "unitId": 186411
+    },
+    {
+     "label": "Q. 310",
+     "question": "Is it enough to belong to God’s Church in order to be saved?",
+     "answer": "It is not enough to belong to the Church in order to be saved, but we must also keep the Commandments of God and of the Church.",
+     "unitId": 186412
+    },
+    {
+     "label": "Q. 311",
+     "question": "Which are the Commandments that contain the whole law of God?",
+     "answer": "The Commandments which contain the whole law of God are these two: 1st, Thou shalt love the Lord thy God with thy whole heart, with thy whole soul, with thy whole strength, and with thy whole mind; 2d, Thou shalt love thy neighbor as thyself.",
+     "unitId": 186413
+    },
+    {
+     "label": "Q. 312",
+     "question": "Why do these two Commandments of the love of God and of our neighbor contain the whole law of God?",
+     "answer": "These two Commandments of the love of God and of our neighbor contain the whole law of God because all the other Commandments are given either to help us to keep these two, or to direct us how to shun what is opposed to them.",
+     "unitId": 186414
+    },
+    {
+     "label": "Q. 313",
+     "question": "Which are the Commandments of God?",
+     "answer": "The Commandments of God are these ten. 1. I am the Lord thy God, who brought thee out of the land of Egypt, out of the house of bondage. Thou shalt not have strange gods before Me. Thou shalt not make to thyself a graven thing, nor the likeness of anything that is in heaven above, or in the earth beneath, nor of those things that are in the waters under the earth. Thou shalt not adore them, nor serve them. 2. Thou shalt not take the name of the Lord thy God in vain. 3. Remember thou keep holy the Sabbath day. 4. Honor thy father and thy mother. 5. Thou shalt not kill. 6. Thou shalt not commit adultery. 7. Thou shalt not steal. 8. Thou shalt not bear false witness against thy neighbor. 9. Thou shalt not covet thy neighbor’s wife. 10. Thou shalt not covet thy neighbor’s goods.",
+     "unitId": 186415
+    },
+    {
+     "label": "Q. 314",
+     "question": "Who gave the Ten Commandments?",
+     "answer": "God Himself gave the Ten Commandments to Moses on Mount Sinai, and Christ our Lord confirmed them.",
+     "unitId": 186416
+    },
+    {
+     "label": "Q. 315",
+     "question": "What is the first Commandment?",
+     "answer": "The first Commandment is: I am the Lord thy God: thou shalt not have strange gods before Me.",
+     "unitId": 186417
+    },
+    {
+     "label": "Q. 316",
+     "question": "How does the first Commandment help us to keep the great Commandment of the love of God?",
+     "answer": "The first Commandment helps us to keep the great Commandment of the love of God because it commands us to adore God alone.",
+     "unitId": 186418
+    },
+    {
+     "label": "Q. 317",
+     "question": "How do we adore God?",
+     "answer": "We adore God by faith, hope, and charity, by prayer and sacrifice.",
+     "unitId": 186419
+    },
+    {
+     "label": "Q. 318",
+     "question": "How may the first Commandment be broken?",
+     "answer": "The first Commandment may be broken by giving to a creature the honor which belongs to God alone; by false worship; and by attributing to a creature a perfection which belongs to God alone.",
+     "unitId": 186420
+    },
+    {
+     "label": "Q. 319",
+     "question": "Do those who make use of spells and charms, or who believe in dreams, in mediums, spiritists, fortune-tellers, and the like, sin against the first Commandment?",
+     "answer": "Those who make use of spells and charms, or who believe in dreams, in mediums, spiritists, fortunetellers and the like, sin against the first Commandment, because they attribute to creatures perfections which belong to God alone.",
+     "unitId": 186421
+    },
+    {
+     "label": "Q. 320",
+     "question": "Are sins against faith, hope and charity also sins against the first Commandment?",
+     "answer": "Sins against faith, hope, and charity are also sins against the first Commandment.",
+     "unitId": 186422
+    },
+    {
+     "label": "Q. 321",
+     "question": "How does a person sin against faith?",
+     "answer": "A person sins against faith: 1st, by not trying to know what God has taught; 2d, by refusing to believe all that God has taught; 3d, by neglecting to profess his belief in what God has taught.",
+     "unitId": 186423
+    },
+    {
+     "label": "Q. 322",
+     "question": "How do we fail to try to know what God has taught?",
+     "answer": "We fail to try to know what God has taught by neglecting to learn the Christian doctrine.",
+     "unitId": 186424
+    },
+    {
+     "label": "Q. 323",
+     "question": "Who are they who do not believe all that God has taught?",
+     "answer": "They who do not believe all that God has taught are the heretics and infidels.",
+     "unitId": 186425
+    },
+    {
+     "label": "Q. 324",
+     "question": "Who are they who neglect to profess their belief in what God has taught?",
+     "answer": "They who neglect to profess their belief in what God has taught are all those who fail to acknowledge the true Church in which they really believe.",
+     "unitId": 186426
+    },
+    {
+     "label": "Q. 325",
+     "question": "Can they who fail to profess their faith in the true Church in which they believe expect to be saved while in that state?",
+     "answer": "They who fail to profess their faith in the true Church in which they believe cannot expect to be saved while in that state, for Christ has said: “Whoever shall deny Me before men, I will also deny him before My Father who is in heaven.”",
+     "unitId": 186427
+    },
+    {
+     "label": "Q. 326",
+     "question": "Are we obliged to make open profession of our faith?",
+     "answer": "We are obliged to make open profession of our faith as often as God’s honor, our neighbor’s spiritual good, or our own requires it. “Whosoever,” says Christ, “shall confess Me before men, I will also confess him before My Father who is in heaven.”",
+     "unitId": 186428
+    },
+    {
+     "label": "Q. 327",
+     "question": "Which are the sins against hope?",
+     "answer": "The sins against hope are presumption and despair.",
+     "unitId": 186429
+    },
+    {
+     "label": "Q. 328",
+     "question": "What is presumption?",
+     "answer": "Presumption is a rash expectation of salvation without making proper use of the necessary means to obtain it.",
+     "unitId": 186430
+    },
+    {
+     "label": "Q. 329",
+     "question": "What is despair?",
+     "answer": "Despair is the loss of hope in God’s mercy.",
+     "unitId": 186431
+    },
+    {
+     "label": "Q. 330",
+     "question": "How do we sin against the love of God?",
+     "answer": "We sin against the love of God by all sin, but particularly by mortal sin.",
+     "unitId": 186432
+    },
+    {
+     "label": "Q. 331",
+     "question": "Does the first Commandment forbid the honoring of the saints?",
+     "answer": "The first Commandment does not forbid the honoring of the saints, but rather approves of it; because by honoring the saints, who are the chosen friends of God, we honor God Himself.",
+     "unitId": 186433
+    },
+    {
+     "label": "Q. 332",
+     "question": "Does the first Commandment forbid us to pray to the saints?",
+     "answer": "The first Commandment does not forbid us to pray to the saints.",
+     "unitId": 186434
+    },
+    {
+     "label": "Q. 333",
+     "question": "What do we mean by praying to the saints?",
+     "answer": "By praying to the saints we mean the asking of their help and prayers.",
+     "unitId": 186435
+    },
+    {
+     "label": "Q. 334",
+     "question": "How do we know that the saints hear us?",
+     "answer": "We know that the saints hear us, because they are with God, who makes our prayers known to them.",
+     "unitId": 186436
+    },
+    {
+     "label": "Q. 335",
+     "question": "Why do we believe that the saints will help us?",
+     "answer": "We believe that the saints will help us because both they and we are members of the same Church, and they love us as their brethren.",
+     "unitId": 186437
+    },
+    {
+     "label": "Q. 336",
+     "question": "How are the saints and we members of the same Church?",
+     "answer": "The saints and we are members of the same Church, because the Church in heaven and the Church on earth are one and the same Church, and all its members are in communion with one another.",
+     "unitId": 186438
+    },
+    {
+     "label": "Q. 337",
+     "question": "What is the communion of the members of the Church called?",
+     "answer": "The communion of the members of the Church is called the communion of saints.",
+     "unitId": 186439
+    },
+    {
+     "label": "Q. 338",
+     "question": "What does the communion of saints mean?",
+     "answer": "The communion of saints means the union which exists between the members of the Church on earth with one another, and with the blessed in heaven and with the suffering souls in purgatory.",
+     "unitId": 186440
+    },
+    {
+     "label": "Q. 339",
+     "question": "What benefits are derived from the communion of saints?",
+     "answer": "The following benefits are derived from the communion of saints:--the faithful on earth assist one another by their prayers and good works, and they are aided by the intercession of the saints in heaven, while both the saints in heaven and the faithful on earth help the souls in purgatory.",
+     "unitId": 186441
+    },
+    {
+     "label": "Q. 340",
+     "question": "Does the first Commandment forbid us to honor relics?",
+     "answer": "The first Commandment does not forbid us to honor relics, because relics are the bodies of the saints, or objects directly connected with them or with our Lord.",
+     "unitId": 186442
+    },
+    {
+     "label": "Q. 341",
+     "question": "Does the first Commandment forbid the making of images?",
+     "answer": "The first Commandment does forbid the making of images if they are made to be adored as gods, but it does not forbid the making of them to put us in mind of Jesus Christ, His Blessed Mother, and the saints.",
+     "unitId": 186443
+    },
+    {
+     "label": "Q. 342",
+     "question": "Is it right to show respect to the pictures and images of Christ and His saints?",
+     "answer": "It is right to show respect to the pictures and images of Christ and His saints, because they are the representations and memorials of them.",
+     "unitId": 186444
+    },
+    {
+     "label": "Q. 343",
+     "question": "Is it allowed to pray to the crucifix or to the images and relics of the saints?",
+     "answer": "It is not allowed to pray to the crucifix or images and relics of the saints, for they have no life, nor power to help us, nor sense to hear us.",
+     "unitId": 186445
+    },
+    {
+     "label": "Q. 344",
+     "question": "Why do we pray before the crucifix and the images and relics of the saints?",
+     "answer": "We pray before the crucifix and images and relics of the saints because they enliven our devotion by exciting pious affections and desires, and by reminding us of Christ and of the saints, that we may imitate their virtues.",
+     "unitId": 186446
+    },
+    {
+     "label": "Q. 345",
+     "question": "What is the second Commandment?",
+     "answer": "The second Commandment is: Thou shalt not take the name of the Lord thy God in vain.",
+     "unitId": 186447
+    },
+    {
+     "label": "Q. 346",
+     "question": "What are we commanded by the second Commandment?",
+     "answer": "We are commanded by the second Commandment to speak with reverence of God and of the saints, and of all holy things, and to keep our lawful oaths and vows.",
+     "unitId": 186448
+    },
+    {
+     "label": "Q. 347",
+     "question": "What is an oath?",
+     "answer": "An oath is the calling upon God to witness the truth of what we say.",
+     "unitId": 186449
+    },
+    {
+     "label": "Q. 348",
+     "question": "When may we take an oath?",
+     "answer": "We may take an oath when it is ordered by lawful authority or required for God’s honor or for our own or our neighbor’s good.",
+     "unitId": 186450
+    },
+    {
+     "label": "Q. 349",
+     "question": "What is necessary to make an oath lawful?",
+     "answer": "To make an oath lawful it is necessary that what we swear to, be true, and that there be a sufficient cause for taking an oath.",
+     "unitId": 186451
+    },
+    {
+     "label": "Q. 350",
+     "question": "What is a vow?",
+     "answer": "A vow is a deliberate promise made to God to do something that is pleasing to Him.",
+     "unitId": 186452
+    },
+    {
+     "label": "Q. 351",
+     "question": "Is it a sin not to fulfill our vows?",
+     "answer": "Not to fulfill our vows is a sin, mortal or venial, according to the nature of the vow and the intention we had in making it.",
+     "unitId": 186453
+    },
+    {
+     "label": "Q. 352",
+     "question": "What is forbidden by the second Commandment?",
+     "answer": "The second Commandment forbids all false, rash, unjust, and unnecessary oaths, blasphemy, cursing, and profane words.",
+     "unitId": 186454
+    },
+    {
+     "label": "Q. 353",
+     "question": "What is the third Commandment?",
+     "answer": "The third Commandment is: Remember thou keep holy the Sabbath day.",
+     "unitId": 186455
+    },
+    {
+     "label": "Q. 354",
+     "question": "What are we commanded by the third Commandment?",
+     "answer": "By the third Commandment we are commanded to keep holy the Lord’s day and the holydays of obligation, on which we are to give our time to the service and worship of God.",
+     "unitId": 186456
+    },
+    {
+     "label": "Q. 355",
+     "question": "How are we to worship God on Sundays and holydays of obligation?",
+     "answer": "We are to worship God on Sundays and holydays of obligation by hearing Mass, by prayer, and by other good works.",
+     "unitId": 186457
+    },
+    {
+     "label": "Q. 356",
+     "question": "Are the Sabbath day and the Sunday the same?",
+     "answer": "The Sabbath day and the Sunday are not the same. The Sabbath is the seventh day of the week, and is the day which was kept holy in the Old Law; the Sunday is the first day of the week, and is the day which is kept holy in the New Law.",
+     "unitId": 186458
+    },
+    {
+     "label": "Q. 357",
+     "question": "Why does the Church command us to keep the Sunday holy instead of the Sabbath?",
+     "answer": "The Church commands us to keep the Sunday holy instead of the Sabbath because on Sunday Christ rose from the dead, and on Sunday He sent the Holy Ghost upon the Apostles.",
+     "unitId": 186459
+    },
+    {
+     "label": "Q. 358",
+     "question": "What is forbidden by the third Commandment?",
+     "answer": "The third Commandment forbids all unnecessary servile work and whatever else may hinder the due observance of the Lord’s day.",
+     "unitId": 186460
+    },
+    {
+     "label": "Q. 359",
+     "question": "What are servile works?",
+     "answer": "Servile works are those which require labor rather of body than of mind.",
+     "unitId": 186461
+    },
+    {
+     "label": "Q. 360",
+     "question": "Are servile works on Sunday ever lawful?",
+     "answer": "Servile works are lawful on Sunday when the honor of God, the good of our neighbor, or necessity requires them.",
+     "unitId": 186462
+    },
+    {
+     "label": "Q. 361",
+     "question": "What is the fourth Commandment?",
+     "answer": "The fourth Commandment is: Honor thy father and thy mother.",
+     "unitId": 186463
+    },
+    {
+     "label": "Q. 362",
+     "question": "What are we commanded by the fourth Commandment?",
+     "answer": "We are commanded by the fourth Commandment to honor, love, and obey our parents in all that is not sin.",
+     "unitId": 186464
+    },
+    {
+     "label": "Q. 363",
+     "question": "Are we bound to honor and obey others than our parents?",
+     "answer": "We are also bound to honor and obey our bishops, pastors, magistrates, teachers, and other lawful superiors.",
+     "unitId": 186465
+    },
+    {
+     "label": "Q. 364",
+     "question": "Have parents and superiors any duties towards those who are under their charge?",
+     "answer": "It is the duty of parents and superiors to take good care of all under their charge and give them proper direction and example.",
+     "unitId": 186466
+    },
+    {
+     "label": "Q. 365",
+     "question": "What is forbidden by the fourth Commandment?",
+     "answer": "The fourth Commandment forbids all disobedience, contempt, and stubbornness towards our parents or lawful superiors.",
+     "unitId": 186467
+    },
+    {
+     "label": "Q. 366",
+     "question": "What is the fifth Commandment?",
+     "answer": "The fifth Commandment is: Thou shalt not kill.",
+     "unitId": 186468
+    },
+    {
+     "label": "Q. 367",
+     "question": "What are we commanded by the fifth Commandment?",
+     "answer": "We are commanded by the fifth Commandment to live in peace and union with our neighbor, to respect his rights, to seek his spiritual and bodily welfare, and to take proper care of our own life and health.",
+     "unitId": 186469
+    },
+    {
+     "label": "Q. 368",
+     "question": "What is forbidden by the fifth Commandment?",
+     "answer": "The fifth Commandment forbids all wilful murder, fighting, anger, hatred, revenge, and bad example.",
+     "unitId": 186470
+    },
+    {
+     "label": "Q. 369",
+     "question": "What is the sixth Commandment?",
+     "answer": "The sixth Commandment is: Thou shalt not commit adultery.",
+     "unitId": 186471
+    },
+    {
+     "label": "Q. 370",
+     "question": "What are we commanded by the sixth Commandment?",
+     "answer": "We are commanded by the sixth Commandment to be pure in thought and modest in all our looks, words, and actions.",
+     "unitId": 186472
+    },
+    {
+     "label": "Q. 371",
+     "question": "What is forbidden by the sixth Commandment?",
+     "answer": "The sixth commandment forbids all unchaste freedom with another’s wife or husband; also all immodesty with ourselves or others in looks, dress, words, or actions.",
+     "unitId": 186473
+    },
+    {
+     "label": "Q. 372",
+     "question": "Does the sixth Commandment forbid the reading of bad and immodest books and newspapers?",
+     "answer": "The sixth Commandment does forbid the reading of bad and immodest books and newspapers.",
+     "unitId": 186474
+    },
+    {
+     "label": "Q. 373",
+     "question": "What is the seventh Commandment?",
+     "answer": "The seventh Commandment is: Thou shalt not steal.",
+     "unitId": 186475
+    },
+    {
+     "label": "Q. 374",
+     "question": "What are we commanded by the seventh Commandment?",
+     "answer": "By the seventh Commandment we are commanded to give to all men what belongs to them and to respect their property.",
+     "unitId": 186476
+    },
+    {
+     "label": "Q. 375",
+     "question": "What is forbidden by the seventh Commandment?",
+     "answer": "The seventh Commandment forbids all unjust taking or keeping what belongs to another.",
+     "unitId": 186477
+    },
+    {
+     "label": "Q. 376",
+     "question": "Are we bound to restore ill-gotten goods?",
+     "answer": "We are bound to restore ill-gotten goods, or the value of them, as far as we are able; otherwise we cannot be forgiven.",
+     "unitId": 186478
+    },
+    {
+     "label": "Q. 377",
+     "question": "Are we obliged to repair the damage we have unjustly caused?",
+     "answer": "We are bound to repair the damage we have unjustly caused.",
+     "unitId": 186479
+    },
+    {
+     "label": "Q. 378",
+     "question": "What is the eighth Commandment?",
+     "answer": "The eighth Commandment is: Thou shalt not bear false witness against thy neighbor.",
+     "unitId": 186480
+    },
+    {
+     "label": "Q. 379",
+     "question": "What are we commanded by the eighth Commandment?",
+     "answer": "We are commanded by the eighth Commandment to speak the truth in all things and to be careful of the honor and reputation of every one.",
+     "unitId": 186481
+    },
+    {
+     "label": "Q. 380",
+     "question": "What is forbidden by the eighth Commandment?",
+     "answer": "The eighth Commandment forbids all rash judgments, backbiting, slanders, and lies.",
+     "unitId": 186482
+    },
+    {
+     "label": "Q. 381",
+     "question": "What must they do who have lied about their neighbor and seriously injured his character?",
+     "answer": "They who have lied about their neighbor and seriously injured his character must repair the injury done as far as they are able, otherwise they will not be forgiven.",
+     "unitId": 186483
+    },
+    {
+     "label": "Q. 382",
+     "question": "What is the ninth Commandment?",
+     "answer": "The ninth Commandment is: Thou shalt not covet thy neighbor’s wife.",
+     "unitId": 186484
+    },
+    {
+     "label": "Q. 383",
+     "question": "What are we commanded by the ninth Commandment?",
+     "answer": "We are commanded by the ninth Commandment to keep ourselves pure in thought and desire.",
+     "unitId": 186485
+    },
+    {
+     "label": "Q. 384",
+     "question": "What is forbidden by the ninth Commandment?",
+     "answer": "The ninth Commandment forbids unchaste thoughts, desires of another’s wife or husband, and all other unlawful impure thoughts and desires.",
+     "unitId": 186486
+    },
+    {
+     "label": "Q. 385",
+     "question": "Are impure thoughts and desires always sins?",
+     "answer": "Impure thoughts and desires are always sins, unless they displease us and we try to banish them.",
+     "unitId": 186487
+    },
+    {
+     "label": "Q. 386",
+     "question": "What is the tenth Commandment?",
+     "answer": "The tenth Commandment is: Thou shalt not covet thy neighbor’s goods.",
+     "unitId": 186488
+    },
+    {
+     "label": "Q. 387",
+     "question": "What are we commanded by the tenth Commandment?",
+     "answer": "By the tenth Commandment we are commanded to be content with what we have, and to rejoice in our neighbor’s welfare.",
+     "unitId": 186489
+    },
+    {
+     "label": "Q. 388",
+     "question": "What is forbidden by the tenth Commandment?",
+     "answer": "The tenth Commandment forbids all desires to take or keep wrongfully what belongs to another.",
+     "unitId": 186490
+    },
+    {
+     "label": "Q. 389",
+     "question": "Which are the chief commandments of the Church?",
+     "answer": "The chief commandments of the Church are six: 1. To hear Mass on Sundays and holydays of obligation. 2. To fast and abstain on the days appointed. 3. To confess at least once a year. 4. To receive the Holy Eucharist during the Easter time. 5. To contribute to the support of our pastors. 6. Not to marry persons who are not Catholics, or who are related to us within the third degree of kindred, nor privately without witnesses, nor to solemnize marriage at forbidden times.",
+     "unitId": 186491
+    },
+    {
+     "label": "Q. 390",
+     "question": "Is it a mortal sin not to hear Mass on a Sunday or a holyday of obligation?",
+     "answer": "It is a mortal sin not to hear Mass on a Sunday or a holyday of obligation, unless we are excused for a serious reason. They also commit a mortal sin who, having others under their charge, hinder them from hearing Mass, without a sufficient reason.",
+     "unitId": 186492
+    },
+    {
+     "label": "Q. 391",
+     "question": "Why were holydays instituted by the Church?",
+     "answer": "Holydays were instituted by the Church to recall to our minds the great mysteries of religion and the virtues and rewards of the saints.",
+     "unitId": 186493
+    },
+    {
+     "label": "Q. 392",
+     "question": "How should we keep the holydays of obligation?",
+     "answer": "We should keep the holydays of obligation as we should keep the Sunday.",
+     "unitId": 186494
+    },
+    {
+     "label": "Q. 393",
+     "question": "What do you mean by fast-days?",
+     "answer": "By fast-days I mean days on which we are allowed but one full meal.",
+     "unitId": 186495
+    },
+    {
+     "label": "Q. 394",
+     "question": "What do you mean by days of abstinence?",
+     "answer": "By days of abstinence I mean days on which we are forbidden to eat flesh-meat, but are allowed the usual number of meals.",
+     "unitId": 186496
+    },
+    {
+     "label": "Q. 395",
+     "question": "Why does the Church command us to fast and abstain?",
+     "answer": "The Church commands us to fast and abstain, in order that we may mortify our passions and satisfy for our sins.",
+     "unitId": 186497
+    },
+    {
+     "label": "Q. 396",
+     "question": "Why does the Church command us to abstain from flesh-meat on Fridays?",
+     "answer": "The Church commands us to abstain from flesh-meat on Fridays, in honor of the day on which our Saviour died.",
+     "unitId": 186498
+    },
+    {
+     "label": "Q. 397",
+     "question": "What is meant by the command of confessing at least once a year?",
+     "answer": "By the command of confessing at least once a year is meant that we are obliged, under pain of mortal sin, to go to confession within the year.",
+     "unitId": 186499
+    },
+    {
+     "label": "Q. 398",
+     "question": "Should we confess only once a year?",
+     "answer": "We should confess frequently, if we wish to lead a good life.",
+     "unitId": 186500
+    },
+    {
+     "label": "Q. 399",
+     "question": "Should children go to Confession?",
+     "answer": "Children should go to Confession when they are old enough to commit sin, which is commonly about the age of seven years.",
+     "unitId": 186501
+    },
+    {
+     "label": "Q. 400",
+     "question": "What sin does he commit who neglects to receive Communion during the Easter time?",
+     "answer": "He who neglects to receive Communion during the Easter time commits a mortal sin.",
+     "unitId": 186502
+    },
+    {
+     "label": "Q. 401",
+     "question": "What is the Easter time?",
+     "answer": "The Easter time is, in this country, the time between the first Sunday of Lent and Trinity Sunday.",
+     "unitId": 186503
+    },
+    {
+     "label": "Q. 402",
+     "question": "Are we obliged to contribute to the support of our pastors?",
+     "answer": "We are obliged to contribute to the support of our pastors, and to bear our share in the expenses of the church and school.",
+     "unitId": 186504
+    },
+    {
+     "label": "Q. 403",
+     "question": "What is the meaning of the commandment not to marry within the third degree of kindred?",
+     "answer": "The meaning of the commandment not to marry within the third degree of kindred is that no one is allowed to marry another within the third degree of blood relationship.",
+     "unitId": 186505
+    },
+    {
+     "label": "Q. 404",
+     "question": "What is the meaning of the command not to marry privately?",
+     "answer": "The command not to marry privately means that none should marry without the blessing of God’s priests or without witnesses.",
+     "unitId": 186506
+    },
+    {
+     "label": "Q. 405",
+     "question": "What is the meaning of the precept not to solemnize marriage at forbidden times?",
+     "answer": "The meaning of the precept not to solemnize marriage at forbidden times is that during Lent and Advent the marriage ceremony should not be performed with pomp or a nuptial Mass.",
+     "unitId": 186507
+    },
+    {
+     "label": "Q. 406",
+     "question": "What is the nuptial Mass?",
+     "answer": "A nuptial Mass is a Mass appointed by the Church to invoke a special blessing upon the married couple.",
+     "unitId": 186508
+    },
+    {
+     "label": "Q. 407",
+     "question": "Should Catholics be married at a nuptial Mass?",
+     "answer": "Catholics should be married at a nuptial Mass, because they thereby show greater reverence for the holy Sacrament and bring richer blessings upon their wedded life.",
+     "unitId": 186509
+    },
+    {
+     "label": "Q. 408",
+     "question": "When will Christ judge us?",
+     "answer": "Christ will judge us immediately after our death, and on the last day.",
+     "unitId": 186510
+    },
+    {
+     "label": "Q. 409",
+     "question": "What is the judgment called which we have to undergo immediately after death?",
+     "answer": "The judgment we have to undergo immediately after death is called the Particular Judgment.",
+     "unitId": 186511
+    },
+    {
+     "label": "Q. 410",
+     "question": "What is the judgment called which all men have to undergo on the last day?",
+     "answer": "The judgment which all men have to undergo on the last day is called the General Judgment.",
+     "unitId": 186512
+    },
+    {
+     "label": "Q. 411",
+     "question": "Why does Christ judge men immediately after death?",
+     "answer": "Christ judges men immediately after death to reward or punish them according to their deeds.",
+     "unitId": 186513
+    },
+    {
+     "label": "Q. 412",
+     "question": "What are the rewards or punishments appointed for men’s souls after the Particular Judgment?",
+     "answer": "The rewards or punishments appointed for men’s souls after the Particular Judgment are Heaven, Purgatory, and Hell.",
+     "unitId": 186514
+    },
+    {
+     "label": "Q. 413",
+     "question": "What is Hell?",
+     "answer": "Hell is a state to which the wicked are condemned, and in which they are deprived of the sight of God for all eternity, and are in dreadful torments.",
+     "unitId": 186515
+    },
+    {
+     "label": "Q. 414",
+     "question": "What is Purgatory?",
+     "answer": "Purgatory is a state in which those suffer for a time who die guilty of venial sins, or without having satisfied for the punishment due to their sins.",
+     "unitId": 186516
+    },
+    {
+     "label": "Q. 415",
+     "question": "Can the faithful on earth help the souls in Purgatory?",
+     "answer": "The faithful on earth can help the souls in Purgatory by their prayers, fasts, alms-deeds; by indulgences, and by having Masses said for them.",
+     "unitId": 186517
+    },
+    {
+     "label": "Q. 416",
+     "question": "If every one is judged immediately after death, what need is there of a General Judgment?",
+     "answer": "There is need of a General Judgment, though every one is judged immediately after death, that the providence of God, which, on earth, often permits the good to suffer and the wicked to prosper, may in the end appear just before all men.",
+     "unitId": 186518
+    },
+    {
+     "label": "Q. 417",
+     "question": "Will our bodies share in the reward or punishment of our souls?",
+     "answer": "Our bodies will share in the reward or punishment of our souls, because through the resurrection they will again be united to them.",
+     "unitId": 186519
+    },
+    {
+     "label": "Q. 418",
+     "question": "In what state will the bodies of the just rise?",
+     "answer": "The bodies of the just will rise glorious and immortal.",
+     "unitId": 186520
+    },
+    {
+     "label": "Q. 419",
+     "question": "Will the bodies of the damned also rise?",
+     "answer": "The bodies of the damned will also rise, but they will be condemned to eternal punishment.",
+     "unitId": 186521
+    },
+    {
+     "label": "Q. 420",
+     "question": "What is Heaven?",
+     "answer": "Heaven is the state of everlasting life in which we see God face to face, are made like unto Him in glory, and enjoy eternal happiness.",
+     "unitId": 186522
+    },
+    {
+     "label": "Q. 421",
+     "question": "What words should we bear always in mind?",
+     "answer": "We should bear always in mind these words of our Lord and Saviour Jesus Christ: “What doth it profit a man if he gain the whole world and suffer the loss of his own soul, or what exchange shall a man give for his soul? For the Son of man shall come in the glory of His Father with His angels; and then will He render to every man according to his works.”",
+     "unitId": 186523
+    }
+   ]
+  },
+  {
+   "id": "anglican",
+   "title": "The Catechism of the Church of England",
+   "shortTitle": "Anglican (1662)",
+   "sourceId": 1614,
+   "questions": [
+    {
+     "label": "Q. 2",
+     "question": "Who gave you this name?",
+     "answer": "My Godfathers and Godmothers in my Baptism; wherein I was made a member of Christ, the child of God, and an inheritor of the kingdom of heaven.",
+     "unitId": 185871
+    },
+    {
+     "label": "Q. 3",
+     "question": "What did your Godfathers and Godmothers then for you?",
+     "answer": "They did promise and vow three things in my name. First, that I should renounce the devil and all his works, the pomps and vanity of this wicked world, and all the sinful lusts of the flesh. Secondly, that I should believe all the Articles of the Christian Faith. And, thirdly, that I should keep God’s holy will and commandments, and walk in the same all the days of my life.",
+     "unitId": 185872
+    },
+    {
+     "label": "Q. 4",
+     "question": "Dost thou not think that thou art bound to believe and to do as they have promised for thee?",
+     "answer": "Yes, verily; and by God’s help so I will. And I heartily thank our heavenly Father that he hath called me to this state of salvation through Jesus Christ our Saviour. And I pray unto God to give me his grace, that I may continue in the same unto my life’s end.",
+     "unitId": 185873
+    },
+    {
+     "label": "Q. 5",
+     "question": "Rehearse the Articles of thy Belief.",
+     "answer": "I believe in God the Father Almighty, Maker of heaven and earth: And in Jesus Christ his only Son our Lord, who was conceived by the Holy Ghost, born of the Virgin Mary, suffered under Pontius Pilate, was crucified, dead, and buried; he descended into hell; the third day he rose again from the dead; he ascended into heaven, and sitteth at the right hand of God the Father Almighty; from thence he shall come to judge the quick and the dead. I believe in the Holy Ghost; the holy Catholic Church; the communion of saints; the forgiveness of sins; the resurrection of the body; and the life everlasting. Amen.",
+     "unitId": 185874
+    },
+    {
+     "label": "Q. 6",
+     "question": "What dost thou chiefly learn in these Articles of thy Belief?",
+     "answer": "First, I learn to believe in God the Father, who hath made me, and all the world. Secondly, in God the Son, who hath redeemed me, and all mankind. Thirdly, in God the Holy Ghost, who sanctifieth me, and all the elect people of God.",
+     "unitId": 185875
+    },
+    {
+     "label": "Q. 7",
+     "question": "You said that your Godfathers and Godmothers did promise for you that you should keep God’s Commandments. Tell me how many there be?",
+     "answer": "Ten.",
+     "unitId": 185876
+    },
+    {
+     "label": "Q. 8",
+     "question": "Which be they?",
+     "answer": "The same which God spake in the twentieth chapter of Exodus, saying, I am the Lord thy God, who brought thee out of the land of Egypt, out of the house of bondage. I. Thou shalt have none other gods but me. II. Thou shalt not make to thyself any graven image, nor the likeness of any thing that is in heaven above, or in the earth beneath, or in the water under the earth. Thou shalt not bow down to them, nor worship them: for I the Lord thy God am a jealous God, and visit the sins of the fathers upon the children unto the third and fourth generation of them that hate me; and show mercy unto thousands in them that love me, and keep my commandments. III. Thou shalt not take the name of the Lord thy God in vain: for the Lord will not hold him guiltless that taketh his name in vain. IV. Remember that thou keep holy the Sabbath-day. Six days shalt thou labor, and do all that thou hast to do; but the seventh day is the Sabbath of the Lord thy God. In it thou shalt do no manner of work, thou, and thy son, and thy daughter, thy man-servant, and thy maid-servant, thy cattle, and the stranger that is within thy gates. For in six days the Lord made heaven and earth, the sea, and all that in them is, and rested the seventh day; wherefore the Lord blessed the seventh day, and hallowed it. V. Honor thy father and thy mother, that thy days may be long in the land which the Lord thy God giveth thee. VI. Thou shalt do no murder. VII. Thou shalt not commit adultery. VIII. Thou shalt not steal. IX. Thou shalt not bear false witness against thy neighbor. X. Thou shalt not covet thy neighbor’s house, thou shalt not covet thy neighbor’s wife, nor his servant, nor his maid, nor his ox, nor his ass, nor any thing that is his.",
+     "unitId": 185877
+    },
+    {
+     "label": "Q. 9",
+     "question": "What dost thou chiefly learn by these Commandments?",
+     "answer": "I learn two things: my duty towards God, and my duty towards my neighbor.",
+     "unitId": 185878
+    },
+    {
+     "label": "Q. 10",
+     "question": "What is thy duty towards God?",
+     "answer": "My duty towards God is to believe in him, to fear him, and to love him with all my heart, with all my mind, with all my soul, and with all my strength; to worship him, to give him thanks, to put my whole trust in him, to call upon him, to honor his holy name and his Word, and to serve him truly all the days of my life.",
+     "unitId": 185879
+    },
+    {
+     "label": "Q. 11",
+     "question": "What is thy duty towards thy neighbor?",
+     "answer": "My duty towards my neighbor is to love him as myself, and to do to all men as I would they should do unto me: to love, honor, and succor my father and mother: to honor and obey the King [Queen], and all that are put in authority under him [her]: to submit myself to all my governors, teachers, spiritual pastors and masters: to order myself lowly and reverently to all my betters: to hurt nobody by word nor deed: to be true and just in all my dealing: to bear no malice nor hatred in my heart: to keep my hands from picking and stealing, and my tongue from evil-speaking, lying, and slandering: to keep my body in temperance, soberness, and chastity: not to covet nor desire other men’s goods; but to learn and labor truly to get mine own living, and to do my duty in that state of life unto which it shall please God to call me.",
+     "unitId": 185880
+    },
+    {
+     "label": "Q. 12",
+     "question": "My good child, know this, that thou art not able to do these things of thyself, nor to walk in the commandments of God, and to serve him, without his special grace; which thou must learn at all times to call for by diligent prayer. Let me hear, therefore, if thou canst say the Lord’s Prayer.",
+     "answer": "Our Father, which art in heaven, hallowed be thy name. Thy kingdom come. Thy will be done in earth, as it is in heaven. Give us this day our daily bread. And forgive us our trespasses, as we forgive them that trespass against us. And lead us not into temptation; but deliver us from evil. Amen.",
+     "unitId": 185881
+    },
+    {
+     "label": "Q. 13",
+     "question": "What desirest thou of God in this Prayer?",
+     "answer": "I desire my Lord God our heavenly Father, who is the giver of all goodness, to send his grace unto me, and to all people; that we may worship him, serve him, and obey him, as we ought to do. And I pray unto God, that he will send us all things that be needful both for our souls and bodies; and that he will be merciful unto us, and forgive us our sins; and that it will please him to save and defend us in all dangers, ghostly and bodily and that he will keep us from all sin and wickedness, and from our ghostly enemy, and from everlasting death. And this I trust he will do of his mercy and goodness, through our Lord Jesus Christ. And therefore I say, Amen, so be it.",
+     "unitId": 185882
+    },
+    {
+     "label": "Q. 14",
+     "question": "How many Sacraments hath Christ ordained in his Church?",
+     "answer": "Two only, as generally necessary to salvation: that is to say, Baptism, and the Supper of the Lord.",
+     "unitId": 185883
+    },
+    {
+     "label": "Q. 15",
+     "question": "What meanest thou by this word Sacrament?",
+     "answer": "I mean an outward and visible sign of an inward and spiritual grace given unto us, ordained by Christ himself as a means whereby we receive the same, and a pledge to assure us thereof.",
+     "unitId": 185884
+    },
+    {
+     "label": "Q. 16",
+     "question": "How many parts are there in a Sacrament?",
+     "answer": "Two: the outward visible sign, and the inward spiritual grace.",
+     "unitId": 185885
+    },
+    {
+     "label": "Q. 17",
+     "question": "What is the outward visible sign or form in Baptism?",
+     "answer": "Water; wherein the person is baptized in the name of the Father, and of the Son, and of the Holy Ghost.",
+     "unitId": 185886
+    },
+    {
+     "label": "Q. 18",
+     "question": "What is the inward and spiritual grace?",
+     "answer": "A death unto sin, and a new birth unto righteousness: for, being by nature born in sin, and the children of wrath, we are hereby made the children of grace.",
+     "unitId": 185887
+    },
+    {
+     "label": "Q. 19",
+     "question": "What is required of persons to be baptized?",
+     "answer": "Repentance, whereby they forsake sin; and Faith, whereby they steadfastly believe the promises of God made to them in that Sacrament.",
+     "unitId": 185888
+    },
+    {
+     "label": "Q. 20",
+     "question": "Why, then, are infants baptized, when by reason of their tender age they can not perform them?",
+     "answer": "Because they promise them both by their Sureties; which promise, when they come to age, themselves are bound to perform.",
+     "unitId": 185889
+    },
+    {
+     "label": "Q. 21",
+     "question": "Why was the Sacrament of the Lord’s Supper ordained?",
+     "answer": "For the continual remembrance of the sacrifice of the death of Christ, and of the benefits which we receive thereby.",
+     "unitId": 185890
+    },
+    {
+     "label": "Q. 22",
+     "question": "What is the outward part or sign of the Lord’s Supper?",
+     "answer": "Bread and wine, which the Lord hath commanded to be received.",
+     "unitId": 185891
+    },
+    {
+     "label": "Q. 23",
+     "question": "What is the inward part, or thing signified?",
+     "answer": "The body and blood of Christ, which are verily and indeed taken and received by the faithful in the Lord’s Supper.",
+     "unitId": 185892
+    },
+    {
+     "label": "Q. 24",
+     "question": "What are the benefits whereof we are partakers thereby?",
+     "answer": "The strengthening and refreshing of our souls by the body and blood of Christ, as our bodies are by the bread and wine.",
+     "unitId": 185893
+    },
+    {
+     "label": "Q. 25",
+     "question": "What is required of them who come to the Lord’s Supper?",
+     "answer": "To examine themselves, whether they repent them truly of their former sins, steadfastly purposing to lead a new life; have a lively faith in God’s mercy through Christ, with a thankful remembrance of his death; and be in charity with all men.",
+     "unitId": 185894
+    }
+   ]
   }
  ]
 }

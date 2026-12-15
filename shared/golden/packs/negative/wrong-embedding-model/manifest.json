@@ -1,6 +1,6 @@
 {
   "corpusVersion": 16,
-  "idSpace": 3,
+  "idSpace": 4,
   "embeddingModel": "golden-other-model-768",
   "fragments": [
     {

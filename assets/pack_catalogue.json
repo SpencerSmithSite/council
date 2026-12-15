@@ -3448,12 +3448,12 @@
           "author": "Methodius"
         },
         {
-          "title": "The Canonical Epistle",
-          "author": "Peter of Alexandria"
-        },
-        {
           "title": "Canonical Epistle",
           "author": "Gregory Thaumaturgus"
+        },
+        {
+          "title": "The Canonical Epistle",
+          "author": "Peter of Alexandria"
         },
         {
           "title": "Canticle on Edessa",
@@ -3557,11 +3557,11 @@
         },
         {
           "title": "Ecclesiastical History",
-          "author": "Sozomen"
+          "author": "Theodoret"
         },
         {
           "title": "Ecclesiastical History",
-          "author": "Theodoret"
+          "author": "Sozomen"
         },
         {
           "title": "The End of the World (Pseudonymous)",
@@ -3673,11 +3673,15 @@
         },
         {
           "title": "Fragments",
-          "author": "Methodius"
+          "author": "Caius"
         },
         {
           "title": "Fragments",
           "author": "Peter of Alexandria"
+        },
+        {
+          "title": "Fragments",
+          "author": "Methodius"
         },
         {
           "title": "Fragments",
@@ -3686,10 +3690,6 @@
         {
           "title": "Fragments",
           "author": "Papias"
-        },
-        {
-          "title": "Fragments",
-          "author": "Caius"
         },
         {
           "title": "Fragments from the Lost Writings of Irenaeus",
@@ -3753,7 +3753,7 @@
         },
         {
           "title": "Letters",
-          "author": "Gregory Nazianzen"
+          "author": "Leo the Great, Pope"
         },
         {
           "title": "Letters",
@@ -3761,15 +3761,15 @@
         },
         {
           "title": "Letters",
-          "author": "Jerome"
-        },
-        {
-          "title": "Letters",
-          "author": "Leo the Great, Pope"
+          "author": "Gregory Nazianzen"
         },
         {
           "title": "Letters",
           "author": "Theodoret"
+        },
+        {
+          "title": "Letters",
+          "author": "Jerome"
         },
         {
           "title": "The Life and Passion of Cyprian",
@@ -3921,11 +3921,11 @@
         },
         {
           "title": "On the Trinity",
-          "author": "Hilary of Poitiers"
+          "author": "Gregory Thaumaturgus"
         },
         {
           "title": "On the Trinity",
-          "author": "Gregory Thaumaturgus"
+          "author": "Hilary of Poitiers"
         },
         {
           "title": "On the Workmanship of God",
@@ -4204,9 +4204,11 @@
     },
     "f-reformed": {
       "authors": [
+        "Congregational Union of England and Wales",
         "E.W. Bullinger",
         "Heinrich Bullinger",
         "Horatius Bonar",
+        "National Council of the Congregational Churches",
         "Stephen Charnock",
         "Thomas Boston"
       ],
@@ -4221,8 +4223,10 @@
         "The Belgic Confession",
         "The Canons of Dordt",
         "The Crook in the Lot",
+        "The Declaration of the Congregational Union of England and Wales",
         "The Heidelberg Catechism",
         "The Necessity of Regeneration",
+        "The Oberlin Declaration of the National Congregational Council",
         "The Savoy Declaration: Platform of Discipline",
         "The Scots Confession",
         "The Second Helvetic Confession",
@@ -4232,25 +4236,25 @@
       ],
       "tags": {
         "angels": 207,
-        "baptism": 48,
-        "church": 292,
+        "baptism": 49,
+        "church": 313,
         "creation": 143,
-        "eschatology": 92,
+        "eschatology": 93,
         "eucharist": 1,
-        "faith": 291,
-        "grace": 436,
-        "holy-spirit": 100,
+        "faith": 307,
+        "grace": 438,
+        "holy-spirit": 105,
         "incarnation": 17,
         "justification": 62,
-        "last-judgment": 215,
-        "prayer": 111,
+        "last-judgment": 216,
+        "prayer": 112,
         "sacraments": 75,
-        "salvation": 161,
-        "sanctification": 42,
-        "scripture": 200,
-        "sin": 499,
+        "salvation": 162,
+        "sanctification": 45,
+        "scripture": 205,
+        "sin": 501,
         "trinity": 25,
-        "worship": 114
+        "worship": 116
       },
       "traditions": [
         "Reformed"
@@ -4271,6 +4275,10 @@
         {
           "title": "The Crook in the Lot",
           "author": "Thomas Boston"
+        },
+        {
+          "title": "The Declaration of the Congregational Union of England and Wales",
+          "author": "Congregational Union of England and Wales"
         },
         {
           "title": "A Discourse of God's being the Author of Reconciliation",
@@ -4303,6 +4311,10 @@
         {
           "title": "The Necessity of Regeneration",
           "author": "Stephen Charnock"
+        },
+        {
+          "title": "The Oberlin Declaration of the National Congregational Council",
+          "author": "National Council of the Congregational Churches"
         },
         {
           "title": "The Savoy Declaration: Platform of Discipline",
@@ -4516,39 +4528,55 @@
     },
     "f-catholic": {
       "authors": [
+        "Third Plenary Council of Baltimore",
         "Thomas \u00e0 Kempis"
       ],
       "titles": [
+        "Baltimore Catechism No. 1",
+        "Baltimore Catechism No. 2",
+        "Baltimore Catechism No. 3",
         "The Canons and Decrees of the Council of Trent",
         "The Decrees of the Vatican Council",
         "The Imitation of Christ"
       ],
       "tags": {
-        "angels": 21,
-        "baptism": 15,
-        "church": 91,
-        "creation": 6,
-        "eschatology": 4,
-        "eucharist": 14,
-        "faith": 62,
-        "grace": 95,
-        "holy-spirit": 11,
-        "incarnation": 4,
+        "angels": 71,
+        "baptism": 127,
+        "church": 517,
+        "creation": 44,
+        "eschatology": 148,
+        "eucharist": 113,
+        "faith": 184,
+        "grace": 268,
+        "holy-spirit": 13,
+        "incarnation": 88,
         "justification": 18,
-        "last-judgment": 31,
-        "prayer": 37,
-        "sacraments": 72,
-        "salvation": 51,
-        "sanctification": 1,
-        "scripture": 27,
-        "sin": 67,
-        "trinity": 2,
-        "worship": 11
+        "last-judgment": 91,
+        "prayer": 175,
+        "sacraments": 316,
+        "salvation": 91,
+        "sanctification": 3,
+        "scripture": 47,
+        "sin": 505,
+        "trinity": 70,
+        "worship": 39
       },
       "traditions": [
         "Catholic"
       ],
       "works": [
+        {
+          "title": "Baltimore Catechism No. 1",
+          "author": "Third Plenary Council of Baltimore"
+        },
+        {
+          "title": "Baltimore Catechism No. 2",
+          "author": "Third Plenary Council of Baltimore"
+        },
+        {
+          "title": "Baltimore Catechism No. 3",
+          "author": "Third Plenary Council of Baltimore"
+        },
         {
           "title": "The Canons and Decrees of the Council of Trent",
           "author": null
@@ -4565,34 +4593,38 @@
     },
     "f-anglican": {
       "authors": [
+        "Church of England",
+        "Church of Ireland",
         "Joseph Barber Lightfoot"
       ],
       "titles": [
         "Articles of Religion of the Reformed Episcopal Church",
         "The Apostolic Fathers",
+        "The Catechism of the Church of England",
+        "The Irish Articles of Religion",
         "The Thirty-Nine Articles of Religion"
       ],
       "tags": {
-        "angels": 22,
-        "baptism": 10,
-        "church": 57,
-        "creation": 12,
-        "eschatology": 12,
-        "eucharist": 1,
-        "faith": 74,
-        "grace": 36,
+        "angels": 24,
+        "baptism": 19,
+        "church": 84,
+        "creation": 16,
+        "eschatology": 17,
+        "eucharist": 2,
+        "faith": 101,
+        "grace": 57,
         "holy-spirit": 16,
         "incarnation": 1,
-        "justification": 9,
-        "last-judgment": 25,
-        "prayer": 27,
-        "sacraments": 12,
-        "salvation": 25,
-        "sanctification": 1,
-        "scripture": 37,
-        "sin": 58,
-        "trinity": 3,
-        "worship": 8
+        "justification": 23,
+        "last-judgment": 35,
+        "prayer": 36,
+        "sacraments": 33,
+        "salvation": 37,
+        "sanctification": 9,
+        "scripture": 57,
+        "sin": 83,
+        "trinity": 6,
+        "worship": 14
       },
       "traditions": [
         "Anglican"
@@ -4607,34 +4639,45 @@
           "author": null
         },
         {
+          "title": "The Catechism of the Church of England",
+          "author": "Church of England"
+        },
+        {
+          "title": "The Irish Articles of Religion",
+          "author": "Church of Ireland"
+        },
+        {
           "title": "The Thirty-Nine Articles of Religion",
           "author": null
         }
       ]
     },
     "f-baptist": {
-      "authors": [],
+      "authors": [
+        "John Newton Brown"
+      ],
       "titles": [
         "The First London Baptist Confession of Faith",
+        "The New Hampshire Baptist Confession",
         "The Second London Baptist Confession of Faith"
       ],
       "tags": {
         "angels": 10,
-        "baptism": 10,
-        "church": 43,
+        "baptism": 11,
+        "church": 46,
         "creation": 6,
-        "eschatology": 8,
-        "faith": 48,
-        "grace": 51,
-        "holy-spirit": 20,
+        "eschatology": 9,
+        "faith": 56,
+        "grace": 57,
+        "holy-spirit": 22,
         "incarnation": 1,
-        "justification": 10,
-        "last-judgment": 8,
-        "prayer": 8,
-        "salvation": 28,
-        "sanctification": 7,
-        "scripture": 23,
-        "sin": 49,
+        "justification": 11,
+        "last-judgment": 9,
+        "prayer": 10,
+        "salvation": 33,
+        "sanctification": 8,
+        "scripture": 25,
+        "sin": 53,
         "trinity": 4,
         "worship": 19
       },
@@ -4645,6 +4688,10 @@
         {
           "title": "The First London Baptist Confession of Faith",
           "author": null
+        },
+        {
+          "title": "The New Hampshire Baptist Confession",
+          "author": "John Newton Brown"
         },
         {
           "title": "The Second London Baptist Confession of Faith",
@@ -4659,27 +4706,28 @@
       ],
       "titles": [
         "Entire Sanctification",
-        "Sermons on Several Occasions"
+        "Sermons on Several Occasions",
+        "The Methodist Articles of Religion"
       ],
       "tags": {
         "angels": 27,
-        "baptism": 5,
-        "church": 41,
+        "baptism": 7,
+        "church": 46,
         "creation": 18,
-        "eschatology": 6,
-        "faith": 62,
-        "grace": 40,
+        "eschatology": 7,
+        "faith": 70,
+        "grace": 43,
         "holy-spirit": 9,
         "incarnation": 1,
-        "justification": 13,
-        "last-judgment": 22,
-        "prayer": 12,
-        "sacraments": 3,
-        "salvation": 28,
+        "justification": 16,
+        "last-judgment": 25,
+        "prayer": 13,
+        "sacraments": 7,
+        "salvation": 29,
         "sanctification": 18,
-        "scripture": 42,
-        "sin": 76,
-        "trinity": 2,
+        "scripture": 46,
+        "sin": 81,
+        "trinity": 3,
         "worship": 10
       },
       "traditions": [
@@ -4689,6 +4737,10 @@
         {
           "title": "Entire Sanctification",
           "author": "Adam Clarke"
+        },
+        {
+          "title": "The Methodist Articles of Religion",
+          "author": "John Wesley"
         },
         {
           "title": "Sermons on Several Occasions",
@@ -5381,16 +5433,22 @@
       "name": "Creeds & Confessions",
       "authors": [
         "Adam Clarke",
+        "Church of England",
+        "Church of Ireland",
+        "Congregational Union of England and Wales",
         "Councils",
         "E.W. Bullinger",
         "Heinrich Bullinger",
         "Horatius Bonar",
+        "John Newton Brown",
         "John Wesley",
         "Joseph Barber Lightfoot",
+        "National Council of the Congregational Churches",
         "Orthodox Eastern Church",
         "Philaret (Drozdov) of Moscow",
         "Stephen Charnock",
         "Synod of Jerusalem",
+        "Third Plenary Council of Baltimore",
         "Thomas Boston",
         "Thomas \u00e0 Kempis"
       ],
@@ -5403,6 +5461,9 @@
         "Ancyra (314)",
         "Antioch in Encaeniis (341)",
         "Articles of Religion of the Reformed Episcopal Church",
+        "Baltimore Catechism No. 1",
+        "Baltimore Catechism No. 2",
+        "Baltimore Catechism No. 3",
         "Carthage (419)",
         "Carthage under Cyprian (257)",
         "Chalcedon (451)",
@@ -5431,14 +5492,20 @@
         "The Book of Needs of the Holy Orthodox Church",
         "The Canons and Decrees of the Council of Trent",
         "The Canons of Dordt",
+        "The Catechism of the Church of England",
         "The Confession of Dositheus",
         "The Crook in the Lot",
+        "The Declaration of the Congregational Union of England and Wales",
         "The Decrees of the Vatican Council",
         "The First London Baptist Confession of Faith",
         "The Heidelberg Catechism",
         "The Imitation of Christ",
+        "The Irish Articles of Religion",
         "The Longer Catechism of the Orthodox, Catholic, Eastern Church",
+        "The Methodist Articles of Religion",
         "The Necessity of Regeneration",
+        "The New Hampshire Baptist Confession",
+        "The Oberlin Declaration of the National Congregational Council",
         "The Savoy Declaration: Platform of Discipline",
         "The Scots Confession",
         "The Second Helvetic Confession",
@@ -5450,26 +5517,26 @@
         "The Westminster Shorter Catechism"
       ],
       "tags": {
-        "angels": 342,
-        "baptism": 158,
-        "church": 839,
-        "creation": 214,
-        "eschatology": 171,
-        "eucharist": 27,
-        "faith": 801,
-        "grace": 829,
-        "holy-spirit": 182,
-        "incarnation": 42,
-        "last-judgment": 391,
-        "prayer": 360,
-        "sacraments": 255,
-        "salvation": 387,
-        "sanctification": 92,
-        "scripture": 522,
-        "sin": 998,
-        "trinity": 83,
-        "worship": 231,
-        "justification": 153
+        "angels": 394,
+        "baptism": 283,
+        "church": 1321,
+        "creation": 256,
+        "eschatology": 323,
+        "eucharist": 127,
+        "faith": 982,
+        "grace": 1034,
+        "holy-spirit": 191,
+        "incarnation": 126,
+        "last-judgment": 466,
+        "prayer": 511,
+        "sacraments": 524,
+        "salvation": 446,
+        "sanctification": 106,
+        "scripture": 573,
+        "sin": 1472,
+        "trinity": 155,
+        "worship": 267,
+        "justification": 171
       },
       "traditions": [
         "Anglican",
@@ -7183,6 +7250,7 @@
         "Augustine of Hippo",
         "Pope Leo XIII",
         "Tertullian",
+        "Third Plenary Council of Baltimore",
         "Thomas Aquinas",
         "Thomas \u00e0 Kempis"
       ],
@@ -7204,6 +7272,9 @@
         "Appendix (Against All Heresies)",
         "Arcanum Divin\u00e6 (Christian Marriage)",
         "Au Milieu des Sollicitudes (Allegiance to the Republic)",
+        "Baltimore Catechism No. 1",
+        "Baltimore Catechism No. 2",
+        "Baltimore Catechism No. 3",
         "Christian Democracy",
         "Christian Doctrine",
         "City of God",
@@ -7317,26 +7388,26 @@
         "\u00c6terni Patris (The Study of Scholastic Philosophy)"
       ],
       "tags": {
-        "angels": 1309,
-        "baptism": 930,
-        "church": 2584,
-        "creation": 411,
-        "eschatology": 813,
-        "eucharist": 138,
-        "faith": 2816,
-        "grace": 2198,
-        "holy-spirit": 724,
-        "incarnation": 205,
+        "angels": 1359,
+        "baptism": 1042,
+        "church": 3010,
+        "creation": 449,
+        "eschatology": 957,
+        "eucharist": 237,
+        "faith": 2938,
+        "grace": 2371,
+        "holy-spirit": 726,
+        "incarnation": 289,
         "justification": 159,
-        "last-judgment": 1551,
-        "prayer": 890,
-        "sacraments": 1045,
-        "salvation": 1091,
-        "sanctification": 129,
-        "scripture": 1971,
-        "sin": 3462,
-        "trinity": 379,
-        "worship": 682
+        "last-judgment": 1611,
+        "prayer": 1028,
+        "sacraments": 1289,
+        "salvation": 1131,
+        "sanctification": 131,
+        "scripture": 1991,
+        "sin": 3900,
+        "trinity": 447,
+        "worship": 710
       },
       "traditions": [
         "Catholic",
@@ -7404,6 +7475,7 @@
         "Albert Barnes",
         "Andrew Murray",
         "Charles Hodge",
+        "Congregational Union of England and Wales",
         "E.W. Bullinger",
         "Heinrich Bullinger",
         "Horatius Bonar",
@@ -7413,6 +7485,7 @@
         "John Owen",
         "Jonathan Edwards",
         "Matthew Henry",
+        "National Council of the Congregational Churches",
         "Richard Baxter",
         "Stephen Charnock",
         "Thomas Boston",
@@ -7528,6 +7601,7 @@
         "The Complete Works of Thomas Manton, D.D. Vol. VIII",
         "The Crook in the Lot",
         "The Death of Death in the Death of Christ",
+        "The Declaration of the Congregational Union of England and Wales",
         "The Deeper Christian Life",
         "The Doctrine of Justification by Faith",
         "The Doctrine of the Saints' Perseverance Explained and Confirmed",
@@ -7540,6 +7614,7 @@
         "The Master's Indwelling",
         "The Nature, Power, Deceit, and Prevelancy of the Remainders of Indwelling Sin in Believers",
         "The Necessity of Regeneration",
+        "The Oberlin Declaration of the National Congregational Council",
         "The Reformed Pastor",
         "The Saints' Everlasting Rest",
         "The Savoy Declaration: Platform of Discipline",
@@ -7570,25 +7645,25 @@
       ],
       "tags": {
         "angels": 3369,
-        "baptism": 780,
-        "church": 9601,
+        "baptism": 781,
+        "church": 9622,
         "creation": 1444,
-        "eschatology": 1574,
+        "eschatology": 1575,
         "eucharist": 48,
-        "faith": 9119,
-        "grace": 9666,
-        "holy-spirit": 2115,
+        "faith": 9135,
+        "grace": 9668,
+        "holy-spirit": 2120,
         "incarnation": 266,
         "justification": 1162,
-        "last-judgment": 7281,
-        "prayer": 5092,
+        "last-judgment": 7282,
+        "prayer": 5093,
         "sacraments": 697,
-        "salvation": 5478,
-        "sanctification": 808,
-        "scripture": 6711,
-        "sin": 11749,
+        "salvation": 5479,
+        "sanctification": 811,
+        "scripture": 6716,
+        "sin": 11751,
         "trinity": 365,
-        "worship": 3955,
+        "worship": 3957,
         "christology": 12
       },
       "traditions": [
@@ -7613,6 +7688,8 @@
     "tradition-anglican": {
       "name": "Anglican",
       "authors": [
+        "Church of England",
+        "Church of Ireland",
         "John Charles Ryle",
         "John Newton",
         "Joseph Barber Lightfoot",
@@ -7629,31 +7706,33 @@
         "Olney Hymns",
         "Spirit of Love",
         "The Apostolic Fathers",
+        "The Catechism of the Church of England",
+        "The Irish Articles of Religion",
         "The Spirit of Prayer",
         "The Thirty-Nine Articles of Religion",
         "The Upper Room: Being a Few Truths for the Times"
       ],
       "tags": {
-        "angels": 208,
-        "baptism": 33,
-        "church": 355,
-        "creation": 103,
-        "eschatology": 97,
-        "eucharist": 1,
-        "faith": 464,
-        "grace": 487,
+        "angels": 210,
+        "baptism": 42,
+        "church": 382,
+        "creation": 107,
+        "eschatology": 102,
+        "eucharist": 2,
+        "faith": 491,
+        "grace": 508,
         "holy-spirit": 108,
         "incarnation": 11,
-        "justification": 54,
-        "last-judgment": 181,
-        "prayer": 349,
-        "sacraments": 44,
-        "salvation": 265,
-        "sanctification": 54,
-        "scripture": 325,
-        "sin": 600,
-        "trinity": 22,
-        "worship": 123
+        "justification": 68,
+        "last-judgment": 191,
+        "prayer": 358,
+        "sacraments": 65,
+        "salvation": 277,
+        "sanctification": 62,
+        "scripture": 345,
+        "sin": 625,
+        "trinity": 25,
+        "worship": 129
       },
       "traditions": [
         "Anglican"
@@ -7670,7 +7749,8 @@
       "authors": [
         "Charles Haddon Spurgeon",
         "John Bunyan",
-        "John Gill"
+        "John Gill",
+        "John Newton Brown"
       ],
       "titles": [
         "A Body of Practical Divinity",
@@ -7746,6 +7826,7 @@
         "Spurgeon's Sermons Volume 63: 1917",
         "The First London Baptist Confession of Faith",
         "The Holy War",
+        "The New Hampshire Baptist Confession",
         "The Pilgrim's Progress",
         "The Second London Baptist Confession of Faith",
         "The Treasury of David \u2014 Psalms 1-41",
@@ -7758,21 +7839,21 @@
       ],
       "tags": {
         "angels": 4137,
-        "baptism": 792,
-        "church": 7474,
+        "baptism": 793,
+        "church": 7477,
         "creation": 1069,
-        "eschatology": 1392,
-        "faith": 9786,
-        "grace": 12562,
-        "holy-spirit": 5468,
+        "eschatology": 1393,
+        "faith": 9794,
+        "grace": 12568,
+        "holy-spirit": 5470,
         "incarnation": 272,
-        "justification": 784,
-        "last-judgment": 3250,
-        "prayer": 7323,
-        "salvation": 6368,
-        "sanctification": 532,
-        "scripture": 4107,
-        "sin": 13438,
+        "justification": 785,
+        "last-judgment": 3251,
+        "prayer": 7325,
+        "salvation": 6373,
+        "sanctification": 533,
+        "scripture": 4109,
+        "sin": 13442,
         "trinity": 322,
         "worship": 2719,
         "eucharist": 28,
@@ -8080,27 +8161,28 @@
       "titles": [
         "Entire Sanctification",
         "Selected Sermons of George Whitefield",
-        "Sermons on Several Occasions"
+        "Sermons on Several Occasions",
+        "The Methodist Articles of Religion"
       ],
       "tags": {
         "angels": 107,
-        "baptism": 18,
-        "church": 137,
+        "baptism": 20,
+        "church": 142,
         "creation": 31,
-        "eschatology": 31,
-        "faith": 167,
-        "grace": 172,
+        "eschatology": 32,
+        "faith": 175,
+        "grace": 175,
         "holy-spirit": 47,
         "incarnation": 2,
-        "justification": 34,
-        "last-judgment": 97,
-        "prayer": 85,
-        "sacraments": 26,
-        "salvation": 107,
+        "justification": 37,
+        "last-judgment": 100,
+        "prayer": 86,
+        "sacraments": 30,
+        "salvation": 108,
         "sanctification": 31,
-        "scripture": 122,
-        "sin": 235,
-        "trinity": 9,
+        "scripture": 126,
+        "sin": 240,
+        "trinity": 10,
         "worship": 39
       },
       "traditions": [

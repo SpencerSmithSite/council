@@ -773,10 +773,10 @@ which still needs a proofread transcription or corroboration against a printing.
       lacks.
 - [ ] **Oriental Orthodox, which is one work.** *Kebra Nagast* (Budge, 1922,
       `kebranagast`).
-- [ ] **Catholic before 1931, entirely absent.** The Baltimore Catechism (1885)
-      and the encyclicals through *Casti Connubii* (1930). Baltimore Nos. 1
-      and 2 and No. 3 (Kinkead) ingested 2026-12-14
-      (`tools/ingest_catechisms.py`), waiting on the next corpus build.
+- [ ] **Catholic before 1931.** The encyclicals through *Casti Connubii*
+      (1930) are still absent. The Baltimore Catechism (1885), Nos. 1, 2 and
+      3 (Kinkead), was ingested 2026-12-14 (`tools/ingest_catechisms.py`) and
+      loaded 2026-12-15.
 - [x] **Brethren — opened 2026-08-30**, `tools/ingest_brethren.py`, and it was
       a search problem rather than a rights or transcription one. **Project
       Gutenberg has seventeen Brethren works as proofread transcriptions** and
@@ -855,15 +855,36 @@ These are the things it found wrong or missing in the app as it stands.
       spencersmith.site PR 68). Built from a copy without the unpublished
       catechism fixes of PR 179, which would have bumped the id space.
 
-      **Publishing, still to do, after the app release that carries
-      `removeWithdrawn`** (before it, readers on the old app lose the two
-      collections from the list but keep the text). The rebuilt fragments
-      have new checksums though no remaining text changed, so publishing
-      them would offer every reader an update of everything they hold (up to
-      301 MB). Instead publish a new release holding the **52 fragment files
-      already published, byte for byte**, and a manifest that lists them with
-      their existing checksums, drops the two withdrawn fragments and names
-      them under `withdrawn`. Readers then download nothing.
+      **Publishing, still to do, with the next app release.** The corpus was
+      rebuilt later the same day with PR 179's catechism corrections and PR
+      180's nine works (732 works, 109,755 units, 482.7 M characters; 52
+      fragments in 41 collections, 301.5 MB), which raises the id space to 4.
+      So the packs go out *with* the app release that raises `idSpace` and
+      carries `removeWithdrawn`, not before it and not as a manifest alone.
+
+      **Mind what readers are asked to download again.** Every rebuilt
+      fragment has a new checksum, because each carries a copy of the
+      `traditions` table and the compressed bytes did not reproduce on this
+      Mac even for unchanged text. But text changed in only eight:
+      `f-lutheran`, `f-reformed`, `f-orthodox`, `f-spurgeon` (corrections) and
+      `f-catholic`, `f-anglican`, `f-baptist`, `f-methodist` (new works),
+      101 MB, 93 of it Spurgeon. **Captain's decision, 2026-12-15:** publish
+      those eight and reuse the other 44 exactly as `corpus-v19` has them.
+
+      **Prepared on the Mac, unpublished:** `dist/corpus-v20` in the
+      `withdraw` worktree holds all 52 files and the manifest (id space 4,
+      `withdrawn` set, 301.5 MB). Upload the whole folder, since the apps
+      look for every file beside the manifest. All 44 match the corpus row
+      for row, and a rehearsal through `PackService` had a reader holding
+      everything from v19 download the eight files only, lose the two
+      withdrawn collections and end with exactly the corpus's text, tags and
+      vectors; a new reader ends the same way. Don't upload `dist/packs`,
+      which has the 52 rebuilt files.
+
+      The 44 reused files still list Quaker and Adventist among their
+      traditions, with no works, so those two rows stay in readers'
+      databases. They show only in the Settings tradition count and in how
+      Ask reads the two words.
 - [ ] **Give the Marganitha its name.** Abdisho's *Marganitha*, the Church
       of the East's own doctrinal manual, is in the library as Appendix B of
       Badger's vol. II, and nothing on the shelf, in Search or in a citation
@@ -1997,13 +2018,11 @@ SOURCES.md, under *Found by comparison*.
 
 - [x] **A catechism question on Home.** Beside the daily verse, one question
       a day from a catechism the reader picks (Westminster Shorter,
-      Heidelberg, Luther's Small, the Baltimore once it is in; the Baltimore
-      No. 2 and the 1662 Anglican Catechism are listed in
-      `build_daily_catechism.py` since 2026-12-14 and appear once the next
-      corpus build loads them), with the
+      Heidelberg, Luther's Small, the Baltimore), with the
       answer one tap away. **Done 2026-12-11** (both apps; Westminster
       Shorter, Heidelberg, Luther's Small, Spurgeon's Puritan and Philaret;
-      `tools/build_daily_catechism.py`). The Baltimore waits on its ingest.
+      `tools/build_daily_catechism.py`). The Baltimore No. 2 and the 1662
+      Anglican Catechism joined them 2026-12-15.
 
 - [x] **Reading plans.** Through the Bible, through a confession or catechism,
       or through a long work a little a day, with the place kept on Home under

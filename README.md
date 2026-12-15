@@ -27,11 +27,11 @@ release is the library's content packs, which the app downloads from.
 
 ## What it does
 
-Council ships with the King James Version — 1,189 chapters — and everything else is downloaded on request, starting with the creeds, councils, catechisms and confessions. That keeps the install small while the full library runs to **723 works and 482 million characters**.
+Council ships with the King James Version — 1,189 chapters — and everything else is downloaded on request, starting with the creeds, councils, catechisms and confessions. That keeps the install small while the full library runs to **732 works and 483 million characters**.
 
 Bundled: the King James Version, complete.
 
-First download — **Creeds & Confessions**, 7.8 MB:
+First download — **Creeds & Confessions**, 8.7 MB:
 
 - Ecumenical creeds and councils — the acts themselves, not summaries: the
   creeds, canons and synodal letters of all seven ecumenical councils and
@@ -55,19 +55,19 @@ content:
 | Leo XIII | 30 | 0.8 MB |
 | Holiness | 11 | 3.8 MB |
 | Anabaptist | 10 | 4.3 MB |
-| Creeds & Confessions | 53 | 7.8 MB |
+| Creeds & Confessions | 62 | 8.7 MB |
 | Eastern Orthodox | 74 | 11.8 MB |
-| Catholic | 130 | 25.5 MB |
+| Catholic | 133 | 26.3 MB |
 | Augustine of Hippo | 48 | 12.8 MB |
 | John Owen | 31 | 13.8 MB |
 | Matthew Henry | 6 | 24.0 MB |
 | John Calvin | 49 | 29.8 MB |
 | Church Fathers | 357 | 49.1 MB |
 | Charles Spurgeon | 74 | 93.1 MB |
-| Reformed & Presbyterian | 147 | 108.2 MB |
+| Reformed & Presbyterian | 149 | 108.3 MB |
 
-Forty-one collections over fifty-two shared fragments, 301 MB published in
-all. The same collections as standalone files would be 584 MB — no work is
+Forty-one collections over fifty-two shared fragments, 302 MB published in
+all. The same collections as standalone files would be 586 MB — no work is
 downloaded twice, however many collections it belongs to, which is why the
 big authors have a fragment each rather than sitting inside their tradition's.
 

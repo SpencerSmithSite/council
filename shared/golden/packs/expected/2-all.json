@@ -118,8 +118,8 @@
     "installed_collections": {
       "columns": ["id", "name", "corpus_version"],
       "rows": [
-        ["golden-all", "Golden Library", 3],
-        ["golden-alpha", "Golden Author Alpha", 3]
+        ["golden-all", "Golden Library", 4],
+        ["golden-alpha", "Golden Author Alpha", 4]
       ]
     },
     "collection_fragments": {
