@@ -184,6 +184,15 @@ final class PackLibrary {
             if Task.isCancelled { return }
             self.error = "Could not load the list of available content. \(error.localizedDescription)"
         }
+        // Works taken out of the library leave the reader's device too. Runs
+        // whenever the catalogue is fetched, which includes every launch
+        // (`AppModel`); not while a download is merging into the same tables.
+        guard let withdrawn = manifest?.withdrawn, !withdrawn.isEmpty, busyID == nil else { return }
+        do {
+            if try await service.removeWithdrawn(withdrawn) { await loadInstalled() }
+        } catch {
+            self.error = "Could not remove content withdrawn from the library. \(error.localizedDescription)"
+        }
     }
 
     /// Installs `collection`. Afterwards `error` says why if it failed.

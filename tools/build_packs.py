@@ -55,6 +55,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 import shutil
 import sqlite3
 import sys
@@ -129,6 +130,7 @@ def load_config():
         config = json.load(handle)
     fragments = config["fragments"]
     collections = config["collections"]
+    withdrawn = config.get("withdrawn", [])
 
     known = {f["id"] for f in fragments}
     for collection in collections:
@@ -136,7 +138,27 @@ def load_config():
         if unknown:
             sys.exit(f"collection {collection['id']!r} references unknown "
                      f"fragments {sorted(unknown)}")
-    return fragments, collections
+    clash = known & {w["id"] for w in withdrawn}
+    if clash:
+        sys.exit(f"fragments both published and withdrawn: {sorted(clash)}")
+    return fragments, collections, withdrawn
+
+
+def check_withdrawn(conn, withdrawn):
+    """Refuse to build while the corpus still holds a withdrawn tradition.
+
+    A withdrawn fragment is no longer declared, so its sources would match
+    nothing and fall through to core: the text taken out of the library would
+    ship inside the app instead. `withdraw_sources.py` deletes them first.
+    """
+    if not withdrawn:
+        return
+    still = assign_sources(conn, withdrawn)
+    held = sorted(f for f in still.values() if f != "core")
+    if held:
+        counts = {f: held.count(f) for f in sorted(set(held))}
+        sys.exit(f"The corpus still holds sources of withdrawn fragments "
+                 f"{counts}. Run: python3 tools/withdraw_sources.py --write")
 
 
 def assign_sources(conn, packs):
@@ -357,12 +379,38 @@ def pack_catalogue(conn, source_ids):
             source_ids,
         )
     ]
+    works = sorted(
+        {
+            (title, author)
+            for title, author in conn.execute(
+                f"SELECT title, author FROM sources WHERE id IN ({marks})",
+                source_ids,
+            )
+        },
+        key=lambda work: work_sort_key(work[0]),
+    )
     return {
         "authors": sorted(authors),
         "titles": sorted(titles),
         "tags": tags,
         "traditions": sorted(traditions),
+        # Each work with its author, in reading order, for the list a reader
+        # sees on a pack's page before downloading it. Titles alone can't say
+        # whose a work is once fragments are merged into a collection, and a
+        # list of 338 titles with no names beside them is no help in choosing.
+        # Only fragments carry it (`merge_catalogues` leaves it out): a
+        # collection's works are its fragments' works, so storing them twice
+        # would only make the bundled file larger.
+        "works": [{"title": title, "author": author} for title, author in works],
     }
+
+
+def work_sort_key(title):
+    """Sort titles as a reader would: past a leading article, and with
+    "Volume 2" before "Volume 10"."""
+    text = re.sub(r"^(the|a|an)\s+", "", title.strip().lower())
+    return [(0, int(part), "") if part.isdigit() else (1, 0, part)
+            for part in re.split(r"(\d+)", text) if part]
 
 
 def merge_catalogues(name, parts):
@@ -619,8 +667,9 @@ def main():
     if not DB_PATH.exists():
         sys.exit(f"No corpus at {DB_PATH}")
 
-    fragments, collections = load_config()
+    fragments, collections, withdrawn = load_config()
     conn = sqlite3.connect(DB_PATH)
+    check_withdrawn(conn, withdrawn)
     assignment = assign_sources(conn, fragments)
 
     by_fragment = {}
@@ -712,6 +761,11 @@ def main():
             for c in collections
             if any(f in built for f in c["fragments"])
         ],
+        # Fragments taken out of the library on purpose. The apps remove any
+        # copy a reader installed earlier, and any collection left with
+        # nothing in it; a fragment merely missing from `fragments` is left
+        # alone, so this has to be said rather than implied.
+        "withdrawn": [w["id"] for w in withdrawn],
     }
 
     with open(DIST / "manifest.json", "w") as handle:
@@ -723,6 +777,13 @@ def main():
     # would move the high-water mark for a build nobody can install, and the
     # next real build would then measure itself against fiction.
     ledger["idSpace"] = id_space
+    # The high-water mark never falls. Deleting a withdrawn tradition can lower
+    # MAX(id), and the next ingest would then reuse ids that readers on an
+    # older app still hold for the withdrawn text; kept at the old mark, that
+    # reuse is reported as `occupied` instead of passing silently.
+    previous = read_ledger()
+    if previous:
+        ledger["maxUnitId"] = max(ledger["maxUnitId"], previous["maxUnitId"])
     LEDGER_PATH.write_text(json.dumps(ledger, indent=1) + "\n", encoding="utf-8")
 
     total = sum(f["bytes"] for f in manifest["fragments"])

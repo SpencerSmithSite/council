@@ -26,6 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = ROOT / "assets" / "theology.db"
 UNITS = ROOT / "tools" / "data" / "ccel_units.json"
+LEDGER = ROOT / "tools" / "data" / "id_ledger.json"
 
 
 def slugify(text, taken):
@@ -68,11 +69,55 @@ def ensure_source_types(conn, records):
     return wanted
 
 
+# Readers' highlights, notes and conversations are stored against content-unit
+# ids. A loaded source must therefore never take an id a published pack has
+# carried, and must never delete a source whose ids readers may hold: either
+# one leaves those annotations pointing at nothing, or at the wrong text.
+# `build_packs.py` catches new text landing on old ids, but not a published
+# source that has simply gone, so the loader refuses that itself.
+
+def published_mark(path=None):
+    """The highest content-unit id any published pack has carried, or 0."""
+    path = path or LEDGER
+    if not path.exists():
+        return 0
+    return json.loads(path.read_text(encoding="utf-8")).get("maxUnitId", 0)
+
+
+def first_free_id(conn, mark):
+    """The id the first new unit takes: above everything in the database and
+    above everything ever published, so a pruned source's old ids are never
+    handed to new text."""
+    top = conn.execute("SELECT coalesce(max(id), 0) FROM content_units").fetchone()[0]
+    return max(top, mark) + 1
+
+
+def published_replacements(conn, records, mark):
+    """Sources these records would replace whose units readers may hold: any
+    with a unit at or below the published mark. [(source id, title)]"""
+    hits = []
+    for record in records:
+        titles = [record["title"], *record.get("supersedes", [])]
+        marks = ",".join("?" * len(titles))
+        rows = conn.execute(
+            f"""SELECT s.id, s.title, min(u.id) FROM sources s
+                JOIN content_units u ON u.source_id = s.id
+                WHERE s.title IN ({marks}) GROUP BY s.id""",
+            titles,
+        ).fetchall()
+        hits += [(sid, title) for sid, title, low in rows if low <= mark]
+    return hits
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, default=DB_PATH)
     parser.add_argument("--units", type=Path, default=UNITS)
     parser.add_argument("--write", action="store_true")
+    parser.add_argument(
+        "--replace-published", action="store_true",
+        help="allow replacing a source readers may already hold; their "
+             "highlights and notes on it will no longer be found")
     args = parser.parse_args()
 
     records = json.loads(args.units.read_text(encoding="utf-8"))
@@ -81,6 +126,22 @@ def main():
     for record in records:
         print(f"  {record['title']:<30} {len(record['units']):>4} units  "
               f"{record['tradition']}")
+
+    mark = published_mark()
+    check = sqlite3.connect(args.db)
+    try:
+        published = published_replacements(check, records, mark)
+        print(f"first new unit id: {first_free_id(check, mark)} "
+              f"(published mark {mark})")
+    finally:
+        check.close()
+    if published and not args.replace_published:
+        names = "\n".join(f"  {sid}  {title}" for sid, title in published)
+        raise SystemExit(
+            "These sources are already published, and replacing them would "
+            "orphan readers' highlights and notes on them:\n" + names +
+            "\nCorrect their text in place (tools/correct_in_place.py) "
+            "instead, or pass --replace-published if that is really meant.")
 
     if not args.write:
         print("\ndry run — pass --write to load")
@@ -93,9 +154,7 @@ def main():
     conn = sqlite3.connect(args.db)
     ensure_source_types(conn, records)
     taken = {r[0] for r in conn.execute("SELECT slug FROM sources")}
-    next_unit_id = conn.execute(
-        "SELECT coalesce(max(id), 0) FROM content_units"
-    ).fetchone()[0] + 1
+    next_unit_id = first_free_id(conn, mark)
 
     inserted_sources = inserted_units = 0
 

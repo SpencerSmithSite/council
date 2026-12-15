@@ -5,9 +5,11 @@ import Foundation
 ///
 /// The Bible in a year is the KJV's 1,189 chapters over 365 days; a
 /// confession is its chapters a few a day; any work in the library can be
-/// read the same way. The plan is self-paced: a day's portion moves on when
-/// the reader marks it read, not when the calendar turns, so a missed day
-/// waits rather than piling up.
+/// read the same way. Any day can be marked read, in any order, from the list
+/// of every day. By default the plan is self-paced: the day on Home is the
+/// first one not yet read, so a missed day waits rather than piling up. Gone
+/// by the date (`dayOne` set), the day on Home is the date's, and the days
+/// missed before it show as "3 days behind".
 public struct ReadingPlan: Sendable, Hashable, Identifiable {
     /// Unique among the plans: the time it was begun, in milliseconds.
     public let id: String
@@ -23,14 +25,31 @@ public struct ReadingPlan: Sendable, Hashable, Identifiable {
     /// How many days the sections are spread over. Never more than `count`,
     /// so no day is empty.
     public let days: Int
-    /// How many days' portions have been marked read.
-    public var done: Int
+    /// The days marked read (0 for the first), in any order.
+    public var readDays: Set<Int>
     public let started: Date
-    /// When the last portion was marked read, to tell whether today's is.
+    /// When a portion was last marked read, to tell whether today's is.
     public var lastDone: Date?
+    /// The day marked read last, to take back a mistaken tap.
+    public var lastDay: Int?
+    /// The start of the plan's first day when it goes by the date; nil when
+    /// it is self-paced.
+    public var dayOne: Date?
+    /// The calendar the plan follows when it isn't one stretch of the work
+    /// (`ReadingSchedule.id`, "mcheyne"); nil for a stretch. Such a plan
+    /// stores `first` and `count` as 0, so an app from before calendars
+    /// skips it rather than reading it as a stretch.
+    public let schedule: String?
 
     public init(id: String, name: String, sourceID: Int, title: String, first: Int, count: Int, days: Int,
                 done: Int = 0, started: Date = .now, lastDone: Date? = nil) {
+        self.init(id: id, name: name, sourceID: sourceID, title: title, first: first, count: count, days: days,
+                  readDays: Set(0..<min(max(done, 0), days)), started: started, lastDone: lastDone)
+    }
+
+    public init(id: String, name: String, sourceID: Int, title: String, first: Int, count: Int, days: Int,
+                readDays: Set<Int>, started: Date = .now, lastDone: Date? = nil, lastDay: Int? = nil,
+                dayOne: Date? = nil, schedule: String? = nil) {
         self.id = id
         self.name = name
         self.sourceID = sourceID
@@ -38,12 +57,36 @@ public struct ReadingPlan: Sendable, Hashable, Identifiable {
         self.first = first
         self.count = count
         self.days = days
-        self.done = done
+        self.readDays = readDays.filter { (0..<days).contains($0) }
         self.started = started
         self.lastDone = lastDone
+        self.lastDay = lastDay
+        self.dayOne = dayOne
+        self.schedule = schedule
     }
 
-    public var isFinished: Bool { done >= days }
+    /// How many days have been marked read.
+    public var done: Int { readDays.count }
+
+    public var isFinished: Bool { readDays.count >= days }
+
+    /// Whether the plan goes by the date rather than at the reader's pace.
+    public var byDate: Bool { dayOne != nil }
+
+    public func isRead(_ day: Int) -> Bool { readDays.contains(day) }
+
+    /// The first day not yet read, or nil once every day is.
+    public var nextUnread: Int? { (0..<days).first { !readDays.contains($0) } }
+
+    /// What to read on day `day`: the day's portion for a stretch, or the
+    /// calendar's readings found among the work's section `titles`.
+    public func readings(_ day: Int, titles: [String?], schedule calendar: ReadingSchedule?) -> [PlanReading] {
+        guard let schedule else { return [PlanReading(sections: portion(day), label: nil)] }
+        guard let calendar, calendar.id == schedule, calendar.days.indices.contains(day) else { return [] }
+        return calendar.days[day].compactMap { reading in
+            reading.sections(in: titles).map { PlanReading(sections: $0, label: reading.label) }
+        }
+    }
 
     /// The portion for day `day` (0 for the first), as a range of section
     /// indices: sections spread evenly, so 1,189 chapters over 365 days are
@@ -54,8 +97,41 @@ public struct ReadingPlan: Sendable, Hashable, Identifiable {
         return (first + d * count / days)..<(first + (d + 1) * count / days)
     }
 
-    /// The portion to read next, or nil once the plan is finished.
-    public var current: Range<Int>? { isFinished ? nil : portion(done) }
+    /// The first unread day's portion, or nil once the plan is finished.
+    public var current: Range<Int>? { nextUnread.map(portion) }
+
+    /// Which day of the plan `date` falls on when it goes by the date (0 on
+    /// day one, negative before it, `days` or more after the last), or nil
+    /// when it is self-paced.
+    public func dateDay(_ date: Date, calendar: Calendar = .current) -> Int? {
+        guard let dayOne else { return nil }
+        return calendar.dateComponents([.day], from: calendar.startOfDay(for: dayOne),
+                                       to: calendar.startOfDay(for: date)).day
+    }
+
+    /// The day Home shows on `date`, or nil once every day is read. Gone by
+    /// the date, it is the date's own day, read or not (the first day before
+    /// day one; the first unread day once the dates run past the last);
+    /// self-paced, the first day not yet read.
+    public func day(on date: Date, calendar: Calendar = .current) -> Int? {
+        if let d = dateDay(date, calendar: calendar), d < days {
+            return max(d, 0)
+        }
+        return nextUnread
+    }
+
+    /// How many days before `date`'s are still unread when the plan goes by
+    /// the date: "3 days behind". 0 when self-paced.
+    public func behind(on date: Date, calendar: Calendar = .current) -> Int {
+        guard let d = dateDay(date, calendar: calendar), d > 0 else { return 0 }
+        return (0..<min(d, days)).count(where: { !readDays.contains($0) })
+    }
+
+    /// The date day `day` falls on when the plan goes by the date.
+    public func date(of day: Int, calendar: Calendar = .current) -> Date? {
+        guard let dayOne else { return nil }
+        return calendar.date(byAdding: .day, value: day, to: calendar.startOfDay(for: dayOne))
+    }
 
     /// Whether a portion was marked read on `now`'s calendar day.
     public func read(on now: Date, calendar: Calendar = .current) -> Bool {
@@ -66,13 +142,21 @@ public struct ReadingPlan: Sendable, Hashable, Identifiable {
     /// How far through the plan the reader is, 0 to 1.
     public var fraction: Double { days == 0 ? 0 : min(1, Double(done) / Double(days)) }
 
+    /// How many days from the first are read without a gap: what an older
+    /// app, which only knew a count, takes `done` to mean.
+    var readRun: Int { nextUnread ?? days }
+
     var json: [String: Any] {
         var out: [String: Any] = [
             "id": id, "name": name, "sourceId": sourceID, "title": title,
-            "first": first, "count": count, "days": days, "done": done,
+            "first": first, "count": count, "days": days, "done": readRun,
+            "read": readDays.sorted(),
             "started": Self.milliseconds(started),
         ]
         if let lastDone { out["lastDone"] = Self.milliseconds(lastDone) }
+        if let lastDay { out["lastDay"] = lastDay }
+        if let dayOne { out["dayOne"] = Self.milliseconds(dayOne) }
+        if let schedule { out["schedule"] = schedule }
         return out
     }
 
@@ -83,11 +167,22 @@ public struct ReadingPlan: Sendable, Hashable, Identifiable {
               let first = raw["first"] as? Int, let count = raw["count"] as? Int,
               let days = raw["days"] as? Int, let done = raw["done"] as? Int,
               let started = raw["started"] as? Int,
-              first >= 0, count >= 1, days >= 1, days <= count, done >= 0
+              first >= 0, days >= 1, done >= 0
         else { return nil }
+        let schedule = raw["schedule"] as? String
+        guard schedule != nil || (count >= 1 && days <= count) else { return nil }
+        // Plans written before days could be read out of order have only the
+        // count: the first `done` days.
+        let read = (raw["read"] as? [Any])?.compactMap { $0 as? Int } ?? Array(0..<min(done, days))
         self.init(id: id, name: name, sourceID: sourceID, title: title, first: first, count: count,
-                  days: days, done: min(done, days), started: Date(timeIntervalSince1970: Double(started) / 1000),
-                  lastDone: (raw["lastDone"] as? Int).map { Date(timeIntervalSince1970: Double($0) / 1000) })
+                  days: days, readDays: Set(read), started: Self.date(started),
+                  lastDone: (raw["lastDone"] as? Int).map(Self.date),
+                  lastDay: (raw["lastDay"] as? Int).flatMap { (0..<days).contains($0) ? $0 : nil },
+                  dayOne: (raw["dayOne"] as? Int).map(Self.date), schedule: schedule)
+    }
+
+    private static func date(_ milliseconds: Int) -> Date {
+        Date(timeIntervalSince1970: Double(milliseconds) / 1000)
     }
 
     private static func milliseconds(_ date: Date) -> Int {
@@ -122,30 +217,62 @@ public struct ReadingPlanStore: Sendable {
         save(plans().filter { $0.id != id })
     }
 
-    /// Marks the plan's next portion read, at `now`.
-    public func markRead(_ id: String, at now: Date = .now) {
+    /// Marks day `day` read at `now`, or the first unread day when nil.
+    public func markRead(_ id: String, day: Int? = nil, at now: Date = .now) {
         update(id) { plan in
-            guard !plan.isFinished else { return }
-            plan.done += 1
+            guard let day = day ?? plan.nextUnread, (0..<plan.days).contains(day) else { return }
+            plan.readDays.insert(day)
             plan.lastDone = now
+            plan.lastDay = day
         }
     }
 
-    /// Takes back the last portion marked read: a tap that was meant for
+    /// Ticks or unticks day `day`, from the list of every day.
+    public func setRead(_ id: String, day: Int, _ read: Bool, at now: Date = .now) {
+        guard read else {
+            update(id) { plan in
+                plan.readDays.remove(day)
+                if plan.lastDay == day {
+                    plan.lastDay = nil
+                    plan.lastDone = nil
+                }
+            }
+            return
+        }
+        markRead(id, day: day, at: now)
+    }
+
+    /// Takes back the day marked read last: a tap that was meant for
     /// something else. Today no longer counts as read.
     public func markUnread(_ id: String) {
         update(id) { plan in
-            guard plan.done > 0 else { return }
-            plan.done -= 1
+            guard let day = plan.lastDay ?? plan.readDays.max() else { return }
+            plan.readDays.remove(day)
+            plan.lastDay = nil
             plan.lastDone = nil
         }
     }
 
-    /// Begins the plan again from its first day.
-    public func restart(_ id: String) {
+    /// Goes by the date from `now` on, or back to the reader's own pace. The
+    /// first unread day becomes today's, so nothing is behind at the switch.
+    public func goByDate(_ id: String, _ byDate: Bool, at now: Date = .now, calendar: Calendar = .current) {
         update(id) { plan in
-            plan.done = 0
+            guard byDate else {
+                plan.dayOne = nil
+                return
+            }
+            let today = calendar.startOfDay(for: now)
+            plan.dayOne = calendar.date(byAdding: .day, value: -(plan.nextUnread ?? 0), to: today) ?? today
+        }
+    }
+
+    /// Begins the plan again from its first day (today's, by the date).
+    public func restart(_ id: String, at now: Date = .now, calendar: Calendar = .current) {
+        update(id) { plan in
+            plan.readDays = []
             plan.lastDone = nil
+            plan.lastDay = nil
+            if plan.byDate { plan.dayOne = calendar.startOfDay(for: now) }
         }
     }
 
@@ -170,6 +297,126 @@ public struct ReadingPlanStore: Sendable {
               let raw = try? JSONSerialization.jsonObject(with: data) as? [Any]
         else { return [] }
         return raw.compactMap(ReadingPlan.init(json:))
+    }
+}
+
+/// One thing to read on a plan's day: a stretch of the work's sections, and
+/// for a calendar's reading its own name ("Luke 1:1–38"), since part of a
+/// chapter opens as the whole chapter.
+public struct PlanReading: Sendable, Hashable {
+    public let sections: Range<Int>
+    public let label: String?
+
+    public init(sections: Range<Int>, label: String?) {
+        self.sections = sections
+        self.label = label
+    }
+}
+
+/// A reading calendar: for each day, a few readings from across the Bible,
+/// as M'Cheyne's 1842 calendar gives Old and New Testament each day. Read
+/// from a bundled JSON file (assets/reading_mcheyne.json), the same file the
+/// Flutter app reads.
+public struct ReadingSchedule: Sendable {
+    /// What a plan stores to name it: "mcheyne".
+    public let id: String
+    public let name: String
+    /// One line for the chooser.
+    public let detail: String
+    public let days: [[ScheduledReading]]
+
+    public init(data: Data) throws {
+        struct File: Decodable {
+            let id: String
+            let name: String
+            let detail: String
+            let days: [[String]]
+        }
+        let file = try JSONDecoder().decode(File.self, from: data)
+        let days = try file.days.map { day in
+            try day.map { text in
+                guard let reading = ScheduledReading(text) else {
+                    throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Unreadable reading \(text)"))
+                }
+                return reading
+            }
+        }
+        self.init(id: file.id, name: file.name, detail: file.detail, days: days)
+    }
+
+    public init(id: String, name: String, detail: String, days: [[ScheduledReading]]) {
+        self.id = id
+        self.name = name
+        self.detail = detail
+        self.days = days
+    }
+
+    /// Whether every reading is in a work with these section titles.
+    public func fits(_ titles: [String?]) -> Bool {
+        !days.isEmpty && days.allSatisfy { $0.allSatisfy { $0.sections(in: titles) != nil } }
+    }
+}
+
+/// One reading in a calendar: chapters of a book ("Genesis 9–10"), or a
+/// run of verses ("Luke 1:1–38", "Exodus 11:1–12:21"), which opens its
+/// chapters whole. Books by their KJV section titles' names, so "Psalms 46"
+/// is found as the title "Psalms 46".
+public struct ScheduledReading: Sendable, Hashable {
+    public let book: String
+    public let chapters: ClosedRange<Int>
+    /// The verse it starts at in its first chapter and ends at in its last,
+    /// or nil for whole chapters.
+    public let firstVerse: Int?
+    public let lastVerse: Int?
+
+    public init(book: String, chapters: ClosedRange<Int>, firstVerse: Int? = nil, lastVerse: Int? = nil) {
+        self.book = book
+        self.chapters = chapters
+        self.firstVerse = firstVerse
+        self.lastVerse = lastVerse
+    }
+
+    /// "Genesis 1", "Genesis 9-10", "Luke 1:1-38", "Exodus 11:1-12:21"; nil
+    /// for anything else.
+    public init?(_ text: String) {
+        let pattern = /^(.+?)\s+(\d+)(?::(\d+))?(?:[-–](?:(\d+):)?(\d+))?$/
+        guard let match = text.trimmingCharacters(in: .whitespaces).wholeMatch(of: pattern),
+              let chapter = Int(match.2) else { return nil }
+        let book = String(match.1)
+        let firstVerse = match.3.flatMap { Int($0) }
+        let lastChapter = match.4.flatMap { Int($0) }
+        let end = match.5.flatMap { Int($0) }
+        if let firstVerse {
+            // A run of verses: "1:1-38" in one chapter, "11:1-12:21" across.
+            guard let lastVerse = end else { return nil }
+            let last = lastChapter ?? chapter
+            guard last > chapter || (last == chapter && lastVerse >= firstVerse) else { return nil }
+            self.init(book: book, chapters: chapter...last, firstVerse: firstVerse, lastVerse: lastVerse)
+        } else {
+            guard lastChapter == nil else { return nil }
+            let last = end ?? chapter
+            guard end == nil || last > chapter else { return nil }
+            self.init(book: book, chapters: chapter...last)
+        }
+    }
+
+    /// "Genesis 9–10", "Luke 1:1–38", "Exodus 11:1–12:21".
+    public var label: String {
+        let (first, last) = (chapters.lowerBound, chapters.upperBound)
+        if let firstVerse, let lastVerse {
+            return first == last ? "\(book) \(first):\(firstVerse)–\(lastVerse)"
+                                 : "\(book) \(first):\(firstVerse)–\(last):\(lastVerse)"
+        }
+        return first == last ? "\(book) \(first)" : "\(book) \(first)–\(last)"
+    }
+
+    /// The sections it opens, found by title ("Genesis 9" through
+    /// "Genesis 10"), or nil when the work lacks them.
+    public func sections(in titles: [String?]) -> Range<Int>? {
+        guard let start = titles.firstIndex(of: "\(book) \(chapters.lowerBound)") else { return nil }
+        let end = start + chapters.count - 1
+        guard titles.indices.contains(end), titles[end] == "\(book) \(chapters.upperBound)" else { return nil }
+        return start..<(end + 1)
     }
 }
 

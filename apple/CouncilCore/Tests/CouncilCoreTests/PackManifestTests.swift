@@ -134,6 +134,13 @@ import Testing
         #expect(PackManifest.formatBytes(35_546_726) == "33.9 MB")
     }
 
+    @Test func readsTheWithdrawnFragmentsAndNoneFromAnOlderCatalogue() throws {
+        #expect(try PackManifest.parse(Self.body).withdrawn.isEmpty)
+        let withdrawn = Self.body.replacingOccurrences(
+            of: #""idSpace": 2,"#, with: #""idSpace": 2, "withdrawn": ["f-quaker", "f-adventist"],"#)
+        #expect(try PackManifest.parse(withdrawn).withdrawn == ["f-quaker", "f-adventist"])
+    }
+
     @Test func embeddingCompatibility() throws {
         let base = try PackManifest.parse(Self.body)
         #expect(base.embeddingsCompatible(with: CorpusConstants.embeddingModel), "no identity is trusted")

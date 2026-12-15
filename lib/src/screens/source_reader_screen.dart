@@ -36,12 +36,22 @@ class SourceReaderScreen extends StatefulWidget {
   /// duplicate. Takes precedence over [initialIndex] and over the saved place.
   final int? initialUnitId;
 
+  /// Text in [initialUnitId]'s section to bring into view on opening, such
+  /// as a day's title in a devotional whose sections hold several days.
+  final String? initialFind;
+
+  /// Verses of [initialUnitId] to mark and scroll to: a reference typed into
+  /// Search ("Romans 3:28"). `last` null marks to the end of the section.
+  final ({int first, int? last})? initialVerses;
+
   const SourceReaderScreen({
     super.key,
     required this.sourceId,
     required this.title,
     this.initialIndex,
     this.initialUnitId,
+    this.initialFind,
+    this.initialVerses,
   });
 
   @override
@@ -56,6 +66,10 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   int _index = 0;
   final _scroll = ScrollController();
 
+  /// Whether [SourceReaderScreen.initialVerses] still apply: until the reader
+  /// pages away from the section they are in.
+  bool _marking = true;
+
   final SettingsService _settings = SettingsService();
 
   late final ReadAloudPlayer _player;
@@ -66,7 +80,10 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
 
   /// The section a portion was just marked read at, the plan as it was, and
   /// what to say there.
-  ({int index, ReadingPlan plan, String text})? _marked;
+  ({int index, ReadingPlan plan, int day, String text})? _marked;
+
+  /// M'Cheyne's calendar, for plans through this work that follow it.
+  ReadingSchedule? _mcheyne;
 
   /// The section read-aloud was last heard in, to tell whether the reader is
   /// following it (still on that section) when it moves on to the next.
@@ -140,9 +157,13 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
       WHERE source_id = ? ORDER BY sequence
     ''', [widget.sourceId]);
     final plans = await ReadingPlanStore().load();
+    final mcheyne = plans.any((p) => p.schedule != null)
+        ? await ReadingSchedule.loadMcheyne()
+        : null;
     if (!mounted) return;
     setState(() {
       _sections = sections;
+      _mcheyne = mcheyne;
       _plans = [
         for (final p in plans)
           if (p.sourceId == widget.sourceId) p
@@ -157,9 +178,29 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     // A named unit that is not in the list — a citation kept across a pack
     // change that dropped the passage — falls through to the saved place
     // rather than to nothing.
-    final asked = _indexOfUnit(sections) ?? widget.initialIndex;
+    final unitIndex = _indexOfUnit(sections);
+    final asked = unitIndex ?? widget.initialIndex;
     final start = asked ?? await _settings.getReadingPosition(widget.sourceId);
     await _open(start.clamp(0, sections.length - 1));
+    final find = widget.initialFind;
+    if (unitIndex != null && find != null) _scrollToText(find);
+  }
+
+  /// Brings [text] in the open section into view once it is laid out: as far
+  /// down the page as it is through the section's text, less a little so
+  /// what leads up to it shows. Proportional, not exact, which is near
+  /// enough to land on a day's title among a handful of days.
+  void _scrollToText(String text) {
+    final content = _current?['content'] as String? ?? '';
+    final at = content.indexOf(text);
+    if (at <= 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final position = _scroll.position;
+      final page = position.maxScrollExtent + position.viewportDimension;
+      final target = at / content.length * page - 120;
+      _scroll.jumpTo(target.clamp(0.0, position.maxScrollExtent));
+    });
   }
 
   /// Where [SourceReaderScreen.initialUnitId] sits in the running order.
@@ -181,6 +222,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     if (!mounted) return;
 
     setState(() {
+      if (_current != null) _marking = false;
       _index = bounded;
       _current = unit;
     });
@@ -197,15 +239,44 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     ));
   }
 
-  /// The plans whose portion for today ends at the section on the page.
-  List<ReadingPlan> get _endingHere => [
-        for (final p in _plans)
-          if (p.current case final portion? when portion.end - 1 == _index) p,
-      ];
+  /// The plans with a day to mark whose portion ends at the section on the
+  /// page, and that day: today's (the first unread, self-paced), or, going
+  /// by the date, a missed day being caught up on.
+  List<({ReadingPlan plan, int day})> get _endingHere {
+    final now = DateTime.now();
+    return [
+      for (final p in _plans)
+        if (_dayEndingHere(p, now) case final day?) (plan: p, day: day),
+    ];
+  }
 
-  Future<void> _markRead(ReadingPlan plan) async {
+  int? _dayEndingHere(ReadingPlan plan, DateTime now) {
+    final today = plan.dayOn(now);
+    if (today == null) return null;
+    final titles = [
+      for (final s in _sections ?? const <Map<String, dynamic>>[])
+        s['title'] as String?
+    ];
+    final calendar = plan.schedule == null ? null : _mcheyne;
+    // A day ends with the end of its last reading.
+    bool endsHere(int d) {
+      if (plan.isRead(d)) return false;
+      final readings = plan.readings(d, titles, calendar);
+      return readings.isNotEmpty && readings.last.end - 1 == _index;
+    }
+
+    if (endsHere(today)) return today;
+    final dateDay = plan.dateDay(now);
+    if (dateDay == null) return null;
+    for (var d = 0; d < dateDay && d < plan.days; d++) {
+      if (endsHere(d)) return d;
+    }
+    return null;
+  }
+
+  Future<void> _markRead(ReadingPlan plan, int day) async {
     final store = ReadingPlanStore();
-    await store.markRead(plan.id, DateTime.now());
+    await store.markRead(plan.id, DateTime.now(), day: day);
     final plans = await store.load();
     if (!mounted) return;
     setState(() {
@@ -213,13 +284,13 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
         for (final p in plans)
           if (p.sourceId == widget.sourceId) p
       ];
-      final day = plan.done + 1;
       _marked = (
         index: _index,
         plan: plan,
-        text: day >= plan.days
+        day: day,
+        text: plan.done + 1 >= plan.days
             ? 'Plan read through. Well done.'
-            : 'Day $day of ${plan.days} read',
+            : 'Day ${day + 1} of ${plan.days} read',
       );
     });
   }
@@ -337,6 +408,10 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                               widget.title,
                           speakingStart: speakingHere ? position?.start : null,
                           speakingEnd: speakingHere ? position?.end : null,
+                          markedVerses: _marking &&
+                                  _current?['id'] == widget.initialUnitId
+                              ? widget.initialVerses
+                              : null,
                           // Clear of the pager floating below. The
                           // selection toolbar is an overlay entry, so it
                           // measures from the true screen edge — hence the
@@ -357,16 +432,20 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                             height: 1.6,
                           ),
                         ),
-                        for (final plan in _endingHere)
+                        for (final end in _endingHere)
                           _PlanEnd(
-                            plan: plan,
-                            onMarkRead: () => _markRead(plan),
+                            plan: end.plan,
+                            day: end.day,
+                            onMarkRead: () => _markRead(end.plan, end.day),
                           ),
                         // The same block, the button giving way to the
                         // confirmation, so the page doesn't move.
                         if (_marked case final marked?
                             when marked.index == _index)
-                          _PlanEnd(plan: marked.plan, done: marked.text),
+                          _PlanEnd(
+                              plan: marked.plan,
+                              day: marked.day,
+                              done: marked.text),
                       ],
                     ),
                   ),
@@ -808,11 +887,15 @@ class _ReadAloudBar extends StatelessWidget {
 class _PlanEnd extends StatelessWidget {
   final ReadingPlan plan;
 
+  /// The day (0 for the first) this portion is.
+  final int day;
+
   /// What to say once the portion is marked, in the button's place.
   final String? done;
   final VoidCallback? onMarkRead;
 
-  const _PlanEnd({required this.plan, this.done, this.onMarkRead});
+  const _PlanEnd(
+      {required this.plan, required this.day, this.done, this.onMarkRead});
 
   @override
   Widget build(BuildContext context) {
@@ -826,7 +909,7 @@ class _PlanEnd extends StatelessWidget {
             Container(width: 24, height: 1, color: scheme.primary),
             const SizedBox(height: 16),
             Text(
-              'The end of day ${plan.done + 1} in ${plan.name}',
+              'The end of day ${day + 1} in ${plan.name}',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium
                   ?.copyWith(color: scheme.onSurfaceVariant),

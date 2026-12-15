@@ -9,9 +9,11 @@ import 'package:provider/provider.dart';
 import '../services/database_service.dart';
 import '../services/packs/pack_provider.dart';
 import '../services/read_shelf_service.dart';
+import '../services/scripture_reference.dart';
 import '../services/search/library_scope.dart';
 import '../services/search/quote_check.dart';
 import '../widgets/library_scope_picker.dart';
+import '../widgets/quote_check_widgets.dart';
 import 'content_detail_screen.dart';
 import 'browse_screen.dart';
 import 'source_reader_screen.dart';
@@ -47,6 +49,11 @@ class _ReadScreenState extends State<ReadScreen> {
   /// Set when a search threw rather than returned nothing. The two look the
   /// same on screen otherwise, and they are not the same thing.
   String? _searchError;
+
+  /// The passage the search *is*, when what was typed is a Bible reference
+  /// ("Romans 3:28"): opened straight away, and kept at the top of the
+  /// results for coming back to.
+  ScripturePassage? _scripture;
 
   /// The author or work full-text search is kept inside, or null for the
   /// whole library. Not persisted, for the same reason as [_starredOnly].
@@ -265,6 +272,7 @@ class _ReadScreenState extends State<ReadScreen> {
       _searching = true;
       _searchError = null;
       _quote = null;
+      _scripture = null;
     });
     // Guarded, because the alternative is a spinner that never stops. A throw
     // out of search() — an FTS5 syntax error was one, before the query builder
@@ -273,6 +281,20 @@ class _ReadScreenState extends State<ReadScreen> {
     // the app. A reader is owed a sentence and a usable tab.
     final db = context.read<DatabaseService>();
     try {
+      // A reference goes to its verse: looked up in the King James Version,
+      // unless the search is kept to works that leave it out.
+      final reference = ScriptureReference.parse(text);
+      var scripture =
+          reference == null ? null : await db.scripturePassage(reference);
+      final scope = _scope;
+      if (scripture != null &&
+          scope != null &&
+          !scope.sourceIds.contains(scripture.sourceId)) {
+        scripture = null;
+      }
+      if (!mounted) return;
+      if (scripture != null && _query.text == text) _openScripture(scripture);
+
       var rows = await db.search(text, limit: 40, within: _scope);
       if (!mounted) return;
       // Off the main isolate: forty chapters compared word by word.
@@ -281,11 +303,14 @@ class _ReadScreenState extends State<ReadScreen> {
         contents: [for (final r in rows) r['content'] as String? ?? ''],
         years: [for (final r in rows) r['date_composed'] as String?],
         works: [for (final r in rows) r['source_id'] as int?],
-        known: [
+        // The shelf's authors and every collection's, installed or not: a
+        // line is most often pinned on someone the reader doesn't have.
+        known: {
           for (final s in _sources ?? const <Map<String, dynamic>>[])
             if ((s['author'] as String?)?.trim().isNotEmpty ?? false)
               (s['author'] as String).trim(),
-        ],
+          ...?_packs?.catalogue.authors,
+        }.toList(),
       ));
       if (!mounted || _query.text != text) return;
       // The passage the verdict is about leads, so the card and the first
@@ -302,6 +327,7 @@ class _ReadScreenState extends State<ReadScreen> {
       }
       setState(() {
         _results = rows;
+        _scripture = scripture;
         _quote = quote == null
             ? null
             : _QuoteResult(
@@ -320,6 +346,22 @@ class _ReadScreenState extends State<ReadScreen> {
             'Try different wording.';
       });
     }
+  }
+
+  /// The reader, at the chapter [passage] is in, its verses marked and
+  /// scrolled to.
+  void _openScripture(ScripturePassage passage) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SourceReaderScreen(
+          sourceId: passage.sourceId,
+          title: passage.sourceTitle,
+          initialUnitId: passage.unitId,
+          initialVerses: passage.reference.versesInFirstChapter,
+        ),
+      ),
+    );
   }
 
   /// Search within [scope] from now on, and again for what is in the field
@@ -408,6 +450,8 @@ class _ReadScreenState extends State<ReadScreen> {
           : _results != null
               ? _Results(
                   rows: _results!,
+                  scripture: _scripture,
+                  onOpenScripture: _openScripture,
                   quote: _quote,
                   problem: _searchError,
                   scope: _scope,
@@ -1151,6 +1195,10 @@ _QuoteResult? _checkQuote(
 class _Results extends StatelessWidget {
   final List<Map<String, dynamic>> rows;
 
+  /// The passage the query names as a Bible reference, shown first.
+  final ScripturePassage? scripture;
+  final ValueChanged<ScripturePassage>? onOpenScripture;
+
   /// How closely each row holds the query, and the verdict on it as a
   /// quotation, when it has two words or more.
   final _QuoteResult? quote;
@@ -1168,6 +1216,8 @@ class _Results extends StatelessWidget {
 
   const _Results({
     required this.rows,
+    this.scripture,
+    this.onOpenScripture,
     this.quote,
     this.problem,
     this.scope,
@@ -1177,7 +1227,8 @@ class _Results extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final verdict = quote != null && quote!.offered ? quote!.verdict : null;
-    if (rows.isEmpty) {
+    final scripture = this.scripture;
+    if (rows.isEmpty && scripture == null) {
       final message = problem;
       // A quotation asked about and found nowhere: say so as the answer it
       // is, not as an empty search.
@@ -1228,19 +1279,29 @@ class _Results extends StatelessWidget {
         right: extra,
       ),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      itemCount: rows.length + (verdict == null ? 0 : 1),
-      separatorBuilder: (_, index) => verdict != null && index == 0
-          ? const SizedBox(height: 12)
-          : const Divider(height: 1),
-      itemBuilder: (context, item) {
+      itemCount: rows.length +
+          (verdict == null ? 0 : 1) +
+          (scripture == null ? 0 : 1),
+      separatorBuilder: (_, index) =>
+          index < (verdict == null ? 0 : 1) + (scripture == null ? 0 : 1)
+              ? const SizedBox(height: 12)
+              : const Divider(height: 1),
+      itemBuilder: (context, at) {
+        if (scripture != null && at == 0) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _ScriptureCard(
+              passage: scripture,
+              onOpen: () => onOpenScripture?.call(scripture),
+            ),
+          );
+        }
+        final item = scripture == null ? at : at - 1;
         if (verdict != null && item == 0) {
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: _QuoteVerdictCard(
-              verdict: verdict,
-              row: quote!.lead ? rows.first : null,
-              scope: scope,
-            ),
+            child: _verdictCard(
+                context, verdict, quote!.lead ? rows.first : null, scope),
           );
         }
         final index = verdict == null ? item : item - 1;
@@ -1265,7 +1326,7 @@ class _Results extends StatelessWidget {
                   ),
                   if (match != null && match.kind != QuoteMatchKind.none) ...[
                     const SizedBox(width: 8),
-                    _MatchLabel(match.kind),
+                    QuoteMatchLabel(match.kind),
                   ],
                 ],
               ),
@@ -1314,161 +1375,102 @@ String _snippetAt(String body, int start) {
       '${to < body.length ? '…' : ''}';
 }
 
-/// "Exact" or "Close" beside a result: how much weight it can bear as the
-/// source of what was typed. Nothing for a passage that only shares words.
-class _MatchLabel extends StatelessWidget {
-  final QuoteMatchKind kind;
-
-  const _MatchLabel(this.kind);
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final exact = kind == QuoteMatchKind.exact;
-    final colour =
-        exact ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant;
-    return Semantics(
-      label: exact ? 'Exact match' : 'Close match',
-      excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: colour.withValues(alpha: 0.5), width: 0.5),
-        ),
-        child: Text(
-          exact ? 'Exact' : 'Close',
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: colour,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-    );
-  }
+/// The answer to "is this quote real?" above the results, about [row] (the
+/// first result) when a passage holds the line.
+Widget _verdictCard(BuildContext context, QuoteVerdict verdict,
+    Map<String, dynamic>? row, LibraryScope? scope) {
+  final found = row != null && verdict.kind != QuoteMatchKind.none;
+  final words = found
+      ? QuoteCheck.sourceWords(
+          row['content'] as String? ?? '', verdict.match)
+      : null;
+  return QuoteVerdictCard(
+    verdict: verdict,
+    words: words,
+    author: row?['source_author'] as String?,
+    sourceTitle: row?['source_title'] as String?,
+    title: row?['title'] as String?,
+    within: scope?.name,
+    onOpen: row == null
+        ? null
+        : () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) =>
+                    ContentDetailScreen(contentId: row['id'] as int),
+              ),
+            ),
+  );
 }
 
-/// The answer to "is this quote real?", above the results: how closely the
-/// library holds the line, the words as the source has them, and where.
-class _QuoteVerdictCard extends StatelessWidget {
-  final QuoteVerdict verdict;
+/// The verse a search for a Bible reference names, above the results: the
+/// reference, its words, and where they are from. Opens the chapter at it.
+class _ScriptureCard extends StatelessWidget {
+  final ScripturePassage passage;
+  final VoidCallback onOpen;
 
-  /// The passage that holds it, when one does (the first result).
-  final Map<String, dynamic>? row;
-  final LibraryScope? scope;
-
-  const _QuoteVerdictCard({required this.verdict, this.row, this.scope});
+  const _ScriptureCard({required this.passage, required this.onOpen});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final row = this.row;
-    final content = row?['content'] as String? ?? '';
-    final found = row != null && verdict.kind != QuoteMatchKind.none;
-    var words = found
-        ? content
-            .substring(verdict.match.start, verdict.match.end)
-            .replaceAll(RegExp(r'\s+'), ' ')
-        : verdict.quote;
-    if (words.length > 280) words = '${words.substring(0, 280).trimRight()}…';
-    final author = (row?['source_author'] as String?)?.trim();
-    final source = [
-      if (author != null && author.isNotEmpty) author,
-      if ((row?['source_title'] as String?)?.isNotEmpty ?? false)
-        row!['source_title'] as String,
-      if ((row?['title'] as String?)?.isNotEmpty ?? false)
-        row!['title'] as String,
-    ].join(' · ');
-    final note = found ? verdict.attributionNote(author) : null;
-    final also = found ? verdict.alsoNote : null;
-
-    final card = Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const QuietLabel('Is this quote real?',
-              padding: EdgeInsets.only(bottom: 6)),
-          Text(
-            verdict.headline(within: scope?.name),
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontFamily: kDisplayFontFamily,
-              fontWeight: FontWeight.w400,
-              fontSize: 24,
-              height: 1.1,
-              color: scheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            verdict.explanation(within: scope?.name),
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
-          ),
-          if (found) ...[
-            const SizedBox(height: 14),
-            QuietQuoted(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return QuietCell(
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const QuietLabel('Go to the passage',
+                  padding: EdgeInsets.only(bottom: 6)),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    words,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontFamily: kReadingFontFamily,
-                      color: scheme.onSurface,
-                      height: 1.45,
+                  Expanded(
+                    child: Text(
+                      passage.reference.display,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontFamily: kDisplayFontFamily,
+                        fontWeight: FontWeight.w400,
+                        fontSize: 24,
+                        height: 1.1,
+                        color: scheme.onSurface,
+                      ),
                     ),
                   ),
-                  if (source.isNotEmpty) ...[
+                  Icon(Icons.chevron_right, color: scheme.primary),
+                ],
+              ),
+              const SizedBox(height: 12),
+              QuietQuoted(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      passage.quote(maxLength: 280),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontFamily: kReadingFontFamily,
+                        color: scheme.onSurface,
+                        height: 1.45,
+                      ),
+                    ),
                     const SizedBox(height: 6),
                     Text(
-                      source,
+                      passage.sourceTitle,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
-                ],
-              ),
-            ),
-          ],
-          if (note != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              note,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-          if (also != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              also,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ],
-        ],
-      ),
-    );
-
-    return QuietCell(
-      child: found
-          ? InkWell(
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      ContentDetailScreen(contentId: row['id'] as int),
                 ),
               ),
-              child: card,
-            )
-          : card,
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -55,6 +55,9 @@ class _PlanPickerState extends State<_PlanPicker> {
   _Chosen? _chosen;
   String? _problem;
 
+  /// M'Cheyne's calendar, offered when the Bible has all its readings.
+  ReadingSchedule? _mcheyne;
+
   @override
   void initState() {
     super.initState();
@@ -72,6 +75,7 @@ class _PlanPickerState extends State<_PlanPicker> {
       final verses = await DailyVerses.load();
       final works = await widget.db.scopeSources();
       final bibleTitles = await widget.db.getSectionTitles(verses.sourceId);
+      final mcheyne = await ReadingSchedule.loadMcheyne();
       String bibleTitle = 'The Holy Bible';
       for (final w in works) {
         if (w['id'] == verses.sourceId) bibleTitle = w['title'] as String;
@@ -84,6 +88,7 @@ class _PlanPickerState extends State<_PlanPicker> {
         if (bibleTitles.isNotEmpty) {
           _bible =
               (id: verses.sourceId, title: bibleTitle, titles: bibleTitles);
+          if (mcheyne != null && mcheyne.fits(bibleTitles)) _mcheyne = mcheyne;
         }
       });
     } catch (_) {
@@ -109,6 +114,7 @@ class _PlanPickerState extends State<_PlanPicker> {
     required int first,
     required int count,
     required int days,
+    String? schedule,
   }) {
     final now = DateTime.now();
     Navigator.pop(
@@ -122,6 +128,7 @@ class _PlanPickerState extends State<_PlanPicker> {
         count: count,
         days: days,
         started: now,
+        schedule: schedule,
       ),
     );
   }
@@ -224,6 +231,21 @@ class _PlanPickerState extends State<_PlanPicker> {
                 days: preset.days,
               ),
             ),
+        if (_mcheyne case final calendar?)
+          _row(
+            context,
+            title: calendar.name,
+            subtitle: calendar.detail,
+            opens: false,
+            onTap: () => _begin(
+              name: calendar.name,
+              work: bible,
+              first: 0,
+              count: 0,
+              days: calendar.days.length,
+              schedule: calendar.id,
+            ),
+          ),
       ],
       if (works != null) ...[
         QuietLabel(text.isEmpty ? 'Any work, a little a day' : 'Works',

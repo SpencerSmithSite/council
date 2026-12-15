@@ -45,6 +45,12 @@
       },
       "traditions": [
         "Scripture"
+      ],
+      "works": [
+        {
+          "title": "The Holy Bible: World English Bible",
+          "author": "World English Bible"
+        }
       ]
     },
     "f-bible-asv": {
@@ -74,6 +80,12 @@
       },
       "traditions": [
         "Scripture"
+      ],
+      "works": [
+        {
+          "title": "The Holy Bible: American Standard Version",
+          "author": "American Standard Version"
+        }
       ]
     },
     "f-bible-brenton": {
@@ -101,6 +113,12 @@
       },
       "traditions": [
         "Scripture"
+      ],
+      "works": [
+        {
+          "title": "The Septuagint (Brenton's English Translation)",
+          "author": "Lancelot C. L. Brenton"
+        }
       ]
     },
     "f-bible-dra": {
@@ -131,6 +149,12 @@
       },
       "traditions": [
         "Scripture"
+      ],
+      "works": [
+        {
+          "title": "The Holy Bible: Douay-Rheims (Challoner Revision)",
+          "author": "Richard Challoner"
+        }
       ]
     },
     "f-chrysostom": {
@@ -199,6 +223,152 @@
       },
       "traditions": [
         "Early Church"
+      ],
+      "works": [
+        {
+          "title": "Commentary on Galatians",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Correspondence with Pope Innocent I",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "First Homily on Eutropius",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Four Letters to Olympias",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homilies on Acts",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homilies on Colossians",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homilies on Ephesians",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homilies on First Corinthians",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homilies on First Thessalonians",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homilies on First Timothy",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homilies on Philemon",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homilies on Philippians",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homilies on Romans",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homilies on Second Corinthians",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homilies on Second Thessalonians",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homilies on Second Timothy",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homilies on the Epistle to the Hebrews",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homilies on the Gospel of John",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homilies on the Gospel of St. Matthew",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homilies on the Statues",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homilies on Titus",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homily Against Publishing the Errors of the Brethren",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homily Concerning \"Lowliness of Mind\"",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homily on St. Babylas",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homily on St. Ignatius",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homily on the Paralytic Lowered Through the Roof",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homily on the Passage \"Father, if it be possible ...\"",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Homily on the Passage \"If your enemy hunger, feed him.\"",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Instructions to Catechumens",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Letter to a Young Widow",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Letter to Some Priests of Antioch",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "No One Can Harm the Man Who Does Not Injure Himself",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "On the Priesthood",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Second Homily on Eutropius (After His Captivity)",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Three Homilies on the Power of Satan",
+          "author": "John Chrysostom"
+        },
+        {
+          "title": "Two Letters to Theodore After His Fall",
+          "author": "John Chrysostom"
+        }
       ]
     },
     "f-augustine": {
@@ -279,6 +449,200 @@
       },
       "traditions": [
         "Early Church"
+      ],
+      "works": [
+        {
+          "title": "Acts or Disputation Against Fortunatus the Manichaean",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "Against the Epistle of Manichaeus Called Fundamental",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "Against Two Letters of the Pelagians",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "Answer to Letters of Petilian, Bishop of Cirta",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "Christian Doctrine",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "City of God",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "Concerning Faith of Things Not Seen",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "Concerning the Nature of Good, Against the Manichaeans",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "Confessions",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "The Enarrations, or Expositions, on the Psalms",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "The Enchiridion",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "The Harmony of the Gospels",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "Homilies on the First Epistle of John",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "Letters",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "Merits and Remission of Sin, and Infant Baptism",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On Baptism, Against the Donatists",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On Care to be Had For the Dead",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On Continence",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On Faith and the Creed",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On Grace and Free Will",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On Holy Virginity",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On Lying",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On Man's Perfection in Righteousness",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On Marriage and Concupiscence",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On Nature and Grace",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On Patience",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On Rebuke and Grace",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On the Catechising of the Uninstructed",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On the Creed: A Sermon to Catechumens",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On the Good of Marriage",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On the Good of Widowhood",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On the Grace of Christ, and on Original Sin",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On the Holy Trinity",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On the Morals of the Catholic Church",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On the Morals of the Manichaeans",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On the Proceedings of Pelagius",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On the Profit of Believing",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On the Soul and its Origin",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On the Spirit and the Letter",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On the Work of Monks",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "On Two Souls, Against the Manichaeans",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "Our Lord's Sermon on the Mount",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "The Predestination of the Saints/Gift of Perseverance",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "Reply to Faustus the Manichaean",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "Sermons on Selected Lessons of the New Testament",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "Soliloquies",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "To Consentius: Against Lying",
+          "author": "Augustine of Hippo"
+        },
+        {
+          "title": "Tractates on the Gospel of John",
+          "author": "Augustine of Hippo"
+        }
       ]
     },
     "f-tertullian": {
@@ -344,6 +708,140 @@
       },
       "traditions": [
         "Early Church"
+      ],
+      "works": [
+        {
+          "title": "Ad Martyras",
+          "author": "Tertullian"
+        },
+        {
+          "title": "Ad Nationes",
+          "author": "Tertullian"
+        },
+        {
+          "title": "Against Hermogenes",
+          "author": "Tertullian"
+        },
+        {
+          "title": "Against Marcion",
+          "author": "Tertullian"
+        },
+        {
+          "title": "Against Praxeas",
+          "author": "Tertullian"
+        },
+        {
+          "title": "Against the Valentinians",
+          "author": "Tertullian"
+        },
+        {
+          "title": "An Answer to the Jews",
+          "author": "Tertullian"
+        },
+        {
+          "title": "The Apology",
+          "author": "Tertullian"
+        },
+        {
+          "title": "Appendix (Against All Heresies)",
+          "author": "Tertullian"
+        },
+        {
+          "title": "De Corona (The Chaplet)",
+          "author": "Tertullian"
+        },
+        {
+          "title": "De Fuga in Persecutione",
+          "author": "Tertullian"
+        },
+        {
+          "title": "De Spectaculis (The Shows)",
+          "author": "Tertullian"
+        },
+        {
+          "title": "The Martyrdom of Perpetua and Felicity",
+          "author": "Tertullian"
+        },
+        {
+          "title": "Of Patience",
+          "author": "Tertullian"
+        },
+        {
+          "title": "On Baptism",
+          "author": "Tertullian"
+        },
+        {
+          "title": "On Exhortation to Chastity",
+          "author": "Tertullian"
+        },
+        {
+          "title": "On Fasting",
+          "author": "Tertullian"
+        },
+        {
+          "title": "On Idolatry",
+          "author": "Tertullian"
+        },
+        {
+          "title": "On Modesty",
+          "author": "Tertullian"
+        },
+        {
+          "title": "On Monogamy",
+          "author": "Tertullian"
+        },
+        {
+          "title": "On Prayer",
+          "author": "Tertullian"
+        },
+        {
+          "title": "On Repentance",
+          "author": "Tertullian"
+        },
+        {
+          "title": "On the Apparel of Women",
+          "author": "Tertullian"
+        },
+        {
+          "title": "On the Flesh of Christ",
+          "author": "Tertullian"
+        },
+        {
+          "title": "On the Pallium",
+          "author": "Tertullian"
+        },
+        {
+          "title": "On the Resurrection of the Flesh",
+          "author": "Tertullian"
+        },
+        {
+          "title": "On the Veiling of Virgins",
+          "author": "Tertullian"
+        },
+        {
+          "title": "The Prescription Against Heretics",
+          "author": "Tertullian"
+        },
+        {
+          "title": "Scorpiace",
+          "author": "Tertullian"
+        },
+        {
+          "title": "The Soul's Testimony",
+          "author": "Tertullian"
+        },
+        {
+          "title": "To His Wife",
+          "author": "Tertullian"
+        },
+        {
+          "title": "To Scapula",
+          "author": "Tertullian"
+        },
+        {
+          "title": "A Treatise on the Soul",
+          "author": "Tertullian"
+        }
       ]
     },
     "f-origen": {
@@ -384,6 +882,40 @@
       },
       "traditions": [
         "Early Church"
+      ],
+      "works": [
+        {
+          "title": "Africanus to Origen",
+          "author": "Origen"
+        },
+        {
+          "title": "Against Celsus",
+          "author": "Origen"
+        },
+        {
+          "title": "Commentary on the Gospel of John",
+          "author": "Origen"
+        },
+        {
+          "title": "Commentary on the Gospel of Matthew",
+          "author": "Origen"
+        },
+        {
+          "title": "De Principiis",
+          "author": "Origen"
+        },
+        {
+          "title": "Letter of Origen to Gregory",
+          "author": "Origen"
+        },
+        {
+          "title": "Origen to Africanus",
+          "author": "Origen"
+        },
+        {
+          "title": "Origen to Gregory",
+          "author": "Origen"
+        }
       ]
     },
     "f-gregory-nyssa": {
@@ -431,6 +963,68 @@
       },
       "traditions": [
         "Early Church"
+      ],
+      "works": [
+        {
+          "title": "Against Eunomius",
+          "author": "Gregory of Nyssa"
+        },
+        {
+          "title": "Answer to Eunomius' Second Book",
+          "author": "Gregory of Nyssa"
+        },
+        {
+          "title": "Funeral Oration on Meletius",
+          "author": "Gregory of Nyssa"
+        },
+        {
+          "title": "The Great Catechism",
+          "author": "Gregory of Nyssa"
+        },
+        {
+          "title": "Letters",
+          "author": "Gregory of Nyssa"
+        },
+        {
+          "title": "On \"Not Three Gods\" (To Ablabius)",
+          "author": "Gregory of Nyssa"
+        },
+        {
+          "title": "On Infants' Early Deaths",
+          "author": "Gregory of Nyssa"
+        },
+        {
+          "title": "On Pilgrimages",
+          "author": "Gregory of Nyssa"
+        },
+        {
+          "title": "On the Baptism of Christ (Sermon for the Day of Lights)",
+          "author": "Gregory of Nyssa"
+        },
+        {
+          "title": "On the Faith (To Simplicius)",
+          "author": "Gregory of Nyssa"
+        },
+        {
+          "title": "On the Holy Spirit (Against the Followers of Macedonius)",
+          "author": "Gregory of Nyssa"
+        },
+        {
+          "title": "On the Holy Trinity, and of the Godhead of the Holy Spirit (To Eustathius)",
+          "author": "Gregory of Nyssa"
+        },
+        {
+          "title": "On the Making of Man",
+          "author": "Gregory of Nyssa"
+        },
+        {
+          "title": "On the Soul and the Resurrection",
+          "author": "Gregory of Nyssa"
+        },
+        {
+          "title": "On Virginity",
+          "author": "Gregory of Nyssa"
+        }
       ]
     },
     "f-athanasius": {
@@ -481,6 +1075,88 @@
       },
       "traditions": [
         "Early Church"
+      ],
+      "works": [
+        {
+          "title": "Ad Afros Epistola Synodica",
+          "author": "Athanasius"
+        },
+        {
+          "title": "Ad Episcopus Aegypti et Libyae",
+          "author": "Athanasius"
+        },
+        {
+          "title": "Against the Heathen",
+          "author": "Athanasius"
+        },
+        {
+          "title": "Apologia ad Constantium",
+          "author": "Athanasius"
+        },
+        {
+          "title": "Apologia Contra Arianos",
+          "author": "Athanasius"
+        },
+        {
+          "title": "Apologia de Fuga",
+          "author": "Athanasius"
+        },
+        {
+          "title": "Circular Letter",
+          "author": "Athanasius"
+        },
+        {
+          "title": "De Decretis",
+          "author": "Athanasius"
+        },
+        {
+          "title": "De Sententia Dionysii",
+          "author": "Athanasius"
+        },
+        {
+          "title": "De Synodis",
+          "author": "Athanasius"
+        },
+        {
+          "title": "Deposition of Arius",
+          "author": "Athanasius"
+        },
+        {
+          "title": "Four Discourses Against the Arians",
+          "author": "Athanasius"
+        },
+        {
+          "title": "Historia Acephala",
+          "author": "Athanasius"
+        },
+        {
+          "title": "Historia Arianorum",
+          "author": "Athanasius"
+        },
+        {
+          "title": "Letters",
+          "author": "Athanasius"
+        },
+        {
+          "title": "On Luke 10:22 (Matthew 11:27)",
+          "author": "Athanasius"
+        },
+        {
+          "title": "On the Incarnation of the Word",
+          "author": "Athanasius"
+        },
+        {
+          "title": "Statement of Faith",
+          "author": "Athanasius"
+        },
+        {
+          "title": "Tomus ad Antiochenos",
+          "author": "Athanasius"
+        },
+        {
+          "title": "Vita S. Antoni (Life of St. Anthony)",
+          "author": "Athanasius"
+        }
       ]
     },
     "f-clement-alexandria": {
@@ -515,6 +1191,28 @@
       },
       "traditions": [
         "Early Church"
+      ],
+      "works": [
+        {
+          "title": "Exhortation to the Heathen",
+          "author": "Clement of Alexandria"
+        },
+        {
+          "title": "Fragments",
+          "author": "Clement of Alexandria"
+        },
+        {
+          "title": "The Instructor",
+          "author": "Clement of Alexandria"
+        },
+        {
+          "title": "The Stromata, or Miscellanies",
+          "author": "Clement of Alexandria"
+        },
+        {
+          "title": "Who is the Rich Man That Shall Be Saved?",
+          "author": "Clement of Alexandria"
+        }
       ]
     },
     "f-ambrose": {
@@ -558,6 +1256,52 @@
       },
       "traditions": [
         "Early Church"
+      ],
+      "works": [
+        {
+          "title": "Concerning Virgins",
+          "author": "Ambrose"
+        },
+        {
+          "title": "Concerning Widows",
+          "author": "Ambrose"
+        },
+        {
+          "title": "Letters",
+          "author": "Ambrose"
+        },
+        {
+          "title": "Memorial of Symmachus",
+          "author": "Ambrose"
+        },
+        {
+          "title": "On Repentance",
+          "author": "Ambrose"
+        },
+        {
+          "title": "On the Christian Faith (De fide)",
+          "author": "Ambrose"
+        },
+        {
+          "title": "On the Death of Satyrus",
+          "author": "Ambrose"
+        },
+        {
+          "title": "On the Duties of the Clergy",
+          "author": "Ambrose"
+        },
+        {
+          "title": "On the Holy Spirit",
+          "author": "Ambrose"
+        },
+        {
+          "title": "On the Mysteries",
+          "author": "Ambrose"
+        },
+        {
+          "title": "Sermon against Auxentius",
+          "author": "Ambrose"
+        }
       ]
     },
     "f-calvin": {
@@ -640,6 +1384,204 @@
       },
       "traditions": [
         "Reformed"
+      ],
+      "works": [
+        {
+          "title": "Commentaries on the Catholic Epistles",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Acts - Volume 1",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Acts - Volume 2",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Corinthians - Volume 1",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Corinthians - Volume 2",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Daniel - Volume 1",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Daniel - Volume 2",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Ezekiel - Volume 1",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Ezekiel - Volume 2",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Galatians and Ephesians",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Genesis - Volume 1",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Genesis - Volume 2",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Habakkuk, Zephaniah, Haggai",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Hebrews",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Hosea",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Isaiah - Volume 1",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Isaiah - Volume 2",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Isaiah - Volume 3",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Isaiah - Volume 4",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Jeremiah and Lamentations - Volume 1",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Jeremiah and Lamentations - Volume 2",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Jeremiah and Lamentations - Volume 3",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Jeremiah and Lamentations - Volume 4",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Jeremiah and Lamentations - Volume 5",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Joel, Amos, Obadiah",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on John - Volume 1",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on John - Volume 2",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Jonah, Micah, Nahum",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Joshua",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Matthew, Mark, Luke - Volume 1",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Matthew, Mark, Luke - Volume 2",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Matthew, Mark, Luke - Volume 3",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Philippians, Colossians, and Thessalonians",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Psalms - Volume 1",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Psalms - Volume 2",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Psalms - Volume 3",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Psalms - Volume 4",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Psalms - Volume 5",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Romans",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Timothy, Titus, Philemon",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Commentary on Zechariah, Malachi",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Harmony of the Law - Volume 1",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Harmony of the Law - Volume 2",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Harmony of the Law - Volume 3",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Harmony of the Law - Volume 4",
+          "author": "John Calvin"
+        },
+        {
+          "title": "The Institutes of the Christian Religion",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Of Prayer--A Perpetual Exercise of Faith. The Daily Benefits Derived from It.",
+          "author": "John Calvin"
+        },
+        {
+          "title": "On the Christian Life",
+          "author": "John Calvin"
+        },
+        {
+          "title": "A Treatise on Relics",
+          "author": "John Calvin"
+        }
       ]
     },
     "f-henry": {
@@ -678,6 +1620,32 @@
       },
       "traditions": [
         "Reformed"
+      ],
+      "works": [
+        {
+          "title": "Commentary on the Whole Bible Volume I (Genesis to Deuteronomy)",
+          "author": "Matthew Henry"
+        },
+        {
+          "title": "Commentary on the Whole Bible Volume II (Joshua to Esther)",
+          "author": "Matthew Henry"
+        },
+        {
+          "title": "Commentary on the Whole Bible Volume III (Job to Song of Solomon)",
+          "author": "Matthew Henry"
+        },
+        {
+          "title": "Commentary on the Whole Bible Volume IV (Isaiah to Malachi)",
+          "author": "Matthew Henry"
+        },
+        {
+          "title": "Commentary on the Whole Bible Volume V (Matthew to John)",
+          "author": "Matthew Henry"
+        },
+        {
+          "title": "Commentary on the Whole Bible Volume VI (Acts to Revelation)",
+          "author": "Matthew Henry"
+        }
       ]
     },
     "f-spurgeon": {
@@ -784,6 +1752,304 @@
       },
       "traditions": [
         "Baptist"
+      ],
+      "works": [
+        {
+          "title": "All of Grace",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Faith's Checkbook",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Morning and Evening: Daily Readings",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "A Puritan Catechism",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 01: 1855",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 02: 1856",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 03: 1857",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 04: 1858",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 05: 1859",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 06: 1860",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 07: 1861",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 08: 1862",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 09: 1863",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 10: 1864",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 11: 1865",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 12: 1866",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 13: 1867",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 14: 1868",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 15: 1869",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 16: 1870",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 17: 1871",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 18: 1872",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 19: 1873",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 20: 1874",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 21: 1875",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 22: 1876",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 23: 1877",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 24: 1878",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 25: 1879",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 26: 1880",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 27: 1881",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 28: 1882",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 29: 1883",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 30: 1884",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 31: 1885",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 32: 1886",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 33: 1887",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 34: 1888",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 35: 1889",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 36: 1890",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 37: 1891",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 38: 1892",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 39: 1893",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 40: 1894",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 41: 1895",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 42: 1896",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 43: 1897",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 44: 1898",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 45: 1899",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 46: 1900",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 47: 1901",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 48: 1902",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 49: 1903",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 50: 1904",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 51: 1905",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 52: 1906",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 53: 1907",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 54: 1908",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 55: 1909",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 56: 1910",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 57: 1911",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 58: 1912",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 59: 1913",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 60: 1914",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 61: 1915",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 62: 1916",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Spurgeon's Sermons Volume 63: 1917",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "Till He Come",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "The Treasury of David \u2014 Psalms 1-41",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "The Treasury of David \u2014 Psalms 42-72",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "The Treasury of David \u2014 Psalms 73-89",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "The Treasury of David \u2014 Psalms 90-106",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "The Treasury of David \u2014 Psalms 107-119",
+          "author": "Charles Haddon Spurgeon"
+        },
+        {
+          "title": "The Treasury of David \u2014 Psalms 120-150",
+          "author": "Charles Haddon Spurgeon"
+        }
       ]
     },
     "f-edwards": {
@@ -822,6 +2088,36 @@
       },
       "traditions": [
         "Reformed"
+      ],
+      "works": [
+        {
+          "title": "Freedom of the Will",
+          "author": "Jonathan Edwards"
+        },
+        {
+          "title": "Religious Affections",
+          "author": "Jonathan Edwards"
+        },
+        {
+          "title": "Select Sermons",
+          "author": "Jonathan Edwards"
+        },
+        {
+          "title": "Treatise on Grace",
+          "author": "Jonathan Edwards"
+        },
+        {
+          "title": "An Unpublished Essay on the Trinity",
+          "author": "Jonathan Edwards"
+        },
+        {
+          "title": "The Works of Jonathan Edwards, Volume One",
+          "author": "Jonathan Edwards"
+        },
+        {
+          "title": "The Works of Jonathan Edwards, Volume Two",
+          "author": "Jonathan Edwards"
+        }
       ]
     },
     "f-luther": {
@@ -860,6 +2156,32 @@
       },
       "traditions": [
         "Lutheran"
+      ],
+      "works": [
+        {
+          "title": "Concerning Christian Liberty",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "First Principles of the Reformation or the Ninety-five Theses and the Three Primary Works",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "The Large Catechism",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "Preface to the Letter of St. Paul to the Romans",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "Table Talk",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "A Treatise on Good Works",
+          "author": "Martin Luther"
+        }
       ]
     },
     "f-bunyan": {
@@ -889,6 +2211,20 @@
       },
       "traditions": [
         "Baptist"
+      ],
+      "works": [
+        {
+          "title": "The Holy War",
+          "author": "John Bunyan"
+        },
+        {
+          "title": "Miscellaneous Pieces",
+          "author": "John Bunyan"
+        },
+        {
+          "title": "The Pilgrim's Progress",
+          "author": "John Bunyan"
+        }
       ]
     },
     "f-barnes": {
@@ -923,6 +2259,12 @@
       },
       "traditions": [
         "Reformed"
+      ],
+      "works": [
+        {
+          "title": "Barnes' New Testament Notes",
+          "author": "Albert Barnes"
+        }
       ]
     },
     "f-baxter": {
@@ -955,6 +2297,16 @@
       },
       "traditions": [
         "Reformed"
+      ],
+      "works": [
+        {
+          "title": "The Reformed Pastor",
+          "author": "Richard Baxter"
+        },
+        {
+          "title": "The Saints' Everlasting Rest",
+          "author": "Richard Baxter"
+        }
       ]
     },
     "f-hodge": {
@@ -992,6 +2344,24 @@
       },
       "traditions": [
         "Reformed"
+      ],
+      "works": [
+        {
+          "title": "A Commentary on the Epistle to the Ephesians",
+          "author": "Charles Hodge"
+        },
+        {
+          "title": "Systematic Theology - Volume I",
+          "author": "Charles Hodge"
+        },
+        {
+          "title": "Systematic Theology - Volume II",
+          "author": "Charles Hodge"
+        },
+        {
+          "title": "Systematic Theology - Volume III",
+          "author": "Charles Hodge"
+        }
       ]
     },
     "f-manton": {
@@ -1033,6 +2403,44 @@
       },
       "traditions": [
         "Reformed"
+      ],
+      "works": [
+        {
+          "title": "The Complete Works of Thomas Manton, D.D. Vol. I",
+          "author": "Thomas Manton"
+        },
+        {
+          "title": "The Complete Works of Thomas Manton, D.D. Vol. II",
+          "author": "Thomas Manton"
+        },
+        {
+          "title": "The Complete Works of Thomas Manton, D.D. Vol. III",
+          "author": "Thomas Manton"
+        },
+        {
+          "title": "The Complete Works of Thomas Manton, D.D. Vol. IV",
+          "author": "Thomas Manton"
+        },
+        {
+          "title": "The Complete Works of Thomas Manton, D.D. Vol. V",
+          "author": "Thomas Manton"
+        },
+        {
+          "title": "The Complete Works of Thomas Manton, D.D. Vol. VIII",
+          "author": "Thomas Manton"
+        },
+        {
+          "title": "The Works of Thomas Manton, D.D. Vol. VI",
+          "author": "Thomas Manton"
+        },
+        {
+          "title": "The Works of Thomas Manton, D.D. Vol. VII",
+          "author": "Thomas Manton"
+        },
+        {
+          "title": "The Works of Thomas Manton, D.D. Vol. XX",
+          "author": "Thomas Manton"
+        }
       ]
     },
     "f-gill": {
@@ -1068,6 +2476,20 @@
       },
       "traditions": [
         "Baptist"
+      ],
+      "works": [
+        {
+          "title": "A Body of Practical Divinity",
+          "author": "John Gill"
+        },
+        {
+          "title": "Doctrinal Divinity",
+          "author": "John Gill"
+        },
+        {
+          "title": "An Exposition of the Book of Solomon's Song",
+          "author": "John Gill"
+        }
       ]
     },
     "f-knox": {
@@ -1103,6 +2525,24 @@
       },
       "traditions": [
         "Reformed"
+      ],
+      "works": [
+        {
+          "title": "The First Blast of the Trumpet Against the Monstrous Regiment of Women.",
+          "author": "John Knox"
+        },
+        {
+          "title": "The History of the Reformation of Religion in Scotland",
+          "author": "John Knox"
+        },
+        {
+          "title": "Treatise on Prayer",
+          "author": "John Knox"
+        },
+        {
+          "title": "The Works of John Knox, Vol. 1 (of 6)",
+          "author": "John Knox"
+        }
       ]
     },
     "f-watson": {
@@ -1139,6 +2579,24 @@
       },
       "traditions": [
         "Reformed"
+      ],
+      "works": [
+        {
+          "title": "The Beatitudes: An Exposition of Matthew 5:1-12",
+          "author": "Thomas Watson"
+        },
+        {
+          "title": "A Body of Divinity",
+          "author": "Thomas Watson"
+        },
+        {
+          "title": "A Divine Cordial, or, The transcendent priviledge of those that love God and are savingly called ...",
+          "author": "Thomas Watson"
+        },
+        {
+          "title": "The Ten Commandments",
+          "author": "Thomas Watson"
+        }
       ]
     },
     "f-murray": {
@@ -1178,6 +2636,44 @@
       },
       "traditions": [
         "Reformed"
+      ],
+      "works": [
+        {
+          "title": "Absolute Surrender",
+          "author": "Andrew Murray"
+        },
+        {
+          "title": "The Deeper Christian Life",
+          "author": "Andrew Murray"
+        },
+        {
+          "title": "The Master's Indwelling",
+          "author": "Andrew Murray"
+        },
+        {
+          "title": "The School of Obedience",
+          "author": "Andrew Murray"
+        },
+        {
+          "title": "The True Vine: Meditations for a Month on John 15:1-16",
+          "author": "Andrew Murray"
+        },
+        {
+          "title": "The Two Covenants",
+          "author": "Andrew Murray"
+        },
+        {
+          "title": "Waiting On God!",
+          "author": "Andrew Murray"
+        },
+        {
+          "title": "With Christ in the School of Prayer",
+          "author": "Andrew Murray"
+        },
+        {
+          "title": "Working For God!",
+          "author": "Andrew Murray"
+        }
       ]
     },
     "f-flavel": {
@@ -1211,6 +2707,20 @@
       },
       "traditions": [
         "Reformed"
+      ],
+      "works": [
+        {
+          "title": "Christ Altogether Lovely",
+          "author": "John Flavel"
+        },
+        {
+          "title": "Pneumatologia: A Treatise of the Soul of Man",
+          "author": "John Flavel"
+        },
+        {
+          "title": "A Saint Indeed or the Great Work of a Christian in Keeping the Heart in the Several Conditions of Life",
+          "author": "John Flavel"
+        }
       ]
     },
     "f-ryle": {
@@ -1245,6 +2755,20 @@
       },
       "traditions": [
         "Anglican"
+      ],
+      "works": [
+        {
+          "title": "Expository Thoughts on Matthew",
+          "author": "John Charles Ryle"
+        },
+        {
+          "title": "Holiness: Its Nature, Hindrances, Difficulties, and Roots",
+          "author": "John Charles Ryle"
+        },
+        {
+          "title": "The Upper Room: Being a Few Truths for the Times",
+          "author": "John Charles Ryle"
+        }
       ]
     },
     "f-newton": {
@@ -1278,6 +2802,20 @@
       },
       "traditions": [
         "Anglican"
+      ],
+      "works": [
+        {
+          "title": "Messiah Vol. 1",
+          "author": "John Newton"
+        },
+        {
+          "title": "Messiah Vol. 2",
+          "author": "John Newton"
+        },
+        {
+          "title": "Olney Hymns",
+          "author": "John Newton"
+        }
       ]
     },
     "f-law": {
@@ -1312,6 +2850,24 @@
       },
       "traditions": [
         "Anglican"
+      ],
+      "works": [
+        {
+          "title": "An Humble, Affectionate, and Earnest Address to the Clergy",
+          "author": "William Law"
+        },
+        {
+          "title": "A Serious Call to a Devout and Holy Life",
+          "author": "William Law"
+        },
+        {
+          "title": "Spirit of Love",
+          "author": "William Law"
+        },
+        {
+          "title": "The Spirit of Prayer",
+          "author": "William Law"
+        }
       ]
     },
     "f-whitefield": {
@@ -1344,6 +2900,12 @@
       },
       "traditions": [
         "Methodist"
+      ],
+      "works": [
+        {
+          "title": "Selected Sermons of George Whitefield",
+          "author": "George Whitefield"
+        }
       ]
     },
     "f-owen": {
@@ -1407,6 +2969,132 @@
       },
       "traditions": [
         "Reformed"
+      ],
+      "works": [
+        {
+          "title": "A Brief Declaration and Vindication of The Doctrine of the Trinity",
+          "author": "John Owen"
+        },
+        {
+          "title": "A Brief Instruction in the Worship of God",
+          "author": "John Owen"
+        },
+        {
+          "title": "The Death of Death in the Death of Christ",
+          "author": "John Owen"
+        },
+        {
+          "title": "A Discourse concerning Evangelical Love, Church Peace, and Unity",
+          "author": "John Owen"
+        },
+        {
+          "title": "A Discourse Concerning Liturgies, and their Imposition",
+          "author": "John Owen"
+        },
+        {
+          "title": "A Display of Arminianism",
+          "author": "John Owen"
+        },
+        {
+          "title": "A Dissertation on Divine Justice",
+          "author": "John Owen"
+        },
+        {
+          "title": "The Doctrine of Justification by Faith",
+          "author": "John Owen"
+        },
+        {
+          "title": "The Doctrine of the Saints' Perseverance Explained and Confirmed",
+          "author": "John Owen"
+        },
+        {
+          "title": "The Duty of Pastors and People Distinguished",
+          "author": "John Owen"
+        },
+        {
+          "title": "Eshcol; A Cluster of the Fruit of Canaan",
+          "author": "John Owen"
+        },
+        {
+          "title": "Gospel Grounds and Evidences of the Faith of God's Elect",
+          "author": "John Owen"
+        },
+        {
+          "title": "The Grace and Duty of being Spiritually Minded",
+          "author": "John Owen"
+        },
+        {
+          "title": "An Inquiry into the Original, Nature, Institution, Power, Order, and Communion of Evangelical Churches",
+          "author": "John Owen"
+        },
+        {
+          "title": "Meditations and Discourses on the Glory of Christ",
+          "author": "John Owen"
+        },
+        {
+          "title": "Nature and Causes of Apostasy from the Gospel",
+          "author": "John Owen"
+        },
+        {
+          "title": "The Nature, Power, Deceit, and Prevelancy of the Remainders of Indwelling Sin in Believers",
+          "author": "John Owen"
+        },
+        {
+          "title": "Of Communion with God the Father, Son and Holy Ghost",
+          "author": "John Owen"
+        },
+        {
+          "title": "Of Schism",
+          "author": "John Owen"
+        },
+        {
+          "title": "Of Temptation",
+          "author": "John Owen"
+        },
+        {
+          "title": "Of the Mortification of Sin in Believers",
+          "author": "John Owen"
+        },
+        {
+          "title": "Pneumatologia",
+          "author": "John Owen"
+        },
+        {
+          "title": "A Practical Exposition upon Psalm CXXX",
+          "author": "John Owen"
+        },
+        {
+          "title": "A Review of the Annotations of Hugo Grotius",
+          "author": "John Owen"
+        },
+        {
+          "title": "Sacramental Discourses",
+          "author": "John Owen"
+        },
+        {
+          "title": "The Sermons of John Owen",
+          "author": "John Owen"
+        },
+        {
+          "title": "Several Practical Cases of Conscience Resolved",
+          "author": "John Owen"
+        },
+        {
+          "title": "A Treatise of the Dominion of Sin and Grace",
+          "author": "John Owen"
+        },
+        {
+          "title": "Truth and Innocence Vindicated",
+          "author": "John Owen"
+        },
+        {
+          "title": "Two Short Catechisms",
+          "author": "John Owen"
+        },
+        {
+          "title": "Vindici\u00e6 Evangelic\u00e6 or, the Mystery of the Gospel Vindicated and Socinianism Examined",
+          "author": "John Owen"
+        }
       ]
     },
     "f-fathers-rest": {
@@ -1677,6 +3365,732 @@
       },
       "traditions": [
         "Early Church"
+      ],
+      "works": [
+        {
+          "title": "Acts of Sharbil (unknown date)",
+          "author": "Miscellaneous"
+        },
+        {
+          "title": "Acts of the Disputation with the Heresiarch Manes",
+          "author": "Archelaus"
+        },
+        {
+          "title": "Address to the Greeks",
+          "author": "Tatian"
+        },
+        {
+          "title": "Adversus haereses",
+          "author": "Irenaeus of Lyons"
+        },
+        {
+          "title": "Against Jovinianus",
+          "author": "Jerome"
+        },
+        {
+          "title": "Against Plato, On the Cause of the Universe",
+          "author": "Hippolytus"
+        },
+        {
+          "title": "Against the Heathen",
+          "author": "Arnobius"
+        },
+        {
+          "title": "Against the Heresy of Noetus",
+          "author": "Hippolytus"
+        },
+        {
+          "title": "Against the Pelagians",
+          "author": "Jerome"
+        },
+        {
+          "title": "Against the Sabellians",
+          "author": "Dionysius of Rome"
+        },
+        {
+          "title": "Against Vigilantius",
+          "author": "Jerome"
+        },
+        {
+          "title": "Ambrose (unknown date)",
+          "author": "Miscellaneous"
+        },
+        {
+          "title": "The Antichrist",
+          "author": "Hippolytus"
+        },
+        {
+          "title": "Apology",
+          "author": "Rufinus"
+        },
+        {
+          "title": "The Apology",
+          "author": "Aristides the Philosopher"
+        },
+        {
+          "title": "Apology for himself against the Books of Rufinus",
+          "author": "Jerome"
+        },
+        {
+          "title": "The Apostles and the Disciples (Pseudonymous)",
+          "author": "Hippolytus"
+        },
+        {
+          "title": "Apostolic Constitutions (c. 400)",
+          "author": "Miscellaneous"
+        },
+        {
+          "title": "Apostolic Constitutions, Book VIII, Chapter 47",
+          "author": "Miscellaneous"
+        },
+        {
+          "title": "The Banquet of the Ten Virgins",
+          "author": "Methodius"
+        },
+        {
+          "title": "The Canonical Epistle",
+          "author": "Peter of Alexandria"
+        },
+        {
+          "title": "Canonical Epistle",
+          "author": "Gregory Thaumaturgus"
+        },
+        {
+          "title": "Canticle on Edessa",
+          "author": "Mar Jacob"
+        },
+        {
+          "title": "Catechetical Lectures",
+          "author": "Cyril of Jerusalem"
+        },
+        {
+          "title": "Church History",
+          "author": "Eusebius of Caesarea"
+        },
+        {
+          "title": "Commentary on the Apocalypse of the Blessed John",
+          "author": "Victorinus"
+        },
+        {
+          "title": "Commentary on the Apostles' Creed",
+          "author": "Rufinus"
+        },
+        {
+          "title": "Commonitory for the Antiquity and Universality of the Catholic Faith",
+          "author": "Vincent of L\u00e9rins"
+        },
+        {
+          "title": "Concerning Free Will",
+          "author": "Methodius"
+        },
+        {
+          "title": "Conferences",
+          "author": "John Cassian"
+        },
+        {
+          "title": "Counter-Statements to Cyril's 12 Anathemas against Nestorius",
+          "author": "Theodoret"
+        },
+        {
+          "title": "De Spiritu Sancto",
+          "author": "Basil the Great"
+        },
+        {
+          "title": "De Viris Illustribus (Illustrious Men)",
+          "author": "Jerome"
+        },
+        {
+          "title": "A Declaration of Faith",
+          "author": "Gregory Thaumaturgus"
+        },
+        {
+          "title": "Demonstrations",
+          "author": "Aphrahat/Aphraates"
+        },
+        {
+          "title": "Demonstrations by Syllogism",
+          "author": "Theodoret"
+        },
+        {
+          "title": "The Dialogue Against the Luciferians",
+          "author": "Jerome"
+        },
+        {
+          "title": "Dialogue with Trypho",
+          "author": "Justin Martyr"
+        },
+        {
+          "title": "Dialogues",
+          "author": "Sulpitius Severus"
+        },
+        {
+          "title": "Dialogues (\"Eranistes\" or \"Polymorphus\")",
+          "author": "Theodoret"
+        },
+        {
+          "title": "The Diatessaron",
+          "author": "Tatian"
+        },
+        {
+          "title": "The Didache (c. 100)",
+          "author": "Miscellaneous"
+        },
+        {
+          "title": "Discourse on the Holy Theophany",
+          "author": "Hippolytus"
+        },
+        {
+          "title": "Discourse to the Greeks",
+          "author": "Justin Martyr"
+        },
+        {
+          "title": "The Divine Institutes",
+          "author": "Lactantius"
+        },
+        {
+          "title": "Dubious",
+          "author": "Sulpitius Severus"
+        },
+        {
+          "title": "Ecclesiastical History",
+          "author": "Socrates Scholasticus"
+        },
+        {
+          "title": "Ecclesiastical History",
+          "author": "Sozomen"
+        },
+        {
+          "title": "Ecclesiastical History",
+          "author": "Theodoret"
+        },
+        {
+          "title": "The End of the World (Pseudonymous)",
+          "author": "Hippolytus"
+        },
+        {
+          "title": "Epistle",
+          "author": "Malchion"
+        },
+        {
+          "title": "Epistle of Barnabas",
+          "author": "Barnabas"
+        },
+        {
+          "title": "Epistle to Diognetus",
+          "author": "Mathetes"
+        },
+        {
+          "title": "Epistle to Polycarp",
+          "author": "Ignatius of Antioch"
+        },
+        {
+          "title": "Epistle to the Ephesians",
+          "author": "Ignatius of Antioch"
+        },
+        {
+          "title": "Epistle to the Magnesians",
+          "author": "Ignatius of Antioch"
+        },
+        {
+          "title": "Epistle to the Philadelphians",
+          "author": "Ignatius of Antioch"
+        },
+        {
+          "title": "Epistle to the Philippians",
+          "author": "Polycarp"
+        },
+        {
+          "title": "Epistle to the Romans",
+          "author": "Ignatius of Antioch"
+        },
+        {
+          "title": "Epistle to the Smyrn\u00e6ans",
+          "author": "Ignatius of Antioch"
+        },
+        {
+          "title": "Epistle to the Trallians",
+          "author": "Ignatius of Antioch"
+        },
+        {
+          "title": "Epistles and Epistolary Fragments",
+          "author": "Dionysius the Great"
+        },
+        {
+          "title": "The Epistles of Cyprian",
+          "author": "Cyprian of Carthage"
+        },
+        {
+          "title": "Epistles on the Arian Heresy and the Deposition of Arius",
+          "author": "Alexander of Alexandria"
+        },
+        {
+          "title": "The Epitome of the Divine Institutes",
+          "author": "Lactantius"
+        },
+        {
+          "title": "Excerpts",
+          "author": "Theodotus"
+        },
+        {
+          "title": "Exegetical Fragments",
+          "author": "Dionysius the Great"
+        },
+        {
+          "title": "Exposition of the Faith",
+          "author": "John of Damascus"
+        },
+        {
+          "title": "Exposition on the Acts of the Apostles",
+          "author": "Pamphilus"
+        },
+        {
+          "title": "Expository Treatise Against the Jews",
+          "author": "Hippolytus"
+        },
+        {
+          "title": "Extant Writings",
+          "author": "Julius Africanus"
+        },
+        {
+          "title": "Extracts from Various Books Concerning Abgar the King and Addaeus the Apostle (unknown date)",
+          "author": "Miscellaneous"
+        },
+        {
+          "title": "First Apology",
+          "author": "Justin Martyr"
+        },
+        {
+          "title": "First Epistle",
+          "author": "Clement of Rome"
+        },
+        {
+          "title": "For the Feast of the Epiphany",
+          "author": "Ephraim the Syrian"
+        },
+        {
+          "title": "Four Homilies",
+          "author": "Gregory Thaumaturgus"
+        },
+        {
+          "title": "Fragments",
+          "author": "Methodius"
+        },
+        {
+          "title": "Fragments",
+          "author": "Peter of Alexandria"
+        },
+        {
+          "title": "Fragments",
+          "author": "Tatian"
+        },
+        {
+          "title": "Fragments",
+          "author": "Papias"
+        },
+        {
+          "title": "Fragments",
+          "author": "Caius"
+        },
+        {
+          "title": "Fragments from the Lost Writings of Irenaeus",
+          "author": "Irenaeus of Lyons"
+        },
+        {
+          "title": "Fragments of Lactantius",
+          "author": "Lactantius"
+        },
+        {
+          "title": "Fragments of the Lost Work on the Resurrection",
+          "author": "Justin Martyr"
+        },
+        {
+          "title": "From the Discourse on the Resurrection",
+          "author": "Methodius"
+        },
+        {
+          "title": "Genuine",
+          "author": "Sulpitius Severus"
+        },
+        {
+          "title": "The Genuine Acts",
+          "author": "Peter of Alexandria"
+        },
+        {
+          "title": "History of Armenia",
+          "author": "Moses of Chorene"
+        },
+        {
+          "title": "Homilies on the Psalms",
+          "author": "Hilary of Poitiers"
+        },
+        {
+          "title": "Homily on Guria and Shamuna",
+          "author": "Mar Jacob"
+        },
+        {
+          "title": "Homily on Habib the Martyr",
+          "author": "Mar Jacob"
+        },
+        {
+          "title": "Hortatory Address to the Greeks",
+          "author": "Justin Martyr"
+        },
+        {
+          "title": "Illustrious Men (Supplement to Jerome)",
+          "author": "Gennadius of Marseilles"
+        },
+        {
+          "title": "Institutes",
+          "author": "John Cassian"
+        },
+        {
+          "title": "A Letter of Mara, Son of Serapion (unknown date)",
+          "author": "Miscellaneous"
+        },
+        {
+          "title": "Letter on the Council of Nicaea",
+          "author": "Eusebius of Caesarea"
+        },
+        {
+          "title": "Letters",
+          "author": "Gregory Nazianzen"
+        },
+        {
+          "title": "Letters",
+          "author": "Basil the Great"
+        },
+        {
+          "title": "Letters",
+          "author": "Jerome"
+        },
+        {
+          "title": "Letters",
+          "author": "Leo the Great, Pope"
+        },
+        {
+          "title": "Letters",
+          "author": "Theodoret"
+        },
+        {
+          "title": "The Life and Passion of Cyprian",
+          "author": "Cyprian of Carthage"
+        },
+        {
+          "title": "Life of Constantine",
+          "author": "Eusebius of Caesarea"
+        },
+        {
+          "title": "The Life of Malchus, the Captive Monk",
+          "author": "Jerome"
+        },
+        {
+          "title": "The Life of Paulus the First Hermit",
+          "author": "Jerome"
+        },
+        {
+          "title": "The Life of S. Hilarion",
+          "author": "Jerome"
+        },
+        {
+          "title": "The Liturgy of James",
+          "author": "Liturgies"
+        },
+        {
+          "title": "The Liturgy of Mark",
+          "author": "Liturgies"
+        },
+        {
+          "title": "The Liturgy of the Blessed Apostles",
+          "author": "Liturgies"
+        },
+        {
+          "title": "The Martyrdom of Barsamya (unknown date)",
+          "author": "Miscellaneous"
+        },
+        {
+          "title": "Martyrdom of Habib the Deacon (unknown date)",
+          "author": "Miscellaneous"
+        },
+        {
+          "title": "The Martyrdom of Ignatius",
+          "author": "Ignatius of Antioch"
+        },
+        {
+          "title": "Martyrdom of Justin, Chariton, and other Roman Martyrs",
+          "author": "Justin Martyr"
+        },
+        {
+          "title": "The Martyrdom of Polycarp",
+          "author": "Polycarp"
+        },
+        {
+          "title": "Martyrdom of the Holy Confessors Shamuna, Guria, and Habib (unknown date)",
+          "author": "Miscellaneous"
+        },
+        {
+          "title": "A Metaphrase of the Book of Ecclesiastes",
+          "author": "Gregory Thaumaturgus"
+        },
+        {
+          "title": "Miscellaneous Fragments",
+          "author": "Dionysius the Great"
+        },
+        {
+          "title": "Miscellaneous Fragments from Lost Writings",
+          "author": "Justin Martyr"
+        },
+        {
+          "title": "Nine Homilies of Hexaemeron",
+          "author": "Basil the Great"
+        },
+        {
+          "title": "Nisibene Hymns",
+          "author": "Ephraim the Syrian"
+        },
+        {
+          "title": "Octavius",
+          "author": "Minucius Felix"
+        },
+        {
+          "title": "Of the Manicheans",
+          "author": "Alexander of Lycopolis"
+        },
+        {
+          "title": "Of the Manner In Which the Persecutors Died",
+          "author": "Lactantius"
+        },
+        {
+          "title": "On Admonition and Repentance",
+          "author": "Ephraim the Syrian"
+        },
+        {
+          "title": "On All the Saints",
+          "author": "Gregory Thaumaturgus"
+        },
+        {
+          "title": "On Matthew 6:22-23",
+          "author": "Gregory Thaumaturgus"
+        },
+        {
+          "title": "On Our Lord",
+          "author": "Ephraim the Syrian"
+        },
+        {
+          "title": "On the Anger of God",
+          "author": "Lactantius"
+        },
+        {
+          "title": "On the Councils, or the Faith of the Easterns",
+          "author": "Hilary of Poitiers"
+        },
+        {
+          "title": "On the Creation of the World",
+          "author": "Victorinus"
+        },
+        {
+          "title": "On the Faith (\"The Pearl\")",
+          "author": "Ephraim the Syrian"
+        },
+        {
+          "title": "On the Incarnation of the Lord (Against Nestorius)",
+          "author": "John Cassian"
+        },
+        {
+          "title": "On the Jewish Meats",
+          "author": "Novatian"
+        },
+        {
+          "title": "On the Life of St. Martin",
+          "author": "Sulpitius Severus"
+        },
+        {
+          "title": "On the Nativity of Christ in the Flesh",
+          "author": "Ephraim the Syrian"
+        },
+        {
+          "title": "On the Sinful Woman",
+          "author": "Ephraim the Syrian"
+        },
+        {
+          "title": "On the Sole Government of God",
+          "author": "Justin Martyr"
+        },
+        {
+          "title": "On the Subject of the Soul",
+          "author": "Gregory Thaumaturgus"
+        },
+        {
+          "title": "On the Trinity",
+          "author": "Hilary of Poitiers"
+        },
+        {
+          "title": "On the Trinity",
+          "author": "Gregory Thaumaturgus"
+        },
+        {
+          "title": "On the Workmanship of God",
+          "author": "Lactantius"
+        },
+        {
+          "title": "The Oration and Panegyric Addressed to Origen",
+          "author": "Gregory Thaumaturgus"
+        },
+        {
+          "title": "Oration Concerning Simeon and Anna",
+          "author": "Methodius"
+        },
+        {
+          "title": "Oration in Praise of Constantine",
+          "author": "Eusebius of Caesarea"
+        },
+        {
+          "title": "Oration of Constantine \"to the Assembly of the Saints\"",
+          "author": "Eusebius of Caesarea"
+        },
+        {
+          "title": "Oration on the Psalms",
+          "author": "Methodius"
+        },
+        {
+          "title": "Orations",
+          "author": "Gregory Nazianzen"
+        },
+        {
+          "title": "The Passion of the Scillitan Martyrs (c. 180)",
+          "author": "Miscellaneous"
+        },
+        {
+          "title": "The Pastor (or \"The Shepherd\")",
+          "author": "Hermas"
+        },
+        {
+          "title": "Pastoral Rule",
+          "author": "Gregory the Great, Pope"
+        },
+        {
+          "title": "The Perpetual Virginity of Blessed Mary",
+          "author": "Jerome"
+        },
+        {
+          "title": "The Phoenix",
+          "author": "Lactantius"
+        },
+        {
+          "title": "A Plea for the Christians",
+          "author": "Athenagoras"
+        },
+        {
+          "title": "Poem on Easter",
+          "author": "Venantius"
+        },
+        {
+          "title": "A Poem on the Passion of the Lord",
+          "author": "Lactantius"
+        },
+        {
+          "title": "Prefaces",
+          "author": "Jerome"
+        },
+        {
+          "title": "Prefaces and Other Works",
+          "author": "Rufinus"
+        },
+        {
+          "title": "The Refutation of All Heresies",
+          "author": "Hippolytus"
+        },
+        {
+          "title": "Register of Letters",
+          "author": "Gregory the Great, Pope"
+        },
+        {
+          "title": "Remains of the Second and Third Centuries (various dates)",
+          "author": "Miscellaneous"
+        },
+        {
+          "title": "The Resurrection of the Dead",
+          "author": "Athenagoras"
+        },
+        {
+          "title": "Sacred History",
+          "author": "Sulpitius Severus"
+        },
+        {
+          "title": "Second Apology",
+          "author": "Justin Martyr"
+        },
+        {
+          "title": "Second Epistle",
+          "author": "Clement of Rome"
+        },
+        {
+          "title": "A Sectional Confession of Faith",
+          "author": "Gregory Thaumaturgus"
+        },
+        {
+          "title": "Sermons",
+          "author": "Leo the Great, Pope"
+        },
+        {
+          "title": "The Seventh Council of Carthage",
+          "author": "Cyprian of Carthage"
+        },
+        {
+          "title": "Some Exegetical Fragments of Hippolytus",
+          "author": "Hippolytus"
+        },
+        {
+          "title": "The Spurious Epistles",
+          "author": "Ignatius of Antioch"
+        },
+        {
+          "title": "The Teaching of Simon Cephas in the City of Rome (unknown date)",
+          "author": "Miscellaneous"
+        },
+        {
+          "title": "The Teaching of the Apostles (unknown date)",
+          "author": "Miscellaneous"
+        },
+        {
+          "title": "Theophilus to Autolycus",
+          "author": "Theophilus"
+        },
+        {
+          "title": "Three Fragments from the Homily on the Cross and Passion of Christ",
+          "author": "Methodius"
+        },
+        {
+          "title": "To Pammachius Against John of Jerusalem",
+          "author": "Jerome"
+        },
+        {
+          "title": "A Treatise Against the Heretic Novatian (c. 255)",
+          "author": "Miscellaneous"
+        },
+        {
+          "title": "Treatise Concerning the Trinity",
+          "author": "Novatian"
+        },
+        {
+          "title": "A Treatise on Re-Baptism (c. 255)",
+          "author": "Miscellaneous"
+        },
+        {
+          "title": "The Treatises of Cyprian",
+          "author": "Cyprian of Carthage"
+        },
+        {
+          "title": "Twelve Topics on the Faith",
+          "author": "Gregory Thaumaturgus"
+        },
+        {
+          "title": "Two Epistles Concerning Virginity",
+          "author": "Clement of Rome"
+        },
+        {
+          "title": "Writings",
+          "author": "Commodianus"
+        }
       ]
     },
     "f-aquinas": {
@@ -1714,6 +4128,28 @@
       },
       "traditions": [
         "Catholic"
+      ],
+      "works": [
+        {
+          "title": "Summa Theologiae: Prima Pars",
+          "author": "Thomas Aquinas"
+        },
+        {
+          "title": "Summa Theologiae: Prima Secundae",
+          "author": "Thomas Aquinas"
+        },
+        {
+          "title": "Summa Theologiae: Secunda Secundae",
+          "author": "Thomas Aquinas"
+        },
+        {
+          "title": "Summa Theologiae: Supplementum",
+          "author": "Thomas Aquinas"
+        },
+        {
+          "title": "Summa Theologiae: Tertia Pars",
+          "author": "Thomas Aquinas"
+        }
       ]
     },
     "f-lutheran": {
@@ -1746,6 +4182,24 @@
       },
       "traditions": [
         "Lutheran"
+      ],
+      "works": [
+        {
+          "title": "The Apology of the Augsburg Confession",
+          "author": null
+        },
+        {
+          "title": "The Augsburg Confession",
+          "author": null
+        },
+        {
+          "title": "Luther's Small Catechism",
+          "author": null
+        },
+        {
+          "title": "The Smalcald Articles",
+          "author": null
+        }
       ]
     },
     "f-reformed": {
@@ -1800,6 +4254,80 @@
       },
       "traditions": [
         "Reformed"
+      ],
+      "works": [
+        {
+          "title": "The Belgic Confession",
+          "author": null
+        },
+        {
+          "title": "The Canons of Dordt",
+          "author": null
+        },
+        {
+          "title": "Commentary on Revelation",
+          "author": "E.W. Bullinger"
+        },
+        {
+          "title": "The Crook in the Lot",
+          "author": "Thomas Boston"
+        },
+        {
+          "title": "A Discourse of God's being the Author of Reconciliation",
+          "author": "Stephen Charnock"
+        },
+        {
+          "title": "A Discourse of the Efficient of Regeneration",
+          "author": "Stephen Charnock"
+        },
+        {
+          "title": "A Discourse of the Nature of Regeneneration",
+          "author": "Stephen Charnock"
+        },
+        {
+          "title": "A Discourse of the Word, the Instrument of Regeneration",
+          "author": "Stephen Charnock"
+        },
+        {
+          "title": "A Discourse on the Cleansing Virtue of Christ's Blood",
+          "author": "Stephen Charnock"
+        },
+        {
+          "title": "God's Way of Peace",
+          "author": "Horatius Bonar"
+        },
+        {
+          "title": "The Heidelberg Catechism",
+          "author": null
+        },
+        {
+          "title": "The Necessity of Regeneration",
+          "author": "Stephen Charnock"
+        },
+        {
+          "title": "The Savoy Declaration: Platform of Discipline",
+          "author": null
+        },
+        {
+          "title": "The Scots Confession",
+          "author": null
+        },
+        {
+          "title": "The Second Helvetic Confession",
+          "author": "Heinrich Bullinger"
+        },
+        {
+          "title": "The Westminster Confession of Faith",
+          "author": null
+        },
+        {
+          "title": "The Westminster Larger Catechism",
+          "author": null
+        },
+        {
+          "title": "The Westminster Shorter Catechism",
+          "author": null
+        }
       ]
     },
     "f-leo-xiii": {
@@ -1862,6 +4390,128 @@
       },
       "traditions": [
         "Catholic"
+      ],
+      "works": [
+        {
+          "title": "Annum Sacrum (On the Consecration of Mankind to the Sacred Heart of Jesus)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Apostolic\u00e6 Cur\u00e6 (Anglican Orders)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Arcanum Divin\u00e6 (Christian Marriage)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Au Milieu des Sollicitudes (Allegiance to the Republic)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Christian Democracy",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "The Church in the Philippines",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Congratulations to the American Hierarchy",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Divinum Illud (The Holy Spirit)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Exeunte Jam Anno (The Right Ordering of Christian Life)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "The Holy Scriptures; The Biblical Commission",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Humanum Genus (Freemasonry)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Immortale Dei (The Christian Constitution of States)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Inscrutabili (On the Evils Affecting Modern Society)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Libertas Pr\u00e6stantissimum (Human Liberty)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Longinque Oceani (Catholicity in the United States)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Mir\u00e6 Caritatis (The Most Holy Eucharist)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Officiorum ac Munerum (The Prohibition and Censorship of Books)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "The Pope and the Columbus Tercentenary",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Providentissimus Deus (The Study of Holy Scripture)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Pr\u00e6clara Gratulationis Public\u00e6 (The Reunion of Christendom)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Quod Apostolici Muneris (Socialism, Communism, Nihilism)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "The Religious Congregations in France",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Rerum Novarum (The Condition of the Working Classes)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Review of His Pontificate",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Sapienti\u00e6 Christian\u00e6 (On the Chief Duties of Christians as Citizens)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Satis Cognitum (The Unity of the Church)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "Tametsi (Christ Our Redeemer)",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "To the English People",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "True and False Americanism in Religion",
+          "author": "Pope Leo XIII"
+        },
+        {
+          "title": "\u00c6terni Patris (The Study of Scholastic Philosophy)",
+          "author": "Pope Leo XIII"
+        }
       ]
     },
     "f-catholic": {
@@ -1897,6 +4547,20 @@
       },
       "traditions": [
         "Catholic"
+      ],
+      "works": [
+        {
+          "title": "The Canons and Decrees of the Council of Trent",
+          "author": null
+        },
+        {
+          "title": "The Decrees of the Vatican Council",
+          "author": null
+        },
+        {
+          "title": "The Imitation of Christ",
+          "author": "Thomas \u00e0 Kempis"
+        }
       ]
     },
     "f-anglican": {
@@ -1932,6 +4596,20 @@
       },
       "traditions": [
         "Anglican"
+      ],
+      "works": [
+        {
+          "title": "The Apostolic Fathers",
+          "author": "Joseph Barber Lightfoot"
+        },
+        {
+          "title": "Articles of Religion of the Reformed Episcopal Church",
+          "author": null
+        },
+        {
+          "title": "The Thirty-Nine Articles of Religion",
+          "author": null
+        }
       ]
     },
     "f-baptist": {
@@ -1962,6 +4640,16 @@
       },
       "traditions": [
         "Baptist"
+      ],
+      "works": [
+        {
+          "title": "The First London Baptist Confession of Faith",
+          "author": null
+        },
+        {
+          "title": "The Second London Baptist Confession of Faith",
+          "author": null
+        }
       ]
     },
     "f-methodist": {
@@ -1996,6 +4684,16 @@
       },
       "traditions": [
         "Methodist"
+      ],
+      "works": [
+        {
+          "title": "Entire Sanctification",
+          "author": "Adam Clarke"
+        },
+        {
+          "title": "Sermons on Several Occasions",
+          "author": "John Wesley"
+        }
       ]
     },
     "f-holiness": {
@@ -2041,42 +4739,52 @@
       },
       "traditions": [
         "Holiness"
-      ]
-    },
-    "f-adventist": {
-      "authors": [
-        "Ellen G. White"
       ],
-      "titles": [
-        "Steps to Christ",
-        "The Acts of the Apostles",
-        "The Desire of Ages",
-        "The Great Controversy",
-        "The Story of Prophets and Kings"
-      ],
-      "tags": {
-        "angels": 260,
-        "baptism": 34,
-        "church": 314,
-        "creation": 30,
-        "eschatology": 69,
-        "eucharist": 2,
-        "faith": 471,
-        "grace": 213,
-        "holy-spirit": 145,
-        "incarnation": 2,
-        "justification": 9,
-        "last-judgment": 227,
-        "prayer": 194,
-        "sacraments": 6,
-        "salvation": 200,
-        "sanctification": 14,
-        "scripture": 227,
-        "sin": 395,
-        "worship": 132
-      },
-      "traditions": [
-        "Adventist"
+      "works": [
+        {
+          "title": "The Backslider in Heart",
+          "author": "Charles G. Finney"
+        },
+        {
+          "title": "The Christian's Secret of a Happy Life",
+          "author": "Hannah Whitall Smith"
+        },
+        {
+          "title": "F\u00e9nelon's Maxims of the Saints",
+          "author": "Thomas Cogswell Upham"
+        },
+        {
+          "title": "The God of All Comfort",
+          "author": "Hannah Whitall Smith"
+        },
+        {
+          "title": "Lectures on Revivals of Religion",
+          "author": "Charles G. Finney"
+        },
+        {
+          "title": "Lectures to Professing Christians",
+          "author": "Charles G. Finney"
+        },
+        {
+          "title": "Old Testament Types and Teachings",
+          "author": "Hannah Whitall Smith"
+        },
+        {
+          "title": "A Plain Account of Christian Perfection",
+          "author": "John Wesley"
+        },
+        {
+          "title": "Power From On High",
+          "author": "Charles G. Finney"
+        },
+        {
+          "title": "Sermons on Gospel Themes",
+          "author": "Charles G. Finney"
+        },
+        {
+          "title": "Systematic Theology [1878]",
+          "author": "Charles G. Finney"
+        }
       ]
     },
     "f-assyrian": {
@@ -2110,6 +4818,12 @@
       },
       "traditions": [
         "Assyrian"
+      ],
+      "works": [
+        {
+          "title": "The Nestorians and their Rituals, Volume II",
+          "author": "George Percy Badger"
+        }
       ]
     },
     "f-restorationist": {
@@ -2136,6 +4850,16 @@
       },
       "traditions": [
         "Restorationist"
+      ],
+      "works": [
+        {
+          "title": "Declaration and Address of the Christian Association of Washington",
+          "author": "Thomas Campbell"
+        },
+        {
+          "title": "The Last Will and Testament of the Springfield Presbytery",
+          "author": "Barton W. Stone"
+        }
       ]
     },
     "f-moravian": {
@@ -2169,6 +4893,16 @@
       },
       "traditions": [
         "Moravian"
+      ],
+      "works": [
+        {
+          "title": "De Ecclesia \u2014 The Church",
+          "author": "Jan Hus"
+        },
+        {
+          "title": "The Labyrinth of the World and the Paradise of the Heart",
+          "author": "John Amos Comenius"
+        }
       ]
     },
     "f-old-catholic": {
@@ -2187,6 +4921,12 @@
       },
       "traditions": [
         "Old Catholic"
+      ],
+      "works": [
+        {
+          "title": "The Declaration of Utrecht",
+          "author": null
+        }
       ]
     },
     "f-pentecostal": {
@@ -2216,6 +4956,16 @@
       },
       "traditions": [
         "Pentecostal"
+      ],
+      "works": [
+        {
+          "title": "The Book of Doctrines",
+          "author": null
+        },
+        {
+          "title": "The Discipline of the Pentecostal Holiness Church",
+          "author": null
+        }
       ]
     },
     "f-brethren": {
@@ -2267,6 +5017,76 @@
       },
       "traditions": [
         "Brethren"
+      ],
+      "works": [
+        {
+          "title": "The All-Sufficiency of Christ",
+          "author": "Charles Henry Mackintosh"
+        },
+        {
+          "title": "The Assembly of God",
+          "author": "Charles Henry Mackintosh"
+        },
+        {
+          "title": "Christian Devotedness",
+          "author": "Anthony Norris Groves"
+        },
+        {
+          "title": "Elijah the Tishbite",
+          "author": "Charles Henry Mackintosh"
+        },
+        {
+          "title": "The Great Commission",
+          "author": "Charles Henry Mackintosh"
+        },
+        {
+          "title": "Life and Times of David",
+          "author": "Charles Henry Mackintosh"
+        },
+        {
+          "title": "The Lord's Coming",
+          "author": "Charles Henry Mackintosh"
+        },
+        {
+          "title": "A Narrative of Some of the Lord's Dealings with George M\u00fcller, Part 1",
+          "author": "George M\u00fcller"
+        },
+        {
+          "title": "A Narrative of Some of the Lord's Dealings with George M\u00fcller, Part 2",
+          "author": "George M\u00fcller"
+        },
+        {
+          "title": "A Narrative of Some of the Lord's Dealings with George M\u00fcller, Part 3",
+          "author": "George M\u00fcller"
+        },
+        {
+          "title": "A Narrative of Some of the Lord's Dealings with George M\u00fcller, Part 4",
+          "author": "George M\u00fcller"
+        },
+        {
+          "title": "Notes on the Book of Deuteronomy, Volume I",
+          "author": "Charles Henry Mackintosh"
+        },
+        {
+          "title": "Notes on the Book of Deuteronomy, Volume II",
+          "author": "Charles Henry Mackintosh"
+        },
+        {
+          "title": "Notes on the Book of Exodus",
+          "author": "Charles Henry Mackintosh"
+        },
+        {
+          "title": "Notes on the Book of Genesis",
+          "author": "Charles Henry Mackintosh"
+        },
+        {
+          "title": "Notes on the Book of Leviticus",
+          "author": "Charles Henry Mackintosh"
+        },
+        {
+          "title": "Notes on the Book of Numbers",
+          "author": "Charles Henry Mackintosh"
+        }
       ]
     },
     "f-orthodox": {
@@ -2304,6 +5124,20 @@
       },
       "traditions": [
         "Eastern Orthodox"
+      ],
+      "works": [
+        {
+          "title": "The Book of Needs of the Holy Orthodox Church",
+          "author": "Orthodox Eastern Church"
+        },
+        {
+          "title": "The Confession of Dositheus",
+          "author": "Synod of Jerusalem"
+        },
+        {
+          "title": "The Longer Catechism of the Orthodox, Catholic, Eastern Church",
+          "author": "Philaret (Drozdov) of Moscow"
+        }
       ]
     },
     "f-oriental-orthodox": {
@@ -2326,6 +5160,12 @@
       },
       "traditions": [
         "Oriental Orthodox"
+      ],
+      "works": [
+        {
+          "title": "The Book of Enoch (1 Enoch)",
+          "author": "Anonymous"
+        }
       ]
     },
     "f-anabaptist": {
@@ -2368,45 +5208,48 @@
       },
       "traditions": [
         "Anabaptist"
-      ]
-    },
-    "f-quaker": {
-      "authors": [
-        "George Fox",
-        "John Woolman",
-        "Robert Barclay",
-        "William Penn",
-        "William Sewel"
       ],
-      "titles": [
-        "An Apology for the True Christian Divinity",
-        "No Cross, No Crown",
-        "The History of the Rise, Increase, and Progress of the Christian People Called Quakers",
-        "The Journal of George Fox, Volume 1",
-        "The Journal of George Fox, Volume 2",
-        "The Journal of John Woolman"
-      ],
-      "tags": {
-        "angels": 6,
-        "baptism": 6,
-        "church": 34,
-        "creation": 5,
-        "eschatology": 3,
-        "faith": 22,
-        "grace": 25,
-        "holy-spirit": 9,
-        "justification": 2,
-        "last-judgment": 36,
-        "prayer": 21,
-        "sacraments": 3,
-        "salvation": 21,
-        "sanctification": 2,
-        "scripture": 38,
-        "sin": 30,
-        "worship": 30
-      },
-      "traditions": [
-        "Quaker"
+      "works": [
+        {
+          "title": "The Bloody Theatre, or Martyrs Mirror of the Defenseless Christians",
+          "author": "Thieleman J. van Braght"
+        },
+        {
+          "title": "A Brief Complaint or Apology of the Despised Christians and Exiled Strangers",
+          "author": "Menno Simons"
+        },
+        {
+          "title": "The Conversion of Menno Simons",
+          "author": "Menno Simons"
+        },
+        {
+          "title": "The Dordrecht Confession of Faith",
+          "author": null
+        },
+        {
+          "title": "A Pleasing Instruction and Doctrine",
+          "author": "Menno Simons"
+        },
+        {
+          "title": "The Reason Why Menno Simons Does Not Cease Teaching and Writing",
+          "author": "Menno Simons"
+        },
+        {
+          "title": "A Reply to a Publication of Gellius Faber",
+          "author": "Menno Simons"
+        },
+        {
+          "title": "The True Christian Faith",
+          "author": "Menno Simons"
+        },
+        {
+          "title": "A Very Humble Supplication of the Poor, Despised Christians",
+          "author": "Menno Simons"
+        },
+        {
+          "title": "A Very Sincere Epistle to Martin Micron",
+          "author": "Menno Simons"
+        }
       ]
     },
     "f-ecumenical": {
@@ -2456,6 +5299,80 @@
       },
       "traditions": [
         "Ecumenical"
+      ],
+      "works": [
+        {
+          "title": "Ancyra (314)",
+          "author": "Councils"
+        },
+        {
+          "title": "Antioch in Encaeniis (341)",
+          "author": "Councils"
+        },
+        {
+          "title": "Carthage (419)",
+          "author": "Councils"
+        },
+        {
+          "title": "Carthage under Cyprian (257)",
+          "author": "Councils"
+        },
+        {
+          "title": "Chalcedon (451)",
+          "author": "Councils"
+        },
+        {
+          "title": "Constantinople (382)",
+          "author": "Councils"
+        },
+        {
+          "title": "Constantinople I (381)",
+          "author": "Councils"
+        },
+        {
+          "title": "Constantinople II (553)",
+          "author": "Councils"
+        },
+        {
+          "title": "Constantinople III (680)",
+          "author": "Councils"
+        },
+        {
+          "title": "Constantinople under Nectarius (394)",
+          "author": "Councils"
+        },
+        {
+          "title": "Constantinople/\"Trullo\"/Quinisext (692)",
+          "author": "Councils"
+        },
+        {
+          "title": "Ephesus (431)",
+          "author": "Councils"
+        },
+        {
+          "title": "Gangra (343)",
+          "author": "Councils"
+        },
+        {
+          "title": "Laodicea (390)",
+          "author": "Councils"
+        },
+        {
+          "title": "Neocaesarea (315)",
+          "author": "Councils"
+        },
+        {
+          "title": "Nicaea I (325)",
+          "author": "Councils"
+        },
+        {
+          "title": "Nicaea II (787)",
+          "author": "Councils"
+        },
+        {
+          "title": "Sardica (344)",
+          "author": "Councils"
+        }
       ]
     }
   },
@@ -5153,49 +8070,6 @@
         "f-anabaptist"
       ]
     },
-    "tradition-quaker": {
-      "name": "Quaker",
-      "authors": [
-        "George Fox",
-        "John Woolman",
-        "Robert Barclay",
-        "William Penn",
-        "William Sewel"
-      ],
-      "titles": [
-        "An Apology for the True Christian Divinity",
-        "No Cross, No Crown",
-        "The History of the Rise, Increase, and Progress of the Christian People Called Quakers",
-        "The Journal of George Fox, Volume 1",
-        "The Journal of George Fox, Volume 2",
-        "The Journal of John Woolman"
-      ],
-      "tags": {
-        "angels": 6,
-        "baptism": 6,
-        "church": 34,
-        "creation": 5,
-        "eschatology": 3,
-        "faith": 22,
-        "grace": 25,
-        "holy-spirit": 9,
-        "justification": 2,
-        "last-judgment": 36,
-        "prayer": 21,
-        "sacraments": 3,
-        "salvation": 21,
-        "sanctification": 2,
-        "scripture": 38,
-        "sin": 30,
-        "worship": 30
-      },
-      "traditions": [
-        "Quaker"
-      ],
-      "fragments": [
-        "f-quaker"
-      ]
-    },
     "tradition-methodist": {
       "name": "Methodist & Wesleyan",
       "authors": [
@@ -5406,46 +8280,6 @@
       ],
       "fragments": [
         "f-pentecostal"
-      ]
-    },
-    "tradition-adventist": {
-      "name": "Adventist",
-      "authors": [
-        "Ellen G. White"
-      ],
-      "titles": [
-        "Steps to Christ",
-        "The Acts of the Apostles",
-        "The Desire of Ages",
-        "The Great Controversy",
-        "The Story of Prophets and Kings"
-      ],
-      "tags": {
-        "angels": 260,
-        "baptism": 34,
-        "church": 314,
-        "creation": 30,
-        "eschatology": 69,
-        "eucharist": 2,
-        "faith": 471,
-        "grace": 213,
-        "holy-spirit": 145,
-        "incarnation": 2,
-        "justification": 9,
-        "last-judgment": 227,
-        "prayer": 194,
-        "sacraments": 6,
-        "salvation": 200,
-        "sanctification": 14,
-        "scripture": 227,
-        "sin": 395,
-        "worship": 132
-      },
-      "traditions": [
-        "Adventist"
-      ],
-      "fragments": [
-        "f-adventist"
       ]
     },
     "bible-web": {

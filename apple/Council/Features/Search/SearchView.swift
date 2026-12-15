@@ -18,11 +18,17 @@ import SwiftUI
 /// search screens do.
 ///
 /// Each result that holds what was typed word for word is labelled Exact,
-/// one that nearly does Close (`QuoteCheck`). A quotation in quote marks, or
+/// one that nearly does Close, one that holds most of it In part
+/// (`QuoteCheck`). A quotation in quote marks, or
 /// a long line found as typed, gets a verdict in a glass banner under the
 /// scope control (`QuoteVerdictBanner`): word for word, nearly, only in
 /// part, or not in the library, with the source's own words and whose they
 /// are, as Flutter's `_QuoteVerdictCard` does.
+///
+/// A query that is a Bible reference ("Romans 3:28", "Ps 23") gets the
+/// passage in a glass banner above the results (`ScriptureBanner`), and
+/// Return opens the chapter with the verses marked and scrolled to, as the
+/// Flutter Read tab does (`ScriptureReference`, shared/golden/references).
 ///
 /// A glass control at the top (`LibraryScopeControl`) keeps the search
 /// inside one author or work; the scope is `RootView`'s too, so the shelf's
@@ -47,11 +53,20 @@ struct SearchView: View {
     @State private var results: SearchResults?
     @State private var errorMessage: String?
     @State private var recents: [String] = []
-    /// Every author on the shelf, so a quotation pinned on one of them
-    /// ("… — Luther") can be checked against who the library says wrote it.
+    /// Every author on the shelf and in the collections, so a quotation
+    /// pinned on one of them ("… — Luther") can be checked against who the
+    /// library says wrote it.
     @State private var authors: [String] = []
     /// The query whose quotation verdict the reader closed.
     @State private var dismissedVerdict: String?
+    /// The passage the query *is*, when it is a Bible reference ("Romans
+    /// 3:28"): offered in a glass banner over the results, and opened by
+    /// Return.
+    @State private var scripture: ScriptureFound?
+    /// The passage Return opened, pushed on this tab's stack.
+    @State private var jump: ScripturePassage?
+
+    @Environment(WindowRouter.self) private var router: WindowRouter?
 
     private var trimmedQuery: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -69,7 +84,14 @@ struct SearchView: View {
             .searchable(text: $query, prompt: "Words, phrases, names")
             #endif
             .safeAreaBar(edge: .top) { topBar }
-            .onSubmit(of: .search) { remember(trimmedQuery) }
+            .onSubmit(of: .search) {
+                remember(trimmedQuery)
+                openScripture(trimmedQuery)
+            }
+            .navigationDestination(item: $jump) { passage in
+                SourceReaderView(sourceID: passage.sourceID, title: passage.sourceTitle,
+                                 initialUnitID: passage.unitID, find: SearchHits(reference: passage.reference))
+            }
             .task(id: model.retrieval != nil) { await loadAuthors() }
             // Restarts, cancelling the search in flight, whenever the query
             // or the scope changes or retrieval becomes available.
@@ -328,6 +350,12 @@ struct SearchView: View {
         VStack(alignment: .leading, spacing: QuietSpace.s) {
             LibraryScopeControl(scope: $scope)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if let scripture, scripture.matches(trimmedQuery, scope) {
+                ScriptureBanner(passage: scripture.passage) {
+                    router?.ask(about: scripture.passage.pinned)
+                }
+                .transition(.blurReplace)
+            }
             if let results, results.matches(trimmedQuery, scope), let verdict = results.verdict,
                dismissedVerdict != results.query, !results.groups.isEmpty {
                 QuoteVerdictBanner(verdict: verdict, found: results.verdictRow, within: scope?.name,
@@ -338,30 +366,39 @@ struct SearchView: View {
             }
         }
         .animation(.smooth, value: results?.verdict)
+        .animation(.smooth, value: scripture)
         .padding(.horizontal)
         .padding(.vertical, QuietSpace.xs + 2)
         .frame(maxWidth: quietMeasureWidth)
     }
 
+    /// The shelf's authors and every collection's, installed or not: a line
+    /// is most often pinned on someone the reader doesn't have.
     private func loadAuthors() async {
         guard let shelf = try? await model.library?.shelf() else { return }
         var seen = Set<String>()
-        authors = shelf.compactMap { source in
+        let installed = shelf.compactMap { source -> String? in
             guard let author = source.author?.trimmingCharacters(in: .whitespacesAndNewlines), !author.isEmpty,
                   seen.insert(author).inserted else { return nil }
             return author
         }
+        authors = installed + (model.packLibrary.catalogue?.authors ?? []).filter { seen.insert($0).inserted }
     }
 
     private func search(_ text: String, within: LibraryScope?) async {
         guard !text.isEmpty, let retrieval = model.retrieval else {
             results = nil
             errorMessage = nil
+            scripture = nil
             return
         }
         // A short pause so typing a word runs one search, not one per letter;
         // the sleep throws when the next keystroke cancels this task.
         do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
+
+        let passage = await scripturePassage(text, within: within, retrieval: retrieval)
+        guard !Task.isCancelled else { return }
+        scripture = passage.map { ScriptureFound(query: text, scope: within?.id, passage: $0) }
 
         do {
             // The Read tab's limit in the Flutter app.
@@ -376,6 +413,52 @@ struct SearchView: View {
             guard !Task.isCancelled else { return }
             errorMessage = "Something went wrong searching for that. Try different wording."
         }
+    }
+}
+
+extension SearchView {
+    /// The KJV passage `text` names when the whole of it is a Bible
+    /// reference, unless the search is kept to works that leave it out.
+    fileprivate func scripturePassage(_ text: String, within: LibraryScope?,
+                                      retrieval: Retrieval) async -> ScripturePassage? {
+        guard let reference = ScriptureReference.parse(text),
+              let passage = try? await retrieval.scripturePassage(reference) else { return nil }
+        if let within, !within.sourceIds.contains(passage.sourceID) { return nil }
+        return passage
+    }
+
+    /// Return on a Bible reference: straight to its chapter, at the verse.
+    fileprivate func openScripture(_ text: String) {
+        if let scripture, scripture.matches(text, scope) {
+            jump = scripture.passage
+            return
+        }
+        guard let retrieval = model.retrieval, ScriptureReference.parse(text) != nil else { return }
+        let within = scope
+        Task {
+            guard let passage = await scripturePassage(text, within: within, retrieval: retrieval),
+                  text == trimmedQuery else { return }
+            jump = passage
+        }
+    }
+}
+
+/// The passage a Bible reference typed into Search names, and the query it
+/// answers.
+private struct ScriptureFound: Equatable {
+    let query: String
+    let scope: String?
+    let passage: ScripturePassage
+
+    func matches(_ query: String, _ scope: LibraryScope?) -> Bool {
+        self.query == query && self.scope == scope?.id
+    }
+}
+
+extension ScripturePassage {
+    /// Pinned in Ask: the verses cited, or the whole chapter.
+    var pinned: PinnedPassage {
+        PinnedPassage(contentUnitId: unitID, quote: quote(), reference: reference.display, sourceTitle: sourceTitle)
     }
 }
 
@@ -438,7 +521,7 @@ private struct SearchResults: Sendable {
                     verdictRow = QuoteVerdictFound(
                         unitID: row.id, sourceID: row.sourceId ?? -1, sourceTitle: row.sourceTitle ?? "Untitled",
                         title: row.title, author: row.sourceAuthor,
-                        words: Self.quotedWords(row.content, judged.match.range))
+                        words: QuoteCheck.sourceWords(row.content, judged.match))
                 }
             }
         }
@@ -474,16 +557,6 @@ private struct SearchResults: Sendable {
         }
         return SearchResults(query: query, scope: scope, hits: hits, groups: order.compactMap { groups[$0] },
                              verdict: verdict, verdictRow: verdictRow)
-    }
-
-    /// The words of `content` in `range` (UTF-16), on one line, cut to about
-    /// three lines of the banner.
-    nonisolated static func quotedWords(_ content: String, _ range: Range<Int>) -> String {
-        let units = Array(content.utf16)
-        guard range.lowerBound >= 0, range.upperBound <= units.count else { return "" }
-        let words = String(decoding: units[range], as: UTF16.self)
-            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        return words.count > 280 ? String(words.prefix(280)).trimmingCharacters(in: .whitespaces) + "\u{2026}" : words
     }
 
     /// Whether these are the results for `query` within `scope`, rather than
@@ -636,6 +709,59 @@ private struct SearchResultRow: View {
     }
 }
 
+/// A Bible reference typed into Search, answered: the reference, its words
+/// and where they're from, floating in Liquid Glass over the results under
+/// the scope control, as the quotation verdict does. Open goes to the
+/// chapter with the verses marked; Ask pins them in the Ask tab.
+private struct ScriptureBanner: View {
+    let passage: ScripturePassage
+    let ask: () -> Void
+
+    @Environment(\.councilPalette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: QuietSpace.xs + 2) {
+            HStack(alignment: .firstTextBaseline, spacing: QuietSpace.s) {
+                Image(systemName: "book.closed")
+                    .foregroundStyle(palette.accent)
+                    .imageScale(.medium)
+                    .accessibilityHidden(true)
+                Text(passage.reference.display)
+                    .font(.quietRowTitle)
+                    .foregroundStyle(palette.text)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                Button("Ask", systemImage: "bubble.left.and.text.bubble.right", action: ask)
+                    .labelStyle(.titleOnly)
+                    .font(.quietMeta.weight(.semibold))
+                    .buttonStyle(.borderless)
+                    .help("Ask about \(passage.reference.display)")
+                NavigationLink("Open", value: ReadingRoute.source(id: passage.sourceID, title: passage.sourceTitle,
+                                                                  unitID: passage.unitID,
+                                                                  find: SearchHits(reference: passage.reference)))
+                    .font(.quietMeta.weight(.semibold))
+                    .buttonStyle(.borderless)
+            }
+            VStack(alignment: .leading, spacing: QuietSpace.xxs) {
+                Text(passage.quote(maxLength: 280))
+                    .font(.quietSecondary)
+                    .foregroundStyle(palette.text)
+                    .lineLimit(4)
+                Text(passage.sourceTitle)
+                    .font(.quietMeta)
+                    .foregroundStyle(palette.secondaryLabel)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .quietQuotationMark(.banner)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .glassEffect(Glass.regular.tint(palette.accent.opacity(0.08)), in: .quietCard)
+        .accessibilityElement(children: .contain)
+    }
+}
+
 /// The passage that holds a quotation, as `QuoteVerdictBanner` shows it.
 private struct QuoteVerdictFound: Sendable, Hashable {
     let unitID: Int
@@ -648,24 +774,45 @@ private struct QuoteVerdictFound: Sendable, Hashable {
     let words: String
 }
 
-/// "Exact" or "Close" beside a result: how much weight it can bear as the
-/// source of what was typed. Nothing for a passage that only shares words.
-/// Part of the row (the content layer), so a tinted capsule, not glass.
-private struct MatchLabel: View {
+/// "Exact", "Close" or "In part" beside a result or an Ask citation: how
+/// much weight it can bear as the source of what was typed, in the verdict's
+/// own terms (word for word, nearly, only in part). Nothing for a passage
+/// that only shares words. Part of the row (the content layer), so a tinted
+/// capsule, not glass. Ask's citations wear it too (`ChatView`).
+struct MatchLabel: View {
     let kind: QuoteMatchKind
     @Environment(\.councilPalette) private var palette
 
     var body: some View {
-        let exact = kind == .exact
-        let tint = exact ? palette.accent : palette.secondaryLabel
-        Text(exact ? "Exact" : "Close")
-            .font(.quietMeta.weight(.semibold))
-            .foregroundStyle(tint)
-            .padding(.horizontal, QuietSpace.s)
-            .padding(.vertical, 2)
-            .background(tint.opacity(exact ? 0.12 : 0.08), in: .capsule)
-            .fixedSize()
-            .accessibilityLabel(exact ? "Exact match" : "Close match")
+        if let word {
+            let exact = kind == .exact
+            let tint = exact ? palette.accent : palette.secondaryLabel
+            Text(word)
+                .font(.quietMeta.weight(.semibold))
+                .foregroundStyle(tint)
+                .padding(.horizontal, QuietSpace.s)
+                .padding(.vertical, 2)
+                .background(tint.opacity(exact ? 0.12 : kind == .near ? 0.08 : 0.05), in: .capsule)
+                .fixedSize()
+                .accessibilityLabel(accessibilityText)
+        }
+    }
+
+    private var word: String? {
+        switch kind {
+        case .exact: "Exact"
+        case .near: "Close"
+        case .partial: "In part"
+        case .none: nil
+        }
+    }
+
+    private var accessibilityText: String {
+        switch kind {
+        case .exact: "Exact match"
+        case .near: "Close match"
+        default: "Matches in part"
+        }
     }
 }
 

@@ -13,6 +13,8 @@ Each case here is one that was actually got wrong, and the comment says how.
     python3 tools/test_ingesters.py
 """
 
+import json
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -21,7 +23,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import build_packs  # noqa: E402
 import html_text  # noqa: E402
+import ingest_catechisms as catechisms  # noqa: E402
 import ingest_ccel as ccel  # noqa: E402
+import load_ccel  # noqa: E402
 import ingest_reformation as reformation  # noqa: E402
 import ingest_orthodox as orthodox  # noqa: E402
 import ingest_treasury as treasury  # noqa: E402
@@ -459,12 +463,147 @@ def test_web_edition_leftovers():
           "[The Editor adds a word here.]")
 
 
+# --- The Anglican Catechism from Schaff -------------------------------------
+
+def test_anglican_catechism():
+    """The Catechist's bidding to say the Creed is a question, an answer runs
+    on over several paragraphs, Schaff's footnote markers go, and a
+    correction must match exactly once or the run stops."""
+    paras = [
+        "[The Catechism of the Church of England is found in all editions",
+        "of the Prayer Book.]",
+        "A Catechism;", "THAT IS TO SAY,",
+        "Ques. Who gave you this name?",
+        "Ans. My Godfathers and Godmothers [809] in my Baptism.",
+        "Catechist. Rehearse the Articles of thy Belief.",
+        "Answer. I believe in God the Father Almighty.",
+        "I believe in the Holy Ghost.",
+        "\u00b6 The Curate of every parish shall diligently instruct.",
+    ]
+    units = catechisms.parse_anglican(paras)
+    check("heading, two questions and the rubrics",
+          [u["title"] for u in units],
+          ["A Catechism", "Question 1", "Question 2",
+           "The rubrics after the Catechism"])
+    check("footnote marker removed",
+          units[1]["content"],
+          "Ques. Who gave you this name?\n\n"
+          "Ans. My Godfathers and Godmothers in my Baptism.")
+    check("a Catechist's bidding is a question with a long answer",
+          units[2]["content"].count("\n\n"), 2)
+    check("a correction that matches once is applied",
+          catechisms.correct("anglican", "Ques. Dost them not think so?"),
+          "Ques. Dost thou not think so?")
+    try:
+        catechisms.correct("anglican", "Dost thou not think so?")
+        check("a correction that no longer matches stops the run", False, True)
+    except SystemExit:
+        check("a correction that no longer matches stops the run", True, True)
+
+
+def test_baltimore_three():
+    """Baltimore No. 3: the No. 2 numbers in braces go, a question without
+    its full stop is still a question, the numbered points of an answer are
+    paragraphs, and a brace that is not a cross-reference stops the run. The
+    parsed file holds every question once, 1 to 1400, in order."""
+    text = ("CATECHISM\n\nTHE LORD'S PRAYER.\n\n"
+            "LESSON FIRST.\nON THE END OF MAN.\n\n"
+            "Q. 1. Who made the world?\nA. God made the world.\n\n"
+            "Q. 2 {1} Who is God?\nA. God is the Creator.\n\n"
+            "Q. 3. What are the effects?\nA. The effects are: (1) one; (2) two.\n")
+    units = catechisms.parse_baltimore3(text)
+    check("one unit per question, under its lesson",
+          [u["title"] for u in units],
+          ["Lesson First: On the End of Man \u2014 Q. 1",
+           "Lesson First: On the End of Man \u2014 Q. 2",
+           "Lesson First: On the End of Man \u2014 Q. 3"])
+    check("cross-reference removed, missing full stop read",
+          units[1]["content"], "Q. Who is God?\n\nA. God is the Creator.")
+    try:
+        catechisms.parse_baltimore3(text.replace("{1}", "{see 1}"))
+        check("an unknown brace stops the run", False, True)
+    except SystemExit:
+        check("an unknown brace stops the run", True, True)
+
+    records = json.loads(catechisms.UNITS.read_text(encoding="utf-8"))
+    three = next(r for r in records if r["title"] == "Baltimore Catechism No. 3")
+    check("1,400 questions in order",
+          [u["number"] for u in three["units"]], list(range(1, 1401)))
+    check("every unit is a question and an answer with no braces left",
+          [u["number"] for u in three["units"]
+           if not u["content"].startswith("Q. ")
+           or "\n\nA. " not in u["content"]
+           or "{" in u["content"] or "}" in u["content"]], [])
+
+
+def test_schaff_confessions():
+    """The five confessions from Schaff III: each has its articles, nothing
+    left from the scan's markup, and none shares a title with a published
+    source, so loading them only appends."""
+    import ingest_schaff_more as more
+    records = json.loads(more.UNITS.read_text(encoding="utf-8"))
+    counts = {r["title"]: len(r["units"]) for r in records}
+    check("five confessions and their units", counts, {
+        "The Irish Articles of Religion": 106,
+        "The Methodist Articles of Religion": 25,
+        "The New Hampshire Baptist Confession": 18,
+        "The Declaration of the Congregational Union of England and Wales": 41,
+        "The Oberlin Declaration of the National Congregational Council": 1})
+    ledger = json.loads(load_ccel.LEDGER.read_text(encoding="utf-8"))
+    published = {entry["title"] for entry in ledger["sources"].values()}
+    check("no confession replaces a published source",
+          [r["title"] for r in records if r["title"] in published], [])
+    check("no scan markup left",
+          [u["title"] for r in records for u in r["units"]
+           if re.search(r"[\[\]{}\u00a3]|l'[A-Z]", u["content"])], [])
+
+
+def test_loading_keeps_readers_ids():
+    """Readers' highlights and notes are stored against content-unit ids, so
+    loading new works must only append: new units go above every id the
+    published packs have carried, even when the database's own top id has
+    fallen below that, and a source readers may hold is never replaced
+    without saying so. The catechisms added by ingest_catechisms.py replace
+    nothing published."""
+    conn = sqlite3.connect(":memory:")
+    conn.executescript("""
+        CREATE TABLE sources (id INTEGER PRIMARY KEY, title TEXT);
+        CREATE TABLE content_units (id INTEGER PRIMARY KEY, source_id INTEGER);
+        INSERT INTO sources VALUES (1, 'The Heidelberg Catechism'),
+                                   (2, 'A Draft Not Yet Published');
+        INSERT INTO content_units VALUES (10, 1), (11, 1), (40, 2);
+    """)
+    # Everything up to 50 has been published; unit 50 was later pruned.
+    assert load_ccel.first_free_id(conn, 50) == 51
+    assert load_ccel.first_free_id(conn, 0) == 41
+
+    def replacing(title, supersedes=()):
+        record = {"title": title, "supersedes": list(supersedes)}
+        return load_ccel.published_replacements(conn, [record], 30)
+
+    assert replacing("The Heidelberg Catechism") == [(1, "The Heidelberg Catechism")]
+    assert replacing("New Title", ["The Heidelberg Catechism"]) == [
+        (1, "The Heidelberg Catechism")]
+    assert replacing("A Draft Not Yet Published") == []
+    assert replacing("Baltimore Catechism No. 2") == []
+
+    ledger = json.loads(load_ccel.LEDGER.read_text(encoding="utf-8"))
+    published = {entry["title"] for entry in ledger["sources"].values()}
+    assert load_ccel.published_mark() == ledger["maxUnitId"]
+    records = json.loads(catechisms.UNITS.read_text(encoding="utf-8"))
+    for record in records:
+        for title in [record["title"], *record.get("supersedes", [])]:
+            assert title not in published, title
+
+
 def main():
     for test in (test_creators, test_public_domain, test_display_matter,
                  test_titles, test_containment, test_reference_apparatus,
                  test_front_matter, test_psalm_pages,
                  test_ledger_keys, test_ledger_shape, test_inline_tags,
-                 test_ccel_footnote_lines, test_web_edition_leftovers):
+                 test_ccel_footnote_lines, test_web_edition_leftovers,
+                 test_anglican_catechism, test_baltimore_three, test_schaff_confessions,
+                 test_loading_keeps_readers_ids):
         test()
 
     print()

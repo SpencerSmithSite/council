@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +11,8 @@ import '../services/packs/pack_provider.dart';
 import 'browse_screen.dart';
 import '../services/chat_history_service.dart';
 import '../services/database_service.dart';
+import '../services/scripture_reference.dart';
+import '../services/search/ask_quote_check.dart';
 import '../services/search/library_scope.dart';
 import '../services/settings_provider.dart';
 import '../services/inference/chat_prompt.dart';
@@ -23,6 +26,7 @@ import '../theme/floating_controls.dart';
 import '../theme/app_theme.dart';
 import '../theme/quiet_widgets.dart';
 import '../widgets/library_scope_picker.dart';
+import '../widgets/quote_check_widgets.dart';
 import '../widgets/tail_follower.dart';
 
 export '../services/inference/chat_prompt.dart' show Citation;
@@ -155,6 +159,7 @@ class ChatScreenState extends State<ChatScreen> {
     // a duplicate handle.
     _databaseService = context.read<DatabaseService>();
     _passage = widget.passage;
+    _messageController.addListener(_readDraftReference);
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => context.read<InferenceProvider>().refreshStatus(),
     );
@@ -169,6 +174,7 @@ class ChatScreenState extends State<ChatScreen> {
     final generation = _generation;
     _generation = null;
     if (generation != null) unawaited(generation.stop());
+    _messageController.removeListener(_readDraftReference);
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -206,6 +212,41 @@ class ChatScreenState extends State<ChatScreen> {
   Future<void> _stopGenerating() async {
     if (mounted) setState(() => _cancelled = true);
     await _generation?.stop();
+  }
+
+  /// The first Bible reference in the question being typed, offered for
+  /// pinning ([_PinReferenceChip]) before the thread starts.
+  ScriptureReference? _draftReference;
+
+  void _readDraftReference() {
+    final found = ScriptureReference.findAll(_messageController.text);
+    final reference = found.isEmpty ? null : found.first;
+    if (reference != _draftReference) {
+      setState(() => _draftReference = reference);
+    }
+  }
+
+  /// Pins [reference]'s verses, as the reader's Ask pins a selection: the
+  /// answer is then about that text first. The question stays in the
+  /// composer, unsent.
+  Future<void> _pinReference(ScriptureReference reference) async {
+    final passage = await _databaseService.scripturePassage(reference);
+    if (!mounted) return;
+    if (passage == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('${reference.display} isn\'t in the library.'),
+        duration: const Duration(seconds: 2),
+      ));
+      return;
+    }
+    setState(() {
+      _passage = PinnedPassage(
+        contentUnitId: passage.unitId,
+        quote: passage.quote(),
+        reference: reference.display,
+        sourceTitle: passage.sourceTitle,
+      );
+    });
   }
 
   /// Put back the thread this screen was asked to show, if any.
@@ -374,12 +415,50 @@ class ChatScreenState extends State<ChatScreen> {
     );
 
     try {
-      final retrieved =
-          await _databaseService.searchForRAG(text, limit: 6, within: within);
+      final pinned = _passage;
+      final found = [
+        for (final row in await _databaseService.searchForRAG(text,
+            limit: 6, within: within))
+          // The pinned passage is already first; a question naming the same
+          // chapter would otherwise cite it twice.
+          if (row['id'] != pinned?.contentUnitId) row,
+      ];
+
+      // A quotation in the question is looked up as Search would look it up,
+      // so "is this quote real?" gets Search's answer, and the passage that
+      // holds it is answered from (AskQuoteCheck).
+      final lookupQuery = AskQuoteCheck.lookupQuery(text);
+      final lookup = lookupQuery == null
+          ? null
+          : await _databaseService.search(lookupQuery,
+              limit: AskQuoteCheck.lookupLimit, within: within);
+      // The shelf's authors and every collection's, installed or not: a line
+      // is most often pinned on someone the reader doesn't have.
+      final known = lookup == null
+          ? const <String>[]
+          : <String>{
+              for (final s in await _databaseService.scopeSources())
+                if ((s['author'] as String?)?.trim().isNotEmpty ?? false)
+                  (s['author'] as String).trim(),
+              ...packs.catalogue.authors,
+            }.toList();
+      // Off the main isolate: forty chapters compared word by word.
+      final quote = await compute(_planQuote, (
+        question: text,
+        retrieved: [for (final r in found) Map<String, dynamic>.of(r)],
+        lookup: lookup == null
+            ? null
+            : [for (final r in lookup) Map<String, dynamic>.of(r)],
+        pinned: pinned == null
+            ? null
+            : (id: pinned.contentUnitId, content: pinned.quote),
+        known: known,
+        within: within?.name,
+      ));
 
       // The selected passage leads, ahead of anything retrieval found. See
       // ChatPrompt.passagesFor.
-      final passages = ChatPrompt.passagesFor(retrieved, pinned: _passage);
+      final passages = ChatPrompt.passagesFor(quote.retrieved, pinned: pinned);
 
       if (passages.isEmpty) {
         _addAssistantMessage(
@@ -394,7 +473,10 @@ class ChatScreenState extends State<ChatScreen> {
         return;
       }
 
-      final sources = ChatPrompt.citationsFor(passages);
+      // Each labelled Exact or Close when it holds the question's quotation,
+      // and the verdict on it carried by the first.
+      final sources = Citation.labelled(
+          ChatPrompt.citationsFor(passages), quote.matches, quote.verdict);
 
       // Search-only mode: the retrieved passages *are* the answer.
       if (backend is RetrievalOnlyBackend) {
@@ -711,6 +793,14 @@ class ChatScreenState extends State<ChatScreen> {
               ),
             ),
 
+          if (_passage == null &&
+              _messages.isEmpty &&
+              !_isLoading &&
+              _draftReference != null)
+            _PinReferenceChip(
+              reference: _draftReference!,
+              onPin: () => _pinReference(_draftReference!),
+            ),
           LibraryScopeBar(
             scope: _scope,
             onChanged: keepWithin,
@@ -912,6 +1002,49 @@ class ChatScreenState extends State<ChatScreen> {
   }
 }
 
+/// "Pin Romans 3:28": offered over the composer while the question being
+/// typed names a passage of Scripture and nothing is pinned yet.
+class _PinReferenceChip extends StatelessWidget {
+  final ScriptureReference reference;
+  final VoidCallback onPin;
+
+  const _PinReferenceChip({required this.reference, required this.onPin});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: theme.colorScheme.surface,
+        shape: StadiumBorder(
+          side: BorderSide(color: theme.dividerColor, width: 0.5),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPin,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.push_pin_outlined,
+                    size: 16, color: theme.colorScheme.primary),
+                const SizedBox(width: 6),
+                Text(
+                  'Pin ${reference.display}',
+                  style: theme.textTheme.labelLarge
+                      ?.copyWith(color: theme.colorScheme.primary),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The passage a conversation is about, kept in view above it.
 ///
 /// Pinned rather than folded into the first message, because the reader will
@@ -1028,9 +1161,21 @@ class _CitationTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(citation.source,
-                      style: text.bodySmall
-                          ?.copyWith(fontWeight: FontWeight.w600)),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(citation.source,
+                            style: text.bodySmall
+                                ?.copyWith(fontWeight: FontWeight.w600)),
+                      ),
+                      // How much weight it bears as the source of the line
+                      // the question quoted.
+                      if (citation.match != null) ...[
+                        const SizedBox(width: 8),
+                        QuoteMatchLabel(citation.match!),
+                      ],
+                    ],
+                  ),
                   const SizedBox(height: 2),
                   Wrap(
                     spacing: 6,
@@ -1067,6 +1212,39 @@ class _CitationTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "Is this quote real?" above an answer whose question quoted a line: the
+/// verdict Search would give, the source's own words, and a tap to open them.
+class _AskVerdictCard extends StatelessWidget {
+  final AskQuoteVerdict verdict;
+  final List<Citation> citations;
+
+  const _AskVerdictCard({required this.verdict, required this.citations});
+
+  @override
+  Widget build(BuildContext context) {
+    final index = verdict.citation;
+    final holder = verdict.found && index != null && index < citations.length
+        ? citations[index]
+        : null;
+    return QuoteVerdictCard(
+      verdict: verdict.verdict,
+      words: holder == null ? null : verdict.words,
+      author: holder?.author,
+      sourceTitle: holder?.source,
+      within: verdict.within,
+      onOpen: holder == null
+          ? null
+          : () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      ContentDetailScreen(contentId: holder.contentId),
+                ),
+              ),
     );
   }
 }
@@ -1329,6 +1507,7 @@ class _MessageBubble extends StatelessWidget {
     final isUser = message.isUser;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final verdict = isUser ? null : message.citations?.firstOrNull?.quoteCheck;
 
     // The reader's question sits in a soft control-coloured bubble at the
     // right; the answer is not a bubble at all but text on the page, set in
@@ -1361,6 +1540,12 @@ class _MessageBubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // The library's answer to a quoted line leads the model's: it is
+            // what the reader asked, and it is checked, not written.
+            if (verdict != null) ...[
+              _AskVerdictCard(verdict: verdict, citations: message.citations!),
+              const SizedBox(height: 16),
+            ],
             if (isUser)
               Text(message.text,
                   style: theme.textTheme.bodyLarge
@@ -1565,3 +1750,22 @@ class _JumpToLatestButton extends StatelessWidget {
     );
   }
 }
+
+/// [AskQuoteCheck.plan] for one question. Top level, for [compute].
+AskQuotePlan _planQuote(
+        ({
+          String question,
+          List<Map<String, dynamic>> retrieved,
+          List<Map<String, dynamic>>? lookup,
+          ({int id, String content})? pinned,
+          List<String> known,
+          String? within,
+        }) input) =>
+    AskQuoteCheck.plan(
+      question: input.question,
+      retrieved: input.retrieved,
+      lookup: input.lookup,
+      pinned: input.pinned,
+      known: input.known,
+      within: input.within,
+    );

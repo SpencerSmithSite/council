@@ -293,4 +293,54 @@ void main() {
       }
     });
   }
+
+  // Not a fixture scenario, so no fixture needs regenerating; PackGoldenTests
+  // runs the same steps in Swift. The end state is still pinned against the
+  // fixtures, because with f-beta gone the content must be golden-alpha's.
+  test('a withdrawn fragment leaves the device, and so does a collection '
+      'left empty', () async {
+    final release = _Release('.');
+    var changed = 0;
+    final service = PackService(
+      db,
+      client: release.client,
+      manifestUrl: release.manifestUrl,
+      onContentChanged: () async => changed++,
+    );
+    final manifest = await service.fetchManifest();
+    Collection named(String id) =>
+        manifest.collections.firstWhere((c) => c.id == id);
+    await service.install(named('golden-all'), manifest, idSpace: appIdSpace);
+    await service.install(named('golden-beta'), manifest, idSpace: appIdSpace);
+    changed = 0;
+
+    expect(await service.removeWithdrawn({'f-beta'}), isTrue);
+    expect(changed, 1, reason: 'semantic search hears that text left');
+
+    // golden-beta held nothing else, so it goes; golden-all keeps f-alpha.
+    expect(await service.installedCollections(), {'golden-all'});
+    expect(await db.query('collection_fragments'),
+        [{'collection_id': 'golden-all', 'fragment_id': 'f-alpha'}]);
+
+    // The content is golden-alpha's alone. Reference rows f-beta brought stay,
+    // as they do after an uninstall, so only content tables are compared.
+    final expected = _readJson('expected/1-alpha.json') as Map<String, dynamic>;
+    final actual = await _dump(db, tables);
+    for (final table in const [
+      'sources', 'content_units', 'content_tags', 'content_chunks',
+      'chunk_embeddings', 'installed_fragments', 'fragment_sources',
+    ]) {
+      expect(actual['tables'][table], expected['tables'][table],
+          reason: 'table $table');
+    }
+    expect(actual['fts'], expected['fts']);
+    await db.execute(
+        "INSERT INTO content_fts(content_fts) VALUES('integrity-check')");
+
+    // Every later refresh passes the same list; nothing is left to remove.
+    expect(await service.removeWithdrawn({'f-beta'}), isFalse);
+    expect(await service.removeWithdrawn(const {}), isFalse);
+    expect(changed, 1);
+    service.dispose();
+  });
 }
