@@ -240,7 +240,10 @@ void main() {
           alsoIn: 2,
           namedAuthor: 'Martin Luther');
       expect(partial.headline(), 'Only in part');
-      expect(partial.attributionNote('John Calvin'), isNull);
+      expect(partial.attributionNote('John Calvin'),
+          'Closest found in John Calvin, not Martin Luther.');
+      expect(partial.attributionNote('Luther'), isNull);
+      expect(partial.attributionNote(null), isNull);
       expect(partial.alsoNote, 'Also in 1 other work.');
       const none = QuoteVerdict(kind: QuoteMatchKind.none, quote: 'x y');
       expect(none.headline(), 'Not in your library');
@@ -265,6 +268,51 @@ void main() {
       expect(QuoteCheck.yearOf('150 BC'), -150);
       expect(QuoteCheck.yearOf('unknown') > 3000, isTrue);
       expect(QuoteCheck.yearOf(null) > 3000, isTrue);
+    });
+  });
+
+  group('sourceWords', () {
+    const augustine = 'Great art Thou, O Lord, and greatly to be praised. '
+        'Thou hast made us for Thyself, and our heart is restless, until it '
+        'repose in Thee.';
+    const athanasius = 'He was made man that we might be made God.';
+
+    String shown(String quote, String content) =>
+        QuoteCheck.sourceWords(content, QuoteCheck.match(quote, content));
+
+    test('word for word: the words, with their full stop', () {
+      expect(shown('our heart is restless until it repose in Thee', augustine),
+          '…our heart is restless, until it repose in Thee.');
+      expect(shown('made man that we might be made God', athanasius),
+          '…made man that we might be made God.');
+    });
+
+    test('a close match reaches to the ends of its sentence', () {
+      expect(shown('he was made man so that we might be made God', athanasius),
+          'He was made man that we might be made God.');
+      // Another translation of the line: the source's last word is shown.
+      const translated = 'Thou hast made us for Thyself, and our hearts are '
+          'restless until they rest in You.';
+      final m = QuoteCheck.match(
+          'our heart is restless until it rests in thee', translated);
+      expect(m.kind, QuoteMatchKind.partial);
+      expect(QuoteCheck.sourceWords(translated, m),
+          '…our hearts are restless until they rest in You.');
+    });
+
+    test('but not more than six words, and says where it stops short', () {
+      const long = 'One two three four five six seven eight nine our heart '
+          'is restless until it rests in thee and ten eleven twelve thirteen '
+          'fourteen fifteen sixteen';
+      final m =
+          QuoteCheck.match('our heart is restless until it rest in thee', long);
+      expect(m.kind, QuoteMatchKind.near);
+      expect(QuoteCheck.sourceWords(long, m),
+          '…our heart is restless until it rests in thee…');
+    });
+
+    test('nothing for no match', () {
+      expect(QuoteCheck.sourceWords(athanasius, QuoteMatch.nothing), '');
     });
   });
 }

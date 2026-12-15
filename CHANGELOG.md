@@ -9,6 +9,15 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### New
 
+- **Ask says how close each source is, and whether a quote is real.** Put
+  a line in quote marks in a question to Ask, such as *Did Luther say "Here
+  I stand"?*, and the answer opens with what Search would say of it: word
+  for word, nearly, only in part, or not in your library, with the words as
+  the source has them and who wrote them. The passage that holds the line is
+  among the sources the answer is written from, even when the question's
+  other words would have missed it. Each source under an answer that holds
+  the line is marked Exact, Close or In part, as in Search, so a passage that
+  is only on the topic is never read as where the words come from.
 - **Tick off any day of a reading plan.** "Every day" on a plan lists all its
   days with their readings, each with a check box, so you can mark days read
   or unread in any order: catch up on a week away, or note a day you read
@@ -34,6 +43,17 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Changes
 
+- **A line found only in part is labelled In part, not Close,** in Search
+  and Ask, so the label agrees with the verdict above it.
+- **"Is this quote real?" names the closest source even for a line found
+  only in part,** such as one remembered from another translation: *Closest
+  found in Augustine of Hippo, not Martin Luther.* The source's words run on
+  to the end of their sentence, so you see what it has where your words
+  differ ("…until they rest in You."), and a cut is marked with "…".
+- **A line pinned on an author you haven't installed is still checked.**
+  "Is this quote real?" knows every author the collections hold, so a line
+  credited to Luther with none of his works on the device still gets
+  *Found in Augustine of Hippo, not Martin Luther.*
 - **Clearer collection descriptions.** Each pack's description now says
   plainly what is in it, in a sentence or two.
 

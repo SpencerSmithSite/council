@@ -525,6 +525,12 @@ private struct MessageRow: View {
 
     private var answer: some View {
         VStack(alignment: .leading, spacing: 12) {
+            // The library's answer to a quoted line leads the model's: it is
+            // what the reader asked, and it is checked, not written.
+            if let verdict = message.citations.first?.quoteCheck {
+                AskQuoteVerdictCard(verdict: verdict, citations: message.citations, open: openPassage)
+                    .padding(.bottom, 4)
+            }
             if message.text.isEmpty {
                 ProgressRow(label: "Thinking…")
             } else {
@@ -615,10 +621,17 @@ private struct CitationRow: View {
                     .font(.councilStyle(.footnote).monospacedDigit())
                     .foregroundStyle(palette.accent)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(citation.source)
-                        .font(.quietSecondary.weight(.semibold))
-                        .foregroundStyle(palette.text)
-                        .multilineTextAlignment(.leading)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(citation.source)
+                            .font(.quietSecondary.weight(.semibold))
+                            .foregroundStyle(palette.text)
+                            .multilineTextAlignment(.leading)
+                        // How much weight it bears as the source of the line
+                        // the question quoted.
+                        if let match = citation.match {
+                            MatchLabel(kind: match)
+                        }
+                    }
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 6) { details }
                         VStack(alignment: .leading, spacing: 4) { details }
@@ -659,6 +672,122 @@ private struct CitationRow: View {
             // is entitled to know which quotations they can go and check.
             Badge("Origin not recorded", background: palette.errorContainer, foreground: palette.onErrorContainer)
         }
+    }
+}
+
+/// "Is this quote real?" above an answer whose question quoted a line: the
+/// verdict Search would give, the words as the source has them and whose
+/// they are, and Open (Flutter's `_AskVerdictCard`).
+///
+/// Part of the answer, on the page with it, so a Quiet card rather than
+/// glass: Liquid Glass is for the controls floating over the transcript (the
+/// composer, the pinned passage), and Search's verdict is glass because it
+/// floats with the scope control. Tinted faintly with the accent when the
+/// line was found, so the answer reads at a glance.
+private struct AskQuoteVerdictCard: View {
+    let verdict: AskQuoteVerdict
+    let citations: [Citation]
+    let open: (Int) -> Void
+
+    @Environment(\.councilPalette) private var palette
+
+    /// The citation that holds the line, when one does closely enough to
+    /// show its words.
+    private var holder: Citation? {
+        guard verdict.found, let index = verdict.citation, citations.indices.contains(index) else { return nil }
+        return citations[index]
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: QuietSpace.xs + 2) {
+            HStack(alignment: .firstTextBaseline, spacing: QuietSpace.s) {
+                QuietLabel("Is this quote real?")
+                Spacer(minLength: 0)
+                if let holder {
+                    Button("Open") { open(holder.contentId) }
+                        .font(.quietMeta.weight(.semibold))
+                        .buttonStyle(.borderless)
+                        .accessibilityHint("Opens the passage that holds these words")
+                }
+            }
+            HStack(alignment: .firstTextBaseline, spacing: QuietSpace.s) {
+                Image(systemName: symbol)
+                    .foregroundStyle(tint)
+                    .imageScale(.medium)
+                    .accessibilityHidden(true)
+                Text(verdict.headline)
+                    .font(.quietSectionTitle)
+                    .foregroundStyle(palette.text)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            if let holder, let words = verdict.words {
+                VStack(alignment: .leading, spacing: QuietSpace.xxs) {
+                    Text(words)
+                        .font(.councilReading(size: 15, relativeTo: .subheadline))
+                        .foregroundStyle(palette.text)
+                        .lineLimit(4)
+                    Text(sourceLine(holder))
+                        .font(.quietMeta.weight(.semibold))
+                        .foregroundStyle(palette.secondaryLabel)
+                        .lineLimit(2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .quietQuotationMark(.banner)
+                .padding(.top, QuietSpace.xs)
+                if let note = verdict.verdict.attributionNote(holder.author) {
+                    Text(note)
+                        .font(.quietMeta.weight(.semibold))
+                        .foregroundStyle(palette.accent)
+                }
+                if verdict.kind != .exact {
+                    Text(verdict.explanation)
+                        .font(.quietMeta)
+                        .foregroundStyle(palette.secondaryLabel)
+                }
+            } else {
+                Text(verdict.explanation)
+                    .font(.quietMeta)
+                    .foregroundStyle(palette.secondaryLabel)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(QuietSpace.l)
+        .background {
+            RoundedRectangle.quietCard
+                .fill(palette.chatCard)
+                .overlay {
+                    RoundedRectangle.quietCard.fill(palette.accent.opacity(holder != nil && verdict.kind <= .near
+                                                                               ? 0.06 : 0))
+                }
+                .overlay { RoundedRectangle.quietCard.strokeBorder(palette.separator, lineWidth: 0.5) }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    /// "Augustine of Hippo · The Confessions · also in 1 other work"
+    private func sourceLine(_ holder: Citation) -> String {
+        var parts = [holder.author, holder.source].compactMap { part -> String? in
+            guard let part = part?.trimmingCharacters(in: .whitespacesAndNewlines), !part.isEmpty else { return nil }
+            return part
+        }
+        if var also = verdict.verdict.alsoNote {
+            if also.hasSuffix(".") { also.removeLast() }
+            parts.append(also.prefix(1).lowercased() + also.dropFirst())
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private var symbol: String {
+        switch verdict.kind {
+        case .exact: "checkmark.seal.fill"
+        case .near: "checkmark.seal"
+        case .partial: "seal"
+        case .none: "questionmark.circle"
+        }
+    }
+
+    private var tint: Color {
+        holder != nil && verdict.kind <= .near ? palette.accent : palette.secondaryLabel
     }
 }
 

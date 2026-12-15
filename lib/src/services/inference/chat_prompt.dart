@@ -1,5 +1,7 @@
 import '../chat_history_service.dart';
 import '../ollama_service.dart';
+import '../search/ask_quote_check.dart';
+import '../search/quote_check.dart';
 
 /// A cited passage. Carries the content unit id so the citation can be opened
 /// — a citation the reader cannot follow is not much of a citation.
@@ -27,15 +29,53 @@ class Citation {
   final String? tradition;
   final String? sourceUrl;
 
+  /// How closely the passage holds the question's quotation
+  /// ([AskQuoteCheck]): shown as Exact or Close, so a passage that is only on
+  /// the topic is never read as the source of a line. Null when the question
+  /// had nothing to check or the passage doesn't hold it.
+  final QuoteMatchKind? match;
+
+  /// The answer to "is this quote real?" for the question this citation's
+  /// answer was asked, carried by the first citation only, so it is stored
+  /// with the answer without a new column.
+  final AskQuoteVerdict? quoteCheck;
+
   const Citation({
     required this.contentId,
     required this.source,
     this.author,
     this.tradition,
     this.sourceUrl,
+    this.match,
+    this.quoteCheck,
   });
 
   bool get isTraceable => sourceUrl != null && sourceUrl!.isNotEmpty;
+
+  /// This citation labelled with [match] (none reads as no label) and
+  /// carrying [quoteCheck].
+  Citation checked(QuoteMatchKind? match, {AskQuoteVerdict? quoteCheck}) =>
+      Citation(
+        contentId: contentId,
+        source: source,
+        author: author,
+        tradition: tradition,
+        sourceUrl: sourceUrl,
+        match: match == QuoteMatchKind.none ? null : match,
+        quoteCheck: quoteCheck,
+      );
+
+  /// [citations] labelled with how closely each holds the question's
+  /// quotation, the first carrying [verdict] ([AskQuoteCheck.plan]).
+  static List<Citation> labelled(List<Citation> citations,
+          List<QuoteMatchKind>? matches, AskQuoteVerdict? verdict) =>
+      [
+        for (var i = 0; i < citations.length; i++)
+          citations[i].checked(
+            matches != null && i < matches.length ? matches[i] : null,
+            quoteCheck: i == 0 ? verdict : null,
+          ),
+      ];
 
   /// Stored alongside the message it belongs to, so a reopened conversation
   /// still shows what its answers were built from. An answer that arrives
@@ -46,6 +86,10 @@ class Citation {
         'author': author,
         'tradition': tradition,
         'sourceUrl': sourceUrl,
+        // Only when set, so a citation without them is stored as it always
+        // was, and the Apple app writes the same text.
+        if (match != null) 'match': match!.name,
+        if (quoteCheck != null) 'quoteCheck': quoteCheck!.toJson(),
       };
 
   static Citation fromJson(Map<String, dynamic> json) => Citation(
@@ -54,7 +98,12 @@ class Citation {
         author: json['author'] as String?,
         tradition: json['tradition'] as String?,
         sourceUrl: json['sourceUrl'] as String?,
+        match: _labelled(AskQuoteVerdict.matchKindNamed(json['match'])),
+        quoteCheck: AskQuoteVerdict.fromJson(json['quoteCheck']),
       );
+
+  static QuoteMatchKind? _labelled(QuoteMatchKind? kind) =>
+      kind == QuoteMatchKind.none ? null : kind;
 
   /// How the passage is described to the model, as opposed to to the reader.
   ///

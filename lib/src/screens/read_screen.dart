@@ -13,6 +13,7 @@ import '../services/scripture_reference.dart';
 import '../services/search/library_scope.dart';
 import '../services/search/quote_check.dart';
 import '../widgets/library_scope_picker.dart';
+import '../widgets/quote_check_widgets.dart';
 import 'content_detail_screen.dart';
 import 'browse_screen.dart';
 import 'source_reader_screen.dart';
@@ -302,11 +303,14 @@ class _ReadScreenState extends State<ReadScreen> {
         contents: [for (final r in rows) r['content'] as String? ?? ''],
         years: [for (final r in rows) r['date_composed'] as String?],
         works: [for (final r in rows) r['source_id'] as int?],
-        known: [
+        // The shelf's authors and every collection's, installed or not: a
+        // line is most often pinned on someone the reader doesn't have.
+        known: {
           for (final s in _sources ?? const <Map<String, dynamic>>[])
             if ((s['author'] as String?)?.trim().isNotEmpty ?? false)
               (s['author'] as String).trim(),
-        ],
+          ...?_packs?.catalogue.authors,
+        }.toList(),
       ));
       if (!mounted || _query.text != text) return;
       // The passage the verdict is about leads, so the card and the first
@@ -1296,11 +1300,8 @@ class _Results extends StatelessWidget {
         if (verdict != null && item == 0) {
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: _QuoteVerdictCard(
-              verdict: verdict,
-              row: quote!.lead ? rows.first : null,
-              scope: scope,
-            ),
+            child: _verdictCard(
+                context, verdict, quote!.lead ? rows.first : null, scope),
           );
         }
         final index = verdict == null ? item : item - 1;
@@ -1325,7 +1326,7 @@ class _Results extends StatelessWidget {
                   ),
                   if (match != null && match.kind != QuoteMatchKind.none) ...[
                     const SizedBox(width: 8),
-                    _MatchLabel(match.kind),
+                    QuoteMatchLabel(match.kind),
                   ],
                 ],
               ),
@@ -1372,6 +1373,34 @@ String _snippetAt(String body, int start) {
   }
   return '${from > 0 ? '…' : ''}${body.substring(from, to).trim()}'
       '${to < body.length ? '…' : ''}';
+}
+
+/// The answer to "is this quote real?" above the results, about [row] (the
+/// first result) when a passage holds the line.
+Widget _verdictCard(BuildContext context, QuoteVerdict verdict,
+    Map<String, dynamic>? row, LibraryScope? scope) {
+  final found = row != null && verdict.kind != QuoteMatchKind.none;
+  final words = found
+      ? QuoteCheck.sourceWords(
+          row['content'] as String? ?? '', verdict.match)
+      : null;
+  return QuoteVerdictCard(
+    verdict: verdict,
+    words: words,
+    author: row?['source_author'] as String?,
+    sourceTitle: row?['source_title'] as String?,
+    title: row?['title'] as String?,
+    within: scope?.name,
+    onOpen: row == null
+        ? null
+        : () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) =>
+                    ContentDetailScreen(contentId: row['id'] as int),
+              ),
+            ),
+  );
 }
 
 /// The verse a search for a Bible reference names, above the results: the
@@ -1442,165 +1471,6 @@ class _ScriptureCard extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// "Exact" or "Close" beside a result: how much weight it can bear as the
-/// source of what was typed. Nothing for a passage that only shares words.
-class _MatchLabel extends StatelessWidget {
-  final QuoteMatchKind kind;
-
-  const _MatchLabel(this.kind);
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final exact = kind == QuoteMatchKind.exact;
-    final colour =
-        exact ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant;
-    return Semantics(
-      label: exact ? 'Exact match' : 'Close match',
-      excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: colour.withValues(alpha: 0.5), width: 0.5),
-        ),
-        child: Text(
-          exact ? 'Exact' : 'Close',
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: colour,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The answer to "is this quote real?", above the results: how closely the
-/// library holds the line, the words as the source has them, and where.
-class _QuoteVerdictCard extends StatelessWidget {
-  final QuoteVerdict verdict;
-
-  /// The passage that holds it, when one does (the first result).
-  final Map<String, dynamic>? row;
-  final LibraryScope? scope;
-
-  const _QuoteVerdictCard({required this.verdict, this.row, this.scope});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final row = this.row;
-    final content = row?['content'] as String? ?? '';
-    final found = row != null && verdict.kind != QuoteMatchKind.none;
-    var words = found
-        ? content
-            .substring(verdict.match.start, verdict.match.end)
-            .replaceAll(RegExp(r'\s+'), ' ')
-        : verdict.quote;
-    if (words.length > 280) words = '${words.substring(0, 280).trimRight()}…';
-    final author = (row?['source_author'] as String?)?.trim();
-    final source = [
-      if (author != null && author.isNotEmpty) author,
-      if ((row?['source_title'] as String?)?.isNotEmpty ?? false)
-        row!['source_title'] as String,
-      if ((row?['title'] as String?)?.isNotEmpty ?? false)
-        row!['title'] as String,
-    ].join(' · ');
-    final note = found ? verdict.attributionNote(author) : null;
-    final also = found ? verdict.alsoNote : null;
-
-    final card = Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const QuietLabel('Is this quote real?',
-              padding: EdgeInsets.only(bottom: 6)),
-          Text(
-            verdict.headline(within: scope?.name),
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontFamily: kDisplayFontFamily,
-              fontWeight: FontWeight.w400,
-              fontSize: 24,
-              height: 1.1,
-              color: scheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            verdict.explanation(within: scope?.name),
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
-          ),
-          if (found) ...[
-            const SizedBox(height: 14),
-            QuietQuoted(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    words,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontFamily: kReadingFontFamily,
-                      color: scheme.onSurface,
-                      height: 1.45,
-                    ),
-                  ),
-                  if (source.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      source,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-          if (note != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              note,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-          if (also != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              also,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ],
-        ],
-      ),
-    );
-
-    return QuietCell(
-      child: found
-          ? InkWell(
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      ContentDetailScreen(contentId: row['id'] as int),
-                ),
-              ),
-              child: card,
-            )
-          : card,
     );
   }
 }

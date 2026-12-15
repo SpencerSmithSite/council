@@ -168,12 +168,28 @@ final class ChatSession {
             }
             // The pinned passage is already first; a question naming the
             // same chapter would otherwise cite it twice.
-            let retrieved = try await retrieval.searchForRAG(text, limit: 6, within: within)
+            let found = try await retrieval.searchForRAG(text, limit: 6, within: within)
                 .filter { $0.id != pinned?.contentUnitId }
 
+            // A quotation in the question is looked up as Search would look
+            // it up, so "is this quote real?" gets Search's answer, and the
+            // passage that holds it is answered from (`AskQuoteCheck`).
+            var lookup: [ContentUnitRow]?
+            var known: [String] = []
+            if let query = AskQuoteCheck.lookupQuery(text) {
+                lookup = try await retrieval.lexicalSearch(query, limit: AskQuoteCheck.lookupLimit,
+                                                           within: within).rows
+                known = await Self.authors(in: app.library, catalogue: app.packLibrary.catalogue)
+            }
+            let quote = await Self.planQuote(question: text, retrieved: found, lookup: lookup, pinned: pinned,
+                                             known: known, within: within?.name)
+            let retrieved = quote.retrieved
+
             // The pinned passage leads, ahead of anything retrieval found
-            // (`ChatPrompt`).
-            let citations = ChatPrompt.citations(retrieved: retrieved, pinned: pinned)
+            // (`ChatPrompt`). Each is labelled Exact or Close when it holds
+            // the question's quotation, and the first carries the verdict.
+            let citations = Citation.labelled(ChatPrompt.citations(retrieved: retrieved, pinned: pinned),
+                                              matches: quote.matches, verdict: quote.verdict)
             guard !citations.isEmpty else {
                 await reply(Self.noResults(within: within), in: thread, history: history, epoch: epoch)
                 return
@@ -200,7 +216,7 @@ final class ChatSession {
                 await reply(Self.noResults(within: within), in: thread, history: history, epoch: epoch)
                 return
             }
-            await stream(prompt, from: backend, in: thread, history: history, epoch: epoch)
+            await stream(prompt, citations: citations, from: backend, in: thread, history: history, epoch: epoch)
         } catch is CancellationError {
             return
         } catch {
@@ -210,10 +226,10 @@ final class ChatSession {
 
     /// Streams the answer into a bubble of its own, then stores it once, as
     /// `Generation.Outcome` says (Flutter's `_streamAnswer`).
-    private func stream(_ prompt: ChatPrompt, from backend: any InferenceBackend, in thread: Conversation?,
-                        history: ChatHistoryStore?, epoch: Int) async {
+    private func stream(_ prompt: ChatPrompt, citations: [Citation], from backend: any InferenceBackend,
+                        in thread: Conversation?, history: ChatHistoryStore?, epoch: Int) async {
         let index = messages.count
-        let bubble = Message(text: "", isUser: false, citations: prompt.citations, generated: true)
+        let bubble = Message(text: "", isUser: false, citations: citations, generated: true)
         messages.append(bubble)
         streamingMessageID = bubble.id
         grew += 1
@@ -250,12 +266,37 @@ final class ChatSession {
         }
         // Once, now that it is final, rather than a write per piece.
         if outcome.persistsAnswer, let answer {
-            await store(Message(text: answer, isUser: false, citations: prompt.citations, generated: true),
+            await store(Message(text: answer, isUser: false, citations: citations, generated: true),
                         in: thread, history: history)
         }
         if let notice = outcome.notice {
             await reply(notice, in: thread, history: history, epoch: epoch)
         }
+    }
+
+    /// `AskQuoteCheck.plan`, off the main actor: forty chapters compared word
+    /// by word.
+    @concurrent
+    nonisolated private static func planQuote(question: String, retrieved: [ContentUnitRow],
+                                              lookup: [ContentUnitRow]?, pinned: PinnedPassage?,
+                                              known: [String], within: String?) async -> AskQuotePlan {
+        AskQuoteCheck.plan(question: question, retrieved: retrieved, lookup: lookup, pinned: pinned,
+                           known: known, within: within)
+    }
+
+    /// Every author on the shelf and in every collection, installed or not,
+    /// so a quotation pinned on one of them ("… — Luther") can be checked
+    /// against who the library says wrote it: a line is most often pinned on
+    /// someone the reader doesn't have.
+    private static func authors(in library: Library?, catalogue: PackCatalogue?) async -> [String] {
+        let shelf = (try? await library?.shelf()) ?? []
+        var seen = Set<String>()
+        let installed = shelf.compactMap { source -> String? in
+            guard let author = source.author?.trimmingCharacters(in: .whitespacesAndNewlines), !author.isEmpty,
+                  seen.insert(author).inserted else { return nil }
+            return author
+        }
+        return installed + (catalogue?.authors ?? []).filter { seen.insert($0).inserted }
     }
 
     /// What to say when nothing was found, naming the author or work looked

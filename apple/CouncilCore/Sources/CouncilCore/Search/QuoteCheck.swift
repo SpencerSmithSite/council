@@ -93,12 +93,15 @@ public struct QuoteVerdict: Sendable, Hashable {
 
     /// Who the line was found under, when the reader pinned it on someone
     /// else: "Found in John Calvin, not Martin Luther." Nil when they named
-    /// no one, when it is theirs, and when it wasn't found closely enough to
-    /// say (in part, or not at all).
+    /// no one, when it is theirs, and when it wasn't found at all. Found
+    /// only in part (a line remembered in another translation, say), the
+    /// closest words are still named: "Closest found in John Calvin, not
+    /// Martin Luther."
     public func attributionNote(_ foundAuthor: String?) -> String? {
-        guard let named = namedAuthor, kind == .exact || kind == .near else { return nil }
+        guard let named = namedAuthor, kind != .none else { return nil }
         let found = DartText.trimmed(foundAuthor ?? "")
         if !found.isEmpty && QuoteCheck.sameAuthor(named, found) { return nil }
+        if kind == .partial { return found.isEmpty ? nil : "Closest found in \(found), not \(named)." }
         return found.isEmpty ? "Not found under \(named)." : "Found in \(found), not \(named)."
     }
 
@@ -587,5 +590,113 @@ public enum QuoteCheck {
             }
         }
         return String(out)
+    }
+}
+
+extension QuoteCheck {
+    /// How many words `sourceWords` reaches past a close match, to the end
+    /// of its sentence, to show what the source has where the reader's words
+    /// differ.
+    public static let contextWords = 6
+
+    /// The source's own words for `match` in `content`, on one line, as a
+    /// verdict shows them: cut to 280 code units, with "…" where they stop
+    /// short of their sentence (Dart's `QuoteCheck.sourceWords`).
+    ///
+    /// A close match (near or partial) reaches on to the start and end of
+    /// its sentence when that is no more than `contextWords` words away, so a
+    /// line remembered as "…rests in thee" shows the source's "…rest in
+    /// You." rather than stopping at "in". A full stop (or ? ! ; :) straight
+    /// after the words is kept.
+    public static func sourceWords(_ content: String, _ match: QuoteMatch) -> String {
+        let units = Array(content.utf16)
+        let n = units.count
+        guard match.kind != .none, match.range.lowerBound >= 0, match.range.upperBound <= n,
+              !match.range.isEmpty else { return "" }
+        var from = match.range.lowerBound
+        var to = match.range.upperBound
+        if match.kind != .exact {
+            // Forward to the end of the sentence.
+            var words = 0, inWord = false, reached = false, end = to, i = to
+            while i < n {
+                let c = units[i]
+                if c == 0x0A { reached = true; break }
+                if isTerminator(c) { end = i + 1; reached = true; break }
+                if isSpaceUnit(c) {
+                    inWord = false
+                } else {
+                    if !inWord {
+                        words += 1
+                        if words > contextWords { break }
+                    }
+                    inWord = true
+                    end = i + 1
+                }
+                i += 1
+            }
+            if i >= n { reached = true }
+            if reached { to = end }
+            // Back to its start.
+            words = 0
+            inWord = false
+            reached = false
+            var start = from
+            i = from - 1
+            while i >= 0 {
+                let c = units[i]
+                if c == 0x0A || isTerminator(c) { reached = true; break }
+                if isSpaceUnit(c) {
+                    inWord = false
+                } else {
+                    if !inWord {
+                        words += 1
+                        if words > contextWords { break }
+                    }
+                    inWord = true
+                    start = i
+                }
+                i -= 1
+            }
+            if i < 0 { reached = true }
+            if reached { from = start }
+        }
+        if to < n && isTerminator(units[to]) { to += 1 }
+        var before = from - 1
+        while before >= 0 && isSpaceUnit(units[before]) { before -= 1 }
+        let opens = before < 0 || units[before] == 0x0A || isTerminator(units[before])
+        var after = to
+        while after < n && isSpaceUnit(units[after]) && units[after] != 0x0A { after += 1 }
+        let closes = (to > 0 && isTerminator(units[to - 1])) || after >= n || units[after] == 0x0A
+
+        // `replaceAll(RegExp(r'\s+'), ' ')`, then `trim()`.
+        var collapsed: [UInt16] = []
+        var inSpace = false
+        for unit in units[from..<to] {
+            if DartText.isRegExpWhitespace(unit) {
+                if !inSpace { collapsed.append(0x20) }
+                inSpace = true
+            } else {
+                collapsed.append(unit)
+                inSpace = false
+            }
+        }
+        var text = DartText.trimmed(String(decoding: collapsed, as: UTF16.self))
+        var cut = !closes
+        let textUnits = Array(text.utf16)
+        if textUnits.count > 280 {
+            var end = 280
+            if textUnits[end - 1] >= 0xD800 && textUnits[end - 1] <= 0xDBFF { end -= 1 }
+            text = DartText.trimmedRight(String(decoding: textUnits[..<end], as: UTF16.self))
+            cut = true
+        }
+        return (opens ? "" : "\u{2026}") + text + (cut ? "\u{2026}" : "")
+    }
+
+    private static func isTerminator(_ c: UInt16) -> Bool {
+        c == 0x2E || c == 0x3F || c == 0x21 || c == 0x3B || c == 0x3A
+    }
+
+    private static func isSpaceUnit(_ c: UInt16) -> Bool {
+        c == 0x20 || c == 0x09 || c == 0x0A || c == 0x0D || c == 0xA0
     }
 }
