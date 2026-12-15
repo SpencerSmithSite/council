@@ -774,7 +774,9 @@ which still needs a proofread transcription or corroboration against a printing.
 - [ ] **Oriental Orthodox, which is one work.** *Kebra Nagast* (Budge, 1922,
       `kebranagast`).
 - [ ] **Catholic before 1931, entirely absent.** The Baltimore Catechism (1885)
-      and the encyclicals through *Casti Connubii* (1930).
+      and the encyclicals through *Casti Connubii* (1930). Baltimore Nos. 1
+      and 2 and No. 3 (Kinkead) ingested 2026-12-14
+      (`tools/ingest_catechisms.py`), waiting on the next corpus build.
 - [x] **Brethren — opened 2026-08-30**, `tools/ingest_brethren.py`, and it was
       a search problem rather than a rights or transcription one. **Project
       Gutenberg has seventeen Brethren works as proofread transcriptions** and
@@ -1973,7 +1975,10 @@ SOURCES.md, under *Found by comparison*.
 
 - [x] **A catechism question on Home.** Beside the daily verse, one question
       a day from a catechism the reader picks (Westminster Shorter,
-      Heidelberg, Luther's Small, the Baltimore once it is in), with the
+      Heidelberg, Luther's Small, the Baltimore once it is in; the Baltimore
+      No. 2 and the 1662 Anglican Catechism are listed in
+      `build_daily_catechism.py` since 2026-12-14 and appear once the next
+      corpus build loads them), with the
       answer one tap away. **Done 2026-12-11** (both apps; Westminster
       Shorter, Heidelberg, Luther's Small, Spurgeon's Puritan and Philaret;
       `tools/build_daily_catechism.py`). The Baltimore waits on its ingest.

@@ -236,6 +236,43 @@ def luther_small(db, slug):
     return source_id, out
 
 
+_SPEAKER = re.compile(r"^(?:Question|Ques|Que|Catechist|Answer|Ans|Q|A)\.\s+")
+
+# Not questions for Home: the Anglican "What is your name?", whose answer
+# "N. or M." is a blank for the child's own name.
+_NOT_FOR_HOME = {"the-catechism-of-the-church-of-england": {1}}
+
+
+def speaker_units(db, slug):
+    """Catechisms from tools/ingest_catechisms.py: one unit per question,
+    titled "Question N" (the Anglican) or "Lesson ... — Q. N" (Baltimore),
+    the questioner's paragraph first ("Ques.", "Q.", or "Catechist." where
+    the child is bidden to say the Creed or the Lord's Prayer), then the
+    answer's paragraphs. The speakers' labels stay in the reader and are
+    dropped on Home, as is an editor's bracketed note after an answer
+    (Baltimore's "[This answer has been changed in the 1977 printing ...]").
+    The Anglican heading and closing rubrics are not questions."""
+    source_id, units = _units(db, slug)
+    out = []
+    for unit_id, number, title, content in units:
+        title = title or ""
+        m = re.search(r"(?:^Question |\u2014 Q\. )(\d+[a-z]?)$", title)
+        if not m:
+            continue
+        if number in SKIP.get(slug, ()) or number in _NOT_FOR_HOME.get(slug, ()):
+            continue
+        question, _, answer = content.partition("\n\n")
+        paras = [p for p in answer.split("\n\n")
+                 if not re.match(r"^\[.*\]$", p.strip(), re.S)]
+        if not paras:
+            raise SystemExit(f"{slug} Q{m[1]}: no answer")
+        out.append({"label": f"Q. {m[1]}",
+                    "question": _clean(_SPEAKER.sub("", question)),
+                    "answer": _clean(_SPEAKER.sub("", " ".join(paras))),
+                    "unitId": unit_id})
+    return source_id, out
+
+
 CATECHISMS = [
     # id, title shown, short name for the menu, corpus slug, parser
     ("westminster-shorter", "The Westminster Shorter Catechism",
@@ -249,6 +286,10 @@ CATECHISMS = [
     ("philaret", "The Longer Catechism of the Orthodox, Catholic, Eastern Church",
      "Orthodox (Philaret)",
      "the-longer-catechism-of-the-orthodox-catholic-eastern-church", titled_questions),
+    ("baltimore", "Baltimore Catechism No. 2", "Baltimore (Catholic)",
+     "baltimore-catechism-no-2", speaker_units),
+    ("anglican", "The Catechism of the Church of England", "Anglican (1662)",
+     "the-catechism-of-the-church-of-england", speaker_units),
 ]
 
 

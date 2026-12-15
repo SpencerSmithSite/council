@@ -443,7 +443,7 @@ largest Protestant families in the world.
   negative control at 33% — the same genre expounding the same verses of the
   same book, which is the hardest case available and the one that shows the
   measure is reading the text rather than the subject.
-- **New Hampshire Confession (1833)**; **Philadelphia Confession (1742)**.
+- **New Hampshire Confession (1833)** (added 2026-12-14, `tools/ingest_schaff_more.py`, waiting on the next corpus build); **Philadelphia Confession (1742)**.
 - **Bunyan** — *Pilgrim's Progress* (131) and *Grace Abounding*.
 - **John Gill**, *Body of Divinity*; **Andrew Fuller**.
 
@@ -1292,6 +1292,57 @@ Society of Archbishop Justus hosts a complete transcription at
 presented a certificate this environment would not verify — and archive.org has
 215 printings as scans. Recorded as *transcription-blocked, rights clear*,
 which is a different queue.
+
+### Catechisms added 2026-12-14
+
+`tools/ingest_catechisms.py` writes `tools/data/catechisms_units.json`:
+
+- **The Catechism of the Church of England** (1662), from Schaff's *Creeds of
+  Christendom* III (1877) via CCEL. English only in Schaff, so his parallel
+  columns are not a problem here. American spelling; footnote markers
+  removed; one scanning error ("Dost them not") corrected in `CORRECTIONS`.
+- **Baltimore Catechism Nos. 1 and 2** (1885), Project Gutenberg 14551 and
+  14552, read from archive.org's Gutenberg collection. Lessons only. The
+  transcription is of a 1977 printing that updated one answer (the fast
+  before Communion) and says so in a bracketed note, which is kept.
+- **Baltimore Catechism No. 3** (Kinkead's edition, imprimatur 1921),
+  Project Gutenberg 14553, the same way. 1,400 questions, one unit each; the
+  No. 2 cross-references in braces and the transcriber's notes left out; one
+  lost "A." restored at Q. 630. The reprint's Q. 905 and 906 give the 1964
+  one-hour fast, as the record's notes say.
+
+Not added, and why: Stump's and Sverdrup's explanations of Luther's Small
+Catechism (Gutenberg 9912 and 36081) are textbooks by figures who are not
+pivotal to Lutheranism, so they fall outside the library's scope rule (official
+texts or pivotal figures); Boyce's and Broadus's Baptist catechisms are on
+`www.reformedreader.org`, which is blocked from the environment that did this.
+The rest of the list, with sources, is in `docs/handoff-2026-12-14.md` and the
+Council catechisms doc.
+
+### Confessions added 2026-12-14
+
+`tools/ingest_schaff_more.py` writes `tools/data/schaff_more_units.json`, from
+the same CCEL export of Schaff's *Creeds of Christendom* III as
+`ingest_schaff.py` and through the same foreign-word gate (all five score
+0.000 Latin, French and German). Its own units file, so loading it never
+touches the three Schaff documents already published.
+
+- **The Irish Articles of Religion** (1615), Anglican, 104 articles under
+  Schaff's headings, a preface and the synod's decree. The canon list in
+  Article 2 is set in two columns in Schaff and reads row by row here.
+- **The Methodist Articles of Religion** (1784), Wesley's 25.
+- **The New Hampshire Baptist Confession** (1833), 18 articles; proof-text
+  markers removed.
+- **The Declaration of the Congregational Union of England and Wales** (1833),
+  7 preliminary notes, 20 principles of religion, 13 of church order.
+- **The Oberlin Declaration** (1871) of the National Congregational Council.
+
+Scan errors fixed in its `CORRECTIONS` (each must match once): "o£ the Church
+of Home", three "l'" read for V, and a closing brace. Refused by the gate, so
+not here: Lambeth Articles, Second Scotch Confession, Five Arminian Articles,
+the Waldensian and Free Church of Geneva confessions. Left out on the
+library's scope rule: the Auburn Declaration (Schaff: never an authoritative
+confession) and the Quaker confession of 1675.
 
 ### Genuinely closed, and confirmed so
 
