@@ -140,8 +140,7 @@ world is under-represented here for want of a scanner, not a licence.
 The traditions that are here are not all here to the same depth. Oriental
 Orthodox is one work, Anabaptist is a martyrology with no systematics, and
 Eastern Orthodox is three documents. Holiness is a subtler case of the same
-thing: its own denominations — Nazarene, Wesleyan, Free Methodist, the
-Salvation Army — wrote their standards in the twentieth century, so the pack
+thing: its own denominations — Nazarene, Wesleyan, Free Methodist — wrote their standards in the twentieth century, so the pack
 holds the teaching they came out of and not the bodies themselves. Each pack
 says so in its own description rather than implying coverage it does not have. Nothing is generated to fill
 those gaps; `tools/prune_bylined_sources.py` exists because some of it once

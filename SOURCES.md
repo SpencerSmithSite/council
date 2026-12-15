@@ -67,6 +67,9 @@ research below, and the test for anything added from now on:
    - **The Adventists** are out because the movement rests on Ellen G.
      White, whom it receives as a prophet. Captain's judgement is that she
      was a false prophet and the movement heretical on that ground.
+   - **The Salvation Army** is out on the same ground as the Quakers: it
+     keeps neither baptism nor the Lord's Supper. Nothing of it was in the
+     library; its candidate works are struck below.
 
    Their works are being withdrawn from the library; see *Withdraw the
    Quaker and Adventist collections* in `TODO.md`.
@@ -671,7 +674,8 @@ and Hannah Whitall Smith three carry it into the nineteenth century, and Thomas
 Upham — Phoebe Palmer's colleague — carries the Fénelon and Guyon strand that
 came with it. Palmer herself has a CCEL author page with no works on it, and
 **William Booth has no CCEL page at all**, so the Salvation Army is still
-unrepresented. The pack description states the gap rather than implying
+unrepresented — and since 2026-12-15 stays so: it is out of scope (*Captain's
+rules*). The pack description states the gap rather than implying
 coverage.
 
 **Pentecostal opened 2026-08-30**, and working it settled what the audit could
@@ -825,8 +829,8 @@ this file's own wanted list, and this shows where they are:
 
 - **Pentecostal and Holiness:** Assemblies of God General Council minutes
   1914, 1916 (the *Statement of Fundamental Truths*) and 1917; Church of the
-  Nazarene *Manual* 1923 and 1928; Salvation Army *Doctrines* 1911 and
-  *Handbook of Doctrine* 1923; Christian and Missionary Alliance
+  Nazarene *Manual* 1923 and 1928; ~~Salvation Army *Doctrines* 1911 and
+  *Handbook of Doctrine* 1923~~ (out of scope since 2026-12-15); Christian and Missionary Alliance
   constitution 1904.
 - **Catholic before 1931:** the Baltimore Catechism, Vatican I's decrees,
   Pius IX's *Syllabus* (1864), Leo XIII's encyclicals (1903 collection),
@@ -1235,7 +1239,7 @@ be shown to *be* that printing.
 | **Peter Mogila**, *The Orthodox Confession* (trans. Shann) | 1898 | archive.org `the-orthodox-confession-of-the-catholic-and-apostolic-eastern-church` | A Mogila source was **removed** from this corpus as unprovenanced paraphrase. This is the real edition, and would restore it properly |
 | **Kebra Nagast** (trans. Budge) | 1922 | archive.org `kebranagast` | Oriental Orthodox holds one work. This is the Ethiopian national epic and a Tewahedo text |
 | **Free Methodist Church**, *Doctrines and Discipline* | 1915, 1923 | archive.org `doctrinesanddisc00unknuoft`, `doctrinesdiscipl00free` | A Holiness body's own standard, not an antecedent |
-| **William Booth**, *In Darkest England and the Way Out* | 1890 | archive.org `cihm_29082` | The Salvation Army, recorded here as unrepresented because CCEL has no `booth` page. **Check against *Captain's rules* first:** the Salvation Army keeps neither baptism nor the Lord's Supper, the ground the Quakers were taken out on |
+| ~~**William Booth**, *In Darkest England and the Way Out*~~ | 1890 | archive.org `cihm_29082` | **Not wanted** since 2026-12-15: the Salvation Army keeps neither baptism nor the Lord's Supper and is out of scope (*Captain's rules*) |
 | **Aimee Semple McPherson**, *This Is That* | 1923 | archive.org `thisisthatperson0000mcph` | Foursquare's founder. Pentecostal, and public domain |
 | **The Book of Common Prayer**, 1662 text | 1662 | archive.org, 215 printings incl. `bookofcommonpray00chur_14` (1669) | Anglican liturgy. See the note below — the rights question here is not what it looks like |
 

@@ -764,8 +764,9 @@ which still needs a proofread transcription or corroboration against a printing.
       unprovenanced paraphrase.
 - [ ] **Holiness, by its own standards rather than its antecedents.** Free
       Methodist *Doctrines and Discipline* (1915 `doctrinesanddisc00unknuoft`,
-      1923 `doctrinesdiscipl00free`); Booth, *In Darkest England* (1890,
-      `cihm_29082`); the Nazarene *Manual* (1908) still to locate.
+      1923 `doctrinesdiscipl00free`); the Nazarene *Manual* (1908) still to
+      locate. ~~Booth, *In Darkest England*~~: the Salvation Army is out of
+      scope since 2026-12-15 (*Captain's rules* in `SOURCES.md`).
 - [ ] ~~**Adventist.**~~ **Not wanted since 2026-12-15**: the Adventists are
       out of scope. Ellen White, *Patriarchs and Prophets* (1890,
       `patriarchsprophe0000mrse`) — the one Conflict of the Ages volume CCEL

@@ -77,6 +77,10 @@
     {
       "name": "Seventh-day Adventists and the wider Advent movement",
       "why": "The movement rests on Ellen G. White, whom it receives as a prophet; Council's judgement is that she was a false prophet and the movement heretical on that ground. Withdrawn from the library 2026-12-15."
+    },
+    {
+      "name": "The Salvation Army",
+      "why": "Keeps neither baptism nor the Lord's Supper, which are marks of the church. Excluded 2026-12-15; it never had works in the library."
     }
   ],
   "branches": [
@@ -254,7 +258,7 @@
       "branch": "protestant",
       "parent": "methodist",
       "sort_order": 8,
-      "description": "Nazarene, Wesleyan, Free Methodist and the Salvation Army. The Salvation Army practises no sacraments and is fully orthodox on the doctrinal test, so it is in: the criterion is what a body confesses about God, not how many sacraments it keeps."
+      "description": "Nazarene, Wesleyan and Free Methodist. The Salvation Army is not included: it keeps neither baptism nor the Lord's Supper (see excluded)."
     },
     {
       "slug": "pentecostal",
