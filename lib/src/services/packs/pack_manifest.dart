@@ -116,12 +116,20 @@ class PackManifest {
   final List<Fragment> fragments;
   final List<Collection> collections;
 
+  /// Fragments taken out of the library on purpose, such as a tradition that
+  /// no longer meets the library's rules. Any copy a reader installed before
+  /// is removed (`PackService.removeWithdrawn`). A fragment that is merely
+  /// absent from [fragments] is left alone, so withdrawal is always said
+  /// outright. Empty on catalogues that predate it.
+  final Set<String> withdrawn;
+
   const PackManifest({
     required this.corpusVersion,
     required this.idSpace,
     this.embeddingModel,
     required this.fragments,
     required this.collections,
+    this.withdrawn = const {},
   });
 
   /// Whether these packs' vectors can be used by an app encoding queries with
@@ -152,6 +160,8 @@ class PackManifest {
       collections: (json['collections'] as List)
           .map((c) => Collection.fromJson(c as Map<String, dynamic>))
           .toList(),
+      withdrawn:
+          ((json['withdrawn'] as List?) ?? const []).cast<String>().toSet(),
     );
   }
 

@@ -234,10 +234,13 @@ def main():
         # fresh tree of directories somewhere unintended is worse than stopping.
         raise SystemExit(f"{out.parent} does not exist — is the site checked out there?")
 
-    fragments, collections = build_packs.load_config()
+    fragments, collections, withdrawn = build_packs.load_config()
     by_fragment = collections_by_fragment(collections)
 
     conn = sqlite3.connect(DB)
+    # A withdrawn tradition still in the corpus would be listed on the site as
+    # part of the app's core.
+    build_packs.check_withdrawn(conn, withdrawn)
     assignment = build_packs.assign_sources(conn, fragments)
 
     rows = conn.execute(

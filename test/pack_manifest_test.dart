@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:council/src/services/packs/pack_manifest.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -99,6 +101,14 @@ void main() {
       );
       expect(stale.bytesToInstall(stale.collections.single, {}), 4194304);
     });
+  });
+
+  test('reads the withdrawn fragments, and none from an older catalogue', () {
+    expect(PackManifest.parse(body).withdrawn, isEmpty);
+    final withdrawn = jsonDecode(body) as Map<String, dynamic>
+      ..['withdrawn'] = ['f-quaker', 'f-adventist'];
+    expect(PackManifest.parse(jsonEncode(withdrawn)).withdrawn,
+        {'f-quaker', 'f-adventist'});
   });
 
   test('a catalogue with no id space is read as the first one', () {

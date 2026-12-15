@@ -487,6 +487,61 @@ class PackService {
     if (doomed.isNotEmpty) await onContentChanged?.call();
   }
 
+  /// Remove whatever the catalogue has [withdrawn]: the content of every such
+  /// fragment the reader holds, whichever collection brought it, and every
+  /// installed collection left with nothing in it.
+  ///
+  /// A collection that still holds other fragments stays installed, with the
+  /// withdrawn ones struck from its record so that removing it later reckons
+  /// with what it actually holds. Highlights and notes on the removed works
+  /// stay in the reader's lists, as they do after [uninstall].
+  ///
+  /// Returns whether anything was removed. Safe to call on every refresh:
+  /// once nothing withdrawn is left on the device it changes nothing.
+  Future<bool> removeWithdrawn(Set<String> withdrawn) async {
+    if (withdrawn.isEmpty) return false;
+    final doomed = (await installedFragments()).intersection(withdrawn);
+
+    final byCollection = <String, Set<String>>{};
+    for (final row in await db.query('collection_fragments')) {
+      byCollection
+          .putIfAbsent(row['collection_id'] as String, () => <String>{})
+          .add(row['fragment_id'] as String);
+    }
+    final emptied = (await installedCollections()).where((id) {
+      final fragments = byCollection[id] ?? const <String>{};
+      return fragments.isNotEmpty && fragments.difference(withdrawn).isEmpty;
+    }).toList();
+    final recorded = byCollection.values.any(
+        (fragments) => fragments.intersection(withdrawn).isNotEmpty);
+
+    if (doomed.isEmpty && emptied.isEmpty && !recorded) return false;
+
+    await db.transaction((txn) async {
+      for (final fragment in doomed) {
+        await _deleteFragment(txn, fragment);
+      }
+      if (doomed.isNotEmpty) {
+        // Rebuilt rather than patched, for the reason given in [uninstall].
+        await txn.execute(
+            "INSERT INTO content_fts(content_fts) VALUES('rebuild')");
+      }
+      for (final fragment in withdrawn) {
+        await txn.delete('collection_fragments',
+            where: 'fragment_id = ?', whereArgs: [fragment]);
+      }
+      for (final collection in emptied) {
+        await txn.delete('collection_fragments',
+            where: 'collection_id = ?', whereArgs: [collection]);
+        await txn.delete('installed_collections',
+            where: 'id = ?', whereArgs: [collection]);
+      }
+    });
+
+    if (doomed.isNotEmpty) await onContentChanged?.call();
+    return true;
+  }
+
   Future<void> _deleteFragment(Transaction txn, String fragmentId) async {
     const scope = '(SELECT source_id FROM fragment_sources WHERE fragment_id = ?)';
 

@@ -526,6 +526,59 @@ public final class PackService: Sendable {
         if changed { await onContentChanged?() }
     }
 
+    /// Removes whatever the catalogue has `withdrawn`: the content of every
+    /// such fragment the reader holds, whichever collection brought it, and
+    /// every installed collection left with nothing in it.
+    /// `PackService.removeWithdrawn` in Dart.
+    ///
+    /// A collection that still holds other fragments stays installed, with
+    /// the withdrawn ones struck from its record so that removing it later
+    /// reckons with what it actually holds. Highlights and notes on the
+    /// removed works stay in the reader's lists, as they do after
+    /// `uninstall`.
+    ///
+    /// Returns whether anything was removed. Safe to call on every refresh:
+    /// once nothing withdrawn is left on the device it changes nothing.
+    @discardableResult
+    public func removeWithdrawn(_ withdrawn: Set<String>) async throws -> Bool {
+        guard !withdrawn.isEmpty else { return false }
+        let (removed, textLeft) = try await database.write { db -> (Bool, Bool) in
+            let present = Set(try String.fetchAll(db, sql: "SELECT id FROM installed_fragments"))
+            let doomed = present.intersection(withdrawn)
+
+            var byCollection: [String: Set<String>] = [:]
+            for row in try Row.fetchAll(db, sql: "SELECT collection_id, fragment_id FROM collection_fragments") {
+                byCollection[row["collection_id"] as String, default: []].insert(row["fragment_id"] as String)
+            }
+            let installed = Set(try String.fetchAll(db, sql: "SELECT id FROM installed_collections"))
+            let emptied = installed.filter { id in
+                let fragments = byCollection[id] ?? []
+                return !fragments.isEmpty && fragments.subtracting(withdrawn).isEmpty
+            }
+            let recorded = byCollection.values.contains { !$0.isDisjoint(with: withdrawn) }
+            guard !doomed.isEmpty || !emptied.isEmpty || recorded else { return (false, false) }
+
+            for fragment in doomed.sorted() {
+                try Self.deleteFragment(db, fragmentID: fragment)
+            }
+            if !doomed.isEmpty {
+                // Rebuilt rather than patched, for the reason given in
+                // `uninstall`.
+                try db.execute(sql: "INSERT INTO content_fts(content_fts) VALUES('rebuild')")
+            }
+            for fragment in withdrawn {
+                try db.execute(sql: "DELETE FROM collection_fragments WHERE fragment_id = ?", arguments: [fragment])
+            }
+            for collection in emptied {
+                try db.execute(sql: "DELETE FROM collection_fragments WHERE collection_id = ?", arguments: [collection])
+                try db.execute(sql: "DELETE FROM installed_collections WHERE id = ?", arguments: [collection])
+            }
+            return (true, !doomed.isEmpty)
+        }
+        if textLeft { await onContentChanged?() }
+        return removed
+    }
+
     /// Delete one fragment's content and bookkeeping, scoped through
     /// `fragment_sources`. Children first.
     private static func deleteFragment(_ db: Database, fragmentID: String) throws {

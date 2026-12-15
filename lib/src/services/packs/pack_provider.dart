@@ -142,6 +142,18 @@ class PackProvider extends ChangeNotifier {
       _manifest = await _service.fetchManifest();
     } catch (error) {
       _error = 'Could not load the list of available content. $error';
+    }
+
+    // Works taken out of the library leave the reader's device too. Runs
+    // whenever the catalogue is fetched, which is at every launch; not while
+    // a download is merging into the same tables.
+    final withdrawn = _manifest?.withdrawn ?? const <String>{};
+    try {
+      if (_busyId == null && await _service.removeWithdrawn(withdrawn)) {
+        await _loadLocal();
+      }
+    } catch (error) {
+      _error = 'Could not remove content withdrawn from the library. $error';
     } finally {
       _loading = false;
       notifyListeners();
