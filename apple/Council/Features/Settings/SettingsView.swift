@@ -8,6 +8,8 @@ import SwiftUI
 /// The native counterpart of `SettingsScreen` in
 /// lib/src/screens/settings_screen.dart, as a grouped `Form` in its order:
 ///
+/// - **Account**: Council AI & Sync (`AccountSettingsSection`), the plans,
+///   marked "Coming Soon" until the server launches.
 /// - **Appearance**: Theme (pushes `ThemePickerView`) and Font Size. Flutter
 ///   gives Font Size a "Reading" group of its own; with one row it reads
 ///   better beside the theme. It is the reader's `font_size` multiplier,
@@ -53,6 +55,9 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            // Council AI and Sync, first, as an account is in the system's
+            // own Settings. Marked "Coming Soon" until launch.
+            AccountSettingsSection()
             appearanceSection
             homeSection
             librarySection

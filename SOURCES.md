@@ -47,6 +47,23 @@ Sources are filed at the family level. Branches are the split-by-split backbone
 (431, 451, 1054, 1517), plus a *shared* branch holding scripture, the Fathers
 and the councils, which belong to every branch rather than to one.
 
+**Captain's rules for adding works — 2026-12-14.** Set for the library
+research below, and the test for anything added from now on:
+
+1. **A tradition counts if it upholds both the Nicene and the Apostles'
+   Creed.** The Eastern Orthodox, the Oriental Orthodox and the Assyrian
+   Church of the East all count. Read with the test above: *upholds* means
+   teaches what the two creeds state, so a body that declines to recite
+   creeds but teaches their content (the Brethren, the Restorationists, the
+   Adventists, the Quakers) is still in.
+2. **Scope is a tradition's official teaching and its pivotal figures**, not
+   general reading: confessions, catechisms, liturgies, councils and
+   disciplines, and the few writers a tradition is defined by. This guides
+   what is added; it does not remove anything already in.
+3. **Every included tradition's full canon of scripture.** A book that is
+   scripture to any included tradition goes in, even where other traditions
+   call it apocryphal.
+
 ## Read this first: two constraints that shape everything
 
 **Copyright is a real constraint and this document had been overstating it.**
@@ -699,9 +716,11 @@ source and in the pack description rather than left for a reader to discover.
 
 Two things this branch still wants, both blocked on text and not on rights:
 
-- **Abdisho bar Berika, *The Marganitha*** (Book of the Pearl) — the church's
-  own doctrinal manual. Wikisource's page is 1,028 characters of stub; no full
-  transcription has been found.
+- ~~**Abdisho bar Berika, *The Marganitha*** (Book of the Pearl)~~ — **in
+  the app already, untitled** (found 2026-12-14). Badger's Appendix B is his
+  translation of it, and came in with the volume. Wikisource's own
+  `Marganitha` page is a stub, which is why it was recorded as missing.
+  Naming it is on `TODO.md`.
 - **Nestorius, *The Bazaar of Heracleides*** (Driver & Hodgson, 1925) — scans
   and raw OCR only, with no clean transcription to corroborate against, so the
   two-witness method has only one witness.
@@ -956,6 +975,219 @@ Open Greek and Latin texts under *Fathers* above, before either goes in.
 
 ---
 
+## Library research — 2026-12-14
+
+An outside research pass, made under *Captain's rules* at the top of this
+file, went through every tradition for official teaching and pivotal figures
+with public-domain English. **It is a planning list, not a verified one**:
+nothing below was ingested or fetched here, and each work still needs its
+text found and checked and its public-domain status confirmed against a dated
+edition before it goes in, by the usual rules in this file. Captain chooses
+what goes in. Fixes it found in the app as it stands are in `TODO.md`, under
+*Found by the library research*.
+
+Works this file or `TODO.md` already lists are left out below and only
+pointed to: the Book of Jubilees (*Found by survey* in `TODO.md`), Teresa of
+Ávila's *Interior Castle*, *Life* and *Way of Perfection* (CCEL; `TODO.md`),
+Alexander Campbell's *Christian System* (*The copyright audit*), the New
+Hampshire Confession (*Baptist* above), Morland's English Waldensian
+confession and the Moravian Easter Litany (both refused by
+`ingest_schaff.py` for interleaved columns, not for rights), Jewel and the
+other English Reformers (*EEBO-TCP* above), the AME Church in *Documenting
+the American South* (*Black churches* above), and Liguori (*Writers from the
+1800s*).
+
+### Traditions with nothing in them
+
+Nine of the 31 families hold no works: Messianic Jewish, Evangelical,
+Nondenominational, Continuing Anglican, Eastern Catholic, Ancient Church of
+the East, Polish National Catholic, Independent Catholic and Charismatic.
+The last two have no public-domain sources at all. Two bodies that pass the
+rules are not in the taxonomy: the **Catholic Apostolic Church** (its
+*Liturgy* of 1847 is public domain) and the **Mar Thoma Syrian Church**
+(nothing public-domain in English found). The `universal` row is empty too;
+the research suggests it hold the Apostles', Nicene and Athanasian creeds and
+the Definition of Chalcedon, from Schaff's *Creeds of Christendom* vol. II.
+
+### Scripture
+
+The Protestant, Catholic, Eastern Orthodox and Coptic canons are complete in
+the app. What other included traditions hold as scripture and the app lacks:
+
+| work | translation | for | note |
+|---|---|---|---|
+| **Peshitta New Testament** | James Murdock, 1851 | Church of the East, Syriac Orthodox | archive.org `newtestamentorbo00murd` |
+| **4 Baruch** (Paralipomena of Jeremiah) | J. Rendel Harris, 1889 | Ethiopian Tewahedo | |
+| **Sinodos** | G. Horner, *The Statutes of the Apostles*, 1904 | Ethiopian Tewahedo | |
+| **Testament of Our Lord** | Cooper and Maclean, 1902 | Ethiopian Tewahedo | |
+| **Ethiopic Didascalia** | T. P. Platt, 1834 | Ethiopian Tewahedo | |
+| **3 Corinthians** | M. R. James, *The Apocryphal New Testament*, 1924 | Armenian Apostolic | |
+
+**No public-domain English found** for the Peshitta Old Testament, Meqabyan
+(1–3), the Ethiopic Josippon or the Ethiopic Clement.
+
+### Councils: the biggest find
+
+**H. J. Schroeder, *Disciplinary Decrees of the General Councils*** (1937)
+gives English for the eleven general councils after the seventh that the app
+lacks, Constantinople IV (869–70) through Lateran V (1512–17). Wikisource
+has it, tagged public domain in the US for want of a renewal; confirm that by
+hand, as with every 1929–63 work (see the end of this file).
+Two cautions: it is the *disciplinary* decrees, so some doctrinal decrees may
+be partial; and Wikisource refused the research's reads, so confirm that the
+transcription is complete before planning around it. Companions:
+
+- **Thatcher and McNeal, *A Source Book for Mediaeval History*** (1905,
+  Gutenberg 42707): *Unam Sanctam* and the decrees of Constance.
+- **Hefele, *A History of the Councils of the Church*** (English 1871–96):
+  Western local councils such as Orange II (529) and Toledo III (589).
+
+### By tradition
+
+**Eastern Orthodox**
+
+- Isabel Hapgood, *Service Book of the Holy Orthodox-Catholic Apostolic
+  Church*, revised edition of 1922 (Emory's Pitts Theology Library scan,
+  marked No Copyright – United States).
+- The Patriarchal Encyclicals of 1848 and 1895: needs a dated printed
+  English translation.
+- Dionysius the Areopagite, trans. John Parker (1897), on CCEL.
+- Macarius, *Fifty Spiritual Homilies*, trans. A. J. Mason (1921).
+- Basil, *Ascetic Works*, trans. W. K. L. Clarke (1925).
+
+**Oriental Orthodox**
+
+- Armenian: the rites in Issaverdens's translations (1867, 1876); Malachia
+  Ormanian, *The Church of Armenia* (1912); Nerses Shnorhali's prayers (the
+  1882 polyglot edition: check that it has English).
+- Ethiopian: the Confession of Claudius; Budge, *The Book of the Saints of
+  the Ethiopian Church* (1928; volumes 2–4 still to find); Mercer, *The
+  Ethiopic Liturgy* (1915).
+- Coptic: Horner's rite for consecrating a church (1902); *History of the
+  Patriarchs of the Coptic Church of Alexandria*, trans. Evetts (1904–15).
+- Syriac: Philoxenus, trans. Budge (1894); Severus of Antioch's letters,
+  trans. E. W. Brooks; Bar Hebraeus, *Book of the Dove* (1919) and his Gospel
+  commentary (1925).
+
+**Church of the East**
+
+- A. J. Maclean, *East Syrian Daily Offices* (1894).
+- Isaac of Nineveh, *Mystic Treatises*, trans. Wensinck (1923).
+- Narsai, *Liturgical Homilies*, trans. Connolly (1909).
+- Timothy I, *Apology* (Mingana, 1928).
+- Solomon of Basra, *The Book of the Bee*, trans. Budge (1886): borderline
+  under rule 2.
+
+**Eastern Catholic**
+
+- The articles of the Union of Brest (1595): needs a dated translation.
+- The Acts of the Synod of Diamper (1599), in Michael Geddes's English of
+  1694 (scan marked CC0). Take the Acts only.
+
+**Catholic**
+
+- Liturgy: the Roman Breviary (Marquess of Bute, 1879); the Roman
+  Martyrology (1916); the Roman Missal (Cabrol, 1921).
+- Doctors of the Church with public-domain English: Anselm (Deane, 1903);
+  Catherine of Siena, *Dialogue* (Thorold); John of the Cross in David
+  Lewis's translation (1864, revised 1908), not the Peers translation CCEL
+  serves; Thérèse of Lisieux, *Story of a Soul* (Taylor, 1912); Francis de
+  Sales, *Treatise on the Love of God* (1884) and *The Catholic Controversy*
+  (1886); Alphonsus Liguori in Grimm's Centenary Edition; Bernard of
+  Clairvaux (Patmore, 1881); Gregory the Great's *Moralia* (Library of the
+  Fathers, 1844) and *Dialogues* (1911), beside the *Pastoral Rule* and
+  letters already in; Peter Damian (check the date of the translation);
+  Teresa of Ávila in David Lewis's translation (1904).
+- The Rule of St Benedict: Doyle (Gutenberg 50040; check its renewal) or
+  Hunter Blair (1886).
+
+**Old Catholic**
+
+- The Bonn theses of 1874, in Schaff vol. II, beside the Declaration of
+  Utrecht already in.
+
+**Lutheran**
+
+- Heinrich Schmid, *Doctrinal Theology of the Evangelical Lutheran Church*
+  (CCEL, public domain).
+- The *Common Service Book* (1917–18; HathiTrust 100879698).
+- Sverdrup's explanation of the Small Catechism (Gutenberg 36081) and
+  Stump's *Explanation of Luther's Small Catechism* (Gutenberg 9912).
+
+**Reformed**
+
+- In Schaff vol. III and not in the app: Zwingli's Sixty-seven Articles, the
+  Ten Theses of Berne, the First Helvetic Confession, the Gallican
+  Confession, the Second Scotch Confession, the Lambeth Articles, the Irish
+  Articles, the Arminian Articles (Remonstrance), the Savoy Declaration's
+  doctrine (its Platform of Discipline is in), the Congregational
+  declarations of 1833, 1865 and 1871, the Waldensian, Cumberland
+  Presbyterian, Auburn Declaration and Geneva Free Church statements. Several
+  may share the parallel-column problem `ingest_schaff.py` already gates.
+- Ursinus, *Commentary on the Heidelberg Catechism* (1888 printing,
+  archive.org `commentaryofzach00ursiuoft`).
+- Beza's Confession (scan marked CC0; old spelling).
+- The Cambridge Platform (1648).
+- The 1855 Edinburgh volume of the Westminster standards (archive.org
+  `confessionoffait00chur_0`), for what the app lacks of them: the Directory
+  for Public Worship, the Form of Church Government, the Directory for
+  Family Worship, the Sum of Saving Knowledge, the National Covenant and the
+  Solemn League and Covenant.
+- The First Book of Discipline (1560).
+
+**Anglican**
+
+- The Prayer Books: US 1928, Canadian 1918, Irish 1926 and the English
+  proposed book of 1928, all on `justus.anglican.org` (check that each is
+  complete; that host refused this toolchain's TLS in the 2026-08-30 audit).
+- Jewel, *An Apology of the Church of England*; Cranmer in the Parker
+  Society volumes.
+- No modern public-domain text found for the Canons of 1604.
+
+**Baptist**
+
+- The Orthodox Creed (1679); the Standard Confession (1660); the Free Will
+  Baptist *Treatise*; the Abstract of Principles (1858); the Baptist Faith
+  and Message of 1925 (check its status).
+
+**Evangelical**
+
+- The Evangelical Alliance basis of 1846; the Niagara Creed (1878); *The
+  Fundamentals* (1910–15).
+
+**Methodist and Holiness**
+
+- The Methodist Articles of Religion (only the Anglican and Reformed
+  Episcopal Articles are in); the AME *Doctrines and Discipline* of 1817
+  (Documenting the American South). No scan found of Coke and Asbury's
+  annotated *Discipline* of 1798.
+- The Wesleyan Methodist *Disciplines*, 1843–1927.
+
+**Moravian**
+
+- Comenius, *Ratio Disciplinae* (1866 translation); the Results of the
+  General Synod of 1857 (HathiTrust 103029696). No scan found of
+  Spangenberg's *Idea Fidei Fratrum*.
+
+**Others**
+
+- Adventist: the 1872 *Declaration of the Fundamental Principles*.
+- Messianic Jewish: David Baron.
+- Quaker: Barclay's Confession of 1675.
+- Anabaptist: Dirk Philips, *Enchiridion* (1910 translation; check).
+- Catholic Apostolic Church: the *Liturgy* of 1847.
+- Pentecostal: no free scan found of Seymour's *Doctrines and Discipline*
+  (1915), beside the Azusa Street gaps already recorded.
+
+### No public-domain English found
+
+Schleitheim (already recorded), the Union of Uzhhorod, Walter Scott,
+Canisius's catechism, John Climacus, Nicholas Cabasilas, Gregory Palamas,
+Martin Chemnitz, Gregory of Narek, the Haymanota Abew and the Uppsala
+resolution of 1593.
+
+---
+
 ## The copyright audit — 2026-08-30
 
 Every work this file or `TODO.md` had written off was re-checked against the
@@ -1014,6 +1246,9 @@ transcription, and none should be listed as available until it has.
   central figure. Gutenberg has none of him; archive.org's copies are
   **lending-only**, so the scan exists and the text cannot be downloaded. A
   digitisation gap rather than a rights one.
+  **Possibly not even that** (2026-12-14): Bible Truth Publishers and STEM
+  Publishing both host the *Collected Writings* as text. Their terms of use
+  are not checked yet.
 - **The Church of the Brethren** (the Dunkers) — a separate Anabaptist-Pietist
   body that the taxonomy files under the same family name. Alexander Mack's
   *Rights and Ordinances* is not digitised anywhere found, so "Brethren" in this

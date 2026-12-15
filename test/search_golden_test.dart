@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:council/src/services/database_service.dart';
+import 'package:council/src/services/scripture_reference.dart';
 import 'package:council/src/services/search/hybrid_ranker.dart';
 import 'package:council/src/services/search/wordpiece_tokenizer.dart';
 
@@ -88,6 +89,27 @@ void main() {
         ),
         (rag['fused'] as List).cast<int>(),
         reason: 'fused for ${q['id']}',
+      );
+    }
+  });
+
+  test('Ask looks up the chapters each question names', () {
+    for (final q in queries) {
+      final rag = q['rag'] as Map<String, dynamic>;
+      final titles = <String>[];
+      for (final r in ScriptureReference.findAll(q['query'] as String)) {
+        if (titles.length < DatabaseService.maxNamedScripture &&
+            !titles.contains(r.chapterTitle)) {
+          titles.add(r.chapterTitle);
+        }
+      }
+      expect(
+        [
+          for (final c in (rag['scripture'] as List).cast<Map<String, dynamic>>())
+            c['title'],
+        ],
+        titles,
+        reason: 'scripture for ${q['id']}',
       );
     }
   });

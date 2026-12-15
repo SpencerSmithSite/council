@@ -24,6 +24,11 @@ import SwiftUI
 /// part, or not in the library, with the source's own words and whose they
 /// are, as Flutter's `_QuoteVerdictCard` does.
 ///
+/// A query that is a Bible reference ("Romans 3:28", "Ps 23") gets the
+/// passage in a glass banner above the results (`ScriptureBanner`), and
+/// Return opens the chapter with the verses marked and scrolled to, as the
+/// Flutter Read tab does (`ScriptureReference`, shared/golden/references).
+///
 /// A glass control at the top (`LibraryScopeControl`) keeps the search
 /// inside one author or work; the scope is `RootView`'s too, so the shelf's
 /// "Search Within…" can set it.
@@ -52,6 +57,14 @@ struct SearchView: View {
     @State private var authors: [String] = []
     /// The query whose quotation verdict the reader closed.
     @State private var dismissedVerdict: String?
+    /// The passage the query *is*, when it is a Bible reference ("Romans
+    /// 3:28"): offered in a glass banner over the results, and opened by
+    /// Return.
+    @State private var scripture: ScriptureFound?
+    /// The passage Return opened, pushed on this tab's stack.
+    @State private var jump: ScripturePassage?
+
+    @Environment(WindowRouter.self) private var router: WindowRouter?
 
     private var trimmedQuery: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -69,7 +82,14 @@ struct SearchView: View {
             .searchable(text: $query, prompt: "Words, phrases, names")
             #endif
             .safeAreaBar(edge: .top) { topBar }
-            .onSubmit(of: .search) { remember(trimmedQuery) }
+            .onSubmit(of: .search) {
+                remember(trimmedQuery)
+                openScripture(trimmedQuery)
+            }
+            .navigationDestination(item: $jump) { passage in
+                SourceReaderView(sourceID: passage.sourceID, title: passage.sourceTitle,
+                                 initialUnitID: passage.unitID, find: SearchHits(reference: passage.reference))
+            }
             .task(id: model.retrieval != nil) { await loadAuthors() }
             // Restarts, cancelling the search in flight, whenever the query
             // or the scope changes or retrieval becomes available.
@@ -328,6 +348,12 @@ struct SearchView: View {
         VStack(alignment: .leading, spacing: QuietSpace.s) {
             LibraryScopeControl(scope: $scope)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if let scripture, scripture.matches(trimmedQuery, scope) {
+                ScriptureBanner(passage: scripture.passage) {
+                    router?.ask(about: scripture.passage.pinned)
+                }
+                .transition(.blurReplace)
+            }
             if let results, results.matches(trimmedQuery, scope), let verdict = results.verdict,
                dismissedVerdict != results.query, !results.groups.isEmpty {
                 QuoteVerdictBanner(verdict: verdict, found: results.verdictRow, within: scope?.name,
@@ -338,6 +364,7 @@ struct SearchView: View {
             }
         }
         .animation(.smooth, value: results?.verdict)
+        .animation(.smooth, value: scripture)
         .padding(.horizontal)
         .padding(.vertical, QuietSpace.xs + 2)
         .frame(maxWidth: quietMeasureWidth)
@@ -357,11 +384,16 @@ struct SearchView: View {
         guard !text.isEmpty, let retrieval = model.retrieval else {
             results = nil
             errorMessage = nil
+            scripture = nil
             return
         }
         // A short pause so typing a word runs one search, not one per letter;
         // the sleep throws when the next keystroke cancels this task.
         do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
+
+        let passage = await scripturePassage(text, within: within, retrieval: retrieval)
+        guard !Task.isCancelled else { return }
+        scripture = passage.map { ScriptureFound(query: text, scope: within?.id, passage: $0) }
 
         do {
             // The Read tab's limit in the Flutter app.
@@ -376,6 +408,52 @@ struct SearchView: View {
             guard !Task.isCancelled else { return }
             errorMessage = "Something went wrong searching for that. Try different wording."
         }
+    }
+}
+
+extension SearchView {
+    /// The KJV passage `text` names when the whole of it is a Bible
+    /// reference, unless the search is kept to works that leave it out.
+    fileprivate func scripturePassage(_ text: String, within: LibraryScope?,
+                                      retrieval: Retrieval) async -> ScripturePassage? {
+        guard let reference = ScriptureReference.parse(text),
+              let passage = try? await retrieval.scripturePassage(reference) else { return nil }
+        if let within, !within.sourceIds.contains(passage.sourceID) { return nil }
+        return passage
+    }
+
+    /// Return on a Bible reference: straight to its chapter, at the verse.
+    fileprivate func openScripture(_ text: String) {
+        if let scripture, scripture.matches(text, scope) {
+            jump = scripture.passage
+            return
+        }
+        guard let retrieval = model.retrieval, ScriptureReference.parse(text) != nil else { return }
+        let within = scope
+        Task {
+            guard let passage = await scripturePassage(text, within: within, retrieval: retrieval),
+                  text == trimmedQuery else { return }
+            jump = passage
+        }
+    }
+}
+
+/// The passage a Bible reference typed into Search names, and the query it
+/// answers.
+private struct ScriptureFound: Equatable {
+    let query: String
+    let scope: String?
+    let passage: ScripturePassage
+
+    func matches(_ query: String, _ scope: LibraryScope?) -> Bool {
+        self.query == query && self.scope == scope?.id
+    }
+}
+
+extension ScripturePassage {
+    /// Pinned in Ask: the verses cited, or the whole chapter.
+    var pinned: PinnedPassage {
+        PinnedPassage(contentUnitId: unitID, quote: quote(), reference: reference.display, sourceTitle: sourceTitle)
     }
 }
 
@@ -633,6 +711,59 @@ private struct SearchResultRow: View {
         var run = AttributedString(text)
         run.foregroundColor = palette.secondaryLabel
         return run
+    }
+}
+
+/// A Bible reference typed into Search, answered: the reference, its words
+/// and where they're from, floating in Liquid Glass over the results under
+/// the scope control, as the quotation verdict does. Open goes to the
+/// chapter with the verses marked; Ask pins them in the Ask tab.
+private struct ScriptureBanner: View {
+    let passage: ScripturePassage
+    let ask: () -> Void
+
+    @Environment(\.councilPalette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: QuietSpace.xs + 2) {
+            HStack(alignment: .firstTextBaseline, spacing: QuietSpace.s) {
+                Image(systemName: "book.closed")
+                    .foregroundStyle(palette.accent)
+                    .imageScale(.medium)
+                    .accessibilityHidden(true)
+                Text(passage.reference.display)
+                    .font(.quietRowTitle)
+                    .foregroundStyle(palette.text)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                Button("Ask", systemImage: "bubble.left.and.text.bubble.right", action: ask)
+                    .labelStyle(.titleOnly)
+                    .font(.quietMeta.weight(.semibold))
+                    .buttonStyle(.borderless)
+                    .help("Ask about \(passage.reference.display)")
+                NavigationLink("Open", value: ReadingRoute.source(id: passage.sourceID, title: passage.sourceTitle,
+                                                                  unitID: passage.unitID,
+                                                                  find: SearchHits(reference: passage.reference)))
+                    .font(.quietMeta.weight(.semibold))
+                    .buttonStyle(.borderless)
+            }
+            VStack(alignment: .leading, spacing: QuietSpace.xxs) {
+                Text(passage.quote(maxLength: 280))
+                    .font(.quietSecondary)
+                    .foregroundStyle(palette.text)
+                    .lineLimit(4)
+                Text(passage.sourceTitle)
+                    .font(.quietMeta)
+                    .foregroundStyle(palette.secondaryLabel)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .quietQuotationMark(.banner)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .glassEffect(Glass.regular.tint(palette.accent.opacity(0.08)), in: .quietCard)
+        .accessibilityElement(children: .contain)
     }
 }
 

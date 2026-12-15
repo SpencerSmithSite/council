@@ -103,7 +103,7 @@ public struct CollectionGroup: Equatable, Sendable, Identifiable {
 ///
 /// (`Collection` in Dart; renamed because Swift's standard library owns that
 /// name.)
-public struct PackCollection: Equatable, Sendable, Decodable {
+public struct PackCollection: Hashable, Sendable, Decodable {
     public let id: String
     public let name: String
     public let description: String
@@ -139,9 +139,20 @@ public struct PackCollection: Equatable, Sendable, Decodable {
     /// description is where the individual works are named. `_matching` in
     /// lib/src/screens/browse_screen.dart (`toLowerCase().contains`).
     public func matches(_ query: String) -> Bool {
-        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let needle = PackCatalogue.foldForSearch(query.trimmingCharacters(in: .whitespacesAndNewlines))
         if needle.isEmpty { return true }
-        return name.lowercased().contains(needle) || description.lowercased().contains(needle)
+        return PackCatalogue.foldForSearch(name).contains(needle)
+            || PackCatalogue.foldForSearch(description).contains(needle)
+    }
+
+    /// `matches`, or a work inside the collection has `query` in its title or
+    /// author, as the bundled `catalogue` lists them: what the Collections
+    /// search box uses, so a reader looking for the Westminster Confession, or
+    /// for Wesley, finds the packs that hold them without knowing what those
+    /// packs are called. (`_matching` in lib/src/screens/browse_screen.dart.)
+    public func matches(_ query: String, in catalogue: PackCatalogue?) -> Bool {
+        if matches(query) { return true }
+        return !(catalogue?.works(in: id, matching: query).isEmpty ?? true)
     }
 }
 
