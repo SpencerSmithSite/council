@@ -20,6 +20,7 @@ class SettingsProvider extends ChangeNotifier {
   double _fontScale = 1.0;
   bool _showCitations = true;
   String? _dailyCatechism;
+  String? _dailyDevotional;
   bool _autoCheckUpdates = true;
   bool _isLoaded = false;
   bool _hasOnboarded = false;
@@ -51,6 +52,10 @@ class SettingsProvider extends ChangeNotifier {
   /// Home's catechism: an id, `off`, or null for the default. Read through
   /// `DailyCatechisms.catechismFor`.
   String? get dailyCatechism => _dailyCatechism;
+
+  /// Home's devotional: a book id, `off`, or null for the default. Read
+  /// through `DailyDevotionals.bookFor`.
+  String? get dailyDevotional => _dailyDevotional;
 
   /// Whether to look for a newer Council at launch. On unless turned off — see
   /// [SettingsService.getAutoCheckUpdates] for why that default is deliberate.
@@ -98,6 +103,7 @@ class SettingsProvider extends ChangeNotifier {
     _fontScale = await _settings.getFontSize();
     _showCitations = await _settings.getShowCitations();
     _dailyCatechism = await _settings.getDailyCatechism();
+    _dailyDevotional = await _settings.getDailyDevotional();
     _autoCheckUpdates = await _settings.getAutoCheckUpdates();
     _hasOnboarded = await _settings.getHasOnboarded();
     _translucencyScope =
@@ -147,6 +153,12 @@ class SettingsProvider extends ChangeNotifier {
     _dailyCatechism = id;
     notifyListeners();
     await _settings.setDailyCatechism(id);
+  }
+
+  Future<void> setDailyDevotional(String id) async {
+    _dailyDevotional = id;
+    notifyListeners();
+    await _settings.setDailyDevotional(id);
   }
 
   Future<void> setAutoCheckUpdates(bool value) async {
