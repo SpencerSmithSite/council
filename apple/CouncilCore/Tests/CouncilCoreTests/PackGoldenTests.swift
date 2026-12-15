@@ -158,6 +158,70 @@ import Testing
     }
 }
 
+// MARK: - Withdrawn fragments
+
+extension PackGoldenTests {
+    /// Not a fixture scenario, so no fixture needs regenerating: the same
+    /// steps as the test of that name in test/pack_golden_test.dart. The end
+    /// state is still pinned against the fixtures, because with f-beta gone
+    /// the content must be golden-alpha's.
+    @Test func aWithdrawnFragmentLeavesTheDeviceAndSoDoesACollectionLeftEmpty() async throws {
+        let harness = try await Harness()
+        let release = FixtureRelease(dir: ".")
+        let changes = ChangeCounter()
+        let service = PackService(
+            database: harness.database,
+            workspace: harness.workspace,
+            fetcher: release,
+            manifestURL: release.manifestURL,
+            onContentChanged: { await changes.bump() }
+        )
+        let manifest = try await service.fetchManifest()
+        for id in ["golden-all", "golden-beta"] {
+            try await service.install(try #require(manifest.collection(id)), from: manifest, idSpace: Self.appIdSpace)
+        }
+        await changes.reset()
+
+        #expect(try await service.removeWithdrawn(["f-beta"]))
+        #expect(await changes.count == 1, "semantic search hears that text left")
+
+        // golden-beta held nothing else, so it goes; golden-all keeps f-alpha.
+        #expect(try await service.installedCollections() == ["golden-all"])
+        let recorded = try await harness.database.read { db in
+            try Row.fetchAll(db, sql: "SELECT collection_id, fragment_id FROM collection_fragments")
+                .map { "\($0["collection_id"] as String)/\($0["fragment_id"] as String)" }
+        }
+        #expect(recorded == ["golden-all/f-alpha"])
+
+        // The content is golden-alpha's alone. Reference rows f-beta brought
+        // stay, as they do after an uninstall, so only content tables are
+        // compared.
+        let expected = Self.readJSON("expected/1-alpha.json")
+        let content = ["sources", "content_units", "content_tags", "content_chunks",
+                       "chunk_embeddings", "installed_fragments", "fragment_sources"]
+        let actual = try await harness.dump(content)
+        for table in content {
+            #expect(actual.tables[table]?.rows == expected["tables"]?[table]?["rows"]?.array.map(\.array), "table \(table)")
+        }
+        var wantFTS: [String: [String: String]] = [:]
+        for (doc, columns) in expected["fts"]?.members ?? [] {
+            wantFTS[doc] = Dictionary(uniqueKeysWithValues: columns.members.map { ($0.key, $0.value.string) })
+        }
+        #expect(actual.fts == wantFTS)
+
+        // Every later refresh passes the same list; nothing is left to remove.
+        #expect(try await service.removeWithdrawn(["f-beta"]) == false)
+        #expect(try await service.removeWithdrawn([]) == false)
+        #expect(await changes.count == 1)
+    }
+}
+
+private actor ChangeCounter {
+    private(set) var count = 0
+    func bump() { count += 1 }
+    func reset() { count = 0 }
+}
+
 // MARK: - Harness
 
 /// A fresh core database, a workspace, and a way to serve releases.

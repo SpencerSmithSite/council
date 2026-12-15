@@ -4787,64 +4787,6 @@
         }
       ]
     },
-    "f-adventist": {
-      "authors": [
-        "Ellen G. White"
-      ],
-      "titles": [
-        "Steps to Christ",
-        "The Acts of the Apostles",
-        "The Desire of Ages",
-        "The Great Controversy",
-        "The Story of Prophets and Kings"
-      ],
-      "tags": {
-        "angels": 260,
-        "baptism": 34,
-        "church": 314,
-        "creation": 30,
-        "eschatology": 69,
-        "eucharist": 2,
-        "faith": 471,
-        "grace": 213,
-        "holy-spirit": 145,
-        "incarnation": 2,
-        "justification": 9,
-        "last-judgment": 227,
-        "prayer": 194,
-        "sacraments": 6,
-        "salvation": 200,
-        "sanctification": 14,
-        "scripture": 227,
-        "sin": 395,
-        "worship": 132
-      },
-      "traditions": [
-        "Adventist"
-      ],
-      "works": [
-        {
-          "title": "The Acts of the Apostles",
-          "author": "Ellen G. White"
-        },
-        {
-          "title": "The Desire of Ages",
-          "author": "Ellen G. White"
-        },
-        {
-          "title": "The Great Controversy",
-          "author": "Ellen G. White"
-        },
-        {
-          "title": "Steps to Christ",
-          "author": "Ellen G. White"
-        },
-        {
-          "title": "The Story of Prophets and Kings",
-          "author": "Ellen G. White"
-        }
-      ]
-    },
     "f-assyrian": {
       "authors": [
         "George Percy Badger"
@@ -5307,71 +5249,6 @@
         {
           "title": "A Very Sincere Epistle to Martin Micron",
           "author": "Menno Simons"
-        }
-      ]
-    },
-    "f-quaker": {
-      "authors": [
-        "George Fox",
-        "John Woolman",
-        "Robert Barclay",
-        "William Penn",
-        "William Sewel"
-      ],
-      "titles": [
-        "An Apology for the True Christian Divinity",
-        "No Cross, No Crown",
-        "The History of the Rise, Increase, and Progress of the Christian People Called Quakers",
-        "The Journal of George Fox, Volume 1",
-        "The Journal of George Fox, Volume 2",
-        "The Journal of John Woolman"
-      ],
-      "tags": {
-        "angels": 6,
-        "baptism": 6,
-        "church": 34,
-        "creation": 5,
-        "eschatology": 3,
-        "faith": 22,
-        "grace": 25,
-        "holy-spirit": 9,
-        "justification": 2,
-        "last-judgment": 36,
-        "prayer": 21,
-        "sacraments": 3,
-        "salvation": 21,
-        "sanctification": 2,
-        "scripture": 38,
-        "sin": 30,
-        "worship": 30
-      },
-      "traditions": [
-        "Quaker"
-      ],
-      "works": [
-        {
-          "title": "An Apology for the True Christian Divinity",
-          "author": "Robert Barclay"
-        },
-        {
-          "title": "The History of the Rise, Increase, and Progress of the Christian People Called Quakers",
-          "author": "William Sewel"
-        },
-        {
-          "title": "The Journal of George Fox, Volume 1",
-          "author": "George Fox"
-        },
-        {
-          "title": "The Journal of George Fox, Volume 2",
-          "author": "George Fox"
-        },
-        {
-          "title": "The Journal of John Woolman",
-          "author": "John Woolman"
-        },
-        {
-          "title": "No Cross, No Crown",
-          "author": "William Penn"
         }
       ]
     },
@@ -8193,49 +8070,6 @@
         "f-anabaptist"
       ]
     },
-    "tradition-quaker": {
-      "name": "Quaker",
-      "authors": [
-        "George Fox",
-        "John Woolman",
-        "Robert Barclay",
-        "William Penn",
-        "William Sewel"
-      ],
-      "titles": [
-        "An Apology for the True Christian Divinity",
-        "No Cross, No Crown",
-        "The History of the Rise, Increase, and Progress of the Christian People Called Quakers",
-        "The Journal of George Fox, Volume 1",
-        "The Journal of George Fox, Volume 2",
-        "The Journal of John Woolman"
-      ],
-      "tags": {
-        "angels": 6,
-        "baptism": 6,
-        "church": 34,
-        "creation": 5,
-        "eschatology": 3,
-        "faith": 22,
-        "grace": 25,
-        "holy-spirit": 9,
-        "justification": 2,
-        "last-judgment": 36,
-        "prayer": 21,
-        "sacraments": 3,
-        "salvation": 21,
-        "sanctification": 2,
-        "scripture": 38,
-        "sin": 30,
-        "worship": 30
-      },
-      "traditions": [
-        "Quaker"
-      ],
-      "fragments": [
-        "f-quaker"
-      ]
-    },
     "tradition-methodist": {
       "name": "Methodist & Wesleyan",
       "authors": [
@@ -8446,46 +8280,6 @@
       ],
       "fragments": [
         "f-pentecostal"
-      ]
-    },
-    "tradition-adventist": {
-      "name": "Adventist",
-      "authors": [
-        "Ellen G. White"
-      ],
-      "titles": [
-        "Steps to Christ",
-        "The Acts of the Apostles",
-        "The Desire of Ages",
-        "The Great Controversy",
-        "The Story of Prophets and Kings"
-      ],
-      "tags": {
-        "angels": 260,
-        "baptism": 34,
-        "church": 314,
-        "creation": 30,
-        "eschatology": 69,
-        "eucharist": 2,
-        "faith": 471,
-        "grace": 213,
-        "holy-spirit": 145,
-        "incarnation": 2,
-        "justification": 9,
-        "last-judgment": 227,
-        "prayer": 194,
-        "sacraments": 6,
-        "salvation": 200,
-        "sanctification": 14,
-        "scripture": 227,
-        "sin": 395,
-        "worship": 132
-      },
-      "traditions": [
-        "Adventist"
-      ],
-      "fragments": [
-        "f-adventist"
       ]
     },
     "bible-web": {

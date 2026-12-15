@@ -27,11 +27,11 @@ release is the library's content packs, which the app downloads from.
 
 ## What it does
 
-Council ships with the King James Version — 1,189 chapters — and everything else is downloaded on request, starting with the creeds, councils, catechisms and confessions. That keeps the install small while the full library runs to **734 works and 495 million characters**.
+Council ships with the King James Version — 1,189 chapters — and everything else is downloaded on request, starting with the creeds, councils, catechisms and confessions. That keeps the install small while the full library runs to **723 works and 482 million characters**.
 
 Bundled: the King James Version, complete.
 
-First download — **Creeds & Confessions**, 9.2 MB:
+First download — **Creeds & Confessions**, 7.8 MB:
 
 - Ecumenical creeds and councils — the acts themselves, not summaries: the
   creeds, canons and synodal letters of all seven ecumenical councils and
@@ -53,23 +53,21 @@ content:
 | Moravian & Hussite | 2 | 0.6 MB |
 | Church of the East | 1 | 0.3 MB |
 | Leo XIII | 30 | 0.8 MB |
-| Adventist | 5 | 3.2 MB |
 | Holiness | 11 | 3.8 MB |
 | Anabaptist | 10 | 4.3 MB |
-| Quaker | 6 | 4.7 MB |
-| Creeds & Confessions | 57 | 9.2 MB |
+| Creeds & Confessions | 53 | 7.8 MB |
 | Eastern Orthodox | 74 | 11.8 MB |
-| Catholic | 130 | 25.6 MB |
-| Augustine of Hippo | 48 | 12.9 MB |
+| Catholic | 130 | 25.5 MB |
+| Augustine of Hippo | 48 | 12.8 MB |
 | John Owen | 31 | 13.8 MB |
 | Matthew Henry | 6 | 24.0 MB |
-| John Calvin | 48 | 29.6 MB |
-| Church Fathers | 357 | 49.2 MB |
+| John Calvin | 49 | 29.8 MB |
+| Church Fathers | 357 | 49.1 MB |
 | Charles Spurgeon | 74 | 93.1 MB |
 | Reformed & Presbyterian | 147 | 108.2 MB |
 
-Forty-three collections over fifty-four shared fragments, 309 MB published in
-all. The same collections as standalone files would be 594 MB — no work is
+Forty-one collections over fifty-two shared fragments, 301 MB published in
+all. The same collections as standalone files would be 584 MB — no work is
 downloaded twice, however many collections it belongs to, which is why the
 big authors have a fragment each rather than sitting inside their tradition's.
 
@@ -89,10 +87,8 @@ The full library spans:
   thirty of Leo XIII's encyclicals, Thomas à Kempis)
 - Anglican and Methodist (Ryle, Newton, William Law, Wesley, Whitefield)
 - Holiness (Wesley on Christian perfection, Finney, Hannah Whitall Smith)
-- Adventist (Ellen G. White — the Conflict of the Ages volumes, Steps to Christ)
-- Anabaptist and Quaker (the Dordrecht Confession, the complete works of Menno
-  Simons, van Braght's *Martyrs Mirror*, Barclay's *Apology*, the journals of
-  Fox and Woolman, Penn, Sewel)
+- Anabaptist (the Dordrecht Confession, the complete works of Menno Simons,
+  van Braght's *Martyrs Mirror*)
 - Oriental Orthodox (1 Enoch, scripture in the Ethiopian and Eritrean Tewahedo
   churches)
 - Church of the East (Badger's *Nestorians and their Rituals*, vol. II — an
@@ -110,17 +106,20 @@ The full library spans:
 - Ecumenical creeds and councils (Nicene, Chalcedon, the Seven Councils)
 - Confessions and catechisms (Westminster, Heidelberg, Augsburg, Dort, and more)
 
-**Who counts as a tradition here** is settled by one test, applied to doctrinal
-content rather than to creedal form: a body is covered if it holds the Trinity,
-the full deity and humanity of Christ, and the incarnation, atoning death and
-bodily resurrection. That is deliberately not a creedalism test — the Brethren,
-the Restorationists and the Adventists decline to recite creeds and teach what
-the creeds state, so they are in. Groups that fail it on the doctrine itself
-are not. The rule, the groups it excludes and the reason for each are in
-[`tools/data/traditions.json`](tools/data/traditions.json); the library is
-organised branch → tradition, at 7 branches and 31 traditions. Twenty-one of
-those traditions hold text today, and **every one of the seven branches does**.
-The twelve still empty are mostly bodies whose defining documents are
+**Who counts as a tradition here** is settled by two tests. The first is
+applied to doctrinal content rather than to creedal form: a body is covered if
+it holds the Trinity, the full deity and humanity of Christ, and the
+incarnation, atoning death and bodily resurrection. That is deliberately not a
+creedalism test — the Brethren and the Restorationists decline to recite creeds
+and teach what the creeds state, so they are in. The second is that a body is a
+church by its marks: it keeps baptism and the Lord's Supper and has pastors
+with authority in the church. The Quakers are out on the second test, and the
+Adventists are out because the movement rests on Ellen G. White as a prophet.
+The rules, the groups they exclude and the reason for each are in
+[`tools/data/traditions.json`](tools/data/traditions.json) and `SOURCES.md`;
+the library is organised branch → tradition, at 7 branches and 29 traditions.
+Nineteen of those traditions hold text today, and **every one of the seven
+branches does**. The ten still empty are mostly bodies whose defining documents are
 twentieth-century and in copyright. The rest are defined and empty, and the shelf shows
 a tradition only once it has something in it — an empty family is a piece of
 work that has not been done, not a section a reader has to walk past.
@@ -141,8 +140,7 @@ world is under-represented here for want of a scanner, not a licence.
 The traditions that are here are not all here to the same depth. Oriental
 Orthodox is one work, Anabaptist is a martyrology with no systematics, and
 Eastern Orthodox is three documents. Holiness is a subtler case of the same
-thing: its own denominations — Nazarene, Wesleyan, Free Methodist, the
-Salvation Army — wrote their standards in the twentieth century, so the pack
+thing: its own denominations — Nazarene, Wesleyan, Free Methodist — wrote their standards in the twentieth century, so the pack
 holds the teaching they came out of and not the bodies themselves. Each pack
 says so in its own description rather than implying coverage it does not have. Nothing is generated to fill
 those gaps; `tools/prune_bylined_sources.py` exists because some of it once

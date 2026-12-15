@@ -19,7 +19,12 @@
     "extra bytes anywhere.",
     "",
     "Fragment selection is by tradition slug and/or exact author name; first",
-    "match wins, in declaration order. Anything unclaimed falls into 'core'."
+    "match wins, in declaration order. Anything unclaimed falls into 'core'.",
+    "",
+    "WITHDRAWN fragments are traditions taken out of the library on purpose.",
+    "build_packs.py refuses to build while the corpus still holds a source one",
+    "of them selects, and lists their ids in the manifest so that the apps",
+    "remove any copy a reader installed before the decision."
   ],
   "fragments": [
     {
@@ -276,12 +281,6 @@
       ]
     },
     {
-      "id": "f-adventist",
-      "traditions": [
-        "adventist"
-      ]
-    },
-    {
       "id": "f-assyrian",
       "traditions": [
         "assyrian"
@@ -333,12 +332,6 @@
       "id": "f-anabaptist",
       "traditions": [
         "anabaptist"
-      ]
-    },
-    {
-      "id": "f-quaker",
-      "traditions": [
-        "quaker"
       ]
     },
     {
@@ -677,15 +670,6 @@
       ]
     },
     {
-      "id": "tradition-quaker",
-      "kind": "tradition",
-      "name": "Quaker",
-      "description": "Barclay's Apology, the journals of George Fox and John Woolman, Penn's No Cross, No Crown, and Sewel's history of the Quakers.",
-      "fragments": [
-        "f-quaker"
-      ]
-    },
-    {
       "id": "tradition-methodist",
       "kind": "tradition",
       "name": "Methodist & Wesleyan",
@@ -741,15 +725,6 @@
       ]
     },
     {
-      "id": "tradition-adventist",
-      "kind": "tradition",
-      "name": "Adventist",
-      "description": "Ellen G. White's Steps to Christ, The Desire of Ages, The Acts of the Apostles, The Great Controversy and Prophets and Kings.",
-      "fragments": [
-        "f-adventist"
-      ]
-    },
-    {
       "id": "bible-web",
       "kind": "scripture",
       "name": "World English Bible",
@@ -784,6 +759,30 @@
       "fragments": [
         "f-bible-dra"
       ]
+    }
+  ],
+  "withdrawn": [
+    {
+      "id": "f-quaker",
+      "traditions": [
+        "quaker"
+      ],
+      "collections": [
+        "tradition-quaker"
+      ],
+      "date": "2026-12-15",
+      "reason": "Out of scope: the Quakers reject baptism, the Lord's Supper and pastoral authority, which are marks of the church (SOURCES.md, Captain's rules)."
+    },
+    {
+      "id": "f-adventist",
+      "traditions": [
+        "adventist"
+      ],
+      "collections": [
+        "tradition-adventist"
+      ],
+      "date": "2026-12-15",
+      "reason": "Out of scope: the movement rests on Ellen G. White, whom it receives as a prophet (SOURCES.md, Captain's rules)."
     }
   ]
 }

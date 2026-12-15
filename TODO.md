@@ -256,7 +256,8 @@ is listed under *Wanted, with no clean text anywhere* above.
   questions), the Confession of Dositheus, and the *Book of Needs*.
 - **Oriental Orthodox** — 1 Enoch, canon in the Ethiopian and Eritrean Tewahedo
   churches (Charles, SPCK 1917). Added 2026-08-01, corpus v16.
-- **Quaker** — Barclay's *Apology* in its fifteen propositions, both volumes of
+- **Quaker** — **being withdrawn** (2026-12-15; see *Withdraw the Quaker and
+  Adventist collections*). Barclay's *Apology* in its fifteen propositions, both volumes of
   Fox's *Journal*, Penn's *No Cross, No Crown*, Woolman's *Journal*, and Sewel's
   *History*. Added 2026-08-02, corpus v17.
 - **Anabaptist** — the **Dordrecht Confession of 1632**, article by article,
@@ -278,7 +279,8 @@ is listed under *Wanted, with no clean text anywhere* above.
   and was deliberately left out. **Appendix B is Abdisho's *Marganitha***, the
   church's own doctrinal manual, in Badger's translation (found 2026-12-14; it
   still needs its name, see *Found by the library research*).
-- **Adventist** — Ellen G. White: four of the five Conflict of the Ages volumes
+- **Adventist** — **being withdrawn** (2026-12-15; see *Withdraw the Quaker
+  and Adventist collections*). Ellen G. White: four of the five Conflict of the Ages volumes
   (*The Story of Prophets and Kings*, *The Desire of Ages*, *The Acts of the
   Apostles*, *The Great Controversy*) and *Steps to Christ*. 968 units, 5.0 M
   characters. Added 2026-08-30, `ingest_adventist_holiness.py`. **Patriarchs
@@ -393,6 +395,9 @@ and the excluded groups are recorded in the same file, next to each other.
 - **Who is in:** Nicene in substance — the Trinity, the full deity and humanity
   of Christ, the incarnation, atoning death and bodily resurrection. Content,
   not creedal form, so the Brethren, Restorationists and Adventists are in.
+  **Narrowed 2026-12-15:** a body must also be a church by its marks, and the
+  Quakers and the Adventists are out. See *Captain's rules* in `SOURCES.md`
+  and *Withdraw the Quaker and Adventist collections* below.
 - **Granularity:** families, of which there are 31. Not denominations: the
   World Christian Database counts some 45,000, so that tier is a separate
   project rather than a longer list.
@@ -759,9 +764,11 @@ which still needs a proofread transcription or corroboration against a printing.
       unprovenanced paraphrase.
 - [ ] **Holiness, by its own standards rather than its antecedents.** Free
       Methodist *Doctrines and Discipline* (1915 `doctrinesanddisc00unknuoft`,
-      1923 `doctrinesdiscipl00free`); Booth, *In Darkest England* (1890,
-      `cihm_29082`); the Nazarene *Manual* (1908) still to locate.
-- [ ] **Adventist.** Ellen White, *Patriarchs and Prophets* (1890,
+      1923 `doctrinesdiscipl00free`); the Nazarene *Manual* (1908) still to
+      locate. ~~Booth, *In Darkest England*~~: the Salvation Army is out of
+      scope since 2026-12-15 (*Captain's rules* in `SOURCES.md`).
+- [ ] ~~**Adventist.**~~ **Not wanted since 2026-12-15**: the Adventists are
+      out of scope. Ellen White, *Patriarchs and Prophets* (1890,
       `patriarchsprophe0000mrse`) — the one Conflict of the Ages volume CCEL
       lacks.
 - [ ] **Oriental Orthodox, which is one work.** *Kebra Nagast* (Budge, 1922,
@@ -814,6 +821,47 @@ and pivotal figures with public-domain English. The candidate works are in
 `SOURCES.md` under *Library research — 2026-12-14*; nothing was ingested.
 These are the things it found wrong or missing in the app as it stands.
 
+- [ ] **Withdraw the Quaker and Adventist collections.** Decided by Captain
+      on 2026-12-15 (*Captain's rules*, rule 1, in `SOURCES.md`): the Quakers
+      reject baptism, the Lord's Supper and pastoral authority, and the
+      Adventists rest on Ellen G. White as a prophet. Eleven works: Barclay's
+      *Apology*, Fox's *Journal* (two volumes), Penn's *No Cross, No Crown*,
+      Woolman's *Journal* and Sewel's *History*; and White's *The Desire of
+      Ages*, *The Great Controversy*, *The Acts of the Apostles*, *The Story
+      of Prophets and Kings* and *Steps to Christ*. Captain chose to take
+      them off readers' devices too.
+
+      In the repository: `packs.json` lists `f-quaker` and `f-adventist`
+      under `withdrawn` and offers neither collection; `build_packs.py`
+      refuses to build while the corpus holds either tradition and writes
+      the list into the manifest; both apps remove a withdrawn fragment, and
+      any collection left empty, whenever they fetch the catalogue, which is
+      at every launch (`PackService.removeWithdrawn`); `traditions.json`
+      moves both families to `excluded`; the bundled `pack_catalogue.json`
+      no longer suggests them. Left, on the Mac, where the corpus lives:
+
+      ```bash
+      python3 tools/withdraw_sources.py --write     # backs up, then deletes
+      python3 tools/build_traditions.py --write
+      python3 tools/build_packs.py --write          # expect id space unchanged
+      python3 tools/export_catalogue.py --out <site>/public/council/assets/data/sources.json
+      ```
+
+      **Done on the Mac 2026-12-15** (11 sources, 1,114 units; 723 works,
+      29 traditions; 52 fragments in 41 collections; id space unchanged at
+      3; README counts and the ledger updated; site source list in
+      spencersmith.site PR 68). Built from a copy without the unpublished
+      catechism fixes of PR 179, which would have bumped the id space.
+
+      **Publishing, still to do, after the app release that carries
+      `removeWithdrawn`** (before it, readers on the old app lose the two
+      collections from the list but keep the text). The rebuilt fragments
+      have new checksums though no remaining text changed, so publishing
+      them would offer every reader an update of everything they hold (up to
+      301 MB). Instead publish a new release holding the **52 fragment files
+      already published, byte for byte**, and a manifest that lists them with
+      their existing checksums, drops the two withdrawn fragments and names
+      them under `withdrawn`. Readers then download nothing.
 - [ ] **Give the Marganitha its name.** Abdisho's *Marganitha*, the Church
       of the East's own doctrinal manual, is in the library as Appendix B of
       Badger's vol. II, and nothing on the shelf, in Search or in a citation

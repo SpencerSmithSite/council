@@ -181,7 +181,14 @@ final class AppModel {
             await self?.contentDidChange()
         })
         self.packs = packs
-        Task { await packLibrary.attach(packs) }
+        // The catalogue is fetched at launch, as Flutter does, so that works
+        // withdrawn from the library leave the device without the reader
+        // opening Collections. Not awaited: a slow network never holds up
+        // launch, and offline it only records an error Collections clears.
+        Task {
+            await packLibrary.attach(packs)
+            await packLibrary.refresh()
+        }
         library = Library(database: corpus.database)
         state = .ready
         // The reminders name the days ahead, so each launch moves them on.

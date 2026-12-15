@@ -195,21 +195,30 @@ public struct PackManifest: Equatable, Sendable, Decodable {
     public let fragments: [PackFragment]
     public let collections: [PackCollection]
 
+    /// Fragments taken out of the library on purpose, such as a tradition
+    /// that no longer meets the library's rules. Any copy a reader installed
+    /// before is removed (`PackService.removeWithdrawn`). A fragment that is
+    /// merely absent from `fragments` is left alone, so withdrawal is always
+    /// said outright. Empty on catalogues that predate it.
+    public let withdrawn: Set<String>
+
     public init(
         corpusVersion: Int,
         idSpace: Int,
         embeddingModel: String? = nil,
         fragments: [PackFragment],
-        collections: [PackCollection]
+        collections: [PackCollection],
+        withdrawn: Set<String> = []
     ) {
         self.corpusVersion = corpusVersion
         self.idSpace = idSpace
         self.embeddingModel = embeddingModel
         self.fragments = fragments
         self.collections = collections
+        self.withdrawn = withdrawn
     }
 
-    private enum CodingKeys: String, CodingKey { case corpusVersion, idSpace, embeddingModel, fragments, collections }
+    private enum CodingKeys: String, CodingKey { case corpusVersion, idSpace, embeddingModel, fragments, collections, withdrawn }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -221,6 +230,7 @@ public struct PackManifest: Equatable, Sendable, Decodable {
         embeddingModel = try c.decodeIfPresent(String.self, forKey: .embeddingModel)
         fragments = try c.decode([PackFragment].self, forKey: .fragments)
         collections = try c.decode([PackCollection].self, forKey: .collections)
+        withdrawn = Set(try c.decodeIfPresent([String].self, forKey: .withdrawn) ?? [])
     }
 
     /// Parse a published `manifest.json`.
