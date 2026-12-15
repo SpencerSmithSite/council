@@ -5146,54 +5146,6 @@
    "count": 108,
    "hash": "0da1f736ba70c689"
   },
-  "1442": {
-   "url": "https://www.gutenberg.org/ebooks/56487",
-   "title": "An Apology for the True Christian Divinity",
-   "min": 178169,
-   "max": 178183,
-   "count": 15,
-   "hash": "ffca7ccbe4647cac"
-  },
-  "1443": {
-   "url": "https://www.gutenberg.org/ebooks/75559",
-   "title": "The Journal of George Fox, Volume 1",
-   "min": 178184,
-   "max": 178197,
-   "count": 14,
-   "hash": "230d6e58eece136d"
-  },
-  "1444": {
-   "url": "https://www.gutenberg.org/ebooks/75590",
-   "title": "The Journal of George Fox, Volume 2",
-   "min": 178198,
-   "max": 178212,
-   "count": 15,
-   "hash": "2de5717fa7f09785"
-  },
-  "1445": {
-   "url": "https://www.gutenberg.org/ebooks/44895",
-   "title": "No Cross, No Crown",
-   "min": 178213,
-   "max": 178234,
-   "count": 22,
-   "hash": "7e46f029fa5cb4d3"
-  },
-  "1446": {
-   "url": "https://www.gutenberg.org/ebooks/37311",
-   "title": "The Journal of John Woolman",
-   "min": 178235,
-   "max": 178252,
-   "count": 18,
-   "hash": "c819158d345ef10e"
-  },
-  "1447": {
-   "url": "https://www.gutenberg.org/ebooks/57241",
-   "title": "The History of the Rise, Increase, and Progress of the Christian People Called Quakers",
-   "min": 178253,
-   "max": 178314,
-   "count": 62,
-   "hash": "c0e9df41b82511b4"
-  },
   "1448": {
    "url": "https://www.gutenberg.org/ebooks/65855",
    "title": "The Bloody Theatre, or Martyrs Mirror of the Defenseless Christians",
@@ -5225,46 +5177,6 @@
    "max": 178934,
    "count": 34,
    "hash": "70400a02707138de"
-  },
-  "1452": {
-   "url": "https://www.ccel.org/ccel/white/steps",
-   "title": "Steps to Christ",
-   "min": 178935,
-   "max": 178967,
-   "count": 33,
-   "hash": "0397c993833e96df"
-  },
-  "1453": {
-   "url": "https://www.ccel.org/ccel/white/acts",
-   "title": "The Acts of the Apostles",
-   "min": 178968,
-   "max": 179140,
-   "count": 173,
-   "hash": "b9ee8e581136ef3f"
-  },
-  "1454": {
-   "url": "https://www.ccel.org/ccel/white/desire",
-   "title": "The Desire of Ages",
-   "min": 179141,
-   "max": 179447,
-   "count": 307,
-   "hash": "00c1920f257b8480"
-  },
-  "1455": {
-   "url": "https://www.ccel.org/ccel/white/controversy",
-   "title": "The Great Controversy",
-   "min": 179448,
-   "max": 179700,
-   "count": 253,
-   "hash": "2d3495b2dc18be5f"
-  },
-  "1456": {
-   "url": "https://www.ccel.org/ccel/white/prophets",
-   "title": "The Story of Prophets and Kings",
-   "min": 179701,
-   "max": 179902,
-   "count": 202,
-   "hash": "d4f433072e6ac416"
   },
   "1457": {
    "url": "https://www.ccel.org/ccel/finney/revivals",
