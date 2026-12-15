@@ -42,6 +42,7 @@
 		7BB318864D1C29F6B34F62D0 /* OllamaSettingsSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 465E317576E66049EBD7F47E /* OllamaSettingsSections.swift */; };
 		7F37CC429D21FC253459F449 /* daily_catechism.json in Resources */ = {isa = PBXBuildFile; fileRef = B927324800FE2F5046BEAB1C /* daily_catechism.json */; };
 		809C6008DEEC22D0A599C041 /* OnboardingPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2F3C60FFD2BF3348923CFD3 /* OnboardingPresentation.swift */; };
+		8437ACBBE055B90C9BF7CD57 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71E4DD101AF420919803A89E /* AccountView.swift */; };
 		84BEFDEA4419AD2AD224886C /* CouncilApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FA2DD3E955170B4AD70AEA1 /* CouncilApp.swift */; };
 		86E45B957A38FD1A7880FA68 /* UpdateSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AF3ACCE180890C86017716A /* UpdateSheet.swift */; };
 		8901E9A928B8613D69B0B970 /* UpdateSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADCC846A437237744EAF486D /* UpdateSettingsSection.swift */; };
@@ -122,6 +123,7 @@
 		680B15FE97F7A9626919F9B3 /* PassageActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassageActions.swift; sourceTree = "<group>"; };
 		6D168EDC2797F854488D5910 /* ContentsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentsSheet.swift; sourceTree = "<group>"; };
 		70A1C6A895D641721D12E9CA /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		71E4DD101AF420919803A89E /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
 		72CF660234F894F9493DDC0A /* ContentDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentDetailView.swift; sourceTree = "<group>"; };
 		73B9B0400BAC0E65125AA051 /* CloudSettingsSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSettingsSections.swift; sourceTree = "<group>"; };
 		74848A9DFE92B8DC4CDA7DC0 /* ReaderStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderStyle.swift; sourceTree = "<group>"; };
@@ -211,6 +213,7 @@
 		17B79CE335F06F81908A54D6 /* Features */ = {
 			isa = PBXGroup;
 			children = (
+				24CF8DF2F0C124740387599C /* Account */,
 				4EDCA4BC15B634E2F369D227 /* Bookmarks */,
 				C91286CE7454048B72F7D9F6 /* Browse */,
 				2C928377055B7AA524768702 /* Chat */,
@@ -226,6 +229,14 @@
 				AB03D29572EE66950D762A7F /* Updates */,
 			);
 			path = Features;
+			sourceTree = "<group>";
+		};
+		24CF8DF2F0C124740387599C /* Account */ = {
+			isa = PBXGroup;
+			children = (
+				71E4DD101AF420919803A89E /* AccountView.swift */,
+			);
+			path = Account;
 			sourceTree = "<group>";
 		};
 		2C928377055B7AA524768702 /* Chat */ = {
@@ -569,6 +580,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				796355BD32F4FCDF63A3394C /* AIBackendView.swift in Sources */,
+				8437ACBBE055B90C9BF7CD57 /* AccountView.swift in Sources */,
 				D38E9786D5F38161FB02F1AE /* AppModel.swift in Sources */,
 				5CDCAFB4EF2925E23A5889CD /* BookmarksView.swift in Sources */,
 				77E5AAEEE45A42B1A4961C6F /* BrowseView.swift in Sources */,

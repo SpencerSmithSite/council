@@ -103,8 +103,9 @@ The fields appear in pipeline order.
 | `semantic` | The ranked unit ids semantic search returned: `vectorTop` in order, filtered to `allowedUnitIds`, deduplicated by unit, cut at `semanticLimit`. |
 | `fused` | `HybridRanker.fuse(lexical, semantic, tags: tagIds, proximity: proximity.ids, limit: 24)`, the proximity ranking at its default half weight. |
 | `namedTraditionCalls` | The scoped FTS queries `_ensureNamedTraditions` ran after fusion (`limit` 2). These happen only when 2 or more traditions are recognised. |
-| `final` | The unit ids `searchForRAG` returned, which are what the chat screen uses: after diversification and named-tradition balancing. |
-| `finalContent` | Per returned row: `id`, plus `length` and `head` (the first 48 characters) of the `content` that `_bestChunkText` chose. Both are measured in UTF-16 code units. |
+| `scripture` | The Bible chapters the question names (`ScriptureReference.findAll`, at most `DatabaseService.maxNamedScripture` distinct chapters), each as `{title, ids}`: the KJV chapter title looked up and the unit found, if any. They are looked up after balancing, and the ones found lead `final`. |
+| `final` | The unit ids `searchForRAG` returned, which are what the chat screen uses: after diversification and named-tradition balancing, with the chapters in `scripture` moved to the front and the list cut back to the limit. |
+| `finalContent` | Per returned row: `id`, plus `length` and `head` (the first 48 characters) of the `content` that `_bestChunkText` chose (or, for a chapter in `scripture` cited by verse, the verses' lines). Both are measured in UTF-16 code units. |
 
 The `rag` stages are observed, not recomputed. The test runs the real
 `searchForRAG` against a `Database` wrapper that records each raw query with its
@@ -183,9 +184,13 @@ Things in the Dart code that are easy to get subtly wrong:
    the FFI factory), not the system one, and this fixture was generated through
    it. With the tie-breakers in note 5 the orderings should not depend on that.
    bm25 values are still computed by SQLite, hence the tolerance above.
-7. **Scripture references are not parsed.** `John 3:16` reaches FTS as
-   `"John"*`, because terms of 2 characters or fewer are dropped. The verse is
-   found, if at all, by semantic search.
+7. **Scripture references are parsed only after ranking.** `John 3:16`
+   still reaches FTS as `"John"*`, because terms of 2 characters or fewer are
+   dropped, and every ranking stage treats it as words. Only at the end does
+   `searchForRAG` read the references out of the question
+   (shared/golden/references) and put the chapters they name first. A
+   reference to verses replaces that chapter's content with the verses' own
+   lines, as stored (`scriptureVerseLines`), rather than its best chunk.
 8. **`ftsMatchQuery` keeps letters and digits from any script**, but a combining
    mark (`\p{M}`) is a separator. Decomposed `Nicée` therefore becomes `"Nice"*`,
    while the tokenizer strips the mark and folds the word to `nicee`.

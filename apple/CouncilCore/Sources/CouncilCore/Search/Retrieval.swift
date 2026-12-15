@@ -103,6 +103,18 @@ public struct RAGRetrieval: Sendable {
     /// The scoped queries `_ensureNamedTraditions` ran to give a named
     /// tradition a voice (only when two or more were named).
     public let namedTraditionCalls: [LexicalCall]
+    /// The Bible chapters the question names, each looked up in the KJV
+    /// (`scripturePassage`), with the unit found, if any. The ones found
+    /// lead `rows`.
+    public let scripture: [ScriptureLookup]
+}
+
+/// One chapter chat retrieval looked up because the question named it.
+public struct ScriptureLookup: Sendable, Hashable {
+    /// The KJV chapter title asked for: "Romans 8".
+    public let title: String
+    /// The unit found: one id, or none.
+    public let ids: [Int]
 }
 
 /// Lexical and hybrid retrieval over the corpus.
@@ -515,10 +527,31 @@ public actor Retrieval {
         let (balanced, namedTraditionCalls) = try await ensureNamedTraditions(
             scopedMatch, scope: scope, selected: selected, limit: limit)
 
+        // A question that names a passage of Scripture ("Romans 8 and the
+        // Holy Spirit", "what does Jas 2:24 mean?") is about that passage
+        // before anything else, and neither ranking can be trusted to find
+        // it: "Romans" is a word in every chapter's title, and "8" is no term
+        // at all. The chapters it names lead, each cut to the verses cited
+        // when it cites some, and the rest follow in the order they were
+        // ranked.
+        let (named, scripture) = try await namedScripture(query, within: within)
+        let namedIDs = Set(named.map(\.unitID))
+        var ordered: [(row: ContentUnitRow, verses: String?)] = named.map { (row: $0.row, verses: $0.verseLines) }
+        for row in balanced where !namedIDs.contains(row.id) {
+            ordered.append((row: row, verses: nil))
+        }
+        ordered = Array(ordered.prefix(limit))
+
         // Replace each unit's full text with the chunk that best matches the
         // query. A unit can be 162 KB; handing the model its first N
         // characters means the relevant passage is usually not in the window.
-        let rows = try await withBestChunks(balanced, query: query)
+        // A chapter cited by verse carries the verses instead.
+        let chunked = try await withBestChunks(ordered.filter { $0.verses == nil }.map(\.row), query: query)
+        var chunkedByID: [Int: ContentUnitRow] = [:]
+        for row in chunked { chunkedByID[row.id] = row }
+        let rows = ordered.map { item in
+            item.verses.map { item.row.withContent($0) } ?? chunkedByID[item.row.id] ?? item.row
+        }
 
         return RAGRetrieval(
             rows: rows,
@@ -535,8 +568,62 @@ public actor Retrieval {
             allowedUnitIds: allowedUnitIds,
             semantic: semanticUnits,
             fused: fused,
-            namedTraditionCalls: namedTraditionCalls
+            namedTraditionCalls: namedTraditionCalls,
+            scripture: scripture
         )
+    }
+
+    /// The most passages of Scripture a question may put ahead of retrieval.
+    public static let maxNamedScripture = 3
+
+    /// The KJV chapters `query` names (`ScriptureReference.findAll`), the
+    /// first `maxNamedScripture` distinct ones that exist, and inside
+    /// `within` when the reader chose one; with every lookup made.
+    private nonisolated func namedScripture(_ query: String, within: LibraryScope?) async throws
+        -> ([ScripturePassage], [ScriptureLookup]) {
+        var found: [ScripturePassage] = []
+        var lookups: [ScriptureLookup] = []
+        for reference in ScriptureReference.findAll(query) {
+            if found.count >= Self.maxNamedScripture { break }
+            if found.contains(where: { $0.reference.chapterTitle == reference.chapterTitle }) { continue }
+            let (passage, row) = try await lookUp(reference)
+            lookups.append(ScriptureLookup(title: reference.chapterTitle, ids: row.map { [$0.id] } ?? []))
+            guard let passage else { continue }
+            if let within, !within.sourceIds.contains(passage.sourceID) { continue }
+            found.append(passage)
+        }
+        return (found, lookups)
+    }
+
+    /// `reference` in the bundled King James Version: its chapter's row, and
+    /// the lines of the verses it cites. Nil when the corpus has no such
+    /// chapter, or the chapter no such verse ("Romans 3:99").
+    public nonisolated func scripturePassage(_ reference: ScriptureReference) async throws -> ScripturePassage? {
+        try await lookUp(reference).passage
+    }
+
+    /// The lookup, and the row it found whether or not the verses exist.
+    private nonisolated func lookUp(_ reference: ScriptureReference) async throws
+        -> (passage: ScripturePassage?, row: ContentUnitRow?) {
+        let rows = try await database.read { db in
+            try Self.fetchRows(db, sql: """
+                SELECT \(ContentUnitRow.columns)
+                FROM content_units cu
+                JOIN sources s ON cu.source_id = s.id
+                LEFT JOIN traditions t ON s.tradition_id = t.id
+                LEFT JOIN source_types st ON s.source_type_id = st.id
+                WHERE s.slug = ? AND cu.title = ?
+                ORDER BY cu.id
+                LIMIT 1
+                """, arguments: [ScripturePassage.kjvSourceSlug, reference.chapterTitle])
+        }
+        guard let row = rows.first else { return (nil, nil) }
+        guard let verses = reference.versesInFirstChapter else {
+            return (ScripturePassage(reference: reference, row: row, verseLines: nil), row)
+        }
+        let lines = ScripturePassage.verseLines(in: row.content, first: verses.first, last: verses.last)
+        if lines.isEmpty { return (nil, row) }
+        return (ScripturePassage(reference: reference, row: row, verseLines: lines), row)
     }
 
     /// An FTS5 `match` restricted to particular sources or traditions, or nil

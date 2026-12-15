@@ -40,6 +40,10 @@ class SourceReaderScreen extends StatefulWidget {
   /// as a day's title in a devotional whose sections hold several days.
   final String? initialFind;
 
+  /// Verses of [initialUnitId] to mark and scroll to: a reference typed into
+  /// Search ("Romans 3:28"). `last` null marks to the end of the section.
+  final ({int first, int? last})? initialVerses;
+
   const SourceReaderScreen({
     super.key,
     required this.sourceId,
@@ -47,6 +51,7 @@ class SourceReaderScreen extends StatefulWidget {
     this.initialIndex,
     this.initialUnitId,
     this.initialFind,
+    this.initialVerses,
   });
 
   @override
@@ -60,6 +65,10 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   Map<String, dynamic>? _current;
   int _index = 0;
   final _scroll = ScrollController();
+
+  /// Whether [SourceReaderScreen.initialVerses] still apply: until the reader
+  /// pages away from the section they are in.
+  bool _marking = true;
 
   final SettingsService _settings = SettingsService();
 
@@ -206,6 +215,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     if (!mounted) return;
 
     setState(() {
+      if (_current != null) _marking = false;
       _index = bounded;
       _current = unit;
     });
@@ -362,6 +372,10 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                               widget.title,
                           speakingStart: speakingHere ? position?.start : null,
                           speakingEnd: speakingHere ? position?.end : null,
+                          markedVerses: _marking &&
+                                  _current?['id'] == widget.initialUnitId
+                              ? widget.initialVerses
+                              : null,
                           // Clear of the pager floating below. The
                           // selection toolbar is an overlay entry, so it
                           // measures from the true screen edge — hence the

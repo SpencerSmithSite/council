@@ -35,6 +35,9 @@ public struct SearchHits: Sendable, Hashable {
     public enum Mode: Sendable, Hashable {
         case prefixes([String])
         case phrase(String)
+        /// Numbered verses, `first` to `last` (nil: to the end): a Bible
+        /// reference typed into Search ("Romans 3:28"), marked whole.
+        case verses(first: Int, last: Int?)
     }
 
     public let mode: Mode
@@ -58,10 +61,19 @@ public struct SearchHits: Sendable, Hashable {
         }
     }
 
+    /// The verses a Bible reference cites in its first chapter, marked
+    /// whole; a whole chapter (`reference.versesInFirstChapter` nil) marks
+    /// nothing.
+    public init?(reference: ScriptureReference) {
+        guard let verses = reference.versesInFirstChapter else { return nil }
+        self.init(mode: .verses(first: verses.first, last: verses.last))
+    }
+
     public var isEmpty: Bool {
         switch mode {
         case .prefixes(let terms): terms.isEmpty
         case .phrase(let phrase): phrase.isEmpty
+        case .verses: false
         }
     }
 
@@ -78,6 +90,16 @@ public struct SearchHits: Sendable, Hashable {
                 let token = Self.fold(word.text)
                 return folded.contains { token.hasPrefix($0) }
             }.map(\.range)
+        case .verses(let first, let last):
+            // One range from the first verse's number to the last verse's
+            // end, so the mark reads as one passage and the reveal lands on
+            // its first line.
+            let cited = SegmentedPassage(content).segments.filter { segment in
+                guard let number = segment.number, number >= first else { return false }
+                return last.map { number <= $0 } ?? true
+            }
+            guard let start = cited.first?.start, let end = cited.last?.end else { return [] }
+            return [start..<end]
         case .phrase(let phrase):
             guard !phrase.isEmpty else { return [] }
             let string = content as NSString

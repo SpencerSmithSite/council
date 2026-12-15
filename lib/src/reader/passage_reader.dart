@@ -45,6 +45,11 @@ class PassageReader extends StatefulWidget {
   final int? speakingStart;
   final int? speakingEnd;
 
+  /// Verses to mark and scroll to when the passage opens: the ones a
+  /// reference typed into Search named ("Romans 3:28"). `last` null marks to
+  /// the end. The marks go once the reader starts selecting.
+  final ({int first, int? last})? markedVerses;
+
   const PassageReader({
     super.key,
     required this.contentUnitId,
@@ -55,6 +60,7 @@ class PassageReader extends StatefulWidget {
     this.toolbarBottomInset = 24,
     this.speakingStart,
     this.speakingEnd,
+    this.markedVerses,
   });
 
   @override
@@ -83,11 +89,21 @@ class _PassageReaderState extends State<PassageReader> {
   /// found while building the spans.
   TextSelection? _speakingDisplay;
 
+  /// Whether [PassageReader.markedVerses] are still shown: until the reader
+  /// first selects, when they have done their job.
+  bool _marksShown = true;
+
+  /// Where the marked verses start and end in the laid-out text.
+  TextSelection? _markedDisplay;
+
   @override
   void initState() {
     super.initState();
     _parse();
     _loadHighlights();
+    if (widget.markedVerses != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _revealMarked());
+    }
   }
 
   @override
@@ -143,6 +159,7 @@ class _PassageReaderState extends State<PassageReader> {
 
   void _toggle(int index) {
     setState(() {
+      _marksShown = false;
       if (!_selected.remove(index)) _selected.add(index);
     });
     if (_selected.isEmpty) {
@@ -400,6 +417,12 @@ class _PassageReaderState extends State<PassageReader> {
     // Code units laid out so far, to find the spoken words in the text.
     var laidOut = 0;
 
+    final marked = _marksShown ? widget.markedVerses : null;
+    final markColour = theme.colorScheme.primary
+        .withValues(alpha: theme.brightness == Brightness.dark ? 0.24 : 0.12);
+    _markedDisplay = null;
+    var markStart = -1;
+
     final spans = <InlineSpan>[];
     for (final segment in _passage.segments) {
       if (segment.index > 0) {
@@ -409,12 +432,20 @@ class _PassageReaderState extends State<PassageReader> {
 
       final selected = _selected.contains(segment.index);
       final highlight = _highlightOn(segment);
+      final number = segment.number;
+      final isMarked = marked != null &&
+          number != null &&
+          number >= marked.first &&
+          (marked.last == null || number <= marked.last!);
+      if (isMarked && markStart < 0) markStart = laidOut;
       final background = selected
           ? wash
-          : highlight == null
-              ? null
-              : HighlightColour.fromId(highlight.colour)
-                  .resolve(theme.brightness);
+          : isMarked
+              ? markColour
+              : highlight == null
+                  ? null
+                  : HighlightColour.fromId(highlight.colour)
+                      .resolve(theme.brightness);
 
       final style = background == null
           ? base
@@ -484,12 +515,40 @@ class _PassageReaderState extends State<PassageReader> {
         ));
       }
       laidOut += segment.text.length;
+      if (isMarked) {
+        _markedDisplay =
+            TextSelection(baseOffset: markStart, extentOffset: laidOut);
+      }
     }
 
     return Text.rich(
       TextSpan(children: spans),
       key: _textKey,
       style: base,
+    );
+  }
+
+  /// Scrolls the marked verses to near the top of the page, where a reader
+  /// who asked for "Romans 3:28" starts reading.
+  void _revealMarked() {
+    final selection = _markedDisplay;
+    final paragraph = _textKey.currentContext?.findRenderObject();
+    if (!mounted || selection == null || paragraph is! RenderParagraph) return;
+    final boxes = paragraph.getBoxesForSelection(selection);
+    if (boxes.isEmpty) return;
+    final rect = boxes.first.toRect();
+    final viewport = RenderAbstractViewport.maybeOf(paragraph);
+    final scrollable = Scrollable.maybeOf(context);
+    if (viewport == null || scrollable == null) return;
+    final position = scrollable.position;
+    final target = viewport
+        .getOffsetToReveal(paragraph, 0.2, rect: rect)
+        .offset
+        .clamp(position.minScrollExtent, position.maxScrollExtent);
+    position.animateTo(
+      target,
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeInOut,
     );
   }
 

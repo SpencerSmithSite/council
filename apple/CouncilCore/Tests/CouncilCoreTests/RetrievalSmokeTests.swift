@@ -152,7 +152,12 @@ struct RetrievalSmokeTests {
                                                proximity: golden.rag.proximity?.ids ?? [],
                                                limit: limit * 4))
         #expect(rag.rows.count <= limit)
-        #expect(Set(rag.rows.map(\.id)).isSubset(of: Set(rag.fused)))
+        // Every row was ranked, or is a chapter the question names, which
+        // leads whatever the rankings found (`ScriptureReference`).
+        let named = Set(rag.scripture.flatMap(\.ids))
+        #expect(Set(rag.rows.map(\.id)).isSubset(of: Set(rag.fused).union(named)))
+        #expect(rag.scripture.map(\.ids) == golden.rag.scripture.map(\.ids))
+        #expect(Array(rag.rows.prefix(named.count)).map(\.id) == rag.scripture.flatMap(\.ids))
     }
 
     @Test func settingTheSemanticEngineLater() async throws {
