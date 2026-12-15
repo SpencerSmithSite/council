@@ -868,9 +868,23 @@ These are the things it found wrong or missing in the app as it stands.
       Mac even for unchanged text. But text changed in only eight:
       `f-lutheran`, `f-reformed`, `f-orthodox`, `f-spurgeon` (corrections) and
       `f-catholic`, `f-anglican`, `f-baptist`, `f-methodist` (new works),
-      101 MB, 93 of it Spurgeon. Publishing the other 44 as the files already
-      in `corpus-v19`, byte for byte with their existing checksums, spares
-      readers the other 200 MB. Check their content against the corpus first.
+      101 MB, 93 of it Spurgeon. **Captain's decision, 2026-12-15:** publish
+      those eight and reuse the other 44 exactly as `corpus-v19` has them.
+
+      **Prepared on the Mac, unpublished:** `dist/corpus-v20` in the
+      `withdraw` worktree holds all 52 files and the manifest (id space 4,
+      `withdrawn` set, 301.5 MB). Upload the whole folder, since the apps
+      look for every file beside the manifest. All 44 match the corpus row
+      for row, and a rehearsal through `PackService` had a reader holding
+      everything from v19 download the eight files only, lose the two
+      withdrawn collections and end with exactly the corpus's text, tags and
+      vectors; a new reader ends the same way. Don't upload `dist/packs`,
+      which has the 52 rebuilt files.
+
+      The 44 reused files still list Quaker and Adventist among their
+      traditions, with no works, so those two rows stay in readers'
+      databases. They show only in the Settings tradition count and in how
+      Ask reads the two words.
 - [ ] **Give the Marganitha its name.** Abdisho's *Marganitha*, the Church
       of the East's own doctrinal manual, is in the library as Appendix B of
       Badger's vol. II, and nothing on the shelf, in Search or in a citation
