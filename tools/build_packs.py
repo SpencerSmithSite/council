@@ -766,6 +766,11 @@ def main():
         # nothing in it; a fragment merely missing from `fragments` is left
         # alone, so this has to be said rather than implied.
         "withdrawn": [w["id"] for w in withdrawn],
+        # The traditions they were filed under. Every fragment carries the
+        # whole tradition list, so the apps delete these names themselves
+        # once nothing on the device is filed under them.
+        "withdrawnTraditions": sorted(
+            {t for w in withdrawn for t in w.get("traditions", [])}),
     }
 
     with open(DIST / "manifest.json", "w") as handle:

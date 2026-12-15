@@ -148,8 +148,10 @@ class PackProvider extends ChangeNotifier {
     // whenever the catalogue is fetched, which is at every launch; not while
     // a download is merging into the same tables.
     final withdrawn = _manifest?.withdrawn ?? const <String>{};
+    final traditions = _manifest?.withdrawnTraditions ?? const <String>{};
     try {
-      if (_busyId == null && await _service.removeWithdrawn(withdrawn)) {
+      if (_busyId == null &&
+          await _service.removeWithdrawn(withdrawn, traditions: traditions)) {
         await _loadLocal();
       }
     } catch (error) {

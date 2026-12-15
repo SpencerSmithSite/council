@@ -141,6 +141,13 @@ import Testing
         #expect(try PackManifest.parse(withdrawn).withdrawn == ["f-quaker", "f-adventist"])
     }
 
+    @Test func readsTheWithdrawnTraditionsAndNoneFromAnOlderCatalogue() throws {
+        #expect(try PackManifest.parse(Self.body).withdrawnTraditions.isEmpty)
+        let withdrawn = Self.body.replacingOccurrences(
+            of: #""idSpace": 2,"#, with: #""idSpace": 2, "withdrawnTraditions": ["adventist", "quaker"],"#)
+        #expect(try PackManifest.parse(withdrawn).withdrawnTraditions == ["adventist", "quaker"])
+    }
+
     @Test func embeddingCompatibility() throws {
         let base = try PackManifest.parse(Self.body)
         #expect(base.embeddingsCompatible(with: CorpusConstants.embeddingModel), "no identity is trusted")

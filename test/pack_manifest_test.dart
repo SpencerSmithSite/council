@@ -111,6 +111,15 @@ void main() {
         {'f-quaker', 'f-adventist'});
   });
 
+  test('reads the withdrawn traditions, and none from an older catalogue',
+      () {
+    expect(PackManifest.parse(body).withdrawnTraditions, isEmpty);
+    final withdrawn = jsonDecode(body) as Map<String, dynamic>
+      ..['withdrawnTraditions'] = ['adventist', 'quaker'];
+    expect(PackManifest.parse(jsonEncode(withdrawn)).withdrawnTraditions,
+        {'adventist', 'quaker'});
+  });
+
   test('a catalogue with no id space is read as the first one', () {
     // Every catalogue published before packs were decoupled from app releases
     // omits the field, and they all belong to the id space that was numbered 1
