@@ -343,4 +343,65 @@ void main() {
     expect(changed, 1);
     service.dispose();
   });
+
+  // A withdrawn tradition's name rides in every fragment's vocabulary, so it
+  // is deleted outright, but only once nothing on the device is filed under
+  // it. Lutheran holds f-beta's catechism; Eastern Orthodox holds nothing.
+  test('a withdrawn tradition goes once nothing is filed under it, and stays '
+      'gone when a fragment brings it back', () async {
+    final release = _Release('.');
+    var changed = 0;
+    final service = PackService(
+      db,
+      client: release.client,
+      manifestUrl: release.manifestUrl,
+      onContentChanged: () async => changed++,
+    );
+    final manifest = await service.fetchManifest();
+    Collection named(String id) =>
+        manifest.collections.firstWhere((c) => c.id == id);
+    Future<List<String>> slugs() async => [
+          for (final row in await db.query('traditions', orderBy: 'id'))
+            row['slug'] as String,
+        ];
+    await service.install(named('golden-all'), manifest, idSpace: appIdSpace);
+    await service.install(named('golden-beta'), manifest, idSpace: appIdSpace);
+    changed = 0;
+
+    expect(await service.removeWithdrawn(const {}, traditions: {'lutheran'}),
+        isFalse,
+        reason: 'f-beta still files a work under Lutheran');
+    expect(await slugs(),
+        ['universal', 'reformed', 'lutheran', 'eastern-orthodox']);
+
+    expect(
+        await service.removeWithdrawn({'f-beta'},
+            traditions: {'lutheran', 'universal'}),
+        isTrue);
+    expect(await slugs(), ['universal', 'reformed', 'eastern-orthodox'],
+        reason: 'Universal still holds the core creed and Alpha');
+    expect((await db.query('authors')).length, 1);
+    expect(changed, 1);
+
+    // A catalogue naming Eastern Orthodox: installing f-beta again brings
+    // the whole vocabulary back, and the install takes that name out again.
+    final later = PackManifest(
+      corpusVersion: manifest.corpusVersion,
+      idSpace: manifest.idSpace,
+      embeddingModel: manifest.embeddingModel,
+      fragments: manifest.fragments,
+      collections: manifest.collections,
+      withdrawnTraditions: {'eastern-orthodox'},
+    );
+    await service.install(named('golden-beta'), later, idSpace: appIdSpace);
+    expect(await slugs(), ['universal', 'reformed', 'lutheran']);
+    expect(changed, 2);
+
+    expect(
+        await service.removeWithdrawn(const {},
+            traditions: {'eastern-orthodox'}),
+        isFalse,
+        reason: 'nothing is left to remove');
+    service.dispose();
+  });
 }

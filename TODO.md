@@ -875,16 +875,15 @@ These are the things it found wrong or missing in the app as it stands.
       `withdraw` worktree holds all 52 files and the manifest (id space 4,
       `withdrawn` set, 301.5 MB). Upload the whole folder, since the apps
       look for every file beside the manifest. All 44 match the corpus row
-      for row, and a rehearsal through `PackService` had a reader holding
+      for row, and a rehearsal through both apps' `PackService` had a reader holding
       everything from v19 download the eight files only, lose the two
       withdrawn collections and end with exactly the corpus's text, tags and
       vectors; a new reader ends the same way. Don't upload `dist/packs`,
       which has the 52 rebuilt files.
 
       The 44 reused files still list Quaker and Adventist among their
-      traditions, with no works, so those two rows stay in readers'
-      databases. They show only in the Settings tradition count and in how
-      Ask reads the two words.
+      traditions, with no works. The manifest's `withdrawnTraditions` has the
+      apps delete both names.
 - [ ] **Give the Marganitha its name.** Abdisho's *Marganitha*, the Church
       of the East's own doctrinal manual, is in the library as Appendix B of
       Badger's vol. II, and nothing on the shelf, in Search or in a citation

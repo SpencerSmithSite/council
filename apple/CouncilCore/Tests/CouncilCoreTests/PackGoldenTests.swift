@@ -214,6 +214,63 @@ extension PackGoldenTests {
         #expect(try await service.removeWithdrawn([]) == false)
         #expect(await changes.count == 1)
     }
+
+    /// The test of that name in test/pack_golden_test.dart. A withdrawn
+    /// tradition's name rides in every fragment's vocabulary, so it is
+    /// deleted outright, but only once nothing on the device is filed under
+    /// it. Lutheran holds f-beta's catechism; Eastern Orthodox holds nothing.
+    @Test func aWithdrawnTraditionGoesOnceNothingIsFiledUnderItAndStaysGone() async throws {
+        let harness = try await Harness()
+        let release = FixtureRelease(dir: ".")
+        let changes = ChangeCounter()
+        let service = PackService(
+            database: harness.database,
+            workspace: harness.workspace,
+            fetcher: release,
+            manifestURL: release.manifestURL,
+            onContentChanged: { await changes.bump() }
+        )
+        let manifest = try await service.fetchManifest()
+        func slugs() async throws -> [String] {
+            try await harness.database.read { db in
+                try String.fetchAll(db, sql: "SELECT slug FROM traditions ORDER BY id")
+            }
+        }
+        for id in ["golden-all", "golden-beta"] {
+            try await service.install(try #require(manifest.collection(id)), from: manifest, idSpace: Self.appIdSpace)
+        }
+        await changes.reset()
+
+        #expect(try await service.removeWithdrawn([], traditions: ["lutheran"]) == false,
+                "f-beta still files a work under Lutheran")
+        #expect(try await slugs() == ["universal", "reformed", "lutheran", "eastern-orthodox"])
+
+        #expect(try await service.removeWithdrawn(["f-beta"], traditions: ["lutheran", "universal"]))
+        #expect(try await slugs() == ["universal", "reformed", "eastern-orthodox"],
+                "Universal still holds the core creed and Alpha")
+        let authors = try await harness.database.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM authors")
+        }
+        #expect(authors == 1)
+        #expect(await changes.count == 1)
+
+        // A catalogue naming Eastern Orthodox: installing f-beta again brings
+        // the whole vocabulary back, and the install takes that name out again.
+        let later = PackManifest(
+            corpusVersion: manifest.corpusVersion,
+            idSpace: manifest.idSpace,
+            embeddingModel: manifest.embeddingModel,
+            fragments: manifest.fragments,
+            collections: manifest.collections,
+            withdrawnTraditions: ["eastern-orthodox"]
+        )
+        try await service.install(try #require(later.collection("golden-beta")), from: later, idSpace: Self.appIdSpace)
+        #expect(try await slugs() == ["universal", "reformed", "lutheran"])
+        #expect(await changes.count == 2)
+
+        #expect(try await service.removeWithdrawn([], traditions: ["eastern-orthodox"]) == false,
+                "nothing is left to remove")
+    }
 }
 
 private actor ChangeCounter {

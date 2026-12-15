@@ -187,9 +187,11 @@ final class PackLibrary {
         // Works taken out of the library leave the reader's device too. Runs
         // whenever the catalogue is fetched, which includes every launch
         // (`AppModel`); not while a download is merging into the same tables.
-        guard let withdrawn = manifest?.withdrawn, !withdrawn.isEmpty, busyID == nil else { return }
+        guard let manifest, busyID == nil else { return }
         do {
-            if try await service.removeWithdrawn(withdrawn) { await loadInstalled() }
+            if try await service.removeWithdrawn(manifest.withdrawn, traditions: manifest.withdrawnTraditions) {
+                await loadInstalled()
+            }
         } catch {
             self.error = "Could not remove content withdrawn from the library. \(error.localizedDescription)"
         }

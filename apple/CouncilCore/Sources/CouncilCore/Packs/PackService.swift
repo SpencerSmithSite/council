@@ -308,7 +308,47 @@ public final class PackService: Sendable {
         // fails part-way has still merged its earlier fragments, which this
         // therefore does not announce; the next successful install or uninstall
         // does.
-        if !wanted.isEmpty { await onContentChanged?() }
+        // After the merge, because every fragment carries the whole tradition
+        // list: one built before a withdrawal brings the withdrawn names back.
+        let purged = try await database.write { db in
+            try Self.purgeTraditions(db, slugs: manifest.withdrawnTraditions)
+        }
+
+        if !wanted.isEmpty || purged { await onContentChanged?() }
+    }
+
+    /// Deletes the traditions named by `slugs` once no source is filed under
+    /// them, with the author rows filed under them and those authors' works,
+    /// as `tools/withdraw_sources.py` does to the corpus. A tradition that
+    /// still holds text is kept until that text is gone. Returns whether any
+    /// row was deleted. `PackService._purgeTraditions` in Dart.
+    static func purgeTraditions(_ db: Database, slugs: Set<String>) throws -> Bool {
+        guard !slugs.isEmpty else { return false }
+        let ids = try Int64.fetchAll(
+            db,
+            sql: """
+                SELECT id FROM traditions
+                WHERE slug IN (\(marks(slugs.count)))
+                  AND id NOT IN (
+                    SELECT tradition_id FROM sources WHERE tradition_id IS NOT NULL)
+                """,
+            arguments: StatementArguments(slugs.sorted())
+        )
+        guard !ids.isEmpty else { return false }
+        let scope = marks(ids.count)
+        let args = StatementArguments(ids)
+        try db.execute(sql: """
+            DELETE FROM works WHERE author_id IN (
+              SELECT id FROM authors WHERE tradition_id IN (\(scope)))
+            """, arguments: args)
+        try db.execute(sql: "DELETE FROM authors WHERE tradition_id IN (\(scope))", arguments: args)
+        try db.execute(sql: "UPDATE traditions SET parent_id = NULL WHERE parent_id IN (\(scope))", arguments: args)
+        try db.execute(sql: "DELETE FROM traditions WHERE id IN (\(scope))", arguments: args)
+        return true
+    }
+
+    private static func marks(_ count: Int) -> String {
+        Array(repeating: "?", count: count).joined(separator: ", ")
     }
 
     private func installFragment(
@@ -537,12 +577,15 @@ public final class PackService: Sendable {
     /// removed works stay in the reader's lists, as they do after
     /// `uninstall`.
     ///
+    /// The `traditions` they were filed under go too, once nothing is filed
+    /// under them (`purgeTraditions`).
+    ///
     /// Returns whether anything was removed. Safe to call on every refresh:
     /// once nothing withdrawn is left on the device it changes nothing.
     @discardableResult
-    public func removeWithdrawn(_ withdrawn: Set<String>) async throws -> Bool {
-        guard !withdrawn.isEmpty else { return false }
-        let (removed, textLeft) = try await database.write { db -> (Bool, Bool) in
+    public func removeWithdrawn(_ withdrawn: Set<String>, traditions: Set<String> = []) async throws -> Bool {
+        guard !withdrawn.isEmpty || !traditions.isEmpty else { return false }
+        let (removed, changed) = try await database.write { db -> (Bool, Bool) in
             let present = Set(try String.fetchAll(db, sql: "SELECT id FROM installed_fragments"))
             let doomed = present.intersection(withdrawn)
 
@@ -556,7 +599,6 @@ public final class PackService: Sendable {
                 return !fragments.isEmpty && fragments.subtracting(withdrawn).isEmpty
             }
             let recorded = byCollection.values.contains { !$0.isDisjoint(with: withdrawn) }
-            guard !doomed.isEmpty || !emptied.isEmpty || recorded else { return (false, false) }
 
             for fragment in doomed.sorted() {
                 try Self.deleteFragment(db, fragmentID: fragment)
@@ -573,9 +615,10 @@ public final class PackService: Sendable {
                 try db.execute(sql: "DELETE FROM collection_fragments WHERE collection_id = ?", arguments: [collection])
                 try db.execute(sql: "DELETE FROM installed_collections WHERE id = ?", arguments: [collection])
             }
-            return (true, !doomed.isEmpty)
+            let purged = try Self.purgeTraditions(db, slugs: traditions)
+            return (!doomed.isEmpty || !emptied.isEmpty || recorded || purged, !doomed.isEmpty || purged)
         }
-        if textLeft { await onContentChanged?() }
+        if changed { await onContentChanged?() }
         return removed
     }
 

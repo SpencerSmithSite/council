@@ -123,6 +123,12 @@ class PackManifest {
   /// outright. Empty on catalogues that predate it.
   final Set<String> withdrawn;
 
+  /// Slugs of the traditions those fragments were filed under. Every
+  /// fragment carries the whole tradition list, so the names would otherwise
+  /// stay on the device (and come back with any older fragment) after their
+  /// works are gone. Empty on catalogues that predate it.
+  final Set<String> withdrawnTraditions;
+
   const PackManifest({
     required this.corpusVersion,
     required this.idSpace,
@@ -130,6 +136,7 @@ class PackManifest {
     required this.fragments,
     required this.collections,
     this.withdrawn = const {},
+    this.withdrawnTraditions = const {},
   });
 
   /// Whether these packs' vectors can be used by an app encoding queries with
@@ -162,6 +169,9 @@ class PackManifest {
           .toList(),
       withdrawn:
           ((json['withdrawn'] as List?) ?? const []).cast<String>().toSet(),
+      withdrawnTraditions: ((json['withdrawnTraditions'] as List?) ?? const [])
+          .cast<String>()
+          .toSet(),
     );
   }
 

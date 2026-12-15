@@ -266,7 +266,42 @@ class PackService {
       );
     }
 
-    if (wanted.isNotEmpty) await onContentChanged?.call();
+    // After the merge, because every fragment carries the whole tradition
+    // list: one built before a withdrawal brings the withdrawn names back.
+    final purged = await db.transaction(
+        (txn) => _purgeTraditions(txn, manifest.withdrawnTraditions));
+
+    if (wanted.isNotEmpty || purged) await onContentChanged?.call();
+  }
+
+  /// Delete the traditions named by [slugs] once no source is filed under
+  /// them, with the author rows filed under them and those authors' works,
+  /// as `tools/withdraw_sources.py` does to the corpus. A tradition that
+  /// still holds text is kept until that text is gone. Returns whether any
+  /// row was deleted.
+  static Future<bool> _purgeTraditions(
+      DatabaseExecutor db, Set<String> slugs) async {
+    if (slugs.isEmpty) return false;
+    final rows = await db.rawQuery('''
+      SELECT id FROM traditions
+      WHERE slug IN (${List.filled(slugs.length, '?').join(', ')})
+        AND id NOT IN (
+          SELECT tradition_id FROM sources WHERE tradition_id IS NOT NULL)
+    ''', slugs.toList());
+    final ids = rows.map((row) => row['id'] as int).toList();
+    if (ids.isEmpty) return false;
+    final marks = List.filled(ids.length, '?').join(', ');
+    await db.rawDelete('''
+      DELETE FROM works WHERE author_id IN (
+        SELECT id FROM authors WHERE tradition_id IN ($marks))
+    ''', ids);
+    await db.rawDelete(
+        'DELETE FROM authors WHERE tradition_id IN ($marks)', ids);
+    await db.rawUpdate(
+        'UPDATE traditions SET parent_id = NULL WHERE parent_id IN ($marks)',
+        ids);
+    await db.rawDelete('DELETE FROM traditions WHERE id IN ($marks)', ids);
+    return true;
   }
 
   Future<void> _installFragment(
@@ -496,10 +531,16 @@ class PackService {
   /// with what it actually holds. Highlights and notes on the removed works
   /// stay in the reader's lists, as they do after [uninstall].
   ///
+  /// The [traditions] they were filed under go too, once nothing is filed
+  /// under them ([_purgeTraditions]).
+  ///
   /// Returns whether anything was removed. Safe to call on every refresh:
   /// once nothing withdrawn is left on the device it changes nothing.
-  Future<bool> removeWithdrawn(Set<String> withdrawn) async {
-    if (withdrawn.isEmpty) return false;
+  Future<bool> removeWithdrawn(
+    Set<String> withdrawn, {
+    Set<String> traditions = const {},
+  }) async {
+    if (withdrawn.isEmpty && traditions.isEmpty) return false;
     final doomed = (await installedFragments()).intersection(withdrawn);
 
     final byCollection = <String, Set<String>>{};
@@ -515,9 +556,7 @@ class PackService {
     final recorded = byCollection.values.any(
         (fragments) => fragments.intersection(withdrawn).isNotEmpty);
 
-    if (doomed.isEmpty && emptied.isEmpty && !recorded) return false;
-
-    await db.transaction((txn) async {
+    final purged = await db.transaction((txn) async {
       for (final fragment in doomed) {
         await _deleteFragment(txn, fragment);
       }
@@ -536,10 +575,11 @@ class PackService {
         await txn.delete('installed_collections',
             where: 'id = ?', whereArgs: [collection]);
       }
+      return _purgeTraditions(txn, traditions);
     });
 
-    if (doomed.isNotEmpty) await onContentChanged?.call();
-    return true;
+    if (doomed.isNotEmpty || purged) await onContentChanged?.call();
+    return doomed.isNotEmpty || emptied.isNotEmpty || recorded || purged;
   }
 
   Future<void> _deleteFragment(Transaction txn, String fragmentId) async {

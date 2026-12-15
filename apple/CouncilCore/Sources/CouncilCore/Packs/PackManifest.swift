@@ -202,13 +202,20 @@ public struct PackManifest: Equatable, Sendable, Decodable {
     /// said outright. Empty on catalogues that predate it.
     public let withdrawn: Set<String>
 
+    /// Slugs of the traditions those fragments were filed under. Every
+    /// fragment carries the whole tradition list, so the names would
+    /// otherwise stay on the device (and come back with any older fragment)
+    /// after their works are gone. Empty on catalogues that predate it.
+    public let withdrawnTraditions: Set<String>
+
     public init(
         corpusVersion: Int,
         idSpace: Int,
         embeddingModel: String? = nil,
         fragments: [PackFragment],
         collections: [PackCollection],
-        withdrawn: Set<String> = []
+        withdrawn: Set<String> = [],
+        withdrawnTraditions: Set<String> = []
     ) {
         self.corpusVersion = corpusVersion
         self.idSpace = idSpace
@@ -216,9 +223,10 @@ public struct PackManifest: Equatable, Sendable, Decodable {
         self.fragments = fragments
         self.collections = collections
         self.withdrawn = withdrawn
+        self.withdrawnTraditions = withdrawnTraditions
     }
 
-    private enum CodingKeys: String, CodingKey { case corpusVersion, idSpace, embeddingModel, fragments, collections, withdrawn }
+    private enum CodingKeys: String, CodingKey { case corpusVersion, idSpace, embeddingModel, fragments, collections, withdrawn, withdrawnTraditions }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -231,6 +239,7 @@ public struct PackManifest: Equatable, Sendable, Decodable {
         fragments = try c.decode([PackFragment].self, forKey: .fragments)
         collections = try c.decode([PackCollection].self, forKey: .collections)
         withdrawn = Set(try c.decodeIfPresent([String].self, forKey: .withdrawn) ?? [])
+        withdrawnTraditions = Set(try c.decodeIfPresent([String].self, forKey: .withdrawnTraditions) ?? [])
     }
 
     /// Parse a published `manifest.json`.
