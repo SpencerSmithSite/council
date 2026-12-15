@@ -5,10 +5,12 @@ import 'package:url_launcher/url_launcher.dart';
 import '../services/daily_catechism.dart';
 import '../services/daily_devotional.dart';
 import '../services/database_service.dart';
+import '../services/reading_reminders.dart';
 import '../services/settings_provider.dart';
 import '../services/inference/inference_provider.dart';
 import '../services/updates/update_provider.dart';
 import '../widgets/export_notes.dart';
+import '../widgets/reading_reminder_tiles.dart';
 import '../widgets/update_sheet.dart';
 import '../theme/floating_controls.dart';
 import '../theme/inset_group.dart';
@@ -439,7 +441,8 @@ class _Value extends StatelessWidget {
 
 /// Home: which catechism Home asks a question from each day, and which of
 /// Spurgeon's books it reads from, or none, the same choices as the menus
-/// beside them on Home.
+/// beside them on Home; and, on Android, the daily reading-plan reminder, as
+/// in each plan's menu on Home.
 class _HomeGroup extends StatelessWidget {
   const _HomeGroup();
 
@@ -450,30 +453,33 @@ class _HomeGroup extends StatelessWidget {
       future: DailyCatechisms.load(),
       builder: (context, snapshot) {
         final catechisms = snapshot.data;
-        if (catechisms == null) return const SizedBox.shrink();
-        final current = catechisms.catechismFor(settings.dailyCatechism);
+        if (catechisms == null && !ReadingReminders.supported) {
+          return const SizedBox.shrink();
+        }
+        final current = catechisms?.catechismFor(settings.dailyCatechism);
         final devotional = DailyDevotionals.bookFor(settings.dailyDevotional);
         return InsetGroup(
           header: 'Home',
           children: [
-            ListTile(
-              leading: Icon(AppIcons.read),
-              title: const Text('Daily Catechism'),
-              trailing: PopupMenuButton<String>(
-                tooltip: 'Daily Catechism',
-                initialValue: current?.id ?? DailyCatechisms.off,
-                onSelected: settings.setDailyCatechism,
-                itemBuilder: (context) => [
-                  for (final c in catechisms.catechisms)
-                    PopupMenuItem(value: c.id, child: Text(c.shortTitle)),
-                  const PopupMenuItem(
-                    value: DailyCatechisms.off,
-                    child: Text('None'),
-                  ),
-                ],
-                child: _Value(current?.shortTitle ?? 'None'),
+            if (catechisms != null)
+              ListTile(
+                leading: Icon(AppIcons.read),
+                title: const Text('Daily Catechism'),
+                trailing: PopupMenuButton<String>(
+                  tooltip: 'Daily Catechism',
+                  initialValue: current?.id ?? DailyCatechisms.off,
+                  onSelected: settings.setDailyCatechism,
+                  itemBuilder: (context) => [
+                    for (final c in catechisms.catechisms)
+                      PopupMenuItem(value: c.id, child: Text(c.shortTitle)),
+                    const PopupMenuItem(
+                      value: DailyCatechisms.off,
+                      child: Text('None'),
+                    ),
+                  ],
+                  child: _Value(current?.shortTitle ?? 'None'),
+                ),
               ),
-            ),
             ListTile(
               leading: Icon(AppIcons.read),
               title: const Text('Daily Devotional'),
@@ -492,6 +498,7 @@ class _HomeGroup extends StatelessWidget {
                 child: _Value(devotional?.shortTitle ?? 'None'),
               ),
             ),
+            if (ReadingReminders.supported) const ReadingReminderTiles(),
           ],
         );
       },

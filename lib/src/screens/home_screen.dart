@@ -5,6 +5,7 @@ import '../services/daily_catechism.dart';
 import '../services/daily_verse.dart';
 import '../services/database_service.dart';
 import '../services/reading_plans.dart';
+import '../services/reading_reminders.dart';
 import '../services/recent_reading.dart';
 import '../services/settings_provider.dart';
 import '../theme/app_theme.dart';
@@ -13,6 +14,7 @@ import '../theme/floating_controls.dart';
 import '../theme/quiet_widgets.dart';
 import '../widgets/daily_devotional_section.dart';
 import '../widgets/reading_plan_picker.dart';
+import '../widgets/reading_reminder_tiles.dart';
 import 'settings_screen.dart';
 import 'source_reader_screen.dart';
 
@@ -80,6 +82,32 @@ class HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     setState(() => _plans = plans);
     await _loadDetails(_recent ?? const []);
+  }
+
+  /// Stopping throws away the plan's place, and the menu item sits by the
+  /// menu's button, where a second quick tap lands: so it asks first.
+  Future<void> _confirmStop(ReadingPlan plan) async {
+    final stop = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Stop this reading plan?'),
+        content: Text(plan.done == 0 || plan.isFinished
+            ? '${plan.name} will be removed from Home.'
+            : 'Your place in ${plan.name}, day ${plan.done + 1} of '
+                '${plan.days}, will be lost.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Stop plan'),
+          ),
+        ],
+      ),
+    );
+    if (stop ?? false) await _changePlans((s) => s.remove(plan.id));
   }
 
   Future<void> _beginPlan() async {
@@ -285,8 +313,9 @@ class HomeScreenState extends State<HomeScreen> {
                       onMarkUnread: () =>
                           _changePlans((s) => s.markUnread(plan.id)),
                       onRestart: () => _changePlans((s) => s.restart(plan.id)),
-                      onStop: () => _changePlans((s) => s.remove(plan.id)),
+                      onStop: () => _confirmStop(plan),
                       onBeginAnother: _beginPlan,
+                      onReminder: () => showReadingReminderSheet(context),
                     ),
                   ),
                   _PlanToday(
@@ -812,12 +841,16 @@ class _PlanMenu extends StatelessWidget {
   final VoidCallback onStop;
   final VoidCallback onBeginAnother;
 
+  /// The daily reminder, which every plan shares (Android only for now).
+  final VoidCallback onReminder;
+
   const _PlanMenu({
     required this.plan,
     required this.onMarkUnread,
     required this.onRestart,
     required this.onStop,
     required this.onBeginAnother,
+    required this.onReminder,
   });
 
   @override
@@ -831,6 +864,7 @@ class _PlanMenu extends StatelessWidget {
         'unread' => onMarkUnread(),
         'restart' => onRestart(),
         'stop' => onStop(),
+        'reminder' => onReminder(),
         _ => onBeginAnother(),
       },
       itemBuilder: (context) => [
@@ -843,10 +877,13 @@ class _PlanMenu extends StatelessWidget {
           ),
         if (plan.done > 0)
           const PopupMenuItem(value: 'restart', child: Text('Start over')),
+        if (ReadingReminders.supported)
+          const PopupMenuItem(
+              value: 'reminder', child: Text('Daily reminder…')),
         const PopupMenuItem(
             value: 'another', child: Text('Begin another plan')),
         const PopupMenuDivider(),
-        const PopupMenuItem(value: 'stop', child: Text('Stop this plan')),
+        const PopupMenuItem(value: 'stop', child: Text('Stop this plan…')),
       ],
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),

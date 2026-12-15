@@ -40,6 +40,8 @@ public enum AppSettings {
         privacyNoticesDismissedKey,
         DailyCatechisms.key,
         DailyDevotionals.key,
+        ReadingReminderSettings.enabledKey,
+        ReadingReminderSettings.minutesKey,
         ReadAloudSettings.Key.rate,
         ReadAloudSettings.Key.voice,
     ]

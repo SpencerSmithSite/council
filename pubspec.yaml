@@ -107,6 +107,13 @@ dependencies:
   # through share_plus, which can't send a file on Linux.
   file_selector: ^1.1.0
 
+  # The daily reading-plan reminder on Android
+  # (lib/src/services/reading_reminders.dart). Held below 23, which needs
+  # compileSdk 37 and Android Gradle plugin 9.1; the app builds against 36
+  # on AGP 9.0.1. `timezone` gives the plugin its scheduled times.
+  flutter_local_notifications: ^22.3.3
+  timezone: ^0.11.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

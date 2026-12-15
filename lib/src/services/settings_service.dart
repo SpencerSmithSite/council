@@ -233,5 +233,9 @@ class SettingsService {
     await prefs.remove('daily_catechism');
     // And its devotional (DailyDevotionals.key).
     await prefs.remove('daily_devotional');
+    // The reading-plan reminder goes off (ReadingReminderSettings); the
+    // caller reschedules, which takes the pending ones away.
+    await prefs.remove('reading_reminder');
+    await prefs.remove('reading_reminder_minutes');
   }
 }

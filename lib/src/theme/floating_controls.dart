@@ -53,6 +53,9 @@ class AppIcons {
   static IconData get voice => Icons.record_voice_over_outlined;
   static IconData get speed => Icons.speed;
   static IconData get keyboardDismiss => Icons.keyboard_hide_outlined;
+  // The daily reading-plan reminder and its time.
+  static IconData get reminder => Icons.notifications_none_outlined;
+  static IconData get time => Icons.schedule;
 
   // What Search and Ask are kept inside: everything, one author, one work.
   static IconData get scopeLibrary => Icons.filter_list;

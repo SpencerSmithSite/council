@@ -1,0 +1,107 @@
+import Foundation
+import Testing
+@testable import CouncilCore
+
+/// The daily reading-plan reminder: which days get one, what it says and
+/// what a tap opens. test/reading_reminders_test.dart checks the same cases.
+@Suite struct ReadingReminderTests {
+    let suite = ScratchDefaults()
+
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    /// 13 Dec 2026, at `hour`:`minute` UTC.
+    private func at(_ hour: Int, _ minute: Int = 0, day: Int = 13) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+    }
+
+    private let genesis = Self.work(1000, (1...50).map { "Genesis \($0)" } + (1...40).map { "Exodus \($0)" })
+    private let psalms = Self.work(5000, (1...150).map { "Psalms \($0)" })
+
+    private static func work(_ firstID: Int, _ titles: [String]) -> [SectionHeader] {
+        titles.enumerated().map { SectionHeader(id: firstID + $0.offset, title: $0.element, unitNumber: nil) }
+    }
+
+    private func bible(done: Int = 1, lastDone: Date? = nil) -> ReadingPlan {
+        ReadingPlan(id: "1", name: "The Bible in a year", sourceID: 970, title: "The Holy Bible",
+                    first: 0, count: 90, days: 30, done: done, started: .distantPast, lastDone: lastDone)
+    }
+
+    private func psalter() -> ReadingPlan {
+        ReadingPlan(id: "2", name: "The Psalms in a month", sourceID: 971, title: "Psalms",
+                    first: 0, count: 150, days: 30, done: 0, started: .distantPast)
+    }
+
+    @Test func oneReminderADayAtTheReadersTimeNamingTheNextPortion() throws {
+        let reminders = ReadingReminderSchedule.reminders(
+            plans: [bible()], sections: [970: genesis], minutes: 7 * 60 + 30, now: at(6), calendar: calendar)
+        #expect(reminders.count == ReadingReminderSchedule.daysAhead)
+        let first = try #require(reminders.first)
+        #expect(first.fireDate.day == 13)
+        #expect(first.fireDate.hour == 7)
+        #expect(first.fireDate.minute == 30)
+        #expect(first.title == "The Bible in a year")
+        #expect(first.body == "Today: Genesis 4–6")
+        #expect(first.opening?.sourceID == 970)
+        #expect(first.opening?.section == 3)
+        #expect(first.opening?.unitID == 1003)
+        #expect(first.identifier == "reading-reminder-2026-12-13")
+        // Self-paced: until it is marked read, every later day names it too.
+        #expect(reminders.allSatisfy { $0.body == "Today: Genesis 4–6" })
+        #expect(reminders.last?.fireDate.day == 19)
+    }
+
+    @Test func noReminderForATimeAlreadyPastOrADayAlreadyRead() {
+        let late = ReadingReminderSchedule.reminders(
+            plans: [bible()], sections: [970: genesis], minutes: 7 * 60, now: at(8), calendar: calendar)
+        #expect(late.first?.fireDate.day == 14)
+        #expect(late.count == ReadingReminderSchedule.daysAhead - 1)
+
+        let read = ReadingReminderSchedule.reminders(
+            plans: [bible(done: 2, lastDone: at(6))], sections: [970: genesis], minutes: 20 * 60,
+            now: at(6, 30), calendar: calendar)
+        #expect(read.first?.fireDate.day == 14)
+        #expect(read.first?.body == "Today: Genesis 7–9")
+    }
+
+    @Test func severalPlansDueShareOneReminderThatOpensHome() throws {
+        let reminders = ReadingReminderSchedule.reminders(
+            plans: [bible(), psalter()], sections: [970: genesis, 971: psalms], minutes: 7 * 60,
+            now: at(6), calendar: calendar)
+        let first = try #require(reminders.first)
+        #expect(first.title == "Today’s reading")
+        #expect(first.body == "Genesis 4–6 and Psalms 1–5")
+        #expect(first.opening == nil)
+    }
+
+    @Test func finishedPlansAndWorksNotInstalledAreLeftOut() {
+        let finished = ReadingPlan(id: "3", name: "Done", sourceID: 970, title: "The Holy Bible",
+                                   first: 0, count: 90, days: 30, done: 30, started: .distantPast)
+        #expect(ReadingReminderSchedule.reminders(plans: [finished], sections: [970: genesis], minutes: 420,
+                                                  now: at(6), calendar: calendar).isEmpty)
+        let reminders = ReadingReminderSchedule.reminders(
+            plans: [bible(), psalter()], sections: [971: psalms], minutes: 420, now: at(6), calendar: calendar)
+        #expect(reminders.first?.title == "The Psalms in a month")
+        #expect(reminders.first?.body == "Today: Psalms 1–5")
+    }
+
+    @Test func portionsWithoutNumbersSayHowManyMore() {
+        #expect(ReadingReminderSchedule.portionName(PortionTitle(titles: ["A", "B", "C"], portion: 0..<3))
+            == "A and 2 more sections")
+        #expect(ReadingReminderSchedule.portionName(PortionTitle(titles: ["A", "B"], portion: 0..<2))
+            == "A and the next section")
+        #expect(ReadingReminderSchedule.list(["A", "B", "C"]) == "A, B and C")
+    }
+
+    @Test func theTimeIsReadAsFlutterWritesIt() {
+        #expect(!ReadingReminderSettings.isEnabled(suite.defaults))
+        #expect(ReadingReminderSettings.minutes(suite.defaults) == 420)
+        suite.defaults.set(true, forKey: "reading_reminder")
+        suite.defaults.set(21 * 60 + 15, forKey: "reading_reminder_minutes")
+        #expect(ReadingReminderSettings.isEnabled(suite.defaults))
+        #expect(ReadingReminderSettings.minutes(suite.defaults) == 1275)
+    }
+}
