@@ -137,6 +137,18 @@
      "old": "the conclusion the Lord's prayer",
      "new": "the conclusion of the Lord's prayer",
      "why": "lost \"of\""
+    },
+    {
+     "q": "107",
+     "old": "teacheth us, to take our encouragement",
+     "new": "teacheth us to take our encouragement",
+     "why": "stray comma; 1647 reads \"teacheth us to take\""
+    },
+    {
+     "q": "107",
+     "old": "ascribing kingdom, power and glory to him",
+     "new": "ascribing kingdom, power, and glory to him",
+     "why": "lost comma; 1647 reads \"Kingdom, power, and glory\""
     }
    ]
   },
