@@ -393,6 +393,9 @@ and the excluded groups are recorded in the same file, next to each other.
 - **Who is in:** Nicene in substance — the Trinity, the full deity and humanity
   of Christ, the incarnation, atoning death and bodily resurrection. Content,
   not creedal form, so the Brethren, Restorationists and Adventists are in.
+  **Narrowed 2026-12-15:** a body must also be a church by its marks, and the
+  Quakers and the Adventists are out. See *Captain's rules* in `SOURCES.md`
+  and *Withdraw the Quaker and Adventist collections* below.
 - **Granularity:** families, of which there are 31. Not denominations: the
   World Christian Database counts some 45,000, so that tier is a separate
   project rather than a longer list.
@@ -761,7 +764,8 @@ which still needs a proofread transcription or corroboration against a printing.
       Methodist *Doctrines and Discipline* (1915 `doctrinesanddisc00unknuoft`,
       1923 `doctrinesdiscipl00free`); Booth, *In Darkest England* (1890,
       `cihm_29082`); the Nazarene *Manual* (1908) still to locate.
-- [ ] **Adventist.** Ellen White, *Patriarchs and Prophets* (1890,
+- [ ] ~~**Adventist.**~~ **Not wanted since 2026-12-15**: the Adventists are
+      out of scope. Ellen White, *Patriarchs and Prophets* (1890,
       `patriarchsprophe0000mrse`) — the one Conflict of the Ages volume CCEL
       lacks.
 - [ ] **Oriental Orthodox, which is one work.** *Kebra Nagast* (Budge, 1922,
@@ -814,6 +818,34 @@ and pivotal figures with public-domain English. The candidate works are in
 `SOURCES.md` under *Library research — 2026-12-14*; nothing was ingested.
 These are the things it found wrong or missing in the app as it stands.
 
+- [ ] **Withdraw the Quaker and Adventist collections.** Decided by Captain
+      on 2026-12-15 (*Captain's rules*, rule 1, in `SOURCES.md`): the Quakers
+      reject baptism, the Lord's Supper and pastoral authority, and the
+      Adventists rest on Ellen G. White as a prophet. Eleven works: Barclay's
+      *Apology*, Fox's *Journal* (two volumes), Penn's *No Cross, No Crown*,
+      Woolman's *Journal* and Sewel's *History*; and White's *The Desire of
+      Ages*, *The Great Controversy*, *The Acts of the Apostles*, *The Story
+      of Prophets and Kings* and *Steps to Christ*. The steps:
+      - Name all eleven in `tools/data/withdrawn.json` (by tradition, not only
+        by New Advent id) so no ingest brings them back, and have the loader
+        and `audit_completeness.py` honour it.
+      - Delete their sources, units, chunks and vectors from the corpus
+        database on the Mac, then `build_packs.py`. Deleting appends nothing
+        and moves no other id, so check whether the tool still calls it an
+        id-space change before planning an app release around it.
+      - Drop `f-quaker`, `f-adventist`, `tradition-quaker` and
+        `tradition-adventist` from `tools/data/packs.json`, and any other
+        collection that lists those fragments.
+      - Move both families from `families` to `excluded` in
+        `tools/data/traditions.json` with the reason, and run
+        `build_traditions.py` once the database holds none of their sources.
+      - Update README's collection table and tradition list, and the website's
+        source list (`public/council/assets/data/sources.json` in the site
+        repository).
+      - Whether readers who already downloaded either collection lose it on
+        their next update is Captain's choice, asked 2026-12-15. If yes, both
+        apps need to remove an installed collection the manifest marks as
+        withdrawn.
 - [ ] **Give the Marganitha its name.** Abdisho's *Marganitha*, the Church
       of the East's own doctrinal manual, is in the library as Appendix B of
       Badger's vol. II, and nothing on the shelf, in Search or in a citation

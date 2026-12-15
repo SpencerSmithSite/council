@@ -18,10 +18,14 @@ that the app and this document cannot disagree about them.
 Trinity, the full deity and full humanity of Christ, and the incarnation,
 atoning death and bodily resurrection. The test is doctrinal *content*, not
 creedal form — which is the part that does the work. Non-creedal groups pass:
-the Brethren, the Restorationists and the Adventists all decline to recite
-creeds as a matter of conviction, and all teach what the creeds state. Refusing
-a creed is not denying its doctrine, and a test that could not tell those apart
-would exclude several traditions this app exists to represent.
+the Brethren and the Restorationists decline to recite creeds as a matter of
+conviction, and teach what the creeds state. Refusing a creed is not denying
+its doctrine, and a test that could not tell those apart would exclude several
+traditions this app exists to represent.
+
+**Passing this test is necessary, not sufficient.** Since 2026-12-15 a body
+must also be a church by its marks, and the Quakers and the Adventists are
+out; see *Captain's rules* below.
 
 What it excludes is not a matter of taste either. The Latter-day Saints,
 Jehovah's Witnesses, Oneness Pentecostals, Christadelphians, Christian Science
@@ -51,11 +55,21 @@ and the councils, which belong to every branch rather than to one.
 research below, and the test for anything added from now on:
 
 1. **A tradition counts if it upholds both the Nicene and the Apostles'
-   Creed.** The Eastern Orthodox, the Oriental Orthodox and the Assyrian
-   Church of the East all count. Read with the test above: *upholds* means
+   Creed, and is a church by its marks.** The Eastern Orthodox, the Oriental
+   Orthodox and the Assyrian Church of the East all count. *Upholds* means
    teaches what the two creeds state, so a body that declines to recite
-   creeds but teaches their content (the Brethren, the Restorationists, the
-   Adventists, the Quakers) is still in.
+   creeds but teaches their content is still in: the Brethren and the
+   Restorationists. The marks are the ordinances of baptism and the Lord's
+   Supper, and the authority of pastors in the church. Settled with Captain
+   on 2026-12-15, and two families are out on it:
+   - **The Quakers** reject both ordinances and pastoral authority, so they
+     are not counted as part of the church.
+   - **The Adventists** are out because the movement rests on Ellen G.
+     White, whom it receives as a prophet. Captain's judgement is that she
+     was a false prophet and the movement heretical on that ground.
+
+   Their works are being withdrawn from the library; see *Withdraw the
+   Quaker and Adventist collections* in `TODO.md`.
 2. **Scope is a tradition's official teaching and its pivotal figures**, not
    general reading: confessions, catechisms, liturgies, councils and
    disciplines, and the few writers a tradition is defined by. This guides
@@ -507,6 +521,8 @@ Confession* (Shann, 1898) as the next two, and both are queued in `TODO.md`.
 
 - [x] **Quaker** — done. Barclay's *Apology*, both volumes of Fox's *Journal*,
   Penn's *No Cross, No Crown*, Woolman's *Journal*, Sewel's *History*.
+  **Out of scope since 2026-12-15** (*Captain's rules*, rule 1), and being
+  withdrawn.
 - [x] **Martyrs Mirror** — done. van Braght, and currently the whole of the
   Anabaptist tradition.
 - [ ] **Menno Simons** — **found 2026-08-30, not yet ingested.** English
@@ -611,6 +627,8 @@ copyright. Both were recorded here as blocked on a schema decision rather than
 on a text; the taxonomy settled the rows, and one of the two was ingested the
 same day.
 
+- **Adventist — out of scope since 2026-12-15** (*Captain's rules*, rule 1),
+  and being withdrawn. Kept as the record of how it came in.
 - **Adventist — done.** Ellen G. White, five works, from CCEL rather than the
   Gutenberg route this section used to name. That is the correction worth
   keeping: Gutenberg has two of her books, CCEL has five, and the entry here
@@ -1171,9 +1189,7 @@ transcription is complete before planning around it. Companions:
 
 **Others**
 
-- Adventist: the 1872 *Declaration of the Fundamental Principles*.
 - Messianic Jewish: David Baron.
-- Quaker: Barclay's Confession of 1675.
 - Anabaptist: Dirk Philips, *Enchiridion* (1910 translation; check).
 - Catholic Apostolic Church: the *Liturgy* of 1847.
 - Pentecostal: no free scan found of Seymour's *Doctrines and Discipline*
@@ -1210,7 +1226,7 @@ be shown to *be* that printing.
 |---|---|---|---|
 | **Alexander Campbell**, *The Christian System* | 1839 | archive.org `christiansystem010camp` | The Restoration movement's systematic statement. Recorded here as "not found" after Gutenberg and Wikisource were searched; it was on a third archive the whole time |
 | **The Christian Baptist**, 7 vols | 1823–30 | archive.org `the-christian-baptist-1823-1830` | Campbell's periodical — the movement arguing itself into existence |
-| **Ellen G. White**, *Patriarchs and Prophets* | 1890 | archive.org `patriarchsprophe0000mrse` | Volume one of the Conflict of the Ages series, the only one CCEL lacks |
+| ~~**Ellen G. White**, *Patriarchs and Prophets*~~ | 1890 | archive.org `patriarchsprophe0000mrse` | **Not wanted** since 2026-12-15: the Adventists are out of scope (*Captain's rules*) |
 | **Jan Hus**, *De Ecclesia* (trans. D. S. Schaff) | 1915 | archive.org `deecclesiachurch00husj` | The Hussite family, which has nothing. An English translation by the same Schaff whose *Creeds* this corpus already ingests |
 | **Samuel Morland**, *History of the Evangelical Churches of the Valleys of Piemont* | 1658 | archive.org `historyofevangel00morl` | The Waldensian confession **in English**, from 1658. `ingest_schaff.py` refused the Piedmont confession for being French; this is the same document in a language the corpus can use |
 | **Nestorius**, *The Bazaar of Heracleides* (trans. Driver & Hodgson) | 1925 | archive.org `nestoriusbazaaro0000nest` | The Church of the East — an entire *branch* with no sources. Nestorius in his own defence |
@@ -1219,7 +1235,7 @@ be shown to *be* that printing.
 | **Peter Mogila**, *The Orthodox Confession* (trans. Shann) | 1898 | archive.org `the-orthodox-confession-of-the-catholic-and-apostolic-eastern-church` | A Mogila source was **removed** from this corpus as unprovenanced paraphrase. This is the real edition, and would restore it properly |
 | **Kebra Nagast** (trans. Budge) | 1922 | archive.org `kebranagast` | Oriental Orthodox holds one work. This is the Ethiopian national epic and a Tewahedo text |
 | **Free Methodist Church**, *Doctrines and Discipline* | 1915, 1923 | archive.org `doctrinesanddisc00unknuoft`, `doctrinesdiscipl00free` | A Holiness body's own standard, not an antecedent |
-| **William Booth**, *In Darkest England and the Way Out* | 1890 | archive.org `cihm_29082` | The Salvation Army, recorded here as unrepresented because CCEL has no `booth` page |
+| **William Booth**, *In Darkest England and the Way Out* | 1890 | archive.org `cihm_29082` | The Salvation Army, recorded here as unrepresented because CCEL has no `booth` page. **Check against *Captain's rules* first:** the Salvation Army keeps neither baptism nor the Lord's Supper, the ground the Quakers were taken out on |
 | **Aimee Semple McPherson**, *This Is That* | 1923 | archive.org `thisisthatperson0000mcph` | Foursquare's founder. Pentecostal, and public domain |
 | **The Book of Common Prayer**, 1662 text | 1662 | archive.org, 215 printings incl. `bookofcommonpray00chur_14` (1669) | Anglican liturgy. See the note below — the rights question here is not what it looks like |
 
