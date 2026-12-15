@@ -846,9 +846,21 @@ These are the things it found wrong or missing in the app as it stands.
       python3 tools/export_catalogue.py --out <site>/public/council/assets/data/sources.json
       ```
 
-      Then README's counts, and publish the packs **after** the app release
-      that carries `removeWithdrawn`, or readers on the old app lose the
-      collections from the list but keep the text.
+      **Done on the Mac 2026-12-15** (11 sources, 1,114 units; 723 works,
+      29 traditions; 52 fragments in 41 collections; id space unchanged at
+      3; README counts and the ledger updated; site source list in
+      spencersmith.site PR 68). Built from a copy without the unpublished
+      catechism fixes of PR 179, which would have bumped the id space.
+
+      **Publishing, still to do, after the app release that carries
+      `removeWithdrawn`** (before it, readers on the old app lose the two
+      collections from the list but keep the text). The rebuilt fragments
+      have new checksums though no remaining text changed, so publishing
+      them would offer every reader an update of everything they hold (up to
+      301 MB). Instead publish a new release holding the **52 fragment files
+      already published, byte for byte**, and a manifest that lists them with
+      their existing checksums, drops the two withdrawn fragments and names
+      them under `withdrawn`. Readers then download nothing.
 - [ ] **Give the Marganitha its name.** Abdisho's *Marganitha*, the Church
       of the East's own doctrinal manual, is in the library as Appendix B of
       Badger's vol. II, and nothing on the shelf, in Search or in a citation
