@@ -63,6 +63,14 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   *Found in Augustine of Hippo, not Martin Luther.*
 - **Clearer collection descriptions.** Each pack's description now says
   plainly what is in it, in a sentence or two.
+- **The Quaker and Seventh-day Adventist collections are withdrawn.**
+  Council's library holds the works of churches that confess the Nicene and
+  Apostles' Creeds and keep baptism, the Lord's Supper and the pastoral
+  office. The Quakers set aside the sacraments and the pastoral office, and
+  Adventist teaching rests on Ellen White's claim to be a prophet, so their
+  eleven works leave the library. If either collection is installed, the app
+  removes it the next time it checks for collection updates. Notes you wrote
+  in those works stay in Notes, with the words you quoted.
 
 ### Fixes
 
