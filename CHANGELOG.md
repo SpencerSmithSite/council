@@ -9,6 +9,18 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### New
 
+- **Tick off any day of a reading plan.** "Every day" on a plan lists all its
+  days with their readings, each with a check box, so you can mark days read
+  or unread in any order: catch up on a week away, or note a day you read
+  ahead.
+- **Go by the date, if you like.** A plan can now follow the calendar: today's
+  reading is the date's, even after a missed day, and Home says how many days
+  behind you are (tap it to catch up from the list). Plans still wait for you
+  by default; switch from the plan's menu or the list of days.
+- **M'Cheyne's calendar.** Robert Murray M'Cheyne's classic 1842 plan joins
+  the Bible plans: four readings a day from across the Bible, the Old
+  Testament once and the New Testament and Psalms twice in a year. Home lists
+  the day's four readings, each opening where it starts.
 - **See what's in a collection before you download it.** Tap a collection
   on the Collections page to open it: every work it holds, listed under its
   author, with its size and the Download button. The list is built in, so it

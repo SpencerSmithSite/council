@@ -67,6 +67,41 @@ import Testing
         #expect(read.first?.body == "Today: Genesis 7–9")
     }
 
+    @Test func goingByTheDateNamesEachDatesOwnDayAndSkipsADayReadAhead() throws {
+        // Day one was 10 Dec, so 13 Dec is day 4 (index 3) and 14 Dec day 5,
+        // already read ahead.
+        let plan = ReadingPlan(id: "1", name: "The Bible in a year", sourceID: 970, title: "The Holy Bible",
+                               first: 0, count: 90, days: 30, readDays: [0, 4], started: .distantPast,
+                               dayOne: at(0, day: 10))
+        let reminders = ReadingReminderSchedule.reminders(
+            plans: [plan], sections: [970: genesis], minutes: 7 * 60, now: at(6), calendar: calendar)
+        #expect(reminders.first?.fireDate.day == 13)
+        #expect(reminders.first?.body == "Today: Genesis 10–12")
+        #expect(reminders.first?.opening?.section == 9)
+        #expect(reminders.dropFirst().first?.fireDate.day == 15)
+        #expect(reminders.dropFirst().first?.body == "Today: Genesis 16–18")
+    }
+
+    @Test func aCalendarPlanNamesEachOfTheDaysReadings() throws {
+        let schedule = try ReadingSchedule(data: Data(#"""
+        {"id":"test","name":"A test calendar","detail":"Two readings a day",
+         "days":[["Genesis 1","Exodus 2"],["Genesis 2-3","Exodus 3:1-10"]]}
+        """#.utf8))
+        let plan = ReadingPlan(id: "1", name: "A test calendar", sourceID: 970, title: "The Holy Bible",
+                               first: 0, count: 0, days: 2, readDays: [], started: .distantPast, schedule: "test")
+        let reminders = ReadingReminderSchedule.reminders(
+            plans: [plan], sections: [970: genesis], minutes: 7 * 60, schedules: ["test": schedule],
+            now: at(6), calendar: calendar)
+        let first = try #require(reminders.first)
+        #expect(first.title == "A test calendar")
+        #expect(first.body == "Today: Genesis 1 and Exodus 2")
+        #expect(first.opening?.section == 0)
+        #expect(first.opening?.unitID == 1000)
+        // Without its calendar there is nothing to name.
+        #expect(ReadingReminderSchedule.reminders(
+            plans: [plan], sections: [970: genesis], minutes: 7 * 60, now: at(6), calendar: calendar).isEmpty)
+    }
+
     @Test func severalPlansDueShareOneReminderThatOpensHome() throws {
         let reminders = ReadingReminderSchedule.reminders(
             plans: [bible(), psalter()], sections: [970: genesis, 971: psalms], minutes: 7 * 60,

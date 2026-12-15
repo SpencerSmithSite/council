@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:council/src/services/reading_plans.dart';
 import 'package:council/src/services/reading_reminders.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,6 +75,68 @@ void main() {
         now: at(6, 30));
     expect(read.first.when.day, 14);
     expect(read.first.body, 'Today: Genesis 7–9');
+  });
+
+  test('going by the date names each date’s own day, skipping one read ahead',
+      () {
+    // Day one was 10 Dec, so 13 Dec is day 4 (index 3) and 14 Dec day 5,
+    // already read ahead.
+    final plan = ReadingPlan(
+      id: '1',
+      name: 'The Bible in a year',
+      sourceId: 970,
+      title: 'The Holy Bible',
+      first: 0,
+      count: 90,
+      days: 30,
+      readDays: {0, 4},
+      started: DateTime(2026),
+      dayOne: DateTime(2026, 12, 10),
+    );
+    final reminders = ReadingReminderSchedule.reminders(
+        plans: [plan], titles: {970: genesis}, minutes: 7 * 60, now: at(6));
+    expect(reminders.first.when.day, 13);
+    expect(reminders.first.body, 'Today: Genesis 10–12');
+    expect(reminders.first.opening?.section, 9);
+    expect(reminders[1].when.day, 15);
+    expect(reminders[1].body, 'Today: Genesis 16–18');
+  });
+
+  test('a calendar plan names each of the day’s readings', () {
+    final calendar = ReadingSchedule.parse(jsonEncode({
+      'id': 'test',
+      'name': 'A test calendar',
+      'detail': 'Two readings a day',
+      'days': [
+        ['Genesis 1', 'Exodus 2'],
+        ['Genesis 2-3', 'Exodus 3:1-10'],
+      ],
+    }));
+    final plan = ReadingPlan(
+      id: '1',
+      name: 'A test calendar',
+      sourceId: 970,
+      title: 'The Holy Bible',
+      first: 0,
+      count: 0,
+      days: 2,
+      started: DateTime(2026),
+      schedule: 'test',
+    );
+    final reminders = ReadingReminderSchedule.reminders(
+        plans: [plan],
+        titles: {970: genesis},
+        minutes: 7 * 60,
+        now: at(6),
+        calendars: {'test': calendar});
+    expect(reminders.first.title, 'A test calendar');
+    expect(reminders.first.body, 'Today: Genesis 1 and Exodus 2');
+    expect(reminders.first.opening?.section, 0);
+    // Without its calendar there is nothing to name.
+    expect(
+        ReadingReminderSchedule.reminders(
+            plans: [plan], titles: {970: genesis}, minutes: 7 * 60, now: at(6)),
+        isEmpty);
   });
 
   test('several plans due share one reminder that opens Home', () {

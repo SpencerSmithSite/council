@@ -136,11 +136,15 @@ class ReadingReminderSchedule {
   /// [titles] are each plan's work's section titles, by source id; a plan
   /// whose work isn't installed has none, and isn't reminded of. [minutes]
   /// is the time of day, in minutes after midnight.
+  ///
+  /// [calendars] are the reading calendars by id (`mcheyne`), for plans that
+  /// follow one; such a plan is left out when its calendar isn't given.
   static List<ReadingReminder> reminders({
     required List<ReadingPlan> plans,
     required Map<int, List<String?>> titles,
     required int minutes,
     required DateTime now,
+    Map<String, ReadingSchedule> calendars = const {},
   }) {
     final out = <ReadingReminder>[];
     for (var offset = 0; offset < daysAhead; offset++) {
@@ -149,22 +153,28 @@ class ReadingReminderSchedule {
       final fire = DateTime(
           now.year, now.month, now.day + offset, minutes ~/ 60, minutes % 60);
       if (!fire.isAfter(now)) continue;
-      final due = <(ReadingPlan, ({int start, int end}), String)>[];
+      final due = <(ReadingPlan, int, String)>[];
       for (final plan in plans) {
         final names = titles[plan.sourceId];
-        final portion = plan.reminderPortion(fire);
-        if (names == null || portion == null || portion.end > names.length) {
+        final day = plan.reminderDay(fire);
+        if (names == null || day == null) continue;
+        final calendar =
+            plan.schedule == null ? null : calendars[plan.schedule];
+        final readings = plan.readings(day, names, calendar);
+        if (readings.isEmpty || readings.any((r) => r.end > names.length)) {
           continue;
         }
-        due.add((
-          plan,
-          portion,
-          portionName(PortionTitle.of(names, portion.start, portion.end)),
-        ));
+        // A calendar's day is a few readings, named one by one ("Genesis 1,
+        // Matthew 1, Ezra 1 and Acts 1"); a stretch's is one portion.
+        final name = plan.schedule != null
+            ? list([for (final r in readings) r.label ?? ''])
+            : portionName(PortionTitle.of(
+                names, readings.first.start, readings.first.end));
+        due.add((plan, readings.first.start, name));
       }
       if (due.isEmpty) continue;
       if (due.length == 1) {
-        final (plan, portion, name) = due.first;
+        final (plan, section, name) = due.first;
         out.add(ReadingReminder(
           when: fire,
           title: plan.name,
@@ -173,7 +183,7 @@ class ReadingReminderSchedule {
             planId: plan.id,
             sourceId: plan.sourceId,
             title: plan.title,
-            section: portion.start,
+            section: section,
           ),
         ));
       } else {
@@ -297,8 +307,19 @@ class ReadingReminders {
           final found = await titlesOf(plan.sourceId);
           if (found.isNotEmpty) titles[plan.sourceId] = found;
         }
+        final calendars = <String, ReadingSchedule>{};
+        for (final plan in plans) {
+          final id = plan.schedule;
+          if (id == null || calendars.containsKey(id)) continue;
+          final found = await ReadingSchedule.forPlan(plan);
+          if (found != null) calendars[id] = found;
+        }
         reminders = ReadingReminderSchedule.reminders(
-            plans: plans, titles: titles, minutes: settings.minutes, now: at);
+            plans: plans,
+            titles: titles,
+            minutes: settings.minutes,
+            now: at,
+            calendars: calendars);
       } else if (settings.enabled) {
         // The library isn't open yet; the app calls again once it is.
         return;

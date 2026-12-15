@@ -63,14 +63,16 @@ public struct ReadingReminder: Sendable, Hashable {
 }
 
 extension ReadingPlan {
-    /// The portion a reminder on `date` names, or nil when there is none to
-    /// name: the plan is finished, or `date` is a day already marked read.
-    /// The plan is self-paced, so any later day names the portion to read
-    /// next (`current`); a missed day's portion waits for the next reminder.
-    /// Flutter's `ReadingPlan.reminderPortion`.
-    public func reminderPortion(on date: Date, calendar: Calendar = .current) -> Range<Int>? {
-        guard let current, !read(on: date, calendar: calendar) else { return nil }
-        return current
+    /// The day a reminder on `date` names, or nil when there is none to
+    /// name: the plan is finished, or that day is already read. Gone by the
+    /// date, it is `date`'s own day (`day(on:)`), so a day read ahead isn't
+    /// reminded of. Self-paced, it is the first day not yet read, unless a
+    /// day was already marked read on `date`; a missed day's reading waits
+    /// for the next reminder. Flutter's `ReadingPlan.reminderDay`.
+    public func reminderDay(on date: Date, calendar: Calendar = .current) -> Int? {
+        guard let day = day(on: date, calendar: calendar), !isRead(day) else { return nil }
+        if !byDate && read(on: date, calendar: calendar) { return nil }
+        return day
     }
 }
 
@@ -90,7 +92,10 @@ public enum ReadingReminderSchedule {
     ///   - sections: each plan's work's sections, by source id. A plan whose
     ///     work isn't installed has none, and isn't reminded of.
     ///   - minutes: the time of day, in minutes after midnight.
+    ///   - schedules: the reading calendars by id ("mcheyne"), for plans that
+    ///     follow one; such a plan is left out when its calendar isn't given.
     public static func reminders(plans: [ReadingPlan], sections: [Int: [SectionHeader]], minutes: Int,
+                                 schedules: [String: ReadingSchedule] = [:],
                                  now: Date = .now, calendar: Calendar = .current) -> [ReadingReminder] {
         let today = calendar.startOfDay(for: now)
         var out: [ReadingReminder] = []
@@ -99,13 +104,21 @@ public enum ReadingReminderSchedule {
                   let fire = calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day),
                   fire > now
             else { continue }
-            var due: [(plan: ReadingPlan, portion: Range<Int>, name: String, unitID: Int)] = []
+            var due: [(plan: ReadingPlan, section: Int, name: String, unitID: Int)] = []
             for plan in plans {
-                guard let work = sections[plan.sourceID], let portion = plan.reminderPortion(on: fire, calendar: calendar),
-                      portion.upperBound <= work.count
+                guard let work = sections[plan.sourceID], let day = plan.reminderDay(on: fire, calendar: calendar)
                 else { continue }
-                let name = portionName(PortionTitle(titles: work.map(\.title), portion: portion))
-                due.append((plan, portion, name, work[portion.lowerBound].id))
+                let titles = work.map(\.title)
+                let readings = plan.readings(day, titles: titles, schedule: plan.schedule.flatMap { schedules[$0] })
+                guard let first = readings.first, readings.allSatisfy({ $0.sections.upperBound <= work.count })
+                else { continue }
+                // A calendar's day is a few readings, named one by one
+                // ("Genesis 1, Matthew 1, Ezra 1 and Acts 1"); a stretch's is
+                // one portion.
+                let name = plan.schedule != nil
+                    ? list(readings.map { $0.label ?? "" })
+                    : portionName(PortionTitle(titles: titles, portion: first.sections))
+                due.append((plan, first.sections.lowerBound, name, work[first.sections.lowerBound].id))
             }
             guard let first = due.first else { continue }
             let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
@@ -113,7 +126,7 @@ public enum ReadingReminderSchedule {
                 out.append(ReadingReminder(
                     fireDate: components, title: first.plan.name, body: "Today: \(first.name)",
                     opening: .init(planID: first.plan.id, sourceID: first.plan.sourceID,
-                                   title: first.plan.title, section: first.portion.lowerBound,
+                                   title: first.plan.title, section: first.section,
                                    unitID: first.unitID)))
             } else {
                 out.append(ReadingReminder(fireDate: components, title: "Today’s reading",

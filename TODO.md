@@ -2182,10 +2182,15 @@ devices each one uses Liquid Glass where it has any interface of its own.
       question as the Open Greek and Latin texts), since the best modern
       open studies use it.
 
-- [ ] **Bible in a year: check off any day, or follow the calendar.**
-      *Reading plans* (above, done 2026-12-12) already give the Bible in a
-      year with today's portion on Home and a Mark as read button, so most of
-      this is built. What is still missing:
+- [x] **Bible in a year: check off any day, or follow the calendar.**
+      **Done 2026-12-14** (both apps, PR #173): "Every day" lists a plan's
+      days with check boxes, ticked in any order (plans store the set of days
+      read, `read`, beside the old `done` count); "Go by the date" is an
+      option in the plan's menu and the list, with "3 days behind" on Home;
+      M'Cheyne's calendar is a Bible plan, four readings a day
+      (assets/reading_mcheyne.json, built and checked verse by verse by
+      tools/build_mcheyne.py). Going by the date starts from the first unread
+      day, not 1 January. As planned:
       - **A list of every day** in the plan, each with its passages and a
         check box, so a day can be ticked or unticked out of order. Today only
         the next day can be marked and only the last one unmarked, because a

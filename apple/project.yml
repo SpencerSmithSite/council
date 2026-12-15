@@ -60,6 +60,10 @@ targets:
       - path: ../assets/daily_devotional.json
         group: Council/Resources/Shared
         buildPhase: resources
+      # M'Cheyne's reading calendar for reading plans (ReadingSchedule).
+      - path: ../assets/reading_mcheyne.json
+        group: Council/Resources/Shared
+        buildPhase: resources
       # Gitignored (~23 MB) and fetched by tools/fetch_model.sh, so `optional`
       # lets xcodegen run before the fetch, as CI does; the generated project is
       # the same either way. The build itself refuses to go without it: see the

@@ -41,6 +41,8 @@ struct HomeView: View {
     @State private var plans: [ReadingPlan] = []
     @State private var planSections: [Int: [SectionHeader]] = [:]
     @State private var showingPlanPicker = false
+    /// The plan whose every day is showing, from its menu.
+    @State private var daysPlanID: String?
     @State private var showingReminder = false
     /// The plan whose Stop This Plan… was chosen, to ask about. Stopping
     /// throws away its place, and the item sits by the menu's button, where
@@ -75,7 +77,8 @@ struct HomeView: View {
                     HStack(alignment: .firstTextBaseline) {
                         QuietLabel(verbatim: plan.name)
                         Spacer(minLength: QuietSpace.m)
-                        PlanMenu(plan: plan, beginAnother: { showingPlanPicker = true },
+                        PlanMenu(plan: plan, showDays: { daysPlanID = plan.id },
+                                 beginAnother: { showingPlanPicker = true },
                                  setReminder: { showingReminder = true },
                                  stop: { planToStop = plan })
                     }
@@ -157,6 +160,7 @@ struct HomeView: View {
         .settingsSheet(isPresented: $showingSettings)
         #endif
         .councilScreenBackground()
+        .navigationDestination(item: $daysPlanID) { ReadingPlanDaysView(planID: $0) }
         .sheet(isPresented: $showingPlanPicker) {
             ReadingPlanPicker { plan in
                 model.changePlans { $0.add(plan) }
@@ -473,6 +477,21 @@ private struct SidebarGlow: View {
 }
 #endif
 
+extension ReadingSchedule {
+    /// assets/reading_mcheyne.json, read once.
+    static let mcheyne: ReadingSchedule? = {
+        guard let url = Bundle.main.url(forResource: "reading_mcheyne", withExtension: "json"),
+              let data = try? Data(contentsOf: url)
+        else { return nil }
+        return try? ReadingSchedule(data: data)
+    }()
+
+    /// The calendar a plan follows, if it follows one this app has.
+    static func forPlan(_ plan: ReadingPlan) -> ReadingSchedule? {
+        plan.schedule == "mcheyne" ? mcheyne : nil
+    }
+}
+
 extension DailyCatechisms {
     /// assets/daily_catechism.json, read once, for Home and Settings.
     static let bundled: DailyCatechisms? = {
@@ -611,11 +630,13 @@ private struct CatechismMenu: View {
 
 /// A plan's reading for today: the portion in the display serif ("Genesis
 /// 1–3"), which day of the plan it is, a hairline of the plan's progress,
-/// and "Mark as Read" ("Done for today" in its place once a portion has been
-/// marked today, when what shows is the next, to read ahead). Tapping the
-/// portion opens the work at its first section. A plan whose work isn't
-/// installed says so; a finished one says when. Page content, as the
-/// catechism question is: no card, no fill.
+/// and "Mark as Read" ("Done for today" in its place once today's reading is
+/// marked; self-paced, what then shows is the next, to read ahead), with
+/// "Every Day" beside it for the list of days. Going by the date, the days
+/// missed show as "3 days behind", which opens the list. Tapping the portion
+/// opens the work at its first section. A plan whose work isn't installed
+/// says so; a finished one says when. Page content, as the catechism
+/// question is: no card, no fill.
 private struct PlanToday: View {
     @Environment(AppModel.self) private var model
     @Environment(\.councilPalette) private var palette
@@ -625,36 +646,66 @@ private struct PlanToday: View {
     let today: Date
 
     var body: some View {
-        if let portion = plan.current {
+        if let day = plan.day(on: today) {
+            let portion = plan.portion(day)
+            let behind = plan.behind(on: today)
+            let readings: [PlanReading] = plan.schedule == nil ? [] : sections.map {
+                plan.readings(day, titles: $0.map(\.title), schedule: ReadingSchedule.forPlan(plan))
+            } ?? []
             VStack(alignment: .leading, spacing: QuietSpace.s) {
-                if let sections, sections.indices.contains(portion.lowerBound) {
+                if let sections, !readings.isEmpty {
+                    calendarDay(readings, day: day, sections: sections)
+                } else if plan.schedule == nil, let sections, sections.indices.contains(portion.lowerBound) {
                     NavigationLink(value: ReadingRoute.source(id: plan.sourceID, title: plan.title,
                                                               unitID: sections[portion.lowerBound].id)) {
-                        summary(portion, titles: sections.map(\.title))
+                        summary(portion, day: day, titles: sections.map(\.title))
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint("Opens today's reading")
                 } else {
-                    summary(portion, titles: nil)
+                    summary(portion, day: day, titles: nil)
                 }
-                // Once today's portion is read, what shows is tomorrow's: it
-                // can be read ahead (the reader still offers Mark as Read at
-                // its end), but Home doesn't invite marking it unread.
-                Group {
-                    if plan.read(on: today) {
+                if behind > 0 {
+                    NavigationLink(value: ReadingRoute.planDays(id: plan.id)) {
+                        Text(behind == 1 ? "1 day behind" : "\(behind) days behind")
+                            .font(.quietSecondary)
+                            .foregroundStyle(palette.accent)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Shows every day of the plan")
+                }
+                HStack {
+                    // Once today's reading is marked, Home says so rather
+                    // than inviting another mark. Self-paced, what shows is
+                    // then the next day's, to read ahead (the reader still
+                    // offers Mark as Read at its end).
+                    if plan.byDate ? plan.isRead(day) : plan.read(on: today) {
                         Label("Done for today", systemImage: "checkmark")
                             .foregroundStyle(palette.secondaryLabel)
                             .transition(.opacity)
                     } else {
                         Button("Mark as Read") {
                             withAnimation(.smooth(duration: 0.3)) {
-                                model.changePlans { $0.markRead(plan.id) }
+                                model.changePlans { $0.markRead(plan.id, day: day) }
                             }
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(palette.accent)
                         .contentShape(.rect)
                     }
+                    Spacer(minLength: QuietSpace.m)
+                    NavigationLink(value: ReadingRoute.planDays(id: plan.id)) {
+                        HStack(spacing: QuietSpace.xs) {
+                            Text("Every Day")
+                            Image(systemName: "chevron.right")
+                                .imageScale(.small)
+                                .accessibilityHidden(true)
+                        }
+                        .foregroundStyle(palette.secondaryLabel)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
                 }
                 .font(.quietSecondary)
                 .padding(.vertical, QuietSpace.s)
@@ -679,8 +730,47 @@ private struct PlanToday: View {
         }
     }
 
+    /// A calendar plan's day: a few readings from across the Bible, each its
+    /// own line that opens where it starts, then the hairline.
+    private func calendarDay(_ readings: [PlanReading], day: Int, sections: [SectionHeader]) -> some View {
+        VStack(alignment: .leading, spacing: QuietSpace.xs) {
+            ForEach(Array(readings.enumerated()), id: \.offset) { index, reading in
+                NavigationLink(value: ReadingRoute.source(id: plan.sourceID, title: plan.title,
+                                                          unitID: sections[reading.sections.lowerBound].id)) {
+                    HStack(alignment: .lastTextBaseline, spacing: QuietSpace.m) {
+                        Text(reading.label ?? "")
+                            .font(.councilDisplay(size: 22, relativeTo: .title3))
+                            .foregroundStyle(palette.text)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        if index == 0 {
+                            Text("Day \(day + 1) of \(plan.days)")
+                                .font(.quietSecondary)
+                                .monospacedDigit()
+                                .foregroundStyle(palette.secondaryLabel)
+                        }
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens this reading")
+            }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(palette.separator)
+                    Capsule().fill(palette.accent)
+                        .frame(width: proxy.size.width * plan.fraction)
+                }
+            }
+            .frame(height: 2)
+            .padding(.top, QuietSpace.s)
+            .accessibilityHidden(true)
+        }
+        .padding(.vertical, QuietSpace.xs)
+    }
+
     /// The portion's name and the day, any note under it, and the hairline.
-    private func summary(_ portion: Range<Int>, titles: [String?]?) -> some View {
+    private func summary(_ portion: Range<Int>, day: Int, titles: [String?]?) -> some View {
         let name = titles.map { PortionTitle(titles: $0, portion: portion) }
         return VStack(alignment: .leading, spacing: QuietSpace.m) {
             HStack(alignment: .lastTextBaseline, spacing: QuietSpace.m) {
@@ -690,7 +780,7 @@ private struct PlanToday: View {
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                Text("Day \(plan.done + 1) of \(plan.days)")
+                Text("Day \(day + 1) of \(plan.days)")
                     .font(.quietSecondary)
                     .monospacedDigit()
                     .foregroundStyle(palette.secondaryLabel)
@@ -724,15 +814,17 @@ private struct PlanToday: View {
     }
 }
 
-/// A plan's menu, at its label's right (glass, as every menu is): taking
-/// back the last mark, starting over, the daily reminder, beginning another
-/// plan, or stopping.
+/// A plan's menu, at its label's right (glass, as every menu is): every day
+/// of it, going by the date or at the reader's own pace, taking back the
+/// last mark, starting over, the daily reminder, beginning another plan, or
+/// stopping.
 private struct PlanMenu: View {
     @Environment(AppModel.self) private var model
     @Environment(\.councilPalette) private var palette
     @AppStorage(ReadingReminderSettings.enabledKey) private var reminding = false
     @AppStorage(ReadingReminderSettings.minutesKey) private var minutes = ReadingReminderSettings.defaultMinutes
     let plan: ReadingPlan
+    let showDays: () -> Void
     let beginAnother: () -> Void
     let setReminder: () -> Void
     /// Asks before stopping (`HomeView.planToStop`).
@@ -740,11 +832,19 @@ private struct PlanMenu: View {
 
     var body: some View {
         Menu {
-            if plan.done > 0 {
-                Button(plan.isFinished ? "Mark the Last Day Unread" : "Mark Day \(plan.done) Unread",
-                       systemImage: "arrow.uturn.backward") {
+            // A button, not a link: a link in a menu doesn't push.
+            Button("Every Day", systemImage: "list.bullet", action: showDays)
+            Toggle(isOn: Binding(get: { plan.byDate },
+                                 set: { on in model.changePlans { $0.goByDate(plan.id, on) } })) {
+                Label("Go by the Date", systemImage: "calendar")
+            }
+            Divider()
+            if let last = plan.lastDay {
+                Button("Mark Day \(last + 1) Unread", systemImage: "arrow.uturn.backward") {
                     model.changePlans { $0.markUnread(plan.id) }
                 }
+            }
+            if plan.done > 0 {
                 Button("Start Over", systemImage: "arrow.counterclockwise") {
                     model.changePlans { $0.restart(plan.id) }
                 }
@@ -812,6 +912,168 @@ private struct ReadingReminderSheet: View {
     }
 }
 
+/// Every day of a reading plan, each with its portion and a check box, so a
+/// day can be ticked or unticked in any order; and whether the plan goes by
+/// the date. Pushed from the plan on Home. Flutter's `ReadingPlanDaysScreen`
+/// (lib/src/widgets/reading_plan_days.dart) is the same page.
+struct ReadingPlanDaysView: View {
+    let planID: String
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.councilPalette) private var palette
+    @State private var plan: ReadingPlan?
+    /// The work's sections, to name and open each day; nil until loaded or
+    /// when the work isn't installed.
+    @State private var sections: [SectionHeader]?
+    @State private var scrolled = false
+
+    var body: some View {
+        content
+            .quietNavigationTitle("\(plan?.name ?? "")")
+            .councilScreenBackground()
+            .quietMeasure()
+            .task(id: model.readingPlansRevision) {
+                plan = model.readingPlans.plans().first { $0.id == planID }
+            }
+            .task(id: model.contentRevision) {
+                guard let plan, let library = model.library else { return }
+                let found = try? await library.sections(ofSource: plan.sourceID)
+                sections = found?.isEmpty == false ? found : nil
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let plan {
+            let now = Date.now
+            let today = plan.dateDay(now)
+            ScrollViewReader { proxy in
+                List {
+                    QuietPageHeader("\(plan.name)", subtitle: Text(progress(plan, now: now))).listRow()
+                    Section {
+                        Toggle(isOn: Binding(get: { plan.byDate },
+                                             set: { on in model.changePlans { $0.goByDate(planID, on) } })) {
+                            VStack(alignment: .leading, spacing: QuietSpace.xxs) {
+                                Text("Go by the Date")
+                                    .foregroundStyle(palette.text)
+                                Text(plan.byDate
+                                     ? "Each day's reading has its date. Missed days wait here to catch up on."
+                                     : "Home shows the first day not yet read, so a missed day waits for you.")
+                                    .font(.quietMeta)
+                                    .foregroundStyle(palette.secondaryLabel)
+                            }
+                        }
+                        .tint(palette.accent)
+                        #if os(iOS)
+                        Text(progress(plan, now: now))
+                            .font(.quietMeta)
+                            .foregroundStyle(palette.secondaryLabel)
+                        #endif
+                    }
+                    .quietListRow()
+                    Section {
+                        ForEach(0..<plan.days, id: \.self) { day in
+                            row(plan, day: day, isToday: today == day)
+                                .id(day)
+                                .quietListRow()
+                        }
+                    }
+                }
+                .onAppear {
+                    // Opens with today's day (or the next to read) near the top.
+                    guard !scrolled, let focus = plan.day(on: now) else { return }
+                    scrolled = true
+                    proxy.scrollTo(max(focus - 1, 0), anchor: .top)
+                }
+            }
+        } else {
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    /// "120 of 365 days read · 3 days behind".
+    private func progress(_ plan: ReadingPlan, now: Date) -> String {
+        let read = String(localized: "\(plan.done) of \(plan.days) days read")
+        let behind = plan.behind(on: now)
+        guard behind > 0 else { return read }
+        return read + " · " + (behind == 1 ? String(localized: "1 day behind")
+                                            : String(localized: "\(behind) days behind"))
+    }
+
+    private func row(_ plan: ReadingPlan, day: Int, isToday: Bool) -> some View {
+        let titles = sections?.map(\.title)
+        let readings = titles.map { plan.readings(day, titles: $0, schedule: ReadingSchedule.forPlan(plan)) } ?? []
+        let portion = readings.first?.sections ?? plan.portion(day)
+        let title: String
+        if let titles, let first = readings.first {
+            if plan.schedule != nil {
+                title = readings.compactMap(\.label).joined(separator: " · ")
+            } else {
+                let name = PortionTitle(titles: titles, portion: first.sections)
+                title = name.more == 0 ? name.title : String(localized: "\(name.title) and \(name.more) more")
+            }
+        } else {
+            title = String(localized: "Day \(day + 1)")
+        }
+        let read = plan.isRead(day)
+        var detail = String(localized: "Day \(day + 1)")
+        if let date = plan.date(of: day) {
+            detail += " · " + date.formatted(.dateTime.weekday(.abbreviated).day().month(.wide))
+        }
+        return HStack(spacing: QuietSpace.m) {
+            Button {
+                withAnimation(.smooth(duration: 0.2)) {
+                    model.changePlans { $0.setRead(planID, day: day, !read) }
+                }
+            } label: {
+                Image(systemName: read ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(read ? palette.accent : palette.secondaryLabel)
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(minWidth: 32, minHeight: 32)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Day \(day + 1), \(title)"))
+            .accessibilityValue(read ? Text("Read") : Text("Not read"))
+            .accessibilityHint(read ? Text("Marks it unread") : Text("Marks it read"))
+
+            let label = VStack(alignment: .leading, spacing: QuietSpace.xxs) {
+                Text(title)
+                    .font(.quietRowTitle)
+                    .foregroundStyle(read ? palette.secondaryLabel : palette.text)
+                    // A calendar day lists four readings: let them wrap.
+                    .lineLimit(plan.schedule == nil ? 1 : 2)
+                HStack(spacing: 0) {
+                    Text(detail)
+                        .foregroundStyle(palette.secondaryLabel)
+                    if isToday {
+                        Text(" · ")
+                            .foregroundStyle(palette.secondaryLabel)
+                        Text("Today")
+                            .foregroundStyle(palette.accent)
+                    }
+                }
+                .font(.quietMeta)
+                .monospacedDigit()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
+
+            if let sections, !readings.isEmpty, sections.indices.contains(portion.lowerBound) {
+                NavigationLink(value: ReadingRoute.source(id: plan.sourceID, title: plan.title,
+                                                          unitID: sections[portion.lowerBound].id)) {
+                    label
+                }
+                .accessibilityHint("Opens this day's reading")
+            } else {
+                label
+            }
+        }
+    }
+}
+
 /// Which plan to begin: the Bible plans, or any work in the library at a pace
 /// the reader picks. Flutter's `showReadingPlanPicker`
 /// (lib/src/widgets/reading_plan_picker.dart) is the same sheet.
@@ -825,6 +1087,7 @@ struct ReadingPlanPicker: View {
     @State private var works: [ShelfSource]?
     /// The KJV, its title and sections, for the Bible plans.
     @State private var bible: (source: ShelfSource, titles: [String?])?
+    @State private var calendar: ReadingSchedule?
     @State private var failed = false
 
     var body: some View {
@@ -878,6 +1141,15 @@ struct ReadingPlanPicker: View {
                                 }
                                 .buttonStyle(.plain)
                             }
+                        }
+                        if let calendar {
+                            Button {
+                                start(name: calendar.name, work: bible.source, first: 0, count: 0,
+                                      days: calendar.days.count, schedule: calendar.id)
+                            } label: {
+                                row(title: calendar.name, detail: calendar.detail, isWork: false)
+                            }
+                            .buttonStyle(.plain)
                         }
                     } header: {
                         QuietLabel("The Bible")
@@ -934,11 +1206,12 @@ struct ReadingPlanPicker: View {
             || (work.author ?? "").localizedCaseInsensitiveContains(text)
     }
 
-    private func start(name: String, work: ShelfSource, first: Int, count: Int, days: Int) {
+    private func start(name: String, work: ShelfSource, first: Int, count: Int, days: Int,
+                       schedule: String? = nil) {
         let now = Date.now
         begin(ReadingPlan(id: String(Int((now.timeIntervalSince1970 * 1000).rounded())), name: name,
                           sourceID: work.id, title: work.title, first: first, count: count, days: days,
-                          started: now))
+                          readDays: [], started: now, schedule: schedule))
         dismiss()
     }
 
@@ -950,6 +1223,8 @@ struct ReadingPlanPicker: View {
             if let bibleID = HomeView.verses?.verse(for: .now)?.sourceID, let source = shelf.first(where: { $0.id == bibleID }) {
                 let titles = try await library.sections(ofSource: bibleID).map(\.title)
                 bible = titles.isEmpty ? nil : (source, titles)
+                // M'Cheyne's calendar, where the Bible has all its readings.
+                calendar = ReadingSchedule.mcheyne.flatMap { $0.fits(titles) ? $0 : nil }
             }
         } catch {
             failed = true

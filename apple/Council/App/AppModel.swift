@@ -244,8 +244,15 @@ final class AppModel {
                 sections[plan.sourceID] = found
             }
         }
+        var schedules: [String: ReadingSchedule] = [:]
+        for plan in plans {
+            if let id = plan.schedule, schedules[id] == nil, let found = ReadingSchedule.forPlan(plan) {
+                schedules[id] = found
+            }
+        }
         let reminders = ReadingReminderSchedule.reminders(plans: plans, sections: sections,
-                                                          minutes: ReadingReminderSettings.minutes())
+                                                          minutes: ReadingReminderSettings.minutes(),
+                                                          schedules: schedules)
         await ReadingReminderScheduler.replace(with: reminders)
     }
 
