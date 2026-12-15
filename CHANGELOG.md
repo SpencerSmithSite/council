@@ -40,6 +40,13 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   Baptist and John Bunyan, and "Wesley" finds Methodist & Wesleyan and
   Holiness. A pack found this way says which of its works matched. Accents
   don't matter: "Muller" finds George Müller.
+- **Four more catechisms in the library.** The Baltimore Catechism (Nos. 1,
+  2 and 3) and the Catechism of the Church of England from the 1662 Prayer
+  Book. The Baltimore No. 2 and the Anglican catechism can be picked for the
+  question on Home.
+- **Five more confessions.** The Irish Articles (1615), the Methodist Articles
+  of Religion (1784), the New Hampshire Baptist Confession (1833), the
+  Congregational Union Declaration (1833) and the Oberlin Declaration (1871).
 
 ### Changes
 
@@ -56,6 +63,18 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   *Found in Augustine of Hippo, not Martin Luther.*
 - **Clearer collection descriptions.** Each pack's description now says
   plainly what is in it, in a sentence or two.
+
+### Fixes
+
+- **Catechism wording.** 59 typing and scanning errors in the catechisms'
+  e-texts are corrected to match the printed editions: "dumb images" (not
+  "dump") in Heidelberg 98, "chastity" in Westminster 71, the Westminster
+  preface to the Ten Commandments as the 1647 text has it, a page heading
+  that ran into Philaret 186, and others across the Westminster Shorter,
+  Heidelberg, Luther's Small, Spurgeon's Puritan and Philaret catechisms. The
+  old wording that is simply old ("thee", "hath", "Evangely") is unchanged.
+  Home's catechism question now also asks Luther's "Amen. What does this
+  mean?" and Philaret 604, which the errors had hidden.
 
 ## [2026.12.13+11] - 2026-12-13
 

@@ -1925,6 +1925,2666 @@
           ]
         }
       ]
+    },
+    {
+      "id": "catechism-errata-heidelberg-22745",
+      "why": "Heidelberg, Question 20: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "Are all men then, as they perished in Adam, saved by Christ? No; only those who are ingrafted into him, and receive all his benefits, by a true faith.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 151,
+          "quote": "Are all men then, as they perished in Adam, saved by Christ? No; only those who are ingrafted into him, and, receive all his benefits, by a true faith.",
+          "result": [
+            0,
+            150
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-heidelberg-22751",
+      "why": "Heidelberg, Question 26: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What believest thou when thou sayest, \"I believe in God the Father, Almighty, Maker of heaven and earth\"? That the eternal Father of our Lord Jesus Christ (who of nothing made heaven and earth, with all that is in them; who likewise upholds and governs the same by his eternal counsel and providence) is for the sake of Christ his Son, my God and my Father; on whom I rely so entirely, that I have no doubt, but he will provide me with all things necessary for soul and body; and further, that he will make whatever evils he sends upon me, in this valley of tears turn out to my advantage; for he is able to do it, being Almighty God, and willing, being a faithful Father.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 671,
+          "quote": "What believest thou when thou sayest, \"I believe in God the Father, Almighty, Maker of heaven and earth\"? That the eternal Father of our Lord Jesus Christ (who of nothing made heaven and earth, with all that is in them; who likewise upholds and governs the same by his eternal counsel and providence) is for the sake of Christ his Son, my God and my Father; on whom I rely so entirely, that I have no doubt, but he will provide me with all things necessary for soul and body and further, that he will make whatever evils he sends upon me, in this valley of tears turn out to my advantage; for he is able to do it, being Almighty God, and willing, being a faithful Father.",
+          "result": [
+            0,
+            672
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-heidelberg-22752",
+      "why": "Heidelberg, Question 27: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What dost thou mean by the providence of God? The almighty and everywhere present power of God; whereby, as it were by his hand, he upholds and governs heaven, earth, and all creatures; so that herbs and grass, rain and drought, fruitful and barren years, meat and drink, health and sickness, riches and poverty, yea, and all things come, not by chance, but by his fatherly hand.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 379,
+          "quote": "What dost thou mean by the providence of God? The almighty and everywhere present power of God; whereby, as it were by his hand, he upholds and governs heaven, earth, and all creatures; so that herbs and grass, rain and drought, fruitful and barren years, meat and drink, health and sickness, riches and poverty, yea, and all things come, not by chance, but be his fatherly hand.",
+          "result": "inPlace"
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-heidelberg-22757",
+      "why": "Heidelberg, Question 32: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "But why art thou called a Christian? Because I am a member of Christ by faith, and thus am partaker of his anointing; that so I may confess his name, and present myself a living sacrifice of thankfulness to him: and also that with a free and good conscience I may fight against sin and Satan in this life and afterwards reign with him eternally, over all creatures.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 367,
+          "quote": "But why art thou called a Christian? Because I am a member of Christ by faith, and thus am partaker of his anointing; that so I may confess his name, and present myself a living sacrifice of thankfulness to him: and also that with a free and good conscience I may fight against sin and Satan in this life and afterwards I reign with him eternally, over all creatures.",
+          "result": [
+            0,
+            365
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-heidelberg-22773",
+      "why": "Heidelberg, Question 48: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "But if his human nature is not present, wherever his Godhead is, are not then these two natures in Christ separated from one another? Not at all, for since the Godhead is illimitable and omnipresent, it must necessarily follow that the same is beyond the limits of the human nature he assumed, and yet is nevertheless in this human nature, and remains personally united to it.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 376,
+          "quote": "But if his human nature is not present, wherever his Godhead is, are not then these two natures in Christ separated from one another? Not as all, for since the Godhead is illimitable and omnipresent, it must necessarily follow that the same is beyond the limits of the human nature he assumed, and yet is nevertheless in this human nature, and remains personally united to it.",
+          "result": "inPlace"
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-heidelberg-22785",
+      "why": "Heidelberg, Question 60: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "How art thou righteous before God? Only by a true faith in Jesus Christ; so that, though my conscience accuse me, that I have grossly transgressed all the commandments of God, and kept none of them, and am still inclined to all evil; notwithstanding, God, without any merit of mine, but only of mere grace, grants and imputes to me, the perfect satisfaction, righteousness and holiness of Christ; even so, as if I never had had, nor committed any sin: yea, as if I had fully accomplished all that obedience which Christ has accomplished for me; inasmuch as I embrace such benefit with a believing heart.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 603,
+          "quote": "How are thou righteous before God? Only by a true faith in Jesus Christ; so that, though my conscience accuse me, that I have grossly transgressed all the commandments of God, and kept none of them, and am still inclined to all evil; notwithstanding, God, without any merit of mine, but only of mere grace, grants and imputes to me, the perfect satisfaction, righteousness and holiness of Christ; even so, as if I never had had, nor committed any sin: yea, as if I had fully accomplished all that obedience which Christ has accomplished for me; inasmuch as I embrace such benefit with a believing heart.",
+          "result": "inPlace"
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-heidelberg-22796",
+      "why": "Heidelberg, Question 71: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "Where has Christ promised us, that he will as certainly wash us by his blood and Spirit, as we are washed with the water of baptism? In the institution of baptism, which is thus expressed: \"Go ye, therefore, and teach all nations, baptizing them in the name of the Father, and of the Son, and of the Holy Ghost\", Matt. 28:19. And \"he that believeth, and is baptized, shall be saved; but he that believeth not, shall be damned.\", Mark 16:16. This promise is also repeated, where the scripture calls baptism \"the washing of regeneration\" and the washing away of sins. Tit. 3:5, Acts 22:16.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 588,
+          "quote": "Where has Christ promised us, that he will as certainly wash us by his blood and Spirit, as we are washed with the water of baptism? In the institution of baptism, which is thus expressed: \"Go ye, therefore, and teach all nations, baptizing them in the name of the Father, and of the Son, and of the Holy Ghost\", Matt. 28:19. And \"he that believeth, and is baptized, shall be saved; but he that believeth not, shall be damned.\", Mark 16:16. This promise is also repeated, where the scripture calls baptism \"the washing of regenerations\" and the washing away of sins. Tit. 3:5, Acts 22:16.",
+          "result": [
+            0,
+            587
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-heidelberg-22802",
+      "why": "Heidelberg, Question 77: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "Where has Christ promised that he will as certainly feed and nourish believers with his body and blood, as they eat of this broken bread, and drink of this cup? In the institution of the supper, which is thus expressed: \"The Lord Jesus, the same night in which he was betrayed, took bread, and when he had given thanks, he brake it, and said: eat, this is my body, which is broken for you; this do in remembrance of me. After the same manner also he took the cup, when he had supped, saying: this cup is the new testament in my blood; this do ye, as often as ye drink it, in remembrance of me. For, as often as ye eat this bread, and drink this cup, ye do show the Lord's death till he come.\" 1 Cor. 11:23-26. This promise is repeated by the holy apostle Paul, where he says \"The cup of blessing which we bless, is it not the communion of the blood of Christ? The bread which we break, is it not the communion of the body of Christ? For we being many are one bread, and one body: for we are all partakers of that one bread.\" 1 Cor. 10:16, 17.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 160,
+          "quote": "Where has Christ promised that he will as certainly feed and nourish believers with his body and bleed, as they eat of this broken bread, and drink of this cup?",
+          "result": "inPlace"
+        },
+        {
+          "start": 161,
+          "end": 420,
+          "quote": "In the institution of the supper, which is thus expressed: \"The Lord Jesus, the same night in which he was betrayed, took bread, and when he had given thanks, he brake it, and: said: eat, this is my body, which is broken for you; this do in remembrance of me.",
+          "result": [
+            161,
+            419
+          ]
+        },
+        {
+          "start": 421,
+          "end": 594,
+          "quote": "After the same manner also he took the cup, when he had supped, saying: this cup is the new testament in my blood; this do ye, as often as ye drink it, in remembrance of me.",
+          "result": [
+            420,
+            593
+          ]
+        },
+        {
+          "start": 595,
+          "end": 710,
+          "quote": "For, as often as ye eat this bread, and drink this cup, ye do show the Lord's death till he come.\" 1 Cor. 11:23-26.",
+          "result": [
+            594,
+            709
+          ]
+        },
+        {
+          "start": 711,
+          "end": 860,
+          "quote": "This promise is repeated by the holy apostle Paul, where he says \"The cup of blessing which we bless, is it not the communion of the blood of Christ?",
+          "result": [
+            710,
+            859
+          ]
+        },
+        {
+          "start": 861,
+          "end": 933,
+          "quote": "The bread which we break, is it not the communion of the body of Christ?",
+          "result": [
+            860,
+            932
+          ]
+        },
+        {
+          "start": 934,
+          "end": 1043,
+          "quote": "For we being many are one bread, and one body: for we are all partakers of that one bread.\" 1 Cor. 10:16, 17.",
+          "result": [
+            933,
+            1042
+          ]
+        },
+        {
+          "start": 0,
+          "end": 594,
+          "quote": "Where has Christ promised that he will as certainly feed and nourish believers with his body and bleed, as they eat of this broken bread, and drink of this cup?\n\nIn the institution of the supper, which is thus expressed: \"The Lord Jesus, the same night in which he was betrayed, took bread, and when he had given thanks, he brake it, and: said: eat, this is my body, which is broken for you; this do in remembrance of me.\n\nAfter the same manner also he took the cup, when he had supped, saying: this cup is the new testament in my blood; this do ye, as often as ye drink it, in remembrance of me.",
+          "result": [
+            0,
+            593
+          ]
+        },
+        {
+          "start": 161,
+          "end": 710,
+          "quote": "In the institution of the supper, which is thus expressed: \"The Lord Jesus, the same night in which he was betrayed, took bread, and when he had given thanks, he brake it, and: said: eat, this is my body, which is broken for you; this do in remembrance of me.\n\nAfter the same manner also he took the cup, when he had supped, saying: this cup is the new testament in my blood; this do ye, as often as ye drink it, in remembrance of me.\n\nFor, as often as ye eat this bread, and drink this cup, ye do show the Lord's death till he come.\" 1 Cor. 11:23-26.",
+          "result": [
+            161,
+            709
+          ]
+        },
+        {
+          "start": 421,
+          "end": 860,
+          "quote": "After the same manner also he took the cup, when he had supped, saying: this cup is the new testament in my blood; this do ye, as often as ye drink it, in remembrance of me.\n\nFor, as often as ye eat this bread, and drink this cup, ye do show the Lord's death till he come.\" 1 Cor. 11:23-26.\n\nThis promise is repeated by the holy apostle Paul, where he says \"The cup of blessing which we bless, is it not the communion of the blood of Christ?",
+          "result": [
+            420,
+            859
+          ]
+        },
+        {
+          "start": 595,
+          "end": 933,
+          "quote": "For, as often as ye eat this bread, and drink this cup, ye do show the Lord's death till he come.\" 1 Cor. 11:23-26.\n\nThis promise is repeated by the holy apostle Paul, where he says \"The cup of blessing which we bless, is it not the communion of the blood of Christ?\n\nThe bread which we break, is it not the communion of the body of Christ?",
+          "result": [
+            594,
+            932
+          ]
+        },
+        {
+          "start": 711,
+          "end": 1043,
+          "quote": "This promise is repeated by the holy apostle Paul, where he says \"The cup of blessing which we bless, is it not the communion of the blood of Christ?\n\nThe bread which we break, is it not the communion of the body of Christ?\n\nFor we being many are one bread, and one body: for we are all partakers of that one bread.\" 1 Cor. 10:16, 17.",
+          "result": [
+            710,
+            1042
+          ]
+        },
+        {
+          "start": 0,
+          "end": 594,
+          "quote": "Where has Christ promised that he will as certainly feed and nourish believers with his body and bleed, as they eat of this broken bread, and drink of this cup?\n\n… After the same manner also he took the cup, when he had supped, saying: this cup is the new testament in my blood; this do ye, as often as ye drink it, in remembrance of me.",
+          "result": [
+            0,
+            593
+          ]
+        },
+        {
+          "start": 161,
+          "end": 710,
+          "quote": "In the institution of the supper, which is thus expressed: \"The Lord Jesus, the same night in which he was betrayed, took bread, and when he had given thanks, he brake it, and: said: eat, this is my body, which is broken for you; this do in remembrance of me.\n\n… For, as often as ye eat this bread, and drink this cup, ye do show the Lord's death till he come.\" 1 Cor. 11:23-26.",
+          "result": [
+            161,
+            709
+          ]
+        },
+        {
+          "start": 421,
+          "end": 860,
+          "quote": "After the same manner also he took the cup, when he had supped, saying: this cup is the new testament in my blood; this do ye, as often as ye drink it, in remembrance of me.\n\n… This promise is repeated by the holy apostle Paul, where he says \"The cup of blessing which we bless, is it not the communion of the blood of Christ?",
+          "result": [
+            420,
+            859
+          ]
+        },
+        {
+          "start": 595,
+          "end": 933,
+          "quote": "For, as often as ye eat this bread, and drink this cup, ye do show the Lord's death till he come.\" 1 Cor. 11:23-26.\n\n… The bread which we break, is it not the communion of the body of Christ?",
+          "result": [
+            594,
+            932
+          ]
+        },
+        {
+          "start": 711,
+          "end": 1043,
+          "quote": "This promise is repeated by the holy apostle Paul, where he says \"The cup of blessing which we bless, is it not the communion of the blood of Christ?\n\n… For we being many are one bread, and one body: for we are all partakers of that one bread.\" 1 Cor. 10:16, 17.",
+          "result": [
+            710,
+            1042
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-heidelberg-22823",
+      "why": "Heidelberg, Question 98: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "But may not images be tolerated in the churches, as books to the laity? No: for we must not pretend to be wiser than God, who will have his people taught, not by dumb images, but by the lively preaching of his word.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 215,
+          "quote": "But may not images be tolerated in the churches, as books to the laity? No: for we must not pretend to be wiser than God, who will have his people taught, not by dump images, but by the lively preaching of his word.",
+          "result": "inPlace"
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-heidelberg-22837",
+      "why": "Heidelberg, Question 112: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What is required in the ninth commandment? That I bear false witness against no man, nor falsify any man's words; that I be no backbiter, nor slanderer; that I do not judge, nor join in condemning any man rashly, or unheard; but that I avoid all sorts of lies and deceit, as the proper works of the devil, unless I would bring down upon me the heavy wrath of God; likewise, that in judgment and all other dealings I love the truth, speak it uprightly and confess it; also that I defend and promote, as much as I am able, the honour and good character of my neighbour.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 567,
+          "quote": "What is required in the ninth commandment? That I bear false witness against no man, nor falsify any man's words; that I be no backbiter, nor slanderer; that I do not judge, nor join in condemning any man rashly, or unheard; but that I avoid all sorts of lies and deceit, as the proper works of the devil, unless I would bring down upon me the heavy wrath of God; likewise, that in judgment and all other dealings I love the truth, speak it uprightly and confess it; also that I defend and promote, as much as I am able, the horror and good character of my neighbour.",
+          "result": "inPlace"
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-luther-23105",
+      "why": "Luther, The Ninth Commandment: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "You must not desire your neighbor's house. (Exodus 20:17)\n\nWhat does this mean?\n\nWe must fear and love God, so that we will not attempt to trick our neighbor out of his inheritance or house, take it by pretending to have a right to it, etc., but help him to keep and improve it.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 57,
+          "quote": "You must not desire your neighbor's house. (Exodus 20:17)",
+          "result": "inPlace"
+        },
+        {
+          "start": 59,
+          "end": 79,
+          "quote": "What does this mean?",
+          "result": "inPlace"
+        },
+        {
+          "start": 81,
+          "end": 275,
+          "quote": "We must fear and love God, so that we will not attempt to trick our neighbor out of his inheritance or house, take it by pretending to have a right to it, etc. but help him to keep & improve it.",
+          "result": [
+            81,
+            278
+          ]
+        },
+        {
+          "start": 0,
+          "end": 275,
+          "quote": "You must not desire your neighbor's house. (Exodus 20:17)\n\nWhat does this mean?\n\nWe must fear and love God, so that we will not attempt to trick our neighbor out of his inheritance or house, take it by pretending to have a right to it, etc. but help him to keep & improve it.",
+          "result": [
+            0,
+            278
+          ]
+        },
+        {
+          "start": 0,
+          "end": 275,
+          "quote": "You must not desire your neighbor's house. (Exodus 20:17)\n\n… We must fear and love God, so that we will not attempt to trick our neighbor out of his inheritance or house, take it by pretending to have a right to it, etc. but help him to keep & improve it.",
+          "result": [
+            0,
+            278
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-luther-23107",
+      "why": "Luther, The First Article: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "On Creation\n\nI believe in God the Almighty Father, Creator of Heaven and Earth.\n\nWhat does this mean?\n\nI believe that God created me, along with all creatures. He gave to me: my body and soul, my eyes, ears and all the other parts of my body, my mind and all my senses. He preserves them as well. He gives me clothing and shoes, food and drink, house and land, wife and children, fields, animals and all I own. Every day He abundantly provides everything I need to nourish this body and life. He protects me against all danger. He shields and defends me from all evil. He does all this because of His pure, fatherly and divine goodness and His mercy, not because I've earned it or deserved it. For all of this, I must thank Him, praise Him, serve Him and obey Him. Yes, this is true!",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 11,
+          "quote": "On Creation",
+          "result": "inPlace"
+        },
+        {
+          "start": 13,
+          "end": 79,
+          "quote": "I believe in God the Almighty Father, Creator of Heaven and Earth.",
+          "result": "inPlace"
+        },
+        {
+          "start": 81,
+          "end": 101,
+          "quote": "What does this mean?",
+          "result": "inPlace"
+        },
+        {
+          "start": 103,
+          "end": 783,
+          "quote": "I believe that God created me, along with all creatures. He gave to me: my body and soul, my eyes, ears and all the other parts of my body, my mind and all my senses. He preserves them as well. He gives me clothing and shoes, food and drink, house and land, wife and children, fields, animals and all I own. Every day He abundantly provides everything I need to nourish this body and life. He protects me against all danger. he shields and defends me from all evil. He does all this because of His pure, fatherly and divine goodness and His mercy, not because I've earned it or deserved it. For all of this, I must thank Him, praise Him, serve Him and obey Him. Yes, this is true!",
+          "result": "inPlace"
+        },
+        {
+          "start": 0,
+          "end": 101,
+          "quote": "On Creation\n\nI believe in God the Almighty Father, Creator of Heaven and Earth.\n\nWhat does this mean?",
+          "result": "inPlace"
+        },
+        {
+          "start": 13,
+          "end": 783,
+          "quote": "I believe in God the Almighty Father, Creator of Heaven and Earth.\n\nWhat does this mean?\n\nI believe that God created me, along with all creatures. He gave to me: my body and soul, my eyes, ears and all the other parts of my body, my mind and all my senses. He preserves them as well. He gives me clothing and shoes, food and drink, house and land, wife and children, fields, animals and all I own. Every day He abundantly provides everything I need to nourish this body and life. He protects me against all danger. he shields and defends me from all evil. He does all this because of His pure, fatherly and divine goodness and His mercy, not because I've earned it or deserved it. For all of this, I must thank Him, praise Him, serve Him and obey Him. Yes, this is true!",
+          "result": "inPlace"
+        },
+        {
+          "start": 0,
+          "end": 101,
+          "quote": "On Creation\n\n… What does this mean?",
+          "result": "inPlace"
+        },
+        {
+          "start": 13,
+          "end": 783,
+          "quote": "I believe in God the Almighty Father, Creator of Heaven and Earth.\n\n… I believe that God created me, along with all creatures. He gave to me: my body and soul, my eyes, ears and all the other parts of my body, my mind and all my senses. He preserves them as well. He gives me clothing and shoes, food and drink, house and land, wife and children, fields, animals and all I own. Every day He abundantly provides everything I need to nourish this body and life. He protects me against all danger. he shields and defends me from all evil. He does all this because of His pure, fatherly and divine goodness and His mercy, not because I've earned it or deserved it. For all of this, I must thank Him, praise Him, serve Him and obey Him. Yes, this is true!",
+          "result": "inPlace"
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-luther-23108",
+      "why": "Luther, The Second Article: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "On Redemption\n\nAnd in Jesus Christ, His only Son, our Lord, Who was conceived by the Holy Spirit, born of the Virgin Mary, suffered under Pontius Pilate, was crucified, died and was buried, descended to Hell, on the third day rose again from the dead, ascended to Heaven and sat down at the right hand of God the Almighty Father. From there He will come to judge the living and the dead.\n\nWhat does this mean?\n\nI believe that Jesus Christ is truly God, born of the Father in eternity and also truly man, born of the Virgin Mary. He is my Lord! He redeemed me, a lost and condemned person, bought and won me from all sins, death and the authority of the Devil. It did not cost Him gold or silver, but His holy, precious blood, His innocent body—His death! Because of this, I am His very own, will live under Him in His kingdom and serve Him righteously, innocently and blessedly forever, just as He is risen from death, lives and reigns forever. Yes, this is true.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 13,
+          "quote": "On Redemption",
+          "result": "inPlace"
+        },
+        {
+          "start": 15,
+          "end": 387,
+          "quote": "And in Jesus Christ, His only Son, our Lord, Who was conceived by the Holy Spirit, born of the Virgin Mary, suffered under Pontius Pilate, was crucified, died and was buried, descended to Hell, on the third day rose again from the dead, ascended to Heaven and sat down at the right hand of God the Almighty Father. From there He will come to judge the living and the dead.",
+          "result": "inPlace"
+        },
+        {
+          "start": 389,
+          "end": 409,
+          "quote": "What does this mean?",
+          "result": "inPlace"
+        },
+        {
+          "start": 411,
+          "end": 964,
+          "quote": "I believe that Jesus Christ is truly God, born of the Father in eternity and also truly man, born of the Virgin Mary. He is my Lord! He redeemed me, a lost and condemned person, bought and won me from all sins, death and the authority of the Devil. It did not cost Him gold or silver, but His holy, precious blood, His innocent body--His death! Because of this, I am His very own, will live under Him in His kingdom and serve Him righteously, innocently and blessedly forever, just as He is risen from death, lives and reigns forever. Yes, this is true.",
+          "result": [
+            411,
+            963
+          ]
+        },
+        {
+          "start": 0,
+          "end": 409,
+          "quote": "On Redemption\n\nAnd in Jesus Christ, His only Son, our Lord, Who was conceived by the Holy Spirit, born of the Virgin Mary, suffered under Pontius Pilate, was crucified, died and was buried, descended to Hell, on the third day rose again from the dead, ascended to Heaven and sat down at the right hand of God the Almighty Father. From there He will come to judge the living and the dead.\n\nWhat does this mean?",
+          "result": "inPlace"
+        },
+        {
+          "start": 15,
+          "end": 964,
+          "quote": "And in Jesus Christ, His only Son, our Lord, Who was conceived by the Holy Spirit, born of the Virgin Mary, suffered under Pontius Pilate, was crucified, died and was buried, descended to Hell, on the third day rose again from the dead, ascended to Heaven and sat down at the right hand of God the Almighty Father. From there He will come to judge the living and the dead.\n\nWhat does this mean?\n\nI believe that Jesus Christ is truly God, born of the Father in eternity and also truly man, born of the Virgin Mary. He is my Lord! He redeemed me, a lost and condemned person, bought and won me from all sins, death and the authority of the Devil. It did not cost Him gold or silver, but His holy, precious blood, His innocent body--His death! Because of this, I am His very own, will live under Him in His kingdom and serve Him righteously, innocently and blessedly forever, just as He is risen from death, lives and reigns forever. Yes, this is true.",
+          "result": [
+            15,
+            963
+          ]
+        },
+        {
+          "start": 0,
+          "end": 409,
+          "quote": "On Redemption\n\n… What does this mean?",
+          "result": "inPlace"
+        },
+        {
+          "start": 15,
+          "end": 964,
+          "quote": "And in Jesus Christ, His only Son, our Lord, Who was conceived by the Holy Spirit, born of the Virgin Mary, suffered under Pontius Pilate, was crucified, died and was buried, descended to Hell, on the third day rose again from the dead, ascended to Heaven and sat down at the right hand of God the Almighty Father. From there He will come to judge the living and the dead.\n\n… I believe that Jesus Christ is truly God, born of the Father in eternity and also truly man, born of the Virgin Mary. He is my Lord! He redeemed me, a lost and condemned person, bought and won me from all sins, death and the authority of the Devil. It did not cost Him gold or silver, but His holy, precious blood, His innocent body--His death! Because of this, I am His very own, will live under Him in His kingdom and serve Him righteously, innocently and blessedly forever, just as He is risen from death, lives and reigns forever. Yes, this is true.",
+          "result": [
+            15,
+            963
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-luther-23109",
+      "why": "Luther, The Third Article (1 of 3): annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "On Becoming Holy\n\nI believe in the Holy Spirit, the holy Christian Church, the community of the saints, the forgiveness of sins, the resurrection of the body, and an everlasting life. Amen.\n\nWhat does this mean?\n\nI believe that I cannot come to my Lord Jesus Christ by my own intelligence or power. But the Holy Spirit called me by the Gospel, enlightened me with His gifts, made me holy and kept me in the true faith, just as He calls, gathers together, enlightens and makes holy the whole Church on earth and keeps it with Jesus in the one, true faith. In this Church, He generously forgives each day every sin committed by me and by every believer. On the last day, He will raise me and all the dead from the grave. He will give eternal life to me and to all who believe in Christ. Yes, this is true!\n\nIII. The Our Father The Simple Way a Father Should Present it to His Household\n\nIntroduction\n\nOur Father, Who is in Heaven. (Matthew 6:9)\n\nWhat does this mean?\n\nIn this introduction, God invites us to believe that He is our real Father and we are His real children, so that we will pray with trust and complete confidence, in the same way beloved children approach their beloved Father with their requests.\n\nThe First Request\n\nMay Your name be holy. (Matthew 6:9)\n\nWhat does this mean?\n\nOf course, God's name is holy in and of itself, but by this request, we pray that He will make it holy among us, too.\n\nHow does this take place?\n\nIt happens when God's Word is taught clearly and purely, and when we live holy lives as God's children based upon it. Help us, Heavenly Father, to do this! But anyone who teaches and lives by something other than God's Word defiles God's name among us. Protect us from this, Heavenly Father!\n\nThe Second Request\n\nYour Kingdom come. (Matthew 6:10)\n\nWhat does this mean?\n\nTruly God's Kingdom comes by itself, without our prayer. But we pray in this request that it come to us as well.\n\nHow does this happen?\n\nIt happens when the Heavenly Father gives us His Holy Spirit, so that we believe His holy Word by His grace and live godly lives here in this age and there in eternal life.\n\nThe Third Request\n\nMay Your will be accomplished. As it is in Heaven, so may it be on Earth. (Matthew 6:10)\n\nWhat does this mean?\n\nTruly, God's good and gracious will is accomplished without our prayer. But we pray in this request that it is accomplished among us as well.\n\nHow does this happen?\n\nIt happens when God destroys and interferes with every evil will and all evil advice, which will not allow God's Kingdom to come, such as the Devil's will, the world's will and the will of our bodily desires. It also happens when God strengthens us by faith and by His Word and keeps us living by them faithfully until the end of our lives. This is His will, good and full of grace.\n\nThe Fourth Request\n\nGive us today our daily bread. (Matthew 6:11)\n\nWhat does this mean?\n\nTruly, God gives daily bread to evil people, even without our prayer. But we pray in this request that He will help us realize this and receive our daily bread with thanksgiving.\n\nWhat does \"Daily bread\" mean?\n\nEverything that nourishes our body and meets its needs, such as: Food, drink, clothing, shoes, house, yard, fields, cattle, money, possessions, a devout spouse, devout children, devout employees, devout and faithful rulers, good government, good weather, peace, health, discipline, honor, good friends, faithful neighbors and other things like these.\n\nThe Fifth Request\n\nAnd forgive our guilt, as we forgive those guilty of sinning against us. (Matthew 6:12)\n\nWhat does this mean?\n\nWe pray in this request that our Heavenly Father will neither pay attention to our sins nor refuse requests such as these because of our sins and because we are neither worthy nor deserve the things for which we pray. Yet He wants to give them all to us by His grace, because many times each day we sin and truly deserve only punishment. Because God does this, we will, of course, want to forgive from our hearts and willingly do good to those who sin against us.\n\nThe Sixth Request\n\nAnd lead us not into temptation. (Matthew 6:12)\n\nWhat does this mean?\n\nGod tempts no one, of course, but we pray in this request that God will protect us and save us, so that the Devil, the world and our bodily desires will neither deceive us nor seduce us into heresy, despair or other serious shame or vice, and so that we will win and be victorious in the end, even if they attack us.\n\nThe Seventh Request\n\nBut set us free from the Evil One. ( Matthew 6:12)\n\nWhat does this mean?\n\nWe pray in this request, as a summary, that our Father in Heaven will save us from every kind of evil that threatens body, soul, property and honor. We pray that when at last our final hour has come, He will grant us a blessed death, and, in His grace, bring us to Himself from this valley of tears.\n\nAmen.\n\nWhat does this mean?\n\nThat I should be certain that such prayers are acceptable to the Father in Heaven and will be granted, that He Himself has commanded us to pray in this way and that He promises to answer us. Amen. Amen. This means: Yes, yes it will happen this way.\n\nIV. The Sacrament of Holy Baptism The Simple Way a Father Should Present it to His Household\n\nWhat is Baptism?\n\nBaptism is not just plain water, but it is water contained within God's command and united with God's Word.\n\nWhere in the Word of God is this?\n\nWhere our Lord Christ spoke in the last chapter of Matthew (Matthew 28:19): \"Go into all the world, teaching all heathen nations, and baptizing them in the name of the Father, the Son and of the Holy Spirit.\"",
+      "annotations": [
+        {
+          "start": 1945,
+          "end": 2117,
+          "quote": "It happens when the Heavenly Father gives us His Holy Spirit, so that we believe His holy Word by His grace and live godly lives here in this age and there in eternal life.",
+          "result": "inPlace"
+        },
+        {
+          "start": 2119,
+          "end": 2136,
+          "quote": "The Third Request",
+          "result": "inPlace"
+        },
+        {
+          "start": 2138,
+          "end": 2223,
+          "quote": "May Your will be accomplished. As it is Heaven, so may it be on Earth. (Matthew 6:10)",
+          "result": [
+            2138,
+            2226
+          ]
+        },
+        {
+          "start": 2225,
+          "end": 2245,
+          "quote": "What does this mean?",
+          "result": [
+            2228,
+            2248
+          ]
+        },
+        {
+          "start": 2247,
+          "end": 2385,
+          "quote": "Truly, God's good and gracious will is accomplished without our prayer. But we pray in this request that is accomplished among us as well.",
+          "result": [
+            2250,
+            2391
+          ]
+        },
+        {
+          "start": 2387,
+          "end": 2408,
+          "quote": "How does this happen?",
+          "result": [
+            2393,
+            2414
+          ]
+        },
+        {
+          "start": 2410,
+          "end": 2788,
+          "quote": "It happens when God destroys and interferes with every evil will and all evil advice, which will not allow God's Kingdom to come, such as the Devil's will, the world's will and will of our bodily desires. It also happens when God strengthens us by faith and by His Word and keeps us living by them faithfully until the end of our lives. This is His will, good and full of grace.",
+          "result": [
+            2416,
+            2798
+          ]
+        },
+        {
+          "start": 2790,
+          "end": 2808,
+          "quote": "The Fourth Request",
+          "result": [
+            2800,
+            2818
+          ]
+        },
+        {
+          "start": 2810,
+          "end": 2855,
+          "quote": "Give us today our daily bread. (Matthew 6:11)",
+          "result": [
+            2820,
+            2865
+          ]
+        },
+        {
+          "start": 4466,
+          "end": 4516,
+          "quote": "But set us free from the Evil One. ( Matthew 6:12)",
+          "result": [
+            4476,
+            4526
+          ]
+        },
+        {
+          "start": 4518,
+          "end": 4538,
+          "quote": "What does this mean?",
+          "result": [
+            4528,
+            4548
+          ]
+        },
+        {
+          "start": 4540,
+          "end": 4844,
+          "quote": "We pray in this request, as a summary, that our Father in Heaven will save us from every kind of evil that threatens body, soul, property and honor. We pray that when at last our final hour has come, He will grant us a blessed death, and, in His grace, bring us to Himself from this valley of tears. Amen",
+          "result": [
+            4550,
+            4856
+          ]
+        },
+        {
+          "start": 4846,
+          "end": 4866,
+          "quote": "What does this mean?",
+          "result": [
+            4858,
+            4878
+          ]
+        },
+        {
+          "start": 4868,
+          "end": 5116,
+          "quote": "That I should be certain that such prayers are acceptable to the Father in Heaven and will be granted, that He Himself has commanded us to pray in this way and that He promises to answer us. Amen. Amen. This means: Yes, yes it will happen this way.",
+          "result": [
+            4880,
+            5128
+          ]
+        },
+        {
+          "start": 1808,
+          "end": 2117,
+          "quote": "Truly God's Kingdom comes by itself, without our prayer. But we pray in this request that it come to us as well.\n\nHow does this happen?\n\nIt happens when the Heavenly Father gives us His Holy Spirit, so that we believe His holy Word by His grace and live godly lives here in this age and there in eternal life.",
+          "result": "inPlace"
+        },
+        {
+          "start": 1922,
+          "end": 2136,
+          "quote": "How does this happen?\n\nIt happens when the Heavenly Father gives us His Holy Spirit, so that we believe His holy Word by His grace and live godly lives here in this age and there in eternal life.\n\nThe Third Request",
+          "result": "inPlace"
+        },
+        {
+          "start": 1945,
+          "end": 2223,
+          "quote": "It happens when the Heavenly Father gives us His Holy Spirit, so that we believe His holy Word by His grace and live godly lives here in this age and there in eternal life.\n\nThe Third Request\n\nMay Your will be accomplished. As it is Heaven, so may it be on Earth. (Matthew 6:10)",
+          "result": [
+            1945,
+            2226
+          ]
+        },
+        {
+          "start": 2119,
+          "end": 2245,
+          "quote": "The Third Request\n\nMay Your will be accomplished. As it is Heaven, so may it be on Earth. (Matthew 6:10)\n\nWhat does this mean?",
+          "result": [
+            2119,
+            2248
+          ]
+        },
+        {
+          "start": 2138,
+          "end": 2385,
+          "quote": "May Your will be accomplished. As it is Heaven, so may it be on Earth. (Matthew 6:10)\n\nWhat does this mean?\n\nTruly, God's good and gracious will is accomplished without our prayer. But we pray in this request that is accomplished among us as well.",
+          "result": "lost"
+        },
+        {
+          "start": 2225,
+          "end": 2408,
+          "quote": "What does this mean?\n\nTruly, God's good and gracious will is accomplished without our prayer. But we pray in this request that is accomplished among us as well.\n\nHow does this happen?",
+          "result": [
+            2228,
+            2414
+          ]
+        },
+        {
+          "start": 2247,
+          "end": 2788,
+          "quote": "Truly, God's good and gracious will is accomplished without our prayer. But we pray in this request that is accomplished among us as well.\n\nHow does this happen?\n\nIt happens when God destroys and interferes with every evil will and all evil advice, which will not allow God's Kingdom to come, such as the Devil's will, the world's will and will of our bodily desires. It also happens when God strengthens us by faith and by His Word and keeps us living by them faithfully until the end of our lives. This is His will, good and full of grace.",
+          "result": [
+            2250,
+            2798
+          ]
+        },
+        {
+          "start": 2387,
+          "end": 2808,
+          "quote": "How does this happen?\n\nIt happens when God destroys and interferes with every evil will and all evil advice, which will not allow God's Kingdom to come, such as the Devil's will, the world's will and will of our bodily desires. It also happens when God strengthens us by faith and by His Word and keeps us living by them faithfully until the end of our lives. This is His will, good and full of grace.\n\nThe Fourth Request",
+          "result": [
+            2393,
+            2818
+          ]
+        },
+        {
+          "start": 2410,
+          "end": 2855,
+          "quote": "It happens when God destroys and interferes with every evil will and all evil advice, which will not allow God's Kingdom to come, such as the Devil's will, the world's will and will of our bodily desires. It also happens when God strengthens us by faith and by His Word and keeps us living by them faithfully until the end of our lives. This is His will, good and full of grace.\n\nThe Fourth Request\n\nGive us today our daily bread. (Matthew 6:11)",
+          "result": [
+            2416,
+            2865
+          ]
+        },
+        {
+          "start": 2790,
+          "end": 2877,
+          "quote": "The Fourth Request\n\nGive us today our daily bread. (Matthew 6:11)\n\nWhat does this mean?",
+          "result": [
+            2800,
+            2887
+          ]
+        },
+        {
+          "start": 2810,
+          "end": 3057,
+          "quote": "Give us today our daily bread. (Matthew 6:11)\n\nWhat does this mean?\n\nTruly, God gives daily bread to evil people, even without our prayer. But we pray in this request that He will help us realize this and receive our daily bread with thanksgiving.",
+          "result": [
+            2820,
+            3067
+          ]
+        },
+        {
+          "start": 4127,
+          "end": 4516,
+          "quote": "God tempts no one, of course, but we pray in this request that God will protect us and save us, so that the Devil, the world and our bodily desires will neither deceive us nor seduce us into heresy, despair or other serious shame or vice, and so that we will win and be victorious in the end, even if they attack us.\n\nThe Seventh Request\n\nBut set us free from the Evil One. ( Matthew 6:12)",
+          "result": [
+            4137,
+            4526
+          ]
+        },
+        {
+          "start": 4445,
+          "end": 4538,
+          "quote": "The Seventh Request\n\nBut set us free from the Evil One. ( Matthew 6:12)\n\nWhat does this mean?",
+          "result": [
+            4455,
+            4548
+          ]
+        },
+        {
+          "start": 4466,
+          "end": 4844,
+          "quote": "But set us free from the Evil One. ( Matthew 6:12)\n\nWhat does this mean?\n\nWe pray in this request, as a summary, that our Father in Heaven will save us from every kind of evil that threatens body, soul, property and honor. We pray that when at last our final hour has come, He will grant us a blessed death, and, in His grace, bring us to Himself from this valley of tears. Amen",
+          "result": [
+            4476,
+            4856
+          ]
+        },
+        {
+          "start": 4518,
+          "end": 4866,
+          "quote": "What does this mean?\n\nWe pray in this request, as a summary, that our Father in Heaven will save us from every kind of evil that threatens body, soul, property and honor. We pray that when at last our final hour has come, He will grant us a blessed death, and, in His grace, bring us to Himself from this valley of tears. Amen\n\nWhat does this mean?",
+          "result": [
+            4528,
+            4878
+          ]
+        },
+        {
+          "start": 4540,
+          "end": 5116,
+          "quote": "We pray in this request, as a summary, that our Father in Heaven will save us from every kind of evil that threatens body, soul, property and honor. We pray that when at last our final hour has come, He will grant us a blessed death, and, in His grace, bring us to Himself from this valley of tears. Amen\n\nWhat does this mean?\n\nThat I should be certain that such prayers are acceptable to the Father in Heaven and will be granted, that He Himself has commanded us to pray in this way and that He promises to answer us. Amen. Amen. This means: Yes, yes it will happen this way.",
+          "result": [
+            4550,
+            5128
+          ]
+        },
+        {
+          "start": 4846,
+          "end": 5210,
+          "quote": "What does this mean?\n\nThat I should be certain that such prayers are acceptable to the Father in Heaven and will be granted, that He Himself has commanded us to pray in this way and that He promises to answer us. Amen. Amen. This means: Yes, yes it will happen this way.\n\nIV. The Sacrament of Holy Baptism The Simple Way a Father Should Present it to His Household",
+          "result": [
+            4858,
+            5222
+          ]
+        },
+        {
+          "start": 4868,
+          "end": 5228,
+          "quote": "That I should be certain that such prayers are acceptable to the Father in Heaven and will be granted, that He Himself has commanded us to pray in this way and that He promises to answer us. Amen. Amen. This means: Yes, yes it will happen this way.\n\nIV. The Sacrament of Holy Baptism The Simple Way a Father Should Present it to His Household\n\nWhat is Baptism?",
+          "result": [
+            4880,
+            5240
+          ]
+        },
+        {
+          "start": 1808,
+          "end": 2117,
+          "quote": "Truly God's Kingdom comes by itself, without our prayer. But we pray in this request that it come to us as well.\n\n… It happens when the Heavenly Father gives us His Holy Spirit, so that we believe His holy Word by His grace and live godly lives here in this age and there in eternal life.",
+          "result": "inPlace"
+        },
+        {
+          "start": 1922,
+          "end": 2136,
+          "quote": "How does this happen?\n\n… The Third Request",
+          "result": "inPlace"
+        },
+        {
+          "start": 1945,
+          "end": 2223,
+          "quote": "It happens when the Heavenly Father gives us His Holy Spirit, so that we believe His holy Word by His grace and live godly lives here in this age and there in eternal life.\n\n… May Your will be accomplished. As it is Heaven, so may it be on Earth. (Matthew 6:10)",
+          "result": [
+            1945,
+            2226
+          ]
+        },
+        {
+          "start": 2119,
+          "end": 2245,
+          "quote": "The Third Request\n\n… What does this mean?",
+          "result": [
+            2119,
+            2248
+          ]
+        },
+        {
+          "start": 2138,
+          "end": 2385,
+          "quote": "May Your will be accomplished. As it is Heaven, so may it be on Earth. (Matthew 6:10)\n\n… Truly, God's good and gracious will is accomplished without our prayer. But we pray in this request that is accomplished among us as well.",
+          "result": "lost"
+        },
+        {
+          "start": 2225,
+          "end": 2408,
+          "quote": "What does this mean?\n\n… How does this happen?",
+          "result": [
+            2228,
+            2414
+          ]
+        },
+        {
+          "start": 2247,
+          "end": 2788,
+          "quote": "Truly, God's good and gracious will is accomplished without our prayer. But we pray in this request that is accomplished among us as well.\n\n… It happens when God destroys and interferes with every evil will and all evil advice, which will not allow God's Kingdom to come, such as the Devil's will, the world's will and will of our bodily desires. It also happens when God strengthens us by faith and by His Word and keeps us living by them faithfully until the end of our lives. This is His will, good and full of grace.",
+          "result": [
+            2250,
+            2798
+          ]
+        },
+        {
+          "start": 2387,
+          "end": 2808,
+          "quote": "How does this happen?\n\n… The Fourth Request",
+          "result": [
+            2393,
+            2818
+          ]
+        },
+        {
+          "start": 2410,
+          "end": 2855,
+          "quote": "It happens when God destroys and interferes with every evil will and all evil advice, which will not allow God's Kingdom to come, such as the Devil's will, the world's will and will of our bodily desires. It also happens when God strengthens us by faith and by His Word and keeps us living by them faithfully until the end of our lives. This is His will, good and full of grace.\n\n… Give us today our daily bread. (Matthew 6:11)",
+          "result": [
+            2416,
+            2865
+          ]
+        },
+        {
+          "start": 2790,
+          "end": 2877,
+          "quote": "The Fourth Request\n\n… What does this mean?",
+          "result": [
+            2800,
+            2887
+          ]
+        },
+        {
+          "start": 2810,
+          "end": 3057,
+          "quote": "Give us today our daily bread. (Matthew 6:11)\n\n… Truly, God gives daily bread to evil people, even without our prayer. But we pray in this request that He will help us realize this and receive our daily bread with thanksgiving.",
+          "result": [
+            2820,
+            3067
+          ]
+        },
+        {
+          "start": 4127,
+          "end": 4516,
+          "quote": "God tempts no one, of course, but we pray in this request that God will protect us and save us, so that the Devil, the world and our bodily desires will neither deceive us nor seduce us into heresy, despair or other serious shame or vice, and so that we will win and be victorious in the end, even if they attack us.\n\n… But set us free from the Evil One. ( Matthew 6:12)",
+          "result": [
+            4137,
+            4526
+          ]
+        },
+        {
+          "start": 4445,
+          "end": 4538,
+          "quote": "The Seventh Request\n\n… What does this mean?",
+          "result": [
+            4455,
+            4548
+          ]
+        },
+        {
+          "start": 4466,
+          "end": 4844,
+          "quote": "But set us free from the Evil One. ( Matthew 6:12)\n\n… We pray in this request, as a summary, that our Father in Heaven will save us from every kind of evil that threatens body, soul, property and honor. We pray that when at last our final hour has come, He will grant us a blessed death, and, in His grace, bring us to Himself from this valley of tears. Amen",
+          "result": [
+            4476,
+            4856
+          ]
+        },
+        {
+          "start": 4518,
+          "end": 4866,
+          "quote": "What does this mean?\n\n… What does this mean?",
+          "result": [
+            4528,
+            4878
+          ]
+        },
+        {
+          "start": 4540,
+          "end": 5116,
+          "quote": "We pray in this request, as a summary, that our Father in Heaven will save us from every kind of evil that threatens body, soul, property and honor. We pray that when at last our final hour has come, He will grant us a blessed death, and, in His grace, bring us to Himself from this valley of tears. Amen\n\n… That I should be certain that such prayers are acceptable to the Father in Heaven and will be granted, that He Himself has commanded us to pray in this way and that He promises to answer us. Amen. Amen. This means: Yes, yes it will happen this way.",
+          "result": [
+            4550,
+            5128
+          ]
+        },
+        {
+          "start": 4846,
+          "end": 5210,
+          "quote": "What does this mean?\n\n… IV. The Sacrament of Holy Baptism The Simple Way a Father Should Present it to His Household",
+          "result": [
+            4858,
+            5222
+          ]
+        },
+        {
+          "start": 4868,
+          "end": 5228,
+          "quote": "That I should be certain that such prayers are acceptable to the Father in Heaven and will be granted, that He Himself has commanded us to pray in this way and that He promises to answer us. Amen. Amen. This means: Yes, yes it will happen this way.\n\n… What is Baptism?",
+          "result": [
+            4880,
+            5240
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-luther-23110",
+      "why": "Luther, The Third Article (2 of 3): annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What does Baptism give? What good is it?\n\nIt gives us the forgiveness of sins, redeems us from death and the Devil, and gives eternal salvation to all who believe this, just as God's words and promises declare.\n\nWhat are these words and promises of God?\n\nOur Lord Christ spoke one of them in the last chapter of Mark (Mark 16:16): \"Whoever believes and is baptized will be saved; but whoever does not believe will be damned.\"\n\nHow can water do such great things?\n\nWater doesn't make these things happen, of course. It is God's Word, which is with and in the water. Because, without God's Word, the water is plain water and not baptism. But with God's Word it is a Baptism, a grace-filled water of life, a bath of new birth in the Holy Spirit, as St. Paul said to Titus in the third chapter (Titus 3:5-8): \"Through this bath of rebirth and renewal of the Holy Spirit, which He poured out on us abundantly through Jesus Christ, our Savior, that we, justified by the same grace are made heirs according to the hope of eternal life. This is a faithful saying.\"\n\nWhat is the meaning of such a water Baptism?\n\nIt means that the old Adam in us should be drowned by daily sorrow and repentance, and die with all sins and evil lusts, and, in turn, a new person daily come forth and rise from death again. He will live forever before God in righteousness and purity.\n\nWhere is this written?\n\nSt. Paul says to the Romans in Chapter Six (Romans 6:4): \"We are buried with Christ through Baptism into death, so that, in the same way Christ is risen from the dead by the glory of the Father, thus also must we walk in a new life.\"\n\nV. How You Should Teach the Uneducated to Confess\n\nWhat is confession?\n\nConfession has two parts: First, a person admits his sin. Second, a person receives absolution or forgiveness from the confessor, as if from God Himself, without doubting it, but believing firmly that his sins are forgiven by God in Heaven through it.\n\nWhich sins should people confess?\n\nWhen speaking to God, we should plead guilty to all sins, even those we don't know about, just as we do in the \"Our Father,\" but when speaking to the confessor, only the sins which we know about and feel in our hearts.\n\nWhich are these?\n\nConsider here your place in life according to the Ten Commandments. Are you a father? A mother? A son? A daughter? A husband? A wife? A servant? Are you disobedient, unfaithful or lazy? Have you hurt anyone with your words or actions? Have you stolen, neglected your duty, let things go or injured someone?\n\nPlease suggest to me a simple way to confess.\n\nYou should speak to your confessor this way:\n\nHonorable, dear Sir: Would you please hear my confession and pronounce forgiveness according to God's will.\n\nHe will respond: Yes. Please go ahead.\n\nThen say: I confess in the presence of God that I am a poor sinner and guilty of every kind of sin. I specifically admit to you that I am a servant, maid, etc., but I'm afraid that I have served my master unfaithfully. >From time to time, I have not done what I was told to do. I have angered them and caused them to swear at me. I have neglected my duty and allowed damage to be done. My words and actions have been shameful. I have been angry with my peers. I have complained about my master's wife and sworn at her, etc. I am sorry for all of this and ask for grace. I want to do better.\n\nA master or a lady of the house should speak this way: I specifically confess to you that I have not faithfully led my children, servants or wife to God's glory. I have cursed. I have set a bad example with my obscene words and actions. I have hurt my neighbor and spoken evil things about him. I have charged him too much, cheated him and sold him badly made goods.\n\nLet him also confess any other sins against God's commandments and his place in life, etc.\n\nIf a person is not burdened with sins such as these or greater sins, he should not look for other sins or invent them, because that would turn confession into torture. Instead, he should mention one or two that he knows about. For example: specifically I confess that I once cursed. Once I used inappropriate language. Once I neglected to do this or that thing, etc. Let that be enough.\n\nIf you do not know of anything you have done wrong (which does not seem possible), do not say anything in specific, but receive forgiveness based upon the general confession you make to God in the presence of your confessor.\n\nAfter this, the Confessor will say: May God be merciful to you and strengthen your faith!\n\nThen he will ask: Do you also believe that the forgiveness I give is God's forgiveness?\n\nThen you will answer: Yes, dear sir.\n\nAfter this, he will say: May what you believe happen to you. And by the command of my Lord Jesus, I forgive your sins in the Name of the Father, Son and Holy Spirit. Amen. Go in peace! The confessor will know how to use additional passages to comfort and to encourage the faith of those who sorrow, are troubled or whose conscience is greatly burdened. This is only meant to be a general confession for the uneducated.\n\nVI. The Sacrament of the Altar The Simple Way a Father Should Present it to his Household\n\nWhat is the Sacrament of the Altar?\n\nIt is the true body and blood of our Lord Jesus Christ under bread and wine for us Christians to eat and to drink, established by Christ Himself.\n\nWhere is that written?\n\nThe holy apostles Matthew, Mark and Luke and St. Paul write this: \"Our Lord Jesus Christ, in the night on which He was betrayed, took bread, gave thanks, broke it, gave it to His disciples and said: 'Take! Eat! This is My body, which is given for you. Do this to remember Me!' In the same way He also took the cup after supper, gave thanks, gave it to them, and said: 'Take and drink from it, all of you! This cup is the New Testament in my blood, which is shed for you to forgive sins. This do, as often as you drink it, to remember Me!'\"",
+      "annotations": [
+        {
+          "start": 1617,
+          "end": 1666,
+          "quote": "V. How You Should Teach the Uneducated to Confess",
+          "result": "inPlace"
+        },
+        {
+          "start": 1668,
+          "end": 1687,
+          "quote": "What is confession?",
+          "result": "inPlace"
+        },
+        {
+          "start": 1689,
+          "end": 1939,
+          "quote": "Confession has two parts: First, a person admits his sin Second, a person receives absolution or forgiveness from the confessor, as if from God Himself, without doubting it, but believing firmly that his sins are forgiven by God in Heaven through it.",
+          "result": [
+            1689,
+            1940
+          ]
+        },
+        {
+          "start": 1941,
+          "end": 1974,
+          "quote": "Which sins should people confess?",
+          "result": [
+            1942,
+            1975
+          ]
+        },
+        {
+          "start": 1976,
+          "end": 2209,
+          "quote": "When speaking to God, we should plead guilty to all sins, even those we don't know about, just as we do in the \"Our Father,\" but when speaking to the confessor, only the sins we know about, which we know about and feel in our hearts.",
+          "result": [
+            1977,
+            2195
+          ]
+        },
+        {
+          "start": 2211,
+          "end": 2227,
+          "quote": "Which are these?",
+          "result": [
+            2197,
+            2213
+          ]
+        },
+        {
+          "start": 2229,
+          "end": 2535,
+          "quote": "Consider here your place in life according to the Ten Commandments. Are you a father? A mother? A son? A daughter? A husband? A wife? A servant? Are you disobedient, unfaithful or lazy? Have you hurt anyone with your words or actions? Have you stolen, neglected your duty, let things go or injured someone?",
+          "result": [
+            2215,
+            2521
+          ]
+        },
+        {
+          "start": 1358,
+          "end": 1666,
+          "quote": "Where is this written?\n\nSt. Paul says to the Romans in Chapter Six (Romans 6:4): \"We are buried with Christ through Baptism into death, so that, in the same way Christ is risen from the dead by the glory of the Father, thus also must we walk in a new life.\"\n\nV. How You Should Teach the Uneducated to Confess",
+          "result": "inPlace"
+        },
+        {
+          "start": 1382,
+          "end": 1687,
+          "quote": "St. Paul says to the Romans in Chapter Six (Romans 6:4): \"We are buried with Christ through Baptism into death, so that, in the same way Christ is risen from the dead by the glory of the Father, thus also must we walk in a new life.\"\n\nV. How You Should Teach the Uneducated to Confess\n\nWhat is confession?",
+          "result": "inPlace"
+        },
+        {
+          "start": 1617,
+          "end": 1939,
+          "quote": "V. How You Should Teach the Uneducated to Confess\n\nWhat is confession?\n\nConfession has two parts: First, a person admits his sin Second, a person receives absolution or forgiveness from the confessor, as if from God Himself, without doubting it, but believing firmly that his sins are forgiven by God in Heaven through it.",
+          "result": [
+            1617,
+            1940
+          ]
+        },
+        {
+          "start": 1668,
+          "end": 1974,
+          "quote": "What is confession?\n\nConfession has two parts: First, a person admits his sin Second, a person receives absolution or forgiveness from the confessor, as if from God Himself, without doubting it, but believing firmly that his sins are forgiven by God in Heaven through it.\n\nWhich sins should people confess?",
+          "result": [
+            1668,
+            1975
+          ]
+        },
+        {
+          "start": 1689,
+          "end": 2209,
+          "quote": "Confession has two parts: First, a person admits his sin Second, a person receives absolution or forgiveness from the confessor, as if from God Himself, without doubting it, but believing firmly that his sins are forgiven by God in Heaven through it.\n\nWhich sins should people confess?\n\nWhen speaking to God, we should plead guilty to all sins, even those we don't know about, just as we do in the \"Our Father,\" but when speaking to the confessor, only the sins we know about, which we know about and feel in our hearts.",
+          "result": [
+            1689,
+            2195
+          ]
+        },
+        {
+          "start": 1941,
+          "end": 2227,
+          "quote": "Which sins should people confess?\n\nWhen speaking to God, we should plead guilty to all sins, even those we don't know about, just as we do in the \"Our Father,\" but when speaking to the confessor, only the sins we know about, which we know about and feel in our hearts.\n\nWhich are these?",
+          "result": [
+            1942,
+            2213
+          ]
+        },
+        {
+          "start": 1976,
+          "end": 2535,
+          "quote": "When speaking to God, we should plead guilty to all sins, even those we don't know about, just as we do in the \"Our Father,\" but when speaking to the confessor, only the sins we know about, which we know about and feel in our hearts.\n\nWhich are these?\n\nConsider here your place in life according to the Ten Commandments. Are you a father? A mother? A son? A daughter? A husband? A wife? A servant? Are you disobedient, unfaithful or lazy? Have you hurt anyone with your words or actions? Have you stolen, neglected your duty, let things go or injured someone?",
+          "result": [
+            1977,
+            2521
+          ]
+        },
+        {
+          "start": 2211,
+          "end": 2582,
+          "quote": "Which are these?\n\nConsider here your place in life according to the Ten Commandments. Are you a father? A mother? A son? A daughter? A husband? A wife? A servant? Are you disobedient, unfaithful or lazy? Have you hurt anyone with your words or actions? Have you stolen, neglected your duty, let things go or injured someone?\n\nPlease suggest to me a simple way to confess.",
+          "result": [
+            2197,
+            2568
+          ]
+        },
+        {
+          "start": 2229,
+          "end": 2628,
+          "quote": "Consider here your place in life according to the Ten Commandments. Are you a father? A mother? A son? A daughter? A husband? A wife? A servant? Are you disobedient, unfaithful or lazy? Have you hurt anyone with your words or actions? Have you stolen, neglected your duty, let things go or injured someone?\n\nPlease suggest to me a simple way to confess.\n\nYou should speak to your confessor this way:",
+          "result": [
+            2215,
+            2614
+          ]
+        },
+        {
+          "start": 1358,
+          "end": 1666,
+          "quote": "Where is this written?\n\n… V. How You Should Teach the Uneducated to Confess",
+          "result": "inPlace"
+        },
+        {
+          "start": 1382,
+          "end": 1687,
+          "quote": "St. Paul says to the Romans in Chapter Six (Romans 6:4): \"We are buried with Christ through Baptism into death, so that, in the same way Christ is risen from the dead by the glory of the Father, thus also must we walk in a new life.\"\n\n… What is confession?",
+          "result": "inPlace"
+        },
+        {
+          "start": 1617,
+          "end": 1939,
+          "quote": "V. How You Should Teach the Uneducated to Confess\n\n… Confession has two parts: First, a person admits his sin Second, a person receives absolution or forgiveness from the confessor, as if from God Himself, without doubting it, but believing firmly that his sins are forgiven by God in Heaven through it.",
+          "result": [
+            1617,
+            1940
+          ]
+        },
+        {
+          "start": 1668,
+          "end": 1974,
+          "quote": "What is confession?\n\n… Which sins should people confess?",
+          "result": [
+            1668,
+            1975
+          ]
+        },
+        {
+          "start": 1689,
+          "end": 2209,
+          "quote": "Confession has two parts: First, a person admits his sin Second, a person receives absolution or forgiveness from the confessor, as if from God Himself, without doubting it, but believing firmly that his sins are forgiven by God in Heaven through it.\n\n… When speaking to God, we should plead guilty to all sins, even those we don't know about, just as we do in the \"Our Father,\" but when speaking to the confessor, only the sins we know about, which we know about and feel in our hearts.",
+          "result": [
+            1689,
+            2195
+          ]
+        },
+        {
+          "start": 1941,
+          "end": 2227,
+          "quote": "Which sins should people confess?\n\n… Which are these?",
+          "result": [
+            1942,
+            2213
+          ]
+        },
+        {
+          "start": 1976,
+          "end": 2535,
+          "quote": "When speaking to God, we should plead guilty to all sins, even those we don't know about, just as we do in the \"Our Father,\" but when speaking to the confessor, only the sins we know about, which we know about and feel in our hearts.\n\n… Consider here your place in life according to the Ten Commandments. Are you a father? A mother? A son? A daughter? A husband? A wife? A servant? Are you disobedient, unfaithful or lazy? Have you hurt anyone with your words or actions? Have you stolen, neglected your duty, let things go or injured someone?",
+          "result": [
+            1977,
+            2521
+          ]
+        },
+        {
+          "start": 2211,
+          "end": 2582,
+          "quote": "Which are these?\n\n… Please suggest to me a simple way to confess.",
+          "result": [
+            2197,
+            2568
+          ]
+        },
+        {
+          "start": 2229,
+          "end": 2628,
+          "quote": "Consider here your place in life according to the Ten Commandments. Are you a father? A mother? A son? A daughter? A husband? A wife? A servant? Are you disobedient, unfaithful or lazy? Have you hurt anyone with your words or actions? Have you stolen, neglected your duty, let things go or injured someone?\n\n… You should speak to your confessor this way:",
+          "result": [
+            2215,
+            2614
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23222",
+      "why": "Westminster, Question 7: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What are the decrees of God?\n\nThe decrees of God are, his eternal purpose, according to the counsel of his will, whereby, for his own glory, he hath fore-ordained whatsoever comes to pass.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 28,
+          "quote": "What are the decrees of God?",
+          "result": "inPlace"
+        },
+        {
+          "start": 30,
+          "end": 187,
+          "quote": "The decrees of God are, his eternal purpose, according to the counsel of his will, hereby, for his own glory, he hath fore-ordained whatsoever comes to pass.",
+          "result": [
+            30,
+            188
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23237",
+      "why": "Westminster, Question 22: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "How did Christ, being the Son of God, become man?\n\nChrist, the Son of God, became man, by taking to himself a true body, and a reasonable soul, being conceived by the power of the Holy Ghost, in the womb of the Virgin Mary, and born of her, yet without sin.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 49,
+          "quote": "How did Christ, being the Son of God, become man?",
+          "result": "inPlace"
+        },
+        {
+          "start": 51,
+          "end": 256,
+          "quote": "Christ, the Son of God, became man, by taking to himself a true body, and a reasonable soul, being conceived by the power of the Holy Ghost, in the womb of the Virgin Mary, and born of her yet without sin.",
+          "result": [
+            51,
+            257
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23257",
+      "why": "Westminster, Question 42: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What is the sum of the Ten Commandments?\n\nThe sum of the Ten Commandments is, to love the Lord our God with all our heart, with all our soul, with all our strength, and with all our mind; and our neighbor as ourselves.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 40,
+          "quote": "What is the sum of the Ten Commandments?",
+          "result": "inPlace"
+        },
+        {
+          "start": 42,
+          "end": 215,
+          "quote": "The sum of the Ten Commandments is, \"to love the Lord our God\" with all our heart, all our soul, with all our strength, and with all our mind; and our neighbor as ourselves.",
+          "result": [
+            42,
+            218
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23258",
+      "why": "Westminster, Question 43: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What is the preface to the Ten Commandments?\n\nThe preface to the Ten Commandments is in these words, \"I am the LORD thy God, which have brought thee out of the land of Egypt, out of the house of bondage.\"",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 44,
+          "quote": "What is the preface to the Ten Commandments?",
+          "result": "inPlace"
+        },
+        {
+          "start": 46,
+          "end": 197,
+          "quote": "The preface to the Ten Commandments is in these words, \"I am the Lord your God, who brought you out of the land of Egypt, out of the house OF SLAVERY.\"",
+          "result": [
+            46,
+            204
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23261",
+      "why": "Westminster, Question 46: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What is required in the First Commandment?\n\nThe First Commandment requireth us to know and acknowledge God to be the only true God, and our God; and to worship and glorify Him accordingly.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 42,
+          "quote": "What is required in the First Commandment?",
+          "result": "inPlace"
+        },
+        {
+          "start": 44,
+          "end": 184,
+          "quote": "The First Commandment requireth us to know and acknowledge God to be only true God, and our God; and to worship and glorify Him accordingly.",
+          "result": [
+            44,
+            188
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23262",
+      "why": "Westminster, Question 47: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What is forbidden in the First Commandment?\n\nThe First Commandment forbiddeth the denying, or not worshipping and glorifying the true God, as God, and our God; and the giving of that worship and glory to any other which is due to Him alone.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 43,
+          "quote": "What is forbidden in the First Commandment?",
+          "result": "inPlace"
+        },
+        {
+          "start": 45,
+          "end": 242,
+          "quote": "The First Commandment forbiddeth the denying, or not worshipping and glorifying the true God, as God, [and our God,] and the giving of that worship and glory to any other which is due to Him alone.",
+          "result": [
+            45,
+            240
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23267",
+      "why": "Westminster, Question 52: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What are the reasons annexed to the Second Commandment?\n\nThe reasons annexed to the Second Commandment are, God's sovereignty over us, his propriety in us, and the zeal He hath to His own worship.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 55,
+          "quote": "What are the reasons annexed to the Second Commandment?",
+          "result": "inPlace"
+        },
+        {
+          "start": 57,
+          "end": 176,
+          "quote": "The reasoned annexed to the Second Commandment are, God's sovereignty over us, and the zeal He hath to His own worship.",
+          "result": [
+            57,
+            196
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23270",
+      "why": "Westminster, Question 55: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What is forbidden in the Third Commandment?\n\nThe Third Commandment forbiddeth all profaning or abusing of any thing whereby God maketh Himself known.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 43,
+          "quote": "What is forbidden in the Third Commandment?",
+          "result": "inPlace"
+        },
+        {
+          "start": 45,
+          "end": 150,
+          "quote": "The Third Commandment forbiddeth all profaning or abusing [of] anything whereby God maketh Himself known.",
+          "result": [
+            45,
+            149
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23273",
+      "why": "Westminster, Question 58: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What is required in the Fourth Commandment?\n\nThe Fourth Commandment requireth the keeping holy to God such set times as He hath appointed in His Word; expressly one whole day in seven to be a holy Sabbath to Himself.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 43,
+          "quote": "What is required in the Fourth Commandment?",
+          "result": "inPlace"
+        },
+        {
+          "start": 45,
+          "end": 211,
+          "quote": "The Fourth Commandment requireth the keeping holy to God such set times as He appointed in His Word; expressly one whole day in seven to be a holy Sabbath to Himself.",
+          "result": [
+            45,
+            216
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23280",
+      "why": "Westminster, Question 65: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What is forbidden in the Fifth Commandment?\n\nThe Fifth Commandment forbiddeth the neglecting of, or doing anything against, the honour and duty which belongeth to every one in their several places and relations.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 47,
+          "quote": "What is the forbidden in the Fifth Commandment?",
+          "result": [
+            0,
+            43
+          ]
+        },
+        {
+          "start": 49,
+          "end": 215,
+          "quote": "The Fifth Commandment forbiddeth the neglecting of, or doing anything against, the honour and duty which belongeth to every one in their several places and relations.",
+          "result": [
+            45,
+            211
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23286",
+      "why": "Westminster, Question 71: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What is required in the Seventh Commandment?\n\nThe Seventh Commandment requireth the preservation of our own and our neighbor's chastity, in heart, speech, and behaviour.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 44,
+          "quote": "What is required in the Seventh Commandment?",
+          "result": "inPlace"
+        },
+        {
+          "start": 46,
+          "end": 168,
+          "quote": "The Seventh Commandment requireth the preservation of our own and our neighbor's chasity, in heart, speech, and behaviour.",
+          "result": [
+            46,
+            169
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23291",
+      "why": "Westminster, Question 76: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "Which is the Ninth Commandment?\n\nThe Ninth Commandment is, \"thou shalt not bear false witness against thy neighbour.\"",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 30,
+          "quote": "What is the Ninth Commandment?",
+          "result": [
+            0,
+            31
+          ]
+        },
+        {
+          "start": 32,
+          "end": 116,
+          "quote": "The Ninth Commandment is, \"thou shalt not bear false witness against thy neighbour.\"",
+          "result": [
+            33,
+            117
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23293",
+      "why": "Westminster, Question 78: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What is forbidden in the Ninth Commandment?\n\nThe Ninth Commandment forbiddeth whatsoever is prejudicial to truth, or injurious to our own or our neighbour's good name.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 43,
+          "quote": "What is forbidden in the Ninth Commandment?",
+          "result": "inPlace"
+        },
+        {
+          "start": 45,
+          "end": 166,
+          "quote": "The Ninth Commandment forbiddeth whatsoever is prejudical to truth, or injurious to our own or our neighbour's good name.",
+          "result": [
+            45,
+            167
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23295",
+      "why": "Westminster, Question 80: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What is required in the Tenth Commandment?\n\nThe Tenth Commandment requireth full contentment with our own condition, with a right and charitable frame of spirit toward our neighbour, and all that is his.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 42,
+          "quote": "What is required in the Tenth Commandment?",
+          "result": "inPlace"
+        },
+        {
+          "start": 44,
+          "end": 203,
+          "quote": "The Tenth Commandment requireth full contentment with our own condition, with a right and charitable frame of spirit toward our neighbour, and all this is his.",
+          "result": "inPlace"
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23296",
+      "why": "Westminster, Question 81: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What is forbidden in the Tenth Commandment?\n\nThe Tenth Commandment forbiddeth all discontentment with our own estate, envying or grieving at the good of our neighbour, and all inordinate motions and affections to any thing that is his.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 43,
+          "quote": "What is forbidden in the Tenth Commandment?",
+          "result": "inPlace"
+        },
+        {
+          "start": 45,
+          "end": 239,
+          "quote": "The Tenth Commandment forbiddeth all discontentment with our own own estate, envying or grieving at the good of our neighbour, and all inordinate motions and affections to any thing that is his.",
+          "result": [
+            45,
+            235
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23298",
+      "why": "Westminster, Question 83: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "Are all transgressions of the law equally heinous?\n\nSome sins in themselves, and by reason of several aggravations are more heinous in the sight of God than others.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 49,
+          "quote": "Are all transgression of the law equally heinous?",
+          "result": [
+            0,
+            50
+          ]
+        },
+        {
+          "start": 51,
+          "end": 163,
+          "quote": "Some sins in themselves, and by reason of several aggravations are more heinous in the sight of God than others.",
+          "result": [
+            52,
+            164
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23305",
+      "why": "Westminster, Question 90: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "How is the Word to be read and heard, that it may become effectual to salvation?\n\nThat the Word may become effectual to salvation, we must attend thereunto with diligence, preparation, and prayer; receive it with faith and love, lay it up in our hearts, and practise it in our lives.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 80,
+          "quote": "How is the Word to be read and heard, that it may become effectual to salvation?",
+          "result": "inPlace"
+        },
+        {
+          "start": 82,
+          "end": 282,
+          "quote": "The the Word may become effectual to salvation, we must attend thereunto with diligence, preparation, and prayer; receive it with faith and love, lay it up in our hearts, and practise it in our lives.",
+          "result": [
+            82,
+            283
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23311",
+      "why": "Westminster, Question 96: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What is the Lord's supper?\n\nThe Lord's Supper is a sacrament, wherein, by giving and receiving bread and wine, according to Christ's appointment, his death is showed forth; and the worthy receivers are, not after a corporal and carnal manner, but by faith, made partakers of his body and blood, with all his benefits, to their spiritual nourishment, and growth in grace.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 26,
+          "quote": "What is the Lord's supper?",
+          "result": "inPlace"
+        },
+        {
+          "start": 28,
+          "end": 369,
+          "quote": "The Lord's Supper is a sacrament, wherein, by giving and receiving bread and wine, according to Christ's appointment, his death is showed forth; and the worth receivers are, not after a corporal and carnal manner, but by faith, made partakers of his body and blood, with all his benefits, to their spiritual nourishment, and growth in grace.",
+          "result": [
+            28,
+            370
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23312",
+      "why": "Westminster, Question 97: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What is required to the worthy receiving of the Lord's supper?\n\nIt is required of them that would worthily partake of the Lord's supper, that they examine themselves of their knowledge to discern the Lord's body, of their faith to feed upon him, of their repentance, love, and new obedience; lest, coming unworthily, they eat and drink judgement to themselves.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 65,
+          "quote": "What is required to be the worthy receiving of the Lord's supper?",
+          "result": [
+            0,
+            62
+          ]
+        },
+        {
+          "start": 67,
+          "end": 363,
+          "quote": "It is required of them that would worthily partake of the Lord's supper, that they examine themselves of their knowledge to discern the Lord's body, of their faith to feed upon him, of their repentance, love, and new obedience; lest, coming unworthily, they eat and drink judgement to themselves.",
+          "result": [
+            64,
+            360
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23317",
+      "why": "Westminster, Question 102: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What do we pray for in the second petition?\n\nIn the second petition, which is, \"Thy kingdom come,\" we pray, That Satan's kingdom may be destroyed; and that the kingdom of grace may be advanced, ourselves and others brought into it, and kept in it; and that the kingdom of glory may be hastened.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 43,
+          "quote": "What do we pray for in the second petition?",
+          "result": "inPlace"
+        },
+        {
+          "start": 45,
+          "end": 289,
+          "quote": "In the second petition, which is, \"Thy kingdom come,\" we pray, That Satan's kingdom may be destroyed; and that the kingdom of grace may be advanced, ourselves and others brought into it, and kept in it; and the kingdom of glory may be hastened.",
+          "result": [
+            45,
+            294
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23320",
+      "why": "Westminster, Question 105: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What do we pray for in the fifth petition?\n\nIn the fifth petition, which is, \"And forgive us our debts, as we forgive our debtors,\" we pray, That God, for Christ's sake, would freely pardon all our sins; which we are the rather encouraged to ask, because by his grace we are enabled from the heart to forgive others.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 42,
+          "quote": "What do we pray for in the fifth petition?",
+          "result": "inPlace"
+        },
+        {
+          "start": 44,
+          "end": 323,
+          "quote": "In the fifth petition, which is, \"And forgive us our debts, as we forgive our debtors,\" we pray, That God, for Christ's sake, would freely pardon all our sins; which we are able to be rather encouraged to ask, because by his grace we are enabled from the heart to forgive others.",
+          "result": [
+            44,
+            316
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-westminster-23322",
+      "why": "Westminster, Question 107: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What doth the conclusion of the Lord's prayer teach us?\n\nThe conclusion of the Lord's prayer, which is, \"For thine is the kingdom, and the power, and the glory, for ever, Amen.\" teacheth us, to take our encouragement in prayer from God only, and in our prayers to praise him, ascribing kingdom, power and glory to him. And, in testimony of our desire, and assurance to be heard, we say, Amen. This document is from the Christian Classics Ethereal Library at Calvin College, http://www.ccel.org, generated on demand from ThML source.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 52,
+          "quote": "What doth the conclusion the Lord's prayer teach us?",
+          "result": [
+            0,
+            55
+          ]
+        },
+        {
+          "start": 54,
+          "end": 529,
+          "quote": "The conclusion of the Lord's prayer, which is, \"For thine is the kingdom, and the power, and the glory, for ever, Amen.\" teacheth us, to take our encouragement in prayer from God only, and in our prayers to praise him, ascribing kingdom, power and glory to him. And, in testimony of our desire, and assurance to be heard, we say, Amen. This document is from the Christian Classics Ethereal Library at Calvin College, http://www.ccel.org, generated on demand from ThML source.",
+          "result": [
+            57,
+            532
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-puritan-107829",
+      "why": "Puritan, Topic No. 05901 (3 of 4): annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "Question 45. What is required in the second commandment?\n\nA The second commandment requires the receiving, observing,\n\n# De 32:46 Mt 28:20\n\nand keeping pure and entire all such religious worship and ordinances as God has appointed in his Word.\n\n# De 12:32\n\nQuestion 46. What is forbidden in the second commandment?\n\nA The second commandment forbids the worshipping of God by images,\n\n# De 4:15,16\n\nor any other way not appointed in his Word.\n\n# Col 2:18\n\nQuestion 47. Which is the third commandment?\n\nA The third commandment is, \"Thou shalt not take the name of the Lord thy God in vain; for the Lord will not hold him guiltless that takes his name in vain.\"\n\nQuestion 48. What is required in the third commandment?\n\nA The third commandment requires the holy and reverent use of God's names,\n\n# Ps 29:2\n\ntitles, attributes,\n\n# Re 15:3,4\n\nordinances,\n\n# Ec 5:1\n\nWord,\n\n# Ps 138:2\n\nand works.\n\n# Job 36:24 De 28:58,59\n\nQuestion 49. Which is the fourth commandment?\n\nA The fourth commandment is, \"Remember the Sabbath day, to keep it holy. Six days shalt thou labour, and do all thy work: but the seventh day is the Sabbath of the Lord thy God: in it thou shalt not do any work, thou, nor thy son, nor thy daughter, thy manservant, nor thy maidservant, nor thy cattle, nor thy stranger that is within thy gates. For in six days the Lord made heaven and earth, the sea, and all that in them is, and rested the seventh day: wherefore the Lord blessed the Sabbath day and hallowed it.\"\n\nQuestion 50. What is required in the fourth commandment?\n\nA The fourth commandment requires the keeping holy to God such set times as he has appointed in his Word, expressly one whole day in seven, to be a holy Sabbath to himself.\n\n# Le 19:30 De 5:12\n\nQuestion 51. How is the Sabbath to be sanctified?\n\nA The Sabbath is to be sanctified by a holy resting all that day, even from such worldly employments and recreations as are lawful on other days,\n\n# Le 23:3\n\nand spending the whole time in the public and private exercises of God's worship,\n\n# Ps 92:1,2 Isa 58:13,14\n\nexcept so much as is taken up in the works of necessity and mercy.\n\n# Mt 12:11,12\n\nQuestion 52. Which is the fifth commandment?\n\nA The fifth commandment is, \"Honour thy father and thy mother: that thy days may be long upon the land which the Lord thy God giveth thee.\"\n\nQuestion 53. What is required in the fifth commandment?\n\nA The fifth commandment requires the preserving the honour, and performing the duties belonging to every one in their various positions and relationships as superiors,\n\n# Eph 5:21,22 6:1,5 Ro 13:1\n\ninferiors,\n\n# Eph 6:9\n\nor equals.\n\n# Ro 12:10\n\nQuestion 54. What is the reason annexed to the fifth commandment?\n\nA The reason annexed to the fifth commandment is, a promise of long life and prosperity -- as far as it shall serve for God's glory, and their own good -- to all such as keep this commandment.\n\n# Eph 6:2,3\n\nQuestion 55. Which is the sixth commandment?\n\nA The sixth commandment is, \"Thou shalt not kill.\"\n\nQuestion 56. What is forbidden in the sixth commandment?\n\nA The sixth commandment forbids the taking away of our own life,\n\n# Ac 16:28\n\nor the life of our neighbour unjustly,\n\n# Ge 9:6\n\nor whatever tends to it.\n\n# Pr 24:11,12\n\nQuestion 57. Which is the seventh commandment?\n\nA The seventh commandment is, \"Thou shalt not commit adultery.\"\n\nQuestion 58. What is forbidden in the seventh commandment?\n\nA The seventh commandment forbids all unchaste thoughts,\n\n# Mt 5:28 Col 4:6\n\nwords,\n\n# Eph 5:4 2Ti 2:22\n\nand actions.\n\n# Eph 5:3\n\nQuestion 59. Which is the eighth commandment?\n\nA The eighth commandment is, \"Thou shalt not steal.\"\n\nQuestion 60. What is forbidden in the eighth commandment?\n\nA The eighth commandment forbids whatever does or may unjustly hinder our own,\n\n# 1Ti 5:8 Pr 28:19 21:6\n\nor our neighbour's wealth, or outward estate.\n\n# Eph 4:28\n\nQuestion 61. Which is the ninth commandment?\n\nA The ninth commandment is, \"Thou shalt not bear false witness against thy neighbour.\"\n\nQuestion 62. What is required in the ninth commandment?\n\nA The ninth commandment requires the maintaining and promoting of truth between man and man,\n\n# Zec 8:16\n\nand of our own,\n\n# 1Pe 3:16 Ac 25:10\n\nand our neighbour's good name,\n\n# 3Jo 1:12\n\nespecially in witness-bearing.\n\n# Pr 14:5,25\n\nQuestion 63. What is the tenth commandment?\n\nA The tenth commandment is, \"Thou shalt not covet thy neighbour's house; thou shalt not covet thy neighbour's wife, nor his manservant, or his maidservant, nor his ox, nor his ass, nor anything that is thy neighbour's.\"\n\nQuestion 64. What is forbidden in the tenth commandment?\n\nA The tenth commandment forbids all discontentment with our own estate,\n\n# 1Co 10:10\n\nenvying or grieving at the good of our neighbour,\n\n# Ga 5:26\n\nand all inordinate emotions and affections to anything that is his.\n\n# Col 3:5\n\nQuestion 65. Is any man able perfectly to keep the commandments of God?\n\nA No mere man, since the fall, is able in this life perfectly to keep the commandments of God,\n\n# Ec 7:20\n\nbut does daily break them in thought,\n\n# Ge 8:21\n\nword,\n\n# Jas 3:8\n\nand deed.\n\n# Jas 3:2\n\nQuestion 66. Are all transgressions of the law equally heinous?\n\nA Some sins in themselves, and by reason of various aggravations, are more heinous in the sight of God than others.\n\n# Joh 19:11 1Jo 5:15\n\nQuestion 67. What does every sin deserve?\n\nA Every sin deserves God's wrath and curse, both in this life and that which is to come.\n\n# Eph 5:6 Ps 11:6\n\nQuestion 68. How may we escape his wrath and curse due to us for sin?\n\nA To escape the wrath and curse of God due to us for sin, we must believe in the Lord Jesus Christ,",
+      "annotations": [
+        {
+          "start": 892,
+          "end": 915,
+          "quote": "# Job 36:24 De 28:58,59",
+          "result": "inPlace"
+        },
+        {
+          "start": 917,
+          "end": 962,
+          "quote": "Question 49. Which is the fourth commandment?",
+          "result": "inPlace"
+        },
+        {
+          "start": 964,
+          "end": 1480,
+          "quote": "A The fourth commandment is, \"Remember the Sabbath day, to keep it holy. Six days shalt thou labour, and do all thy work: but the seventh day is the Sabbath of the Lord thy God: in it thou shalt not do any work, thou, nor thy son, nor thy daughter, thy manservant, nor thy maidservant, nor they cattle, nor thy stranger that is within thy gates. For in six days the Lord made heaven and earth, the sea, and all that in them is, and rested the seventh day: wherefore the Lord blessed the Sabbath day and hallowed it.\"",
+          "result": [
+            964,
+            1479
+          ]
+        },
+        {
+          "start": 1482,
+          "end": 1538,
+          "quote": "Question 50. What is required in the fourth commandment?",
+          "result": [
+            1481,
+            1537
+          ]
+        },
+        {
+          "start": 1540,
+          "end": 1712,
+          "quote": "A The fourth commandment requires the keeping holy to God such set times as he has appointed in his Word, expressly one whole day in seven, to be a holy Sabbath to himself.",
+          "result": [
+            1539,
+            1711
+          ]
+        },
+        {
+          "start": 4816,
+          "end": 4825,
+          "quote": "# Col 3:5",
+          "result": [
+            4815,
+            4824
+          ]
+        },
+        {
+          "start": 4827,
+          "end": 4898,
+          "quote": "Question 65. Is any man able perfectly to keep the commandments of God?",
+          "result": [
+            4826,
+            4897
+          ]
+        },
+        {
+          "start": 4900,
+          "end": 4993,
+          "quote": "A No mere man, since the fall, is able in his life perfectly to keep the commandments of God,",
+          "result": [
+            4899,
+            4993
+          ]
+        },
+        {
+          "start": 4995,
+          "end": 5004,
+          "quote": "# Ec 7:20",
+          "result": "inPlace"
+        },
+        {
+          "start": 5006,
+          "end": 5043,
+          "quote": "but does daily break them in thought,",
+          "result": "inPlace"
+        },
+        {
+          "start": 868,
+          "end": 915,
+          "quote": "# Ps 138:2\n\nand works.\n\n# Job 36:24 De 28:58,59",
+          "result": "inPlace"
+        },
+        {
+          "start": 880,
+          "end": 962,
+          "quote": "and works.\n\n# Job 36:24 De 28:58,59\n\nQuestion 49. Which is the fourth commandment?",
+          "result": "inPlace"
+        },
+        {
+          "start": 892,
+          "end": 1480,
+          "quote": "# Job 36:24 De 28:58,59\n\nQuestion 49. Which is the fourth commandment?\n\nA The fourth commandment is, \"Remember the Sabbath day, to keep it holy. Six days shalt thou labour, and do all thy work: but the seventh day is the Sabbath of the Lord thy God: in it thou shalt not do any work, thou, nor thy son, nor thy daughter, thy manservant, nor thy maidservant, nor they cattle, nor thy stranger that is within thy gates. For in six days the Lord made heaven and earth, the sea, and all that in them is, and rested the seventh day: wherefore the Lord blessed the Sabbath day and hallowed it.\"",
+          "result": [
+            892,
+            1479
+          ]
+        },
+        {
+          "start": 917,
+          "end": 1538,
+          "quote": "Question 49. Which is the fourth commandment?\n\nA The fourth commandment is, \"Remember the Sabbath day, to keep it holy. Six days shalt thou labour, and do all thy work: but the seventh day is the Sabbath of the Lord thy God: in it thou shalt not do any work, thou, nor thy son, nor thy daughter, thy manservant, nor thy maidservant, nor they cattle, nor thy stranger that is within thy gates. For in six days the Lord made heaven and earth, the sea, and all that in them is, and rested the seventh day: wherefore the Lord blessed the Sabbath day and hallowed it.\"\n\nQuestion 50. What is required in the fourth commandment?",
+          "result": [
+            917,
+            1537
+          ]
+        },
+        {
+          "start": 964,
+          "end": 1712,
+          "quote": "A The fourth commandment is, \"Remember the Sabbath day, to keep it holy. Six days shalt thou labour, and do all thy work: but the seventh day is the Sabbath of the Lord thy God: in it thou shalt not do any work, thou, nor thy son, nor thy daughter, thy manservant, nor thy maidservant, nor they cattle, nor thy stranger that is within thy gates. For in six days the Lord made heaven and earth, the sea, and all that in them is, and rested the seventh day: wherefore the Lord blessed the Sabbath day and hallowed it.\"\n\nQuestion 50. What is required in the fourth commandment?\n\nA The fourth commandment requires the keeping holy to God such set times as he has appointed in his Word, expressly one whole day in seven, to be a holy Sabbath to himself.",
+          "result": [
+            964,
+            1711
+          ]
+        },
+        {
+          "start": 1482,
+          "end": 1732,
+          "quote": "Question 50. What is required in the fourth commandment?\n\nA The fourth commandment requires the keeping holy to God such set times as he has appointed in his Word, expressly one whole day in seven, to be a holy Sabbath to himself.\n\n# Le 19:30 De 5:12",
+          "result": [
+            1481,
+            1731
+          ]
+        },
+        {
+          "start": 1540,
+          "end": 1783,
+          "quote": "A The fourth commandment requires the keeping holy to God such set times as he has appointed in his Word, expressly one whole day in seven, to be a holy Sabbath to himself.\n\n# Le 19:30 De 5:12\n\nQuestion 51. How is the Sabbath to be sanctified?",
+          "result": [
+            1539,
+            1782
+          ]
+        },
+        {
+          "start": 4736,
+          "end": 4825,
+          "quote": "# Ga 5:26\n\nand all inordinate emotions and affections to anything that is his.\n\n# Col 3:5",
+          "result": [
+            4735,
+            4824
+          ]
+        },
+        {
+          "start": 4747,
+          "end": 4898,
+          "quote": "and all inordinate emotions and affections to anything that is his.\n\n# Col 3:5\n\nQuestion 65. Is any man able perfectly to keep the commandments of God?",
+          "result": [
+            4746,
+            4897
+          ]
+        },
+        {
+          "start": 4816,
+          "end": 4993,
+          "quote": "# Col 3:5\n\nQuestion 65. Is any man able perfectly to keep the commandments of God?\n\nA No mere man, since the fall, is able in his life perfectly to keep the commandments of God,",
+          "result": [
+            4815,
+            4993
+          ]
+        },
+        {
+          "start": 4827,
+          "end": 5004,
+          "quote": "Question 65. Is any man able perfectly to keep the commandments of God?\n\nA No mere man, since the fall, is able in his life perfectly to keep the commandments of God,\n\n# Ec 7:20",
+          "result": [
+            4826,
+            5004
+          ]
+        },
+        {
+          "start": 4900,
+          "end": 5043,
+          "quote": "A No mere man, since the fall, is able in his life perfectly to keep the commandments of God,\n\n# Ec 7:20\n\nbut does daily break them in thought,",
+          "result": [
+            4899,
+            5043
+          ]
+        },
+        {
+          "start": 4995,
+          "end": 5054,
+          "quote": "# Ec 7:20\n\nbut does daily break them in thought,\n\n# Ge 8:21",
+          "result": "inPlace"
+        },
+        {
+          "start": 5006,
+          "end": 5061,
+          "quote": "but does daily break them in thought,\n\n# Ge 8:21\n\nword,",
+          "result": "inPlace"
+        },
+        {
+          "start": 868,
+          "end": 915,
+          "quote": "# Ps 138:2\n\n… # Job 36:24 De 28:58,59",
+          "result": "inPlace"
+        },
+        {
+          "start": 880,
+          "end": 962,
+          "quote": "and works.\n\n… Question 49. Which is the fourth commandment?",
+          "result": "inPlace"
+        },
+        {
+          "start": 892,
+          "end": 1480,
+          "quote": "# Job 36:24 De 28:58,59\n\n… A The fourth commandment is, \"Remember the Sabbath day, to keep it holy. Six days shalt thou labour, and do all thy work: but the seventh day is the Sabbath of the Lord thy God: in it thou shalt not do any work, thou, nor thy son, nor thy daughter, thy manservant, nor thy maidservant, nor they cattle, nor thy stranger that is within thy gates. For in six days the Lord made heaven and earth, the sea, and all that in them is, and rested the seventh day: wherefore the Lord blessed the Sabbath day and hallowed it.\"",
+          "result": [
+            892,
+            1479
+          ]
+        },
+        {
+          "start": 917,
+          "end": 1538,
+          "quote": "Question 49. Which is the fourth commandment?\n\n… Question 50. What is required in the fourth commandment?",
+          "result": [
+            917,
+            1537
+          ]
+        },
+        {
+          "start": 964,
+          "end": 1712,
+          "quote": "A The fourth commandment is, \"Remember the Sabbath day, to keep it holy. Six days shalt thou labour, and do all thy work: but the seventh day is the Sabbath of the Lord thy God: in it thou shalt not do any work, thou, nor thy son, nor thy daughter, thy manservant, nor thy maidservant, nor they cattle, nor thy stranger that is within thy gates. For in six days the Lord made heaven and earth, the sea, and all that in them is, and rested the seventh day: wherefore the Lord blessed the Sabbath day and hallowed it.\"\n\n… A The fourth commandment requires the keeping holy to God such set times as he has appointed in his Word, expressly one whole day in seven, to be a holy Sabbath to himself.",
+          "result": [
+            964,
+            1711
+          ]
+        },
+        {
+          "start": 1482,
+          "end": 1732,
+          "quote": "Question 50. What is required in the fourth commandment?\n\n… # Le 19:30 De 5:12",
+          "result": [
+            1481,
+            1731
+          ]
+        },
+        {
+          "start": 1540,
+          "end": 1783,
+          "quote": "A The fourth commandment requires the keeping holy to God such set times as he has appointed in his Word, expressly one whole day in seven, to be a holy Sabbath to himself.\n\n… Question 51. How is the Sabbath to be sanctified?",
+          "result": [
+            1539,
+            1782
+          ]
+        },
+        {
+          "start": 4736,
+          "end": 4825,
+          "quote": "# Ga 5:26\n\n… # Col 3:5",
+          "result": [
+            4735,
+            4824
+          ]
+        },
+        {
+          "start": 4747,
+          "end": 4898,
+          "quote": "and all inordinate emotions and affections to anything that is his.\n\n… Question 65. Is any man able perfectly to keep the commandments of God?",
+          "result": [
+            4746,
+            4897
+          ]
+        },
+        {
+          "start": 4816,
+          "end": 4993,
+          "quote": "# Col 3:5\n\n… A No mere man, since the fall, is able in his life perfectly to keep the commandments of God,",
+          "result": [
+            4815,
+            4993
+          ]
+        },
+        {
+          "start": 4827,
+          "end": 5004,
+          "quote": "Question 65. Is any man able perfectly to keep the commandments of God?\n\n… # Ec 7:20",
+          "result": [
+            4826,
+            5004
+          ]
+        },
+        {
+          "start": 4900,
+          "end": 5043,
+          "quote": "A No mere man, since the fall, is able in his life perfectly to keep the commandments of God,\n\n… but does daily break them in thought,",
+          "result": [
+            4899,
+            5043
+          ]
+        },
+        {
+          "start": 4995,
+          "end": 5054,
+          "quote": "# Ec 7:20\n\n… # Ge 8:21",
+          "result": "inPlace"
+        },
+        {
+          "start": 5006,
+          "end": 5061,
+          "quote": "but does daily break them in thought,\n\n… word,",
+          "result": "inPlace"
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-puritan-107830",
+      "why": "Puritan, Topic No. 05901 (4 of 4): annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "# Joh 3:16\n\ntrusting alone to his blood and righteousness. This faith is attended by repentance for the past\n\n# Ac 20:21\n\nand leads to holiness in the future.\n\nQuestion 69. What is faith in Jesus Christ?\n\nA Faith in Jesus Christ is a saving grace,\n\n# Heb 10:39\n\nwhereby we receive,\n\n# Joh 1:12\n\nand rest upon him alone for salvation,\n\n# Php 3:9\n\nas he is set forth in the gospel.\n\n# Isa 33:22\n\nQuestion 70. What is repentance to life?\n\nA Repentance to life is a saving grace,\n\n# Ac 11:18\n\nwhereby a sinner, out of a true sense of his sins,\n\n# Ac 2:37\n\nand apprehension of the mercy of God in Christ,\n\n# Joe 2:13\n\ndoes with grief and hatred of his sin turn from it to God,\n\n# Jer 31:18,19\n\nwith full purpose to strive after new obedience.\n\n# Ps 119:59\n\nQuestion 71. What are the outward means whereby the Holy Spirit communicates to us the benefits of redemption?\n\nA The outward and ordinary means whereby the Holy Spirit communicates to us the benefits of Christ's redemption, are the Word, by which souls are begotten to spiritual life; Baptism, the Lord's Supper, Prayer, and Meditation, by all which believers are further edified in their most holy faith.\n\n# Ac 2:41,42 Jas 1:18\n\nQuestion 72. How is the Word made effectual to salvation?\n\nA The Spirit of God makes the reading, but especially the preaching of the Word, an effectual means of convicting and converting sinners,\n\n# Ps 19:7\n\nand of building them up in holiness and comfort,\n\n# 1Th 1:6\n\nthrough faith to salvation.\n\n# Ro 1:16\n\nQuestion 73. How is the Word to be read and heard that it may become effectual to salvation?\n\nA That the Word may become effectual to salvation, we must attend to it with diligence,\n\n# Pr 8:34\n\npreparation,\n\n# 1Pe 2:1,2\n\nand prayer,\n\n# Ps 119:18\n\nreceive it with faith,\n\n# Heb 4:2\n\nand love,\n\n# 2Th 2:10\n\nlay it up into our hearts,\n\n# Ps 119:11\n\nand practise it in our lives.\n\n# Jas 1:25\n\nQuestion 74. How do Baptism and the Lord's Supper become spiritually helpful?\n\nA Baptism and the Lord's Supper become spiritually helpful, not from any virtue in them, or in him who does administer them,\n\n# 1Co 3:7 1Pe 3:21\n\nbut only by the blessing of Christ,\n\n# 1Co 3:6\n\nand the working of the Spirit in those who by faith receive them.\n\n# 1Co 12:13\n\nQuestion 75. What is Baptism?\n\nA Baptism is an ordinance of the New Testament, instituted by Jesus Christ,\n\n# Mt 28:19\n\nto be to the person baptised a sign of his fellowship with him, in his death, and burial, and resurrection,\n\n# Ro 6:3 Col 2:12\n\nof his being ingrafted into him,\n\n# Ga 3:27\n\nof remission of sins,\n\n# Mr 1:4 Ac 22:16\n\nand of his giving up himself to God through Jesus Christ, to live and walk in newness of life.\n\n# Ro 6:4,5\n\nQuestion 76. To whom is Baptism to be administered?\n\nA Baptism is to be administered to all those who actually profess repentance towards God,\n\n# Ac 2:38 Mt 3:6 Mr 16:16 Ac 8:12,36,37 10:47,48\n\nand faith in our Lord Jesus Christ, and to none other.\n\nQuestion 77. Are the infants of such as are professing believers to be baptised?\n\nA The infants of such as are professing believers are not to be baptised, because there is neither command nor example in the Holy Scriptures for their baptism.\n\n# Ex 23:13 Pr 30:6\n\nQuestion 78. How is baptism rightly administered?\n\nA Baptism is rightly administered by immersion, or dipping the whole body of the person in water,\n\n# Mt 3:16 Joh 3:23\n\nin the name of the Father, and of the Son, and of the Holy Spirit, according to Christ's institution, and the practice of the apostles,\n\n# Mt 28:19,20\n\nand not by sprinkling or pouring of water, or dipping some part of the body, after the tradition of men.\n\n# Joh 4:1,2 Ac 8:38,39\n\nQuestion 79. What is the duty of such as are rightly baptized?\n\nA It is the duty of such as are rightly baptized, to give up themselves to some particular and orderly Church of Jesus Christ,\n\n# Ac 2:47 Ac 9:26 1Pe 2:5\n\nthat they may walk in all the commandments and ordinances of the Lord blameless.\n\n# Lu 1:6\n\nQuestion 80. What is the Lord's Supper?\n\nA The Lord's Supper is an ordinance of the New Testament, instituted by Jesus Christ; wherein, by giving and receiving bread and wine, according to his appointment, his death is shown forth,\n\n# 1Co 11:23-26\n\nand the worthy receivers are, not after a corporeal and carnal manner, but by faith, made partakers of his body and blood, with all his benefits, to their spiritual nourishment, and growth in grace.\n\n# 1Co 10:16\n\nQuestion 81. What is required to the worthy receiving of the Lord's Supper?\n\nA It is required of them who would worthily partake of the Lord's Supper, that they examine themselves of their knowledge to discern the Lord's body,\n\n# 1Co 11:28,29\n\nof their faith to feed upon him,\n\n# 2Co 13:5\n\nof their repentance,\n\n# 1Co 11:31\n\nlove,\n\n# 1Co 11:18-20\n\nand new obedience,\n\n# 1Co 5:8\n\nlest coming unworthily, they eat and drink judgment to themselves.\n\n# 1Co 11:27-29\n\nQuestion 82. What is meant by the words, \"until he come,\" which are used by the apostle Paul in reference to the Lord's Supper?\n\nA They plainly teach us that our Lord Jesus Christ will come a second time; which is the joy and hope of all believers.\n\n# Ac 1:11 1Th 4:16",
+      "annotations": [
+        {
+          "start": 2822,
+          "end": 2870,
+          "quote": "# Ac 2:38 Mt 3:6 Mr 16:16 Ac 8:12,36,37 10:47,48",
+          "result": "inPlace"
+        },
+        {
+          "start": 2872,
+          "end": 2926,
+          "quote": "and faith in our Lord Jesus Christ, and to none other.",
+          "result": "inPlace"
+        },
+        {
+          "start": 2928,
+          "end": 2998,
+          "quote": "Question 77. Are the infants of such as are professing to be baptised?",
+          "result": [
+            2928,
+            3008
+          ]
+        },
+        {
+          "start": 3000,
+          "end": 3160,
+          "quote": "A The infants of such as are professing believers are not to be baptised, because there is neither command nor example in the Holy Scriptures for their baptism.",
+          "result": [
+            3010,
+            3170
+          ]
+        },
+        {
+          "start": 3162,
+          "end": 3180,
+          "quote": "# Ex 23:13 Pr 30:6",
+          "result": [
+            3172,
+            3190
+          ]
+        },
+        {
+          "start": 2678,
+          "end": 2870,
+          "quote": "Question 76. To whom is Baptism to be administered?\n\nA Baptism is to be administered to all those who actually profess repentance towards God,\n\n# Ac 2:38 Mt 3:6 Mr 16:16 Ac 8:12,36,37 10:47,48",
+          "result": "inPlace"
+        },
+        {
+          "start": 2731,
+          "end": 2926,
+          "quote": "A Baptism is to be administered to all those who actually profess repentance towards God,\n\n# Ac 2:38 Mt 3:6 Mr 16:16 Ac 8:12,36,37 10:47,48\n\nand faith in our Lord Jesus Christ, and to none other.",
+          "result": "inPlace"
+        },
+        {
+          "start": 2822,
+          "end": 2998,
+          "quote": "# Ac 2:38 Mt 3:6 Mr 16:16 Ac 8:12,36,37 10:47,48\n\nand faith in our Lord Jesus Christ, and to none other.\n\nQuestion 77. Are the infants of such as are professing to be baptised?",
+          "result": [
+            2822,
+            3008
+          ]
+        },
+        {
+          "start": 2872,
+          "end": 3160,
+          "quote": "and faith in our Lord Jesus Christ, and to none other.\n\nQuestion 77. Are the infants of such as are professing to be baptised?\n\nA The infants of such as are professing believers are not to be baptised, because there is neither command nor example in the Holy Scriptures for their baptism.",
+          "result": [
+            2872,
+            3170
+          ]
+        },
+        {
+          "start": 2928,
+          "end": 3180,
+          "quote": "Question 77. Are the infants of such as are professing to be baptised?\n\nA The infants of such as are professing believers are not to be baptised, because there is neither command nor example in the Holy Scriptures for their baptism.\n\n# Ex 23:13 Pr 30:6",
+          "result": [
+            2928,
+            3190
+          ]
+        },
+        {
+          "start": 3000,
+          "end": 3231,
+          "quote": "A The infants of such as are professing believers are not to be baptised, because there is neither command nor example in the Holy Scriptures for their baptism.\n\n# Ex 23:13 Pr 30:6\n\nQuestion 78. How is baptism rightly administered?",
+          "result": [
+            3010,
+            3241
+          ]
+        },
+        {
+          "start": 3162,
+          "end": 3330,
+          "quote": "# Ex 23:13 Pr 30:6\n\nQuestion 78. How is baptism rightly administered?\n\nA Baptism is rightly administered by immersion, or dipping the whole body of the person in water,",
+          "result": [
+            3172,
+            3340
+          ]
+        },
+        {
+          "start": 2678,
+          "end": 2870,
+          "quote": "Question 76. To whom is Baptism to be administered?\n\n… # Ac 2:38 Mt 3:6 Mr 16:16 Ac 8:12,36,37 10:47,48",
+          "result": "inPlace"
+        },
+        {
+          "start": 2731,
+          "end": 2926,
+          "quote": "A Baptism is to be administered to all those who actually profess repentance towards God,\n\n… and faith in our Lord Jesus Christ, and to none other.",
+          "result": "inPlace"
+        },
+        {
+          "start": 2822,
+          "end": 2998,
+          "quote": "# Ac 2:38 Mt 3:6 Mr 16:16 Ac 8:12,36,37 10:47,48\n\n… Question 77. Are the infants of such as are professing to be baptised?",
+          "result": [
+            2822,
+            3008
+          ]
+        },
+        {
+          "start": 2872,
+          "end": 3160,
+          "quote": "and faith in our Lord Jesus Christ, and to none other.\n\n… A The infants of such as are professing believers are not to be baptised, because there is neither command nor example in the Holy Scriptures for their baptism.",
+          "result": [
+            2872,
+            3170
+          ]
+        },
+        {
+          "start": 2928,
+          "end": 3180,
+          "quote": "Question 77. Are the infants of such as are professing to be baptised?\n\n… # Ex 23:13 Pr 30:6",
+          "result": [
+            2928,
+            3008
+          ]
+        },
+        {
+          "start": 3000,
+          "end": 3231,
+          "quote": "A The infants of such as are professing believers are not to be baptised, because there is neither command nor example in the Holy Scriptures for their baptism.\n\n… Question 78. How is baptism rightly administered?",
+          "result": [
+            3010,
+            3241
+          ]
+        },
+        {
+          "start": 3162,
+          "end": 3330,
+          "quote": "# Ex 23:13 Pr 30:6\n\n… A Baptism is rightly administered by immersion, or dipping the whole body of the person in water,",
+          "result": [
+            3172,
+            3340
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-philaret-185264",
+      "why": "Philaret, 5. Why must a life according to faith, and good works, be in: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "Why must a life according to faith, and good works, be inseparable from this faith? Because, as the Word of God testifies, Faith without works is dead. James ii. 20.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 164,
+          "quote": "Why must a life according to faith, and good works, be inseparable from this faith? Because, as the Word of God testifies, Faith without works is dead James ii. 20.",
+          "result": [
+            0,
+            165
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-philaret-185283",
+      "why": "Philaret, 24. Why is tradition necessary even now?: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "Why is tradition necessary even now? As a guide to the right understanding of holy Scripture, for the right ministration of the sacraments, and the preservation of sacred rites and ceremonies in the purity of their original institution. St. Basil the Great says of this as follows: Of the doctrines and injunctions kept by the Church, some we have from written instruction, but some we have received from apostolical tradition, by succession in private. Both the former and the latter have one and the same force for piety, and this will be contradicted by no one who has ever so little knowledge in the ordinances of the Church; for were we to dare to reject unwritten customs, as if they had no great importance, we should insensibly mutilate the Gospel, even in the most essential points, or, rather, for the teaching of the Apostles leave but an empty name. For instance, let us mention before all else the very first and commonest act of Christians, that they who trust in the name of our Lord Jesus Christ should sign themselves with the sign of the cross--who hath taught this by writing? To turn to the east in prayer--what Scripture have we for this? The words of invocation in the change of the Eucharistic bread and of the Cup of blessing--by which of the Saints have they been left us in writing? for we are not content with those words which the Apostle or the Gospel records, but both before them and after them, we pronounce others also, which we hold to be of great force for the sacrament, though we have received them from unwritten teaching. By what Scripture is it, in like manner, that we bless the water of baptism, the oil of unction, and the person himself who is baptized? Is it not by a silent and secret tradition? What more? The very practice itself of anointing with oil--what written word have we for it? Whence is the rule of trine immersion? and the rest of the ceremonies at baptism, the renunciation of Satan and his angels?--from what Scripture are they taken? Are they not all from this unpublished and private teaching, which our Fathers kept under a reserve inaccessible to curiosity and profane disquisition, having been taught as a first principle to guard by silence the sanctity of the mysteries? for how were it fit to publish in writing the doctrine of those things, on which the unbaptized may not so much as look? (Can. xcvii. De Spir. Sanct. c. xxvii.)",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 36,
+          "quote": "Why is tradition necessary even now?",
+          "result": "inPlace"
+        },
+        {
+          "start": 37,
+          "end": 236,
+          "quote": "As a guide to the right understanding of holy Scripture, for the right ministration of the sacraments, and the preservation of sacred rites and ceremonies in the purity of their original institution.",
+          "result": "inPlace"
+        },
+        {
+          "start": 237,
+          "end": 454,
+          "quote": "St. Basil the Great says of this as follows: Of the doctrines and injunctions kept by the Church, some we have from written instruction. but some we have received from, apostolical tradition, by succession in private.",
+          "result": [
+            237,
+            453
+          ]
+        },
+        {
+          "start": 455,
+          "end": 862,
+          "quote": "Both the former and the latter have one and the same force for piety, and this will be contradicted by no one who has ever so little knowledge in the ordinances of the Church; for were we to dare to reject unwritten customs, as if they had no great importance, we should insensibly mutilate the Gospel, even in the most essential points, or, rather, for the teaching of the Apostles leave but an empty name.",
+          "result": [
+            454,
+            861
+          ]
+        },
+        {
+          "start": 863,
+          "end": 1096,
+          "quote": "For instance, let us mention before all else the very first and commonest act of Christians, that they who trust in the name of our Lord Jesus Christ should sign themselves with the sign of the cross--who hath taught this by writing?",
+          "result": [
+            862,
+            1095
+          ]
+        },
+        {
+          "start": 0,
+          "end": 454,
+          "quote": "Why is tradition necessary even now?\n\nAs a guide to the right understanding of holy Scripture, for the right ministration of the sacraments, and the preservation of sacred rites and ceremonies in the purity of their original institution.\n\nSt. Basil the Great says of this as follows: Of the doctrines and injunctions kept by the Church, some we have from written instruction. but some we have received from, apostolical tradition, by succession in private.",
+          "result": [
+            0,
+            453
+          ]
+        },
+        {
+          "start": 37,
+          "end": 862,
+          "quote": "As a guide to the right understanding of holy Scripture, for the right ministration of the sacraments, and the preservation of sacred rites and ceremonies in the purity of their original institution.\n\nSt. Basil the Great says of this as follows: Of the doctrines and injunctions kept by the Church, some we have from written instruction. but some we have received from, apostolical tradition, by succession in private.\n\nBoth the former and the latter have one and the same force for piety, and this will be contradicted by no one who has ever so little knowledge in the ordinances of the Church; for were we to dare to reject unwritten customs, as if they had no great importance, we should insensibly mutilate the Gospel, even in the most essential points, or, rather, for the teaching of the Apostles leave but an empty name.",
+          "result": [
+            37,
+            861
+          ]
+        },
+        {
+          "start": 237,
+          "end": 1096,
+          "quote": "St. Basil the Great says of this as follows: Of the doctrines and injunctions kept by the Church, some we have from written instruction. but some we have received from, apostolical tradition, by succession in private.\n\nBoth the former and the latter have one and the same force for piety, and this will be contradicted by no one who has ever so little knowledge in the ordinances of the Church; for were we to dare to reject unwritten customs, as if they had no great importance, we should insensibly mutilate the Gospel, even in the most essential points, or, rather, for the teaching of the Apostles leave but an empty name.\n\nFor instance, let us mention before all else the very first and commonest act of Christians, that they who trust in the name of our Lord Jesus Christ should sign themselves with the sign of the cross--who hath taught this by writing?",
+          "result": [
+            237,
+            1095
+          ]
+        },
+        {
+          "start": 455,
+          "end": 1160,
+          "quote": "Both the former and the latter have one and the same force for piety, and this will be contradicted by no one who has ever so little knowledge in the ordinances of the Church; for were we to dare to reject unwritten customs, as if they had no great importance, we should insensibly mutilate the Gospel, even in the most essential points, or, rather, for the teaching of the Apostles leave but an empty name.\n\nFor instance, let us mention before all else the very first and commonest act of Christians, that they who trust in the name of our Lord Jesus Christ should sign themselves with the sign of the cross--who hath taught this by writing?\n\nTo turn to the east in prayer--what Scripture have we for this?",
+          "result": [
+            454,
+            1159
+          ]
+        },
+        {
+          "start": 863,
+          "end": 1561,
+          "quote": "For instance, let us mention before all else the very first and commonest act of Christians, that they who trust in the name of our Lord Jesus Christ should sign themselves with the sign of the cross--who hath taught this by writing?\n\nTo turn to the east in prayer--what Scripture have we for this?\n\nThe words of invocation in the change of the Eucharistic bread and of the Cup of blessing--by which of the Saints have they been left us in writing? for we are not content with those words which the Apostle or the Gospel records, but both before them and after them, we pronounce others also, which we hold to be of great force for the sacrament, though we have received them from unwritten teaching.",
+          "result": [
+            862,
+            1560
+          ]
+        },
+        {
+          "start": 0,
+          "end": 454,
+          "quote": "Why is tradition necessary even now?\n\n… St. Basil the Great says of this as follows: Of the doctrines and injunctions kept by the Church, some we have from written instruction. but some we have received from, apostolical tradition, by succession in private.",
+          "result": [
+            0,
+            453
+          ]
+        },
+        {
+          "start": 37,
+          "end": 862,
+          "quote": "As a guide to the right understanding of holy Scripture, for the right ministration of the sacraments, and the preservation of sacred rites and ceremonies in the purity of their original institution.\n\n… Both the former and the latter have one and the same force for piety, and this will be contradicted by no one who has ever so little knowledge in the ordinances of the Church; for were we to dare to reject unwritten customs, as if they had no great importance, we should insensibly mutilate the Gospel, even in the most essential points, or, rather, for the teaching of the Apostles leave but an empty name.",
+          "result": [
+            37,
+            861
+          ]
+        },
+        {
+          "start": 237,
+          "end": 1096,
+          "quote": "St. Basil the Great says of this as follows: Of the doctrines and injunctions kept by the Church, some we have from written instruction. but some we have received from, apostolical tradition, by succession in private.\n\n… For instance, let us mention before all else the very first and commonest act of Christians, that they who trust in the name of our Lord Jesus Christ should sign themselves with the sign of the cross--who hath taught this by writing?",
+          "result": [
+            237,
+            1095
+          ]
+        },
+        {
+          "start": 455,
+          "end": 1160,
+          "quote": "Both the former and the latter have one and the same force for piety, and this will be contradicted by no one who has ever so little knowledge in the ordinances of the Church; for were we to dare to reject unwritten customs, as if they had no great importance, we should insensibly mutilate the Gospel, even in the most essential points, or, rather, for the teaching of the Apostles leave but an empty name.\n\n… To turn to the east in prayer--what Scripture have we for this?",
+          "result": [
+            454,
+            1159
+          ]
+        },
+        {
+          "start": 863,
+          "end": 1561,
+          "quote": "For instance, let us mention before all else the very first and commonest act of Christians, that they who trust in the name of our Lord Jesus Christ should sign themselves with the sign of the cross--who hath taught this by writing?\n\n… The words of invocation in the change of the Eucharistic bread and of the Cup of blessing--by which of the Saints have they been left us in writing? for we are not content with those words which the Apostle or the Gospel records, but both before them and after them, we pronounce others also, which we hold to be of great force for the sacrament, though we have received them from unwritten teaching.",
+          "result": [
+            862,
+            1560
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-philaret-185305",
+      "why": "Philaret, 46. What means the word Gospel?: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What means the word Gospel? It is the same as the Greek word Evangely, and means good or joyful tidings.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 104,
+          "quote": "What means the word Gospel? It is the same as the Greek work Evangely, and means good or joyful tidings.",
+          "result": "inPlace"
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-philaret-185369",
+      "why": "Philaret, 110. Why Are the evil angels called devils that is, slandere: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "Why are the evil angels called devils, that is, slanderers or deceivers? Because they are ever laying snares for men, seeking to deceive them, and inspire them with false notions and evil wishes. Of this Jesus Christ, speaking to the unbelieving Jews, says: Ye are of your father the devil, and the lusts of your father ye will do. He was a murderer from the beginning, and abode not in the truth, because there is no truth in him. When he speaketh a lie, he speaketh of his own, for he is a liar and the father of it. John viii. 44.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 532,
+          "quote": "Why Are the evil angels called devils that is, slanderers or deceivers? Because they are ever laying snares for men, seeking to deceive them, and inspire them with false notions and evil wishes. Of this Jesus Christ, speaking to the unbelieving Jews, says: Ye are of your father the devil, and the lusts of your father ye will do. He was a murderer from the beginning, and abode not in the truth, because there is no truth in him. When he speaketh a lie, he speaketh of his own, for he is a liar and the father of it. John viii. 44.",
+          "result": [
+            0,
+            533
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-philaret-185429",
+      "why": "Philaret, 172. In what consisted this hope?: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "In what consisted this hope? God promised that the seed of the woman should bruise the serpent's head. Gen. iii. 15 .",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 116,
+          "quote": "In what consisted this hope? God promised that the seed of the woman should bruise the serpents head. Gen. iii. 15 .",
+          "result": [
+            0,
+            117
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-philaret-185443",
+      "why": "Philaret, 186. Did the Most Holy Mary remain, in fact, ever a virgin?: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "Did the Most Holy Mary remain, in fact, ever a virgin? She remained and remains a virgin before the birth, during the birth, and after the birth of the Saviour; and therefore is called ever-virgin.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 211,
+          "quote": "Did the Most Holy Mary remain, in fact, ever a virgin? She remained and remains a virgin before the birth, during the birth, VOL. II.--H H and after the birth of the Saviour; and therefore is called ever-virgin.",
+          "result": [
+            0,
+            197
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-philaret-185503",
+      "why": "Philaret, 246. Did not the Holy Ghost speak also by the Apostles?: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "Did not the Holy Ghost speak also by the Apostles? Certainly he did. Unto the prophets, says also the Apostle Peter, it was revealed, that not unto themselves, but unto us they did minister the things which are now reported unto you by them that have preached the Gospel unto you by the Holy Ghost sent down from heaven. 1 Pet. i. 12.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 332,
+          "quote": "Did not the Holy Ghost speak also by the Apostles? Certainly he did. Unto the prophets, says also the Apostle Peter, it was revealed, that not unto themselves, but unto us they did minister the things which are now reported unto you by them that have preached the Gospel unto you by the Holy Ghost sent down from heaven. Pet. i. 12.",
+          "result": [
+            0,
+            334
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-philaret-185586",
+      "why": "Philaret, 329. What is signified by this, that the bread or loaf which: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What is signified by this, that the bread or loaf which is strictly to be used for the Communion is only one T It signifies, as the Apostle explains, that we, being many, are one bread, and one body; for we are all partakers of that one bread. 1 Cor. x. 17.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 254,
+          "quote": "What is signified by this, that the bread or loaf which is strictly to be used for the Communion is only one T It signifies, as the Apostle explains, that we, being many, are one bread, and one body; for we are all partakers of that one bread. lCor.x.17.",
+          "result": [
+            0,
+            257
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-philaret-185593",
+      "why": "Philaret, 336. \"With what does it end?: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "With what does it end? With the order given to the catechumens to go out and leave the church.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 95,
+          "quote": "\"With what does it end? With the order given to the catechumens to go out and leave the church.",
+          "result": [
+            0,
+            94
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-philaret-185640",
+      "why": "Philaret, 383. But what will be the lot of unbelievers and transgresso: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "But what will be the lot of unbelievers and transgressors? They will be given over to everlasting death--that is, to everlasting fire, to everlasting torment, with the devils. Whosoever was not found written in the book of life was cast into the lake of fire. Rev. xx. 15. And, That is the second death. Rev. xx. 14. Depart from me, ye cursed, into everlasting fire, prepared for the devil and his angels. Matt. xxv. 41. And these shall go away into everlasting punishment, but the righteous into life eternal. Matt. xxv. 46. It is better for thee to enter into the kingdom of God with one eye, than having two eyes to be cast into hell fire: where their worm dieth not, and the fire is not quenched. Mark ix. 47, 48.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 58,
+          "quote": "But what will be the lot of unbelievers and transgressors?",
+          "result": "inPlace"
+        },
+        {
+          "start": 59,
+          "end": 175,
+          "quote": "They will be given over to everlasting death--that is, to everlasting fire, to everlasting torment, with the devils.",
+          "result": "inPlace"
+        },
+        {
+          "start": 176,
+          "end": 259,
+          "quote": "Whosoever was not found written in the book of life was cast into the lake of fire.",
+          "result": "inPlace"
+        },
+        {
+          "start": 260,
+          "end": 272,
+          "quote": "Rev. xx. 15.",
+          "result": "inPlace"
+        },
+        {
+          "start": 273,
+          "end": 303,
+          "quote": "And, That is the second death.",
+          "result": "inPlace"
+        },
+        {
+          "start": 304,
+          "end": 316,
+          "quote": "Rev. xx. 14.",
+          "result": "inPlace"
+        },
+        {
+          "start": 317,
+          "end": 405,
+          "quote": "Depart from me, ye cursed, into everlasting fire, prepared for the devil and his angels.",
+          "result": "inPlace"
+        },
+        {
+          "start": 406,
+          "end": 420,
+          "quote": "Matt. xxv. 41.",
+          "result": "inPlace"
+        },
+        {
+          "start": 421,
+          "end": 510,
+          "quote": "And these shall go away into everlasting punishment, but the righteous into life eternal.",
+          "result": "inPlace"
+        },
+        {
+          "start": 511,
+          "end": 524,
+          "quote": "Matt. xxv 46.",
+          "result": [
+            511,
+            525
+          ]
+        },
+        {
+          "start": 525,
+          "end": 699,
+          "quote": "It is better for thee to enter into the kingdom of God with one eye, than having two eyes to be cast into hell fire: where their worm dieth not, and the fire is not quenched.",
+          "result": [
+            526,
+            700
+          ]
+        },
+        {
+          "start": 700,
+          "end": 716,
+          "quote": "Mark ix. 47, 48.",
+          "result": [
+            701,
+            717
+          ]
+        },
+        {
+          "start": 0,
+          "end": 259,
+          "quote": "But what will be the lot of unbelievers and transgressors?\n\nThey will be given over to everlasting death--that is, to everlasting fire, to everlasting torment, with the devils.\n\nWhosoever was not found written in the book of life was cast into the lake of fire.",
+          "result": "inPlace"
+        },
+        {
+          "start": 59,
+          "end": 272,
+          "quote": "They will be given over to everlasting death--that is, to everlasting fire, to everlasting torment, with the devils.\n\nWhosoever was not found written in the book of life was cast into the lake of fire.\n\nRev. xx. 15.",
+          "result": "inPlace"
+        },
+        {
+          "start": 176,
+          "end": 303,
+          "quote": "Whosoever was not found written in the book of life was cast into the lake of fire.\n\nRev. xx. 15.\n\nAnd, That is the second death.",
+          "result": "inPlace"
+        },
+        {
+          "start": 260,
+          "end": 316,
+          "quote": "Rev. xx. 15.\n\nAnd, That is the second death.\n\nRev. xx. 14.",
+          "result": "inPlace"
+        },
+        {
+          "start": 273,
+          "end": 405,
+          "quote": "And, That is the second death.\n\nRev. xx. 14.\n\nDepart from me, ye cursed, into everlasting fire, prepared for the devil and his angels.",
+          "result": "inPlace"
+        },
+        {
+          "start": 304,
+          "end": 420,
+          "quote": "Rev. xx. 14.\n\nDepart from me, ye cursed, into everlasting fire, prepared for the devil and his angels.\n\nMatt. xxv. 41.",
+          "result": "inPlace"
+        },
+        {
+          "start": 317,
+          "end": 510,
+          "quote": "Depart from me, ye cursed, into everlasting fire, prepared for the devil and his angels.\n\nMatt. xxv. 41.\n\nAnd these shall go away into everlasting punishment, but the righteous into life eternal.",
+          "result": "inPlace"
+        },
+        {
+          "start": 406,
+          "end": 524,
+          "quote": "Matt. xxv. 41.\n\nAnd these shall go away into everlasting punishment, but the righteous into life eternal.\n\nMatt. xxv 46.",
+          "result": [
+            406,
+            525
+          ]
+        },
+        {
+          "start": 421,
+          "end": 699,
+          "quote": "And these shall go away into everlasting punishment, but the righteous into life eternal.\n\nMatt. xxv 46.\n\nIt is better for thee to enter into the kingdom of God with one eye, than having two eyes to be cast into hell fire: where their worm dieth not, and the fire is not quenched.",
+          "result": [
+            421,
+            700
+          ]
+        },
+        {
+          "start": 511,
+          "end": 716,
+          "quote": "Matt. xxv 46.\n\nIt is better for thee to enter into the kingdom of God with one eye, than having two eyes to be cast into hell fire: where their worm dieth not, and the fire is not quenched.\n\nMark ix. 47, 48.",
+          "result": [
+            511,
+            717
+          ]
+        },
+        {
+          "start": 0,
+          "end": 259,
+          "quote": "But what will be the lot of unbelievers and transgressors?\n\n… Whosoever was not found written in the book of life was cast into the lake of fire.",
+          "result": "inPlace"
+        },
+        {
+          "start": 59,
+          "end": 272,
+          "quote": "They will be given over to everlasting death--that is, to everlasting fire, to everlasting torment, with the devils.\n\n… Rev. xx. 15.",
+          "result": "inPlace"
+        },
+        {
+          "start": 176,
+          "end": 303,
+          "quote": "Whosoever was not found written in the book of life was cast into the lake of fire.\n\n… And, That is the second death.",
+          "result": "inPlace"
+        },
+        {
+          "start": 260,
+          "end": 316,
+          "quote": "Rev. xx. 15.\n\n… Rev. xx. 14.",
+          "result": "inPlace"
+        },
+        {
+          "start": 273,
+          "end": 405,
+          "quote": "And, That is the second death.\n\n… Depart from me, ye cursed, into everlasting fire, prepared for the devil and his angels.",
+          "result": "inPlace"
+        },
+        {
+          "start": 304,
+          "end": 420,
+          "quote": "Rev. xx. 14.\n\n… Matt. xxv. 41.",
+          "result": "inPlace"
+        },
+        {
+          "start": 317,
+          "end": 510,
+          "quote": "Depart from me, ye cursed, into everlasting fire, prepared for the devil and his angels.\n\n… And these shall go away into everlasting punishment, but the righteous into life eternal.",
+          "result": "inPlace"
+        },
+        {
+          "start": 406,
+          "end": 524,
+          "quote": "Matt. xxv. 41.\n\n… Matt. xxv 46.",
+          "result": [
+            406,
+            525
+          ]
+        },
+        {
+          "start": 421,
+          "end": 699,
+          "quote": "And these shall go away into everlasting punishment, but the righteous into life eternal.\n\n… It is better for thee to enter into the kingdom of God with one eye, than having two eyes to be cast into hell fire: where their worm dieth not, and the fire is not quenched.",
+          "result": [
+            421,
+            700
+          ]
+        },
+        {
+          "start": 511,
+          "end": 716,
+          "quote": "Matt. xxv 46.\n\n… Mark ix. 47, 48.",
+          "result": [
+            511,
+            717
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-philaret-185675",
+      "why": "Philaret, 418. May we not ask for something farther under the name of : annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "May we not ask for something farther under the name of bread for subsistence? Since man is made of both a bodily and a spiritual substance, and the substance of the soul far excels that of the body, we may and should seek for the soul also that bread of subsistence without which the inward man must perish of hunger. (See Cyril. Hier. Lect. Myst. iv. 15; Orthod. Confess. Pt. II. Q. 19.)",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 388,
+          "quote": "May we not ask for something farther under the name of bread for subsistence? Since man is made of both a bodily and a spiritual substance, and the substance of the soul far excels that of the body, we may and should seek for the soul also that bread of subsistence without which the inward man must perish of hunger. (See Cyril. Hier. Lect, Myst. iv. 15; Orthod. Confess. Pt. II. Q. 19.)",
+          "result": "inPlace"
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-philaret-185744",
+      "why": "Philaret, 487. If there is in man's heart an inward law, why was the o: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "If there is in man's heart an inward law, why was the outward given? It was given because men obeyed not the inward law, but led carnal and sinful lives, and stifled within themselves the voice of the spiritual law, so that it was necessary to put them in mind of it outwardly through the Commandments. Wherefore then serveth the law? It was added because of transgressions. Gal. iii. 19.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 389,
+          "quote": "If there is in man's heart an inward law, why was the outward given? It was given because men obeyed not the inward law, but led carnal and sinful lives, and stifled within themselves the voice of the spiritual law, so that it was necessary to put them in mind of it outwardly through the Commandments. Wherefore then serveth the law? It was added because of transgressions.. Gal. iii. 19.",
+          "result": [
+            0,
+            388
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-philaret-185827",
+      "why": "Philaret, 570. How does holy Scripture speak of the duty of pastors to: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "How does holy Scripture speak of the duty of pastors towards their spiritual flock? Feed the flock of God which is among you, taking the oversight thereof not by constraint, but willingly, and according to God; not for filthy lucre, but of a ready mind; neither as being lords over God's heritage, but being ensamples to the flock. 1 Pet. v. 2, 3.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 348,
+          "quote": "How does holy Scripture speak of the duty of pastors towards their spiritual flock? Feed the flock of God which is among you, taking the oversight thereof not by constraint, but willingly, and according to God; not for filthy lucre, but of a ready mind; neither as being lords over God's heritage, but being ensamples to the flock.. 1 Pet. v. 2, 3.",
+          "result": [
+            0,
+            347
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-philaret-185853",
+      "why": "Philaret, 596. Is there not yet a higher virtue contrary to sins again: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "Is there not yet a higher virtue contrary to sins against the eighth commandment? Such a virtue is absolute poverty, or the renunciation of all property; which is proposed by the Gospel not as a duty for all, but as a counsel for them that would be perfect. If thou wilt be perfect, go and sell that thou hast, and give to the poor; and thou shalt have treasure in heaven. Matt. xix. 21.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 387,
+          "quote": "Is there not yet a higher virtue contrary to sins against the eighth commandment? Such a virtue is absolute poverty, or the renunciation of all property; which is proposed by the Gospel not as a duty for all, but as a counsel for them that would be perfect. If thou wilt be perfect, go and sell that thou hast, and give to the poor; and thou shalt hare treasure in heaven. Matt. xix. 21.",
+          "result": "inPlace"
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-philaret-185861",
+      "why": "Philaret, 604. When we are forbidden to desire any thing of our neighb: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "When we are forbidden to desire any thing of our neighbor's, what passion is thereby cut off? Envy.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 90,
+          "quote": "When we are forbidden to desire any thing of our neighbor's, what passion is thereby Envy.",
+          "result": [
+            0,
+            99
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-philaret-185865",
+      "why": "Philaret, 608. What is indispensable for the cleansing of the heart?: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What is indispensable for the cleansing of the heart? The frequent and earnest invocation of the name of our Lord Jesus Christ.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 240,
+          "quote": "What is indispensable for the cleansing of the heart? The frequent and earnest invocation of the name of our Lord Jesus Christ. 2 [Greek: Ἡ κοίμησις . German: Der Tag der Entschlafung .--Ed.] 3 Greek: πνευματικὴ ἱεροσυλία. German: Simonie .",
+          "result": [
+            0,
+            127
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catechism-errata-philaret-185867",
+      "why": "Philaret, 610. What must a man do when he is conscious of any sin?: annotations made before the catechism errata (tools/data/catechism_errata.json), on the text as corrected.",
+      "content": "What must a man do when he is conscious of any sin? Not only should he immediately repent, and firmly resolve to avoid the same sin for the future, but also strive, as far as possible, to repair the scandal or injury that he has wrought by contrary good deeds. Thus it was that Zaccheus the Publican acted, when he said to the lord, Behold, Lord, the half of my goods I give to the poor; and if I have taken any thing away from any one by false accusation, I restore him fourfold. Luke xix. 8.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 494,
+          "quote": "What must a man do when he is conscious of any sin? Not only should lie immediately repent, and firmly resolve to avoid the same sin for the future, but also strive, as far as possible, to repair the scandal or injury that he has wrought by contrary good deeds. Thus it was that Zaccheus the Publican acted, when he said to the lord, Behold, Lord, the half of my goods I give to the poor; and if I have taken any thing away from any one by false accusation, I restore him fourfold. Luke xix. 8.",
+          "result": [
+            0,
+            493
+          ]
+        }
+      ]
     }
   ]
 }

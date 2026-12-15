@@ -66,7 +66,13 @@ enum GoldenAnchors {
 struct AnchorsGoldenTests {
     @Test func fixtureIsPresent() {
         let cases = GoldenAnchors.cases
-        #expect(cases.count == 47)
+        // 47 written by hand, plus one per unit the catechism errata correct
+        // (tools/data/catechism_errata.json), made from highlights saved on
+        // the text before the fixes. Counted apart so that new errata cases
+        // do not need this line changed in step.
+        let errata = cases.filter { $0.id.hasPrefix("catechism-errata-") }
+        #expect(cases.count - errata.count == 47)
+        #expect(errata.count >= 56)
         #expect(Set(cases.map(\.id)).count == cases.count)
         // Every outcome must be exercised, or a port that never moves
         // anything (say) could pass it.

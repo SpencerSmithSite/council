@@ -35,10 +35,9 @@ _CCEL_FOOTER = re.compile(
 
 
 # Questions whose text the source lost: left out of the rotation rather than
-# shown half there. Philaret 604 reads "what passion is thereby Envy."
-SKIP = {
-    "the-longer-catechism-of-the-orthodox-catholic-eastern-church": {604},
-}
+# shown half there. None at present: Philaret 604, which read "what passion is
+# thereby Envy.", is restored by tools/data/catechism_errata.json.
+SKIP: dict[str, set[int]] = {}
 
 
 def _clean(text: str) -> str:
@@ -174,8 +173,10 @@ def luther_small(db, slug):
     answer, then the sacraments' and confession's questions in turn. One
     entry per question, labelled with the part it belongs to. The form of
     confession, the prayers and the table of duties are not questions and
-    are left out, as is a bare "What does this mean?" whose subject was
-    lost (the Amen ending the Lord's Prayer)."""
+    are left out, as is a bare "What does this mean?" with no subject.
+    (The Amen ending the Lord's Prayer lost its own paragraph in the e-text;
+    tools/data/catechism_errata.json gives it back, and it is asked under
+    "The Conclusion".)"""
     source_id, units = _units(db, slug)
     headings = {
         "The Sacrament of Holy Baptism": "Holy Baptism",
@@ -216,6 +217,8 @@ def luther_small(db, slug):
                 text = None
                 i += 1
                 continue
+            if p == "Amen.":  # the Lord's Prayer's conclusion, unheaded
+                label = "The Conclusion"
             if p.startswith("On ") and len(p) < 40:  # "On Creation"
                 i += 1
                 continue

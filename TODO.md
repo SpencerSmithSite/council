@@ -1045,6 +1045,28 @@ It updates units where they stand, so readers' annotations stay attached, and
 then the same chunk, embedding and pack steps follow. It is a rewrite of
 settled ids, so expect the id space to bump.
 
+**A correction to a catechism's wording** — a typo the e-text carries that the
+printed edition does not — goes in `tools/data/catechism_errata.json`, with
+the text it replaces and why, and is applied by `tools/apply_errata.py`:
+
+```bash
+python3 tools/apply_errata.py --db assets/theology.db                 # report
+python3 tools/apply_errata.py --db assets/theology.db --write
+python3 tools/build_daily_catechism.py                                # Home's question
+```
+
+It corrects units in place as `correct_in_place.py` does, and the same chunk,
+embedding and pack steps follow. Changed text under kept ids is what `build_packs`
+calls `rewritten`, so the build raises the id space: the packs go out with an
+app release that raises `idSpace` to match, as corpus v19 did with 2026.12.13,
+not as a pack-only update. Unit ids do not move, so highlights and notes stay
+on their units, and re-anchoring by quote finds them in the corrected text
+(`shared/golden/anchors` has a case for every unit the errata touch). `--units tools/data/<whatever>_units.json`
+corrects the ingested file too; the four that hold catechisms already carry
+the corrections, but a fresh `fetch && parse` brings the typos back, so run
+it after any re-ingest of them. Spurgeon's *Puritan Catechism* has no units
+file here and is corrected in the corpus only.
+
 ## Performance — one fix deferred, deliberately
 
 - [ ] **Store chunk vectors as contiguous blocks rather than 434,764 rows.**
