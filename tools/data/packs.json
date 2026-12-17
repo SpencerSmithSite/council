@@ -673,7 +673,7 @@
       "id": "tradition-methodist",
       "kind": "tradition",
       "name": "Methodist & Wesleyan",
-      "description": "John Wesley's Sermons on Several Occasions, Adam Clarke's Entire Sanctification and George Whitefield's sermons.",
+      "description": "John Wesley's Sermons on Several Occasions and Explanatory Notes upon the New Testament, Adam Clarke's Entire Sanctification and George Whitefield's sermons.",
       "fragments": [
         "f-methodist",
         "f-whitefield"

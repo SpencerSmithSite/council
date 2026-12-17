@@ -378,7 +378,7 @@ rendered English text.
 | **Declaration and Address of the Christian Association of Washington** (Thomas Campbell, 1809) | Wikisource | 160,942 ch | The founding document of the Restoration Movement. The tradition row now exists; the document is still not ingested — it is tagged *not backed by a scanned copy* and carries no headings at all |
 | ~~**The Decrees of the Vatican Council**~~ **ingested 2026-08-30** | Wikisource | 41,000 ch | Vatican I in English. *Petri Privilegium* was **not** taken: Manning's pastorals are a book about the council, not its acts |
 | **The Apocrypha and Pseudepigrapha of the Old Testament** (R. H. Charles, 1913), Vol. II | Wikisource | — | The route to the **Book of Jubilees** — Tewahedo canon, and the pairing 1 Enoch has been missing |
-| **Wesley's Notes on the Whole Bible** | CCEL `wesley/notes`, `Rights: Public Domain` | — | The other half of Methodism's doctrinal standard. The Methodist pack's description claimed it while the corpus did not hold it; the description was corrected 2026-08-30 |
+| **Wesley's Notes on the Whole Bible** — New Testament half **built 2026-12-17** | CCEL `wesley/notes`, `Rights: Public Domain` | 1.75 M ch (NT) | The other half of Methodism's doctrinal standard. The Methodist pack's description claimed it while the corpus did not hold it; the description was corrected 2026-08-30 and names it again now. The Old Testament notes (1765) are a different book and are not taken |
 | **Schaff**, *Creeds of Christendom* I, II, III | CCEL `schaff/creeds1-3`, PD, CCEL-*Proofed* | 4.47 MB (vol. III) | Vol. III ingested in part — see below. Vols I and II unexamined; II is the Greek and Latin creeds and is the likely route to more Orthodox and Catholic confessional material |
 | **Teresa of Ávila** — *Interior Castle*, *Life*, *Way of Perfection* | CCEL `teresa/castle2`, `/life`, `/way` | — | *Interior Castle* was removed as misattributed. Two of the three were not previously recorded as available at all |
 | **Ellen White**, *The Great Controversy* | Gutenberg 25833, confirmed live | — | Adventist, a tradition with no row in the database |
@@ -630,7 +630,10 @@ and in `~/Documents/council research/research/acquisition-roadmap.md`.
 6. [ ] The remaining public-domain Bible versions.
 6a. [ ] **Wesley's Notes on the New Testament** — CCEL, public domain, and the
        cheapest correction available: it is the only item on this list that a
-       shipped pack description had already promised.
+       shipped pack description had already promised. **Built 2026-12-17**
+       (`ingest_wesley_notes.py`, 349 units, corroborated against three
+       printings; see `SOURCES.md`). Left: load it, rebuild the corpus and
+       packs, and release. See `docs/handoff-2026-12-17-wesley-notes.md`.
 6b. [x] **A Wikisource ingester** — done 2026-08-30, `ingest_wikisource.py`,
        and it brought Vatican I, thirty Leonine encyclicals, the Dordrecht
        Confession and the complete Menno Simons with it. Two things it learned

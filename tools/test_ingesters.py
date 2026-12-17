@@ -29,6 +29,7 @@ import load_ccel  # noqa: E402
 import ingest_reformation as reformation  # noqa: E402
 import ingest_orthodox as orthodox  # noqa: E402
 import ingest_treasury as treasury  # noqa: E402
+import ingest_wesley_notes as wesley_notes  # noqa: E402
 
 FAILURES = []
 
@@ -610,6 +611,69 @@ def test_loading_keeps_readers_ids():
     assert not_appended(records) == []
 
 
+# --- Wesley's Explanatory Notes upon the New Testament ----------------------
+
+def test_wesley_notes():
+    """The New Testament half of CCEL's whole-Bible export stops at the Old
+    Testament's title page, not its preface; a book's running head is not
+    the last paragraph of its outline; long chapters split into parts of
+    even length with no stub tail; and loading the work only appends."""
+    print("\nwesley_notes")
+
+    check("Roman chapter numerals", [wesley_notes.roman(n) for n in
+                                     ("I", "IV", "IX", "XIV", "XXVIII")],
+          [1, 4, 9, 14, 28])
+
+    raw = ("PREFACE\n\n   1. For many years.\n\n"
+           "NOTES ON THE REVELATION OF JOHN\n\n   Intro.\n\n  I\n\n"
+           "   21. The grace - The free love.\n"
+           "     " + "_" * 66 + "\n\n"
+           "                              JOHN WESLEYS NOTES\n\n"
+           "                              ON THE WHOLE BIBLE\n\n"
+           "                              THE OLD TESTAMENT\n\n"
+           "by John Wesley\n\nPREFACE\n\n   1. Old Testament.\n")
+    nt = wesley_notes.new_testament(raw)
+    check("the Old Testament's title page is not the tail of Revelation 22",
+          wesley_notes.clean(nt).endswith("The grace - The free love."), True)
+
+    intro = ("   The Gospel according to St. Matthew contains,\n\n"
+             "   I. The birth of Christ\n"
+             "     " + "_" * 66 + "\n\n  ST. MATTHEW\n"
+             "     " + "_" * 66 + "\n\n")
+    check("the running head before chapter I is dropped",
+          wesley_notes.clean(wesley_notes.drop_running_head(intro)),
+          "The Gospel according to St. Matthew contains,\n\n"
+          "I. The birth of Christ")
+
+    check("the chronology table's dot leaders go, its words stay",
+          wesley_notes.clean("   510-589 The first woe, \\...............\n"),
+          "510-589 The first woe,")
+
+    # "Luke 1 (3 of 3)" was once a 56-character tail.
+    paragraphs = ["x" * 2700] * 4 + ["y" * 40]
+    parts = wesley_notes.split_oversized("Luke 1", "\n\n".join(paragraphs))
+    check("a long chapter splits into parts of even length",
+          [title for title, _ in parts], ["Luke 1 (1 of 2)", "Luke 1 (2 of 2)"])
+    check("no part is over the maximum",
+          max(len(part) for _, part in parts) <= wesley_notes.MAX_UNIT_CHARS,
+          True)
+    long_paragraph = ["z" * 3000, "z" * 6500, "z" * 3000]
+    parts = wesley_notes.split_oversized("Revelation 13",
+                                         "\n\n".join(long_paragraph))
+    check("one long paragraph does not carry a part over the maximum",
+          max(len(part) for _, part in parts) <= wesley_notes.MAX_UNIT_CHARS,
+          True)
+
+    if not wesley_notes.UNITS.exists():
+        return
+    records = json.loads(wesley_notes.UNITS.read_text(encoding="utf-8"))
+    titles = [unit["title"] for unit in records[0]["units"]]
+    check("every New Testament chapter is present",
+          sum(1 for t in titles if re.fullmatch(r".+ \d+( \(1 of \d+\))?", t)),
+          wesley_notes.CHAPTERS)
+    check("the work replaces nothing readers hold", not_appended(records), [])
+
+
 def main():
     for test in (test_creators, test_public_domain, test_display_matter,
                  test_titles, test_containment, test_reference_apparatus,
@@ -617,7 +681,7 @@ def main():
                  test_ledger_keys, test_ledger_shape, test_inline_tags,
                  test_ccel_footnote_lines, test_web_edition_leftovers,
                  test_anglican_catechism, test_baltimore_three, test_schaff_confessions,
-                 test_loading_keeps_readers_ids):
+                 test_loading_keeps_readers_ids, test_wesley_notes):
         test()
 
     print()
