@@ -257,7 +257,7 @@ Checked and **not usable**:
 | quod.lib.umich.edu (EEBO) | 403 | Institutional access required. **Out of date as a verdict on EEBO-TCP's texts**, which are now open; see *Found by comparison* below |
 | gameo.org (Mennonite encyclopedia) | 403 | Blocks automated access; approach for permission |
 | anglican.net | no response | Dead or blocking |
-| wesley.nnu.edu | no response | Dead. **Superseded by CCEL's Wesley shelf** — see the Methodist section |
+| wesley.nnu.edu | live again 2026-12-17 | Same e-text as CCEL's Notes, with cross-reference chapter numbers cut and "All Rights Reserved". **CCEL stays the source** — see the Methodist section |
 
 **Rights are verified per work, not per archive.** CCEL declares
 `Rights: Public Domain` in each text export's header, and checking it per file
@@ -492,14 +492,19 @@ description names it from then on.
   1846) by word-triple containment: lowest section 0.73, median 0.89. The
   controls are Wesley's own Old Testament notes and his Sermons, highest 0.41.
   Word *pairs* did not separate them against witnesses this large (the Old
-  Testament control scored 0.61 on pairs). No errata pass: CCEL's slips stay
-  ("Gnornon" for Bengel's *Gnomon*; "truth!Have"), and the chronological
-  tables in Revelation 13 and at the end of Revelation 22 are flattened into
-  running text, as CCEL has them.
+  Testament control scored 0.61 on pairs). Five places where CCEL lost words
+  are restored (Matthew's outline, Matthew 12:30, Acts' outline, 1 John 4:21,
+  Revelation 2:2), each checked against the printed editions by the ingester.
+  Other slips stay ("Gnornon" for Bengel's *Gnomon*; "truth!Have"), and the
+  chronological tables in Revelation 13 and at the end of Revelation 22 are
+  flattened into running text, as CCEL has them.
 
-  wesley.nnu.edu, the obvious second source, was not reachable from the
-  environment this was built in (refused by its network settings; it is also
-  recorded above as dead).
+  wesley.nnu.edu is back (2026-12-17) and was compared in full: it is the
+  same e-text (Sulu Kelley and Bill Brown's), with the chapter numbers cut out
+  of Wesley's cross-references and its pages marked "All Rights Reserved".
+  The printed editions sided with CCEL 811 times to 224 over three books, so
+  CCEL stays the source; the Wesley Center copy only showed where CCEL had
+  dropped words.
 
   **The replacement for the dead Wesley Center archive is CCEL**, whose Wesley
   shelf was enumerated on 2026-07-22 rather than guessed at:

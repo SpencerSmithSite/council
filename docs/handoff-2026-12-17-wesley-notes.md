@@ -39,13 +39,24 @@ printings: Eaton & Mains (New York), Cordeux (London, 1813), Lane & Tippett
 Testament notes and his Sermons, scored at most 0.41. The ingester refuses
 below 0.6.
 
-wesley.nnu.edu and `www.ccel.org` were refused by this environment's network
-settings; `ccel.org` (same files) and archive.org's `/stream/` pages worked.
+The Wesley Center copy (wesley.nnu.edu, opened later the same day) was
+compared against CCEL across the whole New Testament. It is the same e-text,
+Sulu Kelley and Bill Brown's, but its editors cut the chapter numbers out of
+Wesley's cross-references, and the printed editions sided with CCEL 811 times
+to 224 over Matthew, Romans and Revelation. Its pages say "All Rights
+Reserved". So CCEL stays the source. The comparison did find five places where
+CCEL lost words; those are restored (`ERRATA` in the ingester), and each is
+checked against the printed editions before it is applied, so none rests on
+the Wesley Center's text.
 
 ## Known defects in the text (left as CCEL has them)
 
-- No errata pass. Scattered OCR-style slips stay, e.g. "Gnornon" for Bengel's
-  *Gnomon* in the Revelation introduction, "truth!Have" in the last line.
+- Five dropped passages restored (Matthew's outline, Matthew 12:30, Acts'
+  outline, 1 John 4:21, Revelation 2:2). Other slips stay, e.g. "Gnornon"
+  for Bengel's *Gnomon* in the Revelation introduction (the Wesley Center has
+  it too), "truth!Have" in the last line.
+- Revelation 15:3's two-column table is scrambled; the Wesley Center and the
+  scans scramble it differently, so it is left as CCEL has it.
 - The chronological tables in Revelation 13 and at the end of Revelation 22
   are flattened into running text by CCEL; the dot leaders are removed, the
   words kept. The ages table at the end of Revelation 22 lacks its first row.

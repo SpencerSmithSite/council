@@ -673,6 +673,36 @@ def test_wesley_notes():
           wesley_notes.CHAPTERS)
     check("the work replaces nothing readers hold", not_appended(records), [])
 
+    content = "\n\n".join(unit["content"] for unit in records[0]["units"])
+    check("the restored passages are in the built text",
+          [phrase in content for phrase in (
+              "with a great concourse of people",
+              "no neuters in this war",
+              "Jerusalem, concerning the liberty",
+              "Both God and Christ; that he who loveth God",
+              "Thou canst not bear evil men:")],
+          [True] * 5)
+
+    witness = wesley_notes.trigrams(
+        "there are no neuters in this war every one must be either with "
+        "christ or against him")
+    check("an erratum that matches once and is in a printed edition applies",
+          wesley_notes.apply_errata(
+              "x For there are no him; y" + " Preaching and healing, 23-25 "
+              "council at Jerusalem: liberty of Both God and his opinions "
+              "3. Thou canst not 4. Thou hast tried those who say they are "
+              "bear evil men: apostles and",
+              [wesley_notes.trigrams(" ".join(r for *_, r in
+                                              wesley_notes.ERRATA)), witness]
+          ).count("neuters"), 1)
+    try:
+        wesley_notes.apply_errata("nothing to correct here", [witness])
+        refused = False
+    except SystemExit:
+        refused = True
+    check("an erratum that no longer matches the source is refused",
+          refused, True)
+
 
 def main():
     for test in (test_creators, test_public_domain, test_display_matter,

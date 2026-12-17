@@ -39,7 +39,17 @@ is measuring this text and not its subject.
 
 The CCEL transcription has the scattered slips of any old e-text ("Gnornon"
 for Bengel's *Gnomon*). Containment tolerates a slip in a chapter; it does not
-correct one. No errata pass has been made.
+correct one. Five places where words were lost are restored (see ERRATA),
+each found by setting the text beside the Wesley Center's copy and each
+confirmed against the printed editions before it is applied.
+
+**The Wesley Center's copy** (wesley.nnu.edu) was compared in full and not
+taken. It is the same e-text, Sulu Kelley and Bill Brown's, but its editors
+have cut the chapter numbers out of Wesley's cross-references ("Isaiah xxxix"
+reads "Isaiah"), and over three books the printed editions sided with CCEL in
+811 places to 224 for the Wesley Center. Its pages are also marked "All Rights
+Reserved". It served only to find where CCEL had dropped words, and every
+restoration rests on the printed editions, not on it.
 
 **How the units are cut.** One unit per chapter, titled by book and chapter
 ("Matthew 5") because that is how a commentary is looked up and cited. Each
@@ -357,6 +367,62 @@ def to_units(sections):
     return units
 
 
+# --- errata -------------------------------------------------------------------
+
+# Words the CCEL transcription lost, restored from the printed editions. Each
+# entry: where, a pattern that must match exactly once in CCEL's text, its
+# replacement, and the restored words, which must be found in a printed
+# edition before the entry is applied. Found 2026-12-17 by comparing the whole
+# New Testament against the Wesley Center's copy of the same e-text; every
+# difference where the printed editions side with the Wesley Center and CCEL
+# has fewer words is here. Revelation 15:3's flattened table is not: both
+# copies scramble it, differently, and so do the scans.
+ERRATA = [
+    ("Matthew: introduction",
+     r"Preaching and healing,(\s+)23-25",
+     r"Preaching and healing, with a great concourse of people\g<1>23-25",
+     "Preaching and healing, with a great concourse of people"),
+    ("Matthew 12:30",
+     r"For there are no him;",
+     "For there are no neuters in this war. Every one must be either with "
+     "Christ or against him;",
+     "there are no neuters in this war. Every one must be either with Christ "
+     "or against him"),
+    ("Acts: introduction",
+     r"council at Jerusalem: liberty of",
+     "council at Jerusalem, concerning the liberty of",
+     "council at Jerusalem, concerning the liberty of the Gentiles"),
+    ("1 John 4:21",
+     r"Both God and his opinions",
+     "Both God and Christ; that he who loveth God, love his brother - Every "
+     "one, whatever his opinions",
+     "Both God and Christ; that he who loveth God, love his brother. Every "
+     "one, whatever his opinions or mode of worship be"),
+    # Two columns read across: item 3's "bear evil men" sat inside item 4.
+    ("Revelation 2:2",
+     r"3\. Thou canst not(\s+)4\. Thou hast tried those who say they are "
+     r"bear evil men: apostles and",
+     r"3. Thou canst not bear evil men:\g<1>4. Thou hast tried those who say "
+     r"they are apostles, and",
+     "Thou hast tried those who say they are apostles, and are not, and hast "
+     "found them liars"),
+]
+
+
+def apply_errata(text, witness_sets):
+    """CCEL's text with ERRATA applied, each one checked first."""
+    for where, pattern, replacement, restored in ERRATA:
+        hits = len(re.findall(pattern, text))
+        if hits != 1:
+            sys.exit(f"REFUSED: erratum at {where} matched {hits} times; the "
+                     f"source has changed.")
+        if max(containment(restored, s) for s in witness_sets) < 0.75:
+            sys.exit(f"REFUSED: erratum at {where} is not in any printed "
+                     f"edition.")
+        text = re.sub(pattern, replacement, text)
+    return text
+
+
 # --- corroboration ------------------------------------------------------------
 
 def trigrams(text):
@@ -449,10 +515,12 @@ def main():
         return
 
     text = (CACHE / "notes.txt").read_text(encoding="utf-8", errors="replace")
+    witnesses = [witness_text(i) for i, _ in WITNESSES]
+    text = apply_errata(text, [trigrams(w) for w in witnesses])
+    print(f"  {len(ERRATA)} errata applied")
     sections = parse(text)
     sermons = json.loads(SERMONS.read_text(encoding="utf-8"))[0]["units"]
-    corroborate(sections, [witness_text(i) for i, _ in WITNESSES],
-                controls(text, sermons))
+    corroborate(sections, witnesses, controls(text, sermons))
     units = to_units(sections)
 
     chars = sum(len(u["content"]) for u in units)
