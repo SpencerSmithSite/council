@@ -478,6 +478,11 @@ class _RecordingDatabase implements Database {
     List<Object?>? arguments,
   ]) async {
     final rows = await _inner.rawQuery(sql, arguments);
+    // The core-only fixture has no disposable spelling index. Its schema
+    // probe is cache bookkeeping, not a lexical retrieval stage.
+    if (sql == "SELECT 1 FROM sqlite_master WHERE name='spelling_fts'") {
+      return rows;
+    }
     final kind = _Call.classify(sql, arguments);
     final hasIds = rows.isNotEmpty && rows.first.containsKey('id');
     _calls.add(_Call(
