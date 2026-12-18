@@ -84,10 +84,10 @@ public struct SearchHits: Sendable, Hashable {
             let words = Self.words(in: content)
             let phraseHits = Self.phraseRanges(phrases, in: words)
             if !phraseHits.isEmpty { return phraseHits }
-            let folded = terms.map(Self.fold).filter { !$0.isEmpty }
+            let folded = terms.map { SearchSpelling.word(Self.fold($0)) }.filter { !$0.isEmpty }
             guard !folded.isEmpty else { return [] }
             return words.filter { word in
-                let token = Self.fold(word.text)
+                let token = SearchSpelling.word(Self.fold(word.text))
                 return folded.contains { token.hasPrefix($0) }
             }.map(\.range)
         case .verses(let first, let last):

@@ -1,0 +1,202 @@
+{
+  "date": "2026-12-18",
+  "spellingVersion": 2,
+  "variants": 326,
+  "sources": 742,
+  "units": 110863,
+  "characters": 487480916,
+  "method": "Local Mac, test/debug builds. Each query warmed once, then median of seven runs. Before uses current query normalisation with the supplementary index absent; after includes it. No cloud AI calls.",
+  "indexPayloadSHA256": "53310766c3555b18171b15fc4f094e15c9558b717bd0f5a69c81055b15c65bdc",
+  "originalFTSPayloadBytes": 205082442,
+  "engines": {
+    "swift": {
+      "engine": "Swift Retrieval / system SQLite",
+      "buildSeconds": 7.334974050521851,
+      "index": {
+        "beforePages": 244032,
+        "ftsBytes": 2828121,
+        "indexedUnits": 1023,
+        "pages": 244810,
+        "pageSize": 4096
+      },
+      "searches": {
+        "\"all love of virtue\"": {
+          "beforeMedianMS": 13.689041137695312,
+          "afterMedianMS": 14.7629976272583
+        },
+        "\"from heaven laugh at their enterprises\"": {
+          "beforeMedianMS": 103.02996635437012,
+          "afterMedianMS": 105.90207576751709
+        },
+        "\"He was made man that we might be made God\"": {
+          "beforeMedianMS": 87.50307559967041,
+          "afterMedianMS": 91.57204627990723
+        },
+        "baptism": {
+          "beforeMedianMS": 13.200044631958008,
+          "afterMedianMS": 13.391971588134766
+        },
+        "grace": {
+          "beforeMedianMS": 83.49394798278809,
+          "afterMedianMS": 80.6800127029419
+        },
+        "heauen": {
+          "beforeMedianMS": 95.65603733062744,
+          "afterMedianMS": 94.04301643371582
+        },
+        "heaven": {
+          "beforeMedianMS": 95.47090530395508,
+          "afterMedianMS": 93.96302700042725
+        },
+        "iustifie": {
+          "beforeMedianMS": 7.777929306030273,
+          "afterMedianMS": 8.036971092224121
+        },
+        "justification by faith": {
+          "beforeMedianMS": 4.28009033203125,
+          "afterMedianMS": 4.3610334396362305
+        },
+        "justify": {
+          "beforeMedianMS": 7.5550079345703125,
+          "afterMedianMS": 8.944988250732422
+        },
+        "loue": {
+          "beforeMedianMS": 91.22300148010254,
+          "afterMedianMS": 94.00498867034912
+        },
+        "love": {
+          "beforeMedianMS": 92.18001365661621,
+          "afterMedianMS": 96.36497497558594
+        },
+        "sin": {
+          "beforeMedianMS": 169.092059135437,
+          "afterMedianMS": 169.06797885894775
+        },
+        "virtue": {
+          "beforeMedianMS": 26.870012283325195,
+          "afterMedianMS": 26.64196491241455
+        }
+      }
+    },
+    "dart": {
+      "engine": "Dart DatabaseService / sqflite FFI",
+      "buildSeconds": 1.533359,
+      "index": {
+        "beforePages": 244031,
+        "pages": 244810,
+        "pageSize": 4096,
+        "indexedUnits": 1023,
+        "ftsBytes": 2828121
+      },
+      "searches": {
+        "virtue": {
+          "beforeMedianMS": 16.958,
+          "afterMedianMS": 16.855
+        },
+        "heaven": {
+          "beforeMedianMS": 53.987,
+          "afterMedianMS": 53.853
+        },
+        "sin": {
+          "beforeMedianMS": 97.195,
+          "afterMedianMS": 97.771
+        },
+        "justify": {
+          "beforeMedianMS": 5.143,
+          "afterMedianMS": 6.038
+        },
+        "love": {
+          "beforeMedianMS": 53.965,
+          "afterMedianMS": 55.451
+        },
+        "heauen": {
+          "beforeMedianMS": 53.726,
+          "afterMedianMS": 55.212
+        },
+        "iustifie": {
+          "beforeMedianMS": 5.596,
+          "afterMedianMS": 6.222
+        },
+        "loue": {
+          "beforeMedianMS": 54.699,
+          "afterMedianMS": 54.957
+        },
+        "\"all love of virtue\"": {
+          "beforeMedianMS": 13.857,
+          "afterMedianMS": 14.887
+        },
+        "\"from heaven laugh at their enterprises\"": {
+          "beforeMedianMS": 59.946,
+          "afterMedianMS": 63.045
+        },
+        "\"He was made man that we might be made God\"": {
+          "beforeMedianMS": 86.145,
+          "afterMedianMS": 87.833
+        },
+        "justification by faith": {
+          "beforeMedianMS": 4.292,
+          "afterMedianMS": 4.629
+        },
+        "baptism": {
+          "beforeMedianMS": 8.585,
+          "afterMedianMS": 9.062
+        },
+        "grace": {
+          "beforeMedianMS": 47.303,
+          "afterMedianMS": 46.918
+        }
+      }
+    }
+  },
+  "preservation": {
+    "existingRows": {
+      "sources": {
+        "changedOrMissing": 0,
+        "count": 733
+      },
+      "content_units": {
+        "changedOrMissing": 0,
+        "count": 110104
+      },
+      "content_chunks": {
+        "changedOrMissing": 0,
+        "count": 459632
+      }
+    },
+    "unitsDigest": "f93c77a968ff34db5aaf9e11132f51a23a47a66bcb9828448f4dc321b88a5410",
+    "changedExistingVectors": 1307,
+    "changedExistingFragments": [
+      "core",
+      "f-anabaptist",
+      "f-aquinas",
+      "f-augustine",
+      "f-baptist",
+      "f-barnes",
+      "f-bible-brenton",
+      "f-bible-dra",
+      "f-brethren",
+      "f-calvin",
+      "f-catholic",
+      "f-edwards",
+      "f-fathers-rest",
+      "f-flavel",
+      "f-gill",
+      "f-henry",
+      "f-hodge",
+      "f-holiness",
+      "f-knox",
+      "f-luther",
+      "f-manton",
+      "f-murray",
+      "f-owen",
+      "f-pentecostal",
+      "f-reformed",
+      "f-ryle",
+      "f-spurgeon",
+      "f-watson"
+    ],
+    "embeddingCount": 462436,
+    "missingVectors": 0
+  },
+  "coreVectorsChanged": 2
+}

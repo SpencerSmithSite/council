@@ -145,7 +145,7 @@ public actor SemanticSearch: SemanticRanker {
     /// golden `edge-empty` query returns semantic results while the Read tab's
     /// search for the same text returns nothing.
     public nonisolated func encode(_ query: String) throws -> [Float] {
-        try encoder.embed(tokenIds: tokenizer.encode(query))
+        try encoder.embed(tokenIds: tokenizer.encode(SearchSpelling.normalize(query)))
     }
 
     /// Content unit ids ranked by semantic similarity, best first; see

@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../database_service.dart';
+import '../search/spelling_index.dart';
 import 'pack_manifest.dart';
 
 /// Downloads content and merges it into the app's database.
@@ -445,6 +446,8 @@ class PackService {
           INSERT INTO content_fts(rowid, content, title)
           SELECT id, content, title FROM pack.content_units
         ''');
+        await SpellingIndex.add(txn,
+            where: 'source_id IN (SELECT id FROM pack.sources)');
 
         await txn.execute('''
           INSERT INTO fragment_sources(fragment_id, source_id)
@@ -583,7 +586,12 @@ class PackService {
   }
 
   Future<void> _deleteFragment(Transaction txn, String fragmentId) async {
-    const scope = '(SELECT source_id FROM fragment_sources WHERE fragment_id = ?)';
+    await SpellingIndex.remove(txn,
+        where:
+            'u.source_id IN (SELECT source_id FROM fragment_sources WHERE fragment_id = ?)',
+        arguments: [fragmentId]);
+    const scope =
+        '(SELECT source_id FROM fragment_sources WHERE fragment_id = ?)';
 
     await txn.execute('''
       DELETE FROM chunk_embeddings WHERE chunk_id IN (

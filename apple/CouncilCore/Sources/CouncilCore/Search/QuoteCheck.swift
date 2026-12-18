@@ -505,6 +505,7 @@ public enum QuoteCheck {
     /// Whether two different words are one word spelled two ways: both four
     /// letters or more, one letter apart (two, when both have eight or more).
     static func sameWordSpeltDifferently(_ a: String, _ b: String) -> Bool {
+        if SearchSpelling.word(a) == SearchSpelling.word(b) { return true }
         let ra = Array(a.unicodeScalars), rb = Array(b.unicodeScalars)
         let shorter = min(ra.count, rb.count)
         guard shorter >= 4 else { return false }

@@ -225,6 +225,8 @@ def schema_statements(conn, include_fts):
     for name, sql in conn.execute(
         "SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL"
     ):
+        if name in {'search_embedding_inputs', 'spelling_index_state'} or name.startswith('spelling_fts'):
+            continue  # Build bookkeeping / disposable on-device indexes.
         if not include_fts and (name.startswith("content_fts")):
             continue
         statements.append(sql)
@@ -287,6 +289,8 @@ def build_core(conn_path, keep_source_ids, out_path):
     shutil.copyfile(conn_path, out_path)
 
     db = sqlite3.connect(out_path)
+    for table in ('spelling_fts', 'spelling_index_state', 'search_embedding_inputs'):
+        db.execute(f'DROP TABLE IF EXISTS {table}')
     marks = ",".join("?" * len(keep_source_ids))
 
     db.execute(

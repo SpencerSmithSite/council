@@ -88,7 +88,9 @@ def parse_years(author_dates):
 
 
 def tags_for(text, tag_ids):
-    lower = text.lower()
+    # Tags are a search index too; keep the source's spelling in its unit.
+    from search_spelling import normalize
+    lower = normalize(text).lower()
     found = set()
     for keyword, slug in TAG_KEYWORDS.items():
         if slug in tag_ids and re.search(rf"\b{re.escape(keyword)}(s|es)?\b", lower):

@@ -9,6 +9,11 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### New
 
+- **Search understands older English spellings.** Modern words such as
+  *virtue*, *heaven*, *sin*, *justify* and *love* find *vertue*, *heauen*,
+  *sinne*, *iustifie* and *loue* in Search and Ask. The source keeps its own
+  spelling. A quotation found through a spelling equivalent is labelled
+  Close; the source's own words can still be Exact.
 - **Wesley's Explanatory Notes upon the New Testament.** The other half of
   Methodism's doctrinal standard joins his Sermons in the Methodist & Wesleyan
   collection: his preface, an introduction to each book, and notes on every

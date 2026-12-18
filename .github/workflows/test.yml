@@ -51,6 +51,11 @@ jobs:
       - name: Ingester self-tests
         run: python3 tools/test_ingesters.py
 
+      - name: Search spelling tables and Python checks
+        run: |
+          python3 tools/generate_search_spelling.py --check
+          python3 tools/test_search_spelling.py
+
       # The theme catalogue lives in shared/themes.json and is generated into
       # lib/src/theme/themes.g.dart and the Apple app's ThemeCatalogue.g.swift.
       # A hand edit to either generated file, or a themes.json edit without

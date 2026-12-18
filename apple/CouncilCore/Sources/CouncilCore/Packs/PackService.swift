@@ -488,6 +488,7 @@ public final class PackService: Sendable {
             INSERT INTO content_fts(rowid, content, title)
             SELECT id, content, title FROM pack.content_units
             """)
+        try SpellingIndex.add(db, where: "source_id IN (SELECT id FROM pack.sources)")
 
         try db.execute(
             sql: """
@@ -625,6 +626,9 @@ public final class PackService: Sendable {
     /// Delete one fragment's content and bookkeeping, scoped through
     /// `fragment_sources`. Children first.
     private static func deleteFragment(_ db: Database, fragmentID: String) throws {
+        try SpellingIndex.remove(db,
+            where: "u.source_id IN (SELECT source_id FROM fragment_sources WHERE fragment_id = ?)",
+            arguments: [fragmentID])
         let scope = "(SELECT source_id FROM fragment_sources WHERE fragment_id = ?)"
         let args: StatementArguments = [fragmentID]
 

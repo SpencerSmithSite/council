@@ -86,7 +86,10 @@ public struct Corpus: Sendable {
         try installIfNeeded(in: directory, bundledArchive: bundledArchive, version: version)
         let url = directory.appending(path: CorpusConstants.databaseFileName)
         let pool = try DatabasePool(path: url.path, configuration: configuration())
-        try pool.write { db in try PackService.createTables(db) }
+        try pool.write { db in
+            try PackService.createTables(db)
+            try SpellingIndex.prepare(db)
+        }
         return Corpus(database: pool, directory: directory)
     }
 

@@ -9,6 +9,8 @@ import 'search/entity_recogniser.dart';
 import 'search/hybrid_ranker.dart';
 import 'search/library_scope.dart';
 import 'search/semantic_search.dart';
+import 'search/search_spelling.dart';
+import 'search/spelling_index.dart';
 import 'packs/pack_service.dart';
 import 'scripture_reference.dart';
 
@@ -114,6 +116,7 @@ class DatabaseService {
     // purely a read-only shipped artefact.
     _database = await openDatabase(dbPath);
     await PackService.createTables(_database!);
+    await _database!.transaction((txn) => SpellingIndex.prepare(txn));
   }
 
   /// Reinstalling the bundled corpus discards any packs the user downloaded.
@@ -196,7 +199,7 @@ class DatabaseService {
 
   /// The words [ftsMatchQuery] searches for, unquoted.
   static List<String> _ftsTerms(String query) {
-    final words = query
+    final words = SearchSpelling.normalize(query)
         // Letters and digits in any script survive; everything else separates.
         // `\w` cannot do this job — Dart's is ASCII-only, so it deleted the
         // letters of exactly the words this corpus is most particular about.
@@ -408,7 +411,8 @@ class DatabaseService {
       ftsTerms,
     ]) {
       if (match.isEmpty || results.length >= limit) continue;
-      for (final row in await _searchFts(match, filter, limit: limit)) {
+      for (final row in await _searchFts(match, filter,
+          limit: limit, literalFirst: match == phraseMatchQuery(query))) {
         if (seen.add(row['id'] as int)) results.add(row);
       }
     }
@@ -424,18 +428,41 @@ class DatabaseService {
   /// One FTS5 query, best bm25 first, inside [filter] when it has one.
   Future<List<Map<String, dynamic>>> _searchFts(
       String match, ({String sql, List<Object?> args}) filter,
-      {required int limit}) {
-    return database.rawQuery('''
+      {required int limit, bool literalFirst = false}) async {
+    Future<List<Map<String, dynamic>>> run(String table, String expression) =>
+        database.rawQuery('''
       SELECT $_contentUnitColumns, fts.rank
-      FROM content_fts fts
+      FROM $table fts
       JOIN content_units cu ON fts.rowid = cu.id
       JOIN sources s ON cu.source_id = s.id
       LEFT JOIN traditions t ON s.tradition_id = t.id
       LEFT JOIN source_types st ON s.source_type_id = st.id
-      WHERE content_fts MATCH ?${filter.sql}
+      WHERE $table MATCH ?${filter.sql}
       ORDER BY fts.rank, cu.id
       LIMIT ?
-    ''', [match, ...filter.args, limit]);
+    ''', [expression, ...filter.args, limit]);
+    final original = await run('content_fts', match);
+    final folded = SearchSpelling.normalize(match);
+    final rankings = [original];
+    if (folded != match) rankings.add(await run('content_fts', folded));
+    final variantMatch = SearchSpelling.variantMatch(folded);
+    if (variantMatch != null &&
+        await SpellingIndex.exists(database) &&
+        (await database.rawQuery('SELECT rowid FROM spelling_fts LIMIT 1'))
+            .isNotEmpty) {
+      rankings.add(await run('spelling_fts', variantMatch));
+    }
+    if (literalFirst && rankings.length > 1) {
+      final seen = <int>{};
+      return [
+        for (final row in [
+          ...original,
+          ...SpellingIndex.fuse(rankings.sublist(1), limit)
+        ])
+          if (seen.add(row['id'] as int)) row
+      ].take(limit).toList();
+    }
+    return SpellingIndex.fuse(rankings, limit);
   }
   
   /// Fallback LIKE search, for a query FTS5 found nothing for.
@@ -597,18 +624,9 @@ class DatabaseService {
     // demand a passage satisfy both at once.
     final scopeClause = clauses.join(' OR ');
 
-    return database.rawQuery('''
-      SELECT $_contentUnitColumns, fts.rank
-      FROM content_fts fts
-      JOIN content_units cu ON fts.rowid = cu.id
-      JOIN sources s ON cu.source_id = s.id
-      LEFT JOIN traditions t ON s.tradition_id = t.id
-      LEFT JOIN source_types st ON s.source_type_id = st.id
-      WHERE content_fts MATCH ?
-        AND ($scopeClause)
-      ORDER BY fts.rank, cu.id
-      LIMIT ?
-    ''', args);
+    return _searchFts(match,
+        (sql: '\n  AND ($scopeClause)', args: args.sublist(1, args.length - 1)),
+        limit: limit);
   }
 
   /// Combined search: FTS5 + tag-based for best RAG results
@@ -912,7 +930,7 @@ class DatabaseService {
 
     if (chunks.length <= 1) return content;
 
-    final terms = query
+    final terms = SearchSpelling.normalize(query)
         .toLowerCase()
         .split(RegExp(r'[^a-z0-9]+'))
         .where((t) => t.length > 2)
@@ -928,7 +946,7 @@ class DatabaseService {
       if (start >= end) continue;
 
       final text = content.substring(start, end);
-      final lower = text.toLowerCase();
+      final lower = SearchSpelling.normalize(text).toLowerCase();
 
       var score = 0;
       for (final term in terms) {
@@ -1039,6 +1057,7 @@ class DatabaseService {
   /// was under-covered while the retriever had decided the question was about
   /// something else.
   List<String> extractTags(String query) {
+    query = SearchSpelling.normalize(query);
     final matched = <String>{};
 
     for (final entry in _tagPatterns.entries) {
