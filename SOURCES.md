@@ -257,7 +257,7 @@ Checked and **not usable**:
 | quod.lib.umich.edu (EEBO) | 403 | Institutional access required. **Out of date as a verdict on EEBO-TCP's texts**, which are now open; see *Found by comparison* below |
 | gameo.org (Mennonite encyclopedia) | 403 | Blocks automated access; approach for permission |
 | anglican.net | no response | Dead or blocking |
-| wesley.nnu.edu | no response | Dead. **Superseded by CCEL's Wesley shelf** — see the Methodist section |
+| wesley.nnu.edu | live again 2026-12-17 | Same e-text as CCEL's Notes, with cross-reference chapter numbers cut and "All Rights Reserved". **CCEL stays the source** — see the Methodist section |
 
 **Rights are verified per work, not per archive.** CCEL declares
 `Rights: Public Domain` in each text export's header, and checking it per file
@@ -447,12 +447,13 @@ largest Protestant families in the world.
 - **Bunyan** — *Pilgrim's Progress* (131) and *Grace Abounding*.
 - **John Gill**, *Body of Divinity*; **Andrew Fuller**.
 
-### 2. Methodist and Wesleyan — placeholders replaced, one standard still missing
+### 2. Methodist and Wesleyan — placeholders replaced, both standards built
 
-**Half closed.** The two placeholder entries are gone, replaced by Wesley's
-*Sermons on Several Occasions*, Whitefield and Adam Clarke. Wesley's *Notes on
-the New Testament* — the other half of the doctrinal standard — is still not
-ingested, and the pack description says so rather than implying otherwise.
+**Closed once loaded.** The two placeholder entries are gone, replaced by
+Wesley's *Sermons on Several Occasions*, Whitefield and Adam Clarke. Wesley's
+*Notes on the New Testament*, the other half of the doctrinal standard, was
+built on 2026-12-17 (below) and joins the corpus at the next build; the pack
+description names it from then on.
 
 - [x] **Wesley's sermons** — done, 2026-07-22. Not the 44 Standard Sermons but
   all **141** of *Sermons on Several Occasions* (1771), 3.59 M chars, from
@@ -476,8 +477,39 @@ ingested, and the pack description says so rather than implying otherwise.
   and the corpus would have gained a second Wesley. Ingesters now name what
   they supersede.
 
-- **Explanatory Notes upon the New Testament** — the other half of the
-  doctrinal standard, and still missing. Public domain.
+- [x] **Explanatory Notes upon the New Testament** (1755) — built
+  2026-12-17, `tools/ingest_wesley_notes.py` →
+  `tools/data/wesley_notes_units.json`, 349 units, 1.75 M chars: the preface,
+  each book's introduction and outline, and all 260 chapters, a chapter over
+  9,000 characters split into even parts. From CCEL's `wesley/notes`
+  (`Rights: Public Domain` in the export's header), which holds the whole
+  Bible; only the New Testament half is taken, cut at the Old Testament's
+  title page. The transcription gives the notes without Wesley's revised
+  translation of the text, and the source row says so.
+
+  Loaded into the full corpus and built into the Methodist fragment on
+  2026-12-18: 349 units, 1,650 chunks and vectors, with every existing corpus
+  row unchanged and id space still 4. The release files are prepared, not
+  published; see `docs/handoff-2026-12-17-wesley-notes.md`.
+
+  Corroborated chapter by chapter against archive.org's OCR of three printings
+  (Eaton & Mains, New York; Cordeux, London, 1813; Lane & Tippett, New York,
+  1846) by word-triple containment: lowest section 0.73, median 0.89. The
+  controls are Wesley's own Old Testament notes and his Sermons, highest 0.41.
+  Word *pairs* did not separate them against witnesses this large (the Old
+  Testament control scored 0.61 on pairs). Five places where CCEL lost words
+  are restored (Matthew's outline, Matthew 12:30, Acts' outline, 1 John 4:21,
+  Revelation 2:2), each checked against the printed editions by the ingester.
+  Other slips stay ("Gnornon" for Bengel's *Gnomon*; "truth!Have"), and the
+  chronological tables in Revelation 13 and at the end of Revelation 22 are
+  flattened into running text, as CCEL has them.
+
+  wesley.nnu.edu is back (2026-12-17) and was compared in full: it is the
+  same e-text (Sulu Kelley and Bill Brown's), with the chapter numbers cut out
+  of Wesley's cross-references and its pages marked "All Rights Reserved".
+  The printed editions sided with CCEL 811 times to 224 over three books, so
+  CCEL stays the source; the Wesley Center copy only showed where CCEL had
+  dropped words.
 
   **The replacement for the dead Wesley Center archive is CCEL**, whose Wesley
   shelf was enumerated on 2026-07-22 rather than guessed at:
@@ -485,7 +517,7 @@ ingested, and the pack description says so rather than implying otherwise.
   | path | work | status |
   |---|---|---|
   | `/ccel/wesley/sermons` | Sermons on Several Occasions | **ingested** |
-  | `/ccel/wesley/notes` | Explanatory Notes upon the New Testament | next |
+  | `/ccel/wesley/notes` | Explanatory Notes upon the New Testament | **built**, New Testament half |
   | `/ccel/wesley/journal` | The Journal | |
   | `/ccel/wesley/perfection` | A Plain Account of Christian Perfection | |
   | `/ccel/wesley/hymn` | Hymns | |

@@ -9,6 +9,10 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### New
 
+- **Wesley's Explanatory Notes upon the New Testament.** The other half of
+  Methodism's doctrinal standard joins his Sermons in the Methodist & Wesleyan
+  collection: his preface, an introduction to each book, and notes on every
+  chapter from Matthew to Revelation.
 - **Ask says how close each source is, and whether a quote is real.** Put
   a line in quote marks in a question to Ask, such as *Did Luther say "Here
   I stand"?*, and the answer opens with what Search would say of it: word
