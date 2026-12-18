@@ -27,11 +27,11 @@ release is the library's content packs, which the app downloads from.
 
 ## What it does
 
-Council ships with the King James Version — 1,189 chapters — and everything else is downloaded on request, starting with the creeds, councils, catechisms and confessions. That keeps the install small while the full library runs to **732 works and 483 million characters**.
+Council ships with the King James Version — 1,189 chapters — and everything else is downloaded on request, starting with the creeds, councils, catechisms and confessions. That keeps the install small while the full library runs to **733 works and 484 million characters**.
 
 Bundled: the King James Version, complete.
 
-First download — **Creeds & Confessions**, 8.7 MB:
+First download — **Creeds & Confessions**, 9.8 MB:
 
 - Ecumenical creeds and councils — the acts themselves, not summaries: the
   creeds, canons and synodal letters of all seven ecumenical councils and
@@ -55,7 +55,8 @@ content:
 | Leo XIII | 30 | 0.8 MB |
 | Holiness | 11 | 3.8 MB |
 | Anabaptist | 10 | 4.3 MB |
-| Creeds & Confessions | 62 | 8.7 MB |
+| Methodist & Wesleyan | 5 | 4.7 MB |
+| Creeds & Confessions | 63 | 9.8 MB |
 | Eastern Orthodox | 74 | 11.8 MB |
 | Catholic | 133 | 26.3 MB |
 | Augustine of Hippo | 48 | 12.8 MB |
@@ -66,8 +67,8 @@ content:
 | Charles Spurgeon | 74 | 93.1 MB |
 | Reformed & Presbyterian | 149 | 108.3 MB |
 
-Forty-one collections over fifty-two shared fragments, 302 MB published in
-all. The same collections as standalone files would be 586 MB — no work is
+Forty-one collections over fifty-two shared fragments, 303 MB in
+all. The same collections as standalone files would be 588 MB — no work is
 downloaded twice, however many collections it belongs to, which is why the
 big authors have a fragment each rather than sitting inside their tradition's.
 
@@ -85,7 +86,8 @@ The full library spans:
   Dositheus, the *Book of Needs*)
 - Catholic (Aquinas, Trent, Vatican I including papal infallibility, all
   thirty of Leo XIII's encyclicals, Thomas à Kempis)
-- Anglican and Methodist (Ryle, Newton, William Law, Wesley, Whitefield)
+- Anglican and Methodist (Ryle, Newton, William Law, Wesley's sermons and
+  New Testament Notes, Whitefield)
 - Holiness (Wesley on Christian perfection, Finney, Hannah Whitall Smith)
 - Anabaptist (the Dordrecht Confession, the complete works of Menno Simons,
   van Braght's *Martyrs Mirror*)

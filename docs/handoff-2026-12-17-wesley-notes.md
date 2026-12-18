@@ -74,28 +74,113 @@ weighty, artless, candid dedication...", Luke 1), so a verse link can be built
 from the text later. That's a feature
 for the roadmap, not done here.
 
-## To finish the release (needs the full database, not in the repo)
+## Full build completed, 2026-12-18
 
-    python3 tools/ingest_wesley_notes.py fetch
-    python3 tools/ingest_wesley_notes.py parse
-    python3 tools/load_ccel.py --units tools/data/wesley_notes_units.json --write
+Worktree: `/Users/spencer/Programming/council/wesley-notes`, branch
+`codex/wesley-notes`, based on PR 186 at `a866b1d`. The full database was
+copied with SQLite's backup API from `council/assets/theology.db`; the shared
+live database and the earlier `withdraw` release candidate were left alone.
 
-then the usual corpus build (`build_chunks.py --write`, `build_embeddings.py
---write`, `build_packs.py`, id ledger, pack catalogue).
+The fetched CCEL text and all three scan witnesses reproduce the committed
+units file exactly. All ingester self-tests pass. The full pipeline ran:
 
-Checked on a copy of the sample `assets/theology.db.gz` only: the load
-inserted 1 source and 349 units at ids 188115-188463 (above the published mark
-188114); every existing unit and source was byte-for-byte unchanged; and
-`build_packs.check_id_space` reports id space 4 unchanged, "this build only
-appends".
+```sh
+python3 tools/ingest_wesley_notes.py fetch
+python3 tools/ingest_wesley_notes.py parse
+python3 tools/load_ccel.py --units tools/data/wesley_notes_units.json --write
+python3 tools/tag_units.py --write
+python3 tools/build_chunks.py --write
+.venv/bin/python tools/build_embeddings.py --incremental --write
+python3 tools/audit_corpus.py
+python3 tools/audit_completeness.py
+python3 tools/prune_unprovenanced.py
+python3 tools/build_packs.py --write
+python3 tools/export_catalogue.py --out dist/sources.json
+```
 
-## Not tested
+| | Before | After |
+| --- | ---: | ---: |
+| Works | 732 | 733 |
+| Units | 109,755 | 110,104 |
+| Chunks and vectors | 457,982 | 459,632 |
+| Tag associations | 243,185 | 244,325 |
+| Characters | 482,742,477 | 484,493,008 |
+| ID space | 4 | 4 |
 
-- The full-database load, chunking, embeddings and `build_packs.py` on the
-  real corpus. `f-methodist` grows by about 1.75 M characters; if that makes
-  the Methodist download too large, the Notes could be given their own
-  fragment by author or title, but that is a choice for the pack layout.
-- Either app build (Apple or Flutter) reading the new units, and how the
-  reader's paragraph segmentation handles long verse notes.
-- CHANGELOG.md: the entry is in the PR description, left out of the PR so it
-  doesn't conflict with other open branches.
+The Notes are source 1623, units 188115–188463, above the old published mark
+188114. Every existing row in `sources`, `content_units`, `content_chunks`,
+`chunk_embeddings`, `content_tags`, `traditions`, `source_types`, `authors`,
+`tags` and `branches` was compared with the pre-load snapshot: none changed
+or disappeared. `PRAGMA quick_check` passes. Evidence is in
+`dist/append-verification.json` and the build logs in `dist/`.
+
+The completeness audit finds no contents-only work, missing New Advent part
+or missing manifest work. The provenance audit has nothing to remove. The
+corpus classifier adds 346 primary-text units and the three already documented
+reference-list false positives; its existing summary/boilerplate counts and
+three sources with no confidently-primary unit are unchanged. These checks
+do not newly certify every older work in the corpus.
+
+The bundled KJV's schema, logical rows and FTS postings match the old core.
+Its regenerated SQLite FTS shadow pages differ physically, so the original
+`assets/theology.db.gz` is retained. The built-in pack catalogue and ID ledger
+are updated, and the changelog entry is now present.
+
+## Checks through both apps
+
+`WesleyNotesReleaseTests.swift` and `test/wesley_notes_release_test.dart`
+are opt-in tests of the real built files. Each passed with a fresh core and
+again after installing the previous prepared Methodist collection. They run
+the app's actual `PackService`, including checksum, decompression, merge and
+FTS rebuilding; compare all 349 sections with the units file; check that
+segmentation leaves no words inaccessible; require 1,650 vectors covering
+every new unit; find the restored Matthew quotation in FTS; and preserve the
+old passages under their original IDs. FTS's external-content integrity
+check also passes.
+
+Related pack, library and segmentation tests passed: 25 Swift tests and
+199 Flutter tests in the selected suites. Flutter analysis of the new test
+passes. The local Flutter is 3.50.0 / Dart 3.14.0, newer than CI's 3.44.8;
+its temporary dependency/registrant changes are excluded from the change.
+
+To repeat the release smoke tests from this worktree:
+
+```sh
+export COUNCIL_WESLEY_PACKS="$PWD/dist/corpus-v20"
+# Leave this unset for a fresh installation; set it to test the upgrade:
+export COUNCIL_WESLEY_BASELINE_PACKS="$PWD/../withdraw/dist/corpus-v20"
+flutter test test/wesley_notes_release_test.dart
+swift test --package-path apple/CouncilCore --build-system native \
+  --filter WesleyNotesReleaseTests
+```
+
+The unit tests run on the Mac. No signed application binaries, physical-device
+checks or visual reader inspection were done for this content addition.
+
+## Prepared release files, still unpublished
+
+Use **`wesley-notes/dist/corpus-v20`**, not `dist/packs` and not the older
+`withdraw/dist/corpus-v20` without incorporating Wesley. It has all 52 files
+and `manifest.json`, totalling **302,665,974 bytes** in 41 collections.
+Only `f-methodist.db.gz` differs from the previously prepared v20; the other
+51 archives are reused byte for byte. This keeps the decision to reuse 44
+published v19 archives: there are still only eight changed fragments against
+v19. Every staged file's size and SHA-256 matches the manifest.
+
+New Methodist fragment: 3,475,968 bytes, four works, 529 units, 5,297 chunks;
+SHA-256 `eb527329961326986e492536ba8d90c4d9d0a52161087ddc48caec9c652fcc63`.
+The whole Methodist & Wesleyan collection includes Whitefield as well:
+five works, 4.7 MB. Creeds & Confessions shares this fragment and becomes
+63 works, 9.8 MB.
+
+**Publish with the pending app release for ID space 4.** The currently
+public packs are still `corpus-v19`, and the latest public app is
+2026.12.13, so unchanged space 4 here does not make these packs compatible
+with the public space-3 app. Follow `RELEASING.md`: stage the complete folder,
+verify the release candidate against it, then make the packs current only
+with the matching app release. Keep `withdrawn` and `withdrawnTraditions`
+from this manifest. No release has been uploaded or made current by this work.
+
+`dist/sources.json` is the newly exported website catalogue. It still needs
+to accompany publication in the website repository. The original text defects
+listed above remain; this build makes no additional corrections to Wesley.

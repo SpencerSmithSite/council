@@ -632,8 +632,13 @@ and in `~/Documents/council research/research/acquisition-roadmap.md`.
        cheapest correction available: it is the only item on this list that a
        shipped pack description had already promised. **Built 2026-12-17**
        (`ingest_wesley_notes.py`, 349 units, corroborated against three
-       printings; see `SOURCES.md`). Left: load it, rebuild the corpus and
-       packs, and release. See `docs/handoff-2026-12-17-wesley-notes.md`.
+       printings; see `SOURCES.md`). **Full corpus and pack build verified
+       2026-12-18:** 349 new units and 1,650 new vectors, existing rows
+       unchanged, id space 4 unchanged. The release candidate is
+       `wesley-notes/dist/corpus-v20` (one updated Methodist fragment and the
+       other 51 from the prepared v20). Still unpublished: it goes with the
+       pending app release for space 4. See
+       `docs/handoff-2026-12-17-wesley-notes.md` for checks and release steps.
 6b. [x] **A Wikisource ingester** — done 2026-08-30, `ingest_wikisource.py`,
        and it brought Vatican I, thirty Leonine encyclicals, the Dordrecht
        Confession and the complete Menno Simons with it. Two things it learned
@@ -887,6 +892,15 @@ These are the things it found wrong or missing in the app as it stands.
       The 44 reused files still list Quaker and Adventist among their
       traditions, with no works. The manifest's `withdrawnTraditions` has the
       apps delete both names.
+
+      **Updated 2026-12-18:** the candidate incorporating Wesley's New
+      Testament Notes is now `wesley-notes/dist/corpus-v20`: 733 works,
+      110,104 units, 484.5 M characters, 302.7 MB. It replaces only the
+      Methodist file from the prepared folder above and reuses the other 51;
+      the eight changed fragments and 44 reused from v19 remain the same.
+      Both apps' pack installers passed fresh-install and upgrade checks.
+      Still unpublished; use this candidate for the pending space-4 app
+      release. See `docs/handoff-2026-12-17-wesley-notes.md`.
 - [ ] **Give the Marganitha its name.** Abdisho's *Marganitha*, the Church
       of the East's own doctrinal manual, is in the library as Appendix B of
       Badger's vol. II, and nothing on the shelf, in Search or in a citation

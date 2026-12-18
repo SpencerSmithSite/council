@@ -487,6 +487,11 @@ description names it from then on.
   title page. The transcription gives the notes without Wesley's revised
   translation of the text, and the source row says so.
 
+  Loaded into the full corpus and built into the Methodist fragment on
+  2026-12-18: 349 units, 1,650 chunks and vectors, with every existing corpus
+  row unchanged and id space still 4. The release files are prepared, not
+  published; see `docs/handoff-2026-12-17-wesley-notes.md`.
+
   Corroborated chapter by chapter against archive.org's OCR of three printings
   (Eaton & Mains, New York; Cordeux, London, 1813; Lane & Tippett, New York,
   1846) by word-triple containment: lowest section 0.73, median 0.89. The
