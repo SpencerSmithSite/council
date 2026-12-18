@@ -60,6 +60,17 @@ reader hit ranges are found in the original string, preserving UTF-16 offsets.
   theme check pass. The real-model spelling test confirms identical embeddings
   for old/modern inputs, refreshes an existing affected vector, keeps an
   unaffected vector byte-for-byte, and verifies incremental idempotence.
+- Hosted Flutter analysis and tests pass. The Linux desktop run executes all
+  40 queries after updating its recorder to ignore the index-existence probe.
+  Its strict comparison remains red only for the documented
+  `kw-covenant-abraham` and `edge-long` runtime drift: 766 differences confined
+  to their vectors/vector rankings and `edge-long`'s consequent Ask ranking.
+  A recursive comparison of the regenerated artifact found **zero unexpected
+  differences**, with every lexical stage unchanged and both query inputs
+  unchanged by normalisation. The fixture is retained as its README requires.
+  See [run 50402472218](https://github.com/SpencerSmithSite/council/actions/runs/50402472218)
+  (code commit `468c6ac`) and
+  `docs/benchmarks/search-spelling-linux-golden-review-2026-12-18.json`.
 
 Full-corpus checks used copies, never the shared live database. The copies
 contain the 733-work Wesley snapshot plus PR 187's nine prepared works:

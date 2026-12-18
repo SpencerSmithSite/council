@@ -1,0 +1,32 @@
+{
+  "differences": 766,
+  "fields": [
+    {
+      "id": "edge-long",
+      "field": "rag",
+      "count": 7
+    },
+    {
+      "id": "edge-long",
+      "field": "vector",
+      "count": 381
+    },
+    {
+      "id": "edge-long",
+      "field": "vectorTop",
+      "count": 348
+    },
+    {
+      "id": "kw-covenant-abraham",
+      "field": "vector",
+      "count": 17
+    },
+    {
+      "id": "kw-covenant-abraham",
+      "field": "vectorTop",
+      "count": 13
+    }
+  ],
+  "unexpected": [],
+  "runtimeQueryInputsUnchanged": true
+}
