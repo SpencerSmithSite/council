@@ -173,6 +173,10 @@ WORKS = [
         "author": "Church of England",
         "editor": "Thomas Cranmer; John Jewel",
         "drop": set(),
+        # The Admonition is printed before each book; the second copy says
+        # which.
+        "names": {"front:admonition_to_ministers":
+                  "An Admonition to All Ministers Ecclesiastical (Second Book)"},
         "gaps": 148,
         "notes": (
             "Certain Sermons or Homilies Appointed to be Read in Churches: the "
@@ -457,7 +461,7 @@ def sentences(paras):
 
 # Headings that say nothing without the division they sit in.
 GENERIC = re.compile(
-    r"^(?:(?:The\s+)?(?:First|Second|Third|Fourth|Fifth|Sixth)\b.{0,20}Part"
+    r"^(?:(?:The\s+)?(?:First|Second|Third|Fourth|Fifth|Sixth)\b.{0,20}(?:Part|Chapter)"
     r"|(?:Morning|Evening) Prayer|The Collect|The Preface|Thanksgivings"
     r"|(?:For )?The (?:Epistle|Gospel)\b.*"
     r"|The Prayer as in that time it was Published)\.?$", re.I)

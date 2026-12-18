@@ -55,31 +55,82 @@ Nine new works, appended, replacing nothing published:
   "(part n)". Canons one per canon; the Psalter one per morning or evening
   ("Psalms 1-5 (Morning Prayer)"; Psalm 119's days by their Latin section
   heads); Calvin's catechism one per Sunday from its marginal marks, with
-  the printer's misnumbering (36 set as 26) read in order.
+  the printer's misnumbering (36 set as 26) read in order. The Admonition
+  printed before each book of Homilies is titled for the second book the
+  second time, so no two units share a title.
 - **Checked.** Every word of each kept text is present in its units, and no
   word was added. `tools/test_ingesters.py` has `test_eebo_formularies`
   (counts, credit, glyphs, gap counts, Calvin's Sundays, refusal without the
   waiver, nothing replaced). All tests pass.
-- **Append only.** On a copy of the sample database: 9 sources and 759 units
-  at ids 188115-188873, above the published mark 188114; every existing
-  source and unit byte-for-byte unchanged; `build_packs.check_id_space`
-  reports id space 4 unchanged, "this build only appends". `load_ccel.py`
-  creates one new source type, **Church Order**, for the Canons and the
-  Cambridge Platform.
+- **Append only.** See the pipeline rehearsal below.
 
 ## Held: old-spelling search comes first
 
 `SOURCES.md` and `TODO.md` say early-modern English goes in only once search
 understands old spelling (*vertue*, *heauen*). So these are ready but not
-loaded. When *Search that understands old spelling* is done:
+loaded.
 
-    python3 tools/ingest_eebo.py fetch
-    python3 tools/ingest_eebo.py parse
-    python3 tools/load_ccel.py --units tools/data/eebo_units.json --write
+## The full pipeline, so they work like everything else
 
-then the usual corpus build (`build_chunks.py --write`,
-`build_embeddings.py --write`, `build_packs.py`, id ledger, pack catalogue).
-If PR 186 (Wesley's Notes) loads first, the ids simply start higher.
+The nine works go through exactly the path every other work takes: an
+ingester writes the shared units format (`title`, `date`, `tradition`,
+`kind`, `url`, `rights`, `collection`, `author`, `editor`, `notes`, and
+`units` of `number`, `title`, `content`), `load_ccel.py` inserts them, and
+the corpus build makes their tags, chunks, embeddings and packs. Nothing in
+that path is per-work: once the units are in `content_units`, the tools
+pick them up.
+
+**Embeddings are made only at corpus build time**, from the full database
+on the Mac (the ONNX model, `assets/model/model_quantized.onnx`, isn't in
+the repository). So the new works become searchable by meaning only when
+Claude Code runs the sequence below. When old-spelling search is done, run
+`TODO.md`'s *Publishing a corpus change* sequence, in order:
+
+```bash
+python3 tools/ingest_eebo.py fetch && python3 tools/ingest_eebo.py parse
+python3 tools/load_ccel.py --units tools/data/eebo_units.json --write   # also rebuilds the FTS index
+python3 tools/tag_units.py --write            # topic tags; the step that gets skipped
+python3 tools/build_chunks.py --write
+.venv/bin/python tools/build_embeddings.py --incremental --write   # --incremental, and .venv
+python3 tools/audit_corpus.py && python3 tools/audit_completeness.py
+python3 tools/prune_unprovenanced.py          # touches only sources without a URL; these have one
+python3 tools/build_packs.py --write          # expect "id space 4 (unchanged ...)"
+```
+
+then upload `dist/packs` to the release, and refresh the site's source list
+(`tools/export_catalogue.py --out <site>/public/council/assets/data/sources.json`)
+and the README counts, as on 2026-12-15.
+
+**Rehearsed here on a copy of the sample database** (everything but the
+embeddings and the pack write):
+
+- `load_ccel.py`: 9 sources, 759 units at ids 188115-188873, above the
+  published mark 188114; every existing source and unit byte-for-byte
+  unchanged. Full-text search finds the new text at once (the loader
+  rebuilds `content_fts`). One new source type, **Church Order**, for the
+  Canons and the Cambridge Platform.
+- `tag_units.py`: 568 of the 629 Anglican units and 108 of the 127 Reformed
+  ones tagged, all 3 Baptist. The keyword tagger reads modern spelling, so
+  old spellings (*baptisme*, *faithe*) can miss a tag; worth a look when
+  old-spelling search lands, since it could feed the tagger too.
+- `build_chunks.py`: 2,804 chunks for the new units, the same
+  `unit_id * 1000 + sequence` ids as the rest, so `--incremental` embeds
+  only these.
+- `audit_corpus.py`: 0 sources with no primary text; 21 of the 759 units
+  marked "unknown" for repeated phrases (Prayer Book collects, canons,
+  catechism answers), the same false positive the Wesley handoff records,
+  and genuine text. `audit_completeness.py`: nothing flagged.
+- `build_packs.py` dry run: no new work in the bundled core (so no app
+  release is needed for them); the Genevan Catechism goes to `f-calvin`,
+  the rest to `f-anglican` (+2.5 M characters), `f-reformed` and
+  `f-baptist`; "id space 4 (unchanged, this build only appends)".
+
+**PR 186 (Wesley's Notes)** has the same units format and loads the same
+way, so it needs nothing more in code. Its handoff lists the build as
+`build_chunks`, `build_embeddings`, `build_packs`, and leaves out
+`tag_units.py --write`, the `--incremental` flag with `.venv/bin/python` on
+the embeddings, the two audits and the source-list refresh. Run the full
+sequence above for it too; one run covers both PRs if they load together.
 
 ## Already in Council
 
@@ -127,10 +178,8 @@ clone.
 
 ## Not tested
 
-- The full-database load, chunks, embeddings and `build_packs.py` on the real
-  corpus. By `tools/data/packs.json`, the Genevan Catechism falls into
-  `f-calvin` (author John Calvin) and the rest into their traditions'
-  fragments; `f-anglican` grows by about 2.5 M characters.
+- The embeddings and the pack write, which need the full database and the
+  model on the Mac.
 - Either app reading the new units, and how the reader shows `[…]` and
   long Prayer Book rubrics (the ¶ marks are kept).
 - `CHANGELOG.md`: the entry is in the PR description, left out of the PR so
