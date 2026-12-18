@@ -101,6 +101,11 @@ then upload `dist/packs` to the release, and refresh the site's source list
 (`tools/export_catalogue.py --out <site>/public/council/assets/data/sources.json`)
 and the README counts, as on 2026-12-15.
 
+Before publishing, check **each pack's description against the works actually
+included in that pack**. Correct any description that lists a work the pack
+does not contain; the manifest, catalogue and app descriptions must agree
+with the built pack's contents.
+
 **Rehearsed here on a copy of the sample database** (everything but the
 embeddings and the pack write):
 
