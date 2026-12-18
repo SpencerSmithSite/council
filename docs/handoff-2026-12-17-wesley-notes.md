@@ -81,6 +81,14 @@ Worktree: `/Users/spencer/Programming/council/wesley-notes`, branch
 copied with SQLite's backup API from `council/assets/theology.db`; the shared
 live database and the earlier `withdraw` release candidate were left alone.
 
+For further corpus builds, use `wesley-notes/assets/theology.db`. A complete
+copy is also preserved at
+`council/assets/theology.wesley-2026-12-18.db.presafe`. The older shared live
+database still has 732 works, whereas this branch's ledger records 733:
+reloading Wesley into that older database against the new ledger would
+allocate different IDs. Continue from the verified snapshot, or bring the
+shared database forward from it before the next ingest.
+
 The fetched CCEL text and all three scan witnesses reproduce the committed
 units file exactly. All ingester self-tests pass. The full pipeline ran:
 
