@@ -17,6 +17,13 @@ class SearchSpellingTests(unittest.TestCase):
         self.assertEqual(normalize(original), original)
         self.assertEqual(normalize('Vertue HEAUEN sinne iustifie loue'), 'Virtue HEAVEN sin justify love')
 
+    def test_ambiguous_vs_and_powre_stay_unchanged(self):
+        for original in ('vs', 'vs.', 'VS', 'Calvin vs Arminius', 'John 3, vs. 16',
+                         'powre', 'Powre out thy wrath', 'POWRE'):
+            self.assertEqual(normalize(original), original)
+        self.assertNotIn('vs', VARIANTS)
+        self.assertNotIn('powre', VARIANTS)
+
     def test_real_passages(self):
         cases = json.loads((Path(__file__).resolve().parent.parent/'shared/search/cases.json').read_text())
         for case in cases:

@@ -7,6 +7,13 @@ file. Unknown words pass through. Grammar such as *hath*, *saith* and *doth*
 stays as it is. Modern *true*, *clue*, *bee* and *doe*, names in other scripts,
 and parts of larger words are preserved.
 
+Version 3 also leaves *vs* and *powre* alone. Modern *vs* can mean versus or
+verses, and early modern *powre* can mean pour, so neither has an unambiguous
+whole-word equivalent. Version 2 mapped them to *us* and *power* respectively;
+the version bump rebuilds existing app indexes without those mappings. Python
+build tools read version 3 from this same file; their incremental embedding
+fingerprints also refresh any inputs affected by a removed mapping.
+
 When the equivalences change, increment `version`, regenerate both tables,
 and run `build_embeddings.py --incremental` before building new packs.
 The apps rebuild their disposable spelling index when its version changes.

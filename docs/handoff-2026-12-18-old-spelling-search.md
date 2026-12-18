@@ -3,16 +3,22 @@
 Branch `codex/old-spelling-search`, based on main after PR 186. Work is in the
 existing `/Users/spencer/Programming/council/wesley-notes` worktree to reuse
 the corpus and build caches. Draft [PR 189](https://github.com/SpencerSmithSite/council/pull/189)
-contains the work; nothing is merged or published, and PR 187 is unchanged.
+contains the work; nothing is merged or published. PR 187's code and corpus
+data are unchanged; its handoff also receives the pack-description check.
 
 ## What changed
 
-`shared/search/spelling.json` is the shared, versioned table of 326 explicit
+`shared/search/spelling.json` is the shared, versioned table of 324 explicit
 whole-word equivalents. Generated Dart and Swift tables are checked in CI;
 Python reads the same file. This is a bounded spelling table, not a grammar
 moderniser or a general spellchecker. Unknown words pass through. Greek,
 combining marks, larger words, and modern words such as *true*, *clue*, *bee*
 and *doe* are covered by negative tests. See `shared/search/README.md`.
+
+Following BORG's review, version 3 removes the ambiguous *vs* → *us* and
+*powre* → *power* pairs. Dart, Swift and Python regression tests preserve
+both words, including versus/verses queries and *powre out thy wrath*.
+Both generated app tables use version 3; Python reads it from the shared JSON.
 
 Both apps retain the original `content_fts` index. A contentless
 `spelling_fts` index holds only units whose content or title changes under
@@ -44,9 +50,9 @@ reader hit ranges are found in the original string, preserving UTF-16 offsets.
 
 ## Verification
 
-- Flutter **3.44.8**, the CI-pinned toolchain: full analysis clean; **1,907
+- Flutter **3.44.8**, the CI-pinned toolchain: full analysis clean; **1,908
   tests passed**, with two opt-in release/benchmark tests skipped.
-- Swift: **841 tests in 86 suites passed**, including pack, search, anchor,
+- Swift: **842 tests in 86 suites passed**, including pack, search, anchor,
   reader and prompt goldens. The two pre-existing query-encoder runtime
   tolerance cases (`ent-catholic`, `edge-long`) remain known issues. The full
   local suite needed ordinary macOS audio-component access; a restricted run
@@ -89,7 +95,11 @@ files are not an official release's fragment layout.
 
 ## Size and speed
 
-The report in `docs/benchmarks/search-spelling-2026-12-18.json` is generated
+The report in `docs/benchmarks/search-spelling-2026-12-18.json` records the
+initial version-2 table (326 pairs), before BORG's two removals. Those index
+measurements and vector-refresh counts above must be rerun with version 3
+when preparing the production packs; they are retained as dated evidence.
+The report is generated
 from actual Swift and Dart runs. Each search is warmed once, then measured
 seven times; the table gives the median in milliseconds. Before runs use the
 current query normalisation with the supplementary index absent, isolating
@@ -144,6 +154,8 @@ the library's text is stored. The model and vector width do not grow.
 
 3. Stage the official fragment layout, manifest and catalogue; validate
    fresh installs and upgrades against those actual files in both apps.
+   **Check each pack's description against its actual contents**, so it never
+   lists a work that the pack does not contain.
    **Compare vectors as well as text before reusing an archive.** In this
    rehearsal, normalisation affects 27 existing published fragments plus the
    core. The earlier eight-new/44-reused archive plan cannot simply be carried

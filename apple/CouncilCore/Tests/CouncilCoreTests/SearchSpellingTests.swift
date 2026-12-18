@@ -26,6 +26,16 @@ private struct SpellingCase: Decodable, Sendable {
         #expect(SearchSpelling.normalize(untouched) == untouched)
     }
 
+    @Test func ambiguousVsAndPowreStayUnchanged() {
+        for original in ["vs", "vs.", "VS", "Calvin vs Arminius", "John 3, vs. 16",
+                         "powre", "Powre out thy wrath", "POWRE"] {
+            #expect(SearchSpelling.normalize(original) == original)
+        }
+        #expect(SearchSpelling.word("vs") == "vs")
+        #expect(SearchSpelling.word("powre") == "powre")
+        #expect(QueryShaping.ftsMatchQuery("powre") == "\"powre\"*")
+    }
+
     @Test func realPassagesSearchAndAskKeepTheirOriginalText() async throws {
         let harness = try await Harness()
         defer { harness.close() }

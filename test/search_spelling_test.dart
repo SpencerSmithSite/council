@@ -96,6 +96,24 @@ void main() {
         tokenizer.encode('heaven love justify'));
   });
 
+  test('ambiguous vs and powre stay unchanged in search inputs', () {
+    for (final original in [
+      'vs',
+      'vs.',
+      'VS',
+      'Calvin vs Arminius',
+      'John 3, vs. 16',
+      'powre',
+      'Powre out thy wrath',
+      'POWRE',
+    ]) {
+      expect(SearchSpelling.normalize(original), original);
+    }
+    expect(SearchSpelling.word('vs'), 'vs');
+    expect(SearchSpelling.word('powre'), 'powre');
+    expect(DatabaseService.ftsMatchQuery('powre'), '"powre"*');
+  });
+
   test('modern word and phrase searches find real TCP passages in their scope',
       () async {
     final before =

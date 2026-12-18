@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "description": "Whole-word search equivalences; stored/displayed text and grammatical forms are unchanged. Unknown words pass through.",
   "variants": {
     "aboue": "above",
@@ -208,7 +208,6 @@
     "oure": "our",
     "ourselues": "ourselves",
     "owne": "own",
-    "powre": "power",
     "powres": "powers",
     "praier": "prayer",
     "praiers": "prayers",
@@ -308,7 +307,6 @@
     "vpon": "upon",
     "vpright": "upright",
     "vprightnesse": "uprightness",
-    "vs": "us",
     "vse": "use",
     "vsed": "used",
     "vses": "uses",
