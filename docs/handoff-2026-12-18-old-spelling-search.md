@@ -2,8 +2,8 @@
 
 Branch `codex/old-spelling-search`, based on main after PR 186. Work is in the
 existing `/Users/spencer/Programming/council/wesley-notes` worktree to reuse
-the corpus and build caches. This prepares a draft PR; nothing is merged or
-published, and PR 187 is unchanged.
+the corpus and build caches. Draft [PR 189](https://github.com/SpencerSmithSite/council/pull/189)
+contains the work; nothing is merged or published, and PR 187 is unchanged.
 
 ## What changed
 

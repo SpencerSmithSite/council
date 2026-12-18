@@ -1995,7 +1995,7 @@ SOURCES.md, under *Found by comparison*.
       *sinne*. Needed before any early-modern English text goes in (see EEBO in
       SOURCES.md): a reader types modern spelling and finds the old, and the
       text itself is never modernised.
-      **Implemented 2026-12-18, both apps:** a shared table of 326 whole-word
+      **Implemented 2026-12-18 (PR #189), both apps:** a shared table of 326 whole-word
       equivalents feeds a disposable spelling index, queries, semantic
       embeddings and search tags. Source text, unit ids and annotation offsets
       stay original; spelling-equivalent quotes are Close. Full corpus checks
