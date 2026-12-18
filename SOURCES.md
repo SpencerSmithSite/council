@@ -576,10 +576,10 @@ Confession* (Shann, 1898) as the next two, and both are queued in `TODO.md`.
 One source, now that the Thirty-Nine Articles are properly sourced.
 
 - **Book of Common Prayer 1662** — already fetched for the Articles; the
-  liturgy itself is the larger part and is not yet ingested.
+  liturgy itself is the larger part and is not yet ingested. *(Keyed by EEBO-TCP; `tools/ingest_eebo.py` has it ready, held for old-spelling search. See EEBO-TCP under* Found by comparison*.)*
 - **Hooker**, *Of the Laws of Ecclesiastical Polity*.
 - **The Homilies** (1547, 1571) — referenced by Article 35, so the corpus
-  currently cites a document it does not contain.
+  currently cites a document it does not contain. *(Keyed by EEBO-TCP; `tools/ingest_eebo.py` has it ready, held for old-spelling search. See EEBO-TCP under* Found by comparison*.)*
 - **Newman**, *Apologia* and the Tracts.
 
 ### 6. Reformed — finish what is started
@@ -852,6 +852,33 @@ James Ussher. **One prerequisite:** the spelling is not modernised (*vertue*,
 *heauen*), so search has to understand old spelling before these go in. That
 is on `TODO.md`'s list.
 
+**Nine official texts are ready and held for that search** (2026-12-18,
+`tools/ingest_eebo.py`, units in `tools/data/eebo_units.json`). Each was taken
+from the TCP's own GitHub repository for the text, not from the open library's
+copy, and each file's `<availability>` carries the CC0 1.0 waiver, which the
+ingester refuses to run without. Only glyphs are modernised (long s, the old
+*v*-shaped *u*); spelling stays as printed. The unreadable places the keyers
+marked stay as `[…]`, counted and asserted per work.
+
+| Work | TCP | Printing keyed | Tradition, kind | Units |
+|---|---|---|---|---|
+| The Book of Common Prayer (1662) | A28758 | London, 1693 (Wing B3687) | Anglican, Liturgy | 255 |
+| The Books of Homilies (1547-1571) | A32977 | London, 1687 (Wing C4091I) | Anglican, Sermon | 199 |
+| The Canons of 1604 | A32989 | London, 1678 (Wing C4101) | Anglican, Church Order | 143 |
+| Jewel, *An Apology of the Church of England* (1562), trans. Anne Bacon | A04459 | London, 1564 (STC 14591) | Anglican, Treatise | 32 |
+| The Savoy Declaration of Faith (1658) | A52591 | London, 1659 (Wing N1487) | Reformed, Confession | 38 |
+| The Directory for the Public Worship of God (1644) | A36061 | London, 1644 (Wing D1545) | Reformed, Liturgy | 19 |
+| The Cambridge Platform (1648) | N00105 | Cambridge, Mass., 1671 (Evans 159) | Reformed, Church Order | 21 |
+| Calvin, *The Genevan Catechism* (1545) | A17610 | Geneva, 1556 (STC 4380) | Reformed, Catechism | 49 |
+| The Standard Confession (1660) | A77414 | London, 1660 (Wing B4559) | Baptist, Confession | 3 |
+
+Left out on purpose: the Prayer Book's tables of lessons, calendar and tables
+of feasts (apparatus, as the 1662 entry in `TODO.md` warns); the Savoy
+Platform, already in from Schaff, whose last pages this printing lacks; the
+1649 Cambridge Platform (A55001), which has far more unreadable places than
+the 1671 printing. Every word of each kept text was checked present in its
+units.
+
 ### 2. Denominational records before 1931
 
 About 570 official documents: disciplines, manuals, constitutions and
@@ -905,7 +932,8 @@ date rather than his name.
 Single works the iPhone app shows that Council lacks: Charnock's *Existence
 and Attributes of God*, Gill's *The Cause of God and Truth*, Benjamin Keach's
 *Baptist Catechism* (1693) and *Tropologia*, Beddome's exposition of the
-Baptist Catechism (1752), Calvin's Genevan Catechism (1542), and Aquinas's
+Baptist Catechism (1752), Calvin's Genevan Catechism (1542; the 1556 English
+of the 1545 Latin is ready from EEBO-TCP, held for old-spelling search), and Aquinas's
 *Summa contra Gentiles* (English Dominican translation, 1923–29, public domain
 by date). Every one is old enough to be public domain; find a clean
 transcription for each.
@@ -1174,17 +1202,18 @@ transcription is complete before planning around it. Companions:
   Ten Theses of Berne, the First Helvetic Confession, the Gallican
   Confession, the Second Scotch Confession, the Lambeth Articles, the Irish
   Articles, the Arminian Articles (Remonstrance), the Savoy Declaration's
-  doctrine (its Platform of Discipline is in), the Congregational
+  doctrine (its Platform of Discipline is in; the Declaration is ready from
+  EEBO-TCP, held for old-spelling search), the Congregational
   declarations of 1833, 1865 and 1871, the Waldensian, Cumberland
   Presbyterian, Auburn Declaration and Geneva Free Church statements. Several
   may share the parallel-column problem `ingest_schaff.py` already gates.
 - Ursinus, *Commentary on the Heidelberg Catechism* (1888 printing,
   archive.org `commentaryofzach00ursiuoft`).
 - Beza's Confession (scan marked CC0; old spelling).
-- The Cambridge Platform (1648).
+- The Cambridge Platform (1648). *(Keyed by EEBO-TCP; `tools/ingest_eebo.py` has it ready, held for old-spelling search. See EEBO-TCP under* Found by comparison*.)*
 - The 1855 Edinburgh volume of the Westminster standards (archive.org
   `confessionoffait00chur_0`), for what the app lacks of them: the Directory
-  for Public Worship, the Form of Church Government, the Directory for
+  for Public Worship (ready from EEBO-TCP, held for old-spelling search), the Form of Church Government, the Directory for
   Family Worship, the Sum of Saving Knowledge, the National Covenant and the
   Solemn League and Covenant.
 - The First Book of Discipline (1560).
@@ -1194,13 +1223,15 @@ transcription is complete before planning around it. Companions:
 - The Prayer Books: US 1928, Canadian 1918, Irish 1926 and the English
   proposed book of 1928, all on `justus.anglican.org` (check that each is
   complete; that host refused this toolchain's TLS in the 2026-08-30 audit).
-- Jewel, *An Apology of the Church of England*; Cranmer in the Parker
+- Jewel, *An Apology of the Church of England* *(Keyed by EEBO-TCP; `tools/ingest_eebo.py` has it ready, held for old-spelling search. See EEBO-TCP under* Found by comparison*.)*; Cranmer in the Parker
   Society volumes.
-- No modern public-domain text found for the Canons of 1604.
+- No modern public-domain text found for the Canons of 1604; the 1678
+  printing keyed by EEBO-TCP is ready, held for old-spelling search.
 
 **Baptist**
 
-- The Orthodox Creed (1679); the Standard Confession (1660); the Free Will
+- The Orthodox Creed (1679; not in EEBO-TCP); the Standard Confession (1660;
+  ready from EEBO-TCP, held for old-spelling search); the Free Will
   Baptist *Treatise*; the Abstract of Principles (1858); the Baptist Faith
   and Message of 1925 (check its status).
 

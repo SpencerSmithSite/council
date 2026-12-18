@@ -506,6 +506,13 @@ Ordered by how badly the absence distorts an answer.
         rule here.
 
       Anglican holds Ryle, Law, Newton and Lightfoot, and still no liturgy.
+
+      **Route found, 2026-12-18:** EEBO-TCP A28758, a hand-keyed 1693
+      printing of the 1662 book, CC0. `tools/ingest_eebo.py` takes it with
+      the tables of lessons, calendar and feasts left out, and the Psalter
+      cut by its days. Held, with eight other formularies from the same
+      source, until *Search that understands old spelling* is done. See
+      `docs/handoff-2026-12-18-eebo.md`.
 - [ ] **Scottish Book of Common Prayer (1912)** — the thing Gutenberg 29622
       actually is, already cached at `.cache/gutenberg/bcp29622.txt`. Public
       domain on date (1912, well before the 1929 cutoff) and a genuine Anglican
@@ -2000,9 +2007,12 @@ SOURCES.md, under *Found by comparison*.
       embeddings and search tags. Source text, unit ids and annotation offsets
       stay original; spelling-equivalent quotes are Close. Full corpus checks
       and timings are in `docs/handoff-2026-12-18-old-spelling-search.md`.
-      PR 187 stays held until this change is reviewed and merged, its branch
-      is rebased, and its production corpus and pack build is checked with the
-      matching app. No EEBO works are published by this change.
+      **Merged 2026-12-18 (PR #189), spelling table version 3.** PR 187's
+      search hold is cleared; the nine formularies are ready in
+      `tools/data/eebo_units.json` (the 1662 Prayer Book, the Homilies, the
+      Canons of 1604, Jewel's *Apology*, the Savoy Declaration, the
+      Westminster Directory, the Cambridge Platform, Calvin's Genevan
+      Catechism, the Standard Confession).
 
 - [ ] **"My church" scope that follows the family tree.** Tradition scoping
       already exists (`tradition_id IN` in `DatabaseService`). Add the
