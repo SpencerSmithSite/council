@@ -256,7 +256,7 @@ public actor Retrieval {
         var seen = Set<Int>()
         var calls: [LexicalCall] = []
         for (kind, match) in tiers where !match.isEmpty && rows.count < limit {
-            let found = try await searchFTS(match, filter: filter, limit: limit)
+            let found = try await searchFTS(match, filter: filter, limit: limit, literalFirst: kind == .phrase)
             calls.append(LexicalCall(kind: kind, limit: limit, rows: found))
             for row in found where seen.insert(row.id).inserted {
                 rows.append(row)
@@ -270,22 +270,38 @@ public actor Retrieval {
 
     /// One FTS5 query, best bm25 first, inside `filter` when it has one.
     private nonisolated func searchFTS(_ match: String, filter: (sql: String, arguments: StatementArguments),
-                                       limit: Int) async throws -> [ContentUnitRow] {
-        var arguments: StatementArguments = [match]
-        arguments += filter.arguments
-        arguments += [limit]
-        return try await database.read { [arguments] db in
-            try Self.fetchRows(db, sql: """
+                                       limit: Int, literalFirst: Bool = false) async throws -> [ContentUnitRow] {
+        try await database.read { db in
+            func run(_ table: String, _ expression: String) throws -> [ContentUnitRow] {
+                var arguments: StatementArguments = [expression]
+                arguments += filter.arguments
+                arguments += [limit]
+                return try Self.fetchRows(db, sql: """
                 SELECT \(ContentUnitRow.columns), fts.rank
-                FROM content_fts fts
+                FROM \(table) fts
                 JOIN content_units cu ON fts.rowid = cu.id
                 JOIN sources s ON cu.source_id = s.id
                 LEFT JOIN traditions t ON s.tradition_id = t.id
                 LEFT JOIN source_types st ON s.source_type_id = st.id
-                WHERE content_fts MATCH ?\(filter.sql)
+                WHERE \(table) MATCH ?\(filter.sql)
                 ORDER BY fts.rank, cu.id
                 LIMIT ?
                 """, arguments: arguments)
+            }
+            let original = try run("content_fts", match)
+            let folded = SearchSpelling.normalize(match)
+            var rankings = [original]
+            if folded != match { rankings.append(try run("content_fts", folded)) }
+            if let variantMatch = SearchSpelling.variantMatch(folded), try db.tableExists("spelling_fts"),
+               try Int.fetchOne(db, sql: "SELECT rowid FROM spelling_fts LIMIT 1") != nil {
+                rankings.append(try run("spelling_fts", variantMatch))
+            }
+            if literalFirst && rankings.count > 1 {
+                var seen = Set<Int>()
+                return Array((original + SpellingIndex.fuse(Array(rankings.dropFirst()), limit: limit))
+                    .filter { seen.insert($0.id).inserted }.prefix(limit))
+            }
+            return SpellingIndex.fuse(rankings, limit: limit)
         }
     }
 
@@ -641,7 +657,7 @@ public actor Retrieval {
         precondition(!scope.isEmpty, "searchScoped needs a non-empty scope")
 
         var clauses: [String] = []
-        var arguments: StatementArguments = [match]
+        var arguments: StatementArguments = []
         if !scope.sourceIds.isEmpty {
             clauses.append("s.id IN (\(Self.marks(scope.sourceIds.count)))")
             arguments += StatementArguments(scope.sourceIds)
@@ -650,23 +666,10 @@ public actor Retrieval {
             clauses.append("s.tradition_id IN (\(Self.marks(scope.traditionIds.count)))")
             arguments += StatementArguments(scope.traditionIds)
         }
-        arguments += [limit]
         let scopeClause = clauses.joined(separator: " OR ")
 
-        let rows = try await database.read { [arguments] db in
-            try Self.fetchRows(db, sql: """
-                SELECT \(ContentUnitRow.columns), fts.rank
-                FROM content_fts fts
-                JOIN content_units cu ON fts.rowid = cu.id
-                JOIN sources s ON cu.source_id = s.id
-                LEFT JOIN traditions t ON s.tradition_id = t.id
-                LEFT JOIN source_types st ON s.source_type_id = st.id
-                WHERE content_fts MATCH ?
-                  AND (\(scopeClause))
-                ORDER BY fts.rank, cu.id
-                LIMIT ?
-                """, arguments: arguments)
-        }
+        let rows = try await searchFTS(match,
+            filter: (sql: "\n  AND (\(scopeClause))", arguments: arguments), limit: limit)
         return LexicalCall(kind: kind, limit: limit, rows: rows)
     }
 
@@ -835,7 +838,7 @@ public actor Retrieval {
         //      .where((t) => t.length > 2).toSet()`
         var terms = Set<[UInt16]>()
         var current: [UInt16] = []
-        for unit in DartText.lowercased(query).utf16 {
+        for unit in DartText.lowercased(SearchSpelling.normalize(query)).utf16 {
             if (unit >= 0x61 && unit <= 0x7A) || (unit >= 0x30 && unit <= 0x39) {
                 current.append(unit)
             } else {
@@ -860,7 +863,7 @@ public actor Retrieval {
             // U+FFFD, one code unit as the half was, so lengths still agree
             // with Dart's.
             let text = String(decoding: units[chunk.start..<end], as: UTF16.self)
-            let lower = Array(DartText.lowercased(text).utf16)
+            let lower = Array(DartText.lowercased(SearchSpelling.normalize(text)).utf16)
 
             var score = 0
             for term in terms where Self.containsCodeUnits(lower, term) {

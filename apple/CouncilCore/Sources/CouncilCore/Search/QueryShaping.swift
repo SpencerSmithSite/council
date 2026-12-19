@@ -64,7 +64,7 @@ public enum QueryShaping {
     public static func ftsTerms(_ query: String) -> [String] {
         // `replaceAll(RegExp(r'[^\p{L}\p{N}_\s]', unicode: true), ' ')`
         var cleaned = String.UnicodeScalarView()
-        for scalar in query.unicodeScalars {
+        for scalar in SearchSpelling.normalize(query).unicodeScalars {
             cleaned.append(keepsInFTS(scalar) ? scalar : " ")
         }
 
@@ -390,7 +390,7 @@ public enum QueryShaping {
     /// retrieval used, so it should call this rather than derive the subject a
     /// second way.
     public static func extractTags(_ query: String) -> [String] {
-        let units = Array(query.utf16)
+        let units = Array(SearchSpelling.normalize(query).utf16)
         var matched = OrderedSet<String>()
         for (phrase, slugs) in tagSynonyms where containsWord(phrase, in: units) {
             matched.insert(contentsOf: slugs)

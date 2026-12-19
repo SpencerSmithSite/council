@@ -1991,10 +1991,18 @@ SOURCES.md, under *Found by comparison*.
       says how much weight each citation can bear. *Ask's citations are PR
       #174, a draft as of 2026-12-14.*
 
-- [ ] **Search that understands old spelling.** *vertue*, *heauen*, *euery*,
+- [x] **Search that understands old spelling.** *vertue*, *heauen*, *euery*,
       *sinne*. Needed before any early-modern English text goes in (see EEBO in
       SOURCES.md): a reader types modern spelling and finds the old, and the
       text itself is never modernised.
+      **Implemented 2026-12-18 (PR #189), both apps:** a shared table of 324 whole-word
+      equivalents feeds a disposable spelling index, queries, semantic
+      embeddings and search tags. Source text, unit ids and annotation offsets
+      stay original; spelling-equivalent quotes are Close. Full corpus checks
+      and timings are in `docs/handoff-2026-12-18-old-spelling-search.md`.
+      PR 187 stays held until this change is reviewed and merged, its branch
+      is rebased, and its production corpus and pack build is checked with the
+      matching app. No EEBO works are published by this change.
 
 - [ ] **"My church" scope that follows the family tree.** Tradition scoping
       already exists (`tradition_id IN` in `DatabaseService`). Add the

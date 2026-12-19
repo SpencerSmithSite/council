@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:onnxruntime/onnxruntime.dart';
 
 import 'wordpiece_tokenizer.dart';
+import 'search_spelling.dart';
 
 /// Encodes a search query into the same vector space as the corpus.
 ///
@@ -54,7 +55,7 @@ class QueryEncoder {
   /// real tokens is the classic way to get a vector that looks plausible and
   /// retrieves badly.
   Future<Float32List> encode(String query) async {
-    final ids = _tokenizer.encode(query);
+    final ids = _tokenizer.encode(SearchSpelling.normalize(query));
     final length = ids.length;
 
     final inputIds = OrtValueTensor.createTensorWithDataList(

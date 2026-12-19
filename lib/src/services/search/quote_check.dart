@@ -1,4 +1,5 @@
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
+import 'search_spelling.dart';
 
 /// How closely a passage holds the words a reader typed.
 ///
@@ -584,6 +585,7 @@ class QuoteCheck {
   /// Whether two different words are one word spelled two ways: both four
   /// letters or more, one letter apart (two, when both have eight or more).
   static bool _sameWordSpeltDifferently(String a, String b) {
+    if (SearchSpelling.word(a) == SearchSpelling.word(b)) return true;
     final ra = a.runes.toList(), rb = b.runes.toList();
     final shorter = ra.length < rb.length ? ra.length : rb.length;
     if (shorter < 4) return false;

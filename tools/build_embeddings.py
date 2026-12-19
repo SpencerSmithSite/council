@@ -27,6 +27,8 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 from tokenizers import Tokenizer
+from search_spelling import normalize, INDEX_MATCH, VERSION as SPELLING_VERSION
+import hashlib
 
 ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = ROOT / "assets" / "theology.db"
@@ -41,6 +43,11 @@ CREATE TABLE IF NOT EXISTS chunk_embeddings (
     chunk_id INTEGER PRIMARY KEY,
     vector BLOB NOT NULL,
     FOREIGN KEY (chunk_id) REFERENCES content_chunks(id)
+);
+CREATE TABLE IF NOT EXISTS search_embedding_inputs (
+    chunk_id INTEGER PRIMARY KEY,
+    version INTEGER NOT NULL,
+    input_hash TEXT NOT NULL
 );
 """
 
@@ -59,7 +66,7 @@ def load_model():
 
 def embed(tokenizer, session, texts):
     """Mean-pooled, L2-normalized embeddings for a batch of texts."""
-    encodings = tokenizer.encode_batch(texts)
+    encodings = tokenizer.encode_batch([normalize(text) for text in texts])
 
     ids = np.array([e.ids for e in encodings], dtype=np.int64)
     mask = np.array([e.attention_mask for e in encodings], dtype=np.int64)
@@ -89,24 +96,41 @@ def main():
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--limit", type=int, help="only process N chunks")
     parser.add_argument("--incremental", action="store_true",
-                        help="only embed chunks that lack a vector")
+                        help="embed missing vectors and changed spelling-normalised inputs")
     args = parser.parse_args()
 
     mode = "" if args.write else "?mode=ro"
     conn = sqlite3.connect(f"file:{args.db}{mode}", uri=True)
 
     # Chunks are stored as offsets; slice the parent unit to get the text.
-    missing_only = """
-        AND NOT EXISTS (SELECT 1 FROM chunk_embeddings e WHERE e.chunk_id = c.id)
-    """ if args.incremental else ""
-
-    rows = conn.execute(
+    has_inputs = conn.execute("SELECT 1 FROM sqlite_master WHERE name='search_embedding_inputs'").fetchone()
+    recorded = dict(conn.execute('SELECT chunk_id, input_hash FROM search_embedding_inputs')) if has_inputs else {}
+    existing = {r[0] for r in conn.execute('SELECT chunk_id FROM chunk_embeddings')}
+    has_fts = conn.execute("SELECT 1 FROM sqlite_master WHERE name='content_fts'").fetchone()
+    predicate, parameters = '', []
+    if args.incremental and has_fts:
+        recorded_clause = ' OR c.id IN (SELECT chunk_id FROM search_embedding_inputs)' if has_inputs else ''
+        predicate = f'''WHERE NOT EXISTS(SELECT 1 FROM chunk_embeddings e WHERE e.chunk_id=c.id)
+            OR c.content_unit_id IN (SELECT rowid FROM content_fts WHERE content_fts MATCH ?)
+            {recorded_clause}'''
+        parameters = [INDEX_MATCH]
+    all_rows = conn.execute(
         f"""SELECT c.id, substr(cu.content, c.char_start + 1, c.char_end - c.char_start)
             FROM content_chunks c
             JOIN content_units cu ON c.content_unit_id = cu.id
-            WHERE 1 = 1 {missing_only}
-            ORDER BY c.id"""
+            {predicate} ORDER BY c.id""", parameters,
     ).fetchall()
+    rows, input_hashes = [], {}
+    for cid, text in all_rows:
+        folded = normalize(text)
+        # Only altered inputs need a fingerprint. Keeping one also lets a
+        # later table revision restore a word to its original model input.
+        fingerprint = hashlib.sha256(folded.encode()).hexdigest() if folded != text or cid in recorded else None
+        changed = fingerprint is not None and recorded.get(cid) != fingerprint
+        if not args.incremental or cid not in existing or changed:
+            rows.append((cid, folded))
+            if fingerprint is not None: input_hashes[cid] = fingerprint
+    del all_rows
     if args.limit:
         rows = rows[: args.limit]
 
@@ -119,8 +143,10 @@ def main():
 
     tokenizer, session = load_model()
     conn.executescript(SCHEMA)
+    conn.execute('DELETE FROM search_embedding_inputs WHERE chunk_id NOT IN (SELECT id FROM content_chunks)')
     if not args.incremental:
         conn.execute("DELETE FROM chunk_embeddings")
+        conn.execute("DELETE FROM search_embedding_inputs")
 
     started = time.monotonic()
     for offset in range(0, len(rows), BATCH):
@@ -128,8 +154,12 @@ def main():
         vectors = quantize(embed(tokenizer, session, [t for _, t in batch]))
 
         conn.executemany(
-            "INSERT INTO chunk_embeddings (chunk_id, vector) VALUES (?, ?)",
+            "INSERT OR REPLACE INTO chunk_embeddings (chunk_id, vector) VALUES (?, ?)",
             [(cid, vec.tobytes()) for (cid, _), vec in zip(batch, vectors)],
+        )
+        conn.executemany(
+            'INSERT OR REPLACE INTO search_embedding_inputs VALUES (?, ?, ?)',
+            [(cid, SPELLING_VERSION, input_hashes[cid]) for cid, _ in batch if cid in input_hashes],
         )
 
         done = offset + len(batch)
