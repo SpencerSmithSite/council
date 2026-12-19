@@ -268,6 +268,83 @@ python3 tools/verify_eebo_release.py \
    retained bundle, do the version-17/core/golden steps above first. Signing,
    uploading, publishing and release promotion remain Captain's actions.
 
+## 2026-12-19: fixes from Captain's read of the review app (BORG)
+
+SHRAN was out of usage, so these were done in a claude.ai thread and
+need SHRAN's review and a rebuild on the Mac. Nothing was published.
+
+**1. Spelling table version 4.** A search for *magnify* didn't reach the
+Prayer Book's Benedicite ("praise him, and magnifie him for ever") in the
+top 40, though *magnifie* found it first: the table had *glorifie*,
+*sanctifie*, *iustifie* and *testifie*, but not *magnifie*.
+`shared/search/spelling.json` now has 54 more old *-ie* forms (378 pairs):
+every one in the nine works whose modern *-y* form is in the WEB or ASV
+Bible and whose old form never is, seen at least twice, plus the verbs
+*supplie*, *specifie*, *notifie*, *applie* and *praie* seen once. *Carrie*
+is left out because it is a name. None occurs in the bundled KJV, so the
+core is unaffected. Both apps' tables are regenerated, and
+`shared/search/cases.json` has two new real passages (the Benedicite, and
+*crucifie* in the Homily of Obedience), so both apps' spelling tests and
+the release tests now search for *magnify* and *crucify* in those works.
+The two tests that used the last case now name the Jewel case (index 4)
+they were written around.
+
+The version bump changes the embedding input of every existing chunk that
+holds one of the 54 words, so **the staged v3 packs are stale.** On the Mac,
+against the staged database:
+
+```sh
+.venv/bin/python tools/build_embeddings.py --incremental --write   # refreshes changed inputs
+python3 tools/build_packs.py --write                              # expect id space 4 unchanged
+```
+
+then rerun `tools/verify_eebo_release.py`, the two opt-in release tests,
+`flutter test`, `swift test`, and rebuild the review app.
+
+**2. Title bar named the wrong section (Apple app).** The native reader
+learned which section is at the top only from the moment a section began
+to cross the line under the bar. A section already across that line when
+its neighbours changed height (text arriving for sections shown at an
+estimated height) never reported, so the bar kept an earlier name, such as
+"Morning Prayer (part 2)" over Evening Prayer. Each section now reports
+every move, and `ReadingLine.section(at:in:)` (CouncilCore, with
+`ReadingLineTests`) picks the section across the line from all their
+current positions. The Flutter reader has no such label: its bar shows the
+work's name, and each page carries its own section heading, so there is
+nothing to fix there.
+
+**3. Unreadable places break words: a proposal for Captain.** No unit text
+or id was changed. Of the 509 `[…]` places, the TCP's own `extent` says:
+
+| Kind | Count | Example now |
+|---|---|---|
+| Letters, number known | 374 | "Mol[…]ch", "co[…]s and charges" |
+| Letters, number uncertain ("3+ letters") | 14 | "my sin is […]e me" (Psalm 51.3) |
+| Whole words | 81 | "Counsel to the […] of the Church" |
+| Longer spans | 30 | "thy servant […], that he" |
+| Not in Latin letters (Greek the keyers didn't type) | 10 | "the Greek word […], an Idol" |
+
+By where they fall: 177 inside a word, 107 at a word's start, 95 at its
+end, 130 between words. Proposed, before these works are first published
+(no reader holds them yet, so their text can still change at no cost to
+anyone's notes; after release it is frozen):
+
+- **Known letters:** one `·` per missing letter, joined to the word as
+  printed: "Mol·ch", "co··s". The word keeps its shape and its length,
+  as the TCP's own reading view shows it.
+- **Uncertain letters, words and spans:** keep `[…]`, so nothing pretends
+  to know how much is lost.
+- **Not in Latin letters:** the TCP describes these only as "in
+  non-Latin alphabet", not as Greek, so use its wording:
+  `〈in non-Latin alphabet〉`. They are not damage, and `[…]` says they are.
+
+It is an ingester change (`inline` in `tools/ingest_eebo.py` reads
+`reason` and `extent`), the gap counts per work stay the same, the units
+and their ids stay the same, and only those 384 places' characters change;
+it then needs the same rebuild as item 1. Search is unaffected either way:
+a `·` or `[…]` matches no word. If Captain prefers to keep `[…]`
+everywhere, nothing more is needed.
+
 ## Already in Council
 
 The Thirty-Nine Articles, the Church Catechism, the Savoy Platform and the

@@ -72,7 +72,8 @@ private struct SpellingCase: Decodable, Sendable {
     @Test func literalLinesLeadAndIndexChangesRollBack() async throws {
         let harness = try await Harness()
         defer { harness.close() }
-        let item = Self.cases.last!
+        // The Jewel case (index 4) is the one this test was written around.
+        let item = Self.cases[4]
         try await harness.corpus.database.write { db in
             try db.execute(sql: "INSERT INTO content_units(id, source_id, unit_type, sequence, title, content) VALUES(900100,900005,'section',2,'Modern witness',?)",
                 arguments: [SearchSpelling.normalize(item.text)])
