@@ -16,6 +16,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The two-agent gate merges with the workflow's own token, which does not
+  # start push workflows, so it starts this one on main by hand after a merge.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -63,6 +66,13 @@ jobs:
       # Stdlib only, so it costs nothing to run before the toolchain.
       - name: Generated theme catalogue is current
         run: python3 tools/generate_themes.py --check
+
+      # The two-agent merge gate decides what merges without Captain, so its
+      # rules are tested like anything else. Node only, no packages.
+      - name: Two-agent gate and tracker tests
+        run: |
+          node --test .github/scripts/*.test.cjs
+          python3 tools/test_todo_to_issues.py
 
       - uses: subosito/flutter-action@v2
         with:
