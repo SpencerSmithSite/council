@@ -1,0 +1,35 @@
+{
+  "_comment": "Settings for the two-agent merge gate. See docs/two-agent-workflow.md. This file is read from main, so a pull request that changes it does not change how that same pull request is judged, and the file is on the captain_paths list.",
+  "enabled": true,
+  "merge": true,
+  "merge_method": "merge",
+  "status_context": "council/two-agent-review",
+  "agents": {
+    "BORG": { "branch_prefixes": ["claude/"], "trusted_bots": [] },
+    "SHRAN": { "branch_prefixes": ["codex/"], "trusted_bots": [] }
+  },
+  "required_checks": ["Analyse and test"],
+  "hold_labels": ["needs-captain", "hold", "do-not-merge"],
+  "max_review_rounds": 3,
+  "captain_paths": [
+    ".github/**",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "LICENSE",
+    "RELEASING.md",
+    "pubspec.yaml",
+    "apple/project.yml",
+    "release-notes/**",
+    "assets/theology.db.gz",
+    "assets/pack_catalogue.json",
+    "models/catalogue.json",
+    "tools/data/id_ledger.json",
+    "tools/data/packs.json",
+    "tools/data/traditions.json",
+    "lib/src/services/database_service.dart",
+    "apple/CouncilCore/Sources/CouncilCore/Corpus/CorpusConstants.swift",
+    "backend/wrangler.jsonc",
+    "backend/migrations/**",
+    "android/**/build.gradle*"
+  ]
+}

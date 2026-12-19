@@ -1,0 +1,62 @@
+# Keeps a snapshot of Council's open work (GitHub issues) on the `tracker`
+# branch as TRACKER.md and tracker.json, for readers that can fetch a file but
+# cannot call the GitHub API, such as the Claude channel's routine that checks
+# its task list against the repository:
+#   https://raw.githubusercontent.com/SpencerSmithSite/council/tracker/TRACKER.md
+#
+# The branch holds one commit, replaced each time; the history is in the
+# issues themselves. It is not main, so the main-branch ruleset does not
+# apply and no pull request is needed. Never checks out pull request code.
+# See docs/two-agent-workflow.md.
+
+name: Tracker snapshot
+
+on:
+  issues:
+    types: [opened, edited, deleted, closed, reopened, labeled, unlabeled, transferred]
+  pull_request_target:
+    types: [opened, edited, closed, reopened]
+  schedule:
+    - cron: "5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: tracker-snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    name: Write the snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+      - id: build
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const snap = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/tracker-snapshot.cjs`);
+            await snap.run({ github, context, core, outDir: `${process.env.RUNNER_TEMP}/tracker` });
+      - name: Push to the tracker branch
+        if: steps.build.outputs.changed == 'true'
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd "$RUNNER_TEMP/tracker"
+          git init -q -b tracker
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add TRACKER.md tracker.json
+          git commit -q -m "Tracker: snapshot of open issues"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${REPO}.git" tracker:tracker

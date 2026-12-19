@@ -1,0 +1,68 @@
+# The two-agent merge gate: BORG (Claude) and SHRAN (Codex) review each other's
+# pull requests, and this merges one only when both have marked its current
+# head commit ready, CI is green, and nothing in it is held for Captain.
+# The design, the marker format and the reasons are in
+# docs/two-agent-workflow.md; the rules themselves are in
+# .github/scripts/council-gate.cjs and .github/council-gate.json.
+#
+# Safe on a public repository because it never checks out or runs code from a
+# pull request. Every job checks out main and only reads the pull request
+# through the API, so pull_request_target's write token is never handed to a
+# contributor's code. Marks count only from accounts with write access.
+
+name: Two-agent gate
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, labeled, unlabeled, edited]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+  issue_comment:
+    types: [created, edited, deleted]
+  workflow_run:
+    workflows: [Tests, Apple, Backend, Android libraries, Local model on Windows, Search goldens]
+    types: [completed]
+  schedule:
+    # A sweep, for anything an event missed (for example CI finishing on a
+    # workflow not listed above).
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number (leave empty to check every open one)
+        required: false
+
+permissions:
+  contents: write        # merge
+  pull-requests: write   # merge and the summary comment
+  issues: write          # the summary comment lives in the issue thread
+  statuses: write        # the council/two-agent-review commit status
+  checks: read
+  actions: write         # start Tests on main after a merge
+
+concurrency:
+  # One evaluation per pull request at a time; the sweep has its own group.
+  group: two-agent-gate-${{ github.event.pull_request.number || github.event.issue.number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Evaluate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Comments on plain issues are not this workflow's business.
+    if: github.event_name != 'issue_comment' || github.event.issue.pull_request
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Always main: never the pull request's own code, and the rules
+          # that judge a pull request are the ones already merged.
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const gate = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/council-gate.cjs`);
+            await gate.run({ github, context, core, configPath: `${process.env.GITHUB_WORKSPACE}/.github/council-gate.json` });
