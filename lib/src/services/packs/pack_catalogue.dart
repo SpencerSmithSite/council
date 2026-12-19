@@ -563,6 +563,9 @@ class PackCatalogue {
   /// Chrysostom" by "Chrysostom" — but not by "John", which would match any
   /// question mentioning the gospel.
   static List<String> _namePartsOf(String author) {
+    // A collective byline such as "General Baptists" needs its full name:
+    // "Baptists" names a tradition, and "general" is not a person's name.
+    if (_traditionsNamedIn(author).isNotEmpty) return [author];
     const tooCommon = {'john', 'gregory', 'clement', 'the', 'of', 'saint'};
     final parts = author
         .split(RegExp(r'[\s/]+'))

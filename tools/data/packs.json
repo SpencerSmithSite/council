@@ -475,7 +475,7 @@
       "id": "author-calvin",
       "kind": "author",
       "name": "John Calvin",
-      "description": "The Institutes of the Christian Religion and Calvin's commentaries on the Old and New Testaments.",
+      "description": "The Institutes of the Christian Religion, Calvin's commentaries on the Old and New Testaments, and the Genevan Catechism in its 1556 English translation.",
       "fragments": [
         "f-calvin"
       ]
@@ -580,7 +580,7 @@
       "id": "tradition-reformed",
       "kind": "tradition",
       "name": "Reformed & Presbyterian",
-      "description": "The Westminster Standards, the Heidelberg Catechism, the Canons of Dordt and the Belgic, Scots and Second Helvetic Confessions, with Calvin, Owen, Edwards, Hodge, Matthew Henry and other Reformed writers.",
+      "description": "The Westminster Standards and Directory for Public Worship, the Savoy Declaration, the Cambridge Platform, the Heidelberg Catechism, the Canons of Dordt and the Belgic, Scots and Second Helvetic Confessions, with Calvin, Owen, Edwards, Hodge, Matthew Henry and other Reformed writers.",
       "fragments": [
         "f-reformed",
         "f-calvin",
@@ -601,7 +601,7 @@
       "id": "tradition-anglican",
       "kind": "tradition",
       "name": "Anglican",
-      "description": "The Thirty-Nine Articles, with works by J. C. Ryle, William Law and John Newton, and Lightfoot's Apostolic Fathers.",
+      "description": "The Thirty-Nine Articles, the Book of Common Prayer (1662), the Books of Homilies, the Canons of 1604 and Jewel's Apology, with works by J. C. Ryle, William Law and John Newton, and Lightfoot's Apostolic Fathers.",
       "fragments": [
         "f-anglican",
         "f-ryle",
@@ -619,7 +619,7 @@
         "f-bunyan",
         "f-gill"
       ],
-      "description": "The First and Second London Baptist Confessions (1644 and 1689), with Spurgeon's sermons and writings, Bunyan, and John Gill's Body of Divinity."
+      "description": "The First and Second London Baptist Confessions (1644 and 1689) and the Standard Confession (1660), with Spurgeon's sermons and writings, Bunyan, and John Gill's Body of Divinity."
     },
     {
       "id": "tradition-brethren",

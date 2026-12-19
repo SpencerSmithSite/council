@@ -1357,30 +1357,31 @@
         "Harmony of the Law - Volume 4",
         "Of Prayer--A Perpetual Exercise of Faith. The Daily Benefits Derived from It.",
         "On the Christian Life",
+        "The Genevan Catechism",
         "The Institutes of the Christian Religion"
       ],
       "tags": {
-        "angels": 811,
-        "baptism": 194,
+        "angels": 813,
+        "baptism": 200,
         "christology": 2,
-        "church": 2586,
+        "church": 2599,
         "creation": 248,
-        "eschatology": 352,
+        "eschatology": 356,
         "eucharist": 10,
-        "faith": 2554,
-        "grace": 1891,
+        "faith": 2568,
+        "grace": 1904,
         "holy-spirit": 693,
         "incarnation": 5,
-        "justification": 124,
+        "justification": 125,
         "last-judgment": 2468,
-        "prayer": 1599,
-        "sacraments": 192,
-        "salvation": 1764,
+        "prayer": 1610,
+        "sacraments": 202,
+        "salvation": 1766,
         "sanctification": 105,
-        "scripture": 1492,
-        "sin": 2172,
+        "scripture": 1500,
+        "sin": 2179,
         "trinity": 18,
-        "worship": 1341
+        "worship": 1342
       },
       "traditions": [
         "Reformed"
@@ -1548,6 +1549,10 @@
         },
         {
           "title": "Commentary on Zechariah, Malachi",
+          "author": "John Calvin"
+        },
+        {
+          "title": "The Genevan Catechism",
           "author": "John Calvin"
         },
         {
@@ -2505,10 +2510,10 @@
       "tags": {
         "angels": 14,
         "baptism": 12,
-        "church": 88,
+        "church": 93,
         "creation": 5,
         "eschatology": 2,
-        "faith": 67,
+        "faith": 71,
         "grace": 118,
         "holy-spirit": 9,
         "incarnation": 2,
@@ -2516,7 +2521,7 @@
         "last-judgment": 63,
         "prayer": 51,
         "sacraments": 43,
-        "salvation": 14,
+        "salvation": 15,
         "sanctification": 4,
         "scripture": 52,
         "sin": 40,
@@ -3420,12 +3425,12 @@
           "author": "Hippolytus"
         },
         {
-          "title": "Apology",
-          "author": "Rufinus"
-        },
-        {
           "title": "The Apology",
           "author": "Aristides the Philosopher"
+        },
+        {
+          "title": "Apology",
+          "author": "Rufinus"
         },
         {
           "title": "Apology for himself against the Books of Rufinus",
@@ -3448,12 +3453,12 @@
           "author": "Methodius"
         },
         {
-          "title": "Canonical Epistle",
-          "author": "Gregory Thaumaturgus"
-        },
-        {
           "title": "The Canonical Epistle",
           "author": "Peter of Alexandria"
+        },
+        {
+          "title": "Canonical Epistle",
+          "author": "Gregory Thaumaturgus"
         },
         {
           "title": "Canticle on Edessa",
@@ -3557,11 +3562,11 @@
         },
         {
           "title": "Ecclesiastical History",
-          "author": "Theodoret"
+          "author": "Sozomen"
         },
         {
           "title": "Ecclesiastical History",
-          "author": "Sozomen"
+          "author": "Theodoret"
         },
         {
           "title": "The End of the World (Pseudonymous)",
@@ -3673,19 +3678,19 @@
         },
         {
           "title": "Fragments",
-          "author": "Caius"
-        },
-        {
-          "title": "Fragments",
-          "author": "Peter of Alexandria"
-        },
-        {
-          "title": "Fragments",
           "author": "Methodius"
         },
         {
           "title": "Fragments",
           "author": "Tatian"
+        },
+        {
+          "title": "Fragments",
+          "author": "Caius"
+        },
+        {
+          "title": "Fragments",
+          "author": "Peter of Alexandria"
         },
         {
           "title": "Fragments",
@@ -3753,14 +3758,6 @@
         },
         {
           "title": "Letters",
-          "author": "Leo the Great, Pope"
-        },
-        {
-          "title": "Letters",
-          "author": "Basil the Great"
-        },
-        {
-          "title": "Letters",
           "author": "Gregory Nazianzen"
         },
         {
@@ -3769,7 +3766,15 @@
         },
         {
           "title": "Letters",
+          "author": "Leo the Great, Pope"
+        },
+        {
+          "title": "Letters",
           "author": "Jerome"
+        },
+        {
+          "title": "Letters",
+          "author": "Basil the Great"
         },
         {
           "title": "The Life and Passion of Cyprian",
@@ -4204,13 +4209,16 @@
     },
     "f-reformed": {
       "authors": [
+        "Cambridge Synod",
+        "Congregational Churches in England",
         "Congregational Union of England and Wales",
         "E.W. Bullinger",
         "Heinrich Bullinger",
         "Horatius Bonar",
         "National Council of the Congregational Churches",
         "Stephen Charnock",
-        "Thomas Boston"
+        "Thomas Boston",
+        "Westminster Assembly"
       ],
       "titles": [
         "A Discourse of God's being the Author of Reconciliation",
@@ -4221,12 +4229,15 @@
         "Commentary on Revelation",
         "God's Way of Peace",
         "The Belgic Confession",
+        "The Cambridge Platform",
         "The Canons of Dordt",
         "The Crook in the Lot",
         "The Declaration of the Congregational Union of England and Wales",
+        "The Directory for the Public Worship of God",
         "The Heidelberg Catechism",
         "The Necessity of Regeneration",
         "The Oberlin Declaration of the National Congregational Council",
+        "The Savoy Declaration of Faith",
         "The Savoy Declaration: Platform of Discipline",
         "The Scots Confession",
         "The Second Helvetic Confession",
@@ -4235,26 +4246,26 @@
         "The Westminster Shorter Catechism"
       ],
       "tags": {
-        "angels": 207,
-        "baptism": 49,
-        "church": 313,
-        "creation": 143,
-        "eschatology": 93,
+        "angels": 215,
+        "baptism": 56,
+        "church": 357,
+        "creation": 147,
+        "eschatology": 99,
         "eucharist": 1,
-        "faith": 307,
-        "grace": 438,
-        "holy-spirit": 105,
-        "incarnation": 17,
-        "justification": 62,
+        "faith": 345,
+        "grace": 472,
+        "holy-spirit": 114,
+        "incarnation": 18,
+        "justification": 66,
         "last-judgment": 216,
-        "prayer": 112,
-        "sacraments": 75,
-        "salvation": 162,
-        "sanctification": 45,
-        "scripture": 205,
-        "sin": 501,
-        "trinity": 25,
-        "worship": 116
+        "prayer": 130,
+        "sacraments": 85,
+        "salvation": 181,
+        "sanctification": 49,
+        "scripture": 230,
+        "sin": 535,
+        "trinity": 27,
+        "worship": 139
       },
       "traditions": [
         "Reformed"
@@ -4263,6 +4274,10 @@
         {
           "title": "The Belgic Confession",
           "author": null
+        },
+        {
+          "title": "The Cambridge Platform",
+          "author": "Cambridge Synod"
         },
         {
           "title": "The Canons of Dordt",
@@ -4279,6 +4294,10 @@
         {
           "title": "The Declaration of the Congregational Union of England and Wales",
           "author": "Congregational Union of England and Wales"
+        },
+        {
+          "title": "The Directory for the Public Worship of God",
+          "author": "Westminster Assembly"
         },
         {
           "title": "A Discourse of God's being the Author of Reconciliation",
@@ -4315,6 +4334,10 @@
         {
           "title": "The Oberlin Declaration of the National Congregational Council",
           "author": "National Council of the Congregational Churches"
+        },
+        {
+          "title": "The Savoy Declaration of Faith",
+          "author": "Congregational Churches in England"
         },
         {
           "title": "The Savoy Declaration: Platform of Discipline",
@@ -4595,41 +4618,50 @@
       "authors": [
         "Church of England",
         "Church of Ireland",
+        "John Jewel",
         "Joseph Barber Lightfoot"
       ],
       "titles": [
+        "An Apology of the Church of England",
         "Articles of Religion of the Reformed Episcopal Church",
         "The Apostolic Fathers",
+        "The Book of Common Prayer (1662)",
+        "The Books of Homilies",
+        "The Canons of 1604",
         "The Catechism of the Church of England",
         "The Irish Articles of Religion",
         "The Thirty-Nine Articles of Religion"
       ],
       "tags": {
-        "angels": 24,
-        "baptism": 19,
-        "church": 84,
-        "creation": 16,
-        "eschatology": 17,
+        "angels": 76,
+        "baptism": 50,
+        "church": 346,
+        "creation": 25,
+        "eschatology": 49,
         "eucharist": 2,
-        "faith": 101,
-        "grace": 57,
-        "holy-spirit": 16,
-        "incarnation": 1,
-        "justification": 23,
-        "last-judgment": 35,
-        "prayer": 36,
-        "sacraments": 33,
-        "salvation": 37,
-        "sanctification": 9,
-        "scripture": 57,
-        "sin": 83,
-        "trinity": 6,
-        "worship": 14
+        "faith": 237,
+        "grace": 178,
+        "holy-spirit": 57,
+        "incarnation": 5,
+        "justification": 33,
+        "last-judgment": 136,
+        "prayer": 271,
+        "sacraments": 91,
+        "salvation": 135,
+        "sanctification": 12,
+        "scripture": 193,
+        "sin": 277,
+        "trinity": 40,
+        "worship": 78
       },
       "traditions": [
         "Anglican"
       ],
       "works": [
+        {
+          "title": "An Apology of the Church of England",
+          "author": "John Jewel"
+        },
         {
           "title": "The Apostolic Fathers",
           "author": "Joseph Barber Lightfoot"
@@ -4637,6 +4669,18 @@
         {
           "title": "Articles of Religion of the Reformed Episcopal Church",
           "author": null
+        },
+        {
+          "title": "The Book of Common Prayer (1662)",
+          "author": "Church of England"
+        },
+        {
+          "title": "The Books of Homilies",
+          "author": "Church of England"
+        },
+        {
+          "title": "The Canons of 1604",
+          "author": "Church of England"
         },
         {
           "title": "The Catechism of the Church of England",
@@ -4654,30 +4698,32 @@
     },
     "f-baptist": {
       "authors": [
+        "General Baptists",
         "John Newton Brown"
       ],
       "titles": [
         "The First London Baptist Confession of Faith",
         "The New Hampshire Baptist Confession",
-        "The Second London Baptist Confession of Faith"
+        "The Second London Baptist Confession of Faith",
+        "The Standard Confession"
       ],
       "tags": {
         "angels": 10,
         "baptism": 11,
-        "church": 46,
+        "church": 48,
         "creation": 6,
         "eschatology": 9,
-        "faith": 56,
-        "grace": 57,
+        "faith": 59,
+        "grace": 59,
         "holy-spirit": 22,
         "incarnation": 1,
         "justification": 11,
         "last-judgment": 9,
-        "prayer": 10,
-        "salvation": 33,
+        "prayer": 12,
+        "salvation": 35,
         "sanctification": 8,
-        "scripture": 25,
-        "sin": 53,
+        "scripture": 27,
+        "sin": 54,
         "trinity": 4,
         "worship": 19
       },
@@ -4696,6 +4742,10 @@
         {
           "title": "The Second London Baptist Confession of Faith",
           "author": null
+        },
+        {
+          "title": "The Standard Confession",
+          "author": "General Baptists"
         }
       ]
     },
@@ -5438,13 +5488,17 @@
       "name": "Creeds & Confessions",
       "authors": [
         "Adam Clarke",
+        "Cambridge Synod",
         "Church of England",
         "Church of Ireland",
+        "Congregational Churches in England",
         "Congregational Union of England and Wales",
         "Councils",
         "E.W. Bullinger",
+        "General Baptists",
         "Heinrich Bullinger",
         "Horatius Bonar",
+        "John Jewel",
         "John Newton Brown",
         "John Wesley",
         "Joseph Barber Lightfoot",
@@ -5455,7 +5509,8 @@
         "Synod of Jerusalem",
         "Third Plenary Council of Baltimore",
         "Thomas Boston",
-        "Thomas \u00e0 Kempis"
+        "Thomas \u00e0 Kempis",
+        "Westminster Assembly"
       ],
       "titles": [
         "A Discourse of God's being the Author of Reconciliation",
@@ -5463,6 +5518,7 @@
         "A Discourse of the Nature of Regeneneration",
         "A Discourse of the Word, the Instrument of Regeneration",
         "A Discourse on the Cleansing Virtue of Christ's Blood",
+        "An Apology of the Church of England",
         "Ancyra (314)",
         "Antioch in Encaeniis (341)",
         "Articles of Religion of the Reformed Episcopal Church",
@@ -5495,14 +5551,19 @@
         "The Apostolic Fathers",
         "The Augsburg Confession",
         "The Belgic Confession",
+        "The Book of Common Prayer (1662)",
         "The Book of Needs of the Holy Orthodox Church",
+        "The Books of Homilies",
+        "The Cambridge Platform",
         "The Canons and Decrees of the Council of Trent",
+        "The Canons of 1604",
         "The Canons of Dordt",
         "The Catechism of the Church of England",
         "The Confession of Dositheus",
         "The Crook in the Lot",
         "The Declaration of the Congregational Union of England and Wales",
         "The Decrees of the Vatican Council",
+        "The Directory for the Public Worship of God",
         "The First London Baptist Confession of Faith",
         "The Heidelberg Catechism",
         "The Imitation of Christ",
@@ -5512,37 +5573,39 @@
         "The Necessity of Regeneration",
         "The New Hampshire Baptist Confession",
         "The Oberlin Declaration of the National Congregational Council",
+        "The Savoy Declaration of Faith",
         "The Savoy Declaration: Platform of Discipline",
         "The Scots Confession",
         "The Second Helvetic Confession",
         "The Second London Baptist Confession of Faith",
         "The Smalcald Articles",
+        "The Standard Confession",
         "The Thirty-Nine Articles of Religion",
         "The Westminster Confession of Faith",
         "The Westminster Larger Catechism",
         "The Westminster Shorter Catechism"
       ],
       "tags": {
-        "angels": 484,
-        "baptism": 309,
-        "church": 1452,
-        "creation": 277,
-        "eschatology": 383,
+        "angels": 544,
+        "baptism": 347,
+        "church": 1760,
+        "creation": 290,
+        "eschatology": 421,
         "eucharist": 127,
-        "faith": 1157,
-        "grace": 1148,
-        "holy-spirit": 205,
-        "incarnation": 128,
-        "last-judgment": 543,
-        "prayer": 582,
-        "sacraments": 524,
-        "salvation": 509,
-        "sanctification": 121,
-        "scripture": 643,
-        "sin": 1613,
-        "trinity": 160,
-        "worship": 307,
-        "justification": 196
+        "faith": 1334,
+        "grace": 1305,
+        "holy-spirit": 255,
+        "incarnation": 133,
+        "last-judgment": 644,
+        "prayer": 837,
+        "sacraments": 592,
+        "salvation": 628,
+        "sanctification": 128,
+        "scripture": 806,
+        "sin": 1842,
+        "trinity": 196,
+        "worship": 394,
+        "justification": 210
       },
       "traditions": [
         "Anglican",
@@ -6779,30 +6842,31 @@
         "Harmony of the Law - Volume 4",
         "Of Prayer--A Perpetual Exercise of Faith. The Daily Benefits Derived from It.",
         "On the Christian Life",
+        "The Genevan Catechism",
         "The Institutes of the Christian Religion"
       ],
       "tags": {
-        "angels": 811,
-        "baptism": 194,
+        "angels": 813,
+        "baptism": 200,
         "christology": 2,
-        "church": 2586,
+        "church": 2599,
         "creation": 248,
-        "eschatology": 352,
+        "eschatology": 356,
         "eucharist": 10,
-        "faith": 2554,
-        "grace": 1891,
+        "faith": 2568,
+        "grace": 1904,
         "holy-spirit": 693,
         "incarnation": 5,
-        "justification": 124,
+        "justification": 125,
         "last-judgment": 2468,
-        "prayer": 1599,
-        "sacraments": 192,
-        "salvation": 1764,
+        "prayer": 1610,
+        "sacraments": 202,
+        "salvation": 1766,
         "sanctification": 105,
-        "scripture": 1492,
-        "sin": 2172,
+        "scripture": 1500,
+        "sin": 2179,
         "trinity": 18,
-        "worship": 1341
+        "worship": 1342
       },
       "traditions": [
         "Reformed"
@@ -7480,7 +7544,9 @@
       "authors": [
         "Albert Barnes",
         "Andrew Murray",
+        "Cambridge Synod",
         "Charles Hodge",
+        "Congregational Churches in England",
         "Congregational Union of England and Wales",
         "E.W. Bullinger",
         "Heinrich Bullinger",
@@ -7496,7 +7562,8 @@
         "Stephen Charnock",
         "Thomas Boston",
         "Thomas Manton",
-        "Thomas Watson"
+        "Thomas Watson",
+        "Westminster Assembly"
       ],
       "titles": [
         "A Body of Divinity",
@@ -7598,6 +7665,7 @@
         "Systematic Theology - Volume III",
         "The Beatitudes: An Exposition of Matthew 5:1-12",
         "The Belgic Confession",
+        "The Cambridge Platform",
         "The Canons of Dordt",
         "The Complete Works of Thomas Manton, D.D. Vol. I",
         "The Complete Works of Thomas Manton, D.D. Vol. II",
@@ -7609,10 +7677,12 @@
         "The Death of Death in the Death of Christ",
         "The Declaration of the Congregational Union of England and Wales",
         "The Deeper Christian Life",
+        "The Directory for the Public Worship of God",
         "The Doctrine of Justification by Faith",
         "The Doctrine of the Saints' Perseverance Explained and Confirmed",
         "The Duty of Pastors and People Distinguished",
         "The First Blast of the Trumpet Against the Monstrous Regiment of Women.",
+        "The Genevan Catechism",
         "The Grace and Duty of being Spiritually Minded",
         "The Heidelberg Catechism",
         "The History of the Reformation of Religion in Scotland",
@@ -7623,6 +7693,7 @@
         "The Oberlin Declaration of the National Congregational Council",
         "The Reformed Pastor",
         "The Saints' Everlasting Rest",
+        "The Savoy Declaration of Faith",
         "The Savoy Declaration: Platform of Discipline",
         "The School of Obedience",
         "The Scots Confession",
@@ -7650,26 +7721,26 @@
         "Working For God!"
       ],
       "tags": {
-        "angels": 3369,
-        "baptism": 781,
-        "church": 9622,
-        "creation": 1444,
-        "eschatology": 1575,
+        "angels": 3379,
+        "baptism": 794,
+        "church": 9684,
+        "creation": 1448,
+        "eschatology": 1585,
         "eucharist": 48,
-        "faith": 9135,
-        "grace": 9668,
-        "holy-spirit": 2120,
-        "incarnation": 266,
-        "justification": 1162,
+        "faith": 9191,
+        "grace": 9715,
+        "holy-spirit": 2129,
+        "incarnation": 267,
+        "justification": 1167,
         "last-judgment": 7282,
-        "prayer": 5093,
-        "sacraments": 697,
-        "salvation": 5479,
-        "sanctification": 811,
-        "scripture": 6716,
-        "sin": 11751,
-        "trinity": 365,
-        "worship": 3957,
+        "prayer": 5122,
+        "sacraments": 717,
+        "salvation": 5501,
+        "sanctification": 815,
+        "scripture": 6749,
+        "sin": 11792,
+        "trinity": 367,
+        "worship": 3981,
         "christology": 12
       },
       "traditions": [
@@ -7697,12 +7768,14 @@
         "Church of England",
         "Church of Ireland",
         "John Charles Ryle",
+        "John Jewel",
         "John Newton",
         "Joseph Barber Lightfoot",
         "William Law"
       ],
       "titles": [
         "A Serious Call to a Devout and Holy Life",
+        "An Apology of the Church of England",
         "An Humble, Affectionate, and Earnest Address to the Clergy",
         "Articles of Religion of the Reformed Episcopal Church",
         "Expository Thoughts on Matthew",
@@ -7712,6 +7785,9 @@
         "Olney Hymns",
         "Spirit of Love",
         "The Apostolic Fathers",
+        "The Book of Common Prayer (1662)",
+        "The Books of Homilies",
+        "The Canons of 1604",
         "The Catechism of the Church of England",
         "The Irish Articles of Religion",
         "The Spirit of Prayer",
@@ -7719,26 +7795,26 @@
         "The Upper Room: Being a Few Truths for the Times"
       ],
       "tags": {
-        "angels": 210,
-        "baptism": 42,
-        "church": 382,
-        "creation": 107,
-        "eschatology": 102,
+        "angels": 262,
+        "baptism": 73,
+        "church": 644,
+        "creation": 116,
+        "eschatology": 134,
         "eucharist": 2,
-        "faith": 491,
-        "grace": 508,
-        "holy-spirit": 108,
-        "incarnation": 11,
-        "justification": 68,
-        "last-judgment": 191,
-        "prayer": 358,
-        "sacraments": 65,
-        "salvation": 277,
-        "sanctification": 62,
-        "scripture": 345,
-        "sin": 625,
-        "trinity": 25,
-        "worship": 129
+        "faith": 627,
+        "grace": 629,
+        "holy-spirit": 149,
+        "incarnation": 15,
+        "justification": 78,
+        "last-judgment": 292,
+        "prayer": 593,
+        "sacraments": 123,
+        "salvation": 375,
+        "sanctification": 65,
+        "scripture": 481,
+        "sin": 819,
+        "trinity": 59,
+        "worship": 193
       },
       "traditions": [
         "Anglican"
@@ -7754,6 +7830,7 @@
       "name": "Baptist",
       "authors": [
         "Charles Haddon Spurgeon",
+        "General Baptists",
         "John Bunyan",
         "John Gill",
         "John Newton Brown"
@@ -7835,6 +7912,7 @@
         "The New Hampshire Baptist Confession",
         "The Pilgrim's Progress",
         "The Second London Baptist Confession of Faith",
+        "The Standard Confession",
         "The Treasury of David \u2014 Psalms 1-41",
         "The Treasury of David \u2014 Psalms 107-119",
         "The Treasury of David \u2014 Psalms 120-150",
@@ -7846,20 +7924,20 @@
       "tags": {
         "angels": 4137,
         "baptism": 793,
-        "church": 7477,
+        "church": 7479,
         "creation": 1069,
         "eschatology": 1393,
-        "faith": 9794,
-        "grace": 12568,
+        "faith": 9797,
+        "grace": 12570,
         "holy-spirit": 5470,
         "incarnation": 272,
         "justification": 785,
         "last-judgment": 3251,
-        "prayer": 7325,
-        "salvation": 6373,
+        "prayer": 7327,
+        "salvation": 6375,
         "sanctification": 533,
-        "scripture": 4109,
-        "sin": 13442,
+        "scripture": 4111,
+        "sin": 13443,
         "trinity": 322,
         "worship": 2719,
         "eucharist": 28,

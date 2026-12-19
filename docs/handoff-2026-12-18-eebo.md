@@ -64,78 +64,209 @@ Nine new works, appended, replacing nothing published:
   waiver, nothing replaced). All tests pass.
 - **Append only.** See the pipeline rehearsal below.
 
-## Held: old-spelling search comes first
+## Current status: draft PR 187, rebased and built
 
-`SOURCES.md` and `TODO.md` say early-modern English goes in only once search
-understands old spelling (*vertue*, *heauen*). So these are ready but not
-loaded.
+PR 189 is merged. This branch is rebased onto `279110f` (main after that
+merge), with both Wesley and EEBO tests retained in `tools/test_ingesters.py`.
+The TODO conflict keeps the completed spelling-search item. Spelling table
+**version 3, 324 pairs** is used throughout this build; *vs* and *powre* are
+not rewritten. The search hold is cleared. Captain still reviews and merges
+PR 187; no release has been published, signed or uploaded.
 
-## The full pipeline, so they work like everything else
+### Corpus and annotation preservation
 
-The nine works go through exactly the path every other work takes: an
-ingester writes the shared units format (`title`, `date`, `tradition`,
-`kind`, `url`, `rights`, `collection`, `author`, `editor`, `notes`, and
-`units` of `number`, `title`, `content`), `load_ccel.py` inserts them, and
-the corpus build makes their tags, chunks, embeddings and packs. Nothing in
-that path is per-work: once the units are in `content_units`, the tools
-pick them up.
+The main checkout's older live database still has 732 works. The preserved
+production snapshot including the already merged Wesley work has **733 works,
+110,104 units and 459,632 chunks**, ending at **188463**, and matches main's
+pre-EEBO ID ledger at space 4. That snapshot is the build baseline:
 
-**Embeddings are made only at corpus build time**, from the full database
-on the Mac (the ONNX model, `assets/model/model_quantized.onnx`, isn't in
-the repository). So the new works become searchable by meaning only when
-Claude Code runs the sequence below. When old-spelling search is done, run
-`TODO.md`'s *Publishing a corpus change* sequence, in order:
+`/Users/spencer/Programming/council/council/assets/theology.wesley-2026-12-18.db.presafe`
 
-```bash
-python3 tools/ingest_eebo.py fetch && python3 tools/ingest_eebo.py parse
-python3 tools/load_ccel.py --units tools/data/eebo_units.json --write   # also rebuilds the FTS index
-python3 tools/tag_units.py --write            # topic tags; the step that gets skipped
-python3 tools/build_chunks.py --write
-.venv/bin/python tools/build_embeddings.py --incremental --write   # --incremental, and .venv
-python3 tools/audit_corpus.py && python3 tools/audit_completeness.py
-python3 tools/prune_unprovenanced.py          # touches only sources without a URL; these have one
-python3 tools/build_packs.py --write          # expect "id space 4 (unchanged ...)"
+The tools, configuration, ledger and a clone of that database are isolated in:
+
+`/Users/spencer/Programming/council/wesley-notes/dist/eebo-v3/stage/`
+
+Neither the older live corpus nor the preserved snapshot was modified. The
+staged build contains **742 works, 110,863 units and 487,480,916 characters**.
+Its nine new sources are 1624–1632; their **759 units occupy 188464–189222**.
+Nothing is replaced. SQL `EXCEPT` comparisons prove every pre-existing source,
+unit and chunk row is unchanged **column for column**, with none missing.
+The real installers' upgrade checks independently compare those same three
+tables against a snapshot taken before replacement. Annotation unit IDs,
+original quotes, text and UTF-16 offsets therefore stay valid within this
+space-4 baseline; this does not claim to migrate older space-3 annotations.
+
+The per-work ID ranges and checks are recorded in
+`docs/benchmarks/eebo-v3-2026-12-18.json`. The committed ledger is generated
+from the completed build and advances the mark to 189222. **Do not load these
+works again using that advanced ledger**, or they would be allocated a second
+range. Promote the reviewed staged corpus, or reproduce from the preserved
+baseline with the pre-EEBO ledger from `279110f`.
+
+### Pipeline completed, in order
+
+The following commands ran against the isolated stage, with the worktree's
+`.venv/bin/python` as the Python interpreter. All exited zero:
+
+```sh
+python tools/load_ccel.py --units tools/data/eebo_units.json --write
+python tools/tag_units.py --write
+python tools/build_chunks.py --write
+python tools/build_embeddings.py --incremental --write
+python tools/audit_corpus.py
+python tools/audit_completeness.py
+python tools/prune_unprovenanced.py
+python tools/build_packs.py --write
+python tools/export_catalogue.py --out website/sources.json
 ```
 
-then upload `dist/packs` to the release, and refresh the site's source list
-(`tools/export_catalogue.py --out <site>/public/council/assets/data/sources.json`)
-and the README counts, as on 2026-12-15.
+The new units have **2,804 chunks and complete 384-byte vectors**. The whole
+corpus has **462,436 vectors**, none missing or malformed. A second
+`build_embeddings.py --incremental` reports **zero chunks**.
 
-Before publishing, check **each pack's description against the works actually
-included in that pack**. Correct any description that lists a work the pack
-does not contain; the manifest, catalogue and app descriptions must agree
-with the built pack's contents.
+Version 3 refreshes **1,232 existing vectors**, affecting **25 existing
+published fragments plus the core** (1,230 downloadable vectors and two KJV
+vectors). This replaces the version-2 figure of 1,307/27. The report lists
+counts per fragment. New EEBO units additionally change Anglican and Baptist
+archives, giving 27 downloadable archives with vector-table differences from
+the previous candidate. Calvin and Reformed already appear in the refresh
+list.
 
-**Rehearsed here on a copy of the sample database** (everything but the
-embeddings and the pack write):
+The audit classifies 738 new units as primary text and 21 as unknown (19
+repetition flags and two relative-clause flags); those are repeated primary
+formulary wording, not generated replacements. The ingester's verbatim-word
+and gap-count tests pass. The full-corpus warnings for *On the Soul and the
+Resurrection*, *Eshcol* and *Apostolic Constitutions, Book VIII, Chapter 47*
+also occur in the baseline audit. Completeness finds zero contents-only
+sources. Its optional New Advent cache check is unavailable here.
+`prune_unprovenanced.py` reports **zero removals**, so no pruning write ran.
 
-- `load_ccel.py`: 9 sources, 759 units at ids 188115-188873, above the
-  published mark 188114; every existing source and unit byte-for-byte
-  unchanged. Full-text search finds the new text at once (the loader
-  rebuilds `content_fts`). One new source type, **Church Order**, for the
-  Canons and the Cambridge Platform.
-- `tag_units.py`: 568 of the 629 Anglican units and 108 of the 127 Reformed
-  ones tagged, all 3 Baptist. The keyword tagger reads modern spelling, so
-  old spellings (*baptisme*, *faithe*) can miss a tag; worth a look when
-  old-spelling search lands, since it could feed the tagger too.
-- `build_chunks.py`: 2,804 chunks for the new units, the same
-  `unit_id * 1000 + sequence` ids as the rest, so `--incremental` embeds
-  only these.
-- `audit_corpus.py`: 0 sources with no primary text; 21 of the 759 units
-  marked "unknown" for repeated phrases (Prayer Book collects, canons,
-  catechism answers), the same false positive the Wesley handoff records,
-  and genuine text. `audit_completeness.py`: nothing flagged.
-- `build_packs.py` dry run: no new work in the bundled core (so no app
-  release is needed for them); the Genevan Catechism goes to `f-calvin`,
-  the rest to `f-anglican` (+2.5 M characters), `f-reformed` and
-  `f-baptist`; "id space 4 (unchanged, this build only appends)".
+### Actual packs, catalogue and descriptions
 
-**PR 186 (Wesley's Notes)** has the same units format and loads the same
-way, so it needs nothing more in code. Its handoff lists the build as
-`build_chunks`, `build_embeddings`, `build_packs`, and leaves out
-`tag_units.py --write`, the `--incremental` flag with `.venv/bin/python` on
-the embeddings, the two audits and the source-list refresh. Run the full
-sequence above for it too; one run covers both PRs if they load together.
+`build_packs.py --write` writes **52 fragments, 304,491,459 compressed bytes**
+and 41 collections. It reports:
+
+> id space: 4 (unchanged — this build only appends)
+
+The complete log is `dist/eebo-v3/logs/08-build-packs.log`; its closing message
+confirms these packs install into any app already on ID space 4. The public
+space-3 app must be updated to the matching app first.
+
+Every archive's bytes, checksum, SQLite integrity and table contents were
+checked against the previous 733-work candidate in `dist/corpus-v20/`.
+The comparison includes **vectors, tags, source text and reference tables**.
+All 52 have a changed source-types table (Church Order); 44 also differ in
+tradition metadata from the older reused archives. **No old archive is reused**
+in this candidate. In particular, do not carry the old eight-new/44-reused
+plan forward or substitute files merely because their unit text matches.
+
+All **41 collection descriptions were checked against the source inventory
+read from the built archives**, not just a proposed assignment. Numeric
+claims (five Summa parts, six Henry volumes, 63 Spurgeon sermon volumes,
+31 Owen works and 30 Leo XIII documents) are also checked. The Anglican,
+Reformed, Baptist and Calvin descriptions now name the new works they hold.
+The complete description/inventory evidence is in the local verification
+report. Recheck descriptions if any fragment is substituted before release.
+
+The generated catalogue exposed a recommendation regression: the new
+collective author **General Baptists** was shortened to *Baptists* or
+*General* as if those were personal names. Both apps now retain the full
+name for a byline that names a tradition. General Baptist questions again
+offer the Baptist collection, while explicitly naming General Baptists still
+finds that author. The original author metadata is preserved, and both
+catalogue test suites cover the regression.
+
+Files prepared for Captain:
+
+- Packs and manifest: `dist/eebo-v3/stage/dist/packs/`.
+- Full 742-work database: `dist/eebo-v3/stage/assets/theology.db`.
+- Website export: `dist/eebo-v3/stage/website/sources.json` (742 sources,
+  41 collections). It has not been copied into or published from the site repo.
+- Generated text metadata is committed: `assets/pack_catalogue.json`,
+  `tools/data/id_ledger.json`, and the four descriptions in `tools/data/packs.json`.
+- Full verification, per-collection inventories and logs:
+  `dist/eebo-v3/verification.json` and `dist/eebo-v3/logs/`.
+
+### Core decision and versions
+
+This is a **pack-only preparation**. The repository's existing
+`assets/theology.db.gz` is unchanged and remains the selected bundled core;
+`DatabaseService.corpusVersion`, `CorpusConstants.corpusVersion` and
+`build_packs.CORPUS_VERSION` remain **16**, and both app ID spaces remain 4.
+No EEBO work belongs in the core.
+
+The builder also produces a candidate core at
+`dist/eebo-v3/stage/assets/theology.db.gz`. It differs in two KJV search
+vectors (Matthew 1 and Luke 19) and the Church Order reference row, although
+its unit text and IDs are identical. **That candidate is not selected to
+ship in this PR.** If Captain chooses it for a later app release, bump all
+three corpusVersion constants to **17**, build matching metadata and
+regenerate/verify the affected goldens using the documented Flutter process.
+Do not replace the bundled archive without that version bump. No database,
+archive, model weight or release binary is committed in this PR.
+
+### Both apps: automated checks and what they establish
+
+- Ingester self-tests pass, including both Wesley and EEBO.
+- Full Flutter suite: **1,909 tests pass**, with four opt-in tests skipped;
+  full Swift suite: **844 tests in 87 suites pass**, with the same two known
+  encoder runtime-tolerance issues. Flutter analysis is clean. The opt-in
+  EEBO release scenarios were run separately against the actual files below.
+- New opt-in tests install **all 52 actual fragments** through each app's
+  normal manifest, checksum, download, merge and spelling-index paths. They
+  exercise fresh installs and upgrades from the preceding 733-work space-4
+  candidate, retain every old source/unit/chunk row and verify every installed
+  fragment checksum. Fresh and upgrade scenarios pass in both apps.
+- Both readers' segmentation code processes **all 759 new units** and retains
+  every non-whitespace character at its original UTF-16 offsets, including
+  **386 paragraph marks and 509 `[…]` gaps**. Exact original text is compared
+  with the ingester output, including Prayer Book rubrics. Search, scoped Ask,
+  Exact/Close labels and both FTS integrity checks pass against the installed
+  new works.
+
+These are real installer and reader-code checks, **not a visual read-through
+of the app windows**. Desktop-control tools are unavailable in this chat.
+There was no phone/device timing, physical-device test or public space-3 to
+space-4 annotation migration test.
+
+To repeat just the release checks on this Mac:
+
+```sh
+export COUNCIL_EEBO_PACKS="$PWD/dist/eebo-v3/stage/dist/packs"
+export COUNCIL_EEBO_BASELINE_PACKS="$PWD/dist/corpus-v20"
+flutter test test/eebo_release_test.dart
+swift test --package-path apple/CouncilCore --build-system native --filter EeboReleaseTests
+python3 tools/verify_eebo_release.py \
+  --db dist/eebo-v3/stage/assets/theology.db \
+  --baseline-db ../council/assets/theology.wesley-2026-12-18.db.presafe \
+  --packs "$COUNCIL_EEBO_PACKS" --baseline-packs "$COUNCIL_EEBO_BASELINE_PACKS" \
+  --out dist/eebo-v3/verification.json
+```
+
+### Left for Captain's Mac
+
+1. Review draft PR 187, especially the transcription omissions, the 21
+   audit flags, pack descriptions and the staged artifact inventory. The
+   data/code checks above are complete; do not repeat the ingest on top of
+   the advanced ledger.
+2. In **both apps**, read representative units of all nine works, especially
+   Prayer Book rubrics, the 386 paragraph marks and the 509 `[…]` places.
+   Check layout, typography, selection and an actual note/highlight. That
+   visual check remains open and is required before calling the reader
+   verification complete. Flutter needs an Android, Linux or Windows build;
+   never recreate its removed macOS/iOS targets.
+   The report's `readerSamples` lists one unit from each new work with a
+   gap marker, including Prayer Book unit **188482** (Evening Prayer, with
+   both `¶` and `[…]`) for a concrete starting point.
+3. After review, decide when to merge and publish. Keep the original
+   space-4 production backup, promote the reviewed staged 742-work database
+   deliberately, and use the staged manifest with its exact 52 archives.
+   The old 732-work live file is not the build baseline. Copy the staged
+   website export into the site repo only as part of the approved release.
+4. Ship these packs only with an app that includes PR 189 and accepts ID
+   space 4. If the optional regenerated core is selected instead of the
+   retained bundle, do the version-17/core/golden steps above first. Signing,
+   uploading, publishing and release promotion remain Captain's actions.
 
 ## Already in Council
 
@@ -144,7 +275,7 @@ Westminster Confession and catechisms are in from modern-spelling editions;
 the TCP copies are no better for reading and are not taken. The Prayer
 Book's own Catechism is in the 1662 book as printed; it is a separate text
 from the Schaff copy, so nothing is replaced. Wesley's Notes on the New
-Testament are draft PR 186 from CCEL.
+Testament are in merged PR 186 from CCEL and are part of this build baseline.
 
 ## Not taken, and why
 
@@ -183,11 +314,8 @@ clone.
 
 ## Not tested
 
-- The embeddings and the pack write, which need the full database and the
-  model on the Mac.
-- Either app reading the new units, and how the reader shows `[…]` and
-  long Prayer Book rubrics (the ¶ marks are kept).
-- `CHANGELOG.md`: the entry is in the PR description, left out of the PR so
-  it doesn't conflict with other open branches.
-- `tools/test_ingesters.py` also changes in PR 186; the two `main()` lists
-  conflict trivially (keep both tests).
+The in-app visual read-through, physical-device timing and public space-3
+annotation migration remain untested. Full-corpus embeddings, actual pack
+writes, fresh installs, upgrades and both readers' segmentation have now
+been checked as detailed above. The changelog entry remains in the PR
+body to avoid conflicts with other open release entries.
