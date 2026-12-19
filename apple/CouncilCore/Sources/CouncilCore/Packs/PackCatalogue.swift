@@ -613,6 +613,9 @@ public struct PackCatalogue: Sendable {
     /// Chrysostom" by "Chrysostom" — but not by "John", which would match any
     /// question mentioning the gospel.
     static func nameParts(of author: String) -> [String] {
+        // A collective byline such as "General Baptists" needs its full name:
+        // "Baptists" names a tradition, and "general" is not a person's name.
+        if !traditionsNamed(in: author).isEmpty { return [author] }
         let tooCommon: Set<String> = ["john", "gregory", "clement", "the", "of", "saint"]
         var parts: [String] = []
         var current = String.UnicodeScalarView()

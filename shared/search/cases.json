@@ -58,5 +58,29 @@
     "modernPhrase": "all love of virtue",
     "author": "John Jewel",
     "date": "1562"
+  },
+  {
+    "word": "magnifie",
+    "modern": "magnify",
+    "source": "The Book of Common Prayer (1662)",
+    "url": "https://github.com/textcreationpartnership/A28758",
+    "unit": "The Order for Morning Prayer, Daily throughout the Year. (part 2)",
+    "text": "O All ye Works of the Lord, bless ye the Lord: praise him, and magnifie him for ever.\n\nO ye Angels of the Lord, bless ye the Lord: praise him, and magnifie him for ever.\n\nO ye Heavens, bless ye the Lord, praise him, and magnifie him for ever.",
+    "phrase": "magnifie him for ever",
+    "modernPhrase": "magnify him for ever",
+    "author": "Church of England",
+    "date": "1662"
+  },
+  {
+    "word": "crucifie",
+    "modern": "crucify",
+    "source": "The Books of Homilies",
+    "url": "https://github.com/textcreationpartnership/A32977",
+    "unit": "The Second Part of the Sermon of Obedience. (part 1)",
+    "text": "The wicked Judge Pilate said to Christ, Knowest thou not, that I have power to crucifie thee, and have power also to loose thee? Jesus answered, Thou couldst have no power at all against me, except it were given thee from above. Whereby Christ taught us plainly, that even the wicked Rulers have",
+    "phrase": "power to crucifie thee",
+    "modernPhrase": "power to crucify thee",
+    "author": "Church of England",
+    "date": "1547-1571"
   }
 ]

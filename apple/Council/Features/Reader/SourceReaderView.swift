@@ -201,15 +201,20 @@ struct SourceReaderView: View {
                         .frame(maxWidth: 720)
                         .frame(maxWidth: .infinity)
                         .onAppear { reader.sectionAppeared(section.id) }
+                        .onDisappear { reader.sectionLeft(section.id) }
                         // The sections lie edge to edge, so exactly one runs
                         // across the top of the visible area (`.scrollView`
                         // space starts there, below the bars): that one is
-                        // the reading position.
-                        .onGeometryChange(for: Bool.self) { proxy in
-                            let frame = proxy.frame(in: .scrollView)
-                            return frame.minY <= Self.readingLine && frame.maxY > Self.readingLine
-                        } action: { atTop in
-                            if atTop { reader.sectionCrossedTop(section.id) }
+                        // the reading position. Every move is reported, not
+                        // only the moment one starts to cross, so a section
+                        // already across when its neighbours change height
+                        // is still the one named (`ReadingLine`).
+                        .onGeometryChange(for: CGRect.self) { proxy in
+                            proxy.frame(in: .scrollView)
+                        } action: { frame in
+                            reader.sectionMoved(section.id, top: Double(frame.minY),
+                                                bottom: Double(frame.maxY),
+                                                line: Double(Self.readingLine))
                         }
                 }
             }

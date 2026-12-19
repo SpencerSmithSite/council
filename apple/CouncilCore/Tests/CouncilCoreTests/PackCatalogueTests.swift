@@ -73,6 +73,14 @@ import Testing
         #expect(suggest("Chrysostom on almsgiving").first?.packID == "author-chrysostom")
     }
 
+    @Test func aCollectiveAuthorNeedsItsFullName() {
+        let named = suggest("What do the General Baptists teach?")
+        #expect(named.first?.reason == .namesAuthor)
+        #expect(named.first?.detail == "General Baptists")
+        let generic = suggest("Give a general account of baptism")
+        #expect(generic.filter { $0.reason == .namesAuthor }.isEmpty)
+    }
+
     @Test func anAuthorAlreadyOnTheDeviceIsNeverSuggestedAgain() {
         // Installing "Augustine of Hippo" leaves the *Catholic* collection
         // incomplete, and that collection also lists Augustine among its

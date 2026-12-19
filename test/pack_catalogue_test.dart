@@ -71,6 +71,15 @@ void main() {
       expect(suggestions.first.packId, 'author-chrysostom');
     });
 
+    test('a collective author needs its full name', () {
+      final named = suggest('What do the General Baptists teach?');
+      expect(named.first.reason, SuggestionReason.namesAuthor);
+      expect(named.first.detail, 'General Baptists');
+      final generic = suggest('Give a general account of baptism');
+      expect(generic.where((s) => s.reason == SuggestionReason.namesAuthor),
+          isEmpty);
+    });
+
     test('an author already on the device is never suggested again', () {
       // The regression this locks in: installing "Augustine of Hippo" leaves
       // the *Catholic* collection incomplete, and that collection also lists

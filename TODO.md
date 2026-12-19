@@ -484,7 +484,7 @@ Ordered by how badly the absence distorts an answer.
       collection — Maximus the Confessor and Diadochus are reachable through
       the patristic corpus already here.
 - [x] **John Owen, all 31 works** — done. `tools/ingest_owen.py`.
-- [ ] **Book of Common Prayer (1662)** — and this entry has been wrong twice.
+- [x] **Book of Common Prayer (1662)** — and this entry has been wrong twice.
       It first claimed the book was ingested when the database had no such
       source. It then named **Gutenberg 29622** as the route in, and 29622 is
       not the 1662 English Prayer Book at all: its author is the *Episcopal
@@ -505,7 +505,20 @@ Ordered by how badly the absence distorts an answer.
         scan is a fine *witness* and a poor *source*, which is the standing
         rule here.
 
-      Anglican holds Ryle, Law, Newton and Lightfoot, and still no liturgy.
+      Before this build, Anglican held Ryle, Law, Newton and Lightfoot, and
+      still no liturgy.
+
+      **Route found, 2026-12-18:** EEBO-TCP A28758, a hand-keyed 1693
+      printing of the 1662 book, CC0. `tools/ingest_eebo.py` takes it with
+      the tables of lessons, calendar and feasts left out, and the Psalter
+      cut by its days. **Built and checked 2026-12-18 (draft PR #187)** with
+      eight other formularies, after spelling-search PR #189 merged. The
+      full version-3 pipeline on a preserved production copy appends 759 units
+      at **188464–189222**, keeping every existing source, unit and chunk row
+      unchanged and retaining ID space 4. Both apps pass real-fragment fresh
+      installs and upgrades and retain all paragraph/gap marks in reader
+      segmentation. Publication and the visual read-through remain for
+      Captain; see `docs/handoff-2026-12-18-eebo.md`.
 - [ ] **Scottish Book of Common Prayer (1912)** — the thing Gutenberg 29622
       actually is, already cached at `.cache/gutenberg/bcp29622.txt`. Public
       domain on date (1912, well before the 1929 cutoff) and a genuine Anglican
@@ -623,7 +636,8 @@ and in `~/Documents/council research/research/acquisition-roadmap.md`.
        Gutenberg and CCEL were the only archives searched; Schleitheim alone
        remains unfound.
 4. [ ] The Scottish Prayer Book (1912) — cached, public domain, and the nearest
-       thing to a liturgy this corpus can currently reach. Needs gates that
+       thing to a liturgy found in that earlier search. The 1662 English book
+       is now built in draft PR #187. The Scottish book still needs gates that
        separate the services from the lectionary tables.
 5. [ ] More Eastern Orthodox. Three sources is a tradition that exists, not one
        that is covered.
@@ -665,7 +679,9 @@ and in `~/Documents/council research/research/acquisition-roadmap.md`.
        "already identified" as this list used to claim. The Prayer Book entry
        was wrong about its own source (see *Don't have*); Second Helvetic is
        recorded in `SOURCES.md` as copyright-blocked in every English edition
-       found. Treat all of these as research, not as queued ingests.
+       found. That was the earlier research status. **Update 2026-12-18:**
+       the 1662 book is built and checked in draft PR #187; Interior Castle
+       and Spiritual Exercises remain research, not queued ingests.
 
 **None of items 3-7 needs an app release.** `build_packs.py` copies the
 reference tables — traditions included — into every fragment with `OR IGNORE`,
@@ -808,10 +824,12 @@ which still needs a proofread transcription or corroboration against a printing.
         digitised anywhere found. The pack description says which of the two
         bodies it holds.
 
-**The 1662 Prayer Book moves queues rather than closing.** It is recorded above
-and in `README.md` as lacking a public-domain transcription. Its rights are
+**The 1662 Prayer Book now has a clean transcription** in the
+EEBO-TCP build in draft PR #187 (2026-12-18); publication and visual checks
+remain. The earlier research recorded it as lacking a public-domain
+transcription. Its rights were
 clear — the UK's perpetual Crown copyright is a UK restriction on a text printed
-in 1662 and does not reach a corpus published in the US — so it is
+in 1662 and does not reach a corpus published in the US — so it was
 transcription-blocked, not rights-blocked. `justus.anglican.org` hosts a
 complete transcription and could not be fetched during the audit; the host
 presented a certificate this environment would not verify.
@@ -901,6 +919,16 @@ These are the things it found wrong or missing in the app as it stands.
       Both apps' pack installers passed fresh-install and upgrade checks.
       Still unpublished; use this candidate for the pending space-4 app
       release. See `docs/handoff-2026-12-17-wesley-notes.md`.
+      **EEBO candidate prepared 2026-12-18 (draft PR #187):**
+      `wesley-notes/dist/eebo-v3/stage/dist/packs/` now holds the 742-work
+      candidate: 52 freshly built files, 304.5 MB, ID space 4 unchanged.
+      Version-3 vector refreshes and the new Church Order reference row mean
+      the older eight-new/44-reused plan does not describe these files.
+      Text, vectors, tags and reference tables were compared against the
+      preceding candidate; no archive is reused here. Both apps pass fresh
+      installation and upgrade of every fragment. This supersedes the
+      earlier candidate for review, not Captain's authority to publish;
+      nothing has been uploaded. See `docs/handoff-2026-12-18-eebo.md`.
 - [ ] **Give the Marganitha its name.** Abdisho's *Marganitha*, the Church
       of the East's own doctrinal manual, is in the library as Appendix B of
       Badger's vol. II, and nothing on the shelf, in Search or in a citation
@@ -2000,9 +2028,18 @@ SOURCES.md, under *Found by comparison*.
       embeddings and search tags. Source text, unit ids and annotation offsets
       stay original; spelling-equivalent quotes are Close. Full corpus checks
       and timings are in `docs/handoff-2026-12-18-old-spelling-search.md`.
-      PR 187 stays held until this change is reviewed and merged, its branch
-      is rebased, and its production corpus and pack build is checked with the
-      matching app. No EEBO works are published by this change.
+      **Merged 2026-12-18 (PR #189), spelling table version 3.** PR 187's
+      search hold is cleared; the nine formularies are ready in
+      `tools/data/eebo_units.json` (the 1662 Prayer Book, the Homilies, the
+      Canons of 1604, Jewel's *Apology*, the Savoy Declaration, the
+      Westminster Directory, the Cambridge Platform, Calvin's Genevan
+      Catechism, the Standard Confession).
+      **Build checked 2026-12-18 (draft PR #187):** version 3 refreshes
+      **1,232 existing vectors in 25 downloadable fragments plus the core**,
+      not the version-2 rehearsal's 1,307/27. Full pipeline, audits, all 41
+      descriptions and 52 actual fragments checked. New works have 2,804
+      complete vectors. Existing bundled core and corpusVersion 16 are kept;
+      its generated replacement is staged only. No packs are published.
 
 - [ ] **"My church" scope that follows the family tree.** Tradition scoping
       already exists (`tradition_id IN` in `DatabaseService`). Add the

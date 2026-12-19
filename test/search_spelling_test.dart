@@ -162,7 +162,8 @@ void main() {
   });
 
   test('literal famous lines precede spelling-equivalent lines', () async {
-    final item = cases.last;
+    // The Jewel case (index 4) is the one this test was written around.
+    final item = cases[4];
     await corpus.insert('content_units', {
       'id': 900100,
       'source_id': 900005,
