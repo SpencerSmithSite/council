@@ -576,6 +576,61 @@ def test_schaff_confessions():
            if re.search(r"[\[\]{}\u00a3]|l'[A-Z]", u["content"])], [])
 
 
+def test_eebo_formularies():
+    """The nine formularies keyed by the Text Creation Partnership: each is
+    taken whole, glyphs only are modernised, the unreadable places stay
+    marked, a file without its CC0 waiver is refused, and none replaces a
+    published source, so loading them only appends."""
+    import ingest_eebo as eebo
+    records = json.loads(eebo.UNITS.read_text(encoding="utf-8"))
+    check("nine works", sorted(r["title"] for r in records), sorted(
+        w["title"] for w in eebo.WORKS))
+    check("no work replaces a published source", not_appended(records), [])
+    check("no long s, tags or empty units",
+          [u["title"] for r in records for u in r["units"]
+           if "\u017f" in u["content"] or "<" in u["content"]
+           or not u["content"].strip()], [])
+    check("unit numbers run from one",
+          [r["title"] for r in records
+           if [u["number"] for u in r["units"]] != list(range(1, len(r["units"]) + 1))],
+          [])
+    check("unreadable places kept",
+          {r["title"]: sum(len(eebo.GAP_MARKERS.findall(u["content"])) for u in r["units"])
+           for r in records},
+          {w["title"]: w["gaps"] for w in eebo.WORKS})
+    check("TCP gap extents and reasons", eebo.inline(eebo.ET.fromstring(
+        '<p>Mol<gap reason="illegible" extent="1 letter"/>ch; '
+        'co<gap reason="illegible" extent="2 letters"/>s; '
+        '<gap reason="illegible" extent="3+ letters"/>e; '
+        '<gap reason="illegible" extent="1 word"/>; '
+        '<gap reason="illegible" extent="1 span"/>; '
+        '<gap reason="duplicate" extent="1 page"/>'
+        '<gap reason="foreign"/></p>')),
+        "Mol·ch; co··s; […]e; […]; […]; 〈in non-Latin alphabet〉")
+    check("every work carries its credit",
+          [r["title"] for r in records
+           if "Text Creation Partnership" not in r["rights"] or "CC0" not in r["rights"]],
+          [])
+    check("glyphs", eebo.glyphs("\u017fhall \u01b2nto \u028bs"), "shall Unto us")
+    check("headings in capitals are set in title case",
+          eebo.hooker_case("THE ORDER FOR THE BURIAL OF THE DEAD"),
+          "The Order For The Burial Of The Dead")
+    calvin = next(r for r in records if r["title"] == "The Genevan Catechism")
+    check("Calvin's catechism by its Sundays",
+          (calvin["units"][0]["title"], calvin["units"][-2]["title"]),
+          ("Sunday 1", "Sunday 55"))
+    unwaived = (b'<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader>'
+                b'<fileDesc><publicationStmt><availability><p>All rights '
+                b'reserved.</p></availability></publicationStmt></fileDesc>'
+                b'</teiHeader><text><body><p>x</p></body></text></TEI>')
+    try:
+        eebo.parse_work(eebo.WORKS[0], unwaived)
+        refused = False
+    except SystemExit:
+        refused = True
+    check("a file without the CC0 waiver is refused", refused, True)
+
+
 def test_loading_keeps_readers_ids():
     """Readers' highlights and notes are stored against content-unit ids, so
     loading new works must only append: new units go above every id the
@@ -711,7 +766,8 @@ def main():
                  test_ledger_keys, test_ledger_shape, test_inline_tags,
                  test_ccel_footnote_lines, test_web_edition_leftovers,
                  test_anglican_catechism, test_baltimore_three, test_schaff_confessions,
-                 test_loading_keeps_readers_ids, test_wesley_notes):
+                 test_eebo_formularies, test_loading_keeps_readers_ids,
+                 test_wesley_notes):
         test()
 
     print()

@@ -1,0 +1,153 @@
+{
+  "spellingVersion": 4,
+  "spellingPairs": 378,
+  "idSpace": 4,
+  "corpusVersion": 16,
+  "counts": {
+    "works": 742,
+    "units": 110863,
+    "vectors": 462435,
+    "missingOrMalformedVectors": 0
+  },
+  "publishedRows": {
+    "sources": {
+      "rows": 733,
+      "changedOrMissing": 0
+    },
+    "content_units": {
+      "rows": 110104,
+      "changedOrMissing": 0
+    },
+    "content_chunks": {
+      "rows": 459632,
+      "changedOrMissing": 0
+    }
+  },
+  "newUnits": {
+    "min": 188464,
+    "max": 189222,
+    "count": 759
+  },
+  "eeboGaps": {
+    "uncertain": 125,
+    "knownLetters": 374,
+    "foreign": 10,
+    "changedUnits": 124,
+    "changedTitleUnitIds": [
+      188867,
+      188868,
+      189027
+    ],
+    "midWord": 177
+  },
+  "vectorRefresh": {
+    "spellingOnlyAgainstV3WithoutGapChanges": 721,
+    "computedAgainstV3WithGapChanges": 1377,
+    "changedVectorBytesPerFragmentAgainstV3": {
+      "published": {
+        "f-calvin": 16,
+        "f-hodge": 2,
+        "f-knox": 381,
+        "f-spurgeon": 10
+      },
+      "eebo": {
+        "f-anglican": 846,
+        "f-baptist": 5,
+        "f-calvin": 28,
+        "f-reformed": 89
+      }
+    },
+    "changedPublishedVectorsAgainstPreEebo": 1310,
+    "changedPublishedVectorsPerFragmentAgainstPreEebo": {
+      "core": 2,
+      "f-anabaptist": 9,
+      "f-aquinas": 2,
+      "f-augustine": 5,
+      "f-barnes": 8,
+      "f-bible-brenton": 4,
+      "f-bible-dra": 1,
+      "f-brethren": 1,
+      "f-calvin": 238,
+      "f-catholic": 16,
+      "f-edwards": 3,
+      "f-fathers-rest": 2,
+      "f-flavel": 3,
+      "f-gill": 1,
+      "f-henry": 2,
+      "f-hodge": 5,
+      "f-holiness": 1,
+      "f-knox": 790,
+      "f-luther": 2,
+      "f-manton": 2,
+      "f-owen": 5,
+      "f-pentecostal": 1,
+      "f-reformed": 70,
+      "f-ryle": 1,
+      "f-spurgeon": 121,
+      "f-watson": 15
+    },
+    "newEeboVectors": 2803,
+    "removedEeboChunkIdsAgainstV3": 1,
+    "pendingOnRepeatIncrementalRun": 0
+  },
+  "packs": {
+    "count": 52,
+    "bytes": 304491696,
+    "collections": 41,
+    "changedPayloadsAgainstV3": {
+      "f-calvin": [
+        "content_units",
+        "content_chunks",
+        "chunk_embeddings"
+      ],
+      "f-spurgeon": [
+        "chunk_embeddings"
+      ],
+      "f-hodge": [
+        "chunk_embeddings"
+      ],
+      "f-knox": [
+        "chunk_embeddings"
+      ],
+      "f-reformed": [
+        "content_units",
+        "content_chunks",
+        "chunk_embeddings"
+      ],
+      "f-anglican": [
+        "content_units",
+        "content_chunks",
+        "chunk_embeddings"
+      ],
+      "f-baptist": [
+        "content_units",
+        "content_chunks",
+        "chunk_embeddings"
+      ]
+    }
+  },
+  "tests": {
+    "flutterFull": {
+      "passed": 1909,
+      "skipped": 4
+    },
+    "swiftFull": {
+      "passed": 849,
+      "suites": 88,
+      "knownEncoderIssues": 2
+    },
+    "flutterInstaller": "fresh install and upgrade passed",
+    "swiftInstaller": "fresh install and upgrade passed",
+    "wholeLibrarySearch": {
+      "query": "magnify",
+      "unitId": 188479,
+      "limit": 40,
+      "verifiedIn": [
+        "Flutter installer test",
+        "Swift installer test",
+        "macOS review UI"
+      ]
+    },
+    "macOSReader": "Title bar followed Evening Prayer parts 1 → 2 → 1. Left both the Prayer Book and The Books of Homilies open."
+  }
+}

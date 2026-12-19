@@ -14,6 +14,14 @@ the version bump rebuilds existing app indexes without those mappings. Python
 build tools read version 3 from this same file; their incremental embedding
 fingerprints also refresh any inputs affected by a removed mapping.
 
+Version 4 adds 54 old *-ie* forms found in the EEBO-TCP works, each whose
+modern *-y* form is in the modern-spelling Bibles and whose old form never is:
+verbs such as *magnifie*, *crucifie*, *satisfie* and *signifie*, and nouns
+such as *citie*, *authoritie* and *libertie*. Without *magnifie*, a search for
+*magnify* did not reach the Prayer Book's Benedicite. *Carrie* and other
+forms that are also names or modern words are left out. None occurs in the
+bundled King James text, so the core's vectors are unaffected.
+
 When the equivalences change, increment `version`, regenerate both tables,
 and run `build_embeddings.py --incremental` before building new packs.
 The apps rebuild their disposable spelling index when its version changes.
@@ -23,7 +31,9 @@ rewrite units, move chunk boundaries, or renumber anything.
 
 `cases.json` contains short, verbatim excerpts from the EEBO-TCP works in
 PR 187 at `6dc73bd38196ab17f7303178996d76cb8fe04912`: the Books of Homilies
-(1687 printing, TCP A32977) and Jewel's Apology (1564, TCP A04459). Their
+(1687 printing, TCP A32977) and Jewel's Apology (1564, TCP A04459), and, for
+version 4, the Prayer Book's Benedicite (1693 printing, TCP A28758) and a
+further Homily. Their
 source URLs, authors and composition dates are retained. TCP's transcriptions
 carry CC0; the ingester in that PR checks it. The modern phrases are search
 inputs, not replacement text. This is input data for the tests, rather than

@@ -1,6 +1,6 @@
 {
  "format": 2,
- "maxUnitId": 188463,
+ "maxUnitId": 189222,
  "sources": {
   "553": {
    "url": "https://www.newadvent.org/fathers/0622.htm",
@@ -5865,6 +5865,78 @@
    "max": 188463,
    "count": 349,
    "hash": "5b8a4a3dca2ff2b5"
+  },
+  "1624": {
+   "url": "https://github.com/textcreationpartnership/A28758",
+   "title": "The Book of Common Prayer (1662)",
+   "min": 188464,
+   "max": 188718,
+   "count": 255,
+   "hash": "717c03b3cb54284f"
+  },
+  "1625": {
+   "url": "https://github.com/textcreationpartnership/A32977",
+   "title": "The Books of Homilies",
+   "min": 188719,
+   "max": 188917,
+   "count": 199,
+   "hash": "dd45a383eb7434de"
+  },
+  "1626": {
+   "url": "https://github.com/textcreationpartnership/A32989",
+   "title": "The Canons of 1604",
+   "min": 188918,
+   "max": 189060,
+   "count": 143,
+   "hash": "83a31f14813e0046"
+  },
+  "1627": {
+   "url": "https://github.com/textcreationpartnership/A04459",
+   "title": "An Apology of the Church of England",
+   "min": 189061,
+   "max": 189092,
+   "count": 32,
+   "hash": "982150ba6ef27efd"
+  },
+  "1628": {
+   "url": "https://github.com/textcreationpartnership/A52591",
+   "title": "The Savoy Declaration of Faith",
+   "min": 189093,
+   "max": 189130,
+   "count": 38,
+   "hash": "af08fc9d13894e24"
+  },
+  "1629": {
+   "url": "https://github.com/textcreationpartnership/A36061",
+   "title": "The Directory for the Public Worship of God",
+   "min": 189131,
+   "max": 189149,
+   "count": 19,
+   "hash": "380c1b7dd7ebefe8"
+  },
+  "1630": {
+   "url": "https://github.com/textcreationpartnership/N00105",
+   "title": "The Cambridge Platform",
+   "min": 189150,
+   "max": 189170,
+   "count": 21,
+   "hash": "2a8375d8d7311df9"
+  },
+  "1631": {
+   "url": "https://github.com/textcreationpartnership/A17610",
+   "title": "The Genevan Catechism",
+   "min": 189171,
+   "max": 189219,
+   "count": 49,
+   "hash": "8aba44ab7b12fbde"
+  },
+  "1632": {
+   "url": "https://github.com/textcreationpartnership/A77414",
+   "title": "The Standard Confession",
+   "min": 189220,
+   "max": 189222,
+   "count": 3,
+   "hash": "a05357a4dc501854"
   }
  },
  "tables": {

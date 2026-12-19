@@ -1,0 +1,1006 @@
+{
+  "spellingVersion": 3,
+  "existingRows": {
+    "sources": {
+      "rows": 733,
+      "changedOrMissing": 0
+    },
+    "content_units": {
+      "rows": 110104,
+      "changedOrMissing": 0
+    },
+    "content_chunks": {
+      "rows": 459632,
+      "changedOrMissing": 0
+    }
+  },
+  "fragments": [
+    {
+      "id": "f-bible-web",
+      "sha256": "03a50b3b4e8bc1b3be51c4e9ee45ea0b1147c3c63b24dd9212109fc6989253be",
+      "sources": 1,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-bible-asv",
+      "sha256": "e35c243817a0bb93f227a6cec2af3723ec2af5a4f1c00668650bdb101bfbe47c",
+      "sources": 1,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-bible-brenton",
+      "sha256": "7e85c92b5b8de6c0552f71818faebac663b2cd2e21885c1ed2bf8f47eb637901",
+      "sources": 1,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-bible-dra",
+      "sha256": "d95e3b914f743888eff45bf469f1a97eadaf846ce2f6ca1b0925b14c0abc15f6",
+      "sources": 1,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-chrysostom",
+      "sha256": "7a8541e41482168710ff04e11b8c97e81e9ef7df51b8e142ce41de1fc923e707",
+      "sources": 36,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-augustine",
+      "sha256": "123e0d48f9a7f1a700ebe429c89c27c197682eb86b7b155099790142257818e2",
+      "sources": 48,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-tertullian",
+      "sha256": "487600d32a1a68e260345e081c5e73e5f212b70f465b16ca1057d03b7ab97596",
+      "sources": 33,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-origen",
+      "sha256": "58723be20da0d77f0498a86b26f6258b6ffbd683574b77b502dee28741a4ce77",
+      "sources": 8,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-gregory-nyssa",
+      "sha256": "b1b45f1163bb5bc9c9af020cbd02f3ed219c4136e6f1636a128423a0ebc87a70",
+      "sources": 15,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-athanasius",
+      "sha256": "ce99e672f7bff45ecaef38908f07ea690149d6cb56974d5722484a331eb210ad",
+      "sources": 20,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-clement-alexandria",
+      "sha256": "df697401cf6dcfc17f84df44260e97ffd9e4fb60cbd2d5da1d4530bdc007eeed",
+      "sources": 5,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-ambrose",
+      "sha256": "b6229b525186a6cba5482b6dd8cc30ff1246974e64835bb7f9213c8fc96fc70c",
+      "sources": 11,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-calvin",
+      "sha256": "34bbd2a32f55ec5522307fb6d8dd0e90961636707c13c190b30a731be9ff2408",
+      "sources": 50,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "sources",
+        "content_units",
+        "content_tags",
+        "content_chunks",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-henry",
+      "sha256": "2e179eb366da93b3e6c18b41266c1e0b046e823b576a1c065be7ef70c676293b",
+      "sources": 6,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-spurgeon",
+      "sha256": "6549d9fb3476a79095561f72e2bd53b1bc4fc654c7cedf897713328a828c58d2",
+      "sources": 74,
+      "changedTables": [
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-edwards",
+      "sha256": "636cb18240ff36125c0f17ae53cb9f3c27ffee03ba4c210ddbbb1af19c4e989c",
+      "sources": 7,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-luther",
+      "sha256": "8070b00b1df61d931af6c441321a25d84b5af7f0cd0732e3d7398fa2517c1978",
+      "sources": 6,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-bunyan",
+      "sha256": "695d039495e0d5965f7a22c0a36859201e16ff2cfb3c398efc6d56634392460f",
+      "sources": 3,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-barnes",
+      "sha256": "9f8a54ed0c5257ab12e0c93b0f9c471f5121426c2bc36906f3b60a646506dd4e",
+      "sources": 1,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-baxter",
+      "sha256": "707f02c6f1dc5252eba3f4c6c10dcb3a307a384305f95fdaa7b9d64c239e19d3",
+      "sources": 2,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-hodge",
+      "sha256": "b42d442ae9dfc6a50686721842ece08c7e6526c0b17fd602c5e4ac34f777b6ed",
+      "sources": 4,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-manton",
+      "sha256": "62491a564a8d38e6ec705486cdc47d987de6ca3e99a84685fc583bdc9a51c8cb",
+      "sources": 9,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-gill",
+      "sha256": "897735e904ab58065cc87493f82d3d68b937780f9ce170404111e669e6435572",
+      "sources": 3,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-knox",
+      "sha256": "3d8e140f483c5b6863d8d7302278c4e77ed8fc5ff1d4ee0282803fb7c19d4f8b",
+      "sources": 4,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "content_tags",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-watson",
+      "sha256": "86f6180ecd56cd77acee383fbfcc294d3601153d8a3974765d12d4e175766466",
+      "sources": 4,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-murray",
+      "sha256": "59dd8c52245d9fe36093d107a715ff01074899da63463ada49ff2c8896050915",
+      "sources": 9,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-flavel",
+      "sha256": "525787f8fda2785875cc5d6f8ca5a53bb2981cb5eea0d5571cb7606ef3b8caf2",
+      "sources": 3,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-ryle",
+      "sha256": "8f237df52964350ff470990bce4912ac93e51a11e240cd1f88924df005b49336",
+      "sources": 3,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-newton",
+      "sha256": "c4a45f18ac9bd0597bd098bb04145a24fd1a31597b34cdc0e22d788af160485e",
+      "sources": 3,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-law",
+      "sha256": "2a4a2091705e5c3708a8df0682107aa94c45818f00302f0130070fd990554074",
+      "sources": 4,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-whitefield",
+      "sha256": "39b2370526e4d18ef4bdafbee31f37f863149302b4f5a0419a334d1359329568",
+      "sources": 1,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-owen",
+      "sha256": "b6943da74d17f83ff44a7e9c0b18a09cb3ce200c3ef3403fabce7597db6c30dd",
+      "sources": 31,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-fathers-rest",
+      "sha256": "21a958c7b52ef49f70c1f4f2537e5cb84bb488551e707eec18841ca498d0cc4d",
+      "sources": 181,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-aquinas",
+      "sha256": "5931aba63c4d168e4a41c22e0395aa65c4a14e83770ce6a9b74e1cf196e85eb2",
+      "sources": 5,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-lutheran",
+      "sha256": "7326bcf25873f3b3d9f0c12ec3243a93099d7883ee6d358ef37d16e2ea15e418",
+      "sources": 4,
+      "changedTables": [
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-reformed",
+      "sha256": "b006006eaff679bb347d087ed422fc63bc6703ccf45d4e81c475f52a8bd01b97",
+      "sources": 23,
+      "changedTables": [
+        "source_types",
+        "sources",
+        "content_units",
+        "content_tags",
+        "content_chunks",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-leo-xiii",
+      "sha256": "2b6a53fc95dd88938c165ed4b9a4f61323179b12086fd535b2d01dc83282df82",
+      "sources": 30,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-catholic",
+      "sha256": "93276910a4ca74b6dbb6fb2dd6892044dc0d5fcd33196a3ddb342317c2792c31",
+      "sources": 6,
+      "changedTables": [
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-anglican",
+      "sha256": "97d4838150ded1ba311a9b50c950aeda4b6198ccba42d0c815a99db45204442b",
+      "sources": 9,
+      "changedTables": [
+        "source_types",
+        "sources",
+        "content_units",
+        "content_tags",
+        "content_chunks",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-baptist",
+      "sha256": "469d91acd8f82fe4d105c52d200d7b95feb9f888f150e9c4368f07b4951d8622",
+      "sources": 4,
+      "changedTables": [
+        "source_types",
+        "sources",
+        "content_units",
+        "content_tags",
+        "content_chunks",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-methodist",
+      "sha256": "8a5cb776134751ac10b3b9e98a5d3895819e078a69da3bedbe0be974fbe20513",
+      "sources": 4,
+      "changedTables": [
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-holiness",
+      "sha256": "bffdfef732b1779c3df767829bafc6bd387ecc8989bd812e54c8c6b15d6c3f00",
+      "sources": 11,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-assyrian",
+      "sha256": "9eaaefdc0e9d71e7bb759058210e773e23c0404ed2ae9148a5770cb99a70737e",
+      "sources": 1,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-restorationist",
+      "sha256": "0655da6f29524ef38fdeaa7ddd6a4d6751df4c26fdecfbe1914207571e788616",
+      "sources": 2,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-moravian",
+      "sha256": "9b3f5bcc5a85a5aae19af66c51f5856907b20e578cc6af862ac1d224c0a4671d",
+      "sources": 2,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-old-catholic",
+      "sha256": "1c1719d7f2b32c2ee6f064ea5d0409875b72337cc2db709360a94224cd0a5ad2",
+      "sources": 1,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-pentecostal",
+      "sha256": "9f17006cc6422cbb20929948864f544dceb066c39af2015c1ee06060aed0a05a",
+      "sources": 2,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-brethren",
+      "sha256": "f800dbfae28abf7f5df7ad35f966aa0c904f1ca0d1035ea4b15d92f16e1a13fe",
+      "sources": 17,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-orthodox",
+      "sha256": "3c845ae10709a4984b42ad6ec15425762cdd1daa48f95fa8d1b02a64305ed4e4",
+      "sources": 3,
+      "changedTables": [
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-oriental-orthodox",
+      "sha256": "fdd409d764cd2e1a081ab760e038d680d02188289fb2782cc3f14f3bef060992",
+      "sources": 1,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-anabaptist",
+      "sha256": "d262ec9612fbb53ae061fde4fefe7077a2dae5ae1e5f8b2304b258bd731a44a5",
+      "sources": 10,
+      "changedTables": [
+        "traditions",
+        "source_types",
+        "chunk_embeddings"
+      ],
+      "identicalPayload": false
+    },
+    {
+      "id": "f-ecumenical",
+      "sha256": "f84e55c8810d341c4e9364cc669224183f687e007f30953409fb98d41dc564e2",
+      "sources": 18,
+      "changedTables": [
+        "traditions",
+        "source_types"
+      ],
+      "identicalPayload": false
+    }
+  ],
+  "idSpace": 4,
+  "corpusVersion": 16,
+  "previousMaxUnitId": 188463,
+  "newUnits": {
+    "min": 188464,
+    "max": 189222,
+    "count": 759
+  },
+  "newSources": [
+    {
+      "id": 1624,
+      "title": "The Book of Common Prayer (1662)",
+      "units": 255,
+      "minUnitId": 188464,
+      "maxUnitId": 188718
+    },
+    {
+      "id": 1625,
+      "title": "The Books of Homilies",
+      "units": 199,
+      "minUnitId": 188719,
+      "maxUnitId": 188917
+    },
+    {
+      "id": 1626,
+      "title": "The Canons of 1604",
+      "units": 143,
+      "minUnitId": 188918,
+      "maxUnitId": 189060
+    },
+    {
+      "id": 1627,
+      "title": "An Apology of the Church of England",
+      "units": 32,
+      "minUnitId": 189061,
+      "maxUnitId": 189092
+    },
+    {
+      "id": 1628,
+      "title": "The Savoy Declaration of Faith",
+      "units": 38,
+      "minUnitId": 189093,
+      "maxUnitId": 189130
+    },
+    {
+      "id": 1629,
+      "title": "The Directory for the Public Worship of God",
+      "units": 19,
+      "minUnitId": 189131,
+      "maxUnitId": 189149
+    },
+    {
+      "id": 1630,
+      "title": "The Cambridge Platform",
+      "units": 21,
+      "minUnitId": 189150,
+      "maxUnitId": 189170
+    },
+    {
+      "id": 1631,
+      "title": "The Genevan Catechism",
+      "units": 49,
+      "minUnitId": 189171,
+      "maxUnitId": 189219
+    },
+    {
+      "id": 1632,
+      "title": "The Standard Confession",
+      "units": 3,
+      "minUnitId": 189220,
+      "maxUnitId": 189222
+    }
+  ],
+  "changedExistingVectors": 1232,
+  "changedExistingFragments": {
+    "core": 2,
+    "f-anabaptist": 9,
+    "f-aquinas": 2,
+    "f-augustine": 5,
+    "f-barnes": 8,
+    "f-bible-brenton": 4,
+    "f-bible-dra": 1,
+    "f-brethren": 1,
+    "f-calvin": 238,
+    "f-catholic": 16,
+    "f-edwards": 3,
+    "f-fathers-rest": 2,
+    "f-flavel": 3,
+    "f-gill": 1,
+    "f-henry": 2,
+    "f-hodge": 3,
+    "f-holiness": 1,
+    "f-knox": 723,
+    "f-luther": 2,
+    "f-manton": 2,
+    "f-owen": 5,
+    "f-pentecostal": 1,
+    "f-reformed": 70,
+    "f-ryle": 1,
+    "f-spurgeon": 112,
+    "f-watson": 15
+  },
+  "vectors": 462436,
+  "missingOrMalformedVectors": 0,
+  "collections": [
+    {
+      "id": "creeds-and-confessions",
+      "description": "The creeds and confessions of the major traditions: the canons of the early councils, the Augsburg Confession, Trent and the First Vatican Council, the Westminster Standards, Heidelberg, Dordt, the Belgic Confession, the Thirty-Nine Articles, the London Baptist Confessions and the Confession of Dositheus.",
+      "sourceCount": 71
+    },
+    {
+      "id": "church-fathers",
+      "description": "The writings of the early church fathers, from Clement of Rome and Ignatius to Augustine, Chrysostom and John of Damascus.",
+      "sourceCount": 357
+    },
+    {
+      "id": "medieval",
+      "description": "The Summa Theologiae of Thomas Aquinas, complete in English.",
+      "sourceCount": 5
+    },
+    {
+      "id": "ante-nicene",
+      "description": "Fathers who wrote before the Council of Nicaea in 325: Tertullian, Origen and Clement of Alexandria.",
+      "sourceCount": 46
+    },
+    {
+      "id": "nicene-fathers",
+      "description": "Fathers of the fourth and fifth centuries: Athanasius, Gregory of Nyssa, Ambrose, John Chrysostom and Augustine.",
+      "sourceCount": 130
+    },
+    {
+      "id": "author-aquinas",
+      "description": "The complete Summa Theologiae in English, in all five parts.",
+      "sourceCount": 5
+    },
+    {
+      "id": "author-augustine",
+      "description": "The Confessions, City of God, On the Holy Trinity, the anti-Pelagian and anti-Donatist works, the homilies and the letters.",
+      "sourceCount": 48
+    },
+    {
+      "id": "author-chrysostom",
+      "description": "The homilies on Matthew, John, Acts, Romans and the other epistles, with On the Priesthood, the letters and the shorter homilies.",
+      "sourceCount": 36
+    },
+    {
+      "id": "author-tertullian",
+      "description": "The apologetic, doctrinal and moral works, including the Apology, Against Marcion and Against Praxeas.",
+      "sourceCount": 33
+    },
+    {
+      "id": "author-origen",
+      "description": "Against Celsus, De Principiis, the commentaries on John and Matthew, and the letters.",
+      "sourceCount": 8
+    },
+    {
+      "id": "author-athanasius",
+      "description": "On the Incarnation, the Discourses Against the Arians, the Life of St. Anthony, and the letters.",
+      "sourceCount": 20
+    },
+    {
+      "id": "author-gregory-nyssa",
+      "description": "Against Eunomius, On the Making of Man, On the Soul and the Resurrection, the Great Catechism and the letters.",
+      "sourceCount": 15
+    },
+    {
+      "id": "author-calvin",
+      "description": "The Institutes of the Christian Religion, Calvin's commentaries on the Old and New Testaments, and the Genevan Catechism in its 1556 English translation.",
+      "sourceCount": 50
+    },
+    {
+      "id": "author-henry",
+      "description": "The unabridged Commentary on the Whole Bible (1708-1710), in six volumes.",
+      "sourceCount": 6
+    },
+    {
+      "id": "author-spurgeon",
+      "description": "Spurgeon's sermons in 63 volumes, The Treasury of David, Morning and Evening, Faith's Checkbook and All of Grace.",
+      "sourceCount": 74
+    },
+    {
+      "id": "author-edwards",
+      "description": "Religious Affections, Freedom of the Will, selected sermons and the two-volume Works of Jonathan Edwards.",
+      "sourceCount": 7
+    },
+    {
+      "id": "author-luther",
+      "description": "The Ninety-five Theses, On Christian Liberty, A Treatise on Good Works, the Large Catechism and the Table Talk.",
+      "sourceCount": 6
+    },
+    {
+      "id": "author-bunyan",
+      "description": "The Pilgrim's Progress, The Holy War and a volume of shorter pieces.",
+      "sourceCount": 3
+    },
+    {
+      "id": "author-baxter",
+      "description": "The Saints' Everlasting Rest and The Reformed Pastor.",
+      "sourceCount": 2
+    },
+    {
+      "id": "author-owen",
+      "description": "Thirty-one works from Goold's edition, including The Death of Death in the Death of Christ, Pneumatologia, Communion with God and the treatises on sin and temptation.",
+      "sourceCount": 31
+    },
+    {
+      "id": "author-leo-xiii",
+      "description": "All thirty encyclicals and letters of the Benziger collection, including Rerum Novarum and Aeterni Patris.",
+      "sourceCount": 30
+    },
+    {
+      "id": "tradition-catholic",
+      "description": "The Council of Trent, the First Vatican Council, Leo XIII's encyclicals and The Imitation of Christ, with Aquinas's Summa and the works of Augustine, Ambrose and Tertullian.",
+      "sourceCount": 133
+    },
+    {
+      "id": "tradition-lutheran",
+      "description": "The Augsburg Confession and its Apology, the Smalcald Articles, Luther's Small and Large Catechisms, and Luther's principal treatises.",
+      "sourceCount": 10
+    },
+    {
+      "id": "tradition-reformed",
+      "description": "The Westminster Standards and Directory for Public Worship, the Savoy Declaration, the Cambridge Platform, the Heidelberg Catechism, the Canons of Dordt and the Belgic, Scots and Second Helvetic Confessions, with Calvin, Owen, Edwards, Hodge, Matthew Henry and other Reformed writers.",
+      "sourceCount": 153
+    },
+    {
+      "id": "tradition-anglican",
+      "description": "The Thirty-Nine Articles, the Book of Common Prayer (1662), the Books of Homilies, the Canons of 1604 and Jewel's Apology, with works by J. C. Ryle, William Law and John Newton, and Lightfoot's Apostolic Fathers.",
+      "sourceCount": 19
+    },
+    {
+      "id": "tradition-baptist",
+      "description": "The First and Second London Baptist Confessions (1644 and 1689) and the Standard Confession (1660), with Spurgeon's sermons and writings, Bunyan, and John Gill's Body of Divinity.",
+      "sourceCount": 84
+    },
+    {
+      "id": "tradition-brethren",
+      "description": "Works of the Plymouth Brethren: C. H. Mackintosh's Notes on the Pentateuch and other writings, George Müller's Narrative, and Anthony Norris Groves's Christian Devotedness.",
+      "sourceCount": 17
+    },
+    {
+      "id": "tradition-church-of-the-east",
+      "description": "George Percy Badger's The Nestorians and their Rituals, Volume II: an account of the Church of the East's doctrine, with translations from its service books and Abdisho bar Berika's creed and Book of the Pearl.",
+      "sourceCount": 1
+    },
+    {
+      "id": "tradition-orthodox",
+      "description": "Philaret's Longer Catechism, the Confession of Dositheus and the Book of Needs, with the Greek fathers Athanasius, Gregory of Nyssa and John Chrysostom.",
+      "sourceCount": 74
+    },
+    {
+      "id": "tradition-oriental-orthodox",
+      "description": "The Book of Enoch (1 Enoch), part of the scriptural canon of the Ethiopian and Eritrean Orthodox Tewahedo churches.",
+      "sourceCount": 1
+    },
+    {
+      "id": "tradition-anabaptist",
+      "description": "The Dordrecht Confession of 1632, the works of Menno Simons, and van Braght's Martyrs Mirror.",
+      "sourceCount": 10
+    },
+    {
+      "id": "tradition-methodist",
+      "description": "John Wesley's Sermons on Several Occasions and Explanatory Notes upon the New Testament, Adam Clarke's Entire Sanctification and George Whitefield's sermons.",
+      "sourceCount": 5
+    },
+    {
+      "id": "tradition-restorationist",
+      "description": "Two founding documents of the Stone-Campbell movement: the Last Will and Testament of the Springfield Presbytery (1804) and Thomas Campbell's Declaration and Address (1809).",
+      "sourceCount": 2
+    },
+    {
+      "id": "tradition-moravian",
+      "description": "Jan Hus's De Ecclesia and John Amos Comenius's The Labyrinth of the World and the Paradise of the Heart.",
+      "sourceCount": 2
+    },
+    {
+      "id": "tradition-old-catholic",
+      "description": "The Declaration of Utrecht (1889), the doctrinal basis of the Old Catholic Union of Utrecht.",
+      "sourceCount": 1
+    },
+    {
+      "id": "tradition-holiness",
+      "description": "Wesley's A Plain Account of Christian Perfection, Finney's lectures, sermons and Systematic Theology, Hannah Whitall Smith's The Christian's Secret of a Happy Life, and Upham on Fénelon.",
+      "sourceCount": 11
+    },
+    {
+      "id": "tradition-pentecostal",
+      "description": "The Discipline of the Pentecostal Holiness Church (1917) and the Church of God's Book of Doctrines (1922).",
+      "sourceCount": 2
+    },
+    {
+      "id": "bible-web",
+      "description": "The World English Bible, a modern public-domain translation updated from the American Standard Version, with the Deuterocanon.",
+      "sourceCount": 1
+    },
+    {
+      "id": "bible-asv",
+      "description": "The American Standard Version of 1901, a formal, literal revision of the King James Version.",
+      "sourceCount": 1
+    },
+    {
+      "id": "bible-brenton",
+      "description": "The Greek Old Testament in Brenton's 1851 English translation — the Old Testament of the Orthodox churches, including the Deuterocanon.",
+      "sourceCount": 1
+    },
+    {
+      "id": "bible-dra",
+      "description": "The traditional Catholic Bible in English, Challoner's revision of the Douay-Rheims, translated from the Latin Vulgate, with the Deuterocanon.",
+      "sourceCount": 1
+    }
+  ],
+  "reusedArchives": [],
+  "archivePolicy": "All 52 are freshly built; no archive reused. changedTables includes vectors and tags, not only source text.",
+  "audit": {
+    "newPrimaryTextUnits": 738,
+    "newUnknownUnits": 21,
+    "unknownReasons": {
+      "mechanical phrase repetition": 19,
+      "degenerate relative-clause chain": 2
+    },
+    "baselineWarnings": [
+      "On the Soul and the Resurrection",
+      "Eshcol; A Cluster of the Fruit of Canaan",
+      "Apostolic Constitutions, Book VIII, Chapter 47"
+    ],
+    "contentsOnlySources": 0,
+    "pruneCandidates": 0
+  },
+  "bundledCore": {
+    "selectedToShip": false,
+    "corpusVersion": 16,
+    "candidateChangedKJVChunks": [
+      24487002,
+      24549001
+    ],
+    "requiredVersionIfCandidateShips": 17,
+    "retainedArchiveSHA256": "11ef607b864b8a634d585b6bca312493e1b021bac1f6bc912b7a1643c77272ff"
+  },
+  "readerMarkers": {
+    "units": 759,
+    "paragraphMarks": 386,
+    "gapMarkers": 509
+  },
+  "readerSamples": [
+    {
+      "source": "The Book of Common Prayer (1662)",
+      "id": 188482,
+      "title": "The Order for Evening Prayer, Daily throughout the Year. (part 1)",
+      "paragraphMarks": 1,
+      "gaps": 1
+    },
+    {
+      "source": "The Books of Homilies",
+      "id": 188734,
+      "title": "The Seccond Part of the Sermon of Good Works. (part 1)",
+      "paragraphMarks": 0,
+      "gaps": 1
+    },
+    {
+      "source": "The Canons of 1604",
+      "id": 188948,
+      "title": "XXX. The lawful use of the Cross in Baptism explained.",
+      "paragraphMarks": 0,
+      "gaps": 1
+    },
+    {
+      "source": "An Apology of the Church of England",
+      "id": 189061,
+      "title": "Archbishop Parker's Letter to the Translator",
+      "paragraphMarks": 0,
+      "gaps": 2
+    },
+    {
+      "source": "The Savoy Declaration of Faith",
+      "id": 189096,
+      "title": "A Preface. (part 4)",
+      "paragraphMarks": 0,
+      "gaps": 2
+    },
+    {
+      "source": "The Directory for the Public Worship of God",
+      "id": 189144,
+      "title": "Concerning Visitation of the Sicke.",
+      "paragraphMarks": 0,
+      "gaps": 12
+    },
+    {
+      "source": "The Cambridge Platform",
+      "id": 189150,
+      "title": "The Cambridge Platform: The Preface (part 1)",
+      "paragraphMarks": 0,
+      "gaps": 8
+    },
+    {
+      "source": "The Genevan Catechism",
+      "id": 189184,
+      "title": "Sundays 16-17",
+      "paragraphMarks": 0,
+      "gaps": 1
+    },
+    {
+      "source": "The Standard Confession",
+      "id": 189222,
+      "title": "A Brief Confession or Declaration of Faith (part 3)",
+      "paragraphMarks": 0,
+      "gaps": 1
+    }
+  ],
+  "releaseChecks": {
+    "flutter": {
+      "fresh": true,
+      "upgrade": true,
+      "seconds": 579
+    },
+    "swift": {
+      "fresh": true,
+      "upgrade": true,
+      "seconds": 548.359
+    },
+    "baseline": "733-work space-4 candidate in dist/corpus-v20",
+    "visualReadThrough": false
+  },
+  "validation": {
+    "flutterTestsPassed": 1909,
+    "flutterOptInSkipped": 4,
+    "swiftTests": 844,
+    "swiftSuites": 87,
+    "swiftKnownEncoderIssues": 2,
+    "flutterAnalysis": "clean",
+    "collectiveAuthorRegression": "General Baptists requires full name; general Baptist questions retain tradition suggestions in both apps"
+  }
+}

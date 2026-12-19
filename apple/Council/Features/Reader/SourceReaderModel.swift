@@ -73,7 +73,7 @@ final class SourceReaderModel {
 
     /// The id of the section at the top of the screen.
     ///
-    /// Told by the sections themselves (`sectionCrossedTop`) where it can be:
+    /// Told by the sections themselves (`sectionMoved`) where it can be:
     /// the scroll position's own view id lagged when scrolling back, still
     /// naming Romans 9 with the end of Romans 8 filling the screen.
     var currentID: Int? {
@@ -85,9 +85,20 @@ final class SourceReaderModel {
     /// after a jump until the section landed on reports in.
     private(set) var topID: Int?
 
-    /// Section `id` now runs across the top edge of the visible area.
-    func sectionCrossedTop(_ id: Int) {
-        if topID != id { topID = id }
+    /// Where each section on screen sits, from the top of the visible area.
+    @ObservationIgnored private var spans: [Int: ReadingLine.Span] = [:]
+
+    /// Section `id` was laid out at `top...bottom`; the section at the top is
+    /// decided again from every span, so one already across the line when its
+    /// neighbours change height is still found (`ReadingLine`).
+    func sectionMoved(_ id: Int, top: Double, bottom: Double, line: Double) {
+        spans[id] = ReadingLine.Span(top: top, bottom: bottom)
+        if let at = ReadingLine.section(at: line, in: spans), topID != at { topID = at }
+    }
+
+    /// Section `id` left the lazy stack; its last span no longer says anything.
+    func sectionLeft(_ id: Int) {
+        spans[id] = nil
     }
 
     var currentIndex: Int? {
