@@ -59,6 +59,8 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Changes
 
+- **The daily verse has a clearer glow in light mode.** The soft wash behind
+  the verse uses a lighter tint of your theme's accent colour.
 - **A line found only in part is labelled In part, not Close,** in Search
   and Ask, so the label agrees with the verdict above it.
 - **"Is this quote real?" names the closest source even for a line found
