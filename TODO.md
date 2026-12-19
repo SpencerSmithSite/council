@@ -929,6 +929,10 @@ These are the things it found wrong or missing in the app as it stands.
       installation and upgrade of every fragment. This supersedes the
       earlier candidate for review, not Captain's authority to publish;
       nothing has been uploaded. See `docs/handoff-2026-12-18-eebo.md`.
+      **Updated 2026-12-19 (draft PR #187):** the version-4 review build
+      is staged at `wesley-notes/dist/eebo-v4/candidate/dist/packs/`. It
+      includes Captain's gap markers and all nine works under the same
+      unit ids. Use the December 19 handoff section for this candidate.
 - [ ] **Give the Marganitha its name.** Abdisho's *Marganitha*, the Church
       of the East's own doctrinal manual, is in the library as Appendix B of
       Badger's vol. II, and nothing on the shelf, in Search or in a citation

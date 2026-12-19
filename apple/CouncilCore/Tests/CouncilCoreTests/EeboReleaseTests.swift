@@ -51,7 +51,9 @@ struct EeboReleaseTests {
             from: Data(contentsOf: Repo.root.appending(path: "tools/data/eebo_units.json")))
         let library = Library(database: corpus.database)
         let shelf = try await library.shelf()
-        var unitsRead = 0, paragraphMarks = 0, gaps = 0
+        var unitsRead = 0, paragraphMarks = 0
+        var dotGaps = 0, uncertainGaps = 0, foreignGaps = 0
+        let dots = try NSRegularExpression(pattern: "·+")
         for record in records {
             let source = try #require(shelf.first { $0.title == record.title })
             let sections = try await library.sections(ofSource: source.id)
@@ -76,12 +78,17 @@ struct EeboReleaseTests {
                 #expect(text.substring(from: end).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 unitsRead += 1
                 paragraphMarks += unit.content.filter { $0 == "¶" }.count
-                gaps += unit.content.components(separatedBy: "[…]").count - 1
+                uncertainGaps += unit.content.components(separatedBy: "[…]").count - 1
+                foreignGaps += unit.content.components(separatedBy: "〈in non-Latin alphabet〉").count - 1
+                dotGaps += dots.numberOfMatches(in: unit.content,
+                    range: NSRange(unit.content.startIndex..., in: unit.content))
             }
         }
         #expect(unitsRead == 759)
         #expect(paragraphMarks == 386)
-        #expect(gaps == 509)
+        #expect(dotGaps == 374)
+        #expect(uncertainGaps == 125)
+        #expect(foreignGaps == 10)
         try await corpus.database.write { db in
             let coverage = try #require(try Row.fetchOne(db, sql: """
                 SELECT count(*) AS chunks, count(DISTINCT c.content_unit_id) AS units,
@@ -89,13 +96,15 @@ struct EeboReleaseTests {
                 FROM content_chunks c JOIN content_units u ON u.id=c.content_unit_id
                 LEFT JOIN chunk_embeddings e ON e.chunk_id=c.id WHERE u.id>188463
                 """))
-            #expect(coverage["chunks"] as Int == 2804)
+            #expect(coverage["chunks"] as Int == 2803)
             #expect(coverage["units"] as Int == 759)
             #expect(coverage["missing"] as Int == 0)
             try db.execute(sql: "INSERT INTO content_fts(content_fts, rank) VALUES('integrity-check', 1)")
             try db.execute(sql: "INSERT INTO spelling_fts(spelling_fts) VALUES('integrity-check')")
         }
         let retrieval = Retrieval(database: corpus.database)
+        let magnify = try await retrieval.search("magnify", limit: 40)
+        #expect(magnify.contains { $0.id == 188479 })
         let cases = try JSONDecoder().decode([EeboSearchCase].self,
             from: Data(contentsOf: Repo.root.appending(path: "shared/search/cases.json")))
         for item in cases {

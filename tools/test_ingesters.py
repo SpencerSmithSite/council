@@ -595,9 +595,18 @@ def test_eebo_formularies():
            if [u["number"] for u in r["units"]] != list(range(1, len(r["units"]) + 1))],
           [])
     check("unreadable places kept",
-          {r["title"]: sum(u["content"].count(eebo.GAP) for u in r["units"])
+          {r["title"]: sum(len(eebo.GAP_MARKERS.findall(u["content"])) for u in r["units"])
            for r in records},
           {w["title"]: w["gaps"] for w in eebo.WORKS})
+    check("TCP gap extents and reasons", eebo.inline(eebo.ET.fromstring(
+        '<p>Mol<gap reason="illegible" extent="1 letter"/>ch; '
+        'co<gap reason="illegible" extent="2 letters"/>s; '
+        '<gap reason="illegible" extent="3+ letters"/>e; '
+        '<gap reason="illegible" extent="1 word"/>; '
+        '<gap reason="illegible" extent="1 span"/>; '
+        '<gap reason="duplicate" extent="1 page"/>'
+        '<gap reason="foreign"/></p>')),
+        "Mol·ch; co··s; […]e; […]; […]; 〈in non-Latin alphabet〉")
     check("every work carries its credit",
           [r["title"] for r in records
            if "Text Creation Partnership" not in r["rights"] or "CC0" not in r["rights"]],

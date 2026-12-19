@@ -87,7 +87,10 @@ void main() {
 
       var unitsRead = 0;
       var paragraphMarks = 0;
-      var gaps = 0;
+      var dotGaps = 0;
+      var uncertainGaps = 0;
+      var foreignGaps = 0;
+      final dots = RegExp('·+');
       for (final record in records) {
         final sources = await db.rawQuery(
             'SELECT * FROM sources WHERE title = ?', [record['title']]);
@@ -117,20 +120,24 @@ void main() {
           expect(text.substring(end).trim(), isEmpty);
           unitsRead++;
           paragraphMarks += '¶'.allMatches(text).length;
-          gaps += '[…]'.allMatches(text).length;
+          uncertainGaps += '[…]'.allMatches(text).length;
+          dotGaps += dots.allMatches(text).length;
+          foreignGaps += '〈in non-Latin alphabet〉'.allMatches(text).length;
         }
       }
       expect(unitsRead, 759);
       expect(paragraphMarks, 386);
-      expect(gaps, 509);
+      expect([dotGaps, uncertainGaps, foreignGaps], [374, 125, 10]);
       final coverage = await db.rawQuery('''
         SELECT count(*) AS chunks, count(DISTINCT c.content_unit_id) AS units,
           sum(CASE WHEN e.chunk_id IS NULL OR length(e.vector)!=384 THEN 1 ELSE 0 END) AS missing
         FROM content_chunks c JOIN content_units u ON u.id=c.content_unit_id
         LEFT JOIN chunk_embeddings e ON e.chunk_id=c.id WHERE u.id>188463
       ''');
-      expect(coverage.single, {'chunks': 2804, 'units': 759, 'missing': 0});
+      expect(coverage.single, {'chunks': 2803, 'units': 759, 'missing': 0});
       final service = DatabaseService()..useForTesting(db);
+      final magnify = await service.search('magnify', limit: 40);
+      expect(magnify.map((row) => row['id']), contains(188479));
       final cases =
           (jsonDecode(File('shared/search/cases.json').readAsStringSync())
                   as List)

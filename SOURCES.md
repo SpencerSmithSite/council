@@ -860,7 +860,9 @@ from the TCP's own GitHub repository for the text, not from the open library's
 copy, and each file's `<availability>` carries the CC0 1.0 waiver, which the
 ingester refuses to run without. Only glyphs are modernised (long s, the old
 *v*-shaped *u*); spelling stays as printed. The unreadable places the keyers
-marked stay as `[…]`, counted and asserted per work.
+marked use one `·` per missing letter when the count is known. Other gaps
+keep `[…]`, and passages marked as foreign read `〈in non-Latin alphabet〉`.
+The ingester asserts the gap count for each work.
 
 The search hold is cleared by PR #189. A full build on the preserved
 733-work production snapshot appends units 188464–189222, preserves every

@@ -40,7 +40,7 @@ Nine new works, appended, replacing nothing published:
   `parse` refuses a file without it. Public domain by date as well. The
   rights and collection fields credit the TCP and give the TCP id and the
   Wing, STC or Evans number of the printing keyed.
-- **Text.** Glyphs only are modernised (long s, `ʋ`, `Ʋ`); spelling, *u/v*
+- **Text in the December 18 build.** Glyphs only are modernised (long s, `ʋ`, `Ʋ`); spelling, *u/v*
   and *i/j* stay as printed. Line-end hyphens are joined. The keyers'
   unreadable places stay as `[…]`; each work's count is asserted, so a TCP
   re-keying fails loudly. Pages the printer set twice and marginal notes
@@ -64,7 +64,7 @@ Nine new works, appended, replacing nothing published:
   waiver, nothing replaced). All tests pass.
 - **Append only.** See the pipeline rehearsal below.
 
-## Current status: draft PR 187, rebased and built
+## December 18 build: draft PR 187, rebased and built
 
 PR 189 is merged. This branch is rebased onto `279110f` (main after that
 merge), with both Wesley and EEBO tests retained in `tools/test_ingesters.py`.
@@ -345,6 +345,74 @@ it then needs the same rebuild as item 1. Search is unaffected either way:
 a `·` or `[…]` matches no word. If Captain prefers to keep `[…]`
 everywhere, nothing more is needed.
 
+### Captain’s gap decision and spelling review
+
+Captain chose the dot display. The ingester now writes one `·` per known
+missing letter (374 places), keeps `[…]` for uncertain letters, words and
+spans (125), and writes `〈in non-Latin alphabet〉` for TCP's foreign gaps
+(10). Its per-work checks still count 509 body gaps. Parsing measures gaps
+at their former width for unit division. Replacing the new markers with
+`[…]` reproduces the v3 titles and bodies exactly for all 759 units.
+The staged corpus was corrected in place, using the copy of the 742-work
+v3 database and the published, pre-EEBO ledger for the ID-space check.
+
+The v4 table has 54 additions, for 378 pairs. Both generated tables match
+the shared source. The Benedicite and Homily fixtures cover `magnify` and
+`crucify`; both literal-line tests still use their original Jewel fixture.
+The new keys matched no English words or proper names in the Mac's word
+lists and none in the corpus's work titles or author metadata. Some are
+valid modern French forms, such as `Italie`, `hypocrisie`, `modestie` and
+`signifie`, so global folding can change a literal French query. Also,
+`prophesie → prophesy` is ambiguous in these editions. The Prayer Book uses
+it as a verb, whereas the Homilies and Jewel also use it as the noun
+`prophecy`. Both caveats are for Captain's review. The v4 table still
+matches BORG's commit.
+
+### Version 4 rebuild and Mac review
+
+The new stage is `dist/eebo-v4/candidate/`. Its `assets/theology.db` is a
+copy of the v3 742-work stage corrected in place. The 124 affected EEBO
+units include three headings with gap characters. All 759 EEBO units
+keep IDs **188464–189222**. Column-by-column comparison against the
+pre-EEBO corpus finds zero changes or omissions across 733 source rows,
+110,104 unit rows and 459,632 chunk rows.
+
+The combined build computed **1,377 vectors** over v3, of which **409**
+belong to existing works and **968** to the nine EEBO works. Spelling
+alone would recompute 721 on the uncorrected v3 corpus. Rechunking the
+corrected text leaves 2,803 EEBO chunks and one fewer than v3. The full
+corpus now has **462,435** complete vectors. A repeat incremental run
+found zero work. Compared with the 733-work baseline, **1,310** existing
+vector payloads differ across 25 downloadable fragments and the core
+(the core accounts for the same two changes as v3). See
+`docs/benchmarks/eebo-v4-2026-12-19.json` for both comparisons by fragment.
+
+The builder reports **ID space 4 unchanged**. All 52 archives and 41
+collections were checked by `verify_eebo_release.py`. Seven archive
+payloads differ from v3: Anglican, Baptist, Calvin and Reformed have
+revised text, chunks and vectors, and Hodge, Knox and Spurgeon have
+vector changes. The bundled core remains the committed version 16.
+Fresh installs and upgrades pass with the actual version 4 packs in both
+apps. Both installer suites find the Benedicite within 40 results for an
+unscoped `magnify` search and check all three kinds of gap markers. The
+full Flutter suite passes 1,909 tests (four opt-in tests skipped); the
+full Swift suite passes 849 tests in 88 suites (two known encoder issues).
+The audits report zero contents-only works and zero unprovenanced removals.
+
+On Captain's Mac, the rebuilt app is
+`dist/eebo-v4/Council EEBO Review.app`. Whole-library Search for
+`magnify` showed the Benedicite in Morning Prayer (part 2), with
+`magnifie` printed in the excerpt. Scrolling down and back in the Prayer
+Book changed the title bar from Evening Prayer (part 1) to (part 2) and
+back. The Prayer Book is left open on unit 188482, with *The Books of
+Homilies* in a second window. Psalm 51.3 shows `[…]e me` because the TCP
+does not give an exact letter count there.
+
+Captain's remaining work is the wider visual pass over the nine works,
+including Flutter on a supported platform, review of the spelling
+ambiguities above, and the merge and release decision. Use the version 4
+manifest and archives in `dist/eebo-v4/candidate/dist/packs/`.
+
 ## Already in Council
 
 The Thirty-Nine Articles, the Church Catechism, the Savoy Platform and the
@@ -391,8 +459,8 @@ clone.
 
 ## Not tested
 
-The in-app visual read-through, physical-device timing and public space-3
-annotation migration remain untested. Full-corpus embeddings, actual pack
+The full nine-work visual read-through, physical-device timing and public
+space-3 annotation migration remain untested. Full-corpus embeddings, actual pack
 writes, fresh installs, upgrades and both readers' segmentation have now
 been checked as detailed above. The changelog entry remains in the PR
 body to avoid conflicts with other open release entries.

@@ -42,11 +42,11 @@ when that lands. Only glyphs are normalised, as any keyed edition does: the
 long s becomes s, the hooked capital V the keyers use for a U becomes U, a
 line-end hyphen is joined, and the keyers' mark for an unidentified point is
 dropped. The macron of an abbreviation (*cā* for *can*) is kept as printed.
-A place the keyers could not read is shown as `[…]` rather than guessed, and
-each work's count of them is asserted below, so a later re-keying that
-changes the text fails here. Pages the printer set twice (`<gap
-reason="duplicate">`) are left out. Marginal notes are left out: in these
-books they are scripture references and running summaries, and in the
+A known number of missing letters is shown with one `·` per letter. Other
+gaps keep `[…]`, and passages keyed as foreign say `〈in non-Latin alphabet〉`.
+Each work's gap count is asserted so a later re-keying fails here. Pages the
+printer set twice (`<gap reason="duplicate">`) and marginal notes are left
+out. The notes are scripture references and running summaries. In the
 Genevan Catechism they mark the Sundays, which become the unit titles.
 
 **What is left out of each book.** Title pages, tables of contents,
@@ -98,6 +98,9 @@ LIMIT = 9000
 # neighbours rather than standing as a unit of its own.
 SMALL = 600
 GAP = "[…]"
+FOREIGN_GAP = "〈in non-Latin alphabet〉"
+GAP_MARKERS = re.compile(rf"{re.escape(GAP)}|·+|{re.escape(FOREIGN_GAP)}")
+LETTER_EXTENT = re.compile(r"([1-9][0-9]*) letters?")
 
 # Divisions that are never text, in any of these books.
 APPARATUS = {
@@ -347,8 +350,15 @@ def inline(e):
             else:
                 parts.append(c.text or "")
         elif tag == "gap":
-            if "duplicate" not in c.get("reason", ""):
-                parts.append(GAP)
+            reason = c.get("reason", "")
+            if "duplicate" not in reason:
+                letters = LETTER_EXTENT.fullmatch(c.get("extent", ""))
+                if reason == "foreign":
+                    parts.append(FOREIGN_GAP)
+                elif letters:
+                    parts.append("·" * int(letters[1]))
+                else:
+                    parts.append(GAP)
         elif tag == "lb":
             parts.append(" ")
         elif tag in SILENT:
@@ -404,8 +414,13 @@ def head_of(div):
     return clean(inline(head)).lstrip("¶ ").strip() if head is not None else ""
 
 
+def division_length(text):
+    """Measure gaps as the original three-character marker to keep unit boundaries."""
+    return len(GAP_MARKERS.sub(GAP, text))
+
+
 def length(div):
-    return len(" ".join(blocks_all(div)))
+    return division_length(" ".join(blocks_all(div)))
 
 
 def blocks_all(div):
@@ -430,11 +445,12 @@ def split(title, paras):
     """Pack paragraphs in order into units under LIMIT characters."""
     groups, cur, size = [], [], 0
     for p in sentences(paras):
-        if cur and size + len(p) > LIMIT:
+        width = division_length(p)
+        if cur and size + width > LIMIT:
             groups.append(cur)
             cur, size = [], 0
         cur.append(p)
-        size += len(p) + 2
+        size += width + 2
     if cur:
         groups.append(cur)
     if len(groups) == 1:
@@ -446,12 +462,12 @@ def sentences(paras):
     """A paragraph longer than a unit (the longest homilies run on for
     pages) is broken at sentence ends, keeping the pieces in order."""
     for p in paras:
-        if len(p) <= LIMIT:
+        if division_length(p) <= LIMIT:
             yield p
             continue
         piece = ""
         for sentence in re.split(r"(?<=[.?!:])\s+(?=[A-Z¶])", p):
-            if piece and len(piece) + len(sentence) + 1 > LIMIT:
+            if piece and division_length(piece) + division_length(sentence) + 1 > LIMIT:
                 yield piece
                 piece = ""
             piece = f"{piece} {sentence}".strip()
@@ -531,7 +547,7 @@ def cut(div, fallback, drop, atoms=frozenset()):
     whole = blocks_all_kept(div, drop)
     if not whole:
         return []
-    if not kids or (len("\n\n".join(whole)) <= LIMIT
+    if not kids or (division_length("\n\n".join(whole)) <= LIMIT
                     and not any(k.get("type") in atoms for k in kids)):
         return split(title, whole)
 
@@ -542,7 +558,7 @@ def cut(div, fallback, drop, atoms=frozenset()):
             break
         blocks(_wrap(c), lead)
     carry = []
-    if lead and len(" ".join(lead)) - len(head_of(div)) >= SMALL:
+    if lead and division_length(" ".join(lead)) - division_length(head_of(div)) >= SMALL:
         units.extend(split(title, lead))
     else:
         # A heading and a line of rubric open the first subdivision
@@ -750,7 +766,7 @@ def parse_work(work, xml):
     units = number_runs(units)
     content = [(t, "\n\n".join(p for p in paras if p)) for t, paras in units]
     content = [(t, c) for t, c in content if c.strip()]
-    gaps = sum(c.count(GAP) for _, c in content)
+    gaps = sum(len(GAP_MARKERS.findall(c)) for _, c in content)
     if gaps != work["gaps"]:
         raise SystemExit(f"{work['tcp']}: {gaps} unreadable places, expected "
                          f"{work['gaps']}; the text has changed, look before "
