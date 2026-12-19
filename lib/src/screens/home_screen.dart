@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -450,7 +452,22 @@ class HomeScreenState extends State<HomeScreen> {
       };
 }
 
-/// A section's name: small, grey, spaced capitals.
+// Keep the pastel tint in step with SwiftUI's homeGlowTint. Capping the RGB
+// range preserves the accent's hue even when the accent is already saturated.
+Color _lightHomeGlowTint(Color accent) {
+  final lowest = math.min(accent.r, math.min(accent.g, accent.b));
+  final highest = math.max(accent.r, math.max(accent.g, accent.b));
+  final midpoint = (highest + lowest) / 2;
+  final chromaScale = 0.46 / math.max(highest - lowest, 0.36);
+  double tint(double channel) => 0.76 + (channel - midpoint) * chromaScale;
+  return Color.from(
+    alpha: 1,
+    red: tint(accent.r),
+    green: tint(accent.g),
+    blue: tint(accent.b),
+  );
+}
+
 /// The day's verse, set large in italic Instrument Serif over a faint glow of
 /// the accent, with its reference beneath. Tapping it opens the chapter.
 class _VerseOfTheDay extends StatelessWidget {
@@ -464,6 +481,7 @@ class _VerseOfTheDay extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
+    final glowTint = dark ? scheme.primary : _lightHomeGlowTint(scheme.primary);
     // Longer verses step down a size so a phone shows them whole.
     final size = verse.text.length > 160
         ? 28.0
@@ -486,7 +504,6 @@ class _VerseOfTheDay extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            // The glow: the accent at a whisper, falling off to nothing.
             // A square, so the circle fades out wholly inside it and no edge
             // of the box ever shows.
             Positioned(
@@ -500,9 +517,9 @@ class _VerseOfTheDay extends StatelessWidget {
                     gradient: RadialGradient(
                       radius: 0.5,
                       colors: [
-                        scheme.primary.withValues(alpha: dark ? 0.18 : 0.11),
-                        scheme.primary.withValues(alpha: dark ? 0.07 : 0.04),
-                        scheme.primary.withValues(alpha: 0),
+                        glowTint.withValues(alpha: dark ? 0.18 : 0.40),
+                        glowTint.withValues(alpha: dark ? 0.07 : 0.16),
+                        glowTint.withValues(alpha: 0),
                       ],
                       stops: const [0, 0.45, 1],
                     ),

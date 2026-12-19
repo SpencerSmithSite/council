@@ -377,6 +377,9 @@ struct HomeView: View {
 /// the accent, with its reference beneath.
 private struct VerseOfTheDay: View {
     @Environment(\.councilPalette) private var palette
+    #if os(iOS)
+    @Environment(\.self) private var environment
+    #endif
     let verse: DailyVerse
     /// The Home screen's width. The glow grows with it past a phone's, so a
     /// Mac window or an iPad isn't a small light in a wide page.
@@ -408,9 +411,10 @@ private struct VerseOfTheDay: View {
         .frame(maxWidth: .infinity, alignment: centred ? .center : .leading)
         #if os(iOS)
         .background(alignment: .topLeading) {
-            // The glow: the accent at a whisper, falling off to nothing.
+            let tint = homeGlowTint(palette, in: environment)
+            let opacity = palette.brightness == .dark ? 0.18 : 0.40
             RadialGradient(
-                colors: [palette.accent.opacity(glow), palette.accent.opacity(glow * 0.4), palette.accent.opacity(0)],
+                colors: [tint.opacity(opacity), tint.opacity(opacity * 0.4), tint.opacity(0)],
                 center: .center, startRadius: 0, endRadius: glowDiameter / 2
             )
             .frame(width: glowDiameter, height: glowDiameter)
@@ -435,13 +439,28 @@ private struct VerseOfTheDay: View {
         verse.text.count > 160 ? 28 : verse.text.count > 90 ? 32 : 38
     }
 
-    private var glow: Double { palette.brightness == .dark ? 0.18 : 0.11 }
-
     /// 560pt on a phone (any screen up to 746pt wide), wide enough to reach
     /// down past Continue reading, then three quarters of the screen's width,
     /// up to 1200pt.
     private var glowDiameter: CGFloat { max(560, min(screenWidth * 0.75, 1200)) }
     private var glowScale: CGFloat { glowDiameter / 560 }
+}
+
+private func homeGlowTint(_ palette: CouncilPalette, in environment: EnvironmentValues) -> Color {
+    guard palette.brightness == .light else { return palette.accent }
+
+    // Centre the accent's RGB range at a pastel lightness and boost its
+    // chroma without clipping saturated accents or adding hue to neutrals.
+    // Keep this in step with Flutter's _lightHomeGlowTint.
+    let accent = palette.accent.resolve(in: environment)
+    let lowest = min(accent.red, accent.green, accent.blue)
+    let highest = max(accent.red, accent.green, accent.blue)
+    let midpoint = (highest + lowest) / 2
+    let chromaScale = 0.46 / max(highest - lowest, 0.36)
+    func tint(_ channel: Float) -> Double {
+        0.76 + Double((channel - midpoint) * chromaScale)
+    }
+    return Color(red: tint(accent.red), green: tint(accent.green), blue: tint(accent.blue))
 }
 
 #if os(macOS)
@@ -450,15 +469,18 @@ private struct VerseOfTheDay: View {
 /// behind the verse. It scrolls with the page.
 private struct SidebarGlow: View {
     @Environment(\.councilPalette) private var palette
+    @Environment(\.self) private var environment
     /// The page's width.
     let width: CGFloat
 
     var body: some View {
+        let tint = homeGlowTint(palette, in: environment)
+        let opacity = palette.brightness == .dark ? 0.26 : 0.46
         RadialGradient(
             stops: [
-                .init(color: palette.accent.opacity(glow), location: 0),
-                .init(color: palette.accent.opacity(glow * 0.45), location: 0.35),
-                .init(color: palette.accent.opacity(0), location: 1),
+                .init(color: tint.opacity(opacity), location: 0),
+                .init(color: tint.opacity(opacity * 0.45), location: 0.35),
+                .init(color: tint.opacity(0), location: 1),
             ],
             center: .center, startRadius: 0, endRadius: diameter / 2
         )
@@ -469,8 +491,6 @@ private struct SidebarGlow: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
-
-    private var glow: Double { palette.brightness == .dark ? 0.26 : 0.15 }
 
     /// Reaching about nine tenths of the way across the page.
     private var diameter: CGFloat { min(max(width * 1.8, 1000), 3600) }
