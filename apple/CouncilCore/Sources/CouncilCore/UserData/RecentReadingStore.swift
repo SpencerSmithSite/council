@@ -73,6 +73,23 @@ public struct RecentReadingStore: Sendable {
         Self.decode(defaults.string(forKey: Self.key))
     }
 
+    /// `recent` less the works `inLibrary` says the library no longer holds:
+    /// a collection removed, or a work withdrawn from the library, would
+    /// otherwise be offered under Continue reading and open on nothing. Only
+    /// a filter on what is shown: the history keeps them, so a work comes
+    /// back if its collection is installed again. `RecentReadingStore.held`
+    /// in Dart.
+    public static func held(
+        _ recent: [RecentReading],
+        inLibrary: @Sendable (Int) async -> Bool
+    ) async -> [RecentReading] {
+        var kept: [RecentReading] = []
+        for entry in recent where await inLibrary(entry.sourceID) {
+            kept.append(entry)
+        }
+        return kept
+    }
+
     /// Puts `entry` first, replacing any earlier entry for the same work.
     public func note(_ entry: RecentReading) {
         let list = ([entry] + entries().filter { $0.sourceID != entry.sourceID }).prefix(Self.limit)
