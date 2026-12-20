@@ -1990,7 +1990,7 @@ see; the Mac's came off.
          left, so an id never comes back for different text.
       4. A golden fixture shared by Dart and Swift, as for the anchors.
 
-      **Implemented 2026-12-19.** The pack builder prepares the app-bundled
+      **Implemented 2026-12-19 (PR #193).** The pack builder prepares the app-bundled
       map against the previous published corpus. Both apps migrate entries
       before the new library opens, then anchor quotes when the passage is
       read. Entries without a safe placement remain available under their
