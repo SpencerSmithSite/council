@@ -165,11 +165,11 @@ struct HomeView: View {
             ReadingPlanPicker { plan in
                 model.changePlans { $0.add(plan) }
             }
-            .councilTextScale()
+            .councilSheet()
         }
         .sheet(isPresented: $showingReminder) {
             ReadingReminderSheet()
-                .councilTextScale()
+                .councilSheet()
         }
         .confirmationDialog("Stop this reading plan?",
                             isPresented: Binding { planToStop != nil } set: { if !$0 { planToStop = nil } },
@@ -1131,6 +1131,7 @@ struct ReadingPlanPicker: View {
                         start(name: work.title, work: work, first: 0, count: count, days: days)
                     }
                 }
+                .councilScreenBackground(grouped: true)
         }
         .task(id: model.contentRevision) { await load() }
         .presentationDetents([.large])
@@ -1160,6 +1161,7 @@ struct ReadingPlanPicker: View {
                                         isWork: false)
                                 }
                                 .buttonStyle(.plain)
+                                .quietListRow()
                             }
                         }
                         if let calendar {
@@ -1170,6 +1172,7 @@ struct ReadingPlanPicker: View {
                                 row(title: calendar.name, detail: calendar.detail, isWork: false)
                             }
                             .buttonStyle(.plain)
+                            .quietListRow()
                         }
                     } header: {
                         QuietLabel("The Bible")
@@ -1185,6 +1188,7 @@ struct ReadingPlanPicker: View {
                             NavigationLink(value: work) {
                                 row(title: work.title, detail: work.author, isWork: true)
                             }
+                            .quietListRow()
                         }
                     } header: {
                         QuietLabel("Any work, a little a day")
@@ -1285,6 +1289,7 @@ private struct ReadingPacePicker: View {
                                 .contentShape(.rect)
                             }
                             .buttonStyle(.plain)
+                            .quietListRow()
                         }
                     } header: {
                         QuietLabel(verbatim: titles.count == 1 ? "One \(unit)"
@@ -1300,6 +1305,8 @@ private struct ReadingPacePicker: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+        // Pushed in the sheet's stack, so it hands the page over again.
+        .councilScreenBackground(grouped: true)
         .task {
             titles = (try? await model.library?.sections(ofSource: work.id).map(\.title)) ?? []
         }
