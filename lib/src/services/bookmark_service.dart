@@ -53,6 +53,13 @@ class BookmarkService {
         .toList();
   }
 
+  /// Delete a saved bookmark with no passage link.
+  Future<void> deleteUnplacedBookmark(int contentId) async {
+    final db = await UserDatabase.open();
+    await db.delete('unplaced_bookmarks',
+        where: 'content_unit_id = ?', whereArgs: [contentId]);
+  }
+
   /// Add a bookmark
   Future<void> addBookmark({
     required int contentId,

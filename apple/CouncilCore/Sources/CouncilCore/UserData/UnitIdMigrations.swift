@@ -60,6 +60,10 @@ public struct UnitIdMigrations: Sendable {
     /// An interruption can leave the database ahead of the preferences.
     /// Retrying is safe because each destination is beyond the old ids and a
     /// bookmark is archived before its preference entry is removed.
+    ///
+    /// A non-empty work title is checked because older corpora could reuse
+    /// a unit ID for another work. A title mismatch may also be a rename.
+    /// In either case keep the saved entry under its original title in Unplaced.
     public func apply(to database: UserDatabase, bookmarks: BookmarkStore) async throws {
         for moves in maps {
             let plan = bookmarkPlan(bookmarks.migrationJSON, moves: moves)

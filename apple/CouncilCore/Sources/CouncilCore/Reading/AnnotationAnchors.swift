@@ -407,6 +407,7 @@ extension AnnotationStore {
                     movedNotes[note.id] = (start, end)
                 }
             }
+            shown.sort { ($0.charStart, $0.id) < ($1.charStart, $1.id) }
             visible[id] = shown
         }
 

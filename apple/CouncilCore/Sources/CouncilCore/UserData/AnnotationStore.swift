@@ -192,6 +192,14 @@ public struct AnnotationStore: Sendable {
         }
     }
 
+    /// Delete a saved bookmark with no passage link.
+    public func deleteUnplacedBookmark(contentID: Int) async throws {
+        try await queue.write { db in
+            try db.execute(sql: "DELETE FROM unplaced_bookmarks WHERE content_unit_id = ?",
+                           arguments: [contentID])
+        }
+    }
+
     /// Every highlight, most recent first.
     public func allHighlights(limit: Int = 500, unplaced: Bool? = nil) async throws -> [Highlight] {
         try await queue.read { db in

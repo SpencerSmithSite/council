@@ -68,6 +68,10 @@ class UnitIdMigrations {
   /// Safe to repeat after an interruption. The new ids are outside the old
   /// space, detached rows are left alone and bookmark archival precedes the
   /// preference write that removes the old link.
+  ///
+  /// A non-empty work title is checked because older corpora could reuse
+  /// a unit ID for another work. A title mismatch may also be a rename.
+  /// In either case keep the saved entry under its original title in Unplaced.
   Future<void> applyTo(Database db, SharedPreferences prefs) async {
     for (final moves in _maps) {
       final bookmarks =

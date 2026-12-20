@@ -236,12 +236,19 @@ struct NotesView: View {
                                 .quietListRow()
                         }
                         ForEach(highlights[work] ?? []) { highlight in
-                            HighlightRow(highlight: highlight).quietListRow()
+                            HighlightRow(highlight: highlight)
+                                .deleteWithConfirmation(title: "Delete this highlight?") {
+                                    await delete(highlight: highlight)
+                                }
+                                .quietListRow()
                         }
                         ForEach(bookmarks[work] ?? []) { bookmark in
                             VStack(alignment: .leading) {
                                 Label(bookmark.title, systemImage: "bookmark")
                                 if let preview = bookmark.preview { Text(preview).foregroundStyle(.secondary) }
+                            }
+                            .deleteWithConfirmation(title: "Delete this bookmark?") {
+                                await delete(unplacedBookmark: bookmark)
                             }
                             .quietListRow()
                         }
@@ -288,8 +295,25 @@ struct NotesView: View {
 
     private func delete(highlight: Highlight) async {
         guard let store = model.annotations else { return }
-        withAnimation { highlights?.removeAll { $0.id == highlight.id } }
-        try? await store.deleteHighlight(id: highlight.id)
+        do {
+            try await store.deleteHighlight(id: highlight.id)
+            withAnimation {
+                highlights?.removeAll { $0.id == highlight.id }
+                unplacedHighlights.removeAll { $0.id == highlight.id }
+            }
+        } catch {
+            await load()
+        }
+    }
+
+    private func delete(unplacedBookmark bookmark: Bookmark) async {
+        guard let store = model.annotations else { return }
+        do {
+            try await store.deleteUnplacedBookmark(contentID: bookmark.contentId)
+            withAnimation { unplacedBookmarks.removeAll { $0.id == bookmark.id } }
+        } catch {
+            await load()
+        }
     }
 }
 

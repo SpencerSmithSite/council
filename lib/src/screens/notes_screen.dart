@@ -202,17 +202,28 @@ class _UnplacedList extends StatelessWidget {
       ));
     }
     for (final highlight in highlights) {
-      (works[highlight.sourceTitle ?? unknown] ??= []).add(ListTile(
-        title: Text(highlight.quote),
-        subtitle: const Text('Highlight'),
+      (works[highlight.sourceTitle ?? unknown] ??= []).add(_deletable(
+        context: context,
+        key: ValueKey('unplaced-highlight-${highlight.id}'),
+        delete: () => AnnotationService().deleteHighlight(highlight.id),
+        child: ListTile(
+          title: Text(highlight.quote),
+          subtitle: const Text('Highlight'),
+        ),
       ));
     }
     for (final bookmark in bookmarks) {
-      (works[bookmark.source] ??= []).add(ListTile(
-        title: Text(bookmark.title),
-        subtitle: Text(bookmark.preview?.isNotEmpty == true
-            ? 'Bookmark · ${bookmark.preview}'
-            : 'Bookmark'),
+      (works[bookmark.source] ??= []).add(_deletable(
+        context: context,
+        key: ValueKey('unplaced-bookmark-${bookmark.contentId}'),
+        delete: () =>
+            BookmarkService().deleteUnplacedBookmark(bookmark.contentId),
+        child: ListTile(
+          title: Text(bookmark.title),
+          subtitle: Text(bookmark.preview?.isNotEmpty == true
+              ? 'Bookmark · ${bookmark.preview}'
+              : 'Bookmark'),
+        ),
       ));
     }
     if (works.isEmpty) {
@@ -234,6 +245,26 @@ class _UnplacedList extends StatelessWidget {
       ],
     );
   }
+
+  Widget _deletable({
+    required BuildContext context,
+    required Key key,
+    required Future<void> Function() delete,
+    required Widget child,
+  }) =>
+      Dismissible(
+        key: key,
+        direction: DismissDirection.endToStart,
+        background: const _DeleteBackground(),
+        confirmDismiss: (direction) async {
+          if (!await _confirmDelete(context)) return false;
+          await delete();
+          // The refreshed list removes the row only after the write succeeds.
+          await onChanged();
+          return false;
+        },
+        child: child,
+      );
 }
 
 /// Exports every note, highlight and bookmark to one Markdown file.

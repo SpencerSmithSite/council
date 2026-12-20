@@ -101,7 +101,8 @@ public final class UserDatabase: Sendable {
         // the writer is free; `annotationChanges()` then only registers a
         // listener. `onError` can only fire while resolving the tables at
         // start, and `migrate` has just made sure they exist.
-        observation = DatabaseRegionObservation(tracking: Table("highlights"), Table("notes"))
+        observation = DatabaseRegionObservation(
+            tracking: Table("highlights"), Table("notes"), Table("unplaced_bookmarks"))
             .start(in: queue, onError: { _ in }, onChange: { _ in broadcaster.broadcast() })
         // Separate from the annotations' so that an answer being stored
         // doesn't make every open reader re-read its highlights.
@@ -146,7 +147,7 @@ public final class UserDatabase: Sendable {
         return config
     }
 
-    /// Fires after every committed write to `highlights` or `notes`, from any
+    /// Fires after every committed write to notes, highlights or unplaced bookmarks, from any
     /// code using this database. Coalesced (`bufferingNewest(1)`): a listener
     /// should re-read, not count.
     func annotationChanges() -> AsyncStream<Void> {
