@@ -1,0 +1,25 @@
+{
+  "idSpace": 6,
+  "transitions": [
+    {
+      "fromIdSpace": 4,
+      "toIdSpace": 5,
+      "units": [
+        {"oldId": 11, "newId": 110, "work": "The Homilies", "newWork": "The Books of Homilies"},
+        {"oldId": 12, "newId": null, "work": "The Homilies"},
+        {"oldId": 13, "newId": 113, "work": "The Homilies"}
+      ]
+    },
+    {
+      "fromIdSpace": 5,
+      "toIdSpace": 6,
+      "units": [
+        {"oldId": 110, "newId": 210, "work": "The Books of Homilies"}
+      ]
+    }
+  ],
+  "oldText": "A preface.\n\nA saved sentence.",
+  "newText": "A preface.\n\n\n\nA saved sentence.",
+  "quote": "A saved sentence.",
+  "unplacedQuote": "A passage no longer in the work."
+}

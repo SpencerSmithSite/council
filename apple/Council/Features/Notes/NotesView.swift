@@ -5,11 +5,8 @@ import UniformTypeIdentifiers
 /// Everything the reader has written or marked, newest first. Mirrors
 /// `NotesScreen` in lib/src/screens/notes_screen.dart.
 ///
-/// Two lists rather than one, switched by a segmented control, as Flutter's
-/// two tabs: a note is a thought and is opened to be read again; a highlight
-/// is emphasis and is opened to get back to the page. Mixing them would bury
-/// the handful of notes under the marks, since highlighting is by far the
-/// cheaper gesture.
+/// Notes and highlights have separate lists, with unplaced entries from
+/// replaced works grouped by work in their own list.
 ///
 /// Notes are ordered by when they were last written in (`allNotes`), so a note
 /// the reader came back to is live again; highlights by when they were made.
@@ -23,13 +20,14 @@ import UniformTypeIdentifiers
 /// Markdown file (`NotesExportButton`).
 struct NotesView: View {
     enum Kind: String, CaseIterable, Identifiable {
-        case notes, highlights
+        case notes, highlights, unplaced
         var id: Self { self }
 
         var title: LocalizedStringKey {
             switch self {
             case .notes: "Notes"
             case .highlights: "Highlights"
+            case .unplaced: "Unplaced"
             }
         }
     }
@@ -40,6 +38,9 @@ struct NotesView: View {
     /// Nil until the first load finishes.
     @State private var notes: [Note]?
     @State private var highlights: [Highlight]?
+    @State private var unplacedNotes: [Note] = []
+    @State private var unplacedHighlights: [Highlight] = []
+    @State private var unplacedBookmarks: [Bookmark] = []
     @State private var loadError: String?
     @State private var query = ""
     /// The Mac's Export button was pressed (`notesExporter`).
@@ -66,7 +67,7 @@ struct NotesView: View {
                 ToolbarItem(placement: .primaryAction) { NotesExportButton(requested: $exportRequested) }
             }
             .notesExporter(requested: $exportRequested)
-            .searchable(text: $query, prompt: kind == .notes ? "Search notes" : "Search highlights")
+            .searchable(text: $query, prompt: "Search saved entries")
             // Every highlight or note write, from any screen, moves the
             // revision, so a note edited in the reader's sheet or deleted in
             // its editor is reflected here without a pull to refresh.
@@ -106,6 +107,8 @@ struct NotesView: View {
         case .highlights:
             guard let count = highlights?.count, count > 0 else { return nil }
             return Text(count == 1 ? "1 highlight" : "\(count) highlights")
+        case .unplaced:
+            return nil
         }
     }
 
@@ -130,6 +133,7 @@ struct NotesView: View {
             switch kind {
             case .notes: notesList
             case .highlights: highlightsList
+            case .unplaced: unplacedList
             }
         }
     }
@@ -200,6 +204,61 @@ struct NotesView: View {
         }
     }
 
+    @ViewBuilder
+    private var unplacedList: some View {
+        let unknown = "Unknown work"
+        let notes = Dictionary(grouping: unplacedNotes.filter {
+            matches([$0.body, $0.quote, $0.sourceTitle])
+        }) { $0.sourceTitle ?? unknown }
+        let highlights = Dictionary(grouping: unplacedHighlights.filter {
+            matches([$0.quote, $0.sourceTitle])
+        }) { $0.sourceTitle ?? unknown }
+        let bookmarks = Dictionary(grouping: unplacedBookmarks.filter {
+            matches([$0.title, $0.preview, $0.source])
+        }, by: \.source)
+        let works = Set(notes.keys).union(highlights.keys).union(bookmarks.keys)
+        if works.isEmpty {
+            if trimmedQuery.isEmpty {
+                QuietEmptyState("No unplaced entries", message: Text(
+                    "Notes, highlights and bookmarks from replaced passages appear here when their original passage cannot be found."))
+                    .quietPageHeader(pageHeader)
+            } else {
+                QuietEmptyState("Nothing found", message: Text("Nothing here matches “\(trimmedQuery)”."))
+                    .quietPageHeader(pageHeader)
+            }
+        } else {
+            List {
+                pageHeader.listRow()
+                ForEach(works.sorted(), id: \.self) { work in
+                    Section(work) {
+                        ForEach(notes[work] ?? []) { note in
+                            NavigationLink(value: ReadingRoute.note(id: note.id)) { NoteRow(note: note) }
+                                .quietListRow()
+                        }
+                        ForEach(highlights[work] ?? []) { highlight in
+                            HighlightRow(highlight: highlight)
+                                .deleteWithConfirmation(title: "Delete this highlight?") {
+                                    await delete(highlight: highlight)
+                                }
+                                .quietListRow()
+                        }
+                        ForEach(bookmarks[work] ?? []) { bookmark in
+                            VStack(alignment: .leading) {
+                                Label(bookmark.title, systemImage: "bookmark")
+                                if let preview = bookmark.preview { Text(preview).foregroundStyle(.secondary) }
+                            }
+                            .deleteWithConfirmation(title: "Delete this bookmark?") {
+                                await delete(unplacedBookmark: bookmark)
+                            }
+                            .quietListRow()
+                        }
+                    }
+                }
+            }
+            .refreshable { await load() }
+        }
+    }
+
     private func matches(_ fields: [String?]) -> Bool {
         let needle = trimmedQuery
         guard !needle.isEmpty else { return true }
@@ -211,10 +270,11 @@ struct NotesView: View {
     private func load() async {
         guard let store = model.annotations else { return }
         do {
-            let loadedNotes = try await store.allNotes()
-            let loadedHighlights = try await store.allHighlights()
-            notes = loadedNotes
-            highlights = loadedHighlights
+            notes = try await store.allNotes(unplaced: false)
+            highlights = try await store.allHighlights(unplaced: false)
+            unplacedNotes = try await store.allNotes(limit: -1, unplaced: true)
+            unplacedHighlights = try await store.allHighlights(limit: -1, unplaced: true)
+            unplacedBookmarks = try await store.unplacedBookmarks()
             loadError = nil
         } catch is CancellationError {
             return
@@ -235,8 +295,25 @@ struct NotesView: View {
 
     private func delete(highlight: Highlight) async {
         guard let store = model.annotations else { return }
-        withAnimation { highlights?.removeAll { $0.id == highlight.id } }
-        try? await store.deleteHighlight(id: highlight.id)
+        do {
+            try await store.deleteHighlight(id: highlight.id)
+            withAnimation {
+                highlights?.removeAll { $0.id == highlight.id }
+                unplacedHighlights.removeAll { $0.id == highlight.id }
+            }
+        } catch {
+            await load()
+        }
+    }
+
+    private func delete(unplacedBookmark bookmark: Bookmark) async {
+        guard let store = model.annotations else { return }
+        do {
+            try await store.deleteUnplacedBookmark(contentID: bookmark.contentId)
+            withAnimation { unplacedBookmarks.removeAll { $0.id == bookmark.id } }
+        } catch {
+            await load()
+        }
     }
 }
 
@@ -460,8 +537,9 @@ nonisolated struct NotesExportSource: Sendable {
         // SQLite reads a negative LIMIT as none.
         let notes = try await annotations.allNotes(limit: -1)
         let highlights = try await annotations.allHighlights(limit: -1)
-        return NotesExport.markdown(notes: notes, highlights: highlights, bookmarks: bookmarks.bookmarks(),
-                                    exportedAt: date)
+        let unplaced = try await annotations.unplacedBookmarks()
+        return NotesExport.markdown(notes: notes, highlights: highlights,
+                                    bookmarks: bookmarks.bookmarks() + unplaced, exportedAt: date)
     }
 }
 

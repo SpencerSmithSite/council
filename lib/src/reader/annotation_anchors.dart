@@ -71,7 +71,8 @@ class AnchorLost extends Anchor {
 /// it (at least 12), so that a short line with one word corrected in its
 /// middle ("What is the forbidden in the Fifth Commandment?" made "What is
 /// forbidden…") is still found by the half that wasn't touched.
-int _edgeLength(int total) => total >= 64 ? 32 : (total ~/ 2 < 12 ? 12 : total ~/ 2);
+int _edgeLength(int total) =>
+    total >= 64 ? 32 : (total ~/ 2 < 12 ? 12 : total ~/ 2);
 
 /// A passage's text as the anchor search sees it: its letters, each with
 /// where it sits in the text.
@@ -361,8 +362,8 @@ class PassageAnchors {
     final firstPiece = pieces.first;
     final lastPiece = pieces.last;
     final edge = _edgeLength(length);
-    final head =
-        firstPiece.sublist(0, firstPiece.length < edge ? firstPiece.length : edge);
+    final head = firstPiece.sublist(
+        0, firstPiece.length < edge ? firstPiece.length : edge);
     final tail = lastPiece.sublist(
         lastPiece.length - (lastPiece.length < edge ? lastPiece.length : edge));
 
@@ -429,9 +430,14 @@ Future<List<Highlight>> anchoredHighlights(
 
   final visible = <Highlight>[];
   final movedHighlights = <int, (int, int)>{};
+  final highlightPlacement = <int, bool>{};
   for (final highlight in highlights) {
-    switch (anchors.locate(
-        highlight.charStart, highlight.charEnd, highlight.quote)) {
+    final result =
+        anchors.locate(highlight.charStart, highlight.charEnd, highlight.quote);
+    if (highlight.needsPlacement) {
+      highlightPlacement[highlight.id] = result is! AnchorLost;
+    }
+    switch (result) {
       case AnchorInPlace():
         visible.add(highlight);
       case AnchorMoved(:final start, :final end):
@@ -442,19 +448,26 @@ Future<List<Highlight>> anchoredHighlights(
     }
   }
 
-  // A note's place isn't shown yet, but it is what says which words the note
-  // is about, so it is kept as true as a highlight's.
   final movedNotes = <int, (int, int)>{};
+  final notePlacement = <int, bool>{};
   for (final note in notes) {
     final (start, end) = (note.charStart, note.charEnd);
-    if (start == null || end == null) continue;
-    if (anchors.locate(start, end, note.quote)
-        case AnchorMoved(:final start, :final end)) {
+    // A note without offsets belongs to the whole unit.
+    final result = start != null && end != null
+        ? anchors.locate(start, end, note.quote)
+        : null;
+    if (note.needsPlacement) notePlacement[note.id] = result is! AnchorLost;
+    if (result case AnchorMoved(:final start, :final end)) {
       movedNotes[note.id] = (start, end);
     }
   }
 
-  await annotations.moveAnchors(highlights: movedHighlights, notes: movedNotes);
+  await annotations.moveAnchors(
+    highlights: movedHighlights,
+    notes: movedNotes,
+    highlightPlacement: highlightPlacement,
+    notePlacement: notePlacement,
+  );
   // Re-sorted as highlightsFor sorts, since a move can change the order.
   visible.sort((a, b) => a.charStart != b.charStart
       ? a.charStart.compareTo(b.charStart)

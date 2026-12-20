@@ -3,10 +3,12 @@ import 'package:council/src/reader/passage_reader.dart';
 import 'package:council/src/screens/chat_history_screen.dart';
 import 'package:council/src/screens/notes_screen.dart';
 import 'package:council/src/services/annotation_service.dart';
+import 'package:council/src/services/bookmark_service.dart';
 import 'package:council/src/services/chat_history_service.dart';
 import 'package:council/src/services/user_database.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Selecting verses and acting on them, driven through the real widget.
@@ -227,6 +229,72 @@ void main() {
       await settleDatabase(tester);
       expect(find.text('No notes yet'), findsOneWidget);
     }, timeout: const Timeout(Duration(seconds: 60)));
+
+    testWidgets(
+        'Unplaced highlights and bookmarks can be deleted after confirmation',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final bookmarks = BookmarkService();
+      final highlightId = await tester.runAsync(() async {
+        final highlight = await annotations.addHighlight(
+          contentUnitId: 11,
+          charStart: 0,
+          charEnd: 14,
+          colour: 'yellow',
+          quote: 'A lost passage',
+          sourceTitle: 'A work',
+        );
+        await db.update('highlights', {'unplaced': 1},
+            where: 'id = ?', whereArgs: [highlight.id]);
+        await db.insert('unplaced_bookmarks', {
+          'content_unit_id': 11,
+          'title': 'An archived bookmark',
+          'source_title': 'A work',
+          'added_at': '2026-12-20T12:00:00.000',
+        });
+        await bookmarks.addBookmark(
+            contentId: 11, title: 'Active bookmark', source: 'Another work');
+        return highlight.id;
+      });
+
+      await tester.pumpWidget(const MaterialApp(home: NotesScreen()));
+      await settleDatabase(tester);
+      await tester.tap(find.text('Unplaced'));
+      await tester.pumpAndSettle();
+
+      final highlight = find.byKey(ValueKey('unplaced-highlight-$highlightId'));
+      final bookmark = find.byKey(const ValueKey('unplaced-bookmark-11'));
+      expect(highlight, findsOneWidget);
+      expect(bookmark, findsOneWidget);
+
+      Future<void> swipe(Finder row) async {
+        await tester.drag(row, const Offset(-520, 0));
+        await tester.pumpAndSettle();
+        expect(find.text('Delete?'), findsOneWidget);
+      }
+
+      await swipe(highlight);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(highlight, findsOneWidget);
+
+      await swipe(highlight);
+      await tester.tap(find.text('Delete'));
+      await settleDatabase(tester);
+      expect(highlight, findsNothing);
+      expect(bookmark, findsOneWidget);
+
+      await swipe(bookmark);
+      await tester.tap(find.text('Delete'));
+      await settleDatabase(tester);
+
+      expect(find.text('No unplaced entries'), findsOneWidget);
+      await tester.runAsync(() async {
+        expect(await annotations.allHighlights(unplaced: true), isEmpty);
+        expect(await bookmarks.unplacedBookmarks(), isEmpty);
+        expect(await bookmarks.isBookmarked(11), isTrue);
+      });
+    });
 
     testWidgets('Chat history lists a thread and hands its id back',
         (tester) async {

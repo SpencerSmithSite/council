@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/annotation_service.dart';
+import '../services/bookmark_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/floating_insets.dart';
 import '../theme/floating_controls.dart';
@@ -13,10 +14,8 @@ import 'note_editor_screen.dart';
 
 /// Everything the reader has written or marked, newest first.
 ///
-/// Two lists rather than one. A note is a thought and is opened to be read
-/// again; a highlight is a bookmark of emphasis and is opened to get back to
-/// the page. Mixing them would bury the handful of notes under the marks, since
-/// highlighting is by far the cheaper gesture.
+/// Notes and highlights have separate lists. Unplaced entries from replaced
+/// passages are grouped by work.
 class NotesScreen extends StatefulWidget {
   /// Shown as one of the app's areas (the Notes tab) rather than pushed: a
   /// large title under the floating menu and settings buttons, no app bar.
@@ -31,10 +30,13 @@ class NotesScreen extends StatefulWidget {
 class NotesScreenState extends State<NotesScreen>
     with SingleTickerProviderStateMixin {
   final _annotations = AnnotationService();
-  late final TabController _tabs = TabController(length: 2, vsync: this);
+  late final TabController _tabs = TabController(length: 3, vsync: this);
 
   List<Note>? _notes;
   List<Highlight>? _highlights;
+  List<Note> _unplacedNotes = [];
+  List<Highlight> _unplacedHighlights = [];
+  List<Bookmark> _unplacedBookmarks = [];
 
   @override
   void initState() {
@@ -53,12 +55,20 @@ class NotesScreenState extends State<NotesScreen>
   Future<void> reload() => _load();
 
   Future<void> _load() async {
-    final notes = await _annotations.allNotes();
-    final highlights = await _annotations.allHighlights();
+    final notes = await _annotations.allNotes(unplaced: false);
+    final highlights = await _annotations.allHighlights(unplaced: false);
+    final unplacedNotes =
+        await _annotations.allNotes(unplaced: true, limit: -1);
+    final unplacedHighlights =
+        await _annotations.allHighlights(unplaced: true, limit: -1);
+    final unplacedBookmarks = await BookmarkService().unplacedBookmarks();
     if (!mounted) return;
     setState(() {
       _notes = notes;
       _highlights = highlights;
+      _unplacedNotes = unplacedNotes;
+      _unplacedHighlights = unplacedHighlights;
+      _unplacedBookmarks = unplacedBookmarks;
     });
   }
 
@@ -66,8 +76,23 @@ class NotesScreenState extends State<NotesScreen>
   Widget build(BuildContext context) {
     final tabs = TabBar(
       controller: _tabs,
-      tabs: const [Tab(text: 'Notes'), Tab(text: 'Highlights')],
+      tabs: const [
+        Tab(text: 'Notes'),
+        Tab(text: 'Highlights'),
+        Tab(text: 'Unplaced')
+      ],
     );
+    final pages = [
+      _NotesList(notes: _notes, onChanged: _load),
+      _HighlightsList(highlights: _highlights, onChanged: _load),
+      _UnplacedList(
+        loading: _notes == null,
+        notes: _unplacedNotes,
+        highlights: _unplacedHighlights,
+        bookmarks: _unplacedBookmarks,
+        onChanged: _load,
+      ),
+    ];
     if (widget.embedded) {
       final theme = Theme.of(context);
       final extra = quietExtraInset(MediaQuery.sizeOf(context).width);
@@ -107,7 +132,11 @@ class NotesScreenState extends State<NotesScreen>
                       indicatorSize: TabBarIndicatorSize.label,
                       indicatorColor: theme.colorScheme.primary,
                       dividerHeight: 0,
-                      tabs: const [Tab(text: 'Notes'), Tab(text: 'Highlights')],
+                      tabs: const [
+                        Tab(text: 'Notes'),
+                        Tab(text: 'Highlights'),
+                        Tab(text: 'Unplaced')
+                      ],
                     ),
                   ),
                   const _ExportButton(),
@@ -118,10 +147,7 @@ class NotesScreenState extends State<NotesScreen>
           Expanded(
             child: TabBarView(
               controller: _tabs,
-              children: [
-                _NotesList(notes: _notes, onChanged: _load),
-                _HighlightsList(highlights: _highlights, onChanged: _load),
-              ],
+              children: pages,
             ),
           ),
         ],
@@ -135,13 +161,110 @@ class NotesScreenState extends State<NotesScreen>
       ),
       body: TabBarView(
         controller: _tabs,
-        children: [
-          _NotesList(notes: _notes, onChanged: _load),
-          _HighlightsList(highlights: _highlights, onChanged: _load),
-        ],
+        children: pages,
       ),
     );
   }
+}
+
+class _UnplacedList extends StatelessWidget {
+  const _UnplacedList({
+    required this.loading,
+    required this.notes,
+    required this.highlights,
+    required this.bookmarks,
+    required this.onChanged,
+  });
+
+  final bool loading;
+  final List<Note> notes;
+  final List<Highlight> highlights;
+  final List<Bookmark> bookmarks;
+  final Future<void> Function() onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) return const Center(child: CircularProgressIndicator());
+    const unknown = 'Unknown work';
+    final works = <String, List<Widget>>{};
+    for (final note in notes) {
+      (works[note.sourceTitle ?? unknown] ??= []).add(ListTile(
+        title: Text(note.body.isEmpty ? (note.quote ?? 'Note') : note.body),
+        subtitle: const Text('Note'),
+        onTap: () async {
+          await Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => NoteEditorScreen(note: note),
+              ));
+          await onChanged();
+        },
+      ));
+    }
+    for (final highlight in highlights) {
+      (works[highlight.sourceTitle ?? unknown] ??= []).add(_deletable(
+        context: context,
+        key: ValueKey('unplaced-highlight-${highlight.id}'),
+        delete: () => AnnotationService().deleteHighlight(highlight.id),
+        child: ListTile(
+          title: Text(highlight.quote),
+          subtitle: const Text('Highlight'),
+        ),
+      ));
+    }
+    for (final bookmark in bookmarks) {
+      (works[bookmark.source] ??= []).add(_deletable(
+        context: context,
+        key: ValueKey('unplaced-bookmark-${bookmark.contentId}'),
+        delete: () =>
+            BookmarkService().deleteUnplacedBookmark(bookmark.contentId),
+        child: ListTile(
+          title: Text(bookmark.title),
+          subtitle: Text(bookmark.preview?.isNotEmpty == true
+              ? 'Bookmark · ${bookmark.preview}'
+              : 'Bookmark'),
+        ),
+      ));
+    }
+    if (works.isEmpty) {
+      return const _Empty(
+        title: 'No unplaced entries',
+        detail: 'Notes, highlights and bookmarks from replaced passages '
+            'appear here when their original passage cannot be found.',
+      );
+    }
+    return ListView(
+      padding: _listPadding(context),
+      children: [
+        for (final work in works.keys.toList()..sort()) ...[
+          ListTile(
+              title:
+                  Text(work, style: Theme.of(context).textTheme.titleMedium)),
+          ...works[work]!,
+        ],
+      ],
+    );
+  }
+
+  Widget _deletable({
+    required BuildContext context,
+    required Key key,
+    required Future<void> Function() delete,
+    required Widget child,
+  }) =>
+      Dismissible(
+        key: key,
+        direction: DismissDirection.endToStart,
+        background: const _DeleteBackground(),
+        confirmDismiss: (direction) async {
+          if (!await _confirmDelete(context)) return false;
+          await delete();
+          // The refreshed list removes the row only after the write succeeds.
+          await onChanged();
+          return false;
+        },
+        child: child,
+      );
 }
 
 /// Exports every note, highlight and bookmark to one Markdown file.

@@ -46,7 +46,7 @@ import Testing
         #expect(header == Data("SQLite format 3\0".utf8))
         // Nothing left over from the copy.
         #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
-            == [CorpusConstants.databaseFileName, CorpusConstants.stampFileName].sorted())
+            == [CorpusConstants.databaseFileName, CorpusConstants.stampFileName, "theology.id-space"].sorted())
     }
 
     @Test func aCurrentInstallIsReused() throws {

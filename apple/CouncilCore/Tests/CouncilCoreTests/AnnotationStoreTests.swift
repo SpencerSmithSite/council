@@ -67,6 +67,28 @@ import Testing
         #expect(try await store.anchoredHighlights(for: [7: passage])[7] == painted)
     }
 
+    @Test func anchoredHighlightsFollowTheNewPassageOrderOnFirstRead() async throws {
+        let alpha = "The alpha paragraph."
+        let beta = "The beta paragraph."
+        let before = SegmentedPassage(alpha + "\n\n" + beta)
+        let first = before.segments[0]
+        let second = before.segments[1]
+        let alphaMark = try await store.addHighlight(
+            contentUnitId: 7, charStart: first.start, charEnd: first.end, colour: "yellow",
+            quote: alpha, sourceTitle: nil, unitTitle: nil, reference: nil)
+        let betaMark = try await store.addHighlight(
+            contentUnitId: 7, charStart: second.start, charEnd: second.end, colour: "blue",
+            quote: beta, sourceTitle: nil, unitTitle: nil, reference: nil)
+        #expect(try await store.highlights(forUnit: 7).map(\.id) == [alphaMark.id, betaMark.id])
+
+        let after = beta + "\n\n" + alpha
+        let passage = AnchoringPassage(content: after, passage: SegmentedPassage(after))
+        let shown = try #require(try await store.anchoredHighlights(for: [7: passage])[7])
+        #expect(shown.map(\.id) == [betaMark.id, alphaMark.id])
+        #expect(shown.map(\.charStart) == passage.passage.segments.map(\.start))
+        #expect(try await store.highlights(forUnit: 7).map(\.id) == shown.map(\.id))
+    }
+
     // MARK: Highlights
 
     @Test func highlightsRoundTrip() async throws {
@@ -118,6 +140,27 @@ import Testing
         try await mark(20, 30, "blue")
         try await store.deleteHighlight(id: first.id)
         #expect(try await store.highlights(forUnit: 23558).map(\.colour) == ["blue"])
+    }
+
+    @Test func deletingUnplacedEntriesLeavesOtherEntriesIntact() async throws {
+        let unplaced = try await mark(0, 10, "yellow", unit: 11)
+        let active = try await mark(0, 10, "blue", unit: 12)
+        try await database.queue.write { db in
+            try db.execute(sql: "UPDATE highlights SET unplaced = 1 WHERE id = ?", arguments: [unplaced.id])
+            try db.execute(sql: """
+                INSERT INTO unplaced_bookmarks (content_unit_id, title, source_title, added_at)
+                VALUES (11, 'First', 'A work', '2026-12-20T12:00:00.000'),
+                       (12, 'Second', 'A work', '2026-12-20T12:00:00.000')
+                """)
+        }
+        #expect(try await store.allHighlights(unplaced: true).map(\.id) == [unplaced.id])
+        #expect(try await store.unplacedBookmarks().map(\.id) == [11, 12])
+
+        try await store.deleteHighlight(id: unplaced.id)
+        try await store.deleteUnplacedBookmark(contentID: 11)
+
+        #expect(try await store.allHighlights().map(\.id) == [active.id])
+        #expect(try await store.unplacedBookmarks().map(\.id) == [12])
     }
 
     @Test func overlapsMatchesTheSQL() {

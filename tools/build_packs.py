@@ -62,11 +62,14 @@ import sys
 import tempfile
 from pathlib import Path
 
+from unit_id_migrations import migration_entries, replacement_sources
+
 ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = ROOT / "assets" / "theology.db"
 CORE_GZ = ROOT / "assets" / "theology.db.gz"
 CONFIG_PATH = ROOT / "tools" / "data" / "packs.json"
 CATALOGUE_PATH = ROOT / "assets" / "pack_catalogue.json"
+MIGRATIONS_PATH = ROOT / "assets" / "unit_id_migrations.json"
 LEDGER_PATH = ROOT / "tools" / "data" / "id_ledger.json"
 DIST = ROOT / "dist" / "packs"
 
@@ -576,7 +579,7 @@ def check_id_space(conn):
     Three things break that, and all three are reported by name rather than
     collapsed into a bump:
 
-      moved     a source kept its text and changed its ids
+      moved     a source changed its unit ID range or was loaded under a new source ID
       rewritten a source kept its ids and changed its text
       occupied  new content landed on ids the previous build had already used
 
@@ -594,7 +597,9 @@ def check_id_space(conn):
 
     mark = before["maxUnitId"]
     was = before["sources"]
-    moved, rewritten, occupied = [], [], []
+    replacements = replacement_sources(was, now["sources"])
+    moved = [f"{was[key]['title']} (source {key})" for key in replacements]
+    rewritten, occupied = [], []
 
     def label(key, entry):
         """What to call a faulting source in the report.
@@ -617,16 +622,8 @@ def check_id_space(conn):
         same_text = old["hash"] == entry["hash"]
         if same_ids and same_text:
             continue
-        if same_text and not same_ids:
-            # Only a problem if the new home is on settled ground; a source
-            # rebuilt into fresh ids above the mark retires its old ones and
-            # collides with nothing.
-            if settled:
-                moved.append(label(key, entry))
-        elif same_ids and not same_text:
+        if same_ids and not same_text:
             rewritten.append(label(key, entry))
-        elif settled:
-            occupied.append(label(key, entry))
 
     # A table the previous build did not carry is no fault: an app that predates
     # it never names it in its merge, so it is not read. A table both builds
@@ -663,9 +660,40 @@ def check_id_space(conn):
     return space, now
 
 
+def prepare_migrations(conn, before, after, id_space, previous_path):
+    if before is None:
+        return None
+    replacements = replacement_sources(before["sources"], after["sources"])
+    if not replacements:
+        return None
+    if previous_path is None:
+        sys.exit("Reassigned unit ids need --previous-db pointing to the corpus matching the published ledger")
+    with sqlite3.connect(previous_path.resolve().as_uri() + "?mode=ro", uri=True) as previous:
+        snapshot = current_ledger(previous)
+        if any(snapshot["sources"].get(key) != before["sources"][key] for key in replacements):
+            sys.exit("--previous-db does not match the published ledger for the affected works")
+        try:
+            entries = migration_entries(previous, conn, before["sources"], replacements,
+                                        before["maxUnitId"])
+        except ValueError as error:
+            sys.exit(str(error))
+    data = json.loads(MIGRATIONS_PATH.read_text(encoding="utf-8"))
+    start = before.get("idSpace", ID_SPACE_START)
+    transition = {"fromIdSpace": start, "toIdSpace": id_space, "units": entries}
+    for prior in data["transitions"]:
+        if prior["fromIdSpace"] == start:
+            if prior != transition:
+                sys.exit(f"Conflicting annotation migrations out of id space {start}")
+            return data
+    data["transitions"].append(transition)
+    data["transitions"].sort(key=lambda item: item["fromIdSpace"])
+    return data
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true", help="build the packs")
+    parser.add_argument("--previous-db", type=Path, help="published corpus for matching reassigned units")
     args = parser.parse_args()
 
     if not DB_PATH.exists():
@@ -709,6 +737,11 @@ def main():
         print("\nDry run. Pass --write to build.")
         return
 
+    previous = read_ledger()
+    published_space = (previous or {}).get("idSpace", ID_SPACE_START)
+    id_space, ledger = check_id_space(conn)
+    migrations = prepare_migrations(conn, previous, ledger, id_space, args.previous_db)
+
     DIST.mkdir(parents=True, exist_ok=True)
     built = {}
 
@@ -747,8 +780,6 @@ def main():
     # fragments a reader does not already have, so it is computed in the app
     # rather than fixed here — the same collection costs different amounts to
     # different people.
-    published_space = (read_ledger() or {}).get("idSpace", ID_SPACE_START)
-    id_space, ledger = check_id_space(conn)
     manifest = {
         "corpusVersion": CORPUS_VERSION,
         "idSpace": id_space,
@@ -790,9 +821,12 @@ def main():
     # MAX(id), and the next ingest would then reuse ids that readers on an
     # older app still hold for the withdrawn text; kept at the old mark, that
     # reuse is reported as `occupied` instead of passing silently.
-    previous = read_ledger()
     if previous:
         ledger["maxUnitId"] = max(ledger["maxUnitId"], previous["maxUnitId"])
+    if migrations is not None:
+        MIGRATIONS_PATH.write_text(json.dumps(migrations, indent=2, ensure_ascii=False) + "\n",
+                                   encoding="utf-8")
+        print(f"Wrote {MIGRATIONS_PATH.name} for the app bundle")
     LEDGER_PATH.write_text(json.dumps(ledger, indent=1) + "\n", encoding="utf-8")
 
     total = sum(f["bytes"] for f in manifest["fragments"])

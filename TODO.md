@@ -1955,10 +1955,10 @@ see; the Mac's came off.
       if a material can't be made to show, map the stop to one that can rather
       than offering a setting that does nothing.
 
-- [ ] **Keep notes, highlights and bookmarks when a work is replaced.**
-      Asked for 2026-12-13. PR #155 finds a highlight or note again by its
-      quote when a passage's text changes under the same unit id. It does
-      nothing when a whole work is reloaded under new ids, as
+- [x] **Keep notes, highlights and bookmarks when a work is replaced.**
+      Asked for 2026-12-13. PR #155 recovered a highlight or note by its
+      quote when a passage changed under the same unit id. It could not
+      recover them when a whole work was reloaded under new ids, as
       `tools/refresh_newadvent.py` does for a work whose new parse differs.
       Highlights and notes live in the user database and bookmarks in the
       app's settings, all keyed on `content_units.id`, so everything a reader
@@ -1990,11 +1990,13 @@ see; the Mac's came off.
          left, so an id never comes back for different text.
       4. A golden fixture shared by Dart and Swift, as for the anchors.
 
-      **Until this lands, renumbering ships with an app release, never
-      through packs alone.** That is already the rule in *Publishing a corpus
-      change* ("this build reassigned ids"); it matters more here, because
-      only an app release can carry the id map and move readers' annotations
-      before the new text appears.
+      **Implemented 2026-12-19 (PR #193).** The pack builder prepares the app-bundled
+      map against the previous published corpus. Both apps migrate entries
+      before the new library opens, then anchor quotes when the passage is
+      read. Entries without a safe placement remain available under their
+      work in Notes → Unplaced. The shared golden covers skipped releases,
+      unmatched quotes, and repeated startup. Renumbering still ships
+      with an app release. See the ID-space steps in `RELEASING.md`.
 
 ### Features seen elsewhere that Council lacks — added 2026-12-09
 

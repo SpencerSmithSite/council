@@ -143,7 +143,7 @@ struct NoteEditorView: View {
                     .font(.quietMeta)
                     .foregroundStyle(palette.secondaryLabel)
             }
-            if let unitID = note.contentUnitId {
+            if !note.unplaced, let unitID = note.contentUnitId {
                 NavigationLink(value: ReadingRoute.passage(id: unitID)) {
                     Label("Open Passage", systemImage: "text.quote")
                         .font(.quietSecondary.weight(.medium))
@@ -289,9 +289,9 @@ struct NoteEditorView: View {
     /// The screen is going away: save, or remove a note that was created by
     /// opening it and never written in.
     private func commit() {
-        guard case .editing = phase, let store = model.annotations else { return }
+        guard case .editing(let note) = phase, let store = model.annotations else { return }
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if body.isEmpty && originalBody.isEmpty && !openingPassage {
+        if body.isEmpty && originalBody.isEmpty && !openingPassage && !note.unplaced {
             phase = .missing
             let id = noteID
             Task { try? await store.deleteNote(id: id) }

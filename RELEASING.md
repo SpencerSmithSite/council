@@ -60,7 +60,28 @@ rather than for developers. Write the notes before you publish:
 A release that raises the id space (`DatabaseService.idSpace` and
 `CorpusConstants.idSpace`) needs packs that every shipping app refuses, so
 the packs can't become "latest" until the release itself goes out. Test it
-first as a release candidate:
+first as a release candidate.
+
+When a work will be reloaded under new ids, preserve the full database
+matching the published ID ledger before updating it. After rebuilding tags,
+chunks and embeddings, run:
+
+```sh
+python3 tools/build_packs.py --write --previous-db /path/to/theology.pre-reload.db.presafe
+```
+
+The builder compares works by source URL and matches unique unit text within
+the work. Review `assets/unit_id_migrations.json` with the regenerated ledger.
+Keep previous transitions in that asset so readers can skip releases. Build
+both apps with the new `idSpace` and bundle the map with that release. The app
+discards incompatible downloaded packs at the space change. Reinstall a
+replacement pack and open an annotated passage during upgrade testing. Check
+that unmatched entries are grouped by work in **Notes → Unplaced**. These
+maps start with the first release built using this procedure. Recovering
+annotations stranded by older releases requires their own published corpus
+snapshots.
+
+Then test the release candidate:
 
 1. Publish the packs as a **pre-release** (`corpus-v19`): `manifest.json`
    and every `f-*.db.gz`. A pre-release never becomes "latest", so nobody's

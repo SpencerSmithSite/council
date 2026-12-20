@@ -32,7 +32,10 @@ Future<void> exportNotes(BuildContext context, {Rect? origin}) async {
     markdown = notesMarkdown(
       notes: await annotations.allNotes(limit: -1),
       highlights: await annotations.allHighlights(limit: -1),
-      bookmarks: await BookmarkService().getBookmarks(),
+      bookmarks: [
+        ...await BookmarkService().getBookmarks(),
+        ...await BookmarkService().unplacedBookmarks(),
+      ],
       exportedAt: now,
     );
   } catch (_) {

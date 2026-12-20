@@ -52,7 +52,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   Future<void> _commit() async {
     if (_deleted) return;
     final body = _body.text.trim();
-    if (body.isEmpty && widget.note.body.isEmpty) {
+    if (body.isEmpty && widget.note.body.isEmpty && !widget.note.unplaced) {
       await _annotations.deleteNote(widget.note.id);
       return;
     }
@@ -164,7 +164,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                     ?.copyWith(color: scheme.onSurfaceVariant),
                               ),
                             ),
-                            if (note.contentUnitId != null)
+                            if (!note.unplaced && note.contentUnitId != null)
                               TextButton(
                                 onPressed: () async {
                                   await _commit();

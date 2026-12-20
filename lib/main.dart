@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'src/services/database_service.dart';
+import 'src/services/unit_id_migrations.dart';
 import 'src/services/reading_plans.dart';
 import 'src/services/reading_reminders.dart';
 import 'src/services/settings_provider.dart';
@@ -78,7 +79,9 @@ class _CouncilBootstrapState extends State<_CouncilBootstrap> {
 
     // Initialize database
     final dbService = DatabaseService();
-    await dbService.initialize();
+    final migrations = await UnitIdMigrations.load(DatabaseService.idSpace);
+    await migrations.apply();
+    await dbService.initialize(migrationIdSpace: migrations.corpusIdSpace);
 
     // Load persisted preferences before the first frame so the app doesn't
     // flash the wrong theme on launch.

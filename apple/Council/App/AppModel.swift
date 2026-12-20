@@ -163,14 +163,16 @@ final class AppModel {
         do {
             let archive = try Self.bundledResource(CorpusConstants.bundledArchiveName)
             directory = try Self.supportDirectory()
-            corpus = try await Self.openCorpus(in: directory, archive: archive)
+            let map = try Self.bundledResource("unit_id_migrations.json")
+            let migrations = try UnitIdMigrations(data: Data(contentsOf: map), idSpace: CorpusConstants.idSpace)
+            try await openUserData(in: directory, migrations: migrations)
+            corpus = try await Self.openCorpus(in: directory, archive: archive,
+                                               migrationIdSpace: migrations.corpusIdSpace)
         } catch {
             Self.logger.error("Corpus unavailable: \(String(describing: error), privacy: .public)")
             state = .failed(error.localizedDescription)
             return
         }
-
-        openUserData(in: directory)
 
         let retrieval = Retrieval(database: corpus.database)
         self.retrieval = retrieval
@@ -297,14 +299,16 @@ final class AppModel {
     /// Opens `council_user.db` once and hands the one `UserDatabase` to every
     /// store on it, so their writes are serialised by the same queue and each
     /// store's change stream hears the others.
-    private func openUserData(in directory: URL) {
+    private func openUserData(in directory: URL, migrations: UnitIdMigrations) async throws {
         let database: UserDatabase
         do {
             database = try UserDatabase.open(at: directory.appending(path: UserDatabase.fileName))
         } catch {
             Self.logger.error("User database unavailable: \(String(describing: error), privacy: .public)")
+            if migrations.corpusIdSpace != nil { throw error }
             return
         }
+        try await migrations.apply(to: database, bookmarks: bookmarks)
         let store = AnnotationStore(database: database)
         annotations = store
         chatHistory = ChatHistoryStore(database: database)
@@ -342,8 +346,9 @@ final class AppModel {
     }
 
     @concurrent
-    private nonisolated static func openCorpus(in directory: URL, archive: URL) async throws -> Corpus {
-        try Corpus.initialize(in: directory, bundledArchive: archive)
+    private nonisolated static func openCorpus(in directory: URL, archive: URL,
+                                                migrationIdSpace: Int?) async throws -> Corpus {
+        try Corpus.initialize(in: directory, bundledArchive: archive, migrationIdSpace: migrationIdSpace)
     }
 
     @concurrent

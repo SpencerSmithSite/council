@@ -6,6 +6,8 @@ import 'user_database.dart';
 class Highlight {
   final int id;
   final int contentUnitId;
+  final bool unplaced;
+  final bool needsPlacement;
   final int charStart;
   final int charEnd;
 
@@ -22,6 +24,8 @@ class Highlight {
 
   const Highlight({
     required this.id,
+    this.unplaced = false,
+    this.needsPlacement = false,
     required this.contentUnitId,
     required this.charStart,
     required this.charEnd,
@@ -36,6 +40,8 @@ class Highlight {
 
   factory Highlight.fromRow(Map<String, Object?> row) => Highlight(
         id: row['id'] as int,
+        unplaced: row['unplaced'] == 1,
+        needsPlacement: row['unplaced'] == 2,
         contentUnitId: row['content_unit_id'] as int,
         charStart: row['char_start'] as int,
         charEnd: row['char_end'] as int,
@@ -53,6 +59,8 @@ class Highlight {
   /// This highlight at [start]–[end] instead.
   Highlight movedTo(int start, int end) => Highlight(
         id: id,
+        unplaced: unplaced,
+        needsPlacement: needsPlacement,
         contentUnitId: contentUnitId,
         charStart: start,
         charEnd: end,
@@ -75,6 +83,8 @@ class Highlight {
 class Note {
   final int id;
   final int? contentUnitId;
+  final bool unplaced;
+  final bool needsPlacement;
   final int? charStart;
   final int? charEnd;
   final String? quote;
@@ -87,6 +97,8 @@ class Note {
 
   const Note({
     required this.id,
+    this.unplaced = false,
+    this.needsPlacement = false,
     this.contentUnitId,
     this.charStart,
     this.charEnd,
@@ -101,6 +113,8 @@ class Note {
 
   factory Note.fromRow(Map<String, Object?> row) => Note(
         id: row['id'] as int,
+        unplaced: row['unplaced'] == 1,
+        needsPlacement: row['unplaced'] == 2,
         contentUnitId: row['content_unit_id'] as int?,
         charStart: row['char_start'] as int?,
         charEnd: row['char_end'] as int?,
@@ -129,7 +143,7 @@ class AnnotationService {
     final db = await _db;
     final rows = await db.query(
       'highlights',
-      where: 'content_unit_id = ?',
+      where: 'unplaced != 1 AND content_unit_id = ?',
       whereArgs: [contentUnitId],
       orderBy: 'char_start, id',
     );
@@ -137,10 +151,15 @@ class AnnotationService {
   }
 
   /// Every highlight, most recent first.
-  Future<List<Highlight>> allHighlights({int limit = 500}) async {
+  Future<List<Highlight>> allHighlights(
+      {int limit = 500, bool? unplaced}) async {
     final db = await _db;
     final rows = await db.query('highlights',
-        orderBy: 'created_at DESC, id DESC', limit: limit);
+        where: unplaced == null
+            ? null
+            : (unplaced ? 'unplaced = 1' : 'unplaced != 1'),
+        orderBy: 'created_at DESC, id DESC',
+        limit: limit);
     return rows.map(Highlight.fromRow).toList();
   }
 
@@ -166,7 +185,8 @@ class AnnotationService {
 
     await db.delete(
       'highlights',
-      where: 'content_unit_id = ? AND char_start < ? AND ? < char_end',
+      where:
+          'unplaced != 1 AND content_unit_id = ? AND char_start < ? AND ? < char_end',
       whereArgs: [contentUnitId, charEnd, charStart],
     );
 
@@ -207,7 +227,8 @@ class AnnotationService {
     final db = await _db;
     return db.delete(
       'highlights',
-      where: 'content_unit_id = ? AND char_start < ? AND ? < char_end',
+      where:
+          'unplaced != 1 AND content_unit_id = ? AND char_start < ? AND ? < char_end',
       whereArgs: [contentUnitId, charEnd, charStart],
     );
   }
@@ -215,14 +236,21 @@ class AnnotationService {
   /// Store where corrected text has moved highlights and notes to, keyed by
   /// id, in one transaction.
   ///
-  /// Only the offsets change. `updated_at` is left alone: the reader did
+  /// Offsets and migration placement can change. `updated_at` is left alone: the reader did
   /// nothing, and Notes orders by it, so a note the corpus moved must not jump
   /// to the top of the list.
   Future<void> moveAnchors({
     Map<int, (int, int)> highlights = const {},
     Map<int, (int, int)> notes = const {},
+    Map<int, bool> highlightPlacement = const {},
+    Map<int, bool> notePlacement = const {},
   }) async {
-    if (highlights.isEmpty && notes.isEmpty) return;
+    if (highlights.isEmpty &&
+        notes.isEmpty &&
+        highlightPlacement.isEmpty &&
+        notePlacement.isEmpty) {
+      return;
+    }
     final db = await _db;
     await db.transaction((txn) async {
       for (final MapEntry(key: id, value: (start, end)) in highlights.entries) {
@@ -232,6 +260,15 @@ class AnnotationService {
       for (final MapEntry(key: id, value: (start, end)) in notes.entries) {
         await txn.update('notes', {'char_start': start, 'char_end': end},
             where: 'id = ?', whereArgs: [id]);
+      }
+      for (final (table, placement) in [
+        ('highlights', highlightPlacement),
+        ('notes', notePlacement)
+      ]) {
+        for (final entry in placement.entries) {
+          await txn.update(table, {'unplaced': entry.value ? 0 : 1},
+              where: 'id = ? AND unplaced = 2', whereArgs: [entry.key]);
+        }
       }
     });
   }
@@ -249,10 +286,14 @@ class AnnotationService {
   /// Ordered by [Note.updatedAt] rather than creation: a note the reader came
   /// back to and added a thought to is live again, and burying it under things
   /// merely created more recently would be wrong.
-  Future<List<Note>> allNotes({int limit = 1000}) async {
+  Future<List<Note>> allNotes({int limit = 1000, bool? unplaced}) async {
     final db = await _db;
     final rows = await db.query('notes',
-        orderBy: 'updated_at DESC, id DESC', limit: limit);
+        where: unplaced == null
+            ? null
+            : (unplaced ? 'unplaced = 1' : 'unplaced != 1'),
+        orderBy: 'updated_at DESC, id DESC',
+        limit: limit);
     return rows.map(Note.fromRow).toList();
   }
 
@@ -260,7 +301,7 @@ class AnnotationService {
     final db = await _db;
     final rows = await db.query(
       'notes',
-      where: 'content_unit_id = ?',
+      where: 'unplaced != 1 AND content_unit_id = ?',
       whereArgs: [contentUnitId],
       orderBy: 'updated_at DESC, id DESC',
     );

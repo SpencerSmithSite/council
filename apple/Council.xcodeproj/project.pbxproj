@@ -68,6 +68,7 @@
 		D38E9786D5F38161FB02F1AE /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01F059DA03CBF802B595FC4B /* AppModel.swift */; };
 		D3E46F5013F25738782E5F0F /* PackLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED9C0C1629BC12DD249D1015 /* PackLibrary.swift */; };
 		D52CF164C701C64C57E2EB32 /* InstrumentSerif-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 83859823379DFAA5ED02F649 /* InstrumentSerif-Italic.ttf */; };
+		D5452A512D2BB0DB6BDF1B49 /* unit_id_migrations.json in Resources */ = {isa = PBXBuildFile; fileRef = 336F19C3773C9A9C90B96BA3 /* unit_id_migrations.json */; };
 		D727447B861DF971FE154CD1 /* ThemePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E68F745F41BC84FEF8D3F37A /* ThemePickerView.swift */; };
 		D7A94788E8C2483877414079 /* Literata-MediumItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BB3511A2140446D6BE9146E6 /* Literata-MediumItalic.ttf */; };
 		DA64719F4ACC3732F42F7ABB /* Literata-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 23985ABDD168E728F2820AC8 /* Literata-SemiBold.ttf */; };
@@ -102,6 +103,7 @@
 		2CB451755A4480A2919AF838 /* LocalModelDownloads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalModelDownloads.swift; sourceTree = "<group>"; };
 		308BE16BED3349CB214A1ADA /* vocab.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = vocab.txt; path = ../../../assets/model/vocab.txt; sourceTree = "<group>"; };
 		315F91315372F3F454CC503E /* model_quantized.onnx */ = {isa = PBXFileReference; name = model_quantized.onnx; path = ../../../assets/model/model_quantized.onnx; sourceTree = "<group>"; };
+		336F19C3773C9A9C90B96BA3 /* unit_id_migrations.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = unit_id_migrations.json; path = ../../../assets/unit_id_migrations.json; sourceTree = "<group>"; };
 		36699191676CA54491A4D7A2 /* PassageSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassageSelection.swift; sourceTree = "<group>"; };
 		36725FC7C2932C5653F330F7 /* theology.db.gz */ = {isa = PBXFileReference; lastKnownFileType = archive.gzip; name = theology.db.gz; path = ../../../assets/theology.db.gz; sourceTree = "<group>"; };
 		3A345EA2B97E99B5D2F5E7DA /* Color+RGBA.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+RGBA.swift"; sourceTree = "<group>"; };
@@ -312,6 +314,7 @@
 				59114313F5FE4B21923B14AD /* pack_catalogue.json */,
 				27CDB57F5612A40553E950A6 /* reading_mcheyne.json */,
 				36725FC7C2932C5653F330F7 /* theology.db.gz */,
+				336F19C3773C9A9C90B96BA3 /* unit_id_migrations.json */,
 				308BE16BED3349CB214A1ADA /* vocab.txt */,
 			);
 			name = Shared;
@@ -530,6 +533,7 @@
 				F927A378B7918D4E43DB2EA8 /* pack_catalogue.json in Resources */,
 				EDF345B31C0C63F1F086E979 /* reading_mcheyne.json in Resources */,
 				91E5B5AC7406F53CCD282306 /* theology.db.gz in Resources */,
+				D5452A512D2BB0DB6BDF1B49 /* unit_id_migrations.json in Resources */,
 				9F0C06637780C111C70C90D1 /* vocab.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -348,6 +348,78 @@ def test_ledger_keys():
     conn.close()
 
 
+def test_unit_id_migration_build():
+    """Use the published work's URL and unique text, even across new source ids."""
+    from tempfile import TemporaryDirectory
+    import refresh_newadvent
+
+    with TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        previous_path = root / "previous.db"
+        previous = sqlite3.connect(previous_path)
+        previous.executescript("""
+            CREATE TABLE sources(id INTEGER PRIMARY KEY, source_url TEXT, title TEXT);
+            CREATE TABLE content_units(id INTEGER PRIMARY KEY, source_id INTEGER,
+                unit_type TEXT, unit_number INTEGER, title TEXT, content TEXT,
+                sequence INTEGER, provenance TEXT);
+            CREATE TABLE content_chunks(id INTEGER PRIMARY KEY, content_unit_id INTEGER);
+            CREATE TABLE chunk_embeddings(chunk_id INTEGER);
+            CREATE TABLE content_tags(content_unit_id INTEGER, tag_id INTEGER);
+            INSERT INTO sources VALUES (1, 'https://example.test/work', 'Original'),
+                                       (2, 'https://example.test/shared', 'Another work');
+            INSERT INTO content_units(id,source_id,content) VALUES
+                (10,1,'A saved  passage.'),(11,1,'Repeated'),(12,1,'Repeated'),
+                (13,1,'Removed'),(2,2,'A saved passage.');
+        """)
+        ledger = build_packs.current_ledger(previous) | {"idSpace": 4, "maxUnitId": 50}
+        current = sqlite3.connect(":memory:")
+        previous.backup(current)
+        previous.close()
+
+        # The replacement loader must not reuse the work's old top ids even
+        # though it deletes them before inserting the new units.
+        ledger_path = root / "id_ledger.json"
+        ledger_path.write_text(json.dumps(ledger))
+        asset_path = root / "unit_id_migrations.json"
+        asset_path.write_text('{"transitions":[]}')
+        original_ledger, original_path = load_ccel.LEDGER, build_packs.MIGRATIONS_PATH
+        original_read = build_packs.read_ledger
+        try:
+            load_ccel.LEDGER = ledger_path
+            build_packs.MIGRATIONS_PATH = asset_path
+            build_packs.read_ledger = lambda: ledger
+            refresh_newadvent.replace_units(current, 1, [
+                {"title": "Introduction", "content": "An inserted passage."},
+                {"title": "Kept", "content": "A saved passage."},
+                {"title": "Repeated", "content": "Repeated"},
+            ], {})
+            assert current.execute("SELECT min(id) FROM content_units WHERE source_id=1").fetchone() == (51,)
+            current.execute("UPDATE sources SET id=7, title='Revised' WHERE id=1")
+            current.execute("UPDATE content_units SET source_id=7 WHERE source_id=1")
+            space, candidate = build_packs.check_id_space(current)
+            assert space == 5
+            try:
+                build_packs.prepare_migrations(current, ledger, candidate, space, None)
+            except SystemExit as error:
+                assert "--previous-db" in str(error)
+            else:
+                raise AssertionError("A reassigned build accepted no published corpus")
+            artifact = build_packs.prepare_migrations(current, ledger, candidate, space, previous_path)
+            assert artifact == {"transitions": [{
+                "fromIdSpace": 4, "toIdSpace": 5, "units": [
+                    {"oldId": 10, "newId": 52, "work": "Original", "newWork": "Revised"},
+                    {"oldId": 11, "newId": None, "work": "Original"},
+                    {"oldId": 12, "newId": None, "work": "Original"},
+                    {"oldId": 13, "newId": None, "work": "Original"},
+                ],
+            }]}
+        finally:
+            load_ccel.LEDGER = original_ledger
+            build_packs.MIGRATIONS_PATH = original_path
+            build_packs.read_ledger = original_read
+            current.close()
+
+
 def test_ledger_shape():
     """A pack whose table gained a column must bump the id space.
 
@@ -763,7 +835,7 @@ def main():
     for test in (test_creators, test_public_domain, test_display_matter,
                  test_titles, test_containment, test_reference_apparatus,
                  test_front_matter, test_psalm_pages,
-                 test_ledger_keys, test_ledger_shape, test_inline_tags,
+                 test_ledger_keys, test_ledger_shape, test_unit_id_migration_build, test_inline_tags,
                  test_ccel_footnote_lines, test_web_edition_leftovers,
                  test_anglican_catechism, test_baltimore_three, test_schaff_confessions,
                  test_eebo_formularies, test_loading_keeps_readers_ids,

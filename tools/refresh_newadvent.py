@@ -28,6 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_corpus import insert_works, tags_for  # noqa: E402
+from load_ccel import first_free_id, published_mark  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = ROOT / "assets" / "theology.db"
@@ -58,6 +59,7 @@ def replace_units(conn, source_id, units, tag_ids):
     `build_chunks.py` / `build_embeddings.py`; they are deleted here so the
     intervening state is empty rather than pointing at rows that are gone.
     """
+    next_id = first_free_id(conn, published_mark())
     conn.execute(
         """DELETE FROM chunk_embeddings WHERE chunk_id IN (
              SELECT c.id FROM content_chunks c
@@ -76,10 +78,6 @@ def replace_units(conn, source_id, units, tag_ids):
         (source_id,),
     )
     conn.execute("DELETE FROM content_units WHERE source_id = ?", (source_id,))
-
-    next_id = conn.execute(
-        "SELECT coalesce(max(id), 0) FROM content_units"
-    ).fetchone()[0] + 1
 
     for sequence, unit in enumerate(units, 1):
         conn.execute(
