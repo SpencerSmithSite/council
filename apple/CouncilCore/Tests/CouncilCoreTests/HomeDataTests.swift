@@ -7,6 +7,16 @@ import Testing
 @Suite struct HomeDataTests {
     let suite = ScratchDefaults()
 
+    @Test func recentReadingLeavesOutWorksTheLibraryNoLongerHolds() async {
+        let recent = [
+            RecentReading(sourceID: 7, title: "Apology", section: nil, index: 2),
+            RecentReading(sourceID: 1, title: "Bible", section: "Romans 8", index: 9),
+        ]
+        let held = await RecentReadingStore.held(recent) { $0 == 1 }
+        #expect(held.map(\.sourceID) == [1])
+        #expect(await RecentReadingStore.held(recent) { _ in true } == recent)
+    }
+
     @Test func recentReadingPutsTheNewestFirstOncePerWork() {
         let store = RecentReadingStore(defaults: suite.defaults)
         store.note(RecentReading(sourceID: 1, title: "Bible", section: "Genesis 1", index: 0))
