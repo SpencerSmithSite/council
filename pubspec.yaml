@@ -12,7 +12,7 @@ publish_to: 'none'
 # Linux get it from `flutter build`. The native Apple apps in apple/ carry the
 # same numbers in apple/project.yml (MARKETING_VERSION and
 # CURRENT_PROJECT_VERSION): change both together.
-version: 2026.12.13+11
+version: 2026.12.20+12
 
 environment:
   sdk: '>=3.0.0 <4.0.0'

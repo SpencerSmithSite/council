@@ -5,7 +5,7 @@ All notable changes to Council will be documented in this file.
 Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 `30.0.0` predate that scheme and are left as they were written.
 
-## [Unreleased]
+## [2026.12.20+12] - 2026-12-20
 
 ### New
 
@@ -23,6 +23,13 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   Methodism's doctrinal standard joins his Sermons in the Methodist & Wesleyan
   collection: his preface, an introduction to each book, and notes on every
   chapter from Matthew to Revelation.
+- **The 1662 Prayer Book and eight more early English formularies.** The
+  Books of Homilies, Canons of 1604, Jewel's Apology, Savoy Declaration,
+  Westminster Directory for Public Worship, Cambridge Platform, Calvin's
+  Genevan Catechism and the Standard Confession join the library in the
+  spelling of the editions transcribed. Modern queries find their older
+  spellings in Search and Ask; reading and quotations keep the source's own
+  words.
 - **Ask says how close each source is, and whether a quote is real.** Put
   a line in quote marks in a question to Ask, such as *Did Luther say "Here
   I stand"?*, and the answer opens with what Search would say of it: word
@@ -90,7 +97,7 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Fixes
 
-- **Catechism wording.** 59 typing and scanning errors in the catechisms'
+- **Catechism wording.** 67 typing and scanning errors in the catechisms'
   e-texts are corrected to match the printed editions: "dumb images" (not
   "dump") in Heidelberg 98, "chastity" in Westminster 71, the Westminster
   preface to the Ten Commandments as the 1647 text has it, a page heading
