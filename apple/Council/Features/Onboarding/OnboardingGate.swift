@@ -158,14 +158,16 @@ final class OnboardingGate {
         installTask = Task { [weak self] in
             await previous?.value
             for collection in new {
-                while library.busyID != nil {
+                // A removal holds every download (PackLibrary.install
+                // returns at once while one runs); other downloads don't.
+                while library.removingID != nil {
                     try? await Task.sleep(for: .milliseconds(250))
                 }
                 self?.installs[collection.id] = .installing
-                await library.install(collection)
+                let failure = await library.install(collection)
                 self?.installs[collection.id] = library.installed.contains(collection.id)
                     ? .installed
-                    : .failed(library.error ?? String(localized: "The download didn’t finish."))
+                    : .failed(failure ?? String(localized: "The download didn’t finish."))
             }
         }
     }

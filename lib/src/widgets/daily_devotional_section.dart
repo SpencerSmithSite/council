@@ -118,9 +118,9 @@ class _DailyDevotionalSectionState extends State<DailyDevotionalSection> {
           : 'Couldn’t reach the library. Try again later.');
       return;
     }
-    await packs.install(collection);
+    final failed = await packs.install(collection) != null;
     if (!mounted) return;
-    if (packs.error != null) {
+    if (failed) {
       setState(() => _problem = 'The download didn’t finish. Try again.');
     }
     await _checkInstalled();
@@ -160,7 +160,7 @@ class _DailyDevotionalSectionState extends State<DailyDevotionalSection> {
     }
     // A download finishing elsewhere (Browse) shows here on the next look.
     if (packs != null &&
-        packs.busyId == null &&
+        !packs.isBusy(devotionals.pack) &&
         _installed != null &&
         !_installed!.contains(reading.sourceId) &&
         packs.isInstalled(devotionals.pack)) {
@@ -390,10 +390,10 @@ class _DownloadOffer extends StatelessWidget {
     final scheme = theme.colorScheme;
     final meta =
         theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant);
-    final busy = packs.busyId == packId;
+    final busy = packs.isBusy(packId);
 
     if (busy || fetching) {
-      final progress = busy ? packs.progress : 0.0;
+      final progress = busy ? packs.progressOf(packId) : 0.0;
       return Padding(
         padding: const EdgeInsets.only(top: 10, bottom: 8),
         child: Column(
@@ -445,7 +445,7 @@ class _DownloadOffer extends StatelessWidget {
         // on a phone the link would break onto two lines.
         _Link(
           'Get the whole reading',
-          onTap: packs.busyId != null ? null : onDownload,
+          onTap: packs.removing ? null : onDownload,
         ),
         Text(
             problem ??

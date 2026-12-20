@@ -282,7 +282,9 @@ private struct UpdatesNotice: View {
 
     var body: some View {
         let count = library.collectionsToUpdate.count
-        let busyName = library.busyID.flatMap { library.collection($0)?.name }
+        // An update in progress, as distinct from a new collection
+        // downloading beside it, which leaves the offer standing.
+        let busyName = library.collectionsToUpdate.first { library.isBusy($0.id) }?.name
         VStack(alignment: .leading, spacing: QuietSpace.s) {
             Label {
                 Group {
@@ -304,7 +306,7 @@ private struct UpdatesNotice: View {
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
             .tint(palette.accent)
-            .disabled(library.busyID != nil)
+            .disabled(busyName != nil || library.removingID != nil)
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
@@ -471,8 +473,15 @@ private struct CollectionAction: View {
 
     private var library: PackLibrary { model.packLibrary }
     private var installed: Bool { library.isInstalled(id) }
-    private var busy: Bool { library.busyID == id }
-    private var blocked: Bool { library.busyID != nil && !busy }
+    private var busy: Bool { library.isBusy(id) }
+    private var progress: Double { library.progress(of: id) }
+    /// Downloads run side by side (their merges take turns inside
+    /// `PackService`), but a removal holds everything: it works out which
+    /// fragments no other collection needs, and one still downloading isn't
+    /// recorded yet. So Download waits only on a removal, and Remove waits on
+    /// everything.
+    private var downloadBlocked: Bool { library.removingID != nil }
+    private var removeBlocked: Bool { library.busy }
 
     var body: some View {
         content
@@ -488,17 +497,17 @@ private struct CollectionAction: View {
     @ViewBuilder
     private var content: some View {
         if busy {
-            if library.busyIsRemoval {
+            if library.removingID == id {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
                     Text("Removing…").foregroundStyle(palette.secondaryLabel)
                 }
                 .font(.quietMeta)
-            } else if library.progress > 0 {
-                ProgressView(value: library.progress) {
+            } else if progress > 0 {
+                ProgressView(value: progress) {
                     Text("Downloading…").foregroundStyle(palette.secondaryLabel)
                 } currentValueLabel: {
-                    Text(library.progress, format: .percent.precision(.fractionLength(0)))
+                    Text(progress, format: .percent.precision(.fractionLength(0)))
                         .foregroundStyle(palette.secondaryLabel)
                 }
                 .font(.quietMeta)
@@ -519,7 +528,7 @@ private struct CollectionAction: View {
                     styled(Button("Update · \(PackManifest.formatBytes(bytesToUpdate))",
                                   systemImage: "arrow.down.circle", action: install), filled: false)
                         .tint(palette.accent)
-                        .disabled(blocked)
+                        .disabled(downloadBlocked)
                 }
                 styled(Button("Remove", systemImage: "trash", role: .destructive) {
                     confirmingRemoval = true
@@ -529,12 +538,12 @@ private struct CollectionAction: View {
                 // only the title would be red.
                 .tint(palette.error)
                 .foregroundStyle(palette.error)
-                .disabled(blocked)
+                .disabled(removeBlocked)
             }
         } else if let install, bytesToInstall > 0 {
             styled(Button("Download", systemImage: "arrow.down.circle", action: install), filled: true)
                 .tint(palette.accent)
-                .disabled(blocked)
+                .disabled(downloadBlocked)
         }
     }
 

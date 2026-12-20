@@ -4,7 +4,7 @@ import Observation
 import os
 
 /// The content library as the screens see it: what's installed, what could
-/// be, and the one install in flight. Mirrors `PackProvider` in
+/// be, and the downloads in flight. Mirrors `PackProvider` in
 /// lib/src/services/packs/pack_provider.dart.
 ///
 /// Phase 5's chat uses it for the coverage notice (a collection that would
@@ -37,12 +37,31 @@ final class PackLibrary {
     private(set) var installedChecksums: [String: String?] = [:]
     private(set) var error: String?
     private(set) var loading = false
-    /// The collection downloading, and its progress in 0...1.
-    private(set) var busyID: String?
-    private(set) var progress: Double = 0
-    /// Whether the operation on `busyID` is a removal rather than a download
-    /// (an update downloads into a collection that is already installed).
-    private(set) var busyIsRemoval = false
+    /// The collections downloading, each with its progress in 0...1. Several
+    /// at once: a reader who starts a second download while the first is
+    /// still going shouldn't have to wait for it, or come back to press the
+    /// button again.
+    private(set) var downloads: [String: Double] = [:]
+    /// The collection being removed. A removal waits for every download to
+    /// finish and holds new ones while it runs: it works out which fragments
+    /// no other collection needs from the collections recorded as installed,
+    /// and one still downloading isn't recorded yet.
+    private(set) var removingID: String?
+
+    /// Each download in flight, so asking again for one already under way
+    /// (from Browse and then from Ask's notice, say) waits for it rather than
+    /// starting another.
+    @ObservationIgnored private var running: [String: Task<String?, Never>] = [:]
+
+    /// Whether anything is downloading or being removed.
+    var busy: Bool { !downloads.isEmpty || removingID != nil }
+
+    /// Whether `id` is downloading or being removed.
+    func isBusy(_ id: String) -> Bool { downloads[id] != nil || removingID == id }
+
+    /// How far `id`'s download has got, in 0...1; 0 when it isn't
+    /// downloading or no bytes have arrived yet.
+    func progress(of id: String) -> Double { downloads[id] ?? 0 }
 
     @ObservationIgnored private var service: PackService?
 
@@ -150,7 +169,9 @@ final class PackLibrary {
     }
 
     /// Brings every installed collection up to date, one at a time, stopping
-    /// at the first failure (which `error` then describes). Each update keeps
+    /// at the first failure (which `error` then describes). One at a time
+    /// rather than all at once so that a failure stops the rest instead of
+    /// racing them. Each update keeps
     /// the old copy until its replacement is downloaded and checked, and
     /// highlights and notes are re-found in the new text when next shown.
     func updateAll() async {
@@ -158,8 +179,7 @@ final class PackLibrary {
             // Re-checked each time: a fragment shared with a collection
             // updated a moment ago is current now.
             guard bytesToUpdate(collection) > 0 else { continue }
-            await install(collection)
-            if error != nil { return }
+            if await install(collection) != nil { return }
         }
     }
 
@@ -187,7 +207,7 @@ final class PackLibrary {
         // Works taken out of the library leave the reader's device too. Runs
         // whenever the catalogue is fetched, which includes every launch
         // (`AppModel`); not while a download is merging into the same tables.
-        guard let manifest, busyID == nil else { return }
+        guard let manifest, !busy else { return }
         do {
             if try await service.removeWithdrawn(manifest.withdrawn, traditions: manifest.withdrawnTraditions) {
                 await loadInstalled()
@@ -197,30 +217,44 @@ final class PackLibrary {
         }
     }
 
-    /// Installs `collection`. Afterwards `error` says why if it failed.
-    func install(_ collection: PackCollection) async {
-        guard let service, let manifest, busyID == nil else { return }
-        busyID = collection.id
-        progress = 0
+    /// Downloads `collection`, alongside any other download already running.
+    /// Returns why it failed, or nil when it worked; `error` says so too, for
+    /// screens that show the latest failure. Asking again for a collection
+    /// already downloading waits for that download.
+    @discardableResult
+    func install(_ collection: PackCollection) async -> String? {
+        if let task = running[collection.id] { return await task.value }
+        guard let service, let manifest, removingID == nil else { return nil }
+        let task = Task { await self.run(collection, service: service, manifest: manifest) }
+        running[collection.id] = task
+        let failure = await task.value
+        running[collection.id] = nil
+        return failure
+    }
+
+    private func run(_ collection: PackCollection, service: PackService, manifest: PackManifest) async -> String? {
+        let id = collection.id
+        downloads[id] = 0
         error = nil
-        defer {
-            busyID = nil
-            progress = 0
-        }
+        defer { downloads[id] = nil }
         do {
             try await service.install(collection, from: manifest) { received, total in
                 guard total > 0 else { return }
                 let next = Double(received) / Double(total)
                 Task { @MainActor [weak self] in
-                    guard let self else { return }
+                    // Gone already when a late report lands after the end.
+                    guard let self, let last = self.downloads[id] else { return }
                     // Every chunk would redraw hundreds of times a second
                     // for no visible gain.
-                    if next - self.progress >= 0.01 || next >= 1 { self.progress = next }
+                    if next - last >= 0.01 || next >= 1 { self.downloads[id] = next }
                 }
             }
             await loadInstalled()
+            return nil
         } catch {
-            self.error = error.localizedDescription
+            let failure = error.localizedDescription
+            self.error = failure
+            return failure
         }
     }
 
@@ -238,14 +272,10 @@ final class PackLibrary {
     /// fragments another one still needs removes none, yet it is no longer
     /// installed.
     func uninstall(_ id: String) async {
-        guard let service, busyID == nil else { return }
-        busyID = id
-        busyIsRemoval = true
+        guard let service, !busy else { return }
+        removingID = id
         error = nil
-        defer {
-            busyID = nil
-            busyIsRemoval = false
-        }
+        defer { removingID = nil }
         do {
             try await service.uninstall(id)
         } catch {

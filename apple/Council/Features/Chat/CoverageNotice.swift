@@ -48,8 +48,8 @@ struct CoverageNotice: View {
 
             if busy {
                 VStack(alignment: .leading, spacing: 6) {
-                    if library.progress > 0 {
-                        ProgressView(value: library.progress)
+                    if library.progress(of: gap.packID) > 0 {
+                        ProgressView(value: library.progress(of: gap.packID))
                     } else {
                         ProgressView().progressViewStyle(.linear)
                     }
@@ -123,8 +123,7 @@ struct CoverageNotice: View {
             error = "That collection could not be reached."
             return
         }
-        await library.install(collection)
-        if let failure = library.error {
+        if let failure = await library.install(collection) {
             busy = false
             error = failure
             return

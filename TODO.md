@@ -1199,6 +1199,16 @@ see; the Mac's came off.
 
 ## App work
 
+- [x] **Download several collections at once.** Done 2026-12-20, both
+      apps. Captain asked (2026-12-20) to start a second collection while the
+      first is still downloading. Downloads now run side by side; a fragment
+      two collections share is fetched once (`PackService` keeps the fetches
+      in flight by fragment id), and merges take turns (a queue in Dart, GRDB's
+      single writer in Swift). Removal still waits for every download and holds
+      new ones while it runs, because it decides what no other collection needs
+      from the collections recorded as installed. Update all stays one at a
+      time so a failure stops the rest.
+
 - [x] ~~Consider splitting the Android APK per ABI~~ — decided against,
       2026-08-02. Reach matters more than size: a universal APK installs on
       every device the app supports, and any split either breaks the "Android 7

@@ -215,6 +215,30 @@ extension PackGoldenTests {
         #expect(await changes.count == 1)
     }
 
+    /// "Two collections downloading at once share what they both need" in
+    /// test/pack_golden_test.dart: the reader pressing Download on a second
+    /// collection while the first is still going. The two share f-alpha,
+    /// which must be fetched and merged once, and the library must end
+    /// exactly as installing them one after the other leaves it.
+    @Test func twoCollectionsDownloadingAtOnceShareWhatTheyBothNeed() async throws {
+        let harness = try await Harness()
+        let (release, service, manifest) = try await harness.serve(".")
+        let alpha = try #require(manifest.collection("golden-alpha"))
+        let all = try #require(manifest.collection("golden-all"))
+        let space = Self.appIdSpace
+
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            group.addTask { try await service.install(alpha, from: manifest, idSpace: space) }
+            group.addTask { try await service.install(all, from: manifest, idSpace: space) }
+            try await group.waitForAll()
+        }
+
+        #expect(await release.requests.sorted() == ["f-alpha.db.gz", "f-beta.db.gz"], "each fragment fetched once")
+        try await harness.expectState("expected/2-all.json", where: "both at once")
+        let leftovers = (try? FileManager.default.contentsOfDirectory(atPath: harness.workspace.path)) ?? []
+        #expect(leftovers.isEmpty, "temporary files left in the workspace")
+    }
+
     /// The test of that name in test/pack_golden_test.dart. A withdrawn
     /// tradition's name rides in every fragment's vocabulary, so it is
     /// deleted outright, but only once nothing on the device is filed under
