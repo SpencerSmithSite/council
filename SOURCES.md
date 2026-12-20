@@ -1407,7 +1407,8 @@ Catechism (Gutenberg 9912 and 36081) are textbooks by figures who are not
 pivotal to Lutheranism, so they fall outside the library's scope rule (official
 texts or pivotal figures). *Since 2026-12-20 study aids are in as a rule (rule
 2 above), and an explanation of a catechism is one, so these two can be
-reconsidered;* Boyce's and Broadus's Baptist catechisms are on
+reconsidered.* **Wanted since 2026-12-20:** Captain, "Let's add them
+back" — see *Two explanations of Luther's Small Catechism* in `TODO.md`. Boyce's and Broadus's Baptist catechisms are on
 `www.reformedreader.org`, which is blocked from the environment that did this.
 The rest of the list, with sources, is in `docs/handoff-2026-12-14.md` and the
 Council catechisms doc.

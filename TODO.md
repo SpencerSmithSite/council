@@ -959,6 +959,15 @@ These are the things it found wrong or missing in the app as it stands.
       their terms of use before treating either as a source; until then the
       Brethren description should say he isn't in the library rather than
       that nothing of his is transcribed.
+- [ ] **Two explanations of Luther's Small Catechism.** Joseph Stump's
+      and Georg Sverdrup's (Project Gutenberg 9912 and 36081), left out on
+      2026-12-14 as textbooks by figures not pivotal to Lutheranism.
+      Wanted since 2026-12-20, when Captain made study aids part of the
+      scope rule ("Study aids most definitely belong in council as a
+      rule!", then "Let's add them back"). Lutheran tradition, kind
+      Catechism. Check each translation's date for rule 4 before loading;
+      Gutenberg is unreachable from the cloud sandbox, so the fetch and
+      the load happen on the Mac.
 - [ ] **Give `universal` its creeds**, as proposed under *Don't have* above.
 - [ ] **Two traditions are not in the taxonomy at all.** The **Catholic
       Apostolic Church** (its 1847 *Liturgy* is public domain) and the
