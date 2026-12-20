@@ -2482,10 +2482,11 @@ highlights are untouched.
 
 - [ ] **Geneva Bible notes.** The 1560 Geneva Bible's margin notes as a
       commentary on each verse, opening from the verse sheet like the other
-      commentaries. **Needs Captain's call under the rules for adding
-      works first** (a Reformed study apparatus: is it the tradition's own
-      teaching, or general reading?). If yes, take it from an
-      original-spelling witness; EEBO-TCP is the likely route (inferred,
+      commentaries. **In scope: Captain, 2026-12-20,** "Study aids most
+      definitely belong in council as a rule!" (now part of rule 2 in
+      SOURCES.md). Still open: the 1560 notes, the fuller 1599 set (Tomson's
+      New Testament notes after Beza, Junius on Revelation), or both. Take
+      it from an original-spelling witness; EEBO-TCP is the likely route (inferred,
       not checked), and the old-spelling search already handles its
       spelling. Modern "1599 Geneva Bible" editions are in copyright and
       must not be the source. Pairs with the Geneva text itself under

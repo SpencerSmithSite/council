@@ -77,6 +77,20 @@ research below, and the test for anything added from now on:
    general reading: confessions, catechisms, liturgies, councils and
    disciplines, and the few writers a tradition is defined by. This guides
    what is added; it does not remove anything already in.
+
+   **Study aids are in as a rule** — Captain, 2026-12-20: "Study aids most
+   definitely belong in council as a rule!" Settled while deciding on the
+   Geneva Bible's notes, which are a study aid rather than a church's
+   official teaching. A study aid is a work that helps a reader study
+   Scripture or the library's own texts: commentaries, study-Bible notes,
+   cross-reference sets, concordances, lexicons, Bible dictionaries and
+   encyclopedias, and explanations of a creed, confession or catechism.
+   A commentary or explanation comes from within a tradition that rule 1
+   counts; a reference tool such as a lexicon or concordance is judged on
+   its text. Public domain, provenance and primary text (rules 4 and 5)
+   apply to them as to everything else. *The wording of what counts is
+   this file's reading of Captain's one line, written 2026-12-20; correct
+   it here if it is wider or narrower than meant.*
 3. **Every included tradition's full canon of scripture.** A book that is
    scripture to any included tradition goes in, even where other traditions
    call it apocryphal.
@@ -1391,7 +1405,9 @@ which is a different queue.
 Not added, and why: Stump's and Sverdrup's explanations of Luther's Small
 Catechism (Gutenberg 9912 and 36081) are textbooks by figures who are not
 pivotal to Lutheranism, so they fall outside the library's scope rule (official
-texts or pivotal figures); Boyce's and Broadus's Baptist catechisms are on
+texts or pivotal figures). *Since 2026-12-20 study aids are in as a rule (rule
+2 above), and an explanation of a catechism is one, so these two can be
+reconsidered;* Boyce's and Broadus's Baptist catechisms are on
 `www.reformedreader.org`, which is blocked from the environment that did this.
 The rest of the list, with sources, is in `docs/handoff-2026-12-14.md` and the
 Council catechisms doc.
