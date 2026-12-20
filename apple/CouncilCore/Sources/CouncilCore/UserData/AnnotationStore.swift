@@ -7,6 +7,8 @@ import GRDB
 public struct Highlight: Sendable, Hashable, Identifiable {
     public let id: Int
     public let contentUnitId: Int
+    public let unplaced: Bool
+    public let needsPlacement: Bool
     /// Offsets into the unit's `content`, in UTF-16 code units (Dart string
     /// indices), end exclusive.
     public let charStart: Int
@@ -22,9 +24,12 @@ public struct Highlight: Sendable, Hashable, Identifiable {
     public let updatedAt: Date
 
     public init(id: Int, contentUnitId: Int, charStart: Int, charEnd: Int, colour: String, quote: String,
-                sourceTitle: String?, unitTitle: String?, reference: String?, createdAt: Date, updatedAt: Date) {
+                sourceTitle: String?, unitTitle: String?, reference: String?, createdAt: Date, updatedAt: Date, unplaced: Bool = false,
+                needsPlacement: Bool = false) {
         self.id = id
         self.contentUnitId = contentUnitId
+        self.unplaced = unplaced
+        self.needsPlacement = needsPlacement
         self.charStart = charStart
         self.charEnd = charEnd
         self.colour = colour
@@ -44,6 +49,8 @@ public struct Highlight: Sendable, Hashable, Identifiable {
 
     init(row: Row) {
         id = row.lenientInt("id") ?? 0
+        unplaced = row.lenientInt("unplaced") == 1
+        needsPlacement = row.lenientInt("unplaced") == 2
         contentUnitId = row.lenientInt("content_unit_id") ?? 0
         charStart = row.lenientInt("char_start") ?? 0
         charEnd = row.lenientInt("char_end") ?? 0
@@ -66,6 +73,8 @@ public struct Highlight: Sendable, Hashable, Identifiable {
 public struct Note: Sendable, Hashable, Identifiable {
     public let id: Int
     public let contentUnitId: Int?
+    public let unplaced: Bool
+    public let needsPlacement: Bool
     public let charStart: Int?
     public let charEnd: Int?
     public let quote: String?
@@ -77,9 +86,12 @@ public struct Note: Sendable, Hashable, Identifiable {
     public let updatedAt: Date
 
     public init(id: Int, contentUnitId: Int?, charStart: Int?, charEnd: Int?, quote: String?, body: String,
-                sourceTitle: String?, unitTitle: String?, reference: String?, createdAt: Date, updatedAt: Date) {
+                sourceTitle: String?, unitTitle: String?, reference: String?, createdAt: Date, updatedAt: Date, unplaced: Bool = false,
+                needsPlacement: Bool = false) {
         self.id = id
         self.contentUnitId = contentUnitId
+        self.unplaced = unplaced
+        self.needsPlacement = needsPlacement
         self.charStart = charStart
         self.charEnd = charEnd
         self.quote = quote
@@ -93,6 +105,8 @@ public struct Note: Sendable, Hashable, Identifiable {
 
     init(row: Row) {
         id = row.lenientInt("id") ?? 0
+        unplaced = row.lenientInt("unplaced") == 1
+        needsPlacement = row.lenientInt("unplaced") == 2
         contentUnitId = row.lenientInt("content_unit_id")
         charStart = row.lenientInt("char_start")
         charEnd = row.lenientInt("char_end")
@@ -137,7 +151,7 @@ public struct AnnotationStore: Sendable {
     public func highlights(forUnit id: Int) async throws -> [Highlight] {
         try await queue.read { db in
             try Row.fetchAll(db, sql: """
-                SELECT * FROM highlights WHERE content_unit_id = ? ORDER BY char_start, id
+                SELECT * FROM highlights WHERE unplaced != 1 AND content_unit_id = ? ORDER BY char_start, id
                 """, arguments: [id]).map(Highlight.init(row:))
         }
     }
@@ -154,7 +168,7 @@ public struct AnnotationStore: Sendable {
             var result = Dictionary(uniqueKeysWithValues: unique.map { ($0, [Highlight]()) })
             for chunk in unique.chunks(ofCount: SQLList.maxVariables) {
                 let rows = try Row.fetchAll(db, sql: """
-                    SELECT * FROM highlights WHERE content_unit_id IN (\(SQLList.marks(chunk.count)))
+                    SELECT * FROM highlights WHERE unplaced != 1 AND content_unit_id IN (\(SQLList.marks(chunk.count)))
                     ORDER BY content_unit_id, char_start, id
                     """, arguments: StatementArguments(chunk))
                 for row in rows {
@@ -166,12 +180,25 @@ public struct AnnotationStore: Sendable {
         }
     }
 
+    /// Bookmarks retained without a passage link after a work was replaced.
+    public func unplacedBookmarks() async throws -> [Bookmark] {
+        try await queue.read { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM unplaced_bookmarks ORDER BY source_title, title")
+                .map { row in
+                    Bookmark(contentId: row["content_unit_id"], title: row["title"],
+                             source: row["source_title"], preview: row["preview"],
+                             addedAt: DartDateTime.date(from: row["added_at"]) ?? Date(timeIntervalSince1970: 0))
+                }
+        }
+    }
+
     /// Every highlight, most recent first.
-    public func allHighlights(limit: Int = 500) async throws -> [Highlight] {
+    public func allHighlights(limit: Int = 500, unplaced: Bool? = nil) async throws -> [Highlight] {
         try await queue.read { db in
             try Row.fetchAll(db, sql: """
-                SELECT * FROM highlights ORDER BY created_at DESC, id DESC LIMIT ?
-                """, arguments: [limit]).map(Highlight.init(row:))
+                SELECT * FROM highlights WHERE (? IS NULL OR (unplaced = 1) = ?)
+                ORDER BY created_at DESC, id DESC LIMIT ?
+                """, arguments: [unplaced, unplaced, limit]).map(Highlight.init(row:))
         }
     }
 
@@ -193,7 +220,7 @@ public struct AnnotationStore: Sendable {
         let (stamp, now) = Self.now()
         return try await queue.write { db in
             try db.execute(sql: """
-                DELETE FROM highlights WHERE content_unit_id = ? AND char_start < ? AND ? < char_end
+                DELETE FROM highlights WHERE unplaced != 1 AND content_unit_id = ? AND char_start < ? AND ? < char_end
                 """, arguments: [contentUnitId, charEnd, charStart])
             try db.execute(sql: """
                 INSERT INTO highlights (content_unit_id, char_start, char_end, colour, quote,
@@ -214,7 +241,7 @@ public struct AnnotationStore: Sendable {
     public func removeHighlights(inUnit id: Int, charStart: Int, charEnd: Int) async throws -> Int {
         try await queue.write { db in
             try db.execute(sql: """
-                DELETE FROM highlights WHERE content_unit_id = ? AND char_start < ? AND ? < char_end
+                DELETE FROM highlights WHERE unplaced != 1 AND content_unit_id = ? AND char_start < ? AND ? < char_end
                 """, arguments: [id, charEnd, charStart])
             return db.changesCount
         }
@@ -223,11 +250,13 @@ public struct AnnotationStore: Sendable {
     /// Store where corrected text has moved highlights and notes to, keyed by
     /// id, in one transaction. Dart's `moveAnchors`.
     ///
-    /// Only the offsets change. `updated_at` is left alone: the reader did
+    /// Offsets and migration placement can change. `updated_at` is left alone: the reader did
     /// nothing, and Notes orders by it, so a note the corpus moved must not
     /// jump to the top of the list.
-    public func moveAnchors(highlights: [Int: (Int, Int)] = [:], notes: [Int: (Int, Int)] = [:]) async throws {
-        guard !highlights.isEmpty || !notes.isEmpty else { return }
+    public func moveAnchors(highlights: [Int: (Int, Int)] = [:], notes: [Int: (Int, Int)] = [:],
+                            highlightPlacement: [Int: Bool] = [:], notePlacement: [Int: Bool] = [:]) async throws {
+        guard !highlights.isEmpty || !notes.isEmpty || !highlightPlacement.isEmpty || !notePlacement.isEmpty
+        else { return }
         try await queue.write { db in
             for (id, (start, end)) in highlights {
                 try db.execute(sql: "UPDATE highlights SET char_start = ?, char_end = ? WHERE id = ?",
@@ -236,6 +265,12 @@ public struct AnnotationStore: Sendable {
             for (id, (start, end)) in notes {
                 try db.execute(sql: "UPDATE notes SET char_start = ?, char_end = ? WHERE id = ?",
                                arguments: [start, end, id])
+            }
+            for (table, placement) in [("highlights", highlightPlacement), ("notes", notePlacement)] {
+                for (id, placed) in placement {
+                    try db.execute(sql: "UPDATE \(table) SET unplaced = ? WHERE id = ? AND unplaced = 2",
+                                   arguments: [placed ? 0 : 1, id])
+                }
             }
         }
     }
@@ -254,11 +289,12 @@ public struct AnnotationStore: Sendable {
     /// Ordered by `updatedAt` rather than creation: a note the reader came back
     /// to and added a thought to is live again, and burying it under things
     /// merely created more recently would be wrong.
-    public func allNotes(limit: Int = 1000) async throws -> [Note] {
+    public func allNotes(limit: Int = 1000, unplaced: Bool? = nil) async throws -> [Note] {
         try await queue.read { db in
             try Row.fetchAll(db, sql: """
-                SELECT * FROM notes ORDER BY updated_at DESC, id DESC LIMIT ?
-                """, arguments: [limit]).map(Note.init(row:))
+                SELECT * FROM notes WHERE (? IS NULL OR (unplaced = 1) = ?)
+                ORDER BY updated_at DESC, id DESC LIMIT ?
+                """, arguments: [unplaced, unplaced, limit]).map(Note.init(row:))
         }
     }
 
@@ -266,7 +302,7 @@ public struct AnnotationStore: Sendable {
     public func notes(forUnit id: Int) async throws -> [Note] {
         try await queue.read { db in
             try Row.fetchAll(db, sql: """
-                SELECT * FROM notes WHERE content_unit_id = ? ORDER BY updated_at DESC, id DESC
+                SELECT * FROM notes WHERE unplaced != 1 AND content_unit_id = ? ORDER BY updated_at DESC, id DESC
                 """, arguments: [id]).map(Note.init(row:))
         }
     }
@@ -279,7 +315,7 @@ public struct AnnotationStore: Sendable {
             var result = Dictionary(uniqueKeysWithValues: unique.map { ($0, [Note]()) })
             for chunk in unique.chunks(ofCount: SQLList.maxVariables) {
                 let rows = try Row.fetchAll(db, sql: """
-                    SELECT * FROM notes WHERE content_unit_id IN (\(SQLList.marks(chunk.count)))
+                    SELECT * FROM notes WHERE unplaced != 1 AND content_unit_id IN (\(SQLList.marks(chunk.count)))
                     ORDER BY content_unit_id, updated_at DESC, id DESC
                     """, arguments: StatementArguments(chunk))
                 for row in rows {

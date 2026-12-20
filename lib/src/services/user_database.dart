@@ -20,7 +20,7 @@ class UserDatabase {
   /// Bumped when the tables below change. [_upgrade] must then learn how to
   /// carry an existing file forward — this database is never reinstalled, so
   /// migration is the only path.
-  static const int schemaVersion = 2;
+  static const int schemaVersion = 3;
 
   static Database? _db;
   static Future<Database>? _opening;
@@ -58,23 +58,9 @@ class UserDatabase {
     // make rendering cheap; the text is what lets an annotation be re-found if
     // a corpus rebuild shifts the unit underneath it, and what lets a note
     // still show its quotation when the passage is gone entirely.
-    await db.execute('''
-      CREATE TABLE highlights (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        content_unit_id INTEGER NOT NULL,
-        char_start INTEGER NOT NULL,
-        char_end INTEGER NOT NULL,
-        colour TEXT NOT NULL,
-        quote TEXT NOT NULL,
-        source_title TEXT,
-        unit_title TEXT,
-        reference TEXT,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      )
-    ''');
-    await db.execute(
-        'CREATE INDEX idx_highlights_unit ON highlights(content_unit_id)');
+    // unplaced: 0 is active, 1 has no safe placement, 2 awaits the quote
+    // check on the first read of a passage reached through an id migration.
+    await _createHighlights(db);
 
     await db.execute('''
       CREATE TABLE notes (
@@ -88,10 +74,12 @@ class UserDatabase {
         unit_title TEXT,
         reference TEXT,
         created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
+        updated_at TEXT NOT NULL,
+        unplaced INTEGER NOT NULL DEFAULT 0
       )
     ''');
     await db.execute('CREATE INDEX idx_notes_unit ON notes(content_unit_id)');
+    await _createUnplacedBookmarks(db);
 
     await db.execute('''
       CREATE TABLE conversations (
@@ -126,12 +114,59 @@ class UserDatabase {
         'ON conversation_messages(conversation_id, seq)');
   }
 
+  static Future<void> _createHighlights(Database db) async {
+    await db.execute('''
+      CREATE TABLE highlights (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        content_unit_id INTEGER NOT NULL,
+        char_start INTEGER NOT NULL,
+        char_end INTEGER NOT NULL,
+        colour TEXT NOT NULL,
+        quote TEXT NOT NULL,
+        source_title TEXT,
+        unit_title TEXT,
+        reference TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        unplaced INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await db.execute(
+        'CREATE INDEX idx_highlights_unit ON highlights(content_unit_id)');
+  }
+
+  static Future<void> _createUnplacedBookmarks(Database db) => db.execute('''
+      CREATE TABLE unplaced_bookmarks (
+        content_unit_id INTEGER PRIMARY KEY,
+        title TEXT NOT NULL,
+        source_title TEXT NOT NULL,
+        preview TEXT,
+        added_at TEXT NOT NULL
+      )
+    ''');
+
   static Future<void> _upgrade(Database db, int from, int to) async {
     if (from < 2) {
       // Existing assistant messages default to 0, so an old thread simply
       // shows no caveat rather than one attached to the wrong message.
       await db.execute('ALTER TABLE conversation_messages '
           'ADD COLUMN generated INTEGER NOT NULL DEFAULT 0');
+    }
+    if (from < 3) {
+      // Some version-1 files had no highlights table.
+      if ((await db.query('sqlite_master',
+              where: "type = 'table' AND name = 'highlights'"))
+          .isEmpty) {
+        await _createHighlights(db);
+      } else {
+        await db.execute('ALTER TABLE highlights '
+            'ADD COLUMN unplaced INTEGER NOT NULL DEFAULT 0');
+      }
+      await db.execute('ALTER TABLE notes '
+          'ADD COLUMN unplaced INTEGER NOT NULL DEFAULT 0');
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_notes_unit ON notes(content_unit_id)');
+      await _createUnplacedBookmarks(db);
     }
   }
 

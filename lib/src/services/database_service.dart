@@ -92,7 +92,7 @@ class DatabaseService {
   Database? _database;
 
   /// Initialize database from bundled asset
-  Future<void> initialize() async {
+  Future<void> initialize({int? migrationIdSpace}) async {
     // A path_provider directory rather than sqflite's getDatabasesPath(): under
     // the FFI factory (used so a bundled FTS5-enabled SQLite is available on
     // every platform) getDatabasesPath() is not a reliable writable location on
@@ -100,6 +100,7 @@ class DatabaseService {
     final databasesPath = (await getApplicationSupportDirectory()).path;
     final dbPath = p.join(databasesPath, 'theology.db');
     final stampPath = p.join(databasesPath, 'theology.corpus-version');
+    final spaceStamp = File(p.join(databasesPath, 'theology.id-space'));
 
     // Reinstall when absent or stale. Without the version check, users who
     // already ran the app would keep the old corpus forever.
@@ -107,8 +108,17 @@ class DatabaseService {
     final installedVersion =
         await stamp.exists() ? int.tryParse(await stamp.readAsString()) : null;
 
-    if (!await File(dbPath).exists() || installedVersion != corpusVersion) {
+    final expectedSpace = migrationIdSpace ?? idSpace;
+    final installedSpace = await spaceStamp.exists()
+        ? int.tryParse(await spaceStamp.readAsString())
+        : null;
+    if (!await File(dbPath).exists() ||
+        installedVersion != corpusVersion ||
+        (migrationIdSpace != null && installedSpace != migrationIdSpace)) {
       await _reinstall(dbPath, stamp);
+    }
+    if (installedSpace != expectedSpace) {
+      await spaceStamp.writeAsString('$expectedSpace', flush: true);
     }
 
     // Writable, unlike every earlier version of this app. Content packs merge
@@ -125,6 +135,7 @@ class DatabaseService {
   /// app looking un-installed and retrying, rather than looking current while
   /// holding a half-written database.
   Future<void> _reinstall(String dbPath, File stamp) async {
+    await deleteDatabase(dbPath);
     await _copyDatabaseFromAsset(dbPath);
     await stamp.writeAsString('$corpusVersion');
   }

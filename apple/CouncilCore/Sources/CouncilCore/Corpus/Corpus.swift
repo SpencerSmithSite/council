@@ -81,9 +81,11 @@ public struct Corpus: Sendable {
     public static func initialize(
         in directory: URL,
         bundledArchive: URL,
-        version: Int = CorpusConstants.corpusVersion
+        version: Int = CorpusConstants.corpusVersion,
+        migrationIdSpace: Int? = nil
     ) throws -> Corpus {
-        try installIfNeeded(in: directory, bundledArchive: bundledArchive, version: version)
+        try installIfNeeded(in: directory, bundledArchive: bundledArchive, version: version,
+                            migrationIdSpace: migrationIdSpace)
         let url = directory.appending(path: CorpusConstants.databaseFileName)
         let pool = try DatabasePool(path: url.path, configuration: configuration())
         try pool.write { db in
@@ -121,7 +123,8 @@ public struct Corpus: Sendable {
     public static func installIfNeeded(
         in directory: URL,
         bundledArchive: URL,
-        version: Int = CorpusConstants.corpusVersion
+        version: Int = CorpusConstants.corpusVersion,
+        migrationIdSpace: Int? = nil
     ) throws -> InstallOutcome {
         let fm = FileManager.default
         let dbURL = directory.appending(path: CorpusConstants.databaseFileName)
@@ -137,9 +140,19 @@ public struct Corpus: Sendable {
             : nil
         let dbExists = fm.fileExists(atPath: dbURL.path)
 
-        if dbExists && installedVersion == version { return .reused }
-
-        try reinstall(dbURL: dbURL, stampURL: stampURL, archive: bundledArchive, version: version)
+        let spaceStamp = directory.appending(path: "theology.id-space")
+        let installedSpace = (try? String(contentsOf: spaceStamp, encoding: .utf8))
+            .flatMap { Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        let expectedSpace = migrationIdSpace ?? CorpusConstants.idSpace
+        let reuse = dbExists && installedVersion == version
+            && (migrationIdSpace == nil || installedSpace == expectedSpace)
+        if !reuse {
+            try reinstall(dbURL: dbURL, stampURL: stampURL, archive: bundledArchive, version: version)
+        }
+        if installedSpace != expectedSpace {
+            try Data(String(expectedSpace).utf8).write(to: spaceStamp, options: .atomic)
+        }
+        if reuse { return .reused }
         return dbExists ? .reinstalled(previousVersion: installedVersion) : .installed
     }
 

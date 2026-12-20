@@ -129,6 +129,12 @@ public struct BookmarkStore: Sendable {
         return true
     }
 
+    var migrationJSON: String? { defaults.string(forKey: Self.key) }
+
+    func storeMigrationJSON(_ value: String) {
+        defaults.set(value, forKey: Self.key)
+    }
+
     private func save(_ list: [Bookmark]) {
         defaults.set("[" + list.map(\.json).joined(separator: ",") + "]", forKey: Self.key)
     }

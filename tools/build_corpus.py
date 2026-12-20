@@ -102,9 +102,10 @@ def insert_works(conn, works, tag_ids):
     taken_slugs = {r[0] for r in conn.execute("SELECT slug FROM sources")}
     author_slugs = {r[0]: r[1] for r in conn.execute("SELECT slug, id FROM authors")}
 
-    next_unit_id = (
-        conn.execute("SELECT coalesce(max(id), 0) FROM content_units").fetchone()[0] + 1
-    )
+    # Import here because load_ccel also uses this module's tag rules.
+    from load_ccel import first_free_id, published_mark
+
+    next_unit_id = first_free_id(conn, published_mark())
     inserted_sources = inserted_units = inserted_tags = 0
 
     for work in works:

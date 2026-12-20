@@ -35,7 +35,8 @@ import Testing
                     unit_title TEXT,
                     reference TEXT,
                     created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
+                    updated_at TEXT NOT NULL,
+                    unplaced INTEGER NOT NULL DEFAULT 0
                   )
             """,
         "idx_highlights_unit": "CREATE INDEX idx_highlights_unit ON highlights(content_unit_id)",
@@ -51,10 +52,20 @@ import Testing
                     unit_title TEXT,
                     reference TEXT,
                     created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
+                    updated_at TEXT NOT NULL,
+                    unplaced INTEGER NOT NULL DEFAULT 0
                   )
             """,
         "idx_notes_unit": "CREATE INDEX idx_notes_unit ON notes(content_unit_id)",
+        "unplaced_bookmarks": """
+            CREATE TABLE unplaced_bookmarks (
+                    content_unit_id INTEGER PRIMARY KEY,
+                    title TEXT NOT NULL,
+                    source_title TEXT NOT NULL,
+                    preview TEXT,
+                    added_at TEXT NOT NULL
+                  )
+            """,
         "conversations": """
             CREATE TABLE conversations (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -108,8 +119,12 @@ import Testing
     static func expectMigrated(_ schema: [String: String],
                                sourceLocation: SourceLocation = #_sourceLocation) {
         #expect(Set(schema.keys) == Set(dartSchema.keys), sourceLocation: sourceLocation)
-        for (name, sql) in dartSchema where name != "conversation_messages" {
+        for (name, sql) in dartSchema where !["conversation_messages", "highlights", "notes"].contains(name) {
             #expect(schema[name] == sql, "\(name)", sourceLocation: sourceLocation)
+        }
+        for table in ["highlights", "notes"] {
+            #expect(schema[table]?.contains("unplaced INTEGER NOT NULL DEFAULT 0") == true,
+                    sourceLocation: sourceLocation)
         }
         #expect(schema["conversation_messages"]?.contains("generated INTEGER NOT NULL DEFAULT 0") == true,
                 sourceLocation: sourceLocation)
@@ -149,7 +164,8 @@ import Testing
         let names = asTheDartTestBuildsIt ? ["conversations", "conversation_messages", "notes"] : Self.dartOrder
         try withRawFile { db in
             for name in names {
-                let sql = Self.dartSchema[name]!
+                let sql = Self.dartSchema[name]!.replacingOccurrences(
+                    of: ",\n        unplaced INTEGER NOT NULL DEFAULT 0", with: "")
                 try db.execute(sql: sql.replacingOccurrences(of: "        generated INTEGER NOT NULL DEFAULT 0,\n", with: ""))
             }
             try db.execute(sql: "PRAGMA user_version = 1")
@@ -190,7 +206,7 @@ import Testing
     @Test func inMemoryHasTheSameSchema() throws {
         let snapshot = try Self.snapshot(try UserDatabase.inMemory())
         #expect(snapshot.schema == Self.dartSchema)
-        #expect(snapshot.userVersion == 2)
+        #expect(snapshot.userVersion == 3)
     }
 
     /// test/user_database_migration_test.dart: "a version 1 database keeps its
@@ -201,7 +217,7 @@ import Testing
 
         let database = try UserDatabase.open(at: url)
         let snapshot = try Self.snapshot(database)
-        #expect(snapshot.userVersion == 2)
+        #expect(snapshot.userVersion == 3)
         Self.expectMigrated(snapshot.schema)
         let (text, generated, title) = try await database.queue.read { db in
             let message = try Row.fetchOne(db, sql: "SELECT text, generated FROM conversation_messages")
@@ -229,7 +245,7 @@ import Testing
         #expect(try await store.highlights(forUnit: 23558).map(\.colour) == ["yellow"])
         try database.queue.close()
 
-        // And it opens again, now as version 2, without change.
+        // And it opens again, now as version 3, without change.
         let again = try UserDatabase.open(at: url)
         #expect(try await AnnotationStore(database: again).countNotes() == 1)
         try again.queue.close()
@@ -266,23 +282,23 @@ import Testing
         try withRawFile { db in
             try db.execute(sql: "CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT, mood TEXT)")
             try db.execute(sql: "INSERT INTO notes (body, mood) VALUES ('from the future', 'hopeful')")
-            try db.execute(sql: "PRAGMA user_version = 3")
+            try db.execute(sql: "PRAGMA user_version = 4")
         }
         let before = try Data(contentsOf: url)
         let modified = try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date
 
-        #expect(throws: UserDatabase.OpenError.newerSchema(found: 3, supported: 2)) {
+        #expect(throws: UserDatabase.OpenError.newerSchema(found: 4, supported: 3)) {
             try UserDatabase.open(at: url)
         }
         #expect(try Data(contentsOf: url) == before)
         #expect(try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date == modified)
         #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path) == [UserDatabase.fileName])
-        #expect(try userVersion() == 3)
+        #expect(try userVersion() == 4)
     }
 
     @Test func refusalExplainsItself() {
-        let error = UserDatabase.OpenError.newerSchema(found: 3, supported: 2)
-        #expect(error.description.contains("schema version 3"))
+        let error = UserDatabase.OpenError.newerSchema(found: 4, supported: 3)
+        #expect(error.description.contains("schema version 4"))
         #expect(error.description.contains("left untouched"))
     }
 

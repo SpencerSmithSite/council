@@ -379,11 +379,15 @@ extension AnnotationStore {
         var visible: [Int: [Highlight]] = [:]
         var movedHighlights: [Int: (Int, Int)] = [:]
         var movedNotes: [Int: (Int, Int)] = [:]
+        var highlightPlacement: [Int: Bool] = [:]
+        var notePlacement: [Int: Bool] = [:]
         for (id, source) in passages {
             let anchors = PassageAnchors(passage: source.passage, content: source.content)
             var shown: [Highlight] = []
             for highlight in storedHighlights[id] ?? [] {
-                switch anchors.locate(start: highlight.charStart, end: highlight.charEnd, quote: highlight.quote) {
+                let result = anchors.locate(start: highlight.charStart, end: highlight.charEnd, quote: highlight.quote)
+                if highlight.needsPlacement { highlightPlacement[highlight.id] = result != .lost }
+                switch result {
                 case .inPlace:
                     shown.append(highlight)
                 case let .moved(start, end):
@@ -393,20 +397,21 @@ extension AnnotationStore {
                     break
                 }
             }
-            // A note's place isn't shown yet, but it is what says which words
-            // the note is about, so it is kept as true as a highlight's.
             for note in storedNotes[id] ?? [] {
-                guard let start = note.charStart, let end = note.charEnd else { continue }
-                if case let .moved(newStart, newEnd) = anchors.locate(start: start, end: end, quote: note.quote) {
-                    movedNotes[note.id] = (newStart, newEnd)
+                // A note without offsets belongs to the whole unit.
+                let result = note.charStart.flatMap { start in
+                    note.charEnd.map { anchors.locate(start: start, end: $0, quote: note.quote) }
+                }
+                if note.needsPlacement { notePlacement[note.id] = result != .lost }
+                if case let .moved(start, end)? = result {
+                    movedNotes[note.id] = (start, end)
                 }
             }
-            // As highlights(forUnits:) orders them, since a move can change it.
-            shown.sort { ($0.charStart, $0.id) < ($1.charStart, $1.id) }
             visible[id] = shown
         }
 
-        try await moveAnchors(highlights: movedHighlights, notes: movedNotes)
+        try await moveAnchors(highlights: movedHighlights, notes: movedNotes,
+                              highlightPlacement: highlightPlacement, notePlacement: notePlacement)
         return visible
     }
 }

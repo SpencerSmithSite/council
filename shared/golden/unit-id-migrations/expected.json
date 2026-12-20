@@ -1,0 +1,82 @@
+{
+  "notes": [
+    [
+      1,
+      210,
+      14,
+      31,
+      "A saved sentence.",
+      "My note 11",
+      "The Books of Homilies",
+      false
+    ],
+    [
+      2,
+      12,
+      0,
+      32,
+      "A passage no longer in the work.",
+      "My note 12",
+      "The Homilies",
+      true
+    ],
+    [
+      3,
+      210,
+      0,
+      5,
+      "A passage no longer in the work.",
+      "An older note",
+      "The Books of Homilies",
+      true
+    ]
+  ],
+  "highlights": [
+    [
+      1,
+      210,
+      14,
+      31,
+      "A saved sentence.",
+      "The Books of Homilies",
+      false
+    ],
+    [
+      2,
+      12,
+      0,
+      32,
+      "A passage no longer in the work.",
+      "The Homilies",
+      true
+    ],
+    [
+      3,
+      210,
+      0,
+      5,
+      "A passage no longer in the work.",
+      "The Books of Homilies",
+      true
+    ]
+  ],
+  "bookmarks": [
+    21,
+    113,
+    210
+  ],
+  "unplacedBookmarks": [
+    [
+      12,
+      "Section 12",
+      "The Homilies",
+      "Preview 12"
+    ],
+    [
+      13,
+      "Section 13",
+      "The Homilies",
+      "Preview 13"
+    ]
+  ]
+}

@@ -1,15 +1,17 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'user_database.dart';
+
 class BookmarkService {
-  static const String _bookmarksKey = 'bookmarks';
+  static const String key = 'bookmarks';
   
   Future<SharedPreferences> get _prefs async => await SharedPreferences.getInstance();
   
   /// Get all bookmarks sorted by date added (newest first)
   Future<List<Bookmark>> getBookmarks() async {
     final prefs = await _prefs;
-    final json = prefs.getString(_bookmarksKey);
+    final json = prefs.getString(key);
     if (json == null) return [];
     
     // Entry by entry, and deliberately so. This used to decode the whole list
@@ -37,6 +39,20 @@ class BookmarkService {
     return bookmarks;
   }
   
+  /// Bookmarks which survived a replacement without a safe passage link.
+  Future<List<Bookmark>> unplacedBookmarks() async {
+    final db = await UserDatabase.open();
+    return (await db.query('unplaced_bookmarks',
+            orderBy: 'source_title, title'))
+        .map((row) => Bookmark(
+            contentId: row['content_unit_id'] as int,
+            title: row['title'] as String,
+            source: row['source_title'] as String,
+            preview: row['preview'] as String?,
+            addedAt: DateTime.parse(row['added_at'] as String)))
+        .toList();
+  }
+
   /// Add a bookmark
   Future<void> addBookmark({
     required int contentId,
@@ -107,7 +123,7 @@ class BookmarkService {
   Future<void> _saveBookmarks(List<Bookmark> bookmarks) async {
     final prefs = await _prefs;
     final json = jsonEncode(bookmarks.map((b) => b.toJson()).toList());
-    await prefs.setString(_bookmarksKey, json);
+    await prefs.setString(key, json);
   }
 }
 

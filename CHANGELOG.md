@@ -9,6 +9,11 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### New
 
+- **Keep what you saved when a work is replaced.** Council carries notes,
+  highlights and bookmarks to their matching passages. If a passage can’t be
+  found in the replacement, your entry is kept under the work’s name in
+  Notes → Unplaced.
+
 - **Search understands older English spellings.** Modern words such as
   *virtue*, *heaven*, *sin*, *justify* and *love* find *vertue*, *heauen*,
   *sinne*, *iustifie* and *loue* in Search and Ask. The source keeps its own

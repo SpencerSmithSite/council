@@ -29,17 +29,15 @@ import Synchronization
 /// - `user_version` 0 and none of the tables: a new file; create everything
 ///   and set the version, in one transaction (as sqflite's `onCreate` does).
 /// - 1: the v1→v2 upgrade, the `generated` column on `conversation_messages`.
-/// - 2: current.
-/// - newer than 2: written by a later build. Refused with
+/// - 2: highlights, notes and conversations.
+/// - 3: detached annotations and archived bookmarks, for unit id migrations.
+/// - newer than 3: written by a later build. Refused with
 ///   `OpenError.newerSchema` and left untouched: guessing at an unknown
 ///   schema is how a reader's notes get destroyed.
 ///
-/// One change from the Dart: at versions 1 and 2, any of the tables or
-/// indices that is missing is created with the same SQL. The Dart migration
-/// test (test/user_database_migration_test.dart) describes the shipped v1 as
-/// having no `highlights` table at all, which the Dart `_upgrade` never adds,
-/// so such a file would fail on the first highlight in either app. A file
-/// that has everything is never written to.
+/// Missing tables and indices are created with the same SQL. Some version-1
+/// files had no highlights table. A current file that has everything is
+/// never written to.
 ///
 /// ## Why a `DatabaseQueue`
 ///
@@ -61,7 +59,7 @@ public final class UserDatabase: Sendable {
     /// carry an existing file forward (this database is never reinstalled, so
     /// migration is the only path), and the Dart `UserDatabase` must change in
     /// step, or the two apps will refuse each other's files.
-    public static let schemaVersion = 2
+    public static let schemaVersion = 3
 
     /// Why a file could not be opened. The file is left exactly as it was.
     public enum OpenError: Error, Equatable, CustomStringConvertible {
@@ -171,7 +169,7 @@ public final class UserDatabase: Sendable {
                 .filter { try db.tableExists($0) }
             guard present.isEmpty else { throw OpenError.unversionedTables(present) }
             for object in schema { try db.execute(sql: object.sql) }
-        case 1, 2:
+        case 1...schemaVersion:
             try createMissing(db)
             if version < 2 {
                 // Dart's `_upgrade`, `from < 2`. Existing assistant messages
@@ -183,6 +181,14 @@ public final class UserDatabase: Sendable {
                 if !columns.contains("generated") {
                     try db.execute(sql: "ALTER TABLE conversation_messages "
                         + "ADD COLUMN generated INTEGER NOT NULL DEFAULT 0")
+                }
+            }
+            if version < 3 {
+                for table in ["highlights", "notes"] {
+                    let columns = try db.columns(in: table).map(\.name)
+                    if !columns.contains("unplaced") {
+                        try db.execute(sql: "ALTER TABLE \(table) ADD COLUMN unplaced INTEGER NOT NULL DEFAULT 0")
+                    }
                 }
             }
         default:
@@ -211,7 +217,9 @@ public final class UserDatabase: Sendable {
         // content unit *and* carry the text they were taken from. The offsets
         // make rendering cheap; the text is what lets an annotation be re-found
         // if a corpus rebuild shifts the unit underneath it, and what lets a
-        // note still show its quotation when the passage is gone entirely.
+        // note still shows its quotation when the passage is gone entirely.
+        // unplaced: 0 is active, 1 has no safe placement, 2 awaits the quote
+        // check on the first read of a passage reached through an id migration.
         ("table", "highlights", """
             CREATE TABLE highlights (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -224,7 +232,8 @@ public final class UserDatabase: Sendable {
                     unit_title TEXT,
                     reference TEXT,
                     created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
+                    updated_at TEXT NOT NULL,
+                    unplaced INTEGER NOT NULL DEFAULT 0
                   )
             """),
         ("index", "idx_highlights_unit", "CREATE INDEX idx_highlights_unit ON highlights(content_unit_id)"),
@@ -240,10 +249,20 @@ public final class UserDatabase: Sendable {
                     unit_title TEXT,
                     reference TEXT,
                     created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
+                    updated_at TEXT NOT NULL,
+                    unplaced INTEGER NOT NULL DEFAULT 0
                   )
             """),
         ("index", "idx_notes_unit", "CREATE INDEX idx_notes_unit ON notes(content_unit_id)"),
+        ("table", "unplaced_bookmarks", """
+            CREATE TABLE unplaced_bookmarks (
+                    content_unit_id INTEGER PRIMARY KEY,
+                    title TEXT NOT NULL,
+                    source_title TEXT NOT NULL,
+                    preview TEXT,
+                    added_at TEXT NOT NULL
+                  )
+            """),
         ("table", "conversations", """
             CREATE TABLE conversations (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
