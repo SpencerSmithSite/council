@@ -2440,3 +2440,87 @@ devices each one uses Liquid Glass where it has any interface of its own.
         above): one set of actions (ask, quote and cite, check a quote, open
         a passage) behind both, so the question works the same from Siri and
         from any AI app that speaks MCP. Build the shared layer once.
+
+### Reading heatmap, quote highlight and new notes — added 2026-12-20
+
+Three ideas from Captain on 2026-12-20. Nothing here is built. Both apps
+unless an item says otherwise; on Apple devices each one uses Liquid Glass
+where it has any interface of its own.
+
+- [ ] **A daily reading heatmap, and a widget for it.** A grid of small
+      squares, one per day for the past year, like a contribution calendar:
+      empty on a day nothing was read in Council, and shaded in the theme's
+      accent, darker the more was read that day. Tap or hover a square for
+      the day and what was read ("Romans 5–8 and two questions of the
+      Westminster Shorter Catechism, 25 minutes"). It lives on Home, under
+      the reading plan, and can be hidden in Settings ▸ Home.
+      - **What gets counted.** Today the apps keep only the place in each
+        work (`ReadingPositionStore`, `setReadingPosition`) and the recently
+        read list, nothing per day. Add one small daily record, kept on the
+        device with the reading plans: the date, minutes with a reader open
+        and in front (stopping after a few idle minutes, so a reader left
+        open overnight is not a long day), the sections or chapters read to
+        their end, and the reading plan days marked read. Listening with
+        Read Aloud counts as reading. Open question: whether the shade
+        follows minutes (the closest to "how much") or sections finished
+        (simpler to explain); minutes is the likely answer.
+      - **The same record as the streak.** *A gentle reading streak* (above,
+        draft PR #196) counts days read in a row. Both read the one daily
+        record, and a day that counts for the streak is exactly a day whose
+        square is shaded, so the two never disagree. The heatmap is gentle
+        in the same way: no reminders about it, no badges, nothing red, and
+        an empty square is just empty.
+      - **The widget.** On iPhone, iPad and Mac, a WidgetKit widget (small:
+        the last few weeks; medium and large: more of the year) that opens
+        Council at Home when tapped. It reads the daily record from an App
+        Group the app shares with it and refreshes when a reading session
+        ends. It must look right in iOS 26's clear and tinted widget styles
+        as well as the full-colour one (`widgetRenderingMode`), with the
+        accent squares as the accented part. On Android, a home screen
+        widget for the Flutter app (Jetpack Glance, or the `home_widget`
+        package, with the data written by the app). Windows and Linux have
+        no home screen widget, so there it is the Home section only.
+      - Private to the device: the record is never sent anywhere, goes into
+        the Markdown export as a simple list of dates and minutes, and is
+        carried between devices only by sync, later (*Notes … on every
+        device* above).
+
+- [ ] **Open the checked quote's source with the quote highlighted.** When
+      "Is this quote real?" (above) finds a quotation and the reader opens
+      its source from the verdict, in Search or in Ask, the reader scrolls
+      to the passage and marks the matched words, not only the section, so
+      it is clear at a glance which words were the ones asked about. Both
+      apps' checkers already return where the match lies, as UTF-16 offsets
+      into the passage (`QuoteMatch.start` / `.end` in `quote_check.dart`
+      and `QuoteCheck.swift`); the reader already opens at a unit and marks
+      verses (`initialUnitId`, `initialVerses`, `initialFind`), so this
+      passes the span through as one more opening option. The mark is
+      temporary, a soft accent wash like the verse mark, gone once the
+      reader scrolls on or taps; it is never saved as a highlight, so
+      nothing changes in the reader's own highlights. For a near or partial
+      match it marks the passage's words, not the words the reader typed.
+      A shared golden of quote, unit and span keeps the two apps on the same
+      words.
+
+- [ ] **Start a note from Notes, and link passages while writing it.**
+      Today a note is always made from a passage (the passage action bar in
+      the reader). Add a New note button in Notes (the toolbar on Apple, a
+      button by the title in Flutter, ⌘N / Ctrl+N on desktop) that opens an
+      empty note straight away, ready to type.
+      - A note made this way belongs to no passage. Both apps' `notes`
+        tables already allow that (`content_unit_id` can be empty), so no
+        schema change is needed, but the Notes list, the note editor and the
+        Markdown export (`NotesExport.swift`, `notes_export.dart`) all assume
+        a passage today and need a place for notes without one: in Notes,
+        a group of the reader's own notes above the groups by work.
+      - **Link a passage while editing.** A Link passage button in the note
+        editor (and in its right-click / long-press menu on selected text)
+        opens a small picker over the note: search the library or type a
+        reference such as "Romans 8:28", choose the passage, and a link to
+        it goes into the note at the cursor or onto the selected words.
+        Tapping the link opens the passage in the reader. Links are stored
+        by unit id with the quoted text, like annotations, so they survive
+        corpus fixes (`AnnotationAnchors`). This is the in-editor half of
+        *Passages inside a note* under *Rich note editor* above, which
+        covers typed references and inserting quoted passages from Search
+        or the reader; build them as one feature with one link format.
