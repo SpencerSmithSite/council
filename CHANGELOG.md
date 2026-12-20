@@ -5,7 +5,7 @@ All notable changes to Council will be documented in this file.
 Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 `30.0.0` predate that scheme and are left as they were written.
 
-## [2026.12.20+12] - 2026-12-20
+## [2026.12.20+13] - 2026-12-20
 
 ### New
 
@@ -97,6 +97,11 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Fixes
 
+- **The Library shows updated collections straight away** (Android, Windows,
+  Linux). New works brought by "Update all" appear without restarting the app.
+- **Continue reading leaves out works you no longer have,** such as a removed
+  collection or a work withdrawn from the library, instead of opening on an
+  empty page.
 - **Catechism wording.** 67 typing and scanning errors in the catechisms'
   e-texts are corrected to match the printed editions: "dumb images" (not
   "dump") in Heidelberg 98, "chastity" in Westminster 71, the Westminster

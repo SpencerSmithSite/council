@@ -23,7 +23,7 @@ settings:
     # only ever goes up and is never reset when the date changes. Keep these in
     # step with pubspec.yaml while both apps ship.
     MARKETING_VERSION: "2026.12.20"
-    CURRENT_PROJECT_VERSION: "12"
+    CURRENT_PROJECT_VERSION: "13"
 
 targets:
   Council:
