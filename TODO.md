@@ -965,9 +965,14 @@ These are the things it found wrong or missing in the app as it stands.
       Wanted since 2026-12-20, when Captain made study aids part of the
       scope rule ("Study aids most definitely belong in council as a
       rule!", then "Let's add them back"). Lutheran tradition, kind
-      Catechism. Check each translation's date for rule 4 before loading;
-      Gutenberg is unreachable from the cloud sandbox, so the fetch and
-      the load happen on the Mac.
+      Catechism. **Ingested 2026-12-20 (PR 196), not loaded:**
+      `tools/ingest_catechism_explanations.py` writes 78 units for Stump
+      (1910, written in English) and 432 for Sverdrup (Norwegian 1897, H. A.
+      Urseth's translation 1900), all clear of rule 4; the reasoning is in
+      `SOURCES.md`. Left to do, after the 2026.12.20 release: load
+      `tools/data/catechism_explanations_units.json` in the next corpus
+      build, following *Publishing a corpus change*, and check Stump's few
+      transcription slips against a scan.
 - [ ] **Give `universal` its creeds**, as proposed under *Don't have* above.
 - [ ] **Two traditions are not in the taxonomy at all.** The **Catholic
       Apostolic Church** (its 1847 *Liturgy* is public domain) and the

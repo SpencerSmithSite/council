@@ -1218,7 +1218,9 @@ transcription is complete before planning around it. Companions:
   (CCEL, public domain).
 - The *Common Service Book* (1917–18; HathiTrust 100879698).
 - Sverdrup's explanation of the Small Catechism (Gutenberg 36081) and
-  Stump's *Explanation of Luther's Small Catechism* (Gutenberg 9912).
+  Stump's *Explanation of Luther's Small Catechism* (Gutenberg 9912):
+  ingested 2026-12-20, not yet loaded; see *Explanations of Luther's Small
+  Catechism* below.
 
 **Reformed**
 
@@ -1408,10 +1410,38 @@ pivotal to Lutheranism, so they fall outside the library's scope rule (official
 texts or pivotal figures). *Since 2026-12-20 study aids are in as a rule (rule
 2 above), and an explanation of a catechism is one, so these two can be
 reconsidered.* **Wanted since 2026-12-20:** Captain, "Let's add them
-back" — see *Two explanations of Luther's Small Catechism* in `TODO.md`. Boyce's and Broadus's Baptist catechisms are on
+back". Ingested the same day; see the next section. Boyce's and Broadus's Baptist catechisms are on
 `www.reformedreader.org`, which is blocked from the environment that did this.
 The rest of the list, with sources, is in `docs/handoff-2026-12-14.md` and the
 Council catechisms doc.
+
+### Explanations of Luther's Small Catechism, ingested 2026-12-20
+
+`tools/ingest_catechism_explanations.py` writes
+`tools/data/catechism_explanations_units.json`. Not in the library until the
+next corpus build loads it.
+
+- **Joseph Stump, *An Explanation of Luther's Small Catechism*** (title page
+  1910), Project Gutenberg 9912. 78 units: his preface, Luther's preface, the
+  Small Catechism by commandment, article and petition, then the 37 chapters.
+  Rights: written in English, so there is no translation; the preface is dated
+  Reformation Day 1907 and the title page 1910. The book prints no date of
+  first publication.
+- **H. U. Sverdrup, *Luther's Small Catechism Explained in Questions and
+  Answers***, translated by H. A. Urseth, Project Gutenberg 36081. 432 units:
+  the translator's preface, the Small Catechism, then 388 numbered questions,
+  one unit each. Rights: the Norwegian abridged edition is of 1897, the
+  translation copyright 1900, and this third edition 1906. The abridgement is
+  the publishers' own, from a larger work by Sverdrup based on Pontoppidan;
+  the preface says they also altered some answers to questions 244 to 252. The
+  book prints only "H. U. Sverdrup"; Gutenberg's catalogue gives Harald Ulrik.
+
+Every date is before the US line of publication plus 95 years, and the
+ingester refuses to run if the book stops printing the dates it relies on.
+Title pages, headings and transcriber's notes are the only text left out. The
+pilcrows Stump's transcription types as "PP" are restored. That transcription
+still has a few slips ("the Tea Commandments", "take as from this world"),
+left as they are: correcting them needs a scan to check against.
 
 ### Confessions added 2026-12-14
 
