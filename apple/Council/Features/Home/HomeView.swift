@@ -188,8 +188,15 @@ struct HomeView: View {
             await loadPlanSections()
         }
         .task(id: DetailsKey(revision: model.recentReadingRevision, plans: model.readingPlansRevision,
-                             libraryReady: model.library != nil)) {
-            recent = model.recentReading.entries()
+                             content: model.contentRevision, libraryReady: model.library != nil)) {
+            let entries = model.recentReading.entries()
+            if let library = model.library {
+                recent = await RecentReadingStore.held(entries) { id in
+                    (try? await library.source(id: id)) != nil
+                }
+            } else {
+                recent = entries
+            }
             await loadDetails()
         }
         .task {
@@ -361,6 +368,8 @@ struct HomeView: View {
     private struct DetailsKey: Equatable {
         let revision: Int
         let plans: Int
+        /// A collection removed or updated, or works withdrawn at launch.
+        let content: Int
         let libraryReady: Bool
     }
 
