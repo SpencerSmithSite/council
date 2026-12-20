@@ -2276,6 +2276,12 @@ Layout on iPhone:
       still says Romans 9 until you scroll further.
 - [x] Long section titles run to six lines under notes and highlights from
       *On the Incarnation*; clamp them to two.
+- [x] **Collections had no button on iPhone** (reported 2026-12-20). The
+      compact tab bar has room for five tabs and a sixth makes a More tab,
+      so Collections was reached only from the foot of the shelf. Done
+      2026-12-20 (PR 199): a Collections button at the top left of the
+      Library's toolbar in compact width, and ⌘3 or narrowing an iPad opens
+      Collections inside the Library.
 
 ### Rich note editor — added 2026-12-13
 
