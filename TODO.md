@@ -960,7 +960,7 @@ These are the things it found wrong or missing in the app as it stands.
       Brethren description should say he isn't in the library rather than
       that nothing of his is transcribed.
 - [ ] **Two explanations of Luther's Small Catechism.** Joseph Stump's
-      and Georg Sverdrup's (Project Gutenberg 9912 and 36081), left out on
+      and Sverdrup's (Project Gutenberg 9912 and 36081), left out on
       2026-12-14 as textbooks by figures not pivotal to Lutheranism.
       Wanted since 2026-12-20, when Captain made study aids part of the
       scope rule ("Study aids most definitely belong in council as a
