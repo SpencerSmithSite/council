@@ -64,6 +64,10 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Changes
 
+- **Download several collections at once.** While one collection is
+  downloading you can start another, and both download side by side, each
+  with its own progress. Removing a collection waits until downloads finish.
+
 - **The daily verse has a clearer glow in light mode.** The soft wash behind
   the verse uses a lighter tint of your theme's accent colour.
 - **A line found only in part is labelled In part, not Close,** in Search

@@ -220,14 +220,11 @@ class PackService {
     // summary. Presence is not currency.
     final installed = await installedFragmentChecksums();
     final wanted = <Fragment>[];
-    final stale = <Fragment>[];
     for (final id in collection.fragments) {
       final fragment = manifest.fragment(id);
       if (fragment == null) continue;
-      if (!installed.containsKey(id)) {
-        wanted.add(fragment);
-      } else if (installed[id] != fragment.sha256) {
-        stale.add(fragment);
+      // A null checksum (installed before they were recorded) differs too.
+      if (installed[id] != fragment.sha256) {
         wanted.add(fragment);
       }
     }
@@ -239,12 +236,12 @@ class PackService {
       // Torn down inside the same call rather than beforehand, so a download
       // that fails leaves the old copy in place. Replacing content the reader
       // already has should never be able to end with them holding neither.
-      await _installFragment(
+      await _ensureFragment(
         fragment,
-        replacing: stale.contains(fragment),
         onProgress: (received, _) => onProgress?.call(done + received, total),
       );
       done += fragment.bytes;
+      onProgress?.call(done, total);
     }
 
     // Recorded even when every fragment was already present: the collection is
@@ -305,6 +302,64 @@ class PackService {
     return true;
   }
 
+  /// Fragments being fetched right now, so two collections that share one
+  /// fetch it once. Several collections can download at the same time (the
+  /// reader can start a second while the first is still going), and the
+  /// second to want a fragment waits for the first's copy instead of
+  /// downloading it again into the same workspace file names and then failing
+  /// to merge rows that are already there.
+  final Map<String, Future<void>> _inFlight = {};
+
+  /// The tail of the merge queue. Downloads run side by side, but merges take
+  /// turns: each one ATTACHes its fragment as `pack` around a transaction of
+  /// its own, and a second ATTACH under the same name while the first is
+  /// merging fails.
+  Future<void> _mergeQueue = Future.value();
+
+  /// Brings [fragment] to the build the catalogue offers, unless it already
+  /// is one, or is on its way there for another collection.
+  ///
+  /// Whether it is present is read again here, not taken from when the
+  /// collection's install began: another collection may have merged it since.
+  /// The read happens inside the registered future, so a caller arriving
+  /// meanwhile finds that future and waits on it.
+  Future<void> _ensureFragment(
+    Fragment fragment, {
+    void Function(int, int)? onProgress,
+  }) {
+    final running = _inFlight[fragment.id];
+    if (running != null) return running;
+
+    Future<void> run() async {
+      final installed = await installedFragmentChecksums();
+      if (installed.containsKey(fragment.id) &&
+          installed[fragment.id] == fragment.sha256) {
+        return;
+      }
+      await _installFragment(
+        fragment,
+        replacing: installed.containsKey(fragment.id),
+        onProgress: onProgress,
+      );
+    }
+
+    // A block, not an arrow: remove() returns this very future, and
+    // whenComplete would wait for it, forever.
+    final future = run().whenComplete(() {
+      _inFlight.remove(fragment.id);
+    });
+    _inFlight[fragment.id] = future;
+    return future;
+  }
+
+  /// Runs [merge] once every merge queued before it has finished, whether
+  /// that one worked or not.
+  Future<void> _queuedMerge(Future<void> Function() merge) {
+    final next = _mergeQueue.catchError((_) {}).then((_) => merge());
+    _mergeQueue = next.catchError((_) {});
+    return next;
+  }
+
   Future<void> _installFragment(
     Fragment fragment, {
     bool replacing = false,
@@ -325,7 +380,8 @@ class PackService {
       // failure above this line leaves the reader with the copy they had, and
       // the teardown commits only together with the merge, so a failure in it
       // does too.
-      await _merge(fragment, expanded, replacing: replacing);
+      await _queuedMerge(
+          () => _merge(fragment, expanded, replacing: replacing));
     } finally {
       // Whether or not it worked: a failed install that leaves 100 MB of
       // temporary files behind is its own bug.
