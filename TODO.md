@@ -978,7 +978,8 @@ These are the things it found wrong or missing in the app as it stands.
       parsed into five units files (*The Project Gutenberg library* in
       `SOURCES.md`); none is in the corpus yet. Follow *Publishing a corpus
       change* below for each file, and run `fetch` and `parse` first for the
-      two that are not in git.
+      two that are not in git. Packs, rights and the exact commands:
+      `docs/handoff-2026-12-21-gutenberg-library.md`.
 
 ## Known, small, deliberately not fixed yet
 
