@@ -2446,7 +2446,7 @@ devices each one uses Liquid Glass where it has any interface of its own.
 Captain's spec of 2026-12-21, with the "Council widgets" design canvas.
 
 - [x] **Home Screen, Lock Screen and desktop widgets (Apple).** **Done
-      2026-12-21** (draft PR, branch `claude/project-thread-bv8y77`): a
+      2026-12-21** (PR #201): a
       WidgetKit extension, `apple/CouncilWidgets/`, sharing an App Group with
       the app. Reading tracker (streak, plan with a choice of plan, an
       18-week season grid), Today's reading with *Mark today read* in place,
