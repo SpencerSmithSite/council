@@ -483,6 +483,9 @@ def parse_work(work, log=None):
         units.extend(cut)
     for i, unit in enumerate(units, 1):
         unit["number"] = i
+        if work.get("capitals"):
+            unit["title"] = re.sub(r"\b(?![IVXLCDM]+\b)[A-Z][A-Z’']{2,}\b", lambda m: m[0].capitalize(), unit["title"])
+            unit["title"] = re.sub(r"\bfarther Appeal", "Farther Appeal", unit["title"])
         for old, new in work.get("retitle", ()):
             unit["title"] = re.sub(old, new, unit["title"])
     check_units(work, units)

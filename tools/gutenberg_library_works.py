@@ -19,10 +19,13 @@ any setting its layout needs. Settings, all optional:
   parents     False: never put the part's name before the chapter's; "next":
               only where a chapter follows it at once
   references  add to a sermon's title the passage its contents page gives it
+  capitals    words set in capitals inside a title brought down to ordinary case
   tables      printed tables to rows; drawn charts and family trees left out
   reader      a function in gutenberg_library_readers.py, for a book that is
               not chapters at all: dictionaries, a gazetteer, a harmony
 """
+
+import re
 
 GROUPS = ["gutenberg_library", "expositors_bible", "maclaren_expositions",
           "wesley_works", "whitefield_works"]
@@ -42,6 +45,7 @@ LEFT_OUT = {
     73353: "Wesley's Works 8: Kempis, Norris, Francke and Scougal, abridged",
     73617: "Wesley's Works 11: lives of Haliburton, de Renty and Walsh by others",
     73657: "Wesley's Works 12: lives of Walsh and Brainerd by others",
+    77034: "Whitefield's Works 5: Sermons 1-31, all in Council's Selected Sermons of George Whitefield",
     73797: "Wesley's Works 13: Brainerd's letters, and journals by others",
 }
 
@@ -103,7 +107,7 @@ lib(50040, "The Rule of St. Benedict", "Benedict of Nursia", "c. 530", "Catholic
 lib(38116, "Letters from Rome on the Council", "Johann Joseph Ignaz von Döllinger",
     "1869-1870", "Old Catholic", "Letters", 1870,
     basis="authorised English translation published 1870", printed=["1870"],
-    mark="paren", heading_only=("number",),
+    mark="paren", heading_only=("number",), drop=r"^advertisement",
     notes="Published in the Allgemeine Zeitung over the name Quirinus during the "
           "First Vatican Council, from letters sent to Döllinger from Rome.")
 
@@ -379,6 +383,8 @@ lib(31604, "Letters on the Ninety-five Theses", LUTHER, "1517-1518", "Lutheran",
 
 CONGREGATIONAL = "Reformed (Congregational)"
 
+SERIES = r"^the expositor.s bible"              # the list of volumes, with prices
+
 for number, book, author, tradition, when, more in (
         (39395, "The Book of Genesis", "Marcus Dods", "Reformed", None, {}),
         (33420, "The Book of Exodus", "G. A. Chadwick", "Anglican", 1890, {"drop": r"^analysis of contents"}),
@@ -414,15 +420,16 @@ for number, book, author, tradition, when, more in (
          {"mark": "paren", "heading_only": ("number",)}),
         (44103, "The Book of Daniel", "F. W. Farrar", "Anglican", None, {"tables": True}),
         (43847, "The Book of the Twelve Prophets, Vol. 1", "George Adam Smith", "Reformed", None, {"sliver": 420}),
-        (50747, "The Book of the Twelve Prophets, Vol. 2", "George Adam Smith", "Reformed", None, {"sliver": 420}),
+        (50747, "The Book of the Twelve Prophets, Vol. 2", "George Adam Smith", "Reformed", None,
+         {"sliver": 420, "drop": SERIES}),
         (40811, "The Gospel of St. Matthew", "John Monro Gibson", "Reformed", 1890, {}),
         (37120, "The Gospel According to St. Mark", "G. A. Chadwick", "Anglican", None,
          {"mark": "paren", "heading_only": ("number",)}),
         (39856, "The Gospel According to St. Luke", "Henry Burton", "Methodist", None, {}),
         (33151, "The Gospel of St. John, Vol. 1", "Marcus Dods", "Reformed", 1891, {}),
         (33288, "The Gospel of St. John, Vol. 2", "Marcus Dods", "Reformed", 1892, {}),
-        (42258, "The Acts of the Apostles, Vol. 1", "G. T. Stokes", "Anglican", None, {}),
-        (42303, "The Acts of the Apostles, Vol. 2", "G. T. Stokes", "Anglican", None, {}),
+        (42258, "The Acts of the Apostles, Vol. 1", "G. T. Stokes", "Anglican", None, {"drop": SERIES}),
+        (42303, "The Acts of the Apostles, Vol. 2", "G. T. Stokes", "Anglican", None, {"drop": SERIES}),
         (48858, "The Epistle of St. Paul to the Romans", "Handley C. G. Moule", "Anglican", 1894, {}),
         (42354, "The First Epistle to the Corinthians", "Marcus Dods", "Reformed", None, {}),
         (41850, "The Second Epistle to the Corinthians", "James Denney", "Reformed", None, {}),
@@ -437,9 +444,11 @@ for number, book, author, tradition, when, more in (
         (47337, "The General Epistles of St. James and St. Jude", "Alfred Plummer", "Anglican", None,
          {"tables": True}),
         (42273, "The Epistles of St. Peter", "J. Rawson Lumby", "Anglican", None,
-         {"replace": [(r"(?s)^ *_SEVENTH SERIES--1893-4\._.*", "")]}),
+         {"replace": [(r"(?s)^ *_SEVENTH SERIES--1893-4\._.*", "")], "drop": SERIES}),
         (40775, "The Epistles of St. John", "William Alexander", "Anglican", None,
-         {"tables": True, "stop": r"^27, paternoster row", "rename": [(r"^\"?Johannis Epistol.*", "Part I")]}),
+         {"tables": True, "drop": SERIES + r"|^london hodder", "stop": r"^27, paternoster row",
+          "replace": [(r"_FOURTH EDITION_\s+London\s+HODDER AND STOUGHTON\s+27, PATERNOSTER ROW\s+MDCCCXCVI", "")],
+          "rename": [(r"^\"?Johannis Epistol.*", "Part I")]}),
         (42251, "The Book of Revelation", "William Milligan", "Reformed", None, {})):
     add("expositors_bible", number, f"The Expositor's Bible: {book}", author,
         str(when) if when else "1887-1896", tradition, "Commentary", when or 1896,
@@ -451,7 +460,8 @@ for number, book, author, tradition, when, more in (
 OF = {"replace": [(r"\bOP\b", "OF")]}         # the scanner's reading of capitals
 
 for number, books, gap, more in (
-        (7069, "Genesis, Exodus, Leviticus and Numbers", 3, {}),
+        (7069, "Genesis, Exodus, Leviticus and Numbers", 3,
+         {"replace": [(r"^THE BOOK OF LEVITICUS\s+THE BURNT[^\n]*\(Lev(?s:.*?)(?=^THE BOOK OF EXODUS$)", "")]}),
         (8068, "Deuteronomy to 2 Kings 7", 3, OF),
         (7883, "2 Kings 8 to Ecclesiastes", 3, {}),
         (7925, "The Psalms", 3, {}),
@@ -471,3 +481,109 @@ for number, books, gap, more in (
         parents=False, drop=r"^expositions of holy scripture|^volume i+\b", define=("word",),
         basis="first published 1904 to 1910",
         notes="The passage in each title is the one the volume's contents page gives.", **more)
+
+# --- John Wesley -------------------------------------------------------------
+# From the Works Wesley saw through the press himself (Bristol: William Pine,
+# 1771-1774). What he wrote is taken, a record to a work; what he abridged
+# from others is not. A date is the one the volume prints for the piece, or
+# else the volume's own.
+
+RETITLE = [(r"^A — ", "A "), (r"^Hymns — (?=A Word|Advice)", ""),
+           (r"^(A Farther Appeal to Men of Reason and Religion) — Let the righteous[^()]*?(?= \(\d|$)", r"\1 — Part I")]
+STARRED = ("From the 1771-1774 edition Wesley corrected himself. An asterisk marks a passage "
+           "he thought most worthy of attention.")
+
+for number, name, when, kind, start, stop, said, more in (
+        ((73833, 77550), "An Earnest Appeal and A Farther Appeal to Men of Reason and Religion", "1744-1745",
+         "Treatise", r"^an earnest appeal|^a farther appeal", r"^a plain account", None, {}),
+        (77550, "A Plain Account of the People Called Methodists", "1748", "Letters",
+         r"^a plain account", r"^the nature, design", None, {}),
+        (77550, "The Nature, Design, and General Rules of the United Societies", "1743", "Discipline",
+         r"^the nature, design", r"^minutes of some", None, {}),
+        (77550, "Minutes of Some Late Conversations", "1744-1747", "Conference Minutes",
+         r"^minutes of some", r"^minutes of several", "The doctrinal minutes of the first conferences.", {}),
+        (77550, "Minutes of Several Conversations", None, "Conference Minutes",
+         r"^minutes of several", r"^the character of", "The disciplinary, or Large, Minutes.", {}),
+        (77550, "The Character of a Methodist", None, "Treatise", r"^the character of", r"^a short history", None, {}),
+        (77550, "A Short History of Methodism", None, "History", r"^a short history", r"^errata", None, {}),
+        (79413, "Advice to the People Called Methodists", "1745", "Treatise",
+         r"^advice to the people", r"^the principles", None, {}),
+        (79413, "The Principles of a Methodist", "1740", "Treatise",
+         r"^the principles of a methodist\b(?!.*farther)", r"^an answer", None, {}),
+        (79413, "An Answer to Mr. Church's Remarks", "1745", "Letters", r"^an answer",
+         r"^the principles", None, {}),
+        (79413, "The Principles of a Methodist Farther Explained", "1746", "Letters",
+         r"^the principles.*farther", r"^a letter", None, {}),
+        (79413, "A Letter to the Bishop of London", "1747", "Letters", r"^a letter to the right",
+         r"^a letter to a clergyman", None, {}),
+        (79413, "A Letter to a Clergyman", "1748", "Letters", r"^a letter to a clergyman",
+         r"^a letter to the author", None, {}),
+        (79413, "Letters to the Author of The Enthusiasm of Methodists and Papists Compared", "1750-1751",
+         "Letters", r"^a letter to the author", r"^errata", None, {}),
+        (68320, "Advice to the People Called Methodists, with Regard to Dress", None, "Treatise",
+         r"^advice$", r"^the duties", None, {}),
+        (73419, "A Word to a Sabbath-Breaker, and Other Short Tracts", None, "Treatise",
+         r"^a word to a sabbath", None, "The ten short tracts of the ninth volume.", {}),
+        (73519, "Serious Thoughts Occasioned by the Earthquake at Lisbon", None, "Treatise",
+         r"^serious thoughts", r"^a collection of forms", None, {}),
+        (73519, "Forms of Prayer for Every Day in the Week, and Prayers for Families", "1733", "Prayers",
+         r"^a collection of forms", r"^an address", "The first collection was first printed in 1733.", {}),
+        (73519, "An Address to the Clergy", "1756", "Treatise", r"^an address", r"^a short account", None, {})):
+    ids = number if isinstance(number, tuple) else (number,)
+    add("wesley_works", ids if len(ids) > 1 else ids[0], name, "John Wesley",
+        when or ("1771" if number == 68320 else "1772"), "Methodist", kind, 1772,
+        basis="the 1771-1774 edition of Wesley's Works", printed=["MDCCLXXI"],
+        replace=[(r"\||^ *_?The End of the [A-Z]+ VOLUME.*$", "")] if number not in (68320, 79413) else [],
+        merge=r"^let us go one step|^sir\b", capitals=True, retitle=RETITLE, start=start, define=("super",), **({"stop": stop} if stop else {}),
+        notes=f"{said} {STARRED}" if said else STARRED, **more)
+
+# --- George Whitefield -------------------------------------------------------
+# From the Works his executors published (London: Dilly, 1771-1772), a record to
+# a volume. Of the 59 sermons in volumes 5 and 6 Council already has 57, so only
+# the last two are taken, and volume 5 not at all.
+
+END = (r"^ *(?:The )?END (?i:_?of the_?) (?:LETTERS|[A-Z]+ VOLUME)\.?$", "")
+TRACTS = [
+    (r"^Answer to the Bishop of London’s Last Pastoral Letter — ", ""),
+    (r"\. A\. (?:Letter|Preface), &c|\. A\. Recommendatory Preface to the Works of Mr\. John Bunyan", ""),
+    (r"(New-England)\. Being", r"\1"), (r" — (?:Wherein|Being)\b", ""),
+    (r"^An Expostulatory.*?: A Short Address, &c",
+     "A Short Address to Persons of All Denominations, Occasioned by the Alarm of an Intended Invasion"),
+    (r"^A Preface.*?: Observations, &c",
+     "Observations on Some Fatal Mistakes in a Book Entitled The Doctrine of Grace"),
+    (r"(Questions)(?= \(|$)", r"\1: Luke, Chapter XXIII"), (r"(Questions): Chapter XXIV", r"\1: Luke, Chapter XXIV"),
+    (r"(Questions): Chapter", r"\1: John, Chapter"), (r"^Chapter", "Law Gospelized: Chapter")]
+
+
+def two_sides(match):
+    """An account printed with receipts and payments side by side, a side at a time."""
+    rows = [line.replace("}", " ").split("│") for line in match[0].split("\n")]
+    sides = []
+    for side in zip(*(row for row in rows if len(row) == 2)):
+        side = [text.rstrip() for text in side if re.search(r"\w", text)]
+        edge = min(len(text) - len(text.lstrip()) for text in side)
+        sides.append("\n".join(text if text.startswith(" " * (edge + 2)) else f"\n{text}" for text in side))
+    return "\n\n".join(sides) + "\n"
+
+
+for number, volume, name, year, kind, more in (
+        (68976, 1, "Letters, 1734-1742", "1771", "Letters", {"head": r"^LETTER [IVXLCDM]+\."}),
+        (71140, 2, "Letters, 1742-1753", "1771", "Letters", {"head": r"^LETTER [IVXLCDM]+\."}),
+        (73012, 3, "Letters, 1753-1770, and Accounts of the Orphan-House in Georgia", "1771", "Letters",
+         {"head": r"^LETTER [IVXLCDM]+\.", "tables": True, "stop": r"^new books"}),
+        (73267, 4, "Tracts and Prayers", "1771", "Treatise", {"stop": r"^index"}),
+        (77041, 6, "Two Sermons First Printed from His Manuscripts", "1772", "Sermons",
+         {"start": r"^sermon lviii\b",
+          "notes": "Sermons 1 to 57 of the Works are in Selected Sermons of George Whitefield."})):
+    add("whitefield_works", number, f"The Works of George Whitefield, Volume {volume}: {name}",
+        "George Whitefield", year, "Methodist", kind, 1772,
+        basis="the 1771-1772 edition of Whitefield's Works", printed=["MDCCLXXI"],
+        replace={68976: [END], 71140: [END, (r"\n\n( *_June 17th, seven in the morning)", r"\n\1")],
+                 73012: [END, (r"^Sidenote: ", ""), (r"^.*│.*$(?:\n(?=.*[│─]).*$)*", two_sides)],
+                 73267: [END, (r"\|", ""),
+                         (r"(ANSWER\n +TO)\n\s+The (FIRST|SECOND) PART of", r"\1 THE \2 PART\n\n  of")],
+                 77041: [(r"^FINIS\.$", "")]}[number],
+        strip="=|", retitle=RETITLE + [(r"^Letter (Di|Mi|Mix)\b", lambda m: f"Letter {m[1].upper()}")] + {
+            73267: TRACTS, 77041: [(r"^Sermon LVIII", "Sermon LVIII — Peter’s Denial of his Lord. Matthew XXVI. 75")],
+        }.get(number, []),
+        capitals=True, define=("super",), **more)

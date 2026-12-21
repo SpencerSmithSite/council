@@ -159,7 +159,7 @@ def without_apparatus(body, pages=None):
     # Transcribers' boxes, and the one-line notes Wesley's and Whitefield's
     # transcribers key to card suits.
     body = re.sub(r"^ *[┌│└├╔║╚].*$", "", body, flags=re.M)
-    body = re.sub(r"^ *[♦♠♥♣](?=[ ♦♠♥♣]*[ “‘(\w]).*(?:\n(?! *$).*)*", "", body, flags=re.M)
+    body = re.sub(r"^ +[♦♠♥♣] .*(?:\n(?! *$).*)*", "", body, flags=re.M)
     body = re.sub(r"[♦♠♥♣⭘]", "", body)
     body = re.sub(r"^ *Illustration:.*(?:\n(?! *$).*)*", "", body, flags=re.M)
     for tag in ("Illustration", "Transcriber", "Sidenote", "Side-?note", "Cover Art", "Picture:",
@@ -439,7 +439,7 @@ def title_case(text):
     lower_whole = upper_share(text) > 0.55
     for i, word in enumerate(words):
         core = word.strip("“”\"'‘’()[].,:;—-–?!")
-        if not lower_whole or is_roman(core) and len(core) < 9 and core not in ("I",) or not core:
+        if not lower_whole or is_roman(core) and len(core) < 16 and core not in ("I",) or not core:
             out.append(word)
         elif "-" in core and all(is_roman(x) or x.strip(".").isdigit() for x in core.split("-") if x.strip(".")):
             out.append(word)                       # "IX-XI", "17-VI"
