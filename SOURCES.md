@@ -1281,6 +1281,35 @@ resolution of 1593.
 
 ---
 
+## The Project Gutenberg library — 2026-12-21
+
+Captain asked for all forty entries on the Project Gutenberg shortlist. They
+are parsed, 165 works and 25,670 units, and **not yet loaded into the
+corpus**. `tools/ingest_gutenberg_library.py` fetches and parses them;
+`tools/gutenberg_library_works.py` lists every work with its Gutenberg number,
+its date and the ground for its public-domain claim; the size of each is in
+`tools/data/gutenberg_library_counts.json`.
+
+| units file in `tools/data/` | works | units |
+|---|---|---|
+| `gutenberg_library_units.json` (official teaching, pivotal figures, study aids) | 77 | 14,555 |
+| `expositors_bible_units.json` | 49 | 5,745 |
+| `maclaren_expositions_units.json` | 15 | 3,418 |
+| `wesley_works_units.json` | 19 | 276 |
+| `whitefield_works_units.json` | 5 | 1,676 |
+
+The first two are too large for git and are rebuilt with `fetch` then `parse`.
+
+- **Left out, with reasons in `LEFT_OUT`:** ten volumes of Wesley's *Works*
+  that are his *Sermons on Several Occasions* or his abridgements of other
+  writers, and the fifth volume of Whitefield's. 57 of Whitefield's 59 sermons
+  are already here in the CCEL selection.
+- **Also here in another form:** Knox's *Works*, volume 2, is the rest of his
+  *History of the Reformation* in his own spelling, and the corpus has a
+  modernised *History*; Ambrose's *Letters* (1881) covers the few letters the
+  Nicene Fathers series gives, in another translation.
+- **Not carried over:** marginal notes, drawn charts and family trees.
+
 ## The copyright audit — 2026-08-30
 
 Every work this file or `TODO.md` had written off was re-checked against the

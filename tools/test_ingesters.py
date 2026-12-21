@@ -25,6 +25,7 @@ import build_packs  # noqa: E402
 import html_text  # noqa: E402
 import ingest_catechisms as catechisms  # noqa: E402
 import ingest_ccel as ccel  # noqa: E402
+import ingest_gutenberg_library as library  # noqa: E402
 import load_ccel  # noqa: E402
 import ingest_reformation as reformation  # noqa: E402
 import ingest_orthodox as orthodox  # noqa: E402
@@ -831,6 +832,131 @@ def test_wesley_notes():
           refused, True)
 
 
+# --- the Project Gutenberg library -------------------------------------------
+
+LIBRARY_SAMPLE = """\ufeffThe Project Gutenberg eBook of A Sample
+
+This eBook is for the use of anyone anywhere in the United States.
+
+*** START OF THE PROJECT GUTENBERG EBOOK A SAMPLE ***
+
+Produced by A. Volunteer and the Online Distributed Proofreading Team
+at https://www.pgdp.net
+
+
+A SAMPLE
+
+LONDON
+1890
+
+
+
+
+CONTENTS
+
+CHAPTER I. The First                1
+CHAPTER II. The Second              9
+
+
+
+
+CHAPTER I
+
+THE FIRST
+
+{first}
+
+[Illustration: A plate.]
+
+\u2666 It closes[1] with a marked word that the printer set wrongly, and which
+the volunteer put right.
+
+    \u2666 \u201cwrnogly\u201d replaced with \u201cwrongly\u201d
+
+[1] The author's own note.
+
+
+
+
+CHAPTER II
+
+THE SECOND
+
+{second}
+
+
+*** END OF THE PROJECT GUTENBERG EBOOK A SAMPLE ***
+
+Updated editions will replace the previous one.
+"""
+
+
+def test_gutenberg_library_parser():
+    """A volunteer's mark at the start of a line once took the paragraph with
+    it, and a note belongs at the end of the unit that calls it."""
+    print("Project Gutenberg library: one book")
+    words = "The first chapter says a plain thing at some length. " * 40
+    sample = LIBRARY_SAMPLE.replace("{first}", words).replace("{second}", words.replace("first", "second"))
+    work = {"group": "sample", "id": 1, "title": "A Sample", "author": "A. Writer", "date": "1890",
+            "tradition": "Anglican", "kind": "Treatise", "published": 1890}
+    kept = library.source_text
+    library.source_text = lambda number: sample
+    try:
+        record = library.parse_work(work)
+    finally:
+        library.source_text = kept
+    text = "\n".join(u["content"] for u in record["units"])
+    check("a unit to a chapter", len(record["units"]), 2)
+    check("chapters keep their names", ["First" in record["units"][0]["title"],
+                                        "Second" in record["units"][1]["title"]], [True, True])
+    check("the text after a volunteer's mark is kept", "It closes" in text and "\u2666" not in text, True)
+    check("the volunteer's correction is not", "replaced with" in text, False)
+    check("a note ends the unit that calls it",
+          record["units"][0]["content"].rstrip().endswith("The author's own note."), True)
+    check("plates, contents and credits are gone",
+          [w for w in ("Illustration", "CONTENTS", "Produced by", "pgdp", "LONDON") if w in text], [])
+    check("Gutenberg's header and footer are gone", library.BOILERPLATE.search(text), None)
+
+
+def test_gutenberg_library_units():
+    """Every work's size against tools/data/gutenberg_library_counts.json. Two
+    units files are too large for git; they are checked where they have been
+    built, and the declarations are checked everywhere."""
+    print("Project Gutenberg library: units")
+    counts = json.loads((library.DATA / "gutenberg_library_counts.json").read_text(encoding="utf-8"))
+    check("every declared work has a count, and no other",
+          sorted((w["group"], w["title"]) for w in library.WORKS),
+          sorted((g, t) for g, titles in counts.items() for t in titles))
+    taken = {n for w in library.WORKS for n in library.ids_of(w)}
+    check("every tradition is one the loader knows",
+          sorted({w["tradition"] for w in library.WORKS} - {f["name"] for f in json.loads(
+              (library.DATA / "traditions.json").read_text(encoding="utf-8"))["families"]}), [])
+    check("nothing is both taken and left out", sorted(taken & set(library.LEFT_OUT)), [])
+    printed = re.compile(r"START OF TH(?:E|IS) PROJECT|Project Gutenberg|Produced by [A-Z]\w+ .*(?:Team|Proofread)|"
+                         r"Transcriber.s Note|\[Illustration", re.I)
+    for group, titles in counts.items():
+        path = library.DATA / f"{group}_units.json"
+        if not path.exists():
+            print(f"  --    {path.name} is not built here: `parse --group {group}`")
+            continue
+        works = json.loads(path.read_text(encoding="utf-8"))
+        units = [(w["title"], u) for w in works for u in w["units"]]
+        check(f"{group}: the works", [w["title"] for w in works], list(titles))
+        check(f"{group}: units and characters within 5%",
+              [w["title"] for w in works for got, want in
+               [((len(w["units"]), sum(len(u["content"]) for u in w["units"])), titles[w["title"]])]
+               if any(abs(a - b) > max(b * 0.05, 2) for a, b in zip(got, want))], [])
+        check(f"{group}: no unit too long", [t for t, u in units if len(u["content"]) > library.MAX], [])
+        check(f"{group}: no unit empty or untitled",
+              [t for t, u in units if not re.search(r"\w", u["content"]) or not u["title"].strip()], [])
+        check(f"{group}: nothing of Gutenberg's",
+              [(t, u["title"]) for t, u in units if printed.search(u["content"]) or printed.search(u["title"])], [])
+        check(f"{group}: numbered in order",
+              [w["title"] for w in works if [u["number"] for u in w["units"]] != list(range(1, len(w["units"]) + 1))], [])
+        check(f"{group}: every work says why it is free",
+              [w["title"] for w in works if not w["rights"].startswith("Public domain in the US: ")], [])
+
+
 def main():
     for test in (test_creators, test_public_domain, test_display_matter,
                  test_titles, test_containment, test_reference_apparatus,
@@ -839,7 +965,8 @@ def main():
                  test_ccel_footnote_lines, test_web_edition_leftovers,
                  test_anglican_catechism, test_baltimore_three, test_schaff_confessions,
                  test_eebo_formularies, test_loading_keeps_readers_ids,
-                 test_wesley_notes):
+                 test_wesley_notes, test_gutenberg_library_parser,
+                 test_gutenberg_library_units):
         test()
 
     print()

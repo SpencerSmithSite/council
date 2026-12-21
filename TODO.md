@@ -974,6 +974,12 @@ These are the things it found wrong or missing in the app as it stands.
       public-domain sources at all, so they stay empty and the shelf keeps
       hiding them.
 
+- [ ] **Load the Project Gutenberg library.** All forty shortlisted entries are
+      parsed into five units files (*The Project Gutenberg library* in
+      `SOURCES.md`); none is in the corpus yet. Follow *Publishing a corpus
+      change* below for each file, and run `fetch` and `parse` first for the
+      two that are not in git.
+
 ## Known, small, deliberately not fixed yet
 
 - ~~**Seven author names carried CCEL's bookkeeping.**~~ Found and fixed

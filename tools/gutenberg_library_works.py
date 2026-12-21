@@ -21,6 +21,17 @@ any setting its layout needs. Settings, all optional:
   references  add to a sermon's title the passage its contents page gives it
   capitals    words set in capitals inside a title brought down to ordinary case
   tables      printed tables to rows; drawn charts and family trees left out
+  items, subhead, smallest, always, whole
+              how a long division is cut: at numbered items, at a sub-heading
+              pattern, no piece under this many characters, even when short,
+              or by length alone
+  parent, flat, untitled, sliver, no_adverts
+              small corrections to how headings nest and to what counts as
+              front matter, a stub or a bookseller's list
+  basis, printed, not_renewed
+              the ground for the rights claim, and words the file must contain
+  prepare, piece, skip, tail
+              used by the readers below
   reader      a function in gutenberg_library_readers.py, for a book that is
               not chapters at all: dictionaries, a gazetteer, a harmony
 """
@@ -381,7 +392,7 @@ lib(31604, "Letters on the Ninety-five Theses", LUTHER, "1517-1518", "Lutheran",
 # title page gives where that falls inside the series; a reprint or an undated
 # printing takes the series' own span.
 
-CONGREGATIONAL = "Reformed (Congregational)"
+CONGREGATIONAL = "Reformed"              # Council files Congregationalists there
 
 SERIES = r"^the expositor.s bible"              # the list of volumes, with prices
 
@@ -572,7 +583,7 @@ for number, volume, name, year, kind, more in (
         (73012, 3, "Letters, 1753-1770, and Accounts of the Orphan-House in Georgia", "1771", "Letters",
          {"head": r"^LETTER [IVXLCDM]+\.", "tables": True, "stop": r"^new books"}),
         (73267, 4, "Tracts and Prayers", "1771", "Treatise", {"stop": r"^index"}),
-        (77041, 6, "Two Sermons First Printed from His Manuscripts", "1772", "Sermons",
+        (77041, 6, "Two Sermons First Printed from His Manuscripts", "1772", "Sermon",
          {"start": r"^sermon lviii\b",
           "notes": "Sermons 1 to 57 of the Works are in Selected Sermons of George Whitefield."})):
     add("whitefield_works", number, f"The Works of George Whitefield, Volume {volume}: {name}",
