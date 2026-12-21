@@ -90,6 +90,11 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Fixes
 
+- **Reading plan and Search and Ask Within sheets follow your theme.** On
+  iPhone, iPad and Mac, the sheet for beginning a reading plan and the one
+  for choosing an author or work to search within now use your theme's
+  colours and its light or dark mode, like the rest of the app.
+
 - **Catechism wording.** 59 typing and scanning errors in the catechisms'
   e-texts are corrected to match the printed editions: "dumb images" (not
   "dump") in Heidelberg 98, "chastity" in Westminster 71, the Westminster
