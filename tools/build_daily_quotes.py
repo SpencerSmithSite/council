@@ -80,7 +80,13 @@ def sentence_around(text: str, find: str) -> str | None:
     end_match = _END.search(flat, at + len(find))
     end = end_match.end() if end_match else len(flat)
     sentence = flat[start:end].strip()
+    # A heading or a line broken off by the page ("the knowledge of God and
+    # of ourselves.") is no sentence: it must begin as one.
+    if not re.match(r"[\"'\u201c\u2018(\[]*[A-Z]", sentence):
+        return None
     if len(sentence) <= MAX_LENGTH:
+        if not re.search(r"[.!?][\"'\u201d\u2019)\]]*$", sentence):
+            return None
         return sentence if len(sentence) >= MIN_LENGTH else None
     # Too long: the clause holding the words, ended as a sentence.
     offset = at - start
@@ -114,7 +120,7 @@ def find(db: sqlite3.Connection, seed: dict) -> dict | None:
             if line:
                 who = seed["author"] or None
                 return {"text": _curl(line), "author": _display_author(who, author),
-                        "citation": seed["work"] or title, "tradition": tradition,
+                        "citation": _curl(seed["work"] or title), "tradition": tradition,
                         "sourceId": source_id, "sourceTitle": title, "unitId": unit_id}
     return None
 

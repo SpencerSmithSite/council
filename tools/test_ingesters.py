@@ -858,6 +858,9 @@ def test_daily_quotes():
           "Holy Scripture containeth all things necessary to salvation.")
     check("words not there find nothing", around(confessions, "late have I loved thee"), None)
     check("too short to stand alone", around("Amen. So be it. Amen.", "So be it"), None)
+    check("a heading's fragment is no sentence",
+          around("the knowledge of God and of ourselves. Our wisdom has two parts.",
+                 "the knowledge of God and of ourselves"), None)
 
 
 def main():
