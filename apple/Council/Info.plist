@@ -20,8 +20,21 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>site.spencersmith.council</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>council</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>CouncilAppGroup</key>
+	<string>$(COUNCIL_APP_GROUP)</string>
 	<key>CouncilPacksManifestURL</key>
 	<string>$(COUNCIL_PACKS_MANIFEST)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

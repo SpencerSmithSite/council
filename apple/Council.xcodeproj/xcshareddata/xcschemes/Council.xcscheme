@@ -51,6 +51,28 @@
                ReferencedContainer = "container:CouncilCore">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "CouncilSharedTests"
+               BuildableName = "CouncilSharedTests"
+               BlueprintName = "CouncilSharedTests"
+               ReferencedContainer = "container:CouncilCore">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "CouncilWidgetUITests"
+               BuildableName = "CouncilWidgetUITests"
+               BlueprintName = "CouncilWidgetUITests"
+               ReferencedContainer = "container:CouncilCore">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>
