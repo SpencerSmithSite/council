@@ -165,7 +165,15 @@ def without_apparatus(body, pages=None):
     for tag in ("Illustration", "Transcriber", "Sidenote", "Side-?note", "Cover Art", "Picture:",
                 "TN:", "Frontispiece", "Handwritten"):
         body = drop_bracketed(body, tag)
-    body = re.sub(r"\{Transcriber[^}]*\}", "", body)
+    body = re.sub(r"\{(?:Transcriber|T\. ?N\.)[^}]*\}|\[Processor.s note:[^\]]*\]", "", body)
+    body = re.sub(r"^ *_?Printed (?:by|in)\b[^\n]*\n?[^\n]*\b(?:Aylesbury|Edinburgh|London|Great Britain|U\. ?S\. ?A)\b\.?_?\]? *$",
+                  "", body, flags=re.M | re.I)
+    for m in re.finditer(r"^[ *\[]*Transcr?i\w*er[’'`]?s?[’'`]? (?:Notes?|Changes)\b.*$|^ *Obvious punctuation and spelling errors",
+                         body, re.M | re.I):                    # what the transcriber says at the back
+        rest = body[m.start():]
+        if len(rest) < len(body) * 0.05 and not re.search(r"^ *(?:FOOTNOTES?|NOTES)\b", rest, re.M):
+            body = body[:m.start()]
+            break
     if pages == "pg":
         mark = r"\[[Pp]g\.?\s*[\dxvil]+\]"
         body = re.sub(rf"\n\n *{mark} *(?=\n\n)|^ *{mark} *\n", "", body, flags=re.M)
@@ -175,6 +183,7 @@ def without_apparatus(body, pages=None):
         body = re.sub(r" ?\{(?:\d+|[xvil]+)\} ?", " ", body)
     # Rules and rows of stars.
     body = re.sub(r"^[ \t]*(?:[*•·.] *){3,}$", "", body, flags=re.M)
+    body = re.sub(r"^ *_?END OF (?:THE )?(?:[A-Z]+ VOLUME|VOL(?:UME|\.) ?[IVX\d]*)\.?_?\.? *$", "", body, flags=re.M)
     body = re.sub(r"^[ \t]*[-_=—~+]{3,}[ \t]*$", "", body, flags=re.M)
     body = re.sub(r"\^\{([^}\n]{1,40})\}", lambda m: m.group(1).replace("_", ""), body)
     body = re.sub(r"\^(\d+)", lambda m: m.group(1).translate(str.maketrans("0123456789", SUPERSCRIPT)), body)
@@ -442,7 +451,7 @@ def title_case(text):
             out.append(word.lower())
         else:
             low = word.lower()
-            low = re.sub(r"(^|[-—“\"(‘.\[/])([^\W\d_])", lambda m: m.group(1) + m.group(2).upper(), low)
+            low = re.sub(r"(^'?|[-—“\"(‘.\[/]'?)([^\W\d_])", lambda m: m.group(1) + m.group(2).upper(), low)
             out.append(low)
     return " ".join(out)
 

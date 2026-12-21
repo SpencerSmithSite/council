@@ -19,6 +19,7 @@ division is too long to read as one passage.
 """
 
 import argparse
+import difflib
 import json
 import re
 import subprocess
@@ -102,6 +103,8 @@ def volume(number, work, log):
         body, dropped = structure.tables(body)
         log.append(("diagrams left out", "", dropped))
     body = structure.without_apparatus(body, work.get("pages"))
+    if work.get("references"):
+        work["passages"] = passages(body)
     blocks = structure.blocks_of(body)
     if work.get("prepare"):
         blocks = getattr(READERS, work["prepare"])(blocks)
@@ -113,6 +116,24 @@ def volume(number, work, log):
     parts = structure.divisions(blocks, work.get("gap", 4), head, work.get("head_gap", 1))
     parts = keep(parts, work, log)
     return parts, notes
+
+
+def letters(text):
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+def passages(body):
+    """The Scripture each sermon expounds, which only the contents names."""
+    found = {}
+    for start in re.finditer(r"^ *_?(?:CONTENTS|Contents|EXPOSITIONS OF HOLY SCRIPTURES?\b)", body, re.M):
+        listing = body[start.end():start.end() + 9000]
+        listing = re.sub(r"(?<=\n\n)[^(\n]+\n(?=\n)", "", listing)      # a Bible book's name
+        listing = re.sub(r"\s+", " ", listing)
+        for m in re.finditer(r"([^a-z()]{3,}?) ?\(((?:[1-3I]+\.? )?[A-Z][A-Za-z]+\.? [^()]*\d[^()]*)\)", listing):
+            held = found.setdefault(letters(m.group(1)), [])
+            if m.group(2).replace("--", "-") not in held:
+                held.append(m.group(2).replace("--", "-"))
+    return found
 
 
 def keep(parts, work, log):
@@ -131,6 +152,8 @@ def keep(parts, work, log):
     contents = next((i for i, n in enumerate(names)
                      if re.match(r"^\W*(?:the )?(?:table of )?contents\b", n, re.I)
                      and i < len(parts) * 0.6), None)
+    if contents and max(p.size for p in parts[:contents]) > 6000:
+        contents = None                        # the second half's, not the book's
     if start:
         begin = next((i for i, n in enumerate(names) if start.search(n)), None)
         if begin is None:
@@ -184,11 +207,29 @@ def page_list(part):
 UNPARENTED = re.compile(r"^(?:appendi|note|conclu|epilogue|additional|postscript|supplement)", re.I)
 
 
+def passage_for(title, known):
+    if not known or not title:
+        return None
+    names = [letters(n) for n in (title, title.split(" — ")[-1], title.split(" — ")[0])]
+    for name in names:
+        if name in known:
+            return known[name]
+    for key in known:                          # a book's name run on before the first sermon
+        if len(names[1]) > 9 and key.endswith(names[1]):
+            return known[key]
+    near = difflib.get_close_matches(names[1], known, 1, 0.88)    # a slip of the scanner's
+    return known[near[0]] if near else None
+
+
 def title_of(part, work):
     texts = [TOKEN.sub("", b.head) for b in part.head]
     title = structure.tidy_title(texts)
     for old, new in work.get("rename", ()):
         title = re.sub(old, new, title)
+    title = re.sub(r"\s*\[Footnote:[^\]]*\]", "", title)
+    passage = passage_for(title, work.get("passages"))
+    if passage:
+        title = f"{title} ({passage.pop(0) if len(passage) > 1 else passage[0]})"
     return re.sub(r"\.,? — ", " — ", title)
 
 
@@ -204,8 +245,11 @@ def division_units(parts, notes, work):
     subhead = re.compile(work["subhead"]) if work.get("subhead") else None
     for part in parts:
         title = title_of(part, work)
+        aside = re.findall(r"\[Footnote:[^\]]*\]", " ".join(b.text for b in part.head))
         structure.with_heading_notes(part.head, part.blocks)
         paragraphs = structure.reader_text(part.blocks, strip)
+        if aside and paragraphs:
+            paragraphs[:0] = [structure.plain(a, strip) for a in aside]
         size = sum(map(len, paragraphs))
         if title and size < 60 and not work.get("flat"):
             # A heading alone: the name of what follows it.
@@ -422,7 +466,7 @@ def assert_printed(work):
 
 
 def parse_work(work, log=None):
-    log = [] if log is None else log
+    log, work = [] if log is None else log, dict(work)
     assert_printed(work)
     reader = getattr(READERS, work["reader"]) if work.get("reader") else None
     units = []

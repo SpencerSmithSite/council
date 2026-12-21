@@ -18,6 +18,7 @@ any setting its layout needs. Settings, all optional:
   merge       divisions joined to the one before, by heading
   parents     False: never put the part's name before the chapter's; "next":
               only where a chapter follows it at once
+  references  add to a sermon's title the passage its contents page gives it
   tables      printed tables to rows; drawn charts and family trees left out
   reader      a function in gutenberg_library_readers.py, for a book that is
               not chapters at all: dictionaries, a gazetteer, a harmony
@@ -370,3 +371,103 @@ lib(31604, "Letters on the Ninety-five Theses", LUTHER, "1517-1518", "Lutheran",
     skip=(r"^disputation of doctor martin luther", r"^letter to john staupitz"),
     notes="The letters to Albrecht of Mainz, John Staupitz and Pope Leo X that went with the "
           "Theses. " + OWN_WORK.format("I"), **PHILADELPHIA)
+
+# --- The Expositor's Bible ---------------------------------------------------
+# Edited by W. Robertson Nicoll, 1887 to 1896. A volume's date is the year its
+# title page gives where that falls inside the series; a reprint or an undated
+# printing takes the series' own span.
+
+CONGREGATIONAL = "Reformed (Congregational)"
+
+for number, book, author, tradition, when, more in (
+        (39395, "The Book of Genesis", "Marcus Dods", "Reformed", None, {}),
+        (33420, "The Book of Exodus", "G. A. Chadwick", "Anglican", 1890, {"drop": r"^analysis of contents"}),
+        (42334, "The Book of Leviticus", "S. H. Kellogg", "Reformed", None, {"start": r"^chapter i\b", "stop": r"^by the rev|^catholicism"}),
+        (42639, "The Book of Numbers", "Robert A. Watson", "Reformed", None, {}),
+        (49045, "The Book of Deuteronomy", "Andrew Harper", "Reformed", 1895,
+         {"replace": [(r"(?s)^THE EXPOSITOR.S BIBLE\.\s+_Crown 8vo, cloth, price \$1\.50.*", "")]}),
+        (42319, "The Book of Joshua", "W. G. Blaikie", "Reformed", None, {}),
+        (39727, "Judges and Ruth", "Robert A. Watson", "Reformed", None, {}),
+        (39394, "The First Book of Samuel", "W. G. Blaikie", "Reformed", 1888, {}),
+        (44619, "The Second Book of Samuel", "W. G. Blaikie", "Reformed", None, {}),
+        (42891, "The First Book of Kings", "F. W. Farrar", "Anglican", None, {"tables": True}),
+        (42027, "The Second Book of Kings", "F. W. Farrar", "Anglican", None,
+         {"tables": True, "sliver": 450}),
+        (40235, "The Books of Chronicles", "W. H. Bennett", CONGREGATIONAL, None,
+         {"mark": "paren", "heading_only": ("number",)}),
+        (39956, "Ezra, Nehemiah, and Esther", "Walter F. Adeney", CONGREGATIONAL, None, {}),
+        (40470, "The Book of Job", "Robert A. Watson", "Reformed", None, {"drop": r"^index|^the book of job"}),
+        (42445, "The Psalms, Vol. 1", "Alexander Maclaren", "Baptist", 1892, {}),
+        (42488, "The Psalms, Vol. 2", "Alexander Maclaren", "Baptist", None, {}),
+        (44027, "The Psalms, Vol. 3", "Alexander Maclaren", "Baptist", None, {}),
+        (42189, "The Book of Proverbs", "R. F. Horton", CONGREGATIONAL, 1890, {}),
+        (39913, "The Book of Ecclesiastes", "Samuel Cox", "Baptist", 1890, {}),
+        (39941, "The Song of Solomon and the Lamentations of Jeremiah", "Walter F. Adeney",
+         CONGREGATIONAL, 1895, {}),
+        (39767, "The Book of Isaiah, Vol. 1", "George Adam Smith", "Reformed", None,
+         {"drop": r"^index|^short index"}),
+        (43672, "The Book of Isaiah, Vol. 2", "George Adam Smith", "Reformed", None,
+         {"replace": [(r"(?s)^ *INDEX TO CHAPS\. XL.*", "")]}),
+        (42601, "The Prophecies of Jeremiah", "C. J. Ball", "Anglican", 1890, {}),
+        (41893, "The Book of Jeremiah, Chapters XXI to LII", "W. H. Bennett", CONGREGATIONAL, None, {}),
+        (46975, "The Book of Ezekiel", "John Skinner", "Reformed", 1895,
+         {"mark": "paren", "heading_only": ("number",)}),
+        (44103, "The Book of Daniel", "F. W. Farrar", "Anglican", None, {"tables": True}),
+        (43847, "The Book of the Twelve Prophets, Vol. 1", "George Adam Smith", "Reformed", None, {"sliver": 420}),
+        (50747, "The Book of the Twelve Prophets, Vol. 2", "George Adam Smith", "Reformed", None, {"sliver": 420}),
+        (40811, "The Gospel of St. Matthew", "John Monro Gibson", "Reformed", 1890, {}),
+        (37120, "The Gospel According to St. Mark", "G. A. Chadwick", "Anglican", None,
+         {"mark": "paren", "heading_only": ("number",)}),
+        (39856, "The Gospel According to St. Luke", "Henry Burton", "Methodist", None, {}),
+        (33151, "The Gospel of St. John, Vol. 1", "Marcus Dods", "Reformed", 1891, {}),
+        (33288, "The Gospel of St. John, Vol. 2", "Marcus Dods", "Reformed", 1892, {}),
+        (42258, "The Acts of the Apostles, Vol. 1", "G. T. Stokes", "Anglican", None, {}),
+        (42303, "The Acts of the Apostles, Vol. 2", "G. T. Stokes", "Anglican", None, {}),
+        (48858, "The Epistle of St. Paul to the Romans", "Handley C. G. Moule", "Anglican", 1894, {}),
+        (42354, "The First Epistle to the Corinthians", "Marcus Dods", "Reformed", None, {}),
+        (41850, "The Second Epistle to the Corinthians", "James Denney", "Reformed", None, {}),
+        (42645, "The Epistle to the Galatians", "G. G. Findlay", "Methodist", None, {}),
+        (39196, "The Epistle to the Ephesians", "G. G. Findlay", "Methodist", None, {"sliver": 420}),
+        (39788, "The Epistle to the Philippians", "Robert Rainy", "Reformed", None, {"sliver": 1700}),
+        (37345, "The Epistles of St. Paul to the Colossians and Philemon", "Alexander Maclaren",
+         "Baptist", None, {}),
+        (42753, "The Epistles to the Thessalonians", "James Denney", "Reformed", None, {}),
+        (39628, "The Pastoral Epistles", "Alfred Plummer", "Anglican", 1888, {}),
+        (32968, "The Epistle to the Hebrews", "Thomas Charles Edwards", "Reformed", None, {}),
+        (47337, "The General Epistles of St. James and St. Jude", "Alfred Plummer", "Anglican", None,
+         {"tables": True}),
+        (42273, "The Epistles of St. Peter", "J. Rawson Lumby", "Anglican", None,
+         {"replace": [(r"(?s)^ *_SEVENTH SERIES--1893-4\._.*", "")]}),
+        (40775, "The Epistles of St. John", "William Alexander", "Anglican", None,
+         {"tables": True, "stop": r"^27, paternoster row", "rename": [(r"^\"?Johannis Epistol.*", "Part I")]}),
+        (42251, "The Book of Revelation", "William Milligan", "Reformed", None, {})):
+    add("expositors_bible", number, f"The Expositor's Bible: {book}", author,
+        str(when) if when else "1887-1896", tradition, "Commentary", when or 1896,
+        basis=f"title page dated {when}" if when else
+        "a volume of The Expositor's Bible, first published 1887 to 1896", **more)
+
+# --- Alexander Maclaren's Expositions of Holy Scripture ----------------------
+
+OF = {"replace": [(r"\bOP\b", "OF")]}         # the scanner's reading of capitals
+
+for number, books, gap, more in (
+        (7069, "Genesis, Exodus, Leviticus and Numbers", 3, {}),
+        (8068, "Deuteronomy to 2 Kings 7", 3, OF),
+        (7883, "2 Kings 8 to Ecclesiastes", 3, {}),
+        (7925, "The Psalms", 3, {}),
+        (8069, "Isaiah and Jeremiah", 3, OF),
+        (15836, "Ezekiel to Malachi, and Matthew 1 to 8", 2, {"start": r"^chambers of imagery"}),
+        (7351, "St. Matthew, Chapters 9 to 28", 3, {}),
+        (8071, "St. Mark", 3, {}),
+        (8200, "St. Luke", 3, OF),
+        (8070, "St. John, Chapters 1 to 14", 3, {}),
+        (8381, "St. John, Chapters 15 to 21", 3, {}),
+        (8397, "The Acts of the Apostles", 3, {}),
+        (13601, "Romans to 2 Corinthians 5", 3, {}),
+        (21190, "2 Corinthians 7 to 1 Timothy", 3, {}),
+        (24674, "Ephesians, the Epistles of Peter, and John", 3, {})):
+    add("maclaren_expositions", number, f"Expositions of Holy Scripture: {books}",
+        "Alexander Maclaren", "1904-1910", "Baptist", "Commentary", 1910, gap=gap, references=True,
+        parents=False, drop=r"^expositions of holy scripture|^volume i+\b", define=("word",),
+        basis="first published 1904 to 1910",
+        notes="The passage in each title is the one the volume's contents page gives.", **more)
