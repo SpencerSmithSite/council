@@ -1,0 +1,372 @@
+"""What `ingest_gutenberg_library.py` takes from Project Gutenberg, and why.
+
+One entry per work: what it is, the year the public-domain claim rests on, and
+any setting its layout needs. Settings, all optional:
+
+  gap         blank lines that open a division (default 4)
+  head        a pattern that opens a division wherever it stands
+  start/stop  the first division kept, and the first one not kept
+  drop/only   divisions left out, or the only ones taken, by heading
+  pages       page marks to remove: "pg" for [Pg 12], "brace" for {12}
+  strip       typographic marks besides _italics_ to remove
+  define/mark/heading_only   how the book sets its footnotes
+  first_line  name a hymn that has only a number by its first line
+  head_gap    blank lines needed before a `head` match (default 1)
+  keep        divisions kept that would otherwise read as front matter
+  rename, replace   (pattern, text) pairs, for a title or for the raw text
+  retitle     the same, for the finished titles of units
+  merge       divisions joined to the one before, by heading
+  parents     False: never put the part's name before the chapter's; "next":
+              only where a chapter follows it at once
+  tables      printed tables to rows; drawn charts and family trees left out
+  reader      a function in gutenberg_library_readers.py, for a book that is
+              not chapters at all: dictionaries, a gazetteer, a harmony
+"""
+
+GROUPS = ["gutenberg_library", "expositors_bible", "maclaren_expositions",
+          "wesley_works", "whitefield_works"]
+
+LEFT_OUT = {
+    34981: "Orthodox Daily Prayers: a 1982 printing, and the file gives no reason it is free",
+    10553: "Tyndale's New Testament: Gutenberg marks this edition copyrighted",
+    70790: "Spiritual Exercises: Coppens's 1916 adaptation, not Ignatius's text",
+    19690: "Newman's Apologia: 22088 is the fuller edition of the same work",
+    39819: "Expositor's Bible index: page numbers into printed volumes",
+    59743: "Wesley's Works 1: Sermons on Several Occasions, already in Council",
+    63452: "Wesley's Works 2: the same",
+    63909: "Wesley's Works 3: the same",
+    68742: "Wesley's Works 5: extracts from William Law",
+    71946: "Wesley's Works 6: extracts from William Law",
+    73261: "Wesley's Works 7: extracts from William Law, and Thomas a Kempis",
+    73353: "Wesley's Works 8: Kempis, Norris, Francke and Scougal, abridged",
+    73617: "Wesley's Works 11: lives of Haliburton, de Renty and Walsh by others",
+    73657: "Wesley's Works 12: lives of Walsh and Brainerd by others",
+    73797: "Wesley's Works 13: Brainerd's letters, and journals by others",
+}
+
+WORKS = []
+
+
+def add(group, number, title, author, when, tradition, kind, published, **more):
+    WORKS.append({"group": group, "id": number, "title": title, "author": author,
+                  "date": when, "tradition": tradition, "kind": kind,
+                  "published": published, **more})
+
+
+def lib(*args, **more):
+    add("gutenberg_library", *args, **more)
+
+
+RENEWALS = ("no renewal found in the US Copyright Office renewal records for {} as "
+            "transcribed on Project Gutenberg, checked 2026-12-21, so its first term "
+            "ran out ({})")
+
+# --- Official teaching -------------------------------------------------------
+
+lib(66484, "The Doctrines and Discipline of the Colored Methodist Episcopal Church",
+    "Colored Methodist Episcopal Church", "1918", "Methodist", "Discipline", 1918,
+    basis="revised edition published 1918", printed=["REVISED EDITION 1918"],
+    strip="=+", smallest=250, always=True,
+    notes="The church's name since 1954 is the Christian Methodist Episcopal Church.")
+
+lib(61614, "The Apostolic Tradition of Hippolytus", "Hippolytus", "c. 215",
+    "Early Church", "Church Order", 1934, translator="Burton Scott Easton",
+    printed=["Copyright 1934, Cambridge University Press"],
+    not_renewed="translation published 1934; " + RENEWALS.format("1961 and 1962", "1962"),
+    notes="Translated with an introduction and notes, which are kept.")
+
+lib(76498, "Evangelical Lutheran Hymn-Book (Abridged Edition)",
+    "Evangelical Lutheran Synod of Missouri, Ohio, and Other States", "1927",
+    "Lutheran", "Hymnal", 1927, basis="copyright 1927", printed=["Copyrighted 1927"],
+    gap=4, head=r"^\d{1,3}$", first_line=True, smallest=700, start=r"^the order of morning",
+    notes="The words only, in the abridged edition, with the synod's orders of service.")
+
+for number, name, year, printed in (
+        (27848, "Hymns of the Greek Church", 1900, []),
+        (28479, "Hymns from the East", 1907, []),
+        (29480, "Hymns from the Morningland", 1911, ["1911"]),
+        (31157, "Hymns from the Greek Office Books", 1904, ["MCMIV"])):
+    lib(number, name, "John Brownlie", str(year), "Eastern Orthodox", "Hymnal", year,
+        translator="John Brownlie", printed=printed, first_line=True, flat=True,
+        drop=r"press notices|index|hymnological works|crown 8vo",
+        notes="English hymns by a Church of Scotland minister, translated or "
+              "suggested from the service books of the Greek Church.")
+
+lib(50040, "The Rule of St. Benedict", "Benedict of Nursia", "c. 530", "Catholic",
+    "Rule", 1948, translator="Leonard J. Doyle",
+    not_renewed="translation published 1948; " + RENEWALS.format("1975 and 1976", "1976"),
+    notes="The dates over each portion are the days on which it is read aloud.")
+
+# --- Pivotal figures ---------------------------------------------------------
+
+lib(38116, "Letters from Rome on the Council", "Johann Joseph Ignaz von Döllinger",
+    "1869-1870", "Old Catholic", "Letters", 1870,
+    basis="authorised English translation published 1870", printed=["1870"],
+    mark="paren", heading_only=("number",),
+    notes="Published in the Allgemeine Zeitung over the name Quirinus during the "
+          "First Vatican Council, from letters sent to Döllinger from Rome.")
+
+lib(77359, "Letters of John Huss Written During His Exile and Imprisonment", "Jan Hus",
+    "1846", "Moravian", "Letters", 1846, translator="Campbell Mackenzie",
+    basis="this English translation published 1846", printed=["MDCCCXLVI"], strip="=+",
+    drop=r"^works published|^letters$",
+    notes="With Martin Luther's preface, and Émile de Bonnechose's introduction "
+          "and notes.")
+
+LUTHER = "Martin Luther"
+lib(48193, "Commentary on Genesis, Vol. I: Luther on the Creation", LUTHER, "1535-1545",
+    "Lutheran", "Commentary", 1904, translator="John Nicholas Lenker",
+    basis="this translation published 1904", printed=["COPYRIGHT, 1904"],
+    notes="Chapters 1 to 4. Based on Henry Cole's translation, revised.")
+lib(27978, "Commentary on Genesis, Vol. II: Luther on Sin and the Flood", LUTHER,
+    "1535-1545", "Lutheran", "Commentary", 1910, translator="John Nicholas Lenker",
+    basis="this translation published 1910", printed=["Copyright, 1910"],
+    notes="Chapters 4 to 9.")
+lib(1549, "Commentary on the Epistle to the Galatians", LUTHER, "1535",
+    "Lutheran", "Commentary", 1939, translator="Theodore Graebner",
+    not_renewed="this abridged translation published about 1937 to 1939; "
+                + RENEWALS.format("the years its renewal fell due", "1965 to 1967"),
+    gap=4, head=r"^VERSES?\.? \d+",
+    notes="Abridged by the translator, Theodore Graebner, whose preface says so.")
+lib(28464, "Epistle Sermons, Vol. II: Epiphany, Easter and Pentecost", LUTHER, "1909",
+    "Lutheran", "Sermon", 1909, translator="John Nicholas Lenker",
+    basis="this translation published 1909", printed=["Copyright, 1909"],
+    notes="From Luther's Church Postil.")
+lib(30619, "Epistle Sermons, Vol. III: Trinity Sunday to Advent", LUTHER, "1909",
+    "Lutheran", "Sermon", 1909, translator="John Nicholas Lenker",
+    basis="this translation published 1909", printed=["Copyright, 1909"],
+    notes="From Luther's Church Postil.")
+lib(29678, "The Epistles of St. Peter and St. Jude Preached and Explained", LUTHER,
+    "1523-1524", "Lutheran", "Commentary", 1859, translator="E. H. Gillett",
+    basis="this translation published 1859", printed=["in the year 1859"])
+lib(75892, "A Manual of the Book of Psalms", LUTHER, "1837", "Lutheran", "Commentary",
+    1837, translator="Henry Cole", basis="this translation published 1837",
+    printed=["MDCCCXXXVII"], drop=r"^the printer$|^now first|^published",
+    notes="Luther's summaries of the Psalms.")
+
+PHILADELPHIA = dict(basis="this translation copyright 1915", printed=["Copyright, 1915"],
+                    translator="Philadelphia Edition (A. J. Holman Company)")
+OWN_WORK = "From the Works of Martin Luther, Philadelphia Edition, vol. {}. The editors' " \
+           "introduction and notes are kept; their marginal summaries are not."
+
+CALVIN = dict(translator="David Constable", basis="this translation published 1858",
+              printed=["in the year 1858"], drop=r"^calvin.s letters\W*$",
+              rename=[(r"^(?=[IVXLC]+\. — )", "Letter ")])
+lib(45423, "Letters of John Calvin, Vol. I", "John Calvin", "1528-1545", "Reformed",
+    "Letters", 1858, notes="Compiled and annotated by Jules Bonnet.", **CALVIN)
+lib(45463, "Letters of John Calvin, Vol. II", "John Calvin", "1545-1553", "Reformed",
+    "Letters", 1858, notes="Compiled and annotated by Jules Bonnet.", **CALVIN)
+lib(40886, "The Works of John Knox, Vol. 2 (of 6)", "John Knox", "1559-1567", "Reformed",
+    "History", 1895, basis="David Laing's edition, published 1846 to 1864, reprinted 1895",
+    printed=["MDCCCXCV"], drop=r"^index", parents=False,
+    rename=[(r"^The Preface$", "The Confessioun of Faith")],
+    retitle=[(r"^The Confessioun of Faith: (?=The (?:Act|Meanyng|Prayer|Last|Quene)|Pleis)",
+              "The Third Booke of the Progresse of Trew Religioun: "),
+             (r"^The Preface — To the Buke of Discipline: ", "The Buke of Discipline: ")],
+    notes="Books III to V of the History of the Reformation, in Knox's own spelling, "
+          "with the Scots Confession and the First Book of Discipline inside Book III. "
+          "Book V is by a continuator. Laing's notes are kept.")
+
+lib(654, "Grace Abounding to the Chief of Sinners", "John Bunyan", "1666", "Baptist",
+    "Autobiography", 1905, basis="written 1666; this edition 1905", printed=["1905"],
+    define=("bracket", "word"), mark="brace", heading_only=("brace",),
+    replace=[(r"^\{7\}  The marginal summaries have not been included in this Project\nGutenberg eText\.—DP\.\n", ""),
+             (r"summaries\{7\}|\{7\}(?=[\s.,])", "")],
+    notes="With A Relation of My Imprisonment, and the early continuation of his life.")
+
+BAXTER = dict(basis="written 1673; this text is the 1846 edition", tradition="Reformed")
+for number, part, extra in (
+        (41633, "Part 1: Christian Ethics", {"drop": r"^=?soli deo|^a christian directory|^the practical works", "parents": "next"}),
+        (43800, "Part 2: Christian Economics", {}),
+        (44655, "Part 3: Christian Ecclesiastics", {}),
+        (43967, "Part 4: Christian Politics", {"drop": r"^end of vol"})):
+    lib(number, f"A Christian Directory, {part}", "Richard Baxter", "1673", "Reformed",
+        "Treatise", 1846, basis="written 1673; this text is the edition of 1846", **extra)
+
+lib(34736, "True Christianity", "Johann Arndt", "1605-1610", "Lutheran", "Treatise", 1868,
+    translator="Anton Wilhelm Böhm", basis="this edition of the 1712 translation published 1868",
+    printed=["1868"], heading_only=("number",), mark="paren", head=r"^Chapter [IVXL]+\.$",
+    notes="Böhm's translation as revised by Charles F. Schaeffer, whose introduction is kept.")
+
+lib(35110, "An Essay on the Development of Christian Doctrine", "John Henry Newman", "1845",
+    "Catholic", "Treatise", 1890, basis="written 1845, this edition's preface dated 1878",
+    printed=["February 2, 1878"], strip="=+",
+    define=("bracket",), heading_only=(), notes="The text of the 1878 edition.")
+lib(22088, "Apologia Pro Vita Sua", "John Henry Newman", "1864", "Catholic", "Autobiography",
+    1890, basis="written 1864, this edition 1890", printed=["1890"],
+    keep=r"^i make these extracts")
+lib(34022, "An Essay in Aid of a Grammar of Assent", "John Henry Newman", "1870", "Catholic",
+    "Treatise", 1874, basis="written 1870, this edition 1874", printed=["1874"],
+    heading_only=("number",), mark="paren")
+for number, roman, last in ((24256, "VII", "VII"), (24284, "VIII", "VIII")):
+    lib(number, f"Parochial and Plain Sermons, Vol. {roman}", "John Henry Newman", "1868",
+        "Catholic", "Sermon", 1891, basis="first published 1868, this printing 1891",
+        printed=["1891"], start=r"^sermon i\b",
+        notes="Preached while Newman was vicar of St Mary's, Oxford, before he became "
+              "a Catholic, and republished by him afterwards.")
+
+lib(8120, "The Life of St. Teresa of Jesus", "Teresa of Ávila", "1565", "Catholic",
+    "Autobiography", 1904, translator="David Lewis",
+    basis="this translation published 1870, this edition 1904", printed=["1904"],
+    gap=3, head=r"^Relation 1\.$", prepare="notes_after_chapters",
+    drop=r"^annals|^the life of ?(?:st|$)",
+    notes="With the Relations, and the notes of Lewis and of Benedict Zimmerman.")
+lib(16772, "The Story of a Soul", "Thérèse of Lisieux", "1898", "Catholic", "Autobiography",
+    1922, translator="Thomas N. Taylor", basis="this translation published 1912, this edition 1922",
+    printed=["1912"], gap=4, head_gap=2,
+    head=r"^(?:CHAPTER [IVX]+\b.*|DEDICATION|PREFACE|PROLOGUE.*|[IVX]+|[A-Z\"][A-Z' :,.\"!?-]{5,})$",
+    parent=r"^(?:Letters? |Letters$)", drop=r"^note to this|^soeur therese of|^nihil|^end of the auto|^dedication.{0,3} preface",
+    rename=[(r"^The Autobiography of Soeur Therese.*$", "Autobiography")],
+    notes="With the Counsels and Reminiscences, letters, prayers and selected poems.")
+lib(7403, "Letters of Catherine Benincasa", "Catherine of Siena", "1370-1380", "Catholic",
+    "Letters", 1905, translator="Vida Dutton Scudder", basis="this translation published 1905",
+    drop=r"^table of persons", head=r"^TO [A-Z][A-Z .,'-]{6,}", head_gap=2,
+    notes="A selection, with the translator's introductions.")
+lib(72411, "The Glories of Mary", "Alphonsus Liguori", "1750", "Catholic", "Treatise", 1852,
+    basis="this translation published 1852", printed=["in the year 1852"])
+lib(38326, "The Ecclesiastical History of the English People", "Bede", "731", "Early Church",
+    "History", 1907, translator="A. M. Sellar", basis="this translation published 1907",
+    printed=["1907"], heading_only=("number",), mark="paren", head=r"^Chap\. [IVXL]+\. ",
+    notes="A revision of J. A. Giles's translation, with the translator's life of Bede and notes.")
+lib(25761, "The Life of St. Malachy of Armagh", "Bernard of Clairvaux", "c. 1149", "Catholic",
+    "History", 1920, translator="H. J. Lawlor", basis="this translation published 1920",
+    printed=["1920"], drop=r"^principal auth|^names of irish",
+    tables=True, head=r"^SERMON I+\.?$", rename=[(r"^Here begins the life of Malachy the Bishop — ", "")],
+    notes="With Bernard's letters and sermons on Malachy, and the translator's introduction and notes.")
+lib(58783, "The Letters of S. Ambrose, Bishop of Milan", "Ambrose", "379-397", "Early Church",
+    "Letters", 1881, translator="H. Walford", basis="this translation published 1881",
+    printed=["1881"], heading_only=("dash",), drop=r"^epistola |^printed|^to the memory|^the$|^index",
+    notes="The Library of the Fathers edition of all ninety-one letters, except V and VI, which it "
+          "prints in Latin only. The Letters already in Council are the Nicene and Post-Nicene "
+          "Fathers' selection.")
+
+# --- Study aids --------------------------------------------------------------
+
+for number, vol, printed in ((59133, "I", ["1814"]), (62149, "II", ["1814"]),
+                             (64185, "III", ["1815"]), (65484, "IV", ["1815"])):
+    lib(number, f"A Body of Divinity, Vol. {vol}", "Thomas Ridgley", "1731-1733", "Reformed",
+        "Catechism Exposition", 1815, basis="written 1731 to 1733, this edition 1814 to 1815",
+        rename=[(r"^Quest\.? [^—]* — (?=Quest)", ""), (r"^Quest\.? [^—]* — QUEST", "Quest"), (r"^QUEST", "Quest")],
+        parents="next", define=("word",), drop=r"^now in press|^_?district of|^index",
+        notes="Lectures on the Westminster Larger Catechism, with the American editor James P. "
+              "Wilson's notes.")
+
+for number, vol in ((44035, "1"), (44555, "2"), (45283, "3")):
+    lib(number, f"Systematic Theology, Vol. {vol}", "Augustus Hopkins Strong", "1907", "Baptist",
+        "Systematic Theology", 1907 if vol != "3" else 1909, basis="this edition published 1907 to 1909",
+        drop=r"^index|^christo deo|^indexes|^.the eye sees only", smallest=2500, parent=r"^Part [IVX]+\.",
+        subhead=r"^(?:(?:Section )?[IVX]+\.|\d+\.) .{3,110}[.?]$")
+lib(26909, "Historical Introductions to the Symbolical Books of the Evangelical Lutheran Church",
+    "F. Bente", "1921", "Lutheran", "Introduction", 1921,
+    basis="published in the Concordia Triglotta, 1921",
+    head=r"^(?:[IVX]+\. .{3,120}|\d+\. .{3,140}\.)$", parent=r"^[IVX]+\. ")
+lib(14554, "An Explanation of the Baltimore Catechism of Christian Doctrine", "Thomas L. Kinkead",
+    "1891", "Catholic", "Catechism Exposition", 1921, basis="approved 1891, this printing 1921",
+    printed=["September 5, 1891"], gap=3, items=r"^\*?(\d+) Q\. (.+?)(?= A\. |$)", drop=r"^nihil|^general index",
+    notes="Known as Baltimore Catechism No. 4. Written for teachers: the catechism's own questions "
+          "and answers, each followed by an explanation.")
+lib(53465, "Lessons in the Small Catechism of Dr. Martin Luther", "George Mezger", "1923",
+    "Lutheran", "Catechism Exposition", 1923, printed=["1923."], head=r"^LESSON \d+\.$",
+    start=r"^lesson 1\.")
+lib(13652, "Exposition of the Apostles' Creed", "James Dodds", "1896", "Reformed",
+    "Creed Exposition", 1896, printed=["February_ 1896"], drop=r"^some books|^though i am",
+    start=r"^editorial note")
+
+lib(53884, "A Biblical and Theological Dictionary", "Richard Watson", "1831", "Methodist",
+    "Dictionary", 1832, basis="published 1831, this edition 1832", printed=["in the year 1832"],
+    reader="dictionary", first="AARON", last_page=r"^AN ALPHABETICAL",
+    tail=("Table of Proper Names", r"^AARON, ", r"^JEWISH WEIGHTS", r"^\W*(?i:transcriber)"),
+    headword=r"^([A-ZÆŒÉ][A-ZÆŒÉË’' -]{1,60}?)(?=[,.;:]| \(|, or |\[| [a-zא-ת])",
+    notes="Its science and geography are of 1831.")
+lib(74523, "A Church Dictionary", "Walter Farquhar Hook", "1854", "Anglican", "Dictionary", 1854,
+    printed=["1854"], reader="dictionary", first="ABACUS", last_page=r"^THE END|^JOHN CHILDS|^A LIST",
+    headword=r"^([A-ZÆŒÉ][A-ZÆŒÉË’', -]{1,60}?)(?=[,.;:]| \(|\[| [a-z])",
+    tables=True, notes="The seventh edition.")
+lib(30888, "The American Church Dictionary and Cyclopedia", "William James Miller", "1901",
+    "Anglican", "Dictionary", 1901, printed=["COPYRIGHT, 1901"], pages="brace",
+    reader="dictionary", first="Ablutions", last_page=r"^INDEX",
+    headword=r"^([A-Z][^\n]{0,70}?)\.--",
+    tables=True, notes="For the American Episcopal Church. Its chart of the descent of the liturgies is not "
+    "included.")
+lib(73117, "Names and Places in the Old and New Testament and Apocrypha", "George Armstrong",
+    "1889", "Universal", "Reference", 1889, printed=["1889."], reader="gazetteer",
+    notes="Compiled for the Palestine Exploration Fund. The table's columns are run on, one entry to a "
+          "paragraph. A single ? marks a doubtful identification, ?? a very doubtful one, and a star "
+          "one made by the Survey of Western Palestine.")
+lib(41140, "Bible Atlas: A Manual of Biblical Geography and History", "Jesse Lyman Hurlbut",
+    "1910", "Universal", "Reference", 1910, basis="copyright 1884, this edition 1910",
+    printed=["COPYRIGHT, 1910"], start=r"^the old testament world", drop=r"^index|^chart|^b\.c\.",
+    strip="=+", define=(), tables=True, parents="next", keep=r"^introduction\.?$|^preface to the revised", notes="The text only: the maps, plans and pictures it "
+    "describes are not included, and neither is the chart of Bible history.")
+lib(36264, "A Harmony of the Gospels for Students of the Life of Christ", "A. T. Robertson",
+    "1922", "Baptist", "Harmony", 1922, printed=["COPYRIGHT, 1922"], reader="harmony",
+    notes="The Revised Version in the order of Christ's life. The printed columns are set one Gospel "
+          "after another under each section.")
+
+HENGSTENBERG = dict(translator="Theodore Meyer", pages="pg", head_gap=2,
+                    gap=3, stop=r"^works published|^\.{5,}|^prospectus", head=r"^THE PROPHET [A-Z]+\.?$|^THE PROPHECY OF [A-Z]+\.?$", drop=r"^list of contents|^translated from the german")
+lib(30410, "Christology of the Old Testament, Vol. I", "Ernst Wilhelm Hengstenberg", "1854-1857",
+    "Lutheran", "Commentary", 1868, basis="this translation 1854, this printing 1868",
+    printed=["MDCCCLXVIII"], **HENGSTENBERG)
+lib(30608, "Christology of the Old Testament, Vol. II", "Ernst Wilhelm Hengstenberg", "1854-1857",
+    "Lutheran", "Commentary", 1861, basis="this translation 1856, this printing 1861",
+    printed=["MDCCCLXI"], **HENGSTENBERG)
+lib(50857, "St. Paul's Epistles to the Colossians and to Philemon", "Joseph Barber Lightfoot",
+    "1875", "Anglican", "Commentary", 1875, printed=["1875"], pages="brace",
+    define=("word",), strip="=", drop=r"^index", head=r"^[IVX]+\. \d+(?:[, –-]+\d+)*\]$",
+    rename=[(r"\]$", ""), (r"^(?:Προς Κολασσαεις|We Speak Wisdom.*)$", "To the Colossians"),
+            (r"^Where the Spirit of the Lord.*$", "To Philemon"), (r"^([IVX]+\. \d)", r"Colossians \1")],
+    notes="The introductions, dissertations and commentary, with the Greek text.")
+lib(22237, "Messages from the Epistle to the Hebrews", "Handley C. G. Moule", "1909", "Anglican",
+    "Commentary", 1909, printed=["1909"])
+lib(25221, "Philippian Studies", "Handley C. G. Moule", "1900", "Anglican", "Commentary", 1900,
+    printed=["1900"], strip="=+", parents="next", sliver=500)
+for number, name, year in ((32016, "St. Paul's Epistle to the Ephesians: A Practical Exposition", 1902),
+                           (32673, "St. Paul's Epistle to the Romans: A Practical Exposition, Vol. I", 1902),
+                           (32674, "St. Paul's Epistle to the Romans: A Practical Exposition, Vol. II", 1901)):
+    lib(number, name, "Charles Gore", {32016: "1898", 32673: "1899", 32674: "1900"}[number], "Anglican",
+        "Commentary", year, basis=f"this printing {year}", printed=[str(year)], pages="brace",
+        define=("bracket", "word"), drop=r"^oxford|^london\W*$|^other works|^by the same|^first edition")
+lib(26881, "The Gospel of Luke: An Exposition", "Charles R. Erdman", "1921", "Reformed",
+    "Commentary", 1921, basis="first published 1921 (Princeton Theological Seminary Library's "
+    "catalogue; the file is from a 1936 printing)", printed=["1936"], define=(),
+    drop=r"^the bible text")
+lib(72645, "An Analytical Exposition of Both the Epistles of the Apostle Peter", "William Ames",
+    "1641", "Reformed", "Commentary", 1641, printed=["1641"], head=r"^CHAP(?:TER)?\.? [IVX]+\.$",
+    replace=[(r"\|(?=\w)|(?<=[\w.,;:])\|", "")], merge=r"^(?!chap|the epistle|\d peter)",
+    notes="In the spelling of 1641.")
+
+# --- Luther's Works, Philadelphia Edition ------------------------------------
+# Only what Council lacks in any translation. Left out as already in: the
+# Ninety-five Theses, Good Works, Christian Liberty, the Address to the
+# Nobility and the Babylonian Captivity.
+
+for number, vol, name, when, start, stop, kind in (
+        (31604, "I", "Prefaces to His Works, 1539 and 1545", "1539-1545",
+         r"^selections from luther.s prefaces", r"^the disputation of doctor martin luther", "Preface"),
+        (31604, "I", "A Treatise on the Holy Sacrament of Baptism", "1519",
+         r"^a treatise on the holy sacrament of baptism", r"^a discussion of confession", "Treatise"),
+        (31604, "I", "A Discussion of Confession", "1520", r"^a discussion of confession \(",
+         r"^the fourteen of consolation", "Treatise"),
+        (31604, "I", "The Fourteen of Consolation", "1520", r"^the fourteen of consolation",
+         r"^a treatise on good works", "Treatise"),
+        (31604, "I", "A Treatise on the New Testament, That Is, the Holy Mass", "1520",
+         r"^a treatise on the new testament", r"^the papacy at rome", "Treatise"),
+        (31604, "I", "The Papacy at Rome", "1520", r"^the papacy at rome", r"^scripture references", "Treatise"),
+        (34904, "II", "A Treatise Concerning the Blessed Sacrament and Concerning the Brotherhoods", "1519",
+         r"^(?:works of martin luther )?.*treatise concerning the blessed", r"^a treatise concerning the ban", "Treatise"),
+        (34904, "II", "A Treatise Concerning the Ban", "1520", r"^a treatise concerning the ban",
+         r"^an open letter to the christian nob", "Treatise"),
+        (34904, "II", "A Brief Explanation of the Ten Commandments, the Creed, and the Lord's Prayer", "1520",
+         r"^a brief explanation \(", r"^the eight wittenberg", "Catechism"),
+        (34904, "II", "The Eight Wittenberg Sermons", "1522", r"^the eight wittenberg",
+         r"^that doctrines of men", "Sermon"),
+        (34904, "II", "That Doctrines of Men Are to Be Rejected", "1522", r"^that doctrines of men",
+         r"^scripture references", "Treatise")):
+    lib(number, name, LUTHER, when, "Lutheran", kind, 1915, reader="philadelphia",
+        piece=(start, stop), notes=OWN_WORK.format(vol), **PHILADELPHIA)
+lib(31604, "Letters on the Ninety-five Theses", LUTHER, "1517-1518", "Lutheran", "Letters", 1915,
+    reader="philadelphia", piece=(r"^letter to the archbishop albrecht", r"^a treatise on the holy sacrament of baptism"),
+    skip=(r"^disputation of doctor martin luther", r"^letter to john staupitz"),
+    notes="The letters to Albrecht of Mainz, John Staupitz and Pope Leo X that went with the "
+          "Theses. " + OWN_WORK.format("I"), **PHILADELPHIA)

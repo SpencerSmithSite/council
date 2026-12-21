@@ -57,6 +57,13 @@ tools/data/reformation_units.json
 tools/data/owen_units.json
 tools/data/treasury_units.json
 
+# The Project Gutenberg library, likewise. Fetching is a courtesy-delayed walk
+# over 153 volumes (about 15 minutes); parsing takes one more:
+#
+#     python3 tools/ingest_gutenberg_library.py fetch
+#     python3 tools/ingest_gutenberg_library.py parse
+tools/data/gutenberg_library_units.json
+
 # Local Python environment for the corpus tools (onnxruntime, numpy).
 .venv/
 
