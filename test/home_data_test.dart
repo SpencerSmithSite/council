@@ -14,6 +14,20 @@ import 'package:council/src/services/recent_reading.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  test('recent reading leaves out works the library no longer holds',
+      () async {
+    final at = DateTime(2026, 12, 20);
+    final recent = [
+      RecentReading(
+          sourceId: 7, title: 'Apology', section: null, index: 2, at: at),
+      RecentReading(
+          sourceId: 1, title: 'Bible', section: 'Romans 8', index: 9, at: at),
+    ];
+    final held = await RecentReadingStore.held(recent, (id) async => id == 1);
+    expect(held.map((r) => r.sourceId), [1]);
+    expect(await RecentReadingStore.held(recent, (_) async => true), recent);
+  });
+
   test('recent reading puts the newest first, once per work', () async {
     final store = RecentReadingStore();
     final at = DateTime(2026, 12, 9);

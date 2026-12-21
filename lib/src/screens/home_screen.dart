@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../services/daily_catechism.dart';
 import '../services/daily_verse.dart';
 import '../services/database_service.dart';
+import '../services/packs/pack_provider.dart';
 import '../services/reading_plans.dart';
 import '../services/reading_reminders.dart';
 import '../services/recent_reading.dart';
@@ -56,9 +58,38 @@ class HomeScreenState extends State<HomeScreen> {
   /// M'Cheyne's calendar, for plans that follow it.
   ReadingSchedule? _mcheyne;
 
+  /// Watched so that a collection removed or updated (including works
+  /// withdrawn from the library, which goes at launch) shows here without
+  /// waiting for Home to be shown again.
+  PackProvider? _packs;
+  Map<String, String?> _knownChecksums = const {};
+
   @override
   void initState() {
     super.initState();
+    refresh();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        _packs = context.read<PackProvider>();
+      } on ProviderNotFoundException {
+        return;
+      }
+      _knownChecksums = Map.of(_packs!.installedChecksums);
+      _packs!.addListener(_onPacksChanged);
+    });
+  }
+
+  @override
+  void dispose() {
+    _packs?.removeListener(_onPacksChanged);
+    super.dispose();
+  }
+
+  void _onPacksChanged() {
+    final current = _packs?.installedChecksums;
+    if (current == null || mapEquals(current, _knownChecksums)) return;
+    _knownChecksums = Map.of(current);
     refresh();
   }
 
@@ -67,7 +98,7 @@ class HomeScreenState extends State<HomeScreen> {
   Future<void> refresh() async {
     final verses = await DailyVerses.load();
     final catechisms = await DailyCatechisms.load();
-    final recent = await RecentReadingStore().load();
+    final recent = await _inLibrary(await RecentReadingStore().load());
     final plans = await ReadingPlanStore().load();
     final mcheyne = plans.any((p) => p.schedule != null)
         ? await ReadingSchedule.loadMcheyne()
@@ -81,6 +112,20 @@ class HomeScreenState extends State<HomeScreen> {
       _plans = plans;
     });
     await _loadDetails(recent);
+  }
+
+  /// [recent] less the works the library no longer holds
+  /// ([RecentReadingStore.held]).
+  Future<List<RecentReading>> _inLibrary(List<RecentReading> recent) async {
+    if (recent.isEmpty || !mounted) return recent;
+    try {
+      return await RecentReadingStore.held(
+          recent, context.read<DatabaseService>().hasSource);
+    } catch (_) {
+      // No library to ask yet (or no provider, in some tests): show the
+      // history as stored.
+      return recent;
+    }
   }
 
   /// Applies a change to the plans, then shows them as stored.

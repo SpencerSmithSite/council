@@ -73,6 +73,18 @@ class RecentReadingStore {
   static const key = 'recent_reading';
   static const limit = 8;
 
+  /// [recent] less the works [inLibrary] says the library no longer holds: a
+  /// collection removed, or a work withdrawn from the library, would
+  /// otherwise be offered under Continue reading and open on nothing. Only a
+  /// filter on what is shown: the history keeps them, so a work comes back
+  /// if its collection is installed again.
+  static Future<List<RecentReading>> held(List<RecentReading> recent,
+          Future<bool> Function(int sourceId) inLibrary) async =>
+      [
+        for (final r in recent)
+          if (await inLibrary(r.sourceId)) r,
+      ];
+
   Future<List<RecentReading>> load() async {
     final prefs = await SharedPreferences.getInstance();
     return decode(prefs.getString(key));

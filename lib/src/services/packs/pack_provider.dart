@@ -66,6 +66,10 @@ class PackProvider extends ChangeNotifier {
   /// Fragments physically present, as opposed to collections the reader chose.
   Set<String> get installedFragments => _fragments;
 
+  /// The checksum of each installed fragment. Changes when an update replaces
+  /// a fragment's text in place, which [installedFragments] alone never shows.
+  Map<String, String?> get installedChecksums => _checksums;
+
   /// What this collection would actually cost to add now.
   ///
   /// Zero is a real and common answer: someone holding "Church Fathers"

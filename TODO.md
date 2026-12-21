@@ -959,6 +959,20 @@ These are the things it found wrong or missing in the app as it stands.
       their terms of use before treating either as a source; until then the
       Brethren description should say he isn't in the library rather than
       that nothing of his is transcribed.
+- [ ] **Two explanations of Luther's Small Catechism.** Joseph Stump's
+      and Sverdrup's (Project Gutenberg 9912 and 36081), left out on
+      2026-12-14 as textbooks by figures not pivotal to Lutheranism.
+      Wanted since 2026-12-20, when Captain made study aids part of the
+      scope rule ("Study aids most definitely belong in council as a
+      rule!", then "Let's add them back"). Lutheran tradition, kind
+      Catechism. **Ingested 2026-12-20 (PR 196), not loaded:**
+      `tools/ingest_catechism_explanations.py` writes 78 units for Stump
+      (1910, written in English) and 432 for Sverdrup (Norwegian 1897, H. A.
+      Urseth's translation 1900), all clear of rule 4; the reasoning is in
+      `SOURCES.md`. Left to do, after the 2026.12.20 release: load
+      `tools/data/catechism_explanations_units.json` in the next corpus
+      build, following *Publishing a corpus change*, and check Stump's few
+      transcription slips against a scan.
 - [ ] **Give `universal` its creeds**, as proposed under *Don't have* above.
 - [ ] **Two traditions are not in the taxonomy at all.** The **Catholic
       Apostolic Church** (its 1847 *Liturgy* is public domain) and the
@@ -2440,6 +2454,81 @@ devices each one uses Liquid Glass where it has any interface of its own.
         above): one set of actions (ask, quote and cite, check a quote, open
         a passage) behind both, so the question works the same from Siri and
         from any AI app that speaks MCP. Build the shared layer once.
+
+### Seen in another Bible reading app — added 2026-12-20
+
+From a screenshot of another Bible reading app that Captain shared on
+2026-12-20. It was used to see what Council lacks, not as a model: none of
+its wording, design or layout is copied. Most of what it showed Council
+already has (five highlight colours, the passage action bar, Read Aloud,
+font size, going to a reference from Search) or already plans (*Read
+translations side by side*, and the verse sheet with its lexicon under
+*Tap a verse to see where the library cites it*). These six were missing.
+Captain chose all six on 2026-12-20, the streak in its gentle form.
+
+Red letters, cross references and the planned Strong's lexicon all need to
+know where each verse starts and ends inside the KJV's chapter units
+(`ingest_kjv.py` keeps verse numbers inline), so build that verse map once,
+for all three. None of the three changes unit text, so readers' notes and
+highlights are untouched.
+
+- [ ] **Words of Jesus in red.** An option in the reader's text settings,
+      off by default, that sets the words of Christ in the theme's accent
+      (or a red chosen to suit each theme) in the KJV and any other
+      translation that marks them. The markup is stored beside the text as
+      spans (unit id, start and end in UTF-16, the same offsets annotations
+      use), never as markup inside the unit, so search, Ask and anchors see
+      the same text as now. Source: the CrossWire KJV module (public domain)
+      marks the words of Christ; check its text against Council's KJV
+      verse by verse before trusting its offsets, and record it in
+      SOURCES.md. Both apps, one golden of spans.
+
+- [ ] **Cross references between verses.** Under a verse (in the verse
+      sheet, and in the reader's margin on a wide screen), the verses that
+      relate to it, strongest first, each opening in the reader with the
+      back step below. Candidate data: OpenBible.info's cross references
+      (CC BY; each pair carries a vote count, which gives the order, and
+      the attribution goes in About and SOURCES.md) or the Treasury of
+      Scripture Knowledge (public domain, no ranking). Shipped as a small
+      table in the bundled core or a pack, read by both apps the same way.
+      This is Bible to Bible; *Tap a verse to see where the library cites
+      it* is library to Bible, and the sheet shows both.
+
+- [ ] **Geneva Bible notes.** The 1560 Geneva Bible's margin notes as a
+      commentary on each verse, opening from the verse sheet like the other
+      commentaries. **In scope: Captain, 2026-12-20,** "Study aids most
+      definitely belong in council as a rule!" (now part of rule 2 in
+      SOURCES.md). Still open: the 1560 notes, the fuller 1599 set (Tomson's
+      New Testament notes after Beza, Junius on Revelation), or both. Take
+      it from an original-spelling witness; EEBO-TCP is the likely route (inferred,
+      not checked), and the old-spelling search already handles its
+      spelling. Modern "1599 Geneva Bible" editions are in copyright and
+      must not be the source. Pairs with the Geneva text itself under
+      *More Bible versions* in the ledger.
+
+- [ ] **A verse thread.** While studying, add verses to a running chain
+      (John 1:1, then Genesis 1:1, then Proverbs 8:22...) from the passage
+      action bar or a cross reference; the chain sits numbered at the top
+      of the verse sheet or a side panel, can be reordered or cleared, and
+      saves as a note whose passages open in the reader. A small first step
+      toward *Gather into an outline, then export it*, using the same note
+      passages as *Passages inside a note*.
+
+- [ ] **Back and forward in the reader.** Every jump between passages
+      (a cross reference, a thread step, a Search result, a note's passage)
+      can be stepped back through and forward again: toolbar buttons and
+      ⌘[ / ⌘] on the Mac, the back gesture on iPhone and iPad, the system
+      back on Android. Kept for the session only. Matters once cross
+      references make jumping common.
+
+- [ ] **A gentle reading streak.** A quiet count of days read in a row (a
+      day counts when any reading plan day is marked read or a chapter is
+      read to its end), shown small on Home beside the reading plan. Gentle
+      means: no reminders or notifications about it, no warning before it
+      breaks, no badges, nothing red, and a missed day simply starts the
+      count again without comment. Can be hidden in Settings ▸ Home. Stored
+      on the device with the reading plans, carried by the export and,
+      later, by sync. Both apps.
 
 ### Reading heatmap, quote highlight and new notes — added 2026-12-20
 

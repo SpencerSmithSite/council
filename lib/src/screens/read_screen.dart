@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, mapEquals;
 import 'package:flutter/material.dart';
 import '../theme/floating_insets.dart';
 import '../theme/floating_controls.dart';
@@ -76,7 +76,7 @@ class _ReadScreenState extends State<ReadScreen> {
   // is added or removed — the reader shouldn't have to pull-to-refresh to see a
   // download they just made.
   PackProvider? _packs;
-  Set<String> _knownFragments = {};
+  Map<String, String?> _knownChecksums = {};
 
   @override
   void initState() {
@@ -89,21 +89,22 @@ class _ReadScreenState extends State<ReadScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _packs = context.read<PackProvider>();
-      _knownFragments = _packs!.installedFragments.toSet();
+      _knownChecksums = Map.of(_packs!.installedChecksums);
       _packs!.addListener(_onPacksChanged);
     });
   }
 
   /// Reload the shelf when the *installed set* changes — not on the many
   /// progress ticks a download fires — so newly installed sources appear (and
-  /// removed ones disappear) without a manual refresh.
+  /// removed ones disappear) without a manual refresh. Compared by checksum,
+  /// not only by fragment id: an update replaces a fragment under the same
+  /// id, and the works it adds or drops must show too.
   void _onPacksChanged() {
     final packs = _packs;
     if (packs == null) return;
-    final current = packs.installedFragments;
-    if (current.length != _knownFragments.length ||
-        !current.containsAll(_knownFragments)) {
-      _knownFragments = current.toSet();
+    final current = packs.installedChecksums;
+    if (!mapEquals(current, _knownChecksums)) {
+      _knownChecksums = Map.of(current);
       _loadShelf();
     }
   }
