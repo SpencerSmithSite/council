@@ -1,0 +1,18 @@
+New
+• Notes, highlights and bookmarks follow a work when it's replaced. Anything that can't be placed waits in Notes under Unplaced.
+• Today's Spurgeon on Home: Morning and Evening, or Faith's Checkbook.
+• A daily reminder for your reading plan, at a time you choose.
+• Reading plans: tick off any day, follow the calendar if you like, and M'Cheyne's calendar with four readings a day.
+• Type a reference such as Romans 3:28 in Search to go straight to the verse.
+• Search understands older English spellings: "virtue" finds "vertue", and "heaven" finds "heauen".
+• Ten more official texts, among them Wesley's Notes on the New Testament and the 1662 Book of Common Prayer, plus four more catechisms and five more confessions.
+• Put a line in quote marks in Ask and it tells you whether the quote is real. Each source is marked Exact, Close or In part.
+• See what's in a collection before you download it, download several at once, and find the works inside every collection from the search at the top of Collections.
+• A Collections button at the top of the iPhone Library.
+
+Improved
+• The reading plan and Search Within sheets follow your theme.
+• A clearer glow behind the daily verse in light mode.
+• 67 catechism wording fixes, checked against the printed editions.
+• Continue reading leaves out works you no longer have.
+• The Quaker and Seventh-day Adventist collections are withdrawn from the library. Notes you wrote in them stay in Notes.
