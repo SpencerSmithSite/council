@@ -5,7 +5,7 @@ All notable changes to Council will be documented in this file.
 Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 `30.0.0` predate that scheme and are left as they were written.
 
-## [Unreleased]
+## [2026.12.21+15] - 2026-12-21
 
 ### New
 
@@ -23,6 +23,13 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   Methodism's doctrinal standard joins his Sermons in the Methodist & Wesleyan
   collection: his preface, an introduction to each book, and notes on every
   chapter from Matthew to Revelation.
+- **The 1662 Prayer Book and eight more early English formularies.** The
+  Books of Homilies, Canons of 1604, Jewel's Apology, Savoy Declaration,
+  Westminster Directory for Public Worship, Cambridge Platform, Calvin's
+  Genevan Catechism and the Standard Confession join the library in the
+  spelling of the editions transcribed. Modern queries find their older
+  spellings in Search and Ask; reading and quotations keep the source's own
+  words.
 - **Ask says how close each source is, and whether a quote is real.** Put
   a line in quote marks in a question to Ask, such as *Did Luther say "Here
   I stand"?*, and the answer opens with what Search would say of it: word
@@ -44,6 +51,20 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   the Bible plans: four readings a day from across the Bible, the Old
   Testament once and the New Testament and Psalms twice in a year. Home lists
   the day's four readings, each opening where it starts.
+- **Today's Spurgeon on Home.** A Devotional section under the catechism
+  question gives the day's reading from Spurgeon: *Morning and Evening* (the
+  morning's reading until 5 PM, then the evening's) or *Faith's Checkbook*.
+  Choose which, or hide it, from its menu or in Settings ▸ Home. With the
+  Charles Spurgeon collection downloaded the whole reading opens from there;
+  without it, Home offers the download.
+- **A daily reminder for your reading plan** (iPhone, iPad, Mac, Android).
+  Pick a time in Settings ▸ Home or from a plan's menu, and Council reminds
+  you of the day's portion ("Today: Genesis 4–6"). Tapping it opens the
+  reading. It is off until you turn it on.
+- **Go straight to a Bible verse.** Type a reference such as *Romans 3:28*,
+  *Ps 23* or *jn 3:16* in Search and the chapter opens in the King James
+  Version with the verses marked. In Ask, a question that names a passage
+  offers to pin it, and the chapters it names come first among the sources.
 - **See what's in a collection before you download it.** Tap a collection
   on the Collections page to open it: every work it holds, listed under its
   author, with its size and the Download button. The list is built in, so it
@@ -64,10 +85,15 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Changes
 
+- **Collections on iPhone.** The Library has a Collections button at its top
+  left, so you no longer have to scroll to the bottom of your shelf to add
+  more works.
+- **Council AI and Council Sync, coming soon** (iPhone, iPad, Mac). Settings
+  has a new Account section showing the plans Council will offer. Nothing can
+  be bought or signed in to yet.
 - **Download several collections at once.** While one collection is
   downloading you can start another, and both download side by side, each
   with its own progress. Removing a collection waits until downloads finish.
-
 - **The daily verse has a clearer glow in light mode.** The soft wash behind
   the verse uses a lighter tint of your theme's accent colour.
 - **A line found only in part is labelled In part, not Close,** in Search
@@ -94,7 +120,16 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Fixes
 
-- **Catechism wording.** 59 typing and scanning errors in the catechisms'
+- **Reading plan and Search and Ask Within sheets follow your theme.** On
+  iPhone, iPad and Mac, the sheet for beginning a reading plan and the one
+  for choosing an author or work to search within now use your theme's
+  colours and its light or dark mode, like the rest of the app.
+- **The Library shows updated collections straight away** (Android, Windows,
+  Linux). New works brought by "Update all" appear without restarting the app.
+- **Continue reading leaves out works you no longer have,** such as a removed
+  collection or a work withdrawn from the library, instead of opening on an
+  empty page.
+- **Catechism wording.** 67 typing and scanning errors in the catechisms'
   e-texts are corrected to match the printed editions: "dumb images" (not
   "dump") in Heidelberg 98, "chastity" in Westminster 71, the Westminster
   preface to the Ten Commandments as the 1647 text has it, a page heading

@@ -61,6 +61,11 @@ submitting to the App Store is the step left, tracked in `apple/PLAN.md`
 Phase 9. GitHub keeps marking app releases as pre-releases whatever happens
 here, because the repository's "latest" release must stay the content packs.
 
+**2026-12-21:** 2026.12.21 (15) is out for Mac, Android, Windows and Linux,
+with `corpus-v20` as the latest release, and build 15 for iPhone and iPad is
+uploaded to App Store Connect. The Mac app stays off TestFlight: it isn't
+sandboxed, and ships as the notarised DMG.
+
 **Verified by hand, 2026-08-06:** a physical Android phone, a Mac, an iPhone
 and an iPad all run the app with the AI features working. The gaps that remain
 — the Windows and Linux update hand-off, a desktop model download — are
@@ -517,11 +522,8 @@ Ordered by how badly the absence distorts an answer.
       keeping every existing source, unit and chunk row unchanged and
       retaining ID space 4. Both apps pass real-fragment fresh installs and
       upgrades and retain all paragraph and gap marks in reader segmentation.
-      Left open until it reaches readers, as Wesley's Notes is: the packs go
-      out with the next release, built from SHRAN's staged version-4 library
-      (`wesley-notes/dist/eebo-v4`), never from a fresh import. Captain's
-      read in the Flutter app comes first. See
-      `docs/handoff-2026-12-18-eebo.md`.
+      **Shipped 2026-12-21** in `corpus-v20`, with app 2026.12.21 (15), all
+      nine works. See `docs/handoff-2026-12-18-eebo.md`.
 - [ ] **Scottish Book of Common Prayer (1912)** — the thing Gutenberg 29622
       actually is, already cached at `.cache/gutenberg/bcp29622.txt`. Public
       domain on date (1912, well before the 1929 cutoff) and a genuine Anglican
@@ -645,7 +647,7 @@ and in `~/Documents/council research/research/acquisition-roadmap.md`.
 5. [ ] More Eastern Orthodox. Three sources is a tradition that exists, not one
        that is covered.
 6. [ ] The remaining public-domain Bible versions.
-6a. [ ] **Wesley's Notes on the New Testament** — CCEL, public domain, and the
+6a. [x] **Wesley's Notes on the New Testament** — CCEL, public domain, and the
        cheapest correction available: it is the only item on this list that a
        shipped pack description had already promised. **Built 2026-12-17**
        (`ingest_wesley_notes.py`, 349 units, corroborated against three
@@ -653,8 +655,8 @@ and in `~/Documents/council research/research/acquisition-roadmap.md`.
        2026-12-18:** 349 new units and 1,650 new vectors, existing rows
        unchanged, id space 4 unchanged. The release candidate is
        `wesley-notes/dist/corpus-v20` (one updated Methodist fragment and the
-       other 51 from the prepared v20). Still unpublished: it goes with the
-       pending app release for space 4. See
+       other 51 from the prepared v20). **Shipped 2026-12-21** in
+       `corpus-v20`, with app 2026.12.21 (15). See
        `docs/handoff-2026-12-17-wesley-notes.md` for checks and release steps.
 6b. [x] **A Wikisource ingester** — done 2026-08-30, `ingest_wikisource.py`,
        and it brought Vatican I, thirty Leonine encyclicals, the Dordrecht
@@ -852,7 +854,9 @@ and pivotal figures with public-domain English. The candidate works are in
 `SOURCES.md` under *Library research — 2026-12-14*; nothing was ingested.
 These are the things it found wrong or missing in the app as it stands.
 
-- [ ] **Withdraw the Quaker and Adventist collections.** Decided by Captain
+- [x] **Withdraw the Quaker and Adventist collections.** Done 2026-12-21:
+      `corpus-v20` became the latest release together with app 2026.12.21
+      (15), which removes both collections from devices. Decided by Captain
       on 2026-12-15 (*Captain's rules*, rule 1, in `SOURCES.md`): the Quakers
       reject baptism, the Lord's Supper and pastoral authority, and the
       Adventists rest on Ellen G. White as a prophet. Eleven works: Barclay's
@@ -939,6 +943,14 @@ These are the things it found wrong or missing in the app as it stands.
       candidate for the next release; don't import the nine works again,
       since the ledger already holds their ids. Use the December 19 handoff
       section for this candidate.
+
+      **Published 2026-12-21** as `corpus-v20` (742 works, 52 files, id
+      space 4, manifest SHA-256 `7a6fa11b…`), with 30 new files and 22 reused
+      from `corpus-v19`. Updating from 2026.12.13 was tested on an Android
+      emulator and on iPhone and iPad simulators: both collections go, and
+      notes written in them are kept. The website's source list was
+      regenerated from the same library (spencersmith.site PR 71). The
+      candidates described above are history.
 - [ ] **Give the Marganitha its name.** Abdisho's *Marganitha*, the Church
       of the East's own doctrinal manual, is in the library as Appendix B of
       Badger's vol. II, and nothing on the shelf, in Search or in a citation
@@ -1212,6 +1224,14 @@ see; the Mac's came off.
       than in the repo.
 
 ## App work
+
+- [ ] **A dropped connection mid-download shows a raw error on Android.**
+      Found 2026-12-21 testing rc3 (also in rc2): if the connection drops
+      while a collection downloads on Android, Collections shows the raw
+      error with a very long web address. Pressing Download again finishes
+      it. Fix after the 2026.12.21 release: say plainly that the download
+      stopped and offer to try again, with no address. Check the other
+      platforms for the same message.
 
 - [x] **Download several collections at once.** Done 2026-12-20, both
       apps. Captain asked (2026-12-20) to start a second collection while the
