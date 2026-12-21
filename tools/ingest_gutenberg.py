@@ -101,8 +101,8 @@ def to_int(value):
     return total or None
 
 
-def fetch():
-    for work in WORKS:
+def fetch(works=WORKS):
+    for work in works:
         path = CACHE / f"{work['id']}.txt"
         if path.exists():
             print(f"  cached  {work['title']} ({path.stat().st_size:,} bytes)")

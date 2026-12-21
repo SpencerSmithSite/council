@@ -108,7 +108,7 @@ struct DailyDevotionalSection: View {
     @ViewBuilder
     private func downloadOffer(pack: String) -> some View {
         let library = model.packLibrary
-        if library.busyID == pack || fetching {
+        if library.isBusy(pack) || fetching {
             // The percentage sits beside the bar rather than after the title:
             // beside Evening reading on an iPhone the title has about 270
             // points, and "· 13%" wrapped onto a line of its own.
@@ -116,10 +116,10 @@ struct DailyDevotionalSection: View {
                 Text("Downloading Spurgeon\u{2019}s works")
                     .font(.quietSecondary)
                     .foregroundStyle(palette.secondaryLabel)
-                if library.busyID == pack, library.progress > 0 {
+                if library.isBusy(pack), library.progress(of: pack) > 0 {
                     HStack(spacing: QuietSpace.m) {
-                        ProgressView(value: library.progress)
-                        Text(library.progress.formatted(.percent.precision(.fractionLength(0))))
+                        ProgressView(value: library.progress(of: pack))
+                        Text(library.progress(of: pack).formatted(.percent.precision(.fractionLength(0))))
                             .font(.quietMeta)
                             .foregroundStyle(palette.secondaryLabel)
                             .monospacedDigit()
@@ -141,7 +141,7 @@ struct DailyDevotionalSection: View {
                 .font(.quietSecondary.weight(.medium))
                 .foregroundStyle(palette.accent)
                 .buttonStyle(.glass)
-                .disabled(library.busyID != nil || !library.attached)
+                .disabled(library.removingID != nil || !library.attached)
                 Text(problem ?? downloadNote(pack: pack))
                     .font(.quietMeta)
                     .foregroundStyle(palette.secondaryLabel)
@@ -175,8 +175,7 @@ struct DailyDevotionalSection: View {
                 : "Couldn\u{2019}t reach the library. Try again later."
             return
         }
-        await library.install(collection)
-        if library.error != nil { problem = "The download didn\u{2019}t finish. Try again." }
+        if await library.install(collection) != nil { problem = "The download didn\u{2019}t finish. Try again." }
         if let devotionals = DailyDevotionals.bundled { await checkInstalled(devotionals) }
     }
 

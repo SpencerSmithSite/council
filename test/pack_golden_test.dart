@@ -11,7 +11,9 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:council/src/services/database_service.dart';
+import 'package:council/src/services/packs/pack_catalogue.dart';
 import 'package:council/src/services/packs/pack_manifest.dart';
+import 'package:council/src/services/packs/pack_provider.dart';
 import 'package:council/src/services/packs/pack_service.dart';
 
 /// The pack golden fixtures in `shared/golden/packs/`, replayed through the
@@ -341,6 +343,63 @@ void main() {
     expect(await service.removeWithdrawn({'f-beta'}), isFalse);
     expect(await service.removeWithdrawn(const {}), isFalse);
     expect(changed, 1);
+    service.dispose();
+  });
+
+  // Not a fixture scenario either: the reader pressing Download on a second
+  // collection while the first is still downloading. The two share f-alpha,
+  // which must be fetched and merged once, and the library must end exactly
+  // as installing them one after the other leaves it.
+  test('two collections downloading at once share what they both need',
+      () async {
+    final release = _Release('.');
+    final service = PackService(
+      db,
+      client: release.client,
+      manifestUrl: release.manifestUrl,
+    );
+    final manifest = await service.fetchManifest();
+    Collection named(String id) =>
+        manifest.collections.firstWhere((c) => c.id == id);
+
+    await Future.wait([
+      service.install(named('golden-alpha'), manifest, idSpace: appIdSpace),
+      service.install(named('golden-all'), manifest, idSpace: appIdSpace),
+    ]);
+
+    expect(release.requests..sort(), ['f-alpha.db.gz', 'f-beta.db.gz'],
+        reason: 'each fragment fetched once');
+    await expectState('expected/2-all.json', 'both at once');
+    final attached = await db.rawQuery('PRAGMA database_list');
+    expect(attached.map((r) => r['name']), isNot(contains('pack')));
+    final workspace = Directory(p.join(support.path, 'packs'));
+    if (workspace.existsSync()) expect(workspace.listSync(), isEmpty);
+    service.dispose();
+  });
+
+  test('Browse starts a second download while the first is still going',
+      () async {
+    final release = _Release('.');
+    final service = PackService(
+      db,
+      client: release.client,
+      manifestUrl: release.manifestUrl,
+    );
+    final packs = PackProvider(service, const PackCatalogue({}, {}));
+    await packs.refresh();
+    Collection named(String id) =>
+        packs.manifest!.collections.firstWhere((c) => c.id == id);
+
+    final first = packs.install(named('golden-alpha'));
+    final second = packs.install(named('golden-beta'));
+    expect(packs.downloading.toSet(), {'golden-alpha', 'golden-beta'});
+    expect(packs.isBusy('golden-alpha') && packs.isBusy('golden-beta'), isTrue);
+    // Asking again for one under way waits for it rather than starting over.
+    expect(identical(packs.install(named('golden-alpha')), first), isTrue);
+
+    expect(await Future.wait([first, second]), [null, null]);
+    expect(packs.busy, isFalse);
+    expect(packs.installed, {'golden-alpha', 'golden-beta'});
     service.dispose();
   });
 

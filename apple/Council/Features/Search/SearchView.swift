@@ -1058,6 +1058,7 @@ struct LibraryScopeControl: View {
             LibraryScopePicker(selection: Binding(
                 get: { scope },
                 set: { new in withAnimation(reduceMotion ? nil : .smooth) { scope = new } }))
+            .councilSheet()
         }
     }
 
@@ -1120,6 +1121,7 @@ struct LibraryScopePicker: View {
                         Button(role: .close) { dismiss() }
                     }
                 }
+                .councilScreenBackground(grouped: true)
         }
         .task(id: model.contentRevision) { await load() }
         .presentationDetents([.medium, .large])
@@ -1208,6 +1210,7 @@ struct LibraryScopePicker: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(chosen ? .isSelected : [])
+        .quietListRow()
     }
 
     private func load() async {

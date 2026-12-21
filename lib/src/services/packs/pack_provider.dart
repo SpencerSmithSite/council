@@ -56,9 +56,22 @@ class PackProvider extends ChangeNotifier {
   String? _error;
   bool _loading = false;
 
-  /// Pack id currently downloading, and its progress in 0..1.
-  String? _busyId;
-  double _progress = 0;
+  /// Collections downloading, each with its progress in 0..1. Several at
+  /// once: a reader who starts a second download while the first is still
+  /// going should not have to wait for it, or come back to press the button
+  /// again.
+  final Map<String, double> _progress = {};
+
+  /// Each download in flight, so asking again for one already under way
+  /// (from Browse and then from Ask's notice, say) waits for it rather than
+  /// starting another.
+  final Map<String, Future<String?>> _running = {};
+
+  /// The collection being removed. A removal waits for every download to
+  /// finish and blocks new ones while it runs: it decides which fragments no
+  /// other collection needs from the collections recorded as installed, and
+  /// one still downloading is not recorded yet.
+  String? _removingId;
 
   PackManifest? get manifest => _manifest;
   Set<String> get installed => _installed;
@@ -79,8 +92,21 @@ class PackProvider extends ChangeNotifier {
       _manifest?.bytesToInstall(collection, _fragments) ?? 0;
   String? get error => _error;
   bool get loading => _loading;
-  String? get busyId => _busyId;
-  double get progress => _progress;
+  /// Whether anything is downloading or being removed.
+  bool get busy => _progress.isNotEmpty || _removingId != null;
+
+  /// Whether a removal is running, which holds every other operation.
+  bool get removing => _removingId != null;
+
+  /// The collections downloading now.
+  Iterable<String> get downloading => _progress.keys;
+
+  /// Whether [id] is downloading or being removed.
+  bool isBusy(String id) => _progress.containsKey(id) || _removingId == id;
+
+  /// How far [id]'s download has got, in 0..1; 0 when it is not downloading
+  /// or no bytes have arrived yet.
+  double progressOf(String id) => _progress[id] ?? 0;
 
   bool isInstalled(String id) => _installed.contains(id);
 
@@ -116,7 +142,8 @@ class PackProvider extends ChangeNotifier {
   }
 
   /// Brings every installed collection up to date, one at a time, stopping at
-  /// the first failure (which [error] then describes). Each update leaves the
+  /// the first failure (which [error] then describes). One at a time rather
+  /// than all at once so that a failure stops the rest instead of racing them. Each update leaves the
   /// old copy in place until its replacement is downloaded and checked, and
   /// highlights and notes are re-found in the new text when next shown.
   Future<void> updateAll() async {
@@ -124,8 +151,7 @@ class PackProvider extends ChangeNotifier {
       // Re-checked each time: a fragment shared with a collection updated a
       // moment ago is current now.
       if (bytesToUpdate(collection) == 0) continue;
-      await install(collection);
-      if (_error != null) return;
+      if (await install(collection) != null) return;
     }
   }
 
@@ -154,7 +180,7 @@ class PackProvider extends ChangeNotifier {
     final withdrawn = _manifest?.withdrawn ?? const <String>{};
     final traditions = _manifest?.withdrawnTraditions ?? const <String>{};
     try {
-      if (_busyId == null &&
+      if (!busy &&
           await _service.removeWithdrawn(withdrawn, traditions: traditions)) {
         await _loadLocal();
       }
@@ -166,15 +192,30 @@ class PackProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> install(Collection collection) async {
+  /// Downloads [collection], alongside any other download already running.
+  /// Returns why it failed, or null when it worked; [error] says so too, for
+  /// screens that show the latest failure.
+  Future<String?> install(Collection collection) {
+    final running = _running[collection.id];
+    if (running != null) return running;
     final manifest = _manifest;
-    if (manifest == null || _busyId != null) return;
+    if (manifest == null || _removingId != null) return Future.value();
 
-    _busyId = collection.id;
-    _progress = 0;
+    // A block, not an arrow: remove() returns this very future, and
+    // whenComplete would wait for it, forever.
+    final future = _install(collection, manifest).whenComplete(() {
+      _running.remove(collection.id);
+    });
+    _running[collection.id] = future;
+    return future;
+  }
+
+  Future<String?> _install(Collection collection, PackManifest manifest) async {
+    _progress[collection.id] = 0;
     _error = null;
     notifyListeners();
 
+    String? failure;
     try {
       await _service.install(
         collection,
@@ -183,27 +224,29 @@ class PackProvider extends ChangeNotifier {
         onProgress: (received, total) {
           if (total <= 0) return;
           final next = received / total;
+          final last = _progress[collection.id] ?? 0;
           // Notifying on every chunk rebuilds the list hundreds of times a
           // second for no visible gain.
-          if (next - _progress >= 0.01 || next >= 1) {
-            _progress = next;
+          if (next - last >= 0.01 || next >= 1) {
+            _progress[collection.id] = next;
             notifyListeners();
           }
         },
       );
       await _loadLocal();
     } catch (error) {
-      _error = '$error';
+      failure = '$error';
+      _error = failure;
     } finally {
-      _busyId = null;
-      _progress = 0;
+      _progress.remove(collection.id);
       notifyListeners();
     }
+    return failure;
   }
 
   Future<void> uninstall(Collection collection) async {
-    if (_busyId != null) return;
-    _busyId = collection.id;
+    if (busy) return;
+    _removingId = collection.id;
     _error = null;
     notifyListeners();
 
@@ -213,7 +256,7 @@ class PackProvider extends ChangeNotifier {
     } catch (error) {
       _error = '$error';
     } finally {
-      _busyId = null;
+      _removingId = null;
       notifyListeners();
     }
   }

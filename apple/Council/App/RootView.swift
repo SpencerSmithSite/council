@@ -5,9 +5,12 @@ import SwiftUI
 /// lib/main.dart, in the Quiet design's order: Home (the day's verse and
 /// where the reader left off), Library (the shelf), Ask, and Notes, whose
 /// section holds Notes, Bookmarks and Chat History. Collections (adding
-/// material) is a sidebar tab, and in the compact tab bar is reached from the
-/// Library, which links to it. Search gets the system search tab, which the
-/// Flutter app folds into the Library.
+/// material) is a sidebar tab. The compact tab bar has no room for it (a
+/// sixth tab makes a More tab), so on iPhone it is the Library's: a button in
+/// the Library's toolbar pushes it (`ReadingRoute.collections`), and
+/// choosing Collections from the keyboard or narrowing an iPad that showed it
+/// opens it there. Search gets the system search tab, which the Flutter app
+/// folds into the Library.
 ///
 /// Only standard components, so the tab bar on iPhone, the sidebar on iPad and
 /// Mac, and their Liquid Glass all come from the system.
@@ -246,7 +249,7 @@ struct RootView: View {
                 TabLabel("Library", systemImage: "books.vertical")
             }
             // Sidebar only: in the compact tab bar a sixth tab would make a
-            // More tab, so there Collections is reached from the Library.
+            // More tab, so there Collections is pushed in the Library tab.
             Tab(value: .browse) {
                 NavigationStack(path: keptPath(for: .browse)) { BrowseView(query: $collectionsQuery).settingsToolbar().readingDestinations() }
             } label: {
@@ -433,7 +436,7 @@ struct RootView: View {
     /// `selection` mapped onto a tab that is visible at this width: a list
     /// becomes the compact Notes tab with that list pushed, and that tab
     /// becomes the list it has pushed (or Notes), and Collections becomes
-    /// Library, which links to it.
+    /// Library, where it is pushed (`show(_:)`, `adoptVisibleSelection()`).
     ///
     /// The TabView is only ever shown this, never `selection` itself, because
     /// UIKit asserts if the selected tab is hidden, even for one frame, and a
@@ -449,12 +452,16 @@ struct RootView: View {
     }
 
     /// Switches to `section`, by way of the compact Notes tab when it's one of
-    /// the lists and the tab bar is the compact one.
+    /// the lists and the tab bar is the compact one, and by way of the
+    /// Library when it's Collections there.
     private func show(_ section: Section) {
         if case .list(let destination) = section, isCompact {
             libraryPath = NavigationPath([destination])
             libraryList = destination
             selection = .library
+        } else if section == .browse, isCompact {
+            readPath = NavigationPath([ReadingRoute.collections])
+            selection = .read
         } else {
             selection = section
         }
@@ -504,6 +511,7 @@ struct RootView: View {
     /// After a resize, make the mapping real, so the reader comes back to the
     /// same list at either width: Bookmarks in the sidebar becomes Notes →
     /// Bookmarks in the tab bar, and Notes → Bookmarks becomes Bookmarks again.
+    /// Collections in the sidebar becomes Library → Collections.
     private func adoptVisibleSelection() {
         let visible = visibleSelection
         switch (selection, visible) {
@@ -513,6 +521,8 @@ struct RootView: View {
         case (.library, .list):
             libraryPath = NavigationPath()
             libraryList = nil
+        case (.browse, .read):
+            readPath = NavigationPath([ReadingRoute.collections])
         default:
             break
         }
