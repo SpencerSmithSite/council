@@ -269,7 +269,18 @@ agent's.
 ## Branches, pull requests and the changelog
 
 - Work on a branch and open a **draft** pull request. Never push to `main`.
-  Merging is Captain's decision.
+  Merging is Captain's decision, given in advance for a PR that has been
+  through an agreed review loop (Captain, 2026-12-21). An agent may merge its
+  own PR when all of these hold:
+  - a second agent, from a different AI company than the author, reviewed it,
+    and its findings were dealt with;
+  - both agents agree that the PR's current head commit is good. Any later
+    change to the PR needs both to agree again;
+  - the required checks have passed on that commit;
+  - CodeRabbit's review is in and dealt with.
+
+  If any of these is missing, leave the merge to Captain. This covers merging
+  only, never a release (see *Never*).
 - Commit messages: `Area: what changed`, for example `Corpus: ...`,
   `Packs: ...`, `TODO: ...`, `Changelog: ...`, `Rules: ...`.
 - PR descriptions: a **Before:** paragraph and an **After:** paragraph in
@@ -305,4 +316,7 @@ agent's.
 - Commit databases, `dist/`, model weights, release binaries,
   `android/key.properties` or any secret.
 - Add a self-hosted CI runner.
-- Merge your own PR, or publish, sign, notarise or upload a release.
+- Merge your own PR, unless it meets every condition of the agreed review loop
+  in *Branches, pull requests and the changelog*. The second agreement comes
+  from the agent that did the review; nobody else's word stands in for it.
+- Publish, sign, notarise or upload a release.
