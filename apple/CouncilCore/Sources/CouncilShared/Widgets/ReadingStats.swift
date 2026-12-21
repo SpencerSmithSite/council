@@ -115,6 +115,14 @@ public struct ReadingStats: Sendable, Hashable {
         let span = start <= today ? start...today : today...today
         return (span.count(where: { log.contains($0) }), span.count)
     }
+
+    /// The season's count as a sentence, for a reader on their first day too.
+    public var seasonSentence: String {
+        let count = seasonCount
+        if log.days.isEmpty { return "Your reading starts here." }
+        if count.of == 1 { return "You read today." }
+        return "You read on \(count.read) of the last \(count.of) days."
+    }
 }
 
 /// The large tracker's grid: a column a week, Sunday at the top.

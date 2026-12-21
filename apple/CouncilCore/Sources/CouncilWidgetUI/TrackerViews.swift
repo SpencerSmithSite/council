@@ -159,7 +159,6 @@ public struct SeasonView: View {
     }
 
     public var body: some View {
-        let count = stats.seasonCount
         let run = stats.currentRun
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
@@ -171,7 +170,7 @@ public struct SeasonView: View {
                     .widgetAccentable()
                     .lineLimit(1)
             }
-            Text("You read on \(count.read) of the last \(count.of) days.")
+            Text(stats.seasonSentence)
                 .font(WidgetFonts.display(24))
                 .foregroundStyle(palette.text)
                 .lineLimit(2)
@@ -344,7 +343,7 @@ public struct StreakRingView: View {
                 .widgetAccentable()
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(stats.currentRun) days in a row, \(stats.readThisWeek) read this week")
+        .accessibilityLabel("\(stats.currentRun == 1 ? "1 day" : "\(stats.currentRun) days") in a row, \(stats.readThisWeek) read this week")
     }
 }
 

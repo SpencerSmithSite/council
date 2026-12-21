@@ -265,8 +265,8 @@ public struct DevotionalView: View {
                 .foregroundStyle(palette.text)
                 // With the reading's line beneath, the text is measured whole,
                 // so a longer one gives up that line rather than its own end;
-                // alone, it has four lines and shrinks to fit them.
-                .lineLimit(excerpt ? nil : 4)
+                // alone, it has five lines and shrinks to fit them.
+                .lineLimit(excerpt ? nil : 5)
                 .minimumScaleFactor(excerpt ? 1 : 0.6)
                 .fixedSize(horizontal: false, vertical: excerpt)
             Reference(text: reading.reference, palette: palette)

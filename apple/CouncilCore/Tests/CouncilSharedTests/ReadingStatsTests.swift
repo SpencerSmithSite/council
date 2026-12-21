@@ -104,6 +104,15 @@ import Testing
         let none = stats([]).seasonCount
         #expect(none.read == 0 && none.of == 1)
     }
+
+    @Test func theSeasonsSentenceReadsWellFromTheFirstDay() {
+        #expect(stats([]).seasonSentence == "Your reading starts here.")
+        #expect(stats([0]).seasonSentence == "You read today.")
+        #expect(stats([1]).seasonSentence == "You read on 1 of the last 2 days.")
+        #expect(stats([1, 2, 3]).seasonSentence == "You read on 3 of the last 4 days.")
+        // Someone back after a long while is told so plainly.
+        #expect(stats([200]).seasonSentence.hasPrefix("You read on 0 of the last"))
+    }
 }
 
 /// The log's store: one entry a day, kept as dates.
