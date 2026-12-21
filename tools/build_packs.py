@@ -167,6 +167,7 @@ def check_withdrawn(conn, withdrawn):
 def assign_sources(conn, packs):
     """Map every source id to exactly one fragment, defaulting to core.
 
+    A fragment selects by title prefix, exact author name or tradition slug.
     First match wins, in declaration order, which is what lets a broad fragment
     sit after narrow ones: `f-fathers-rest` claims all of early-church, but
     Augustine and Chrysostom are pulled out ahead of it.
@@ -176,13 +177,18 @@ def assign_sources(conn, packs):
     be published in several files.
     """
     rows = conn.execute(
-        """SELECT s.id, s.author, COALESCE(t.slug, '')
+        """SELECT s.id, s.author, COALESCE(t.slug, ''), COALESCE(s.title, '')
            FROM sources s LEFT JOIN traditions t ON s.tradition_id = t.id"""
     ).fetchall()
 
     assignment = {}
-    for source_id, author, tradition in rows:
+    for source_id, author, tradition, title in rows:
         for pack in packs:
+            # A series by many hands (the Expositor's Bible has thirty
+            # authors) is told apart by its title, not by who wrote it.
+            if any(title.startswith(p) for p in pack.get("title_prefixes", [])):
+                assignment[source_id] = pack["id"]
+                break
             if author and author in pack.get("authors", []):
                 assignment[source_id] = pack["id"]
                 break

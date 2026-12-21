@@ -39,6 +39,21 @@ void main() {
     expect(manifest.fragment('f-augustine')!.units, 2496);
   });
 
+  test('reads the commentary kind, and an unknown kind as other', () {
+    // Mirrors CollectionKind(raw:) in PackManifest.swift.
+    final manifest = PackManifest.parse(jsonEncode({
+      'corpusVersion': 1,
+      'idSpace': 1,
+      'fragments': [],
+      'collections': [
+        {'id': 'c', 'kind': 'commentary', 'name': 'C', 'fragments': []},
+        {'id': 'n', 'kind': 'someday', 'name': 'N', 'fragments': []},
+      ],
+    }));
+    expect(manifest.collections.map((c) => c.kind),
+        [CollectionKind.commentary, CollectionKind.other]);
+  });
+
   group('updates to installed text', () {
     // Mirrors PackManifestTests.swift. A corrected corpus reaches a reader who
     // already has the text only if the library can see it.

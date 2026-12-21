@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = Path(__file__).resolve().parent.parent
 
 import build_packs  # noqa: E402
 import html_text  # noqa: E402
@@ -346,6 +347,46 @@ def test_ledger_keys():
           ledger["sources"]["3"]["count"], 1)
     check("the format is stamped so an old ledger cannot be misread",
           ledger["format"], build_packs.LEDGER_FORMAT)
+    conn.close()
+
+
+def test_pack_assignment():
+    """A series by many hands goes to its own pack by title, ahead of authors.
+
+    The Expositor's Bible has some thirty authors across six traditions, and
+    Maclaren's Expositions would otherwise fall into the Baptist pack. Captain
+    asked (2026-12-21) for both as their own downloads under Commentaries, so
+    their fragments match a title prefix and sit before every author and
+    tradition fragment. Checked against the real packs.json, not a copy, so a
+    reordering that lets an author fragment claim them first fails here.
+    """
+    packs = json.loads((ROOT / "tools" / "data" / "packs.json").read_text())["fragments"]
+    conn = sqlite3.connect(":memory:")
+    conn.executescript("""
+        CREATE TABLE traditions (id INTEGER PRIMARY KEY, slug TEXT);
+        CREATE TABLE sources (id INTEGER PRIMARY KEY, title TEXT, author TEXT,
+                              tradition_id INTEGER);
+        INSERT INTO traditions VALUES (1, 'baptist'), (2, 'reformed'), (3, 'anglican');
+        INSERT INTO sources VALUES
+          (1, 'The Expositor''s Bible: The Psalms, Vol. 1', 'Alexander Maclaren', 1),
+          (2, 'The Expositor''s Bible: The Gospel of St. John', 'Marcus Dods', 2),
+          (3, 'Expositions of Holy Scripture: Genesis', 'Alexander Maclaren', 1),
+          (4, 'Sermons Preached in Manchester', 'Alexander Maclaren', 1),
+          (5, 'Morning and Evening', 'Charles Haddon Spurgeon', 1),
+          (6, 'The Book of Common Prayer', NULL, 3),
+          (7, NULL, NULL, NULL);
+    """)
+    assignment = build_packs.assign_sources(conn, packs)
+    check("pack assignment by title prefix, then author, then tradition",
+          [assignment[i] for i in range(1, 8)],
+          ["f-expositors-bible", "f-expositors-bible", "f-maclaren-expositions",
+           "f-baptist", "f-spurgeon", "f-anglican", "core"])
+    commentaries = [c for c in json.loads(
+        (ROOT / "tools" / "data" / "packs.json").read_text())["collections"]
+        if c["kind"] == "commentary"]
+    check("each commentary series is its own collection",
+          [c["fragments"] for c in commentaries],
+          [["f-expositors-bible"], ["f-maclaren-expositions"]])
     conn.close()
 
 
@@ -961,7 +1002,7 @@ def main():
     for test in (test_creators, test_public_domain, test_display_matter,
                  test_titles, test_containment, test_reference_apparatus,
                  test_front_matter, test_psalm_pages,
-                 test_ledger_keys, test_ledger_shape, test_unit_id_migration_build, test_inline_tags,
+                 test_ledger_keys, test_ledger_shape, test_pack_assignment, test_unit_id_migration_build, test_inline_tags,
                  test_ccel_footnote_lines, test_web_edition_leftovers,
                  test_anglican_catechism, test_baltimore_three, test_schaff_confessions,
                  test_eebo_formularies, test_loading_keeps_readers_ids,

@@ -53,21 +53,32 @@ but no renewal of Luke appears in 1960–77. Checked 2026-12-21.
 
 Left out on rights: *Orthodox Daily Prayers* (34981, a 1982 printing).
 
-## Before loading: decide the packs
+## Packs: the Commentaries section (decided)
 
-`build_packs.py` assigns by author, then tradition, first match wins. Every
-new work has a tradition with a fragment (`f-luther`, `f-calvin`, `f-knox`,
-`f-baxter`, `f-whitefield`, `f-ambrose`, `f-bunyan` by author; `f-reformed`,
-`f-anglican`, `f-catholic`, `f-methodist`, `f-baptist`, `f-lutheran`,
-`f-moravian`, `f-old-catholic`, `f-orthodox`, `f-fathers-rest` by tradition),
-so nothing falls into core. But the corpus grows by about a quarter (482 M
-characters before), and most of it lands in `f-reformed`, `f-anglican` and
-`f-baptist` through the Expositor's Bible and Maclaren. **Recommended:** give
-the Expositor's Bible and Maclaren fragments of their own (for example
-`f-expositors-bible`, `f-maclaren`) and a *Commentaries* collection, so a
-reader who wants a tradition's confessions doesn't download 34 M characters
-of commentary with them. That needs an `authors` list for the Expositor's
-Bible's 30 authors, or a new match rule; it is Captain's call, not done here.
+`build_packs.py` assigns by title prefix, then author, then tradition, first
+match wins. Captain decided on 2026-12-21: "Yes, let's add a commentaries
+section, then have those as two separately downloadable packs." So this
+branch adds:
+
+- two fragments, `f-expositors-bible` (titles starting "The Expositor's
+  Bible:") and `f-maclaren-expositions` (titles starting "Expositions of Holy
+  Scripture"), placed before every author and tradition fragment so that, for
+  example, Maclaren's Psalms volume doesn't fall into `f-baptist` and Marcus
+  Dods's John doesn't fall into `f-reformed`. A title prefix is a new match
+  rule (`title_prefixes`); the series has some thirty authors, so an
+  `authors` list would have claimed their other works too;
+- two collections of a new kind, `commentary`, which both apps show under a
+  *Commentaries* heading after the authors. An app from before this change
+  reads an unknown kind as *More*, so publishing these packs before the app
+  release is harmless.
+
+Every other new work has a tradition or author with a fragment (`f-luther`,
+`f-calvin`, `f-knox`, `f-baxter`, `f-whitefield`, `f-ambrose`, `f-bunyan` by
+author; `f-reformed`, `f-anglican`, `f-catholic`, `f-methodist`, `f-baptist`,
+`f-lutheran`, `f-moravian`, `f-old-catholic`, `f-orthodox`, `f-fathers-rest`
+by tradition), so nothing falls into core. A collection whose fragments are
+all empty is left out of the manifest, so building packs before the load
+publishes no empty Commentaries entries.
 
 The loader will create genres the database lacks, for example Discipline,
 Church Order, Hymnal, Letters, Dictionary, Reference, Harmony, Catechism
@@ -80,7 +91,6 @@ Exposition and Conference Minutes; the full set is in
 cd ~/Programming/council/gutenberg-library   # or a fresh worktree of this branch
 python3 tools/ingest_gutenberg_library.py fetch   # skips cached files
 python3 tools/ingest_gutenberg_library.py parse
-# packs.json first, if Captain agrees to the new fragments above
 for f in gutenberg_library expositors_bible maclaren_expositions wesley_works whitefield_works; do
   python3 tools/load_ccel.py --units tools/data/${f}_units.json --write
 done

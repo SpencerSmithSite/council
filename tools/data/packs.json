@@ -18,8 +18,8 @@
     "Adding a way to browse the corpus therefore costs a few lines here and no",
     "extra bytes anywhere.",
     "",
-    "Fragment selection is by tradition slug and/or exact author name; first",
-    "match wins, in declaration order. Anything unclaimed falls into 'core'.",
+    "Fragment selection is by title prefix, exact author name and/or tradition",
+    "slug; first match wins, in declaration order. Anything unclaimed falls into 'core'.",
     "",
     "WITHDRAWN fragments are traditions taken out of the library on purpose.",
     "build_packs.py refuses to build while the corpus still holds a source one",
@@ -49,6 +49,18 @@
       "id": "f-bible-dra",
       "authors": [
         "Richard Challoner"
+      ]
+    },
+    {
+      "id": "f-expositors-bible",
+      "title_prefixes": [
+        "The Expositor's Bible:"
+      ]
+    },
+    {
+      "id": "f-maclaren-expositions",
+      "title_prefixes": [
+        "Expositions of Holy Scripture"
       ]
     },
     {
@@ -722,6 +734,24 @@
       "description": "The Discipline of the Pentecostal Holiness Church (1917) and the Church of God's Book of Doctrines (1922).",
       "fragments": [
         "f-pentecostal"
+      ]
+    },
+    {
+      "id": "commentary-expositors-bible",
+      "kind": "commentary",
+      "name": "The Expositor's Bible",
+      "description": "The Expositor's Bible (1887 to 1896), edited by W. Robertson Nicoll: expositions of the books of the Bible in 49 volumes, by Marcus Dods, George Adam Smith, F. W. Farrar, Alexander Maclaren, H. C. G. Moule, James Denney and others.",
+      "fragments": [
+        "f-expositors-bible"
+      ]
+    },
+    {
+      "id": "commentary-maclaren",
+      "kind": "commentary",
+      "name": "Maclaren's Expositions of Holy Scripture",
+      "description": "Alexander Maclaren's Expositions of Holy Scripture (1904 to 1910): his sermons and expositions on the Bible from Genesis to the Epistles of John, in 15 volumes.",
+      "fragments": [
+        "f-maclaren-expositions"
       ]
     },
     {
