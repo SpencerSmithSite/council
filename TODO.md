@@ -1213,6 +1213,14 @@ see; the Mac's came off.
 
 ## App work
 
+- [ ] **A dropped connection mid-download shows a raw error on Android.**
+      Found 2026-12-21 testing rc3 (also in rc2): if the connection drops
+      while a collection downloads on Android, Collections shows the raw
+      error with a very long web address. Pressing Download again finishes
+      it. Fix after the 2026.12.21 release: say plainly that the download
+      stopped and offer to try again, with no address. Check the other
+      platforms for the same message.
+
 - [x] **Download several collections at once.** Done 2026-12-20, both
       apps. Captain asked (2026-12-20) to start a second collection while the
       first is still downloading. Downloads now run side by side; a fragment
