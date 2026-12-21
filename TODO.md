@@ -55,11 +55,13 @@ is the index, so the gate is in one place.
       over** — done with 2026.10.29+8. Lands *with* the release cut, not before — the page must never
       describe a build that is not published yet. See *App work*.
 
-**Where this stands, 2026-12-12:** every item above is settled. iPhone and
-iPad are in TestFlight (build 2026.12.9 (9), approved by Apple 2026-12-11);
-submitting to the App Store is the step left, tracked in `apple/PLAN.md`
-Phase 9. GitHub keeps marking app releases as pre-releases whatever happens
-here, because the repository's "latest" release must stay the content packs.
+**Where this stands, 2026-12-21:** every item above is settled. Release
+2026.12.21 (15) is the current one on every platform; iPhone and iPad build 15
+is in TestFlight, waiting for Apple's beta review for outside testers.
+Submitting to the App Store is the step left, tracked in `apple/PLAN.md`
+Phase 9 and under *App work* below. GitHub keeps marking app releases as
+pre-releases whatever happens here, because the repository's "latest" release
+must stay the content packs.
 
 **2026-12-21:** 2026.12.21 (15) is out for Mac, Android, Windows and Linux,
 with `corpus-v20` as the latest release, and build 15 for iPhone and iPad is
@@ -796,7 +798,7 @@ which still needs a proofread transcription or corroboration against a printing.
       1923 `doctrinesdiscipl00free`); the Nazarene *Manual* (1908) still to
       locate. ~~Booth, *In Darkest England*~~: the Salvation Army is out of
       scope since 2026-12-15 (*Captain's rules* in `SOURCES.md`).
-- [ ] ~~**Adventist.**~~ **Not wanted since 2026-12-15**: the Adventists are
+- [x] ~~**Adventist.**~~ **Not wanted since 2026-12-15**: the Adventists are
       out of scope. Ellen White, *Patriarchs and Prophets* (1890,
       `patriarchsprophe0000mrse`) — the one Conflict of the Ages volume CCEL
       lacks.
@@ -1224,6 +1226,33 @@ see; the Mac's came off.
       than in the repo.
 
 ## App work
+
+- [ ] **Submit Council to the App Store.** As the next version of the
+      existing App Store app, with the subtitle entered again. Left, from
+      `apple/PLAN.md` Phase 9 (2026-12-13): in App Store Connect a privacy
+      policy URL on a page of its own, the App Privacy answers, the age
+      rating questions, iPhone 6.9" and iPad 13" screenshots, and review
+      notes saying Apple Intelligence answers with no key; on a real iPhone
+      or iPad, the Flutter install's data carrying across and a VoiceOver
+      pass. Captain's step in App Store Connect.
+
+- [ ] **Widgets on iPhone, iPad and Mac.** Built in draft PR #201 (Home
+      Screen, Lock Screen, Control Center and desktop widgets; evening
+      starts at 5 PM, Captain 2026-12-21). Before it ships: register the
+      widget's bundle id and App Group in Captain's Apple developer account;
+      test on a real iPhone, in StandBy, on the Lock Screen and on the Mac
+      desktop; run the release script with the extension inside; find why
+      Read Aloud once started from the wrong saved place. The PR now
+      conflicts with `main`. Android, Windows and Linux parity is listed in
+      the PR.
+
+- [ ] **Load the Project Gutenberg library.** 165 works (about 120 M
+      characters) parsed in draft PR #202, with a new *Commentaries*
+      collection holding the Expositor's Bible and Maclaren as two separate
+      packs (Captain, 2026-12-21). Not loaded: it needs the full corpus
+      pipeline on the Mac (`docs/handoff-2026-12-21-gutenberg-library.md`
+      on that branch), new packs and a release. Load Stump's and Sverdrup's
+      catechism explanations (PR #196) in the same build.
 
 - [ ] **A dropped connection mid-download shows a raw error on Android.**
       Found 2026-12-21 testing rc3 (also in rc2): if the connection drops
