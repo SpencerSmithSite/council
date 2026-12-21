@@ -2335,8 +2335,10 @@ Layout on iPhone:
       trailing edge, and stack one above the other if even that is too
       narrow. Labels keep to one line. Flutter already moved the buttons
       under the count; its Update and Remove pair now also stacks instead of
-      overflowing at large text sizes. Still to check on the simulator and a
-      phone (see the PR).
+      overflowing at large text sizes. The simulator check found the titles
+      still cut short ("Upd…", "Rem…"): a `Form` row's label style sets the
+      symbol in a wide column that the fit test doesn't count. The action
+      buttons now lay out their own symbol and title (`ActionLabelStyle`).
 
 ### Rich note editor — added 2026-12-13
 

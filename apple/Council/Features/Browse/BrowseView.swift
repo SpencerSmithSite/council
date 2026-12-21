@@ -605,16 +605,38 @@ private struct CollectionAction: View {
 
     @ViewBuilder
     private func styled(_ button: some View, filled: Bool) -> some View {
-        if prominent {
-            if filled {
-                button.buttonStyle(.glassProminent)
+        Group {
+            if prominent {
+                if filled {
+                    button.buttonStyle(.glassProminent)
+                } else {
+                    button.buttonStyle(.glass)
+                }
             } else {
-                button.buttonStyle(.glass)
+                button
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
             }
-        } else {
-            button
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
+        }
+        .labelStyle(ActionLabelStyle())
+    }
+}
+
+/// An action's symbol and title, side by side at their own widths.
+///
+/// A `Form` row otherwise gives a button's label the list's own style, which
+/// sets the symbol in a column as wide as the row icons'. `ViewThatFits`
+/// doesn't count that column when it asks a button how wide it wants to be,
+/// so Update and Remove were judged to fit beside the works count and then
+/// cut short ("Upd…", "Rem…"; seen in the iPhone 17 simulator, 2026-12-21).
+private struct ActionLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            configuration.icon
+            // Only once a button has a line to itself and still doesn't fit:
+            // "Download" at the largest text size on a 375-point phone.
+            configuration.title
+                .minimumScaleFactor(0.7)
         }
     }
 }
