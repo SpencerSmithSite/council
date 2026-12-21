@@ -8,6 +8,13 @@ public struct DailyVerse: Sendable, Hashable {
     /// The KJV source and the chapter's content unit, to open the passage.
     public let sourceID: Int
     public let unitID: Int
+
+    public init(reference: String, text: String, sourceID: Int, unitID: Int) {
+        self.reference = reference
+        self.text = text
+        self.sourceID = sourceID
+        self.unitID = unitID
+    }
 }
 
 /// The verse for a date: entry (day of year - 1) mod count, the same rule the

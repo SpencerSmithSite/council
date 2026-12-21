@@ -1,0 +1,103 @@
+import AppIntents
+import CouncilShared
+import WidgetKit
+
+/// "Mark today read" on the Today widget: marks the plan's day read and logs
+/// today, in the widget's own process, without opening the app. The app
+/// hears of it (`AppGroup.postChanged`) if it is running, and reads the
+/// shared plans afresh when it next comes forward.
+struct MarkTodayReadIntent: AppIntent {
+    static let title: LocalizedStringResource = "Mark Today’s Reading Read"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Plan")
+    var planID: String
+
+    @Parameter(title: "Day")
+    var day: Int
+
+    init() {}
+
+    init(planID: String, day: Int) {
+        self.planID = planID
+        self.day = day
+    }
+
+    func perform() async throws -> some IntentResult {
+        ReadingPlanStore(defaults: AppGroup.defaults).markRead(planID, day: day)
+        ReadingLogStore().record()
+        AppGroup.postChanged()
+        // The tracker's streak and dots move too, not only this widget.
+        WidgetCenter.shared.reloadAllTimelines()
+        return .result()
+    }
+}
+
+/// "Show answer" and "Hide answer" on the catechism widget: turns it over in
+/// place. The flag names the day, so the next question comes hidden.
+struct ShowCatechismAnswerIntent: AppIntent {
+    static let title: LocalizedStringResource = "Show the Catechism’s Answer"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Shown")
+    var shown: Bool
+
+    init() {}
+
+    init(shown: Bool) {
+        self.shown = shown
+    }
+
+    func perform() async throws -> some IntentResult {
+        WidgetFlags.setCatechismAnswerShown(shown)
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetKinds.catechism)
+        return .result()
+    }
+}
+
+/// The plan a tracker or Today widget follows, chosen when editing it.
+struct SelectPlanIntent: WidgetConfigurationIntent {
+    static let title: LocalizedStringResource = "Reading Plan"
+    static let description = IntentDescription("Choose the reading plan this widget follows.")
+
+    @Parameter(title: "Plan")
+    var plan: PlanEntity?
+
+    init() {}
+
+    init(plan: PlanEntity?) {
+        self.plan = plan
+    }
+}
+
+/// A reading plan, as the widget's settings list it.
+struct PlanEntity: AppEntity {
+    let id: String
+    let name: String
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Reading Plan"
+    static let defaultQuery = PlanQuery()
+
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(name)")
+    }
+
+    init(_ plan: ReadingPlan) {
+        id = plan.id
+        name = plan.name
+    }
+}
+
+struct PlanQuery: EntityQuery {
+    func entities(for identifiers: [String]) async throws -> [PlanEntity] {
+        WidgetData.plans().filter { identifiers.contains($0.id) }.map(PlanEntity.init)
+    }
+
+    func suggestedEntities() async throws -> [PlanEntity] {
+        WidgetData.plans().map(PlanEntity.init)
+    }
+
+    func defaultResult() async -> PlanEntity? {
+        WidgetData.plan(id: nil, in: WidgetData.plans()).map(PlanEntity.init)
+    }
+}

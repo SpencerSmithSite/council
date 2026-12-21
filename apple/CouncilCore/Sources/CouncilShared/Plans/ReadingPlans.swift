@@ -144,9 +144,9 @@ public struct ReadingPlan: Sendable, Hashable, Identifiable {
 
     /// How many days from the first are read without a gap: what an older
     /// app, which only knew a count, takes `done` to mean.
-    var readRun: Int { nextUnread ?? days }
+    package var readRun: Int { nextUnread ?? days }
 
-    var json: [String: Any] {
+    package var json: [String: Any] {
         var out: [String: Any] = [
             "id": id, "name": name, "sourceId": sourceID, "title": title,
             "first": first, "count": count, "days": days, "done": readRun,
@@ -160,7 +160,7 @@ public struct ReadingPlan: Sendable, Hashable, Identifiable {
         return out
     }
 
-    init?(json raw: Any) {
+    package init?(json raw: Any) {
         guard let raw = raw as? [String: Any],
               let id = raw["id"] as? String, let name = raw["name"] as? String,
               let sourceID = raw["sourceId"] as? Int, let title = raw["title"] as? String,
@@ -292,7 +292,7 @@ public struct ReadingPlanStore: Sendable {
         defaults.set(text, forKey: Self.key)
     }
 
-    static func decode(_ stored: String?) -> [ReadingPlan] {
+    package static func decode(_ stored: String?) -> [ReadingPlan] {
         guard let data = stored?.data(using: .utf8),
               let raw = try? JSONSerialization.jsonObject(with: data) as? [Any]
         else { return [] }

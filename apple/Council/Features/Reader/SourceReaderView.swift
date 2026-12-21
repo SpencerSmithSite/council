@@ -27,6 +27,9 @@ struct SourceReaderView: View {
 
     @State private var reader: SourceReaderModel
     @State private var selection = PassageSelection()
+    /// The section last saved as the place, to tell reading on into the
+    /// next section from a jump.
+    @State private var lastIndex: Int?
     @State private var contentsIndex: ContentsIndex?
     @State private var showingContents = false
     @State private var showingControls = false
@@ -152,6 +155,11 @@ struct SourceReaderView: View {
                 // times. Cancelled and restarted by each new position.
                 guard let index = reader.currentIndex else { return }
                 do { try await Task.sleep(for: .milliseconds(600)) } catch { return }
+                // Read on into the next section: the one before was read to
+                // its end, and today counts as a day read (the widgets'
+                // streak). A jump from the contents doesn't count.
+                if let previous = lastIndex, index == previous + 1 { model.noteChapterRead() }
+                lastIndex = index
                 model.readingPositions.setPosition(index, forSource: sourceID)
                 model.noteReading(sourceID: sourceID, title: title, author: reader.author,
                                   section: reader.sections.indices.contains(index) ? reader.sections[index].title : nil,

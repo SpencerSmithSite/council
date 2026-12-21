@@ -203,6 +203,12 @@ struct HomeView: View {
             today = .now
             verse = Self.verses?.verse(for: today)
         }
+        // The Lock Screen's catechism was tapped for its answer.
+        .onChange(of: model.revealCatechismAnswer, initial: true) { _, reveal in
+            guard reveal else { return }
+            model.revealCatechismAnswer = false
+            answerShown = true
+        }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             today = .now
             verse = Self.verses?.verse(for: today)

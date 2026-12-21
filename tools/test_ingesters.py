@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import build_daily_quotes  # noqa: E402
 import build_packs  # noqa: E402
 import html_text  # noqa: E402
 import ingest_catechisms as catechisms  # noqa: E402
@@ -831,6 +832,34 @@ def test_wesley_notes():
           refused, True)
 
 
+def test_daily_quotes():
+    """The quote widget's lines are whole sentences of the corpus's own text:
+    the sentence holding the words looked for, found whatever the case, the
+    quotation marks or the line breaks; a sentence too long for the widget
+    is cut to its clause, ended as a sentence; and words the text doesn't
+    hold find nothing rather than something near."""
+    print("daily quotes")
+    around = build_daily_quotes.sentence_around
+    confessions = ("Great art Thou, O Lord. Thou awakest us to delight in Thy praise;\n"
+                   "for Thou madest us for Thyself, and our heart is restless, until it\n"
+                   "repose in Thee. Grant me, Lord, to know.")
+    check("sentence around the words", around(confessions, "Restless, until it repose in thee"),
+          "Thou awakest us to delight in Thy praise; for Thou madest us for Thyself, "
+          "and our heart is restless, until it repose in Thee.")
+    check("curly and straight quotes match", around("Man\u2019s chief end is to glorify God, and to "
+                                                     "enjoy him for ever.", "man's chief end"),
+          "Man\u2019s chief end is to glorify God, and to enjoy him for ever.")
+    long = ("Of the sufficiency of the holy Scriptures for salvation, and of much else besides that "
+            "the reader must weigh with care and at length; Holy Scripture containeth all things "
+            "necessary to salvation: so that whatsoever is not read therein, nor may be proved "
+            "thereby, is not to be required of any man, that it should be believed as an article "
+            "of the Faith, or be thought requisite or necessary to salvation.")
+    check("a long sentence is cut to its clause", around(long, "containeth all things necessary"),
+          "Holy Scripture containeth all things necessary to salvation.")
+    check("words not there find nothing", around(confessions, "late have I loved thee"), None)
+    check("too short to stand alone", around("Amen. So be it. Amen.", "So be it"), None)
+
+
 def main():
     for test in (test_creators, test_public_domain, test_display_matter,
                  test_titles, test_containment, test_reference_apparatus,
@@ -839,7 +868,7 @@ def main():
                  test_ccel_footnote_lines, test_web_edition_leftovers,
                  test_anglican_catechism, test_baltimore_three, test_schaff_confessions,
                  test_eebo_formularies, test_loading_keeps_readers_ids,
-                 test_wesley_notes):
+                 test_wesley_notes, test_daily_quotes):
         test()
 
     print()
