@@ -291,7 +291,8 @@ native reader scrolls through the whole work.
       screen (`ContentDetailView`); search results now open it.
 - [x] Read shelf, Notes (notes and highlights), note editor (saves as you
       type, abandons an untouched new note), Bookmarks.
-- [ ] Open items:
+- Open items, tracked in [#286](https://github.com/SpencerSmithSite/council/issues/286), [#287](https://github.com/SpencerSmithSite/council/issues/287), [#290](https://github.com/SpencerSmithSite/council/issues/290)
+  and [#229](https://github.com/SpencerSmithSite/council/issues/229) (the VoiceOver pass on a device):
       - VoiceOver run for real on a device; on the Mac the per-segment
         accessibility frames are about 59pt off.
       - Mac context menu: item icons and the palette swatches don't show.
@@ -352,7 +353,7 @@ native reader scrolls through the whole work.
       when the reader starts selecting.
 - [x] The shelf's filter offers "Search Passages for …", which hands the
       query to the Search tab (Flutter's submit-to-search on the Read tab).
-- [ ] Open: the iOS 26 search tab that becomes a field in the tab bar. With
+- Open ([#285](https://github.com/SpencerSmithSite/council/issues/285)): the iOS 26 search tab that becomes a field in the tab bar. With
       `.searchable` on the TabView the search tab stays an ordinary tab in
       this tab bar (seen in Phase 2 too) and no field appears, so the field
       is pinned under the title instead (`.navigationBarDrawer(.always)`).
@@ -640,7 +641,7 @@ the reader what didn't come across, one alert at a time. 22 tests in
       onboarding. The model was deleted (an unrelated file stayed) and the
       "Download the Model Again" notice showed 1.26 GB. Download opened AI
       Backend. All four steps were recorded.
-- [ ] Test it for real: install the current Flutter build, create highlights,
+- ([#229](https://github.com/SpencerSmithSite/council/issues/229)) Test it for real: install the current Flutter build, create highlights,
       notes, chats, bookmarks, a theme choice and a cloud key, then install the
       native build over it on iPhone, iPad and Mac. Real iPhone and iPad open
       (simulators done).
@@ -1017,7 +1018,7 @@ the reader what didn't come across, one alert at a time. 22 tests in
       mismatch). The Mac is deliberately not on TestFlight: it ships as a
       notarised DMG with its own updater, unsandboxed, and Mac TestFlight
       would need a sandboxed App Store build.
-- [ ] Submit as the next version of the existing App Store app. Re-enter the
+- ([#229](https://github.com/SpencerSmithSite/council/issues/229)) Submit as the next version of the existing App Store app. Re-enter the
       subtitle, since a new version can clear it. Captain set the listing in
       App Store Connect on 2026-12-11: name "Council - Bible Study", subtitle
       "Christian & Theology Research" (the store only; the app keeps its own
@@ -1033,11 +1034,11 @@ the reader what didn't come across, one alert at a time. 22 tests in
             `UserDefaults`, file timestamps and free disk space.
       - [x] Guideline 5.1.2(i): the first question to each cloud AI asks
             first and names the company (`CloudConsent`, both apps).
-      - [ ] App Store Connect: a privacy policy URL (a page of its own, not
+      - ([#229](https://github.com/SpencerSmithSite/council/issues/229)) App Store Connect: a privacy policy URL (a page of its own, not
             the docs page's section), the App Privacy answers, the age
             rating questions, iPhone 6.9" and iPad 13" screenshots, and
             review notes saying Apple Intelligence answers with no key.
-      - [ ] On a real iPhone or iPad: the Flutter install's data carrying
+      - ([#229](https://github.com/SpencerSmithSite/council/issues/229)) On a real iPhone or iPad: the Flutter install's data carrying
             across (Phase 7), and a VoiceOver pass (Phase 3).
 - [x] Notarised DMG release; `updates.json` and the site download page
       updated. Done with 2026.12.9 (2026-12-10).
