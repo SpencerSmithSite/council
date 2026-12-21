@@ -154,6 +154,33 @@ public struct WidgetLabel: View {
     }
 }
 
+/// A link to a place in the app, in a widget's face. `ImageRenderer` can't
+/// draw a `Link` (it paints a placeholder), so the snapshots draw its label
+/// alone: see `widgetLinksDrawPlain`.
+struct WidgetTap<Label: View>: View {
+    @Environment(\.widgetLinksDrawPlain) private var plain
+    let link: WidgetLink
+    let label: Label
+
+    init(_ link: WidgetLink, @ViewBuilder label: () -> Label) {
+        self.link = link
+        self.label = label()
+    }
+
+    var body: some View {
+        if plain {
+            label
+        } else {
+            Link(destination: link.url) { label }
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// Draws links as their labels, for the snapshot tests' `ImageRenderer`.
+    @Entry var widgetLinksDrawPlain = false
+}
+
 /// The widget's standard inset.
 public let widgetPadding: CGFloat = 16
 

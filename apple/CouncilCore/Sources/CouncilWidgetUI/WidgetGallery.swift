@@ -69,7 +69,7 @@ public enum WidgetGallery: String, CaseIterable, Sendable {
 
     /// The face on its page, padded and rounded as the system would.
     @MainActor
-    public func card(dark: Bool, accent: WidgetAccent = .slate) -> some View {
+    public func card(dark: Bool, accent: WidgetAccent = .slate, drawsLinksPlain: Bool = false) -> some View {
         let palette = WidgetPalette.preview(accent, dark: dark)
         return content(palette)
             .padding(widgetPadding)
@@ -77,15 +77,16 @@ public enum WidgetGallery: String, CaseIterable, Sendable {
             .background(palette.page)
             .clipShape(.rect(cornerRadius: 22, style: .continuous))
             .environment(\.colorScheme, dark ? .dark : .light)
+            .environment(\.widgetLinksDrawPlain, drawsLinksPlain)
     }
 
     /// Every face, light above dark.
     @MainActor
-    public static func sheet(accent: WidgetAccent = .slate) -> some View {
+    public static func sheet(accent: WidgetAccent = .slate, drawsLinksPlain: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 24) {
             ForEach([false, true], id: \.self) { dark in
                 FlowRows(items: Self.allCases) { item in
-                    item.card(dark: dark, accent: accent)
+                    item.card(dark: dark, accent: accent, drawsLinksPlain: drawsLinksPlain)
                 }
                 .padding(24)
                 .background(dark ? Color.black : Color(white: 0.85))

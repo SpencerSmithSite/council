@@ -67,14 +67,14 @@ public struct CatechismView<Toggle: View>: View {
                 Text(question.answer)
                     .font(WidgetFonts.reading(13))
                     .foregroundStyle(palette.text)
-                    .lineLimit(6)
+                    .lineLimit(8)
                     .minimumScaleFactor(0.6)
                     .padding(.top, 6)
             } else {
                 Text(question.question)
                     .font(WidgetFonts.display(26))
                     .foregroundStyle(palette.text)
-                    .lineLimit(4)
+                    .lineLimit(5)
                     .minimumScaleFactor(0.55)
                     .padding(.top, 6)
             }
@@ -102,9 +102,8 @@ public struct CatechismView<Toggle: View>: View {
                 Spacer(minLength: 4)
                 HStack {
                     if opens {
-                        Link(destination: WidgetLink.reader(sourceID: question.sourceID,
-                                                            title: question.catechismTitle,
-                                                            unitID: question.unitID).url) {
+                        WidgetTap(.reader(sourceID: question.sourceID, title: question.catechismTitle,
+                                          unitID: question.unitID)) {
                             HStack(spacing: 8) {
                                 ReferenceRule(palette: palette)
                                 Text("Open in the reader")
@@ -206,8 +205,8 @@ public struct VerseView: View {
                 Text(verse.text)
                     .font(WidgetFonts.displayItalic(18))
                     .foregroundStyle(palette.text)
-                    .lineSpacing(-1)
-                    .lineLimit(6)
+                    .lineHeight(.multiple(factor: 1.2))
+                    .lineLimit(8)
                     .minimumScaleFactor(0.6)
                 Spacer(minLength: 0)
                 Reference(text: verse.reference, palette: palette, size: 11)

@@ -84,13 +84,12 @@ public struct TodayReadingView<Mark: View>: View {
     }
 
     private func portion(_ reading: PlanDay.Reading, plan: PlanDay) -> some View {
-        Link(destination: WidgetLink.reader(sourceID: plan.plan.sourceID, title: plan.plan.title,
-                                            unitID: reading.unitID).url) {
+        WidgetTap(.reader(sourceID: plan.plan.sourceID, title: plan.plan.title, unitID: reading.unitID)) {
             HStack(spacing: 8) {
                 Circle().fill(palette.emptyDot).frame(width: 5, height: 5)
                     .accessibilityHidden(true)
                 Text(reading.label)
-                    .font(WidgetFonts.reading(15))
+                    .font(WidgetFonts.readingMedium(15))
                     .foregroundStyle(palette.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -264,9 +263,12 @@ public struct DevotionalView: View {
             Text(reading.text)
                 .font(WidgetFonts.displayItalic(excerpt ? 24 : 22))
                 .foregroundStyle(palette.text)
-                .lineLimit(excerpt ? 2 : 3)
-                .minimumScaleFactor(0.75)
-                .fixedSize(horizontal: false, vertical: true)
+                // With the reading's line beneath, the text is measured whole,
+                // so a longer one gives up that line rather than its own end;
+                // alone, it has four lines and shrinks to fit them.
+                .lineLimit(excerpt ? nil : 4)
+                .minimumScaleFactor(excerpt ? 1 : 0.6)
+                .fixedSize(horizontal: false, vertical: excerpt)
             Reference(text: reading.reference, palette: palette)
             if excerpt {
                 Text(reading.excerpt)
@@ -390,14 +392,14 @@ public struct ChurchYearView: View {
                 .foregroundStyle(palette.text)
                 .lineLimit(2)
                 .minimumScaleFactor(0.6)
-                .lineSpacing(-4)
+                .lineHeight(.multiple(factor: 1.05))
                 .padding(.top, 6)
             Text(day.dayLine)
                 .font(.system(size: 12))
                 .foregroundStyle(palette.secondary)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
-                .padding(.top, 4)
+                .padding(.top, 7)
             Spacer(minLength: 4)
             if let lit = day.candlesLit {
                 candles(lit: lit)

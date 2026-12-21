@@ -17,6 +17,17 @@ public struct DailyQuote: Sendable, Hashable {
     /// The work's full title, to open it.
     public let sourceTitle: String
 
+    public init(text: String, author: String, citation: String, tradition: String?, sourceID: Int, unitID: Int,
+                sourceTitle: String) {
+        self.text = text
+        self.author = author
+        self.citation = citation
+        self.tradition = tradition
+        self.sourceID = sourceID
+        self.unitID = unitID
+        self.sourceTitle = sourceTitle
+    }
+
     /// "Augustine, Confessions"; a confession or catechism by its name
     /// alone.
     public var attribution: String { author.isEmpty ? citation : "\(author), \(citation)" }

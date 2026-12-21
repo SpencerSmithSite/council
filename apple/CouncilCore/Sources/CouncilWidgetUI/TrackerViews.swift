@@ -87,7 +87,7 @@ public struct PlanTrackerView: View {
     @ViewBuilder private var planSide: some View {
         if let plan, let day = plan.day {
             VStack(alignment: .leading, spacing: 0) {
-                Link(destination: WidgetLink.planDays(id: plan.plan.id).url) {
+                WidgetTap(.planDays(id: plan.plan.id)) {
                     WidgetLabel(plan.plan.name, colour: palette.secondary)
                 }
                 Text("Day \(day + 1)")
@@ -238,9 +238,8 @@ struct SeasonGridView: View {
     var gap: CGFloat = 3
 
     var body: some View {
-        GeometryReader { proxy in
-            let columns = CGFloat(grid.columns.count)
-            let cell = max(4, (proxy.size.width - gap * (columns - 1)) / columns)
+        SeasonGridSizing(columns: grid.columns.count, gap: gap) { GeometryReader { proxy in
+            let cell = SeasonGridSizing.cell(width: proxy.size.width, columns: grid.columns.count, gap: gap)
             VStack(alignment: .leading, spacing: 4) {
                 ZStack(alignment: .topLeading) {
                     ForEach(grid.months, id: \.column) { label in
@@ -262,14 +261,10 @@ struct SeasonGridView: View {
                     }
                 }
             }
-        }
-        .frame(height: gridHeight)
+        } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Eighteen weeks of reading")
     }
-
-    /// Room for the month row and seven squares at the large widget's width.
-    private var gridHeight: CGFloat { 11 + 4 + 7 * 14 + 6 * gap }
 
     @ViewBuilder
     private func square(_ day: SeasonGrid.Cell, size: CGFloat) -> some View {
@@ -288,6 +283,31 @@ struct SeasonGridView: View {
             .widgetAccentable()
         case .future:
             Color.clear.frame(width: size, height: size)
+        }
+    }
+}
+
+/// Gives the season's grid the height its squares need at the width it has:
+/// the month row, then seven squares, so what follows it never runs under it
+/// on a wider widget (a Pro Max, an iPad).
+struct SeasonGridSizing: Layout {
+    let columns: Int
+    let gap: CGFloat
+
+    static func cell(width: CGFloat, columns: Int, gap: CGFloat) -> CGFloat {
+        let columns = CGFloat(max(columns, 1))
+        return max(4, (width - gap * (columns - 1)) / columns)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions(by: CGSize(width: 300, height: 0)).width
+        let cell = Self.cell(width: width, columns: columns, gap: gap)
+        return CGSize(width: width, height: 11 + 4 + 7 * cell + 6 * gap)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for subview in subviews {
+            subview.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
         }
     }
 }

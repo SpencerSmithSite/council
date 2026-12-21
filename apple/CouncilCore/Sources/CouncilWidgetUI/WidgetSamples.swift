@@ -20,14 +20,14 @@ public enum WidgetSamples {
 
     public static var today: Int { CalendarDay.number(of: morning, calendar: calendar) }
 
-    /// Twelve days read up to yesterday, a run of 21 in October, and most
-    /// days of the four months before.
+    /// Twelve days read up to yesterday, 21 as the longest run, and most days
+    /// of the four months before.
     public static let log: ReadingLog = {
         let today = CalendarDay.number(of: morning, calendar: calendar)
         var days = Set((today - 122)..<today)
         // Days missed: one ends the run before this one, and a scattering
-        // across the season, none inside the October run.
-        let missed = [13, 14, 19, 22, 23, 24, 26, 29, 33, 37, 38, 44, 46, 47, 48, 50, 53, 79, 80, 84, 95, 101, 110]
+        // across the season, leaving 99 of 123 read and none longer than 21.
+        let missed = [13, 14, 19, 22, 23, 24, 26, 29, 33, 37, 38, 44, 46, 47, 48, 50, 53, 75, 79, 80, 84, 95, 101]
         for gap in missed { days.remove(today - gap) }
         return ReadingLog(days: days)
     }()
