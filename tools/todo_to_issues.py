@@ -39,7 +39,7 @@ MAX_QUOTE_LINES = 40
 LABELS = {
     "task": ("0e8a16", "Work on Council, tracked here instead of TODO.md"),
     "from-todo": ("c5def5", "Moved from TODO.md"),
-    "ready-for-agent": ("1d76db", "Captain approved this for an agent; only Captain adds or removes it"),
+    "ready-for-agent": ("1d76db", "Captain approved this for an agent; added only on Captain's word"),
     "status:in-progress": ("fbca04", "Being worked on"),
     "status:blocked": ("b60205", "Waiting on something outside the repo"),
     "status:needs-captain": ("d93f0b", "Only Captain can decide or do the next step"),
