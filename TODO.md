@@ -2329,7 +2329,7 @@ Layout on iPhone:
 - [x] **Update and Remove were cramped on collection cards** (reported
       2026-12-21, after 2026.12.21 shipped). Beside the works count on a
       6.1-inch iPhone, "Remove" hyphenated as "Re-move" and
-      "Update · 29.7 MB" took three lines. Done 2026-12-21 (PR NNN): the
+      "Update · 29.7 MB" took three lines. Done 2026-12-21 (PR 204): the
       count and the buttons share a line only when both fit at full width;
       otherwise the buttons move to their own line under the count, at the
       trailing edge, and stack one above the other if even that is too
