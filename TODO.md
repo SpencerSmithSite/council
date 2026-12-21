@@ -959,6 +959,20 @@ These are the things it found wrong or missing in the app as it stands.
       their terms of use before treating either as a source; until then the
       Brethren description should say he isn't in the library rather than
       that nothing of his is transcribed.
+- [ ] **Two explanations of Luther's Small Catechism.** Joseph Stump's
+      and Sverdrup's (Project Gutenberg 9912 and 36081), left out on
+      2026-12-14 as textbooks by figures not pivotal to Lutheranism.
+      Wanted since 2026-12-20, when Captain made study aids part of the
+      scope rule ("Study aids most definitely belong in council as a
+      rule!", then "Let's add them back"). Lutheran tradition, kind
+      Catechism. **Ingested 2026-12-20 (PR 196), not loaded:**
+      `tools/ingest_catechism_explanations.py` writes 78 units for Stump
+      (1910, written in English) and 432 for Sverdrup (Norwegian 1897, H. A.
+      Urseth's translation 1900), all clear of rule 4; the reasoning is in
+      `SOURCES.md`. Left to do, after the 2026.12.20 release: load
+      `tools/data/catechism_explanations_units.json` in the next corpus
+      build, following *Publishing a corpus change*, and check Stump's few
+      transcription slips against a scan.
 - [ ] **Give `universal` its creeds**, as proposed under *Don't have* above.
 - [ ] **Two traditions are not in the taxonomy at all.** The **Catholic
       Apostolic Church** (its 1847 *Liturgy* is public domain) and the
@@ -1208,6 +1222,16 @@ see; the Mac's came off.
       than in the repo.
 
 ## App work
+
+- [x] **Download several collections at once.** Done 2026-12-20, both
+      apps. Captain asked (2026-12-20) to start a second collection while the
+      first is still downloading. Downloads now run side by side; a fragment
+      two collections share is fetched once (`PackService` keeps the fetches
+      in flight by fragment id), and merges take turns (a queue in Dart, GRDB's
+      single writer in Swift). Removal still waits for every download and holds
+      new ones while it runs, because it decides what no other collection needs
+      from the collections recorded as installed. Update all stays one at a
+      time so a failure stops the rest.
 
 - [x] ~~Consider splitting the Android APK per ABI~~ — decided against,
       2026-08-02. Reach matters more than size: a universal APK installs on
@@ -2286,6 +2310,12 @@ Layout on iPhone:
       still says Romans 9 until you scroll further.
 - [x] Long section titles run to six lines under notes and highlights from
       *On the Incarnation*; clamp them to two.
+- [x] **Collections had no button on iPhone** (reported 2026-12-20). The
+      compact tab bar has room for five tabs and a sixth makes a More tab,
+      so Collections was reached only from the foot of the shelf. Done
+      2026-12-20 (PR 199): a Collections button at the top left of the
+      Library's toolbar in compact width, and ⌘3 or narrowing an iPad opens
+      Collections inside the Library.
 
 ### Rich note editor — added 2026-12-13
 
@@ -2450,3 +2480,162 @@ devices each one uses Liquid Glass where it has any interface of its own.
         above): one set of actions (ask, quote and cite, check a quote, open
         a passage) behind both, so the question works the same from Siri and
         from any AI app that speaks MCP. Build the shared layer once.
+
+### Seen in another Bible reading app — added 2026-12-20
+
+From a screenshot of another Bible reading app that Captain shared on
+2026-12-20. It was used to see what Council lacks, not as a model: none of
+its wording, design or layout is copied. Most of what it showed Council
+already has (five highlight colours, the passage action bar, Read Aloud,
+font size, going to a reference from Search) or already plans (*Read
+translations side by side*, and the verse sheet with its lexicon under
+*Tap a verse to see where the library cites it*). These six were missing.
+Captain chose all six on 2026-12-20, the streak in its gentle form.
+
+Red letters, cross references and the planned Strong's lexicon all need to
+know where each verse starts and ends inside the KJV's chapter units
+(`ingest_kjv.py` keeps verse numbers inline), so build that verse map once,
+for all three. None of the three changes unit text, so readers' notes and
+highlights are untouched.
+
+- [ ] **Words of Jesus in red.** An option in the reader's text settings,
+      off by default, that sets the words of Christ in the theme's accent
+      (or a red chosen to suit each theme) in the KJV and any other
+      translation that marks them. The markup is stored beside the text as
+      spans (unit id, start and end in UTF-16, the same offsets annotations
+      use), never as markup inside the unit, so search, Ask and anchors see
+      the same text as now. Source: the CrossWire KJV module (public domain)
+      marks the words of Christ; check its text against Council's KJV
+      verse by verse before trusting its offsets, and record it in
+      SOURCES.md. Both apps, one golden of spans.
+
+- [ ] **Cross references between verses.** Under a verse (in the verse
+      sheet, and in the reader's margin on a wide screen), the verses that
+      relate to it, strongest first, each opening in the reader with the
+      back step below. Candidate data: OpenBible.info's cross references
+      (CC BY; each pair carries a vote count, which gives the order, and
+      the attribution goes in About and SOURCES.md) or the Treasury of
+      Scripture Knowledge (public domain, no ranking). Shipped as a small
+      table in the bundled core or a pack, read by both apps the same way.
+      This is Bible to Bible; *Tap a verse to see where the library cites
+      it* is library to Bible, and the sheet shows both.
+
+- [ ] **Geneva Bible notes.** The 1560 Geneva Bible's margin notes as a
+      commentary on each verse, opening from the verse sheet like the other
+      commentaries. **In scope: Captain, 2026-12-20,** "Study aids most
+      definitely belong in council as a rule!" (now part of rule 2 in
+      SOURCES.md). Still open: the 1560 notes, the fuller 1599 set (Tomson's
+      New Testament notes after Beza, Junius on Revelation), or both. Take
+      it from an original-spelling witness; EEBO-TCP is the likely route (inferred,
+      not checked), and the old-spelling search already handles its
+      spelling. Modern "1599 Geneva Bible" editions are in copyright and
+      must not be the source. Pairs with the Geneva text itself under
+      *More Bible versions* in the ledger.
+
+- [ ] **A verse thread.** While studying, add verses to a running chain
+      (John 1:1, then Genesis 1:1, then Proverbs 8:22...) from the passage
+      action bar or a cross reference; the chain sits numbered at the top
+      of the verse sheet or a side panel, can be reordered or cleared, and
+      saves as a note whose passages open in the reader. A small first step
+      toward *Gather into an outline, then export it*, using the same note
+      passages as *Passages inside a note*.
+
+- [ ] **Back and forward in the reader.** Every jump between passages
+      (a cross reference, a thread step, a Search result, a note's passage)
+      can be stepped back through and forward again: toolbar buttons and
+      ⌘[ / ⌘] on the Mac, the back gesture on iPhone and iPad, the system
+      back on Android. Kept for the session only. Matters once cross
+      references make jumping common.
+
+- [ ] **A gentle reading streak.** A quiet count of days read in a row (a
+      day counts when any reading plan day is marked read or a chapter is
+      read to its end), shown small on Home beside the reading plan. Gentle
+      means: no reminders or notifications about it, no warning before it
+      breaks, no badges, nothing red, and a missed day simply starts the
+      count again without comment. Can be hidden in Settings ▸ Home. Stored
+      on the device with the reading plans, carried by the export and,
+      later, by sync. Both apps.
+
+### Reading heatmap, quote highlight and new notes — added 2026-12-20
+
+Three ideas from Captain on 2026-12-20. Nothing here is built. Both apps
+unless an item says otherwise; on Apple devices each one uses Liquid Glass
+where it has any interface of its own.
+
+- [ ] **A daily reading heatmap, and a widget for it.** A grid of small
+      squares, one per day for the past year, like a contribution calendar:
+      empty on a day nothing was read in Council, and shaded in the theme's
+      accent, darker the more was read that day. Tap or hover a square for
+      the day and what was read ("Romans 5–8 and two questions of the
+      Westminster Shorter Catechism, 25 minutes"). It lives on Home, under
+      the reading plan, and can be hidden in Settings ▸ Home.
+      - **What gets counted.** Today the apps keep only the place in each
+        work (`ReadingPositionStore`, `setReadingPosition`) and the recently
+        read list, nothing per day. Add one small daily record, kept on the
+        device with the reading plans: the date, minutes with a reader open
+        and in front (stopping after a few idle minutes, so a reader left
+        open overnight is not a long day), the sections or chapters read to
+        their end, and the reading plan days marked read. Listening with
+        Read Aloud counts as reading. Open question: whether the shade
+        follows minutes (the closest to "how much") or sections finished
+        (simpler to explain); minutes is the likely answer.
+      - **The same record as the streak.** *A gentle reading streak* (above,
+        draft PR #196) counts days read in a row. Both read the one daily
+        record, and a day that counts for the streak is exactly a day whose
+        square is shaded, so the two never disagree. The heatmap is gentle
+        in the same way: no reminders about it, no badges, nothing red, and
+        an empty square is just empty.
+      - **The widget.** On iPhone, iPad and Mac, a WidgetKit widget (small:
+        the last few weeks; medium and large: more of the year) that opens
+        Council at Home when tapped. It reads the daily record from an App
+        Group the app shares with it and refreshes when a reading session
+        ends. It must look right in iOS 26's clear and tinted widget styles
+        as well as the full-colour one (`widgetRenderingMode`), with the
+        accent squares as the accented part. On Android, a home screen
+        widget for the Flutter app (Jetpack Glance, or the `home_widget`
+        package, with the data written by the app). Windows and Linux have
+        no home screen widget, so there it is the Home section only.
+      - Private to the device: the record is never sent anywhere, goes into
+        the Markdown export as a simple list of dates and minutes, and is
+        carried between devices only by sync, later (*Notes … on every
+        device* above).
+
+- [ ] **Open the checked quote's source with the quote highlighted.** When
+      "Is this quote real?" (above) finds a quotation and the reader opens
+      its source from the verdict, in Search or in Ask, the reader scrolls
+      to the passage and marks the matched words, not only the section, so
+      it is clear at a glance which words were the ones asked about. Both
+      apps' checkers already return where the match lies, as UTF-16 offsets
+      into the passage (`QuoteMatch.start` / `.end` in `quote_check.dart`
+      and `QuoteCheck.swift`); the reader already opens at a unit and marks
+      verses (`initialUnitId`, `initialVerses`, `initialFind`), so this
+      passes the span through as one more opening option. The mark is
+      temporary, a soft accent wash like the verse mark, gone once the
+      reader scrolls on or taps; it is never saved as a highlight, so
+      nothing changes in the reader's own highlights. For a near or partial
+      match it marks the passage's words, not the words the reader typed.
+      A shared golden of quote, unit and span keeps the two apps on the same
+      words.
+
+- [ ] **Start a note from Notes, and link passages while writing it.**
+      Today a note is always made from a passage (the passage action bar in
+      the reader). Add a New note button in Notes (the toolbar on Apple, a
+      button by the title in Flutter, ⌘N / Ctrl+N on desktop) that opens an
+      empty note straight away, ready to type.
+      - A note made this way belongs to no passage. Both apps' `notes`
+        tables already allow that (`content_unit_id` can be empty), so no
+        schema change is needed, but the Notes list, the note editor and the
+        Markdown export (`NotesExport.swift`, `notes_export.dart`) all assume
+        a passage today and need a place for notes without one: in Notes,
+        a group of the reader's own notes above the groups by work.
+      - **Link a passage while editing.** A Link passage button in the note
+        editor (and in its right-click / long-press menu on selected text)
+        opens a small picker over the note: search the library or type a
+        reference such as "Romans 8:28", choose the passage, and a link to
+        it goes into the note at the cursor or onto the selected words.
+        Tapping the link opens the passage in the reader. Links are stored
+        by unit id with the quoted text, like annotations, so they survive
+        corpus fixes (`AnnotationAnchors`). This is the in-editor half of
+        *Passages inside a note* under *Rich note editor* above, which
+        covers typed references and inserting quoted passages from Search
+        or the reader; build them as one feature with one link format.

@@ -105,6 +105,11 @@ These decide what may be added. They are recorded in full in `SOURCES.md`
    councils, creeds, confessions, catechisms, liturgies and disciplines of the
    whole church or of a specific tradition, and the few writers a tradition
    is defined by. Not general Christian reading.
+   **Study aids are in as a rule** (Captain, 2026-12-20): commentaries,
+   study-Bible notes, cross references, concordances, lexicons, Bible
+   dictionaries and explanations of a creed, confession or catechism. A
+   commentary or explanation comes from within an included tradition;
+   rules 4 and 5 apply to all of them.
 3. **Scripture: every included tradition's full canon.** A book that is
    scripture to any included tradition goes in even where others call it
    apocryphal (for example 1 Enoch for the Ethiopian Tewahedo church). No

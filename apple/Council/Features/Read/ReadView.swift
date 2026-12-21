@@ -23,10 +23,17 @@ import SwiftUI
 /// ran a full-text search inside the passages; here that is the Search tab's
 /// job, so this offers "Search Passages for …" instead, which hands the
 /// query to the Search tab (`WindowRouter.requestSearch`).
+///
+/// On iPhone the tab bar has no Collections tab (see `RootView`), so the
+/// shelf's toolbar carries it, at the leading end where a tab's root has no
+/// back button to share it with.
 struct ReadView: View {
     @Environment(AppModel.self) private var model
     @Environment(WindowRouter.self) private var router: WindowRouter?
     @Environment(\.councilPalette) private var palette
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
 
     /// Nil until the first load finishes.
     @State private var sources: [ShelfSource]?
@@ -331,10 +338,28 @@ struct ReadView: View {
         collapseAllItem(placement: .automatic)
         starredFilterItem(placement: .automatic)
         #else
+        if sizeClass == .compact {
+            collectionsItem
+        }
         starredFilterItem(placement: .primaryAction)
         collapseAllItem(placement: .secondaryAction)
         #endif
     }
+
+    #if os(iOS)
+    /// Collections, in the compact width's toolbar only: elsewhere it has a
+    /// tab of its own. Named rather than drawn as a glyph, because unlike
+    /// the star and the gear beside it, no symbol says "the collections you
+    /// can add" on its own; the system gives it its glass capsule.
+    private var collectionsItem: some ToolbarContent {
+        ToolbarItem(id: "collections", placement: .topBarLeading) {
+            NavigationLink(value: ReadingRoute.collections) {
+                Text("Collections")
+            }
+            .accessibilityHint("Add scripture, creeds, the Fathers and more to your library.")
+        }
+    }
+    #endif
 
     private func starredFilterItem(placement: ToolbarItemPlacement) -> some ToolbarContent {
         ToolbarItem(id: "starred-filter", placement: placement) {

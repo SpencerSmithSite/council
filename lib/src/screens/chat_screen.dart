@@ -1345,13 +1345,13 @@ class _CoverageNoticeState extends State<_CoverageNotice> {
       return;
     }
 
-    await packs.install(collection);
+    final failure = await packs.install(collection);
     if (!mounted) return;
 
-    if (packs.error != null) {
+    if (failure != null) {
       setState(() {
         _busy = false;
-        _error = packs.error;
+        _error = failure;
       });
       return;
     }
@@ -1408,7 +1408,9 @@ class _CoverageNoticeState extends State<_CoverageNotice> {
           if (_busy) ...[
             const SizedBox(height: 10),
             LinearProgressIndicator(
-              value: packs.progress > 0 ? packs.progress : null,
+              value: packs.progressOf(_gap.packId) > 0
+                  ? packs.progressOf(_gap.packId)
+                  : null,
             ),
             const SizedBox(height: 6),
             Text(

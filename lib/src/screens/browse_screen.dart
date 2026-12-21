@@ -246,13 +246,13 @@ class _UpdatesNotice extends StatelessWidget {
     final packs = context.watch<PackProvider>();
     final scheme = Theme.of(context).colorScheme;
     final count = packs.collectionsToUpdate.length;
-    final busy = packs.busyId != null;
-    final busyName = busy
-        ? packs.manifest?.collections
-            .where((c) => c.id == packs.busyId)
-            .map((c) => c.name)
-            .firstOrNull
-        : null;
+    // An update in progress, as distinct from a new collection downloading
+    // beside it, which leaves the offer standing.
+    final updatingName = packs.collectionsToUpdate
+        .where((c) => packs.isBusy(c.id))
+        .map((c) => c.name)
+        .firstOrNull;
+    final busy = updatingName != null || packs.removing;
     final what = count == 1
         ? 'one of your collections'
         : '$count of your collections';
@@ -274,8 +274,8 @@ class _UpdatesNotice extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  busyName != null
-                      ? 'Updating $busyName…'
+                  updatingName != null
+                      ? 'Updating $updatingName…'
                       : 'Updated text is ready for $what '
                           '(${formatBytes(packs.updateBytes)}). Your '
                           'highlights and notes stay on the words you marked.',
@@ -451,16 +451,21 @@ class _PackActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final packs = context.watch<PackProvider>();
     final installed = packs.isInstalled(pack.id);
-    final busy = packs.busyId == pack.id;
-    // One operation at a time: two concurrent merges would interleave writes
-    // to the same tables and index.
-    final blocked = packs.busyId != null && !busy;
+    final busy = packs.isBusy(pack.id);
+    // Downloads run side by side (their merges take turns inside
+    // PackService), but a removal holds everything: it works out which
+    // fragments no other collection needs, and one still downloading isn't
+    // recorded yet. So Download waits only on a removal, and Remove waits on
+    // everything.
+    final downloadBlocked = packs.removing;
+    final removeBlocked = packs.busy;
 
     if (busy) {
+      final progress = packs.progressOf(pack.id);
       return _DownloadRing(
         // Indeterminate until the first bytes arrive, so the ring does not sit
         // empty looking stalled while the request connects.
-        value: packs.progress > 0 ? packs.progress : null,
+        value: progress > 0 ? progress : null,
       );
     }
     if (installed) {
@@ -470,14 +475,15 @@ class _PackActions extends StatelessWidget {
           // Newer text for what the reader already has: see [_UpdatesNotice].
           if (packs.bytesToUpdate(pack) > 0) ...[
             FilledButton.tonalIcon(
-              onPressed: blocked ? null : () => packs.install(pack),
+              onPressed: downloadBlocked ? null : () => packs.install(pack),
               icon: const Icon(Icons.download),
               label: Text('Update · ${formatBytes(packs.bytesToUpdate(pack))}'),
             ),
             const SizedBox(width: 8),
           ],
           TextButton.icon(
-            onPressed: blocked ? null : () => _confirmRemove(context, packs),
+            onPressed:
+                removeBlocked ? null : () => _confirmRemove(context, packs),
             icon: const Icon(Icons.delete_outline),
             label: const Text('Remove'),
           ),
@@ -486,7 +492,7 @@ class _PackActions extends StatelessWidget {
     }
     if (packs.bytesToInstall(pack) > 0) {
       return FilledButton.tonalIcon(
-        onPressed: blocked ? null : () => packs.install(pack),
+        onPressed: downloadBlocked ? null : () => packs.install(pack),
         icon: const Icon(Icons.download),
         label: const Text('Download'),
       );
