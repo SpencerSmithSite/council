@@ -2326,6 +2326,17 @@ Layout on iPhone:
       2026-12-20 (PR 199): a Collections button at the top left of the
       Library's toolbar in compact width, and ⌘3 or narrowing an iPad opens
       Collections inside the Library.
+- [x] **Update and Remove were cramped on collection cards** (reported
+      2026-12-21, after 2026.12.21 shipped). Beside the works count on a
+      6.1-inch iPhone, "Remove" hyphenated as "Re-move" and
+      "Update · 29.7 MB" took three lines. Done 2026-12-21 (PR NNN): the
+      count and the buttons share a line only when both fit at full width;
+      otherwise the buttons move to their own line under the count, at the
+      trailing edge, and stack one above the other if even that is too
+      narrow. Labels keep to one line. Flutter already moved the buttons
+      under the count; its Update and Remove pair now also stacks instead of
+      overflowing at large text sizes. Still to check on the simulator and a
+      phone (see the PR).
 
 ### Rich note editor — added 2026-12-13
 

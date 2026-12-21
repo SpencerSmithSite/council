@@ -5,6 +5,16 @@ All notable changes to Council will be documented in this file.
 Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 `30.0.0` predate that scheme and are left as they were written.
 
+## [Unreleased]
+
+### Fixes
+
+- **Collection buttons fit on iPhone.** Update and Remove no longer squeeze
+  onto the line beside a collection's works count, where "Remove" broke as
+  "Re-move" and the update size ran to three lines. When there isn't room,
+  they move to a line of their own, and at the largest text sizes one sits
+  above the other.
+
 ## [2026.12.21+15] - 2026-12-21
 
 ### New
