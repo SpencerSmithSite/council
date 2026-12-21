@@ -243,7 +243,7 @@ struct RootView: View {
             let choice = UserDefaults.standard.string(forKey: DailyDevotionals.key)
             guard let reading = DailyDevotionals.bundled?.reading(
                     for: .now, choice: choice == DailyDevotionals.off ? nil : choice),
-                  let library = model.library,
+                  let library = await model.openedLibrary(),
                   (try? await library.source(id: reading.sourceID)) != nil
             else { return }
             otherPaths[.home] = NavigationPath([ReadingRoute.source(

@@ -45,8 +45,7 @@ final class WidgetBridge {
     /// which the widgets read for themselves). Coalesced: a burst of
     /// changes writes once, half a second after the last.
     func refresh(redraw: Bool = false) {
-        let wasPendingRedraw = pendingRedraw
-        pendingRedraw = wasPendingRedraw || redraw
+        pendingRedraw = pendingRedraw || redraw
         pending?.cancel()
         pending = Task { [weak self] in
             do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
@@ -60,6 +59,12 @@ final class WidgetBridge {
         let redraw = pendingRedraw
         pendingRedraw = false
         let mirror = await makeMirror()
+        // A newer change came while this was read: its reads were cut short,
+        // so what it holds is not to be kept. The next write has it all.
+        guard !Task.isCancelled else {
+            pendingRedraw = pendingRedraw || redraw
+            return
+        }
         let changed = mirror.save()
         if changed || redraw {
             WidgetCenter.shared.reloadAllTimelines()

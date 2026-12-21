@@ -219,6 +219,18 @@ final class AppModel {
         Task { await loadSemanticSearch(corpus: corpus, into: retrieval) }
     }
 
+    /// The library, once it is open: for a widget's tap or the read-aloud
+    /// control that launched the app, which arrive before `start` is done.
+    /// Starts the app if no window has. Nil when the library couldn't open.
+    func openedLibrary() async -> Library? {
+        await start()
+        while library == nil {
+            if case .failed = state { return nil }
+            do { try await Task.sleep(for: .milliseconds(50)) } catch { return nil }
+        }
+        return library
+    }
+
     private func loadSemanticSearch(corpus: Corpus, into retrieval: Retrieval) async {
         guard let model = try? Self.bundledResource("model_quantized.onnx"),
               let vocabulary = try? Self.bundledResource("vocab.txt") else {
@@ -284,10 +296,8 @@ final class AppModel {
             readAloud.resume()
             return
         }
-        // Launched in the background for the control: open the library
-        // first, as a window's `.task` would.
-        await start()
-        guard let library else { return }
+        // Launched in the background for the control: the library first.
+        guard let library = await openedLibrary() else { return }
         if let last = recentReading.entries().first,
            let sections = try? await library.sections(ofSource: last.sourceID), !sections.isEmpty {
             readAloud.play(sourceID: last.sourceID, title: last.title, sections: sections,
