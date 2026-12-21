@@ -75,7 +75,7 @@ public struct CatechismView<Toggle: View>: View {
                     .font(WidgetFonts.display(26))
                     .foregroundStyle(palette.text)
                     .lineLimit(5)
-                    .minimumScaleFactor(0.55)
+                    .minimumScaleFactor(0.5)
                     .padding(.top, 6)
             }
             Spacer(minLength: 4)
