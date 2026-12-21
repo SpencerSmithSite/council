@@ -56,6 +56,29 @@ extension View {
     func councilListRow() -> some View {
         modifier(ListRowStyle())
     }
+
+    /// What a sheet's content must be given again that a window gets from
+    /// `councilTheme` at its root: the theme's light or dark mode and
+    /// Settings ▸ Font Size (`councilTextScale`). A presentation takes its
+    /// colour scheme from its own content, not from the window that presents
+    /// it, so a forced Dark theme over a light system put the theme's pale
+    /// text on the system's light sheet (Begin a Reading Plan, Search and Ask
+    /// Within, 2026-12-20). Apply to the sheet's root; its page and rows
+    /// still come from `councilScreenBackground` inside its stack and
+    /// `quietListRow()`.
+    func councilSheet() -> some View {
+        modifier(SheetTheme())
+    }
+}
+
+private struct SheetTheme: ViewModifier {
+    @Environment(ThemeStore.self) private var store: ThemeStore?
+
+    func body(content: Content) -> some View {
+        content
+            .councilTextScale()
+            .preferredColorScheme(store?.preferredColorScheme)
+    }
 }
 
 extension Font {
