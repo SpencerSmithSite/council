@@ -9,6 +9,15 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### New
 
+- **Widgets for iPhone, iPad and Mac.** Put your reading on the Home
+  Screen, the Lock Screen, StandBy and the Mac's desktop: your streak and a
+  season of days read, today's portions with *Mark today read* right on the
+  widget, Spurgeon's Morning and Evening, where you left off, the church
+  year counting down to the next feast, the day's catechism question with
+  its answer a tap away, the day's verse, and a line from the library. A
+  Control Center button (and the Action button) starts or pauses Read
+  Aloud. Widgets follow your accent, and look right in tinted and clear Home
+  Screens.
 - **Keep what you saved when a work is replaced.** Council carries notes,
   highlights and bookmarks to their matching passages. If a passage can’t be
   found in the replacement, your entry is kept under the work’s name in

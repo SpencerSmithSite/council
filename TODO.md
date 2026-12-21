@@ -2440,3 +2440,40 @@ devices each one uses Liquid Glass where it has any interface of its own.
         above): one set of actions (ask, quote and cite, check a quote, open
         a passage) behind both, so the question works the same from Siri and
         from any AI app that speaks MCP. Build the shared layer once.
+
+### Widgets — added 2026-12-21
+
+Captain's spec of 2026-12-21, with the "Council widgets" design canvas.
+
+- [x] **Home Screen, Lock Screen and desktop widgets (Apple).** **Done
+      2026-12-21** (draft PR, branch `claude/project-thread-bv8y77`): a
+      WidgetKit extension, `apple/CouncilWidgets/`, sharing an App Group with
+      the app. Reading tracker (streak, plan with a choice of plan, an
+      18-week season grid), Today's reading with *Mark today read* in place,
+      Morning and Evening, Continue reading, the church year, the catechism
+      question with *Show answer* in place, the verse, a line from the
+      library; Lock Screen inline, rectangular and circular faces; a
+      read-aloud control for Control Center, the Lock Screen and the Action
+      button (iOS). Reading plans moved to the App Group's defaults (copied
+      once from the app's own); a dated reading log (`reading_log`, one
+      `yyyy-MM-dd` per day read, written when a plan day is marked or a
+      chapter is finished) feeds the streaks and never touches notes,
+      highlights or unit ids. The church year's dates (Western Easter by the
+      Gregorian computus, Advent from Christmas) are tested from 1950 to 2150.
+      Morning and Evening turn at 5 PM, Home's rule, not the 6 PM the spec
+      named, so the widget and Home never disagree; one constant
+      (`DailyDevotionals.eveningHour`) moves both.
+- [ ] **Widgets for Android, Windows and Linux (parity).** Deliberately Apple
+      first. What the Flutter app needs to match: the same `reading_log`
+      preference (JSON array of `yyyy-MM-dd`), written at the same two moments;
+      the streak, season and church-year rules as a Dart port with the shared
+      tests as goldens (`shared/golden/` has none for them yet); `daily_quotes.json`
+      read from assets; Android home-screen widgets with Jetpack Glance (a
+      `GlanceAppWidget` per face, data passed through `home_widget` or shared
+      preferences, interactive *Mark today read* and *Show answer* as
+      `ActionCallback`s); Windows 11 Widgets Board needs an Adaptive Card
+      widget provider in a packaged (MSIX) app, and Council ships a setup.exe
+      today, so it needs packaging first; Linux has no common widget host, so nothing there.
+- [ ] **Widgets: open Home scrolled to the plan.** A tap on the plan widget
+      opens Home; it does not yet scroll to that plan's section when several
+      plans are running.
