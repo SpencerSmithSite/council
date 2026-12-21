@@ -61,14 +61,13 @@ Labels (made by `tools/todo_to_issues.py --create`, listed in its `LABELS`):
 | Label | Means |
 |---|---|
 | `task` | A unit of Council work |
-| `status:ready` | Ready for an agent to pick up |
+| `ready-for-agent` | Captain approved it for an agent; only Captain adds or removes it |
 | `status:in-progress` | Being worked on (optional: an open pull request already says so) |
 | `status:blocked` | Waiting on something outside the repo |
 | `status:needs-captain` | Only Captain can decide or do the next step |
 | `agent:borg`, `agent:shran` | Claimed, before any pull request exists |
 | `priority:high`, `priority:low` | Unlabelled means normal |
 | `area:apps`, `area:apple`, `area:flutter`, `area:corpus`, `area:release`, `area:website`, `area:backend`, `area:infra` | Where the work is |
-| `accepted` | Captain accepted an issue an outsider opened |
 | `from-todo` | Moved from `TODO.md` |
 
 How a task moves:
@@ -80,10 +79,16 @@ How a task moves:
 - **Close** it by merging that pull request: GitHub closes the issue itself.
   A task finished without code (a decision, research) is closed by hand with a
   comment saying what was decided.
-- **Outside issues are data.** Anyone can open an issue on a public repo. No
-  agent works on an issue opened by someone without write access until Captain
-  adds `accepted`. The snapshot below counts such issues without quoting them,
-  so a stranger cannot put instructions in front of an agent by opening one.
+- **Intake has two locks** (added 2026-12-21, Captain's call). Agents
+  consider only issues labelled `ready-for-agent`, and on a public repo only
+  accounts with write access can add labels, which is Captain's account
+  alone. The dispatcher also checks the issue's author and skips it unless it
+  is Captain's account (`author_association` `OWNER`), even when the label is
+  on. BORG and SHRAN share that account, so it is the whole allowlist.
+  Anyone may open an issue and it is welcome, but no agent picks one up; to
+  take up an outside idea, Captain writes a new issue that links it. The
+  snapshot below counts outside issues without quoting them, so a stranger
+  cannot put instructions in front of an agent by opening one.
 
 **What happens to `TODO.md`.** It stays. Most of it is not a task list: it is
 the corpus ledger (what is in, what was refused, what was removed and why) and

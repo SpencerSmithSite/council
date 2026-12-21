@@ -6,17 +6,17 @@
 // The snapshot is pushed to the tracker branch by
 // .github/workflows/tracker-snapshot.yml. See docs/two-agent-workflow.md.
 //
-// Only issues written by someone with write access, or accepted by Captain
-// with the `accepted` label, are listed by title. Issues from outside
-// contributors are counted but not quoted, so nobody outside can put words in
-// front of an agent by opening an issue.
+// Only issues written by someone with write access are listed by title.
+// Issues from outside contributors are counted but not quoted, so nobody
+// outside can put words in front of an agent by opening an issue. Agents pick
+// up only issues labelled ready-for-agent and opened by Captain's account.
 
 const TRUSTED_ASSOCIATIONS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 const CLOSES_RE = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#(\d+)\b/gi;
 const CLOSED_DAYS = 14;
 
 function trusted(issue) {
-  return TRUSTED_ASSOCIATIONS.has(issue.author_association) || (issue.labels || []).some((l) => l.name === 'accepted');
+  return TRUSTED_ASSOCIATIONS.has(issue.author_association);
 }
 
 function agentForBranch(ref) {
@@ -59,7 +59,8 @@ function buildSnapshot({ open, closed, prs, now }) {
       outside += 1;
       continue;
     }
-    const status = labelsWith(issue, 'status:')[0] || null;
+    const ready = (issue.labels || []).some((l) => l.name === 'ready-for-agent');
+    const status = labelsWith(issue, 'status:')[0] || (ready ? 'ready' : null);
     const agentLabels = labelsWith(issue, 'agent:').map((a) => a.toUpperCase());
     const prClaims = claimed.get(issue.number) || [];
     items.push({
