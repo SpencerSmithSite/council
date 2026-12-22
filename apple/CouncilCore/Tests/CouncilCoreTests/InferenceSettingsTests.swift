@@ -118,6 +118,35 @@ import Testing
         #expect(settings.cloudModel == "gpt-4o")
     }
 
+    /// The key for one service is never sent to another.
+    @Test func movingToAnotherServerRemovesTheKeySavedForTheOld() throws {
+        let scratch = ScratchDefaults(["cloud_custom_url": "https://one.example.com/v1"])
+        let settings = InferenceSettings(defaults: scratch.defaults)
+        let secrets = InMemorySecretStore(["custom": "one-key", "openai": "sk-1"])
+
+        #expect(try settings.moveCustomService(to: "https://one.example.com/api/v2 ", secrets: secrets) == false)
+        #expect(settings.customBaseURL == "https://one.example.com/api/v2")
+        #expect(try secrets.secret(for: "custom") == "one-key")
+
+        #expect(try settings.moveCustomService(to: "https://two.example.com/v1", secrets: secrets))
+        #expect(settings.customBaseURL == "https://two.example.com/v1")
+        #expect(try secrets.secret(for: "custom") == nil)
+        #expect(try secrets.secret(for: "openai") == "sk-1")
+    }
+
+    @Test func anAddressStaysWhenItsKeyCantBeRemoved() throws {
+        struct StuckStore: SecretStore {
+            func secret(for account: String) throws -> String? { "one-key" }
+            func setSecret(_ value: String?, for account: String) throws { throw KeychainError(status: -25291) }
+        }
+        let scratch = ScratchDefaults(["cloud_custom_url": "https://one.example.com/v1"])
+        let settings = InferenceSettings(defaults: scratch.defaults)
+        #expect(throws: KeychainError.self) {
+            try settings.moveCustomService(to: "https://two.example.com/v1", secrets: StuckStore())
+        }
+        #expect(settings.customBaseURL == "https://one.example.com/v1")
+    }
+
     /// A custom service keeps its own address and model across a switch to
     /// another provider and back.
     @Test func aCustomServiceKeepsItsAddressAndModel() {

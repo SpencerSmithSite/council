@@ -105,8 +105,17 @@ final class ChatSession {
         let request: CloudConsent.Request
     }
 
+    /// Something on screen couldn't be written to the history, so the reader
+    /// is told rather than finding it missing later. Cleared with the thread.
+    private(set) var notSaved = false
+    /// A thread chosen from the history couldn't be read. `ChatView` says so.
+    var openFailed = false
+
     private var generation: Generation?
     private var epoch = 0
+    /// Bumped by each request to show another thread, so one that takes longer
+    /// to load can't land on top of one asked for after it.
+    private var navigation = 0
 
     private static let logger = Logger(subsystem: "site.spencersmith.council", category: "Chat")
 
@@ -321,12 +330,40 @@ final class ChatSession {
     /// being left, so it is stopped first; the epoch keeps anything still on
     /// its way off the new transcript.
     func startNewConversation(app: AppModel) async {
+        await discardIfEmpty(clear(), history: app.chatHistory)
+    }
+
+    /// Leaves the thread on screen for an empty one, and returns it.
+    @discardableResult
+    private func clear() -> Conversation? {
         let previous = conversation
+        navigation += 1
         reset()
         conversation = nil
         passage = nil
-        if let previous {
-            try? await app.chatHistory?.deleteIfEmpty(id: previous.id)
+        return previous
+    }
+
+    /// Removes `thread` from the history if nothing was ever asked in it.
+    /// Only tidying, so a failure is logged and nothing more.
+    private func discardIfEmpty(_ thread: Conversation?, history: ChatHistoryStore?) async {
+        guard let thread, let history else { return }
+        do {
+            try await history.deleteIfEmpty(id: thread.id)
+        } catch {
+            Self.logger.error("Couldn't discard an empty conversation: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// Clears the screen if its thread has been deleted from the history:
+    /// asking on in it would store nothing.
+    func leaveIfDeleted(app: AppModel) async {
+        guard let id = conversation?.id, let history = app.chatHistory else { return }
+        do {
+            guard try await history.conversation(id: id) == nil, conversation?.id == id else { return }
+            clear()
+        } catch {
+            // Only a read that succeeded and found nothing says it has gone.
         }
     }
 
@@ -334,8 +371,11 @@ final class ChatSession {
     /// fresh chat screen for it; here the Ask tab starts a new thread, which
     /// leaves the one on screen in the history.
     func pin(_ passage: PinnedPassage, app: AppModel) async {
-        await startNewConversation(app: app)
+        // Pinned before anything is waited for, so it can't arrive in a
+        // thread opened meanwhile.
+        let previous = clear()
         self.passage = passage
+        await discardIfEmpty(previous, history: app.chatHistory)
     }
 
     /// Pins `passage` in the thread on screen before its first question:
@@ -358,18 +398,22 @@ final class ChatSession {
     /// Opening the thread already on screen changes nothing, rather than
     /// stopping its answer and reloading it.
     func open(conversationID id: Int, app: AppModel) async {
+        self.navigation += 1
+        let navigation = self.navigation
         guard id != conversation?.id, let history = app.chatHistory else { return }
         do {
             guard let found = try await history.conversation(id: id) else { return }
             let stored = try await history.messages(conversationId: id)
+            guard self.navigation == navigation else { return }
             let previous = conversation
             reset()
             conversation = found
             passage = found.passage
             messages = stored.map(Message.init(stored:))
             jumpToEnd += 1
-            if let previous { try? await history.deleteIfEmpty(id: previous.id) }
+            await discardIfEmpty(previous, history: history)
         } catch {
+            if self.navigation == navigation { openFailed = true }
             Self.logger.error("Couldn't open conversation \(id): \(String(describing: error), privacy: .public)")
         }
     }
@@ -385,6 +429,7 @@ final class ChatSession {
         isStopping = false
         gaps = []
         gapQuestion = nil
+        notSaved = false
     }
 
     /// The missing collection has been installed: drop the notice and ask
@@ -422,6 +467,7 @@ final class ChatSession {
             return current
         } catch {
             Self.logger.error("Couldn't start a conversation: \(String(describing: error), privacy: .public)")
+            if self.epoch == epoch { notSaved = true }
             return nil
         }
     }
@@ -445,7 +491,10 @@ final class ChatSession {
         do {
             try await history.addMessage(conversationId: thread.id, isUser: message.isUser, text: message.text,
                                          citations: message.citations, generated: message.generated)
+        } catch is ChatHistoryStore.ConversationGone {
+            // The reader deleted the thread while it was being answered.
         } catch {
+            if conversation?.id == thread.id { notSaved = true }
             Self.logger.error("Couldn't store a message: \(String(describing: error), privacy: .public)")
         }
     }

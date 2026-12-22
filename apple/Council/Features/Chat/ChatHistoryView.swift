@@ -95,7 +95,7 @@ struct ChatHistoryView: View {
         .buttonStyle(.plain)
         .deleteWithConfirmation(title: "Delete this conversation?",
                                 message: "The whole thread will be removed.") {
-            await delete(conversation)
+            try await delete(conversation)
         }
         .quietListRow()
     }
@@ -131,12 +131,13 @@ struct ChatHistoryView: View {
         }
     }
 
-    /// Off the list at once, so the row animates out with the swipe; the
-    /// store's change stream then reloads it from the database, which agrees.
-    private func delete(_ conversation: Conversation) async {
+    /// Off the list once it is gone from the database, and not before: a row
+    /// that left while its thread stayed would say it was deleted. The store's
+    /// change stream then reloads the list, which agrees.
+    private func delete(_ conversation: Conversation) async throws {
         guard let store = model.chatHistory else { return }
+        try await store.deleteConversation(id: conversation.id)
         withAnimation { conversations?.removeAll { $0.id == conversation.id } }
-        try? await store.deleteConversation(id: conversation.id)
     }
 }
 

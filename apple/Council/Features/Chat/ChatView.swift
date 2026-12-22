@@ -103,6 +103,19 @@ struct ChatView: View {
             // Intelligence switched on, Ollama started), as Flutter refreshes
             // the status when the screen opens.
             .task { await model.inference.refreshStatus() }
+            // The thread on screen may be deleted from the history, here or
+            // in another window.
+            .task(id: model.chatHistory != nil) {
+                guard let history = model.chatHistory else { return }
+                let changes = history.changes()
+                await session.leaveIfDeleted(app: model)
+                for await _ in changes { await session.leaveIfDeleted(app: model) }
+            }
+            .alert("This Conversation Couldn’t Be Opened", isPresented: Bindable(session).openFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("It is still in your history. Try again in a moment.")
+            }
             .onChange(of: request, initial: true) { _, new in
                 guard let new else { return }
                 request = nil
@@ -244,6 +257,14 @@ struct ChatView: View {
                 }
                 .buttonStyle(.glass)
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
+            }
+            if session.notSaved {
+                Label("Part of this conversation couldn’t be saved, so it won’t all be in your history. Copy anything you want to keep.",
+                      systemImage: "exclamationmark.circle")
+                    .font(.quietMeta)
+                    .foregroundStyle(palette.error)
+                    .padding(.horizontal)
+                    .frame(maxWidth: 760, alignment: .leading)
             }
             if let gap = session.gaps.first, !session.isLoading {
                 // Scrolls inside a capped height: at the largest text size on
