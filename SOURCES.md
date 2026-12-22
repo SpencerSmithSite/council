@@ -1219,7 +1219,7 @@ transcription is complete before planning around it. Companions:
 - The *Common Service Book* (1917–18; HathiTrust 100879698).
 - Sverdrup's explanation of the Small Catechism (Gutenberg 36081) and
   Stump's *Explanation of Luther's Small Catechism* (Gutenberg 9912):
-  ingested 2026-12-20, not yet loaded; see *Explanations of Luther's Small
+  ingested 2026-12-20, loaded 2026-12-21; see *Explanations of Luther's Small
   Catechism* below.
 
 **Reformed**
@@ -1300,8 +1300,8 @@ resolution of 1593.
 ## The Project Gutenberg library — 2026-12-21
 
 Captain asked for all forty entries on the Project Gutenberg shortlist. They
-are parsed, 165 works and 25,670 units, and **not yet loaded into the
-corpus**. `tools/ingest_gutenberg_library.py` fetches and parses them;
+are parsed, 165 works and 25,670 units, and were **loaded into the full
+corpus on 2026-12-21; the packs are not published yet**. `tools/ingest_gutenberg_library.py` fetches and parses them;
 `tools/gutenberg_library_works.py` lists every work with its Gutenberg number,
 its date and the ground for its public-domain claim; the size of each is in
 `tools/data/gutenberg_library_counts.json`.
@@ -1447,8 +1447,8 @@ Council catechisms doc.
 ### Explanations of Luther's Small Catechism, ingested 2026-12-20
 
 `tools/ingest_catechism_explanations.py` writes
-`tools/data/catechism_explanations_units.json`. Not in the library until the
-next corpus build loads it.
+`tools/data/catechism_explanations_units.json`. Loaded into the full corpus on
+2026-12-21; the packs are not published yet.
 
 - **Joseph Stump, *An Explanation of Luther's Small Catechism*** (title page
   1910), Project Gutenberg 9912. 78 units: his preface, Luther's preface, the

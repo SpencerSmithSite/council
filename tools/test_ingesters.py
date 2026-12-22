@@ -366,7 +366,8 @@ def test_pack_assignment():
         CREATE TABLE traditions (id INTEGER PRIMARY KEY, slug TEXT);
         CREATE TABLE sources (id INTEGER PRIMARY KEY, title TEXT, author TEXT,
                               tradition_id INTEGER);
-        INSERT INTO traditions VALUES (1, 'baptist'), (2, 'reformed'), (3, 'anglican');
+        INSERT INTO traditions VALUES (1, 'baptist'), (2, 'reformed'), (3, 'anglican'),
+                                      (4, 'universal');
         INSERT INTO sources VALUES
           (1, 'The Expositor''s Bible: The Psalms, Vol. 1', 'Alexander Maclaren', 1),
           (2, 'The Expositor''s Bible: The Gospel of St. John', 'Marcus Dods', 2),
@@ -374,19 +375,32 @@ def test_pack_assignment():
           (4, 'Sermons Preached in Manchester', 'Alexander Maclaren', 1),
           (5, 'Morning and Evening', 'Charles Haddon Spurgeon', 1),
           (6, 'The Book of Common Prayer', NULL, 3),
-          (7, NULL, NULL, NULL);
+          (7, NULL, NULL, NULL),
+          (8, 'Bible Atlas: A Manual of Biblical Geography and History', 'Jesse Lyman Hurlbut', 4),
+          (9, 'Names and Places in the Old and New Testament and Apocrypha', 'George Armstrong', 4),
+          (10, 'The Holy Bible: King James Version', NULL, 4);
     """)
     assignment = build_packs.assign_sources(conn, packs)
     check("pack assignment by title prefix, then author, then tradition",
           [assignment[i] for i in range(1, 8)],
           ["f-expositors-bible", "f-expositors-bible", "f-maclaren-expositions",
            "f-baptist", "f-spurgeon", "f-anglican", "core"])
+    # Filed under Universal, as the bundled King James is, so nothing but their
+    # titles keeps them out of core (Captain, 2026-12-22: a pack of their own).
+    check("Bible reference works go to their own pack, and the KJV stays in core",
+          [assignment[i] for i in (8, 9, 10)],
+          ["f-bible-reference", "f-bible-reference", "core"])
     commentaries = [c for c in json.loads(
         (ROOT / "tools" / "data" / "packs.json").read_text())["collections"]
         if c["kind"] == "commentary"]
     check("each commentary series is its own collection",
           [c["fragments"] for c in commentaries],
           [["f-expositors-bible"], ["f-maclaren-expositions"]])
+    check("Bible Reference is a collection of its own",
+          [(c["kind"], c["fragments"]) for c in json.loads(
+              (ROOT / "tools" / "data" / "packs.json").read_text())["collections"]
+           if c["id"] == "bible-reference"],
+          [("other", ["f-bible-reference"])])
     conn.close()
 
 
