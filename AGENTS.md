@@ -319,12 +319,14 @@ for the review (Captain, 2026-12-22):
 review was skipped or refused by the limit. Nor is a reply in a thread: GitHub
 records each one as a CodeRabbit review of the newest commit, with an empty
 body. The review is in only when one of these covers the pull request's current
-head commit, which CodeRabbit names as the end of the range it reviewed
-("between X and Y"):
+head commit:
 
-- a CodeRabbit review whose body is not empty; or
+- a CodeRabbit review whose body is not empty, and whose "between X and Y" ends
+  at that commit; or
 - when it found nothing, its summary comment on the pull request, saying "No
-  actionable comments were generated in the recent review."
+  actionable comments were generated in the recent review." The comment's
+  source names the commit in a hidden marker: `coveredCommitId`, with `kind`
+  set to `reviewed`.
 
 ## Style
 
