@@ -171,21 +171,40 @@ class CloudSpeechRequest {
         } catch (_) {}
         final encoded = inline?['data'];
         if (encoded is! String) throw CloudSpeechException.noAudio(provider);
-        final audio = base64Decode(encoded);
+        final Uint8List audio;
+        try {
+          audio = base64Decode(encoded);
+        } on FormatException {
+          throw CloudSpeechException.noAudio(provider);
+        }
         final wav = readWav(audio);
-        if (wav != null) return wav;
+        if (wav != null) return _playable(wav, provider);
         // Raw L16; its rate is in the MIME type.
         final mime = inline?['mimeType']?.toString() ?? '';
         final rate = RegExp(r'rate=([0-9]+)').firstMatch(mime)?.group(1);
-        return (
+        return _playable((
           pcm16Samples(audio),
-          rate == null ? sampleRate : int.parse(rate),
-        );
+          rate == null ? sampleRate : int.tryParse(rate) ?? 0,
+        ), provider);
       case CloudVoiceProvider.xai:
-        return readWav(data) ?? (pcm16Samples(data), sampleRate);
+        // A WAV is what was asked for. Anything else read as sound is noise.
+        final wav = readWav(data);
+        if (wav == null) throw CloudSpeechException.noAudio(provider);
+        return _playable(wav, provider);
       case CloudVoiceProvider.elevenlabs:
         return (pcm16Samples(data), sampleRate);
     }
+  }
+
+  /// [audio], if its sample rate is one speech comes in. A rate far outside
+  /// that is a damaged answer, and the silence added after each line is
+  /// measured by it.
+  static (Float32List, int) _playable(
+      (Float32List, int) audio, CloudVoiceProvider provider) {
+    if (audio.$2 < 8000 || audio.$2 > 96000) {
+      throw CloudSpeechException.noAudio(provider);
+    }
+    return audio;
   }
 
   /// A reader-facing reason for a refusal.
@@ -212,6 +231,10 @@ class CloudSpeechException implements Exception {
   CloudSpeechException.noAudio(CloudVoiceProvider provider)
       : message = '${provider.label} sent no audio. Try again, or choose '
             'another voice.';
+
+  CloudSpeechException.noAnswer(CloudVoiceProvider provider)
+      : message = "${provider.label} didn't answer in time. Check your "
+            'connection and try again.';
 
   CloudSpeechException.refused(
       CloudVoiceProvider provider, int status, String? detail)
@@ -248,6 +271,14 @@ class CloudSpeechEngine extends SpeechEngine with ChangeNotifier {
 
   static const _prefix = 'cloud:';
   static const cacheLimitBytes = 300000000;
+
+  /// How long a provider may take over a line before it is given up, and how
+  /// long over its list of voices, which reading waits for.
+  static const lineTimeout = Duration(seconds: 90);
+  static const listTimeout = Duration(seconds: 15);
+
+  /// Far more than a line of speech comes to, even as JSON.
+  static const responseLimitBytes = 64 * 1024 * 1024;
 
   static const _secure = FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
@@ -313,7 +344,15 @@ class CloudSpeechEngine extends SpeechEngine with ChangeNotifier {
     final all = <SpeechVoice>[];
     for (final provider in CloudVoiceProvider.values) {
       if ((await _key(provider)).isEmpty) continue;
-      all.addAll(_listed[provider] ??= await _list(provider));
+      final listed = _listed[provider];
+      if (listed != null) {
+        all.addAll(listed);
+        continue;
+      }
+      final (voices, complete) = await _list(provider);
+      // A list that couldn't be fetched is asked for again next time.
+      if (complete) _listed[provider] = voices;
+      all.addAll(voices);
     }
     notifyListeners();
     return all;
@@ -349,7 +388,9 @@ class CloudSpeechEngine extends SpeechEngine with ChangeNotifier {
     await _player.stop();
   }
 
-  Future<List<SpeechVoice>> _list(CloudVoiceProvider provider) async {
+  /// [provider]'s voices, and whether that is its own answer rather than what
+  /// can be offered without one.
+  Future<(List<SpeechVoice>, bool)> _list(CloudVoiceProvider provider) async {
     SpeechVoice voice(String id, String name, String detail) => SpeechVoice(
           id: '$_prefix${provider.name}:$id',
           name: name,
@@ -359,15 +400,17 @@ class CloudSpeechEngine extends SpeechEngine with ChangeNotifier {
         );
     switch (provider) {
       case CloudVoiceProvider.gemini:
-        return [
+        return ([
           for (final (name, style, gender) in CloudSpeechRequest.geminiVoices)
             voice(name, name, '$style, $gender'),
-        ];
+        ], true);
       case CloudVoiceProvider.xai:
         try {
           final response = await _client.get(
               Uri.parse('https://api.x.ai/v1/tts/voices'),
-              headers: {'Authorization': 'Bearer ${_keys[provider]}'});
+              headers: {
+                'Authorization': 'Bearer ${_keys[provider]}'
+              }).timeout(listTimeout);
           if (response.statusCode == 200) {
             final voices = (jsonDecode(response.body) as Map)['voices'] as List;
             final english = [
@@ -379,21 +422,23 @@ class CloudSpeechEngine extends SpeechEngine with ChangeNotifier {
                   voice(entry['voice_id'] as String, entry['name'] as String,
                       'English'),
             ];
-            if (english.isNotEmpty) return english;
+            if (english.isNotEmpty) return (english, true);
           }
         } catch (_) {}
-        return [
+        return ([
           for (final name in CloudSpeechRequest.xaiVoices)
             voice(name.toLowerCase(), name, 'English'),
-        ];
+        ], false);
       case CloudVoiceProvider.elevenlabs:
         try {
           final response = await _client.get(
               Uri.parse('https://api.elevenlabs.io/v2/voices?page_size=100'),
-              headers: {'xi-api-key': _keys[provider] ?? ''});
-          if (response.statusCode != 200) return const [];
+              headers: {
+                'xi-api-key': _keys[provider] ?? ''
+              }).timeout(listTimeout);
+          if (response.statusCode != 200) return (const <SpeechVoice>[], false);
           final voices = (jsonDecode(response.body) as Map)['voices'] as List;
-          return [
+          return ([
             for (final entry in voices.whereType<Map>())
               if (entry['voice_id'] is String && entry['name'] is String)
                 voice(
@@ -401,9 +446,9 @@ class CloudSpeechEngine extends SpeechEngine with ChangeNotifier {
                   (entry['name'] as String).split(' - ').first,
                   _elevenLabsDetail(entry['labels']),
                 ),
-          ]..sort((a, b) => a.name.compareTo(b.name));
+          ]..sort((a, b) => a.name.compareTo(b.name)), true);
         } catch (_) {
-          return const [];
+          return (const <SpeechVoice>[], false);
         }
     }
   }
@@ -457,27 +502,76 @@ class CloudSpeechEngine extends SpeechEngine with ChangeNotifier {
     final dir = await _cacheDirectory();
     final cache = dir == null ? null : File(p.join(dir.path, cacheName(key)));
     if (cache != null && cache.existsSync()) {
-      final wav = readWav(await cache.readAsBytes());
-      if (wav != null) return wav;
+      final saved = await cache.readAsBytes();
+      final wav = readWav(saved);
+      // Every line is saved as [wavBytes] made it, so one of another length
+      // was cut short. It is fetched again rather than ending mid-word for
+      // good.
+      if (wav != null && saved.length == 44 + wav.$1.length * 2 &&
+          _declaresItsLength(saved)) {
+        return wav;
+      }
     }
     final apiKey = await _key(provider);
     if (apiKey.isEmpty) throw CloudSpeechException.noKey(provider);
-    final response = await http.Response.fromStream(await _client
-        .send(CloudSpeechRequest.request(text, provider, name, rate, apiKey)));
-    if (response.statusCode != 200) {
-      throw CloudSpeechRequest.failure(
-          response.statusCode, response.bodyBytes, provider);
+    final request =
+        CloudSpeechRequest.request(text, provider, name, rate, apiKey);
+    final (status, body, type) = await _answer(request, provider)
+        .timeout(lineTimeout,
+            onTimeout: () => throw CloudSpeechException.noAnswer(provider));
+    if (status != 200) {
+      throw CloudSpeechRequest.failure(status, body, provider);
     }
-    final decoded = CloudSpeechRequest.decode(response.bodyBytes, provider);
+    if (provider == CloudVoiceProvider.elevenlabs &&
+        (type.startsWith('text/') || type.contains('json'))) {
+      // Its sound has no header to know it by, so words would play as noise.
+      throw CloudSpeechException.noAudio(provider);
+    }
+    final decoded = CloudSpeechRequest.decode(body, provider);
     if (decoded.$1.isEmpty) throw CloudSpeechException.noAudio(provider);
     if (cache != null) {
       try {
         await cache.parent.create(recursive: true);
-        await cache.writeAsBytes(wavBytes(decoded.$1, decoded.$2));
+        // Written beside and renamed, so a line is there whole or not at all.
+        final part = File('${cache.path}.part');
+        await part.writeAsBytes(wavBytes(decoded.$1, decoded.$2), flush: true);
+        await part.rename(cache.path);
         await trimCache(cache.parent);
       } catch (_) {}
     }
     return decoded;
+  }
+
+  /// Whether the length in a saved line's header is the length it has.
+  static bool _declaresItsLength(Uint8List wav) =>
+      ByteData.sublistView(wav).getUint32(40, Endian.little) == wav.length - 44;
+
+  /// The status, body and content type [request] is answered with. Read in
+  /// pieces, so an answer that never ends is stopped rather than held in
+  /// memory.
+  Future<(int, Uint8List, String)> _answer(
+      http.Request request, CloudVoiceProvider provider) async {
+    final response = await _client.send(request);
+    final chunks = <List<int>>[];
+    var length = 0;
+    await for (final chunk in response.stream) {
+      chunks.add(chunk);
+      length += chunk.length;
+      if (length > responseLimitBytes) {
+        throw CloudSpeechException.noAudio(provider);
+      }
+    }
+    final body = Uint8List(length);
+    var at = 0;
+    for (final chunk in chunks) {
+      body.setRange(at, at + chunk.length, chunk);
+      at += chunk.length;
+    }
+    return (
+      response.statusCode,
+      body,
+      (response.headers['content-type'] ?? '').toLowerCase(),
+    );
   }
 
   /// Deletes the least recently written lines once the cache passes [limit].

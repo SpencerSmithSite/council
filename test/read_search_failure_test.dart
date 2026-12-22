@@ -107,4 +107,36 @@ void main() {
     // wrong thing to say about a query that never ran.
     expect(find.text('Browse collections'), findsNothing);
   });
+
+  testWidgets('editing the search while it runs goes back to the shelf',
+      (tester) async {
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        Provider<DatabaseService>.value(value: db),
+        ChangeNotifierProvider<SettingsProvider>(
+          create: (_) => SettingsProvider(),
+        ),
+        ChangeNotifierProvider<PackProvider>.value(value: packs),
+      ],
+      child: const MaterialApp(home: ReadScreen()),
+    ));
+    await settle(tester);
+
+    await tester.enterText(find.byType(TextField).first, 'baptism');
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget,
+        reason: 'the search is still running');
+
+    await tester.enterText(find.byType(TextField).first, 'baptis');
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    // And when it does end, it says nothing about a search nobody is waiting
+    // for any more.
+    await settle(tester);
+    expect(find.textContaining('Something went wrong searching'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
 }

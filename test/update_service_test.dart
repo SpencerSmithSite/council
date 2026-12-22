@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -126,6 +127,13 @@ void main() {
       expect(await serviceOn(serving('', status: 500)).check(), isNull);
       expect(await serviceOn(serving('not json at all')).check(), isNull);
       expect(await serviceOn(serving('{"version":"nightly"}')).check(), isNull);
+
+      // Though someone who pressed the button is told the difference.
+      expect((await serviceOn(serving('', status: 500)).look()).answered,
+          isFalse);
+      expect((await serviceOn(serving(manifestJson(version: '2026.7.27')))
+              .look())
+          .answered, isTrue);
     });
   });
 
@@ -198,6 +206,60 @@ void main() {
       final staged = await service.stagingDirectory();
       expect(await staged.list().isEmpty, isTrue,
           reason: 'half an installer is worse than none');
+    });
+
+    test('a download that is not the published size is discarded', () async {
+      for (final body in [
+        [...installer, 1, 2, 3],
+        installer.sublist(0, 20 * 1024),
+      ]) {
+        final service = serviceOn(serving(manifestJson(), body: body));
+        final release = (await service.check())!;
+        await expectLater(
+          service.download(release),
+          throwsA(isA<UpdateException>()
+              .having((e) => e.message, 'message', contains('size'))),
+        );
+        final staged = await service.stagingDirectory();
+        expect(await staged.list().isEmpty, isTrue);
+      }
+    });
+
+    test('cancelling stops a download that has stalled', () async {
+      final body = StreamController<List<int>>();
+      final reached = Completer<void>();
+      final service = serviceOn(MockClient.streaming((request, _) async =>
+          request.url.path.endsWith('updates.json')
+              ? http.StreamedResponse(
+                  Stream.value(utf8.encode(manifestJson())), 200)
+              : http.StreamedResponse(body.stream, 200)));
+      final release = (await service.check())!;
+
+      final download = service.download(release,
+          onProgress: (_, __) => reached.complete());
+      body.add(installer.sublist(0, 1024));
+      await reached.future;
+      // Nothing more arrives.
+      service.cancel();
+      await expectLater(
+          download.timeout(const Duration(seconds: 5)),
+          throwsA(isA<UpdateCancelled>()));
+      final staged = await service.stagingDirectory();
+      expect(await staged.list().isEmpty, isTrue);
+    });
+
+    test('cancelling stops a download the server has not answered', () async {
+      final service = serviceOn(MockClient.streaming((request, _) async =>
+          request.url.path.endsWith('updates.json')
+              ? http.StreamedResponse(
+                  Stream.value(utf8.encode(manifestJson())), 200)
+              : await Completer<http.StreamedResponse>().future));
+      final release = (await service.check())!;
+      final download = service.download(release);
+      Timer(const Duration(milliseconds: 200), service.cancel);
+      await expectLater(
+          download.timeout(const Duration(seconds: 5)),
+          throwsA(isA<UpdateCancelled>()));
     });
 
     test('a cancel from an abandoned attempt does not kill the next one',

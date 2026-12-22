@@ -10,6 +10,11 @@ import 'package:path_provider/path_provider.dart';
 /// provider's) from a WAV file, which every audioplayers backend can open.
 /// The native app's `PCMPlayer` does the same through AVAudioEngine.
 class WavPlayer {
+  /// Apart from other players' files: two engines each have a player, and one
+  /// writing over the file the other is playing would change voices mid-line.
+  static int _players = 0;
+  final int _id = _players++;
+
   AudioPlayer? _audio;
   Completer<void>? _playing;
   StreamSubscription<void>? _completion;
@@ -29,23 +34,27 @@ class WavPlayer {
     final token = _token;
     final dir = await getTemporaryDirectory();
     // Two files in turn: the one playing is never the one being written.
-    final file = File(p.join(dir.path, 'council-voice-${_file++ % 2}.wav'));
+    final file = File(p.join(dir.path, 'council-voice-$_id-${_file++ % 2}.wav'));
     await file.writeAsBytes(wav, flush: true);
     if (token != _token) return;
 
     final audio = _audio ??= AudioPlayer()..setReleaseMode(ReleaseMode.stop);
     final done = Completer<void>();
     _playing = done;
-    await _completion?.cancel();
-    _completion = audio.onPlayerComplete.listen((_) {
-      if (!done.isCompleted) done.complete();
-    });
-    await audio.setPlaybackRate(rate);
-    if (done.isCompleted || token != _token) return;
-    await audio.play(DeviceFileSource(file.path));
-    if (token != _token) await audio.stop();
-    await done.future;
-    if (identical(_playing, done)) _playing = null;
+    try {
+      await _completion?.cancel();
+      _completion = audio.onPlayerComplete.listen((_) {
+        if (!done.isCompleted) done.complete();
+      });
+      await audio.setPlaybackRate(rate);
+      if (done.isCompleted || token != _token) return;
+      await audio.play(DeviceFileSource(file.path));
+      if (token != _token) await audio.stop();
+      await done.future;
+    } finally {
+      // However it ended. A line the device refused to play isn't playing.
+      if (identical(_playing, done)) _playing = null;
+    }
   }
 
   Future<void> stop() async {
