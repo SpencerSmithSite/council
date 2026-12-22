@@ -577,6 +577,8 @@ TRACTS = [
 
 def two_sides(match):
     """An account printed with receipts and payments side by side, a side at a time."""
+    if re.search(r"Transcriber[’']s Notes", match[0]):
+        return "\n"                         # the volunteers' boxed note, not Whitefield's
     rows = [line.replace("}", " ").split("│") for line in match[0].split("\n")]
     odd = [row for row in rows if len(row) != 2 and re.search(r"\w", "".join(row))]
     if odd:                                 # only rules may lack the middle bar
