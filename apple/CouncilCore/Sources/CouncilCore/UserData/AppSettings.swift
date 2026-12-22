@@ -44,6 +44,9 @@ public enum AppSettings {
         ReadingReminderSettings.minutesKey,
         ReadAloudSettings.Key.rate,
         ReadAloudSettings.Key.voice,
+        WindowTranslucencyPreferences.Key.scope,
+        WindowTranslucencyPreferences.Key.transparency,
+        WindowTranslucencyPreferences.Key.blur,
     ]
 
     /// The native app's own settings, which Flutter doesn't have: the

@@ -38,6 +38,10 @@ struct UpdateSettingsSection: View {
             if updates.confirmedUpToDate {
                 Label("Council is up to date.", systemImage: "checkmark.circle")
                     .foregroundStyle(palette.secondaryLabel)
+            } else if updates.flow.checkFailed {
+                Label("Couldn’t check for updates. Check your connection and try again.",
+                      systemImage: "exclamationmark.circle")
+                    .foregroundStyle(palette.secondaryLabel)
             }
         } header: {
             Text("Updates")

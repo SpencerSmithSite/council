@@ -121,12 +121,41 @@ import Testing
     @Test func aDroppedModelStaysKnownWhileItMayBeOnDisk() throws {
         let previous = try shipped()
         let next = try withFirst({ $0["id"] = "renamed" }, toModel: true)
-        let retired = LocalModelCatalogue.retiredAfter(stored: ["catalogue": previous], next: next)
+        let retired = LocalModelCatalogue.retiredAfter(stored: ["catalogue": previous], next: next,
+                                                       appVersion: today)
         #expect(retired.compactMap { $0["id"] as? String } == ["qwen3-0.6b"])
         #expect(LocalModelCatalogue.model(retired[0], appVersion: nil)?.id == "qwen3-0.6b")
 
-        let again = LocalModelCatalogue.retiredAfter(stored: ["catalogue": next, "retired": retired], next: next)
+        let again = LocalModelCatalogue.retiredAfter(stored: ["catalogue": next, "retired": retired], next: next,
+                                                     appVersion: today)
         #expect(again.compactMap { $0["id"] as? String } == ["qwen3-0.6b"])
+    }
+
+    /// Still listed under the same id, but this build can no longer read the
+    /// entry, so without its old one the weights on disk would be orphaned.
+    @Test func aModelRewrittenForALaterAppStaysKnownToo() throws {
+        let next = try withFirst { $0["minAppVersion"] = "2027.1.1" }
+        let retired = LocalModelCatalogue.retiredAfter(stored: ["catalogue": try shipped()], next: next,
+                                                       appVersion: today)
+        #expect(retired.compactMap { $0["id"] as? String } == ["qwen3-0.6b"])
+    }
+
+    @Test func aReplacedModelStaysKnownAndLinksToTheNewest() throws {
+        var c = try shipped()
+        var models = try #require(c["models"] as? [[String: Any]])
+        for (id, replaces) in [("second", "qwen3-0.6b"), ("third", "second")] {
+            var copy = models[0]
+            copy["id"] = id
+            copy["replaces"] = [replaces]
+            models.append(copy)
+        }
+        c["models"] = models
+        let active = try #require(LocalModelCatalogue.parse(c, appVersion: today))
+        let superseded = LocalModelCatalogue.supersededIn(c, appVersion: today)
+        #expect(!active.map(\.id).contains("second"))
+        #expect(superseded.map(\.id) == ["qwen3-0.6b", "second"])
+        // Two generations behind goes straight to the newest.
+        #expect(LocalModelUpgrade.successor(of: "qwen3-0.6b", in: active + superseded)?.id == "third")
     }
 
     @Test func pathsStayInsideTheModelFolder() {

@@ -124,10 +124,7 @@ final class UpdateModel {
         confirmedUpToDate = false
         await flow.check()
         guard flow.release != nil else {
-            // Flutter says this whenever the check finds nothing, including
-            // when it couldn't reach the site: `UpdateService.check` doesn't
-            // tell the two apart, and neither does `UpdateService` here.
-            confirmedUpToDate = true
+            confirmedUpToDate = !flow.checkFailed
             return false
         }
         await prepareInstall()

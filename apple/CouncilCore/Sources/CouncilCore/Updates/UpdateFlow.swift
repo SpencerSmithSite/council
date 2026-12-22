@@ -38,6 +38,9 @@ public final class UpdateFlow {
     /// The newer release, when there is one.
     public private(set) var update: AvailableUpdate?
     public private(set) var error: String?
+    /// The last check the reader asked for got no answer, which is not the
+    /// same as finding nothing newer.
+    public private(set) var checkFailed = false
     /// Where a verified download is waiting.
     public private(set) var downloadedFile: URL?
     public private(set) var receivedBytes = 0
@@ -88,13 +91,32 @@ public final class UpdateFlow {
     /// who pressed Check Now sees it.
     public func check(quiet: Bool = false) async {
         guard !busy else { return }
+        let before = stage
         if !quiet {
             stage = .checking
-            error = nil
+            checkFailed = false
         }
-        let found = await service.check()
-        update = found
-        stage = found == nil ? .idle : .available
+        let asked = stage
+        let found = await service.look()
+        // The launch check runs unseen, and the reader may have started a
+        // download of their own before it came back.
+        guard stage == asked else { return }
+
+        if !found.answered {
+            // Whatever was on offer still is.
+            stage = before
+            checkFailed = !quiet
+        } else if let release = found.update?.release, release.version == self.release?.version,
+                  before == .ready || before == .handedOff, let file = downloadedFile,
+                  FileManager.default.fileExists(atPath: file.path) {
+            // Already downloaded and verified, and perhaps handed over to an
+            // installer the reader then closed. No reason to fetch it twice.
+            stage = .ready
+        } else {
+            update = found.update
+            error = nil
+            stage = found.update == nil ? .idle : .available
+        }
     }
 
     /// Fetches the update and verifies it. Not the route on a store platform,
