@@ -1349,6 +1349,9 @@ def test_berean_bible():
           chapters[42].split("\n")[0], "1. A Maskil. As the deer pants, declares the LORD.")
     check("spacing", usfm.LOOSE_SPACE_RE.sub("", chapters[42].split("\n")[1]),
           "2. one in purpose, \u201cand. Then")
+    check("a space the publisher left out",
+          usfm.MISSING_SPACE_RE.sub(" ", "his sons:This, 3:16 the LORD,which"),
+          "his sons: This, 3:16 the LORD, which")
     check("both kinds of file name", [usfm.book_code("02-GENeng-web.usfm"), usfm.book_code("1CO.usfm")],
           ["GEN", "1CO"])
 
@@ -1410,6 +1413,9 @@ def test_scripture_index():
             ("Gen. 1:1, 2 Cor. 3:2", ["Genesis 1:1", "2 Corinthians 3:2"]),
             ("1. Romans 3:4", ["Romans 3:4"]),
             ("Jude 5 and Philem. 10", ["Jude 1:5", "Philemon 1:10"]),
+            ("Jude 5-7", ["Jude 1:5-7"]),
+            ("i Cor. iii. 17; ii Thess. 2:3", ["1 Corinthians 3:17", "2 Thessalonians 2:3"]),
+            ("see chap. i. John 3:16", ["John 3:16"]),
             # No such verse in the King James: a Latin or Greek psalm number.
             ("Psalm 118:120", []),
             ("Acts 2 and 3", []),

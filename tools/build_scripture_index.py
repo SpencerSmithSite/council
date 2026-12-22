@@ -164,7 +164,8 @@ class Bible:
         alternation = "|".join(
             re.escape(a[0].upper()) + "(?i:" + re.escape(a[1:]).replace(r"\ ", r"\s+") + ")"
             for a in sorted(stems, key=lambda a: (-len(a), a)))
-        self.book = (r"(?:(?P<ord>[123]|III|II|I|1st|2nd|3rd|(?i:first|second|third))"
+        # A small "i Cor." is a scan's 1; "chap. i. John" is a chapter's end.
+        self.book = (r"(?:(?P<ord>[123]|III|II|I|i{1,3}(?=\s)|1st|2nd|3rd|(?i:first|second|third))"
                      r"\.?\s*)?(?P<book>" + alternation + r")\b")
         # A chapter then a verse. "3. 28" and "3, 28" are a list as often as a
         # reference, so arabic numerals need ":" or a tight "." (and see
@@ -183,7 +184,7 @@ class Bible:
         self.first_comma = re.compile(lead + short + comma_place)
         # Books of one chapter are cited by verse alone: "Jude 5".
         self.verse_only = re.compile(
-            r"(?<!\w)(?:(?P<ord>[23]|III|II)\s?(?P<book>John|Jn)|(?P<one>Jude|Philemon|Philem|Obadiah|Obad))"
+            r"(?<!\w)(?:(?P<ord>[23]|III|II|iii?(?=\s))\s?(?P<book>John|Jn)|(?P<one>Jude|Philemon|Philem|Obadiah|Obad))"
             r"[.,]?\s(?:(?i:vers?|v)\.\s*)?(?P<v1>\d{1,2})(?![\d:.]*\d)(?!\s?:)")
         # After a reference: more verses of the chapter (", 21"), then more
         # places in the book ("; 5:1", "; and v. 1").
@@ -234,7 +235,9 @@ class Bible:
         """Yield (offset, chapter key, first, last) for each reference."""
         for match in self.verse_only.finditer(text):
             book = self.number(match["book"] or match["one"], match["ord"])
-            for row in self.spans(book, 1, int(match["v1"])) if book else ():
+            end = self.end.match(text, match.end())
+            last = int(end["v2"]) if end and not end["ech"] else None
+            for row in self.spans(book, 1, int(match["v1"]), None, last) if book else ():
                 yield (match.start(), *row)
         position = 0
         first = self.first_comma if commas else self.first
@@ -625,7 +628,8 @@ def databases(args, scratch):
         data = (folder / fragment["file"]).read_bytes()
         if hashlib.sha256(data).hexdigest() != fragment["sha256"]:
             sys.exit(f"REFUSED: {fragment['file']} does not match the manifest.")
-        path = scratch / f"{fragment['id']}.db"
+        # Named here, not by the manifest: a downloaded id is not a path.
+        path = scratch / f"fragment-{len(paths)}.db"
         path.write_bytes(gzip.decompress(data))
         paths.append(path)
     return paths

@@ -39,8 +39,14 @@ python3 tools/build_packs.py --write                                   # must sa
 ```
 
 Then publish the packs (Captain's step), add the entry below to the changelog,
-and regenerate the website's catalogue with `tools/export_catalogue.py`. The
-verse sheet's index needs no rebuild: Bibles have no rows in it.
+and regenerate the website's catalogue into a checkout of the website's
+repository:
+
+```bash
+python3 tools/export_catalogue.py --out <site>/public/council/assets/data/sources.json
+```
+
+The verse sheet's index needs no rebuild: Bibles have no rows in it.
 
 > - **The Berean Standard Bible.** A modern English translation, dedicated to
 >   the public domain by its publisher in 2023, as a download of its own in

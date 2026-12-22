@@ -146,6 +146,9 @@ HEADING_RE = re.compile(r"(?m)^\\(?:(?:s\d?|ms\d?|mr|r|qa|sp)(?:\s[^\n]*)?|d Psa
 # "one \add in purpose \add*, and" sets a space before the comma, and "“ \add It
 # is\add*" one after the quotation mark.
 LOOSE_SPACE_RE = re.compile(r"(?<=\w) (?=[,;:?!]|\.(?! ?\.))|(?<=[,.?!]) (?=\u201d )|(?<=[\u201c\u2018(]) ")
+# The publisher's own files leave the space out twice: "his sons:This is how"
+# (Numbers 6:23) and "the LORD,which I sent" (Jeremiah 29:19).
+MISSING_SPACE_RE = re.compile(r"(?<=[A-Za-z][,;:])(?=[A-Za-z])")
 # "into the web.\f ... \f*Then" sets none after the full stop.
 TIGHT_NOTE_RE = re.compile(r"(?<=[.?!])(\\f .*?\\f\*)(?=(?:\\add )?[A-Z\u201c])", re.S)
 
@@ -272,7 +275,7 @@ def build(ebible_id):
                 usfm = without_headings(usfm)
             for number, text in parse_book(usfm):
                 if meta.get("headings"):
-                    text = LOOSE_SPACE_RE.sub("", text)
+                    text = MISSING_SPACE_RE.sub(" ", LOOSE_SPACE_RE.sub("", text))
                 if len(text) < 40:
                     continue
                 sequence += 1
