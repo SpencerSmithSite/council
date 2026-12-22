@@ -328,6 +328,22 @@ head commit:
   source names the commit in a hidden marker: `coveredCommitId`, with `kind`
   set to `reviewed`.
 
+### cubic, on trial
+
+cubic is a second AI reviewer, on trial next to CodeRabbit (2026-12-22). Its
+settings are in `cubic.yaml`, which it reads from `main` only.
+
+- **It starts by itself** when a pull request is marked ready, and again on the
+  new changes in each push after that. It skips drafts. So mark a pull request
+  ready only when it is finished, and push fixes together: its free allowance is
+  counted in reviewed lines.
+- **Deal with its findings as with CodeRabbit's:** fix each one, or reply in its
+  thread and say why not.
+- **Its review does not replace CodeRabbit's** in the merge rules above. Only
+  Captain can change that.
+- If a push wasn't reviewed, comment `@cubic-dev-ai incremental review`. Don't
+  ask it for a full review again, which counts every line a second time.
+
 ## Style
 
 - British spelling, as the repo uses (licence, notarised, catalogue).
