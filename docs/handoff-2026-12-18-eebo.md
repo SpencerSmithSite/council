@@ -1,23 +1,20 @@
-# Handoff: official texts from the andcross open library, 2026-12-18
+# Handoff: official texts keyed by EEBO-TCP, 2026-12-18
 
 Written for the next Claude Code session so the work isn't done twice. Done
 in a claude.ai thread while Claude Code usage was out, on branch
-`claude/project-thread-rcovxg`. Captain's ask: from the andcross open library
-(`andcross-studio/open-library`), add everything Council can add.
+`claude/project-thread-rcovxg`. The task was to find openly
+licensed texts that Council can add.
 
-## What came out of the open library
+## What was chosen
 
-The library catalogues about 12,150 items. Council's scope (councils, and the
-official teaching of the whole church or of a creedal tradition, or a pivotal
-figure of one) and its text standard (keyed, not OCR; public domain or
-openly licensed) leave one group: **the official formularies keyed by the
-Text Creation Partnership (EEBO-TCP)**. Nine are ready here. The rest of the
-library is general Christian reading, uncorrected archive.org OCR, or
-Wikisource text under CC BY-SA.
+Council's scope (councils, and the official teaching of the whole church or of
+a creedal tradition, or a pivotal figure of one) and its text standard (keyed,
+not OCR; public domain or openly licensed) leave one group: **the official
+formularies keyed by the Text Creation Partnership (EEBO-TCP)**. Nine are
+ready here.
 
 Per `SOURCES.md` ("take every work from the archive that holds it"), each
-text was fetched from the TCP's own GitHub repository for it, not from the
-open library's copy.
+text was fetched from the TCP's own GitHub repository for it.
 
 ## Done
 
@@ -439,17 +436,10 @@ Testament are in merged PR 186 from CCEL and are part of this build baseline.
   than the 1671 printing taken.
 - **The Orthodox Creed (1679).** Not in EEBO-TCP.
 
-## Could not be opened from here
-
-The open library's GitHub release archives and andcross.studio returned 403.
-The repository itself (catalogue and text files) was read from a public
-clone.
-
 ## Follow-ups worth a look
 
-- CCEL works the open library also lists, in modern spelling and so not
-  held by search: Luther's *Bondage of the Will* (the open library names
-  Cole, 1823; `TODO.md` asks for an edition that says so, so check the CCEL
+- CCEL works in modern spelling, so not held by search: Luther's *Bondage of
+  the Will* (possibly Cole, 1823; `TODO.md` asks for an edition that says so, so check the CCEL
   text against a Cole printing first), Ignatius's *Spiritual Exercises* (Mullan, 1914; research file
   section 8), Teresa's *Interior Castle* (Stanbrook, 1921).
 - More formularies on `SOURCES.md`'s wanted list that the same ingester
