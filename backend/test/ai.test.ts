@@ -1,6 +1,7 @@
-import { env } from "cloudflare:test";
+import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { toChatRequest } from "../src/ai";
+import { createApp } from "../src/app";
 import { AI_MONTHLY_CAP_MICRO_USD } from "../src/config";
 import { call, makeAppStoreSigner, makeDeps, testEnvWith, transaction, uid } from "./helpers";
 
@@ -70,6 +71,76 @@ describe("Council AI", () => {
     expect(s.chat.requests).toHaveLength(0);
   });
 
+  it("holds a question's cost while it is asked, so many at once stay within the cap", async () => {
+    const s = await subscriber();
+    await env.DB.prepare("INSERT INTO ai_usage (user_id, period, micro_usd, questions) VALUES (?, '2026-12', ?, 600)")
+      .bind(s.userId, AI_MONTHLY_CAP_MICRO_USD - 3_000)
+      .run();
+    const asked = await Promise.all(
+      Array.from({ length: 6 }, () => call(s.deps, "POST", "/v1/ai/chat/completions", { body: question, token: s.token })),
+    );
+    // Each holds a little over 2,000 until its real cost of 1,900 is known.
+    expect(asked.filter((r) => r.status === 200).length).toBeLessThanOrEqual(2);
+    expect(asked.filter((r) => r.status === 429).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("keeps this month's use with the plan when its account is deleted", async () => {
+    const tx = transaction();
+    const s = await subscriber(tx);
+    await call(s.deps, "POST", "/v1/ai/chat/completions", { body: question, token: s.token });
+    await env.DB.prepare("UPDATE subscriptions SET ai_micro_usd = ? WHERE original_id = ?").bind(AI_MONTHLY_CAP_MICRO_USD, tx.originalTransactionId).run();
+    await call(s.deps, "DELETE", "/v1/me", { token: s.token });
+    const back = await call(s.deps, "POST", "/v1/appstore/transactions", { body: { signed_transaction: await signer.sign(tx) } });
+    expect(back.body.user.id).not.toBe(s.userId);
+    expect(back.body.ai_usage.used_fraction).toBe(1);
+    const r = await call(s.deps, "POST", "/v1/ai/chat/completions", { body: question, token: back.body.token });
+    expect(r.body.error.code).toBe("monthly_limit_reached");
+
+    const now = clock.now;
+    try {
+      clock.now = Date.parse("2027-01-02T00:00:00Z");
+      expect((await call(s.deps, "POST", "/v1/ai/chat/completions", { body: question, token: back.body.token })).status).toBe(200);
+    } finally {
+      clock.now = now;
+    }
+  });
+
+  it("gives the question back when there was no answer, and not when one broke off", async () => {
+    const tx = transaction({ offerType: 1, offerDiscountType: "FREE_TRIAL", expiresDate: clock.now + 7 * 864e5 });
+    const s = await subscriber(tx, { pieces: [], fails: true });
+    const used = async () => [
+      await env.DB.prepare("SELECT micro_usd, questions FROM ai_usage WHERE user_id = ?").bind(s.userId).first(),
+      await env.DB.prepare("SELECT ai_micro_usd AS micro_usd, trial_questions AS questions FROM subscriptions WHERE original_id = ?").bind(tx.originalTransactionId).first(),
+    ];
+    for (const stream of [true, false]) {
+      const r = await call(s.deps, "POST", "/v1/ai/chat/completions", { body: { ...question, stream }, token: s.token });
+      expect(r.text).toContain("upstream_error");
+      expect(await used()).toEqual([{ micro_usd: 0, questions: 0 }, { micro_usd: 0, questions: 0 }]);
+    }
+    s.chat.pieces = ["In the"];
+    await call(s.deps, "POST", "/v1/ai/chat/completions", { body: question, token: s.token });
+    for (const row of await used()) expect(row).toMatchObject({ questions: 1, micro_usd: expect.any(Number) });
+    expect((await used())[0]?.micro_usd).toBeGreaterThan(0);
+  });
+
+  it("counts an answer whose reader has left", async () => {
+    const s = await subscriber(transaction(), { pieces: Array.from({ length: 50 }, () => "word ") });
+    const ctx = createExecutionContext();
+    const response = await createApp(s.deps).fetch(
+      new Request("https://council.test/v1/ai/chat/completions", {
+        method: "POST",
+        headers: { authorization: `Bearer ${s.token}` },
+        body: JSON.stringify(question),
+      }),
+      testEnvWith(),
+      ctx,
+    );
+    await response.body!.cancel();
+    await waitOnExecutionContext(ctx);
+    const usage = await env.DB.prepare("SELECT micro_usd, questions FROM ai_usage WHERE user_id = ?").bind(s.userId).first();
+    expect(usage).toEqual({ micro_usd: 1_900, questions: 1 });
+  });
+
   it("caps a free trial at 50 questions and counts each one", async () => {
     const tx = transaction({ offerType: 1, offerDiscountType: "FREE_TRIAL", expiresDate: clock.now + 7 * 864e5 });
     const s = await subscriber(tx);
@@ -125,5 +196,14 @@ describe("toChatRequest", () => {
     expect(() => toChatRequest({ messages: [{ role: "assistant", content: "hi" }] })).toThrow();
     expect(() => toChatRequest({ messages: [{ role: "user", content: "x".repeat(120_001) }] })).toThrow();
     expect(() => toChatRequest({ messages: [{ role: "tool", content: "x" }] })).toThrow();
+  });
+
+  it("refuses a blank question or a picture, and passes over an answer that never began", () => {
+    const image = { type: "image_url", image_url: { url: "https://example.test/a.png" } };
+    expect(() => toChatRequest({ messages: [{ role: "user", content: "  " }] })).toThrow();
+    expect(() => toChatRequest({ messages: [{ role: "user", content: [{ type: "text", text: "What is this?" }, image] }] })).toThrow();
+    expect(
+      toChatRequest({ messages: [{ role: "user", content: "one" }, { role: "assistant", content: "" }, { role: "user", content: "two" }] }).messages,
+    ).toEqual([{ role: "user", content: "one\n\ntwo" }]);
   });
 });

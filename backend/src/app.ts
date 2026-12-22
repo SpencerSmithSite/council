@@ -28,7 +28,7 @@ async function accountSummary(db: D1Database, userId: string, now: number) {
       ai_trial: plan.aiTrialOnly,
       expires_at: plan.expiresAt ? new Date(plan.expiresAt).toISOString() : null,
     },
-    ai_usage: plan.ai ? await usageFor(db, userId, now) : null,
+    ai_usage: plan.ai ? await usageFor(db, userId, now, plan.aiSubscription) : null,
   };
 }
 
@@ -87,13 +87,29 @@ const routes: Record<string, Handler> = {
   "POST /v1/sync": (request, env, deps) => sync(request, env, deps),
 };
 
+/**
+ * The calls anyone can make without a session, each of which writes to the
+ * database or has a signature checked. Apple's notices are left out: many come
+ * at once from few addresses, and a lost one is a renewal missed.
+ */
+const LIMITED = new Set(["POST /v1/auth/apple", "POST /v1/auth/google", "POST /v1/appstore/transactions"]);
+
+async function checkRate(route: string, request: Request, env: Env): Promise<void> {
+  const address = request.headers.get("cf-connecting-ip");
+  if (!env.SIGN_IN_LIMITER || !address || !LIMITED.has(route)) return;
+  const { success } = await env.SIGN_IN_LIMITER.limit({ key: `${route} ${address}` });
+  if (!success) throw new HttpError(429, "too_many_requests", "Too many tries. Please wait a minute and try again.");
+}
+
 export function createApp(deps: Deps) {
   return {
     async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
       const url = new URL(request.url);
-      const handler = routes[`${request.method} ${url.pathname}`];
+      const route = `${request.method} ${url.pathname}`;
+      const handler = routes[route];
       try {
         if (!handler) throw new HttpError(404, "not_found", "No such endpoint.");
+        await checkRate(route, request, env);
         return await handler(request, env, deps, ctx);
       } catch (error) {
         if (error instanceof HttpError) return errorResponse(error);

@@ -11,6 +11,7 @@ export function testEnvWith(overrides: Partial<Env> = {}): Env {
     ...(testEnv as unknown as Env),
     ANTHROPIC_API_KEY: "test-key",
     GOOGLE_AUDIENCES: "google-client",
+    SIGN_IN_LIMITER: undefined,
     ...overrides,
   };
 }
@@ -28,6 +29,8 @@ export interface FakeChat {
   outputTokens: number;
   stopReason: string;
   requests: ChatRequest[];
+  /** Set to have the model fail, after the pieces. */
+  fails?: boolean;
 }
 
 export function makeDeps(root: string, clock: { now: number }, chat?: Partial<FakeChat>) {
@@ -42,8 +45,10 @@ export function makeDeps(root: string, clock: { now: number }, chat?: Partial<Fa
       return {
         async *text() {
           for (const p of state.pieces) yield p;
+          if (state.fails) throw new Error("overloaded");
         },
         async done() {
+          if (state.fails) throw new Error("overloaded");
           return { inputTokens: state.inputTokens, outputTokens: state.outputTokens, stopReason: state.stopReason };
         },
       };
@@ -56,12 +61,13 @@ export async function call(
   deps: Deps,
   method: string,
   path: string,
-  options: { body?: unknown; token?: string; env?: Env } = {},
+  options: { body?: unknown; token?: string; env?: Env; address?: string } = {},
 ): Promise<{ status: number; body: any; text: string }> {
   const app = createApp(deps);
   const ctx = createExecutionContext();
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (options.token) headers.authorization = `Bearer ${options.token}`;
+  if (options.address) headers["cf-connecting-ip"] = options.address;
   const response = await app.fetch(
     new Request(`https://council.test${path}`, {
       method,
@@ -113,9 +119,11 @@ export async function makeAppStoreSigner(options: { leafOid?: boolean } = {}) {
   const x5c = [leaf, intermediate, root].map((c) => c.toString("base64"));
   return {
     fingerprint,
-    async sign(payload: unknown): Promise<string> {
+    x5c,
+    /** `chain` changes the certificates sent along, for a test of a bad set. */
+    async sign(payload: unknown, chain = (c: string[]) => c): Promise<string> {
       return new CompactSign(new TextEncoder().encode(JSON.stringify(payload)))
-        .setProtectedHeader({ alg: "ES256", x5c })
+        .setProtectedHeader({ alg: "ES256", x5c: chain(x5c) })
         .sign(leafKeys.privateKey);
     },
   };

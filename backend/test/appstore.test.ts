@@ -67,6 +67,76 @@ describe("App Store purchases", () => {
     expect(me.body.user.anonymous).toBe(false);
   });
 
+  it("asks the other devices with a purchase to sign in once its buyer has", async () => {
+    const tx = transaction();
+    const phone = await post(tx);
+    const mac = await post(tx);
+    await call(deps, "POST", "/v1/auth/apple", { body: { identity_token: `${uid("apple")}|o@example.com` }, token: phone.body.token });
+    expect((await call(deps, "GET", "/v1/me", { token: mac.body.token })).status).toBe(401);
+    expect((await post(tx)).body.error.code).toBe("sign_in_required");
+  });
+
+  it("does not join two people who sign in at once with the same purchase", async () => {
+    const anon = await post(transaction());
+    const [a, b] = await Promise.all(
+      ["a", "b"].map((name) =>
+        call(deps, "POST", "/v1/auth/apple", { body: { identity_token: `${uid(name)}|${name}@example.com` }, token: anon.body.token })),
+    );
+    expect([a.status, b.status]).toEqual([200, 200]);
+    expect(a.body.user.id).not.toBe(b.body.user.id);
+    expect([a.body.plan.ai, b.body.plan.ai].sort()).toEqual([false, true]);
+  });
+
+  it("does not hand a full account's plan to a device that hasn't signed in", async () => {
+    const tx = transaction();
+    const account = await call(deps, "POST", "/v1/auth/google", { body: { id_token: `${uid("g")}|p@example.com` } });
+    await post(tx, account.body.token);
+    const other = await post(transaction({ productId: "site.spencersmith.council.sync.monthly" }));
+    expect((await post(tx, other.body.token)).body.error.code).toBe("sign_in_required");
+    expect((await call(deps, "GET", "/v1/me", { token: account.body.token })).body.plan.ai).toBe(true);
+  });
+
+  it("never opens a full account with a purchase alone, after its plan has moved on", async () => {
+    const tx = transaction();
+    const anon = await post(tx);
+    const first = await call(deps, "POST", "/v1/auth/apple", { body: { identity_token: `${uid("apple")}|1@example.com` }, token: anon.body.token });
+    const second = await call(deps, "POST", "/v1/auth/apple", { body: { identity_token: `${uid("apple")}|2@example.com` } });
+    await post(tx, second.body.token);
+    await call(deps, "DELETE", "/v1/me", { token: second.body.token });
+    const restored = await post(tx);
+    expect(restored.body.user.anonymous).toBe(true);
+    expect(restored.body.user.id).not.toBe(first.body.user.id);
+  });
+
+  it("makes one account when a purchase arrives twice at once", async () => {
+    const tx = transaction();
+    const both = await Promise.all([post(tx), post(tx), post(tx)]);
+    expect(both.map((r) => r.status)).toEqual([200, 200, 200]);
+    expect(new Set(both.map((r) => r.body.user.id)).size).toBe(1);
+  });
+
+  it("keeps the ten most recent sessions a purchase has opened", async () => {
+    const tx = transaction();
+    const tokens: string[] = [];
+    for (let i = 0; i < 12; i++) tokens.push((await post(tx)).body.token);
+    const status = async (token: string) => (await call(deps, "GET", "/v1/me", { token })).status;
+    expect(await status(tokens[1])).toBe(401);
+    expect(await status(tokens[2])).toBe(200);
+    expect(await status(tokens[11])).toBe(200);
+  });
+
+  it("gives up what an account had bought when it is deleted, and lets it be restored", async () => {
+    const tx = transaction();
+    const account = await call(deps, "POST", "/v1/auth/google", { body: { id_token: `${uid("g")}|r@example.com` } });
+    await post(tx, account.body.token);
+    await call(deps, "DELETE", "/v1/me", { token: account.body.token });
+    const id = account.body.user.id;
+    for (const table of ["users WHERE id", "identities WHERE user_id", "sessions WHERE user_id", "ai_usage WHERE user_id", "sync_items WHERE user_id", "subscriptions WHERE user_id"]) {
+      expect(await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} = ?`).bind(id).first("n"), table).toBe(0);
+    }
+    expect((await post(tx)).body.plan.ai).toBe(true);
+  });
+
   it("merges an anonymous purchase into an account that already exists", async () => {
     const sub = uid("apple");
     const existing = await call(deps, "POST", "/v1/auth/apple", { body: { identity_token: `${sub}|e@example.com` } });
@@ -106,6 +176,37 @@ describe("App Store purchases", () => {
     await notice({ ...tx, transactionId: "r1", expiresDate: clock.now + 31 * 864e5, revocationDate: clock.now });
     me = await call(deps, "GET", "/v1/me", { token: anon.body.token });
     expect(me.body.plan.ai).toBe(false);
+  });
+
+  it("keeps a paid renewal when an earlier month is refunded late", async () => {
+    const tx = transaction({ expiresDate: clock.now + 864e5 });
+    const anon = await post(tx);
+    await post({ ...tx, transactionId: "r2", expiresDate: clock.now + 31 * 864e5 });
+    const signed = await signer.sign({ ...tx, revocationDate: clock.now });
+    await call(deps, "POST", "/v1/appstore/notifications", {
+      body: { signedPayload: await signer.sign({ notificationType: "REFUND", data: { bundleId: tx.bundleId, signedTransactionInfo: signed } }) },
+    });
+    expect((await call(deps, "GET", "/v1/me", { token: anon.body.token })).body.plan.ai).toBe(true);
+  });
+
+  it("refuses a notice it cannot check", async () => {
+    const other = await makeAppStoreSigner();
+    const forged = await other.sign({ notificationType: "X", data: {} });
+    for (const signedPayload of [forged, "not.a.jws"]) {
+      const r = await call(deps, "POST", "/v1/appstore/notifications", { body: { signedPayload } });
+      expect(r.body.error.code).toBe("bad_notification");
+    }
+  });
+
+  it("refuses certificates that are out of date, too few, or not signed by the next", async () => {
+    const attempt = async (jws: string, at = clock.now) =>
+      (await call(makeDeps(signer.fingerprint, { now: at }).deps, "POST", "/v1/appstore/transactions", { body: { signed_transaction: jws } })).body.error?.code;
+    expect(await attempt(await signer.sign(transaction()), Date.parse("2041-01-01T00:00:00Z"))).toBe("bad_transaction");
+    expect(await attempt(await signer.sign(transaction(), (chain) => chain.slice(0, 2)))).toBe("bad_transaction");
+    const other = await makeAppStoreSigner();
+    // Another chain's leaf and intermediate, under the right root.
+    expect(await attempt(await other.sign(transaction(), ([leaf, middle]) => [leaf, middle, signer.x5c[2]]))).toBe("bad_transaction");
+    expect(await attempt(await other.sign(transaction(), ([leaf]) => [leaf, signer.x5c[1], signer.x5c[2]]))).toBe("bad_transaction");
   });
 
   it("ignores lapsed subscriptions", async () => {
