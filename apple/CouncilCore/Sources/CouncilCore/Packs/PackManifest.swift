@@ -44,7 +44,7 @@ public struct PackFragment: Equatable, Sendable, Decodable {
 
 /// How collections are grouped in the library.
 public enum CollectionKind: String, Sendable, CaseIterable {
-    case essential, era, author, tradition, scripture, other
+    case essential, era, author, tradition, scripture, commentary, other
 
     /// Anything unrecognised, or absent, is `other`, so a newer catalogue
     /// with a new grouping still loads.
@@ -53,13 +53,14 @@ public enum CollectionKind: String, Sendable, CaseIterable {
     }
 
     /// The order the library lists its groups in: the comparative baseline
-    /// first, then broad periods, then traditions, then individual authors.
+    /// first, then broad periods, then traditions, then individual authors,
+    /// then the commentary series.
     /// Someone opening it for the first time should meet "Creeds &
     /// Confessions" before a list of twenty patristic writers.
     ///
     /// `_grouped`'s `order` map in lib/src/screens/browse_screen.dart (Dart
     /// map literals iterate in insertion order).
-    public static let libraryOrder: [CollectionKind] = [.essential, .scripture, .era, .tradition, .author, .other]
+    public static let libraryOrder: [CollectionKind] = [.essential, .scripture, .era, .tradition, .author, .commentary, .other]
 
     /// The heading the library gives this group, worded as Flutter words it.
     public var libraryHeading: String {
@@ -69,6 +70,7 @@ public enum CollectionKind: String, Sendable, CaseIterable {
         case .era: "By period"
         case .tradition: "By tradition"
         case .author: "By author"
+        case .commentary: "Commentaries"
         case .other: "More"
         }
     }

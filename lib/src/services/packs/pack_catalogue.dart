@@ -528,6 +528,23 @@ class PackCatalogue {
     // *about* that tradition and nothing else. So: collections covering one
     // tradition first, and the fullest of those, which is the one that
     // genuinely supplies what is missing.
+    // A named author is offered from one collection: the one holding the most
+    // of their own writing, then the narrowest, then the first in the
+    // catalogue. Narrowest alone sent "What did Wesley teach?" to Holiness,
+    // which holds one of his works, once the Gutenberg library made Methodist
+    // (22 of them) the larger pack (2026-12-22). Chosen here rather than in
+    // the sort, because a rule that only compares two suggestions naming the
+    // same author is not one consistent order once a question names two.
+    final forAuthor = <String, PackSuggestion>{};
+    for (final s in suggestions) {
+      if (s.reason != SuggestionReason.namesAuthor) continue;
+      final best = forAuthor[s.detail];
+      if (best == null || _fitsAuthorBetter(s, best)) forAuthor[s.detail] = s;
+    }
+    suggestions.removeWhere((s) =>
+        s.reason == SuggestionReason.namesAuthor &&
+        !identical(forAuthor[s.detail], s));
+
     suggestions.sort((a, b) {
       final byReason = a.reason.index.compareTo(b.reason.index);
       if (byReason != 0) return byReason;
@@ -547,6 +564,19 @@ class PackCatalogue {
   }
 
   int _worksIn(String packId) => packs[packId]?.titles.length ?? 0;
+
+  /// How many of [author]'s works [packId] holds.
+  int _worksBy(String packId, String author) =>
+      worksIn(packId).where((w) => w.author == author).length;
+
+  /// Whether [a] holds more of its author's works than [b], or as many in a
+  /// narrower collection. Ties go to [b], the one met first in the catalogue.
+  bool _fitsAuthorBetter(PackSuggestion a, PackSuggestion b) {
+    final byAuthor =
+        _worksBy(a.packId, a.detail).compareTo(_worksBy(b.packId, b.detail));
+    if (byAuthor != 0) return byAuthor > 0;
+    return _worksIn(a.packId) < _worksIn(b.packId);
+  }
 
   /// How many traditions a collection spans. One means it is *about* a
   /// tradition rather than merely containing some of it.

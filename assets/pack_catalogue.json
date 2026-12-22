@@ -157,6 +157,461 @@
         }
       ]
     },
+    "f-expositors-bible": {
+      "authors": [
+        "Alexander Maclaren",
+        "Alfred Plummer",
+        "Andrew Harper",
+        "C. J. Ball",
+        "F. W. Farrar",
+        "G. A. Chadwick",
+        "G. G. Findlay",
+        "G. T. Stokes",
+        "George Adam Smith",
+        "Handley C. G. Moule",
+        "Henry Burton",
+        "J. Rawson Lumby",
+        "James Denney",
+        "John Monro Gibson",
+        "John Skinner",
+        "Marcus Dods",
+        "R. F. Horton",
+        "Robert A. Watson",
+        "Robert Rainy",
+        "S. H. Kellogg",
+        "Samuel Cox",
+        "Thomas Charles Edwards",
+        "W. G. Blaikie",
+        "W. H. Bennett",
+        "Walter F. Adeney",
+        "William Alexander",
+        "William Milligan"
+      ],
+      "titles": [
+        "The Expositor's Bible: Ezra, Nehemiah, and Esther",
+        "The Expositor's Bible: Judges and Ruth",
+        "The Expositor's Bible: The Acts of the Apostles, Vol. 1",
+        "The Expositor's Bible: The Acts of the Apostles, Vol. 2",
+        "The Expositor's Bible: The Book of Daniel",
+        "The Expositor's Bible: The Book of Deuteronomy",
+        "The Expositor's Bible: The Book of Ecclesiastes",
+        "The Expositor's Bible: The Book of Exodus",
+        "The Expositor's Bible: The Book of Ezekiel",
+        "The Expositor's Bible: The Book of Genesis",
+        "The Expositor's Bible: The Book of Isaiah, Vol. 1",
+        "The Expositor's Bible: The Book of Isaiah, Vol. 2",
+        "The Expositor's Bible: The Book of Jeremiah, Chapters XXI to LII",
+        "The Expositor's Bible: The Book of Job",
+        "The Expositor's Bible: The Book of Joshua",
+        "The Expositor's Bible: The Book of Leviticus",
+        "The Expositor's Bible: The Book of Numbers",
+        "The Expositor's Bible: The Book of Proverbs",
+        "The Expositor's Bible: The Book of Revelation",
+        "The Expositor's Bible: The Book of the Twelve Prophets, Vol. 1",
+        "The Expositor's Bible: The Book of the Twelve Prophets, Vol. 2",
+        "The Expositor's Bible: The Books of Chronicles",
+        "The Expositor's Bible: The Epistle of St. Paul to the Romans",
+        "The Expositor's Bible: The Epistle to the Ephesians",
+        "The Expositor's Bible: The Epistle to the Galatians",
+        "The Expositor's Bible: The Epistle to the Hebrews",
+        "The Expositor's Bible: The Epistle to the Philippians",
+        "The Expositor's Bible: The Epistles of St. John",
+        "The Expositor's Bible: The Epistles of St. Paul to the Colossians and Philemon",
+        "The Expositor's Bible: The Epistles of St. Peter",
+        "The Expositor's Bible: The Epistles to the Thessalonians",
+        "The Expositor's Bible: The First Book of Kings",
+        "The Expositor's Bible: The First Book of Samuel",
+        "The Expositor's Bible: The First Epistle to the Corinthians",
+        "The Expositor's Bible: The General Epistles of St. James and St. Jude",
+        "The Expositor's Bible: The Gospel According to St. Luke",
+        "The Expositor's Bible: The Gospel According to St. Mark",
+        "The Expositor's Bible: The Gospel of St. John, Vol. 1",
+        "The Expositor's Bible: The Gospel of St. John, Vol. 2",
+        "The Expositor's Bible: The Gospel of St. Matthew",
+        "The Expositor's Bible: The Pastoral Epistles",
+        "The Expositor's Bible: The Prophecies of Jeremiah",
+        "The Expositor's Bible: The Psalms, Vol. 1",
+        "The Expositor's Bible: The Psalms, Vol. 2",
+        "The Expositor's Bible: The Psalms, Vol. 3",
+        "The Expositor's Bible: The Second Book of Kings",
+        "The Expositor's Bible: The Second Book of Samuel",
+        "The Expositor's Bible: The Second Epistle to the Corinthians",
+        "The Expositor's Bible: The Song of Solomon and the Lamentations of Jeremiah"
+      ],
+      "tags": {
+        "angels": 436,
+        "baptism": 139,
+        "christology": 6,
+        "church": 1490,
+        "creation": 235,
+        "eschatology": 289,
+        "eucharist": 18,
+        "faith": 1715,
+        "grace": 887,
+        "holy-spirit": 186,
+        "incarnation": 119,
+        "justification": 132,
+        "last-judgment": 955,
+        "prayer": 827,
+        "sacraments": 99,
+        "salvation": 587,
+        "sanctification": 41,
+        "scripture": 597,
+        "sin": 1645,
+        "trinity": 37,
+        "worship": 829
+      },
+      "traditions": [
+        "Anglican",
+        "Baptist",
+        "Methodist",
+        "Reformed"
+      ],
+      "works": [
+        {
+          "title": "The Expositor's Bible: Ezra, Nehemiah, and Esther",
+          "author": "Walter F. Adeney"
+        },
+        {
+          "title": "The Expositor's Bible: Judges and Ruth",
+          "author": "Robert A. Watson"
+        },
+        {
+          "title": "The Expositor's Bible: The Acts of the Apostles, Vol. 1",
+          "author": "G. T. Stokes"
+        },
+        {
+          "title": "The Expositor's Bible: The Acts of the Apostles, Vol. 2",
+          "author": "G. T. Stokes"
+        },
+        {
+          "title": "The Expositor's Bible: The Book of Daniel",
+          "author": "F. W. Farrar"
+        },
+        {
+          "title": "The Expositor's Bible: The Book of Deuteronomy",
+          "author": "Andrew Harper"
+        },
+        {
+          "title": "The Expositor's Bible: The Book of Ecclesiastes",
+          "author": "Samuel Cox"
+        },
+        {
+          "title": "The Expositor's Bible: The Book of Exodus",
+          "author": "G. A. Chadwick"
+        },
+        {
+          "title": "The Expositor's Bible: The Book of Ezekiel",
+          "author": "John Skinner"
+        },
+        {
+          "title": "The Expositor's Bible: The Book of Genesis",
+          "author": "Marcus Dods"
+        },
+        {
+          "title": "The Expositor's Bible: The Book of Isaiah, Vol. 1",
+          "author": "George Adam Smith"
+        },
+        {
+          "title": "The Expositor's Bible: The Book of Isaiah, Vol. 2",
+          "author": "George Adam Smith"
+        },
+        {
+          "title": "The Expositor's Bible: The Book of Jeremiah, Chapters XXI to LII",
+          "author": "W. H. Bennett"
+        },
+        {
+          "title": "The Expositor's Bible: The Book of Job",
+          "author": "Robert A. Watson"
+        },
+        {
+          "title": "The Expositor's Bible: The Book of Joshua",
+          "author": "W. G. Blaikie"
+        },
+        {
+          "title": "The Expositor's Bible: The Book of Leviticus",
+          "author": "S. H. Kellogg"
+        },
+        {
+          "title": "The Expositor's Bible: The Book of Numbers",
+          "author": "Robert A. Watson"
+        },
+        {
+          "title": "The Expositor's Bible: The Book of Proverbs",
+          "author": "R. F. Horton"
+        },
+        {
+          "title": "The Expositor's Bible: The Book of Revelation",
+          "author": "William Milligan"
+        },
+        {
+          "title": "The Expositor's Bible: The Book of the Twelve Prophets, Vol. 1",
+          "author": "George Adam Smith"
+        },
+        {
+          "title": "The Expositor's Bible: The Book of the Twelve Prophets, Vol. 2",
+          "author": "George Adam Smith"
+        },
+        {
+          "title": "The Expositor's Bible: The Books of Chronicles",
+          "author": "W. H. Bennett"
+        },
+        {
+          "title": "The Expositor's Bible: The Epistle of St. Paul to the Romans",
+          "author": "Handley C. G. Moule"
+        },
+        {
+          "title": "The Expositor's Bible: The Epistle to the Ephesians",
+          "author": "G. G. Findlay"
+        },
+        {
+          "title": "The Expositor's Bible: The Epistle to the Galatians",
+          "author": "G. G. Findlay"
+        },
+        {
+          "title": "The Expositor's Bible: The Epistle to the Hebrews",
+          "author": "Thomas Charles Edwards"
+        },
+        {
+          "title": "The Expositor's Bible: The Epistle to the Philippians",
+          "author": "Robert Rainy"
+        },
+        {
+          "title": "The Expositor's Bible: The Epistles of St. John",
+          "author": "William Alexander"
+        },
+        {
+          "title": "The Expositor's Bible: The Epistles of St. Paul to the Colossians and Philemon",
+          "author": "Alexander Maclaren"
+        },
+        {
+          "title": "The Expositor's Bible: The Epistles of St. Peter",
+          "author": "J. Rawson Lumby"
+        },
+        {
+          "title": "The Expositor's Bible: The Epistles to the Thessalonians",
+          "author": "James Denney"
+        },
+        {
+          "title": "The Expositor's Bible: The First Book of Kings",
+          "author": "F. W. Farrar"
+        },
+        {
+          "title": "The Expositor's Bible: The First Book of Samuel",
+          "author": "W. G. Blaikie"
+        },
+        {
+          "title": "The Expositor's Bible: The First Epistle to the Corinthians",
+          "author": "Marcus Dods"
+        },
+        {
+          "title": "The Expositor's Bible: The General Epistles of St. James and St. Jude",
+          "author": "Alfred Plummer"
+        },
+        {
+          "title": "The Expositor's Bible: The Gospel According to St. Luke",
+          "author": "Henry Burton"
+        },
+        {
+          "title": "The Expositor's Bible: The Gospel According to St. Mark",
+          "author": "G. A. Chadwick"
+        },
+        {
+          "title": "The Expositor's Bible: The Gospel of St. John, Vol. 1",
+          "author": "Marcus Dods"
+        },
+        {
+          "title": "The Expositor's Bible: The Gospel of St. John, Vol. 2",
+          "author": "Marcus Dods"
+        },
+        {
+          "title": "The Expositor's Bible: The Gospel of St. Matthew",
+          "author": "John Monro Gibson"
+        },
+        {
+          "title": "The Expositor's Bible: The Pastoral Epistles",
+          "author": "Alfred Plummer"
+        },
+        {
+          "title": "The Expositor's Bible: The Prophecies of Jeremiah",
+          "author": "C. J. Ball"
+        },
+        {
+          "title": "The Expositor's Bible: The Psalms, Vol. 1",
+          "author": "Alexander Maclaren"
+        },
+        {
+          "title": "The Expositor's Bible: The Psalms, Vol. 2",
+          "author": "Alexander Maclaren"
+        },
+        {
+          "title": "The Expositor's Bible: The Psalms, Vol. 3",
+          "author": "Alexander Maclaren"
+        },
+        {
+          "title": "The Expositor's Bible: The Second Book of Kings",
+          "author": "F. W. Farrar"
+        },
+        {
+          "title": "The Expositor's Bible: The Second Book of Samuel",
+          "author": "W. G. Blaikie"
+        },
+        {
+          "title": "The Expositor's Bible: The Second Epistle to the Corinthians",
+          "author": "James Denney"
+        },
+        {
+          "title": "The Expositor's Bible: The Song of Solomon and the Lamentations of Jeremiah",
+          "author": "Walter F. Adeney"
+        }
+      ]
+    },
+    "f-maclaren-expositions": {
+      "authors": [
+        "Alexander Maclaren"
+      ],
+      "titles": [
+        "Expositions of Holy Scripture: 2 Corinthians 7 to 1 Timothy",
+        "Expositions of Holy Scripture: 2 Kings 8 to Ecclesiastes",
+        "Expositions of Holy Scripture: Deuteronomy to 2 Kings 7",
+        "Expositions of Holy Scripture: Ephesians, the Epistles of Peter, and John",
+        "Expositions of Holy Scripture: Ezekiel to Malachi, and Matthew 1 to 8",
+        "Expositions of Holy Scripture: Genesis, Exodus, Leviticus and Numbers",
+        "Expositions of Holy Scripture: Isaiah and Jeremiah",
+        "Expositions of Holy Scripture: Romans to 2 Corinthians 5",
+        "Expositions of Holy Scripture: St. John, Chapters 1 to 14",
+        "Expositions of Holy Scripture: St. John, Chapters 15 to 21",
+        "Expositions of Holy Scripture: St. Luke",
+        "Expositions of Holy Scripture: St. Mark",
+        "Expositions of Holy Scripture: St. Matthew, Chapters 9 to 28",
+        "Expositions of Holy Scripture: The Acts of the Apostles",
+        "Expositions of Holy Scripture: The Psalms"
+      ],
+      "tags": {
+        "angels": 261,
+        "baptism": 66,
+        "christology": 2,
+        "church": 653,
+        "creation": 105,
+        "eschatology": 251,
+        "faith": 1171,
+        "grace": 472,
+        "holy-spirit": 53,
+        "incarnation": 104,
+        "justification": 22,
+        "last-judgment": 420,
+        "prayer": 400,
+        "sacraments": 20,
+        "salvation": 307,
+        "sanctification": 13,
+        "scripture": 365,
+        "sin": 1101,
+        "trinity": 7,
+        "worship": 270
+      },
+      "traditions": [
+        "Baptist"
+      ],
+      "works": [
+        {
+          "title": "Expositions of Holy Scripture: 2 Corinthians 7 to 1 Timothy",
+          "author": "Alexander Maclaren"
+        },
+        {
+          "title": "Expositions of Holy Scripture: 2 Kings 8 to Ecclesiastes",
+          "author": "Alexander Maclaren"
+        },
+        {
+          "title": "Expositions of Holy Scripture: Deuteronomy to 2 Kings 7",
+          "author": "Alexander Maclaren"
+        },
+        {
+          "title": "Expositions of Holy Scripture: Ephesians, the Epistles of Peter, and John",
+          "author": "Alexander Maclaren"
+        },
+        {
+          "title": "Expositions of Holy Scripture: Ezekiel to Malachi, and Matthew 1 to 8",
+          "author": "Alexander Maclaren"
+        },
+        {
+          "title": "Expositions of Holy Scripture: Genesis, Exodus, Leviticus and Numbers",
+          "author": "Alexander Maclaren"
+        },
+        {
+          "title": "Expositions of Holy Scripture: Isaiah and Jeremiah",
+          "author": "Alexander Maclaren"
+        },
+        {
+          "title": "Expositions of Holy Scripture: Romans to 2 Corinthians 5",
+          "author": "Alexander Maclaren"
+        },
+        {
+          "title": "Expositions of Holy Scripture: St. John, Chapters 1 to 14",
+          "author": "Alexander Maclaren"
+        },
+        {
+          "title": "Expositions of Holy Scripture: St. John, Chapters 15 to 21",
+          "author": "Alexander Maclaren"
+        },
+        {
+          "title": "Expositions of Holy Scripture: St. Luke",
+          "author": "Alexander Maclaren"
+        },
+        {
+          "title": "Expositions of Holy Scripture: St. Mark",
+          "author": "Alexander Maclaren"
+        },
+        {
+          "title": "Expositions of Holy Scripture: St. Matthew, Chapters 9 to 28",
+          "author": "Alexander Maclaren"
+        },
+        {
+          "title": "Expositions of Holy Scripture: The Acts of the Apostles",
+          "author": "Alexander Maclaren"
+        },
+        {
+          "title": "Expositions of Holy Scripture: The Psalms",
+          "author": "Alexander Maclaren"
+        }
+      ]
+    },
+    "f-bible-reference": {
+      "authors": [
+        "George Armstrong",
+        "Jesse Lyman Hurlbut"
+      ],
+      "titles": [
+        "Bible Atlas: A Manual of Biblical Geography and History",
+        "Names and Places in the Old and New Testament and Apocrypha"
+      ],
+      "tags": {
+        "angels": 4,
+        "baptism": 2,
+        "church": 26,
+        "eschatology": 3,
+        "faith": 2,
+        "grace": 1,
+        "holy-spirit": 1,
+        "last-judgment": 3,
+        "prayer": 3,
+        "scripture": 9,
+        "sin": 4,
+        "worship": 15
+      },
+      "traditions": [
+        "Universal"
+      ],
+      "works": [
+        {
+          "title": "Bible Atlas: A Manual of Biblical Geography and History",
+          "author": "Jesse Lyman Hurlbut"
+        },
+        {
+          "title": "Names and Places in the Old and New Testament and Apocrypha",
+          "author": "George Armstrong"
+        }
+      ]
+    },
     "f-chrysostom": {
       "authors": [
         "John Chrysostom"
@@ -1230,29 +1685,30 @@
         "On the Duties of the Clergy",
         "On the Holy Spirit",
         "On the Mysteries",
-        "Sermon against Auxentius"
+        "Sermon against Auxentius",
+        "The Letters of S. Ambrose, Bishop of Milan"
       ],
       "tags": {
-        "angels": 86,
-        "baptism": 34,
-        "church": 133,
-        "creation": 27,
-        "eschatology": 45,
-        "eucharist": 1,
-        "faith": 184,
-        "grace": 201,
-        "holy-spirit": 103,
-        "incarnation": 46,
+        "angels": 106,
+        "baptism": 46,
+        "church": 211,
+        "creation": 37,
+        "eschatology": 59,
+        "eucharist": 4,
+        "faith": 284,
+        "grace": 291,
+        "holy-spirit": 121,
+        "incarnation": 49,
         "justification": 3,
-        "last-judgment": 94,
-        "prayer": 60,
-        "sacraments": 41,
-        "salvation": 46,
-        "sanctification": 14,
-        "scripture": 174,
-        "sin": 141,
-        "trinity": 42,
-        "worship": 50
+        "last-judgment": 127,
+        "prayer": 87,
+        "sacraments": 50,
+        "salvation": 73,
+        "sanctification": 16,
+        "scripture": 228,
+        "sin": 203,
+        "trinity": 46,
+        "worship": 63
       },
       "traditions": [
         "Early Church"
@@ -1268,6 +1724,10 @@
         },
         {
           "title": "Letters",
+          "author": "Ambrose"
+        },
+        {
+          "title": "The Letters of S. Ambrose, Bishop of Milan",
           "author": "Ambrose"
         },
         {
@@ -1355,33 +1815,35 @@
         "Harmony of the Law - Volume 2",
         "Harmony of the Law - Volume 3",
         "Harmony of the Law - Volume 4",
+        "Letters of John Calvin, Vol. I",
+        "Letters of John Calvin, Vol. II",
         "Of Prayer--A Perpetual Exercise of Faith. The Daily Benefits Derived from It.",
         "On the Christian Life",
         "The Genevan Catechism",
         "The Institutes of the Christian Religion"
       ],
       "tags": {
-        "angels": 813,
-        "baptism": 200,
+        "angels": 823,
+        "baptism": 209,
         "christology": 2,
-        "church": 2599,
-        "creation": 248,
-        "eschatology": 356,
-        "eucharist": 10,
-        "faith": 2568,
-        "grace": 1904,
-        "holy-spirit": 693,
+        "church": 2838,
+        "creation": 249,
+        "eschatology": 359,
+        "eucharist": 13,
+        "faith": 2636,
+        "grace": 1985,
+        "holy-spirit": 712,
         "incarnation": 5,
-        "justification": 125,
-        "last-judgment": 2468,
-        "prayer": 1610,
-        "sacraments": 202,
-        "salvation": 1766,
-        "sanctification": 105,
-        "scripture": 1500,
-        "sin": 2179,
-        "trinity": 18,
-        "worship": 1342
+        "justification": 128,
+        "last-judgment": 2547,
+        "prayer": 1654,
+        "sacraments": 234,
+        "salvation": 1803,
+        "sanctification": 108,
+        "scripture": 1522,
+        "sin": 2206,
+        "trinity": 23,
+        "worship": 1369
       },
       "traditions": [
         "Reformed"
@@ -1573,6 +2035,14 @@
         },
         {
           "title": "The Institutes of the Christian Religion",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Letters of John Calvin, Vol. I",
+          "author": "John Calvin"
+        },
+        {
+          "title": "Letters of John Calvin, Vol. II",
           "author": "John Calvin"
         },
         {
@@ -2130,41 +2600,96 @@
         "Martin Luther"
       ],
       "titles": [
+        "A Brief Explanation of the Ten Commandments, the Creed, and the Lord's Prayer",
+        "A Discussion of Confession",
+        "A Manual of the Book of Psalms",
+        "A Treatise Concerning the Ban",
+        "A Treatise Concerning the Blessed Sacrament and Concerning the Brotherhoods",
         "A Treatise on Good Works",
+        "A Treatise on the Holy Sacrament of Baptism",
+        "A Treatise on the New Testament, That Is, the Holy Mass",
+        "Commentary on Genesis, Vol. I: Luther on the Creation",
+        "Commentary on Genesis, Vol. II: Luther on Sin and the Flood",
+        "Commentary on the Epistle to the Galatians",
         "Concerning Christian Liberty",
+        "Epistle Sermons, Vol. II: Epiphany, Easter and Pentecost",
+        "Epistle Sermons, Vol. III: Trinity Sunday to Advent",
         "First Principles of the Reformation or the Ninety-five Theses and the Three Primary Works",
+        "Letters on the Ninety-five Theses",
         "Preface to the Letter of St. Paul to the Romans",
+        "Prefaces to His Works, 1539 and 1545",
         "Table Talk",
-        "The Large Catechism"
+        "That Doctrines of Men Are to Be Rejected",
+        "The Eight Wittenberg Sermons",
+        "The Epistles of St. Peter and St. Jude Preached and Explained",
+        "The Fourteen of Consolation",
+        "The Large Catechism",
+        "The Papacy at Rome"
       ],
       "tags": {
-        "angels": 33,
-        "baptism": 55,
-        "church": 175,
-        "creation": 10,
-        "eschatology": 19,
+        "angels": 160,
+        "baptism": 148,
+        "church": 629,
+        "creation": 107,
+        "eschatology": 91,
         "eucharist": 3,
-        "faith": 217,
-        "grace": 95,
-        "holy-spirit": 14,
-        "incarnation": 1,
-        "justification": 43,
-        "last-judgment": 59,
-        "prayer": 79,
-        "sacraments": 81,
-        "salvation": 87,
-        "sanctification": 6,
-        "scripture": 120,
-        "sin": 185,
-        "trinity": 5,
-        "worship": 31
+        "faith": 822,
+        "grace": 435,
+        "holy-spirit": 216,
+        "incarnation": 2,
+        "justification": 94,
+        "last-judgment": 299,
+        "prayer": 276,
+        "sacraments": 165,
+        "salvation": 315,
+        "sanctification": 30,
+        "scripture": 436,
+        "sin": 807,
+        "trinity": 189,
+        "worship": 201
       },
       "traditions": [
         "Lutheran"
       ],
       "works": [
         {
+          "title": "A Brief Explanation of the Ten Commandments, the Creed, and the Lord's Prayer",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "Commentary on Genesis, Vol. I: Luther on the Creation",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "Commentary on Genesis, Vol. II: Luther on Sin and the Flood",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "Commentary on the Epistle to the Galatians",
+          "author": "Martin Luther"
+        },
+        {
           "title": "Concerning Christian Liberty",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "A Discussion of Confession",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "The Eight Wittenberg Sermons",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "Epistle Sermons, Vol. II: Epiphany, Easter and Pentecost",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "Epistle Sermons, Vol. III: Trinity Sunday to Advent",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "The Epistles of St. Peter and St. Jude Preached and Explained",
           "author": "Martin Luther"
         },
         {
@@ -2172,7 +2697,23 @@
           "author": "Martin Luther"
         },
         {
+          "title": "The Fourteen of Consolation",
+          "author": "Martin Luther"
+        },
+        {
           "title": "The Large Catechism",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "Letters on the Ninety-five Theses",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "A Manual of the Book of Psalms",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "The Papacy at Rome",
           "author": "Martin Luther"
         },
         {
@@ -2180,11 +2721,35 @@
           "author": "Martin Luther"
         },
         {
+          "title": "Prefaces to His Works, 1539 and 1545",
+          "author": "Martin Luther"
+        },
+        {
           "title": "Table Talk",
           "author": "Martin Luther"
         },
         {
+          "title": "That Doctrines of Men Are to Be Rejected",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "A Treatise Concerning the Ban",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "A Treatise Concerning the Blessed Sacrament and Concerning the Brotherhoods",
+          "author": "Martin Luther"
+        },
+        {
           "title": "A Treatise on Good Works",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "A Treatise on the Holy Sacrament of Baptism",
+          "author": "Martin Luther"
+        },
+        {
+          "title": "A Treatise on the New Testament, That Is, the Holy Mass",
           "author": "Martin Luther"
         }
       ]
@@ -2194,30 +2759,37 @@
         "John Bunyan"
       ],
       "titles": [
+        "Grace Abounding to the Chief of Sinners",
         "Miscellaneous Pieces",
         "The Holy War",
         "The Pilgrim's Progress"
       ],
       "tags": {
-        "angels": 14,
-        "church": 5,
-        "eschatology": 4,
-        "faith": 35,
-        "grace": 45,
+        "angels": 23,
+        "church": 17,
+        "creation": 1,
+        "eschatology": 9,
+        "faith": 50,
+        "grace": 84,
         "holy-spirit": 1,
         "justification": 1,
-        "last-judgment": 38,
-        "prayer": 18,
-        "salvation": 16,
-        "scripture": 5,
-        "sin": 53,
+        "last-judgment": 54,
+        "prayer": 31,
+        "salvation": 27,
+        "sanctification": 1,
+        "scripture": 33,
+        "sin": 82,
         "trinity": 2,
-        "worship": 6
+        "worship": 9
       },
       "traditions": [
         "Baptist"
       ],
       "works": [
+        {
+          "title": "Grace Abounding to the Chief of Sinners",
+          "author": "John Bunyan"
+        },
         {
           "title": "The Holy War",
           "author": "John Bunyan"
@@ -2277,33 +2849,55 @@
         "Richard Baxter"
       ],
       "titles": [
+        "A Christian Directory, Part 1: Christian Ethics",
+        "A Christian Directory, Part 2: Christian Economics",
+        "A Christian Directory, Part 3: Christian Ecclesiastics",
+        "A Christian Directory, Part 4: Christian Politics",
         "The Reformed Pastor",
         "The Saints' Everlasting Rest"
       ],
       "tags": {
-        "angels": 32,
-        "baptism": 1,
-        "church": 63,
-        "creation": 5,
-        "eschatology": 7,
-        "faith": 64,
-        "grace": 72,
-        "holy-spirit": 5,
-        "justification": 4,
-        "last-judgment": 41,
-        "prayer": 43,
-        "sacraments": 5,
-        "salvation": 61,
-        "sanctification": 5,
-        "scripture": 39,
-        "sin": 102,
-        "trinity": 2,
-        "worship": 10
+        "angels": 114,
+        "baptism": 73,
+        "church": 526,
+        "creation": 35,
+        "eschatology": 37,
+        "eucharist": 2,
+        "faith": 384,
+        "grace": 399,
+        "holy-spirit": 34,
+        "incarnation": 14,
+        "justification": 50,
+        "last-judgment": 362,
+        "prayer": 322,
+        "sacraments": 104,
+        "salvation": 369,
+        "sanctification": 40,
+        "scripture": 314,
+        "sin": 837,
+        "trinity": 13,
+        "worship": 216
       },
       "traditions": [
         "Reformed"
       ],
       "works": [
+        {
+          "title": "A Christian Directory, Part 1: Christian Ethics",
+          "author": "Richard Baxter"
+        },
+        {
+          "title": "A Christian Directory, Part 2: Christian Economics",
+          "author": "Richard Baxter"
+        },
+        {
+          "title": "A Christian Directory, Part 3: Christian Ecclesiastics",
+          "author": "Richard Baxter"
+        },
+        {
+          "title": "A Christian Directory, Part 4: Christian Politics",
+          "author": "Richard Baxter"
+        },
         {
           "title": "The Reformed Pastor",
           "author": "Richard Baxter"
@@ -2505,28 +3099,29 @@
         "The First Blast of the Trumpet Against the Monstrous Regiment of Women.",
         "The History of the Reformation of Religion in Scotland",
         "The Works of John Knox, Vol. 1 (of 6)",
+        "The Works of John Knox, Vol. 2 (of 6)",
         "Treatise on Prayer"
       ],
       "tags": {
         "angels": 14,
-        "baptism": 12,
-        "church": 93,
+        "baptism": 22,
+        "church": 170,
         "creation": 5,
         "eschatology": 2,
-        "faith": 71,
-        "grace": 118,
-        "holy-spirit": 9,
+        "faith": 103,
+        "grace": 199,
+        "holy-spirit": 15,
         "incarnation": 2,
         "justification": 5,
-        "last-judgment": 63,
-        "prayer": 51,
-        "sacraments": 43,
+        "last-judgment": 75,
+        "prayer": 70,
+        "sacraments": 53,
         "salvation": 15,
         "sanctification": 4,
-        "scripture": 52,
-        "sin": 40,
-        "trinity": 1,
-        "worship": 8
+        "scripture": 69,
+        "sin": 48,
+        "trinity": 2,
+        "worship": 12
       },
       "traditions": [
         "Reformed"
@@ -2546,6 +3141,10 @@
         },
         {
           "title": "The Works of John Knox, Vol. 1 (of 6)",
+          "author": "John Knox"
+        },
+        {
+          "title": "The Works of John Knox, Vol. 2 (of 6)",
           "author": "John Knox"
         }
       ]
@@ -2880,28 +3479,33 @@
         "George Whitefield"
       ],
       "titles": [
-        "Selected Sermons of George Whitefield"
+        "Selected Sermons of George Whitefield",
+        "The Works of George Whitefield, Volume 1: Letters, 1734-1742",
+        "The Works of George Whitefield, Volume 2: Letters, 1742-1753",
+        "The Works of George Whitefield, Volume 3: Letters, 1753-1770, and Accounts of the Orphan-House in Georgia",
+        "The Works of George Whitefield, Volume 4: Tracts and Prayers",
+        "The Works of George Whitefield, Volume 6: Two Sermons First Printed from His Manuscripts"
       ],
       "tags": {
-        "angels": 80,
-        "baptism": 13,
-        "church": 96,
-        "creation": 13,
-        "eschatology": 25,
-        "faith": 105,
-        "grace": 132,
-        "holy-spirit": 38,
+        "angels": 179,
+        "baptism": 28,
+        "church": 414,
+        "creation": 17,
+        "eschatology": 52,
+        "faith": 428,
+        "grace": 713,
+        "holy-spirit": 101,
         "incarnation": 1,
-        "justification": 21,
-        "last-judgment": 75,
-        "prayer": 73,
-        "sacraments": 23,
-        "salvation": 79,
-        "sanctification": 13,
-        "scripture": 80,
-        "sin": 159,
-        "trinity": 7,
-        "worship": 29
+        "justification": 48,
+        "last-judgment": 154,
+        "prayer": 750,
+        "sacraments": 82,
+        "salvation": 246,
+        "sanctification": 29,
+        "scripture": 168,
+        "sin": 331,
+        "trinity": 12,
+        "worship": 71
       },
       "traditions": [
         "Methodist"
@@ -2909,6 +3513,26 @@
       "works": [
         {
           "title": "Selected Sermons of George Whitefield",
+          "author": "George Whitefield"
+        },
+        {
+          "title": "The Works of George Whitefield, Volume 1: Letters, 1734-1742",
+          "author": "George Whitefield"
+        },
+        {
+          "title": "The Works of George Whitefield, Volume 2: Letters, 1742-1753",
+          "author": "George Whitefield"
+        },
+        {
+          "title": "The Works of George Whitefield, Volume 3: Letters, 1753-1770, and Accounts of the Orphan-House in Georgia",
+          "author": "George Whitefield"
+        },
+        {
+          "title": "The Works of George Whitefield, Volume 4: Tracts and Prayers",
+          "author": "George Whitefield"
+        },
+        {
+          "title": "The Works of George Whitefield, Volume 6: Two Sermons First Printed from His Manuscripts",
           "author": "George Whitefield"
         }
       ]
@@ -3113,6 +3737,7 @@
         "Athenagoras",
         "Barnabas",
         "Basil the Great",
+        "Bede",
         "Caius",
         "Clement of Rome",
         "Commodianus",
@@ -3306,12 +3931,14 @@
         "The Antichrist",
         "The Apology",
         "The Apostles and the Disciples (Pseudonymous)",
+        "The Apostolic Tradition of Hippolytus",
         "The Banquet of the Ten Virgins",
         "The Canonical Epistle",
         "The Dialogue Against the Luciferians",
         "The Diatessaron",
         "The Didache (c. 100)",
         "The Divine Institutes",
+        "The Ecclesiastical History of the English People",
         "The End of the World (Pseudonymous)",
         "The Epistles of Cyprian",
         "The Epitome of the Divine Institutes",
@@ -3347,26 +3974,27 @@
         "Writings"
       ],
       "tags": {
-        "angels": 958,
-        "baptism": 480,
-        "church": 2874,
-        "creation": 541,
-        "eschatology": 648,
-        "eucharist": 47,
-        "faith": 2549,
-        "grace": 1197,
-        "holy-spirit": 713,
-        "incarnation": 280,
+        "angels": 967,
+        "baptism": 505,
+        "christology": 2,
+        "church": 3025,
+        "creation": 547,
+        "eschatology": 666,
+        "eucharist": 61,
+        "faith": 2642,
+        "grace": 1252,
+        "holy-spirit": 720,
+        "incarnation": 287,
         "justification": 22,
         "last-judgment": 1312,
-        "prayer": 1139,
-        "sacraments": 134,
-        "salvation": 1033,
+        "prayer": 1211,
+        "sacraments": 139,
+        "salvation": 1066,
         "sanctification": 77,
-        "scripture": 1506,
-        "sin": 1792,
-        "trinity": 243,
-        "worship": 777
+        "scripture": 1540,
+        "sin": 1823,
+        "trinity": 251,
+        "worship": 800
       },
       "traditions": [
         "Early Church"
@@ -3425,12 +4053,12 @@
           "author": "Hippolytus"
         },
         {
-          "title": "The Apology",
-          "author": "Aristides the Philosopher"
-        },
-        {
           "title": "Apology",
           "author": "Rufinus"
+        },
+        {
+          "title": "The Apology",
+          "author": "Aristides the Philosopher"
         },
         {
           "title": "Apology for himself against the Books of Rufinus",
@@ -3449,16 +4077,20 @@
           "author": "Miscellaneous"
         },
         {
+          "title": "The Apostolic Tradition of Hippolytus",
+          "author": "Hippolytus"
+        },
+        {
           "title": "The Banquet of the Ten Virgins",
           "author": "Methodius"
         },
         {
-          "title": "The Canonical Epistle",
-          "author": "Peter of Alexandria"
-        },
-        {
           "title": "Canonical Epistle",
           "author": "Gregory Thaumaturgus"
+        },
+        {
+          "title": "The Canonical Epistle",
+          "author": "Peter of Alexandria"
         },
         {
           "title": "Canticle on Edessa",
@@ -3567,6 +4199,10 @@
         {
           "title": "Ecclesiastical History",
           "author": "Theodoret"
+        },
+        {
+          "title": "The Ecclesiastical History of the English People",
+          "author": "Bede"
         },
         {
           "title": "The End of the World (Pseudonymous)",
@@ -3678,15 +4314,7 @@
         },
         {
           "title": "Fragments",
-          "author": "Methodius"
-        },
-        {
-          "title": "Fragments",
           "author": "Tatian"
-        },
-        {
-          "title": "Fragments",
-          "author": "Caius"
         },
         {
           "title": "Fragments",
@@ -3695,6 +4323,14 @@
         {
           "title": "Fragments",
           "author": "Papias"
+        },
+        {
+          "title": "Fragments",
+          "author": "Methodius"
+        },
+        {
+          "title": "Fragments",
+          "author": "Caius"
         },
         {
           "title": "Fragments from the Lost Writings of Irenaeus",
@@ -3758,15 +4394,15 @@
         },
         {
           "title": "Letters",
+          "author": "Leo the Great, Pope"
+        },
+        {
+          "title": "Letters",
           "author": "Gregory Nazianzen"
         },
         {
           "title": "Letters",
           "author": "Theodoret"
-        },
-        {
-          "title": "Letters",
-          "author": "Leo the Great, Pope"
         },
         {
           "title": "Letters",
@@ -4158,32 +4794,51 @@
       ]
     },
     "f-lutheran": {
-      "authors": [],
+      "authors": [
+        "Ernst Wilhelm Hengstenberg",
+        "Evangelical Lutheran Synod of Missouri, Ohio, and Other States",
+        "F. Bente",
+        "George Mezger",
+        "H. U. Sverdrup",
+        "Johann Arndt",
+        "Joseph Stump"
+      ],
       "titles": [
+        "An Explanation of Luther's Small Catechism",
+        "Christology of the Old Testament, Vol. I",
+        "Christology of the Old Testament, Vol. II",
+        "Evangelical Lutheran Hymn-Book (Abridged Edition)",
+        "Historical Introductions to the Symbolical Books of the Evangelical Lutheran Church",
+        "Lessons in the Small Catechism of Dr. Martin Luther",
         "Luther's Small Catechism",
+        "Luther's Small Catechism Explained in Questions and Answers",
         "The Apology of the Augsburg Confession",
         "The Augsburg Confession",
-        "The Smalcald Articles"
+        "The Smalcald Articles",
+        "True Christianity"
       ],
       "tags": {
-        "angels": 6,
-        "baptism": 15,
-        "church": 89,
-        "creation": 5,
-        "eschatology": 4,
-        "eucharist": 7,
-        "faith": 107,
-        "grace": 69,
-        "holy-spirit": 4,
-        "justification": 39,
-        "last-judgment": 40,
-        "prayer": 26,
-        "sacraments": 41,
-        "salvation": 21,
-        "sanctification": 3,
-        "scripture": 63,
-        "sin": 119,
-        "worship": 35
+        "angels": 185,
+        "baptism": 113,
+        "christology": 3,
+        "church": 510,
+        "creation": 106,
+        "eschatology": 58,
+        "eucharist": 11,
+        "faith": 697,
+        "grace": 651,
+        "holy-spirit": 210,
+        "incarnation": 16,
+        "justification": 148,
+        "last-judgment": 258,
+        "prayer": 338,
+        "sacraments": 180,
+        "salvation": 449,
+        "sanctification": 160,
+        "scripture": 288,
+        "sin": 901,
+        "trinity": 44,
+        "worship": 165
       },
       "traditions": [
         "Lutheran"
@@ -4198,35 +4853,77 @@
           "author": null
         },
         {
+          "title": "Christology of the Old Testament, Vol. I",
+          "author": "Ernst Wilhelm Hengstenberg"
+        },
+        {
+          "title": "Christology of the Old Testament, Vol. II",
+          "author": "Ernst Wilhelm Hengstenberg"
+        },
+        {
+          "title": "Evangelical Lutheran Hymn-Book (Abridged Edition)",
+          "author": "Evangelical Lutheran Synod of Missouri, Ohio, and Other States"
+        },
+        {
+          "title": "An Explanation of Luther's Small Catechism",
+          "author": "Joseph Stump"
+        },
+        {
+          "title": "Historical Introductions to the Symbolical Books of the Evangelical Lutheran Church",
+          "author": "F. Bente"
+        },
+        {
+          "title": "Lessons in the Small Catechism of Dr. Martin Luther",
+          "author": "George Mezger"
+        },
+        {
           "title": "Luther's Small Catechism",
           "author": null
         },
         {
+          "title": "Luther's Small Catechism Explained in Questions and Answers",
+          "author": "H. U. Sverdrup"
+        },
+        {
           "title": "The Smalcald Articles",
           "author": null
+        },
+        {
+          "title": "True Christianity",
+          "author": "Johann Arndt"
         }
       ]
     },
     "f-reformed": {
       "authors": [
         "Cambridge Synod",
+        "Charles R. Erdman",
         "Congregational Churches in England",
         "Congregational Union of England and Wales",
         "E.W. Bullinger",
         "Heinrich Bullinger",
         "Horatius Bonar",
+        "James Dodds",
         "National Council of the Congregational Churches",
         "Stephen Charnock",
         "Thomas Boston",
-        "Westminster Assembly"
+        "Thomas Ridgley",
+        "Westminster Assembly",
+        "William Ames"
       ],
       "titles": [
+        "A Body of Divinity, Vol. I",
+        "A Body of Divinity, Vol. II",
+        "A Body of Divinity, Vol. III",
+        "A Body of Divinity, Vol. IV",
         "A Discourse of God's being the Author of Reconciliation",
         "A Discourse of the Efficient of Regeneration",
         "A Discourse of the Nature of Regeneneration",
         "A Discourse of the Word, the Instrument of Regeneration",
         "A Discourse on the Cleansing Virtue of Christ's Blood",
+        "An Analytical Exposition of Both the Epistles of the Apostle Peter",
         "Commentary on Revelation",
+        "Exposition of the Apostles' Creed",
         "God's Way of Peace",
         "The Belgic Confession",
         "The Cambridge Platform",
@@ -4234,6 +4931,7 @@
         "The Crook in the Lot",
         "The Declaration of the Congregational Union of England and Wales",
         "The Directory for the Public Worship of God",
+        "The Gospel of Luke: An Exposition",
         "The Heidelberg Catechism",
         "The Necessity of Regeneration",
         "The Oberlin Declaration of the National Congregational Council",
@@ -4246,34 +4944,54 @@
         "The Westminster Shorter Catechism"
       ],
       "tags": {
-        "angels": 215,
-        "baptism": 56,
-        "church": 357,
-        "creation": 147,
-        "eschatology": 99,
-        "eucharist": 1,
-        "faith": 345,
-        "grace": 472,
-        "holy-spirit": 114,
-        "incarnation": 18,
-        "justification": 66,
-        "last-judgment": 216,
-        "prayer": 130,
-        "sacraments": 85,
-        "salvation": 181,
-        "sanctification": 49,
-        "scripture": 230,
-        "sin": 535,
-        "trinity": 27,
-        "worship": 139
+        "angels": 372,
+        "baptism": 130,
+        "church": 730,
+        "creation": 220,
+        "eschatology": 225,
+        "eucharist": 4,
+        "faith": 797,
+        "grace": 1002,
+        "holy-spirit": 179,
+        "incarnation": 65,
+        "justification": 129,
+        "last-judgment": 425,
+        "prayer": 303,
+        "sacraments": 130,
+        "salvation": 546,
+        "sanctification": 113,
+        "scripture": 835,
+        "sin": 1110,
+        "trinity": 71,
+        "worship": 300
       },
       "traditions": [
         "Reformed"
       ],
       "works": [
         {
+          "title": "An Analytical Exposition of Both the Epistles of the Apostle Peter",
+          "author": "William Ames"
+        },
+        {
           "title": "The Belgic Confession",
           "author": null
+        },
+        {
+          "title": "A Body of Divinity, Vol. I",
+          "author": "Thomas Ridgley"
+        },
+        {
+          "title": "A Body of Divinity, Vol. II",
+          "author": "Thomas Ridgley"
+        },
+        {
+          "title": "A Body of Divinity, Vol. III",
+          "author": "Thomas Ridgley"
+        },
+        {
+          "title": "A Body of Divinity, Vol. IV",
+          "author": "Thomas Ridgley"
         },
         {
           "title": "The Cambridge Platform",
@@ -4320,8 +5038,16 @@
           "author": "Stephen Charnock"
         },
         {
+          "title": "Exposition of the Apostles' Creed",
+          "author": "James Dodds"
+        },
+        {
           "title": "God's Way of Peace",
           "author": "Horatius Bonar"
+        },
+        {
+          "title": "The Gospel of Luke: An Exposition",
+          "author": "Charles R. Erdman"
         },
         {
           "title": "The Heidelberg Catechism",
@@ -4551,43 +5277,67 @@
     },
     "f-catholic": {
       "authors": [
+        "Alphonsus Liguori",
+        "Benedict of Nursia",
+        "Bernard of Clairvaux",
+        "Catherine of Siena",
+        "John Henry Newman",
+        "Teresa of \u00c1vila",
         "Third Plenary Council of Baltimore",
-        "Thomas \u00e0 Kempis"
+        "Thomas L. Kinkead",
+        "Thomas \u00e0 Kempis",
+        "Th\u00e9r\u00e8se of Lisieux"
       ],
       "titles": [
+        "An Essay in Aid of a Grammar of Assent",
+        "An Essay on the Development of Christian Doctrine",
+        "An Explanation of the Baltimore Catechism of Christian Doctrine",
+        "Apologia Pro Vita Sua",
         "Baltimore Catechism No. 1",
         "Baltimore Catechism No. 2",
         "Baltimore Catechism No. 3",
+        "Letters of Catherine Benincasa",
+        "Parochial and Plain Sermons, Vol. VII",
+        "Parochial and Plain Sermons, Vol. VIII",
         "The Canons and Decrees of the Council of Trent",
         "The Decrees of the Vatican Council",
-        "The Imitation of Christ"
+        "The Glories of Mary",
+        "The Imitation of Christ",
+        "The Life of St. Malachy of Armagh",
+        "The Life of St. Teresa of Jesus",
+        "The Rule of St. Benedict",
+        "The Story of a Soul"
       ],
       "tags": {
-        "angels": 71,
-        "baptism": 127,
-        "church": 517,
-        "creation": 44,
-        "eschatology": 148,
-        "eucharist": 113,
-        "faith": 184,
-        "grace": 268,
-        "holy-spirit": 13,
-        "incarnation": 88,
-        "justification": 18,
-        "last-judgment": 91,
-        "prayer": 175,
-        "sacraments": 316,
-        "salvation": 91,
-        "sanctification": 3,
-        "scripture": 47,
-        "sin": 505,
-        "trinity": 70,
-        "worship": 39
+        "angels": 295,
+        "baptism": 218,
+        "church": 1221,
+        "creation": 101,
+        "eschatology": 207,
+        "eucharist": 169,
+        "faith": 566,
+        "grace": 880,
+        "holy-spirit": 80,
+        "incarnation": 169,
+        "justification": 39,
+        "last-judgment": 293,
+        "prayer": 666,
+        "sacraments": 488,
+        "salvation": 319,
+        "sanctification": 21,
+        "scripture": 238,
+        "sin": 1093,
+        "trinity": 151,
+        "worship": 140
       },
       "traditions": [
         "Catholic"
       ],
       "works": [
+        {
+          "title": "Apologia Pro Vita Sua",
+          "author": "John Henry Newman"
+        },
         {
           "title": "Baltimore Catechism No. 1",
           "author": "Third Plenary Council of Baltimore"
@@ -4609,21 +5359,77 @@
           "author": null
         },
         {
+          "title": "An Essay in Aid of a Grammar of Assent",
+          "author": "John Henry Newman"
+        },
+        {
+          "title": "An Essay on the Development of Christian Doctrine",
+          "author": "John Henry Newman"
+        },
+        {
+          "title": "An Explanation of the Baltimore Catechism of Christian Doctrine",
+          "author": "Thomas L. Kinkead"
+        },
+        {
+          "title": "The Glories of Mary",
+          "author": "Alphonsus Liguori"
+        },
+        {
           "title": "The Imitation of Christ",
           "author": "Thomas \u00e0 Kempis"
+        },
+        {
+          "title": "Letters of Catherine Benincasa",
+          "author": "Catherine of Siena"
+        },
+        {
+          "title": "The Life of St. Malachy of Armagh",
+          "author": "Bernard of Clairvaux"
+        },
+        {
+          "title": "The Life of St. Teresa of Jesus",
+          "author": "Teresa of \u00c1vila"
+        },
+        {
+          "title": "Parochial and Plain Sermons, Vol. VII",
+          "author": "John Henry Newman"
+        },
+        {
+          "title": "Parochial and Plain Sermons, Vol. VIII",
+          "author": "John Henry Newman"
+        },
+        {
+          "title": "The Rule of St. Benedict",
+          "author": "Benedict of Nursia"
+        },
+        {
+          "title": "The Story of a Soul",
+          "author": "Th\u00e9r\u00e8se of Lisieux"
         }
       ]
     },
     "f-anglican": {
       "authors": [
+        "Charles Gore",
         "Church of England",
         "Church of Ireland",
+        "Handley C. G. Moule",
         "John Jewel",
-        "Joseph Barber Lightfoot"
+        "Joseph Barber Lightfoot",
+        "Walter Farquhar Hook",
+        "William James Miller"
       ],
       "titles": [
+        "A Church Dictionary",
         "An Apology of the Church of England",
         "Articles of Religion of the Reformed Episcopal Church",
+        "Messages from the Epistle to the Hebrews",
+        "Philippian Studies",
+        "St. Paul's Epistle to the Ephesians: A Practical Exposition",
+        "St. Paul's Epistle to the Romans: A Practical Exposition, Vol. I",
+        "St. Paul's Epistle to the Romans: A Practical Exposition, Vol. II",
+        "St. Paul's Epistles to the Colossians and to Philemon",
+        "The American Church Dictionary and Cyclopedia",
         "The Apostolic Fathers",
         "The Book of Common Prayer (1662)",
         "The Books of Homilies",
@@ -4633,31 +5439,36 @@
         "The Thirty-Nine Articles of Religion"
       ],
       "tags": {
-        "angels": 76,
-        "baptism": 50,
-        "church": 346,
-        "creation": 25,
-        "eschatology": 49,
-        "eucharist": 2,
-        "faith": 237,
-        "grace": 178,
-        "holy-spirit": 57,
-        "incarnation": 5,
-        "justification": 33,
-        "last-judgment": 136,
-        "prayer": 271,
-        "sacraments": 91,
-        "salvation": 135,
-        "sanctification": 12,
-        "scripture": 193,
-        "sin": 277,
-        "trinity": 40,
-        "worship": 78
+        "angels": 190,
+        "baptism": 290,
+        "christology": 4,
+        "church": 1921,
+        "creation": 91,
+        "eschatology": 168,
+        "eucharist": 154,
+        "faith": 625,
+        "grace": 432,
+        "holy-spirit": 125,
+        "incarnation": 50,
+        "justification": 118,
+        "last-judgment": 258,
+        "prayer": 833,
+        "sacraments": 317,
+        "salvation": 293,
+        "sanctification": 40,
+        "scripture": 568,
+        "sin": 617,
+        "trinity": 151,
+        "worship": 337
       },
       "traditions": [
         "Anglican"
       ],
       "works": [
+        {
+          "title": "The American Church Dictionary and Cyclopedia",
+          "author": "William James Miller"
+        },
         {
           "title": "An Apology of the Church of England",
           "author": "John Jewel"
@@ -4687,8 +5498,36 @@
           "author": "Church of England"
         },
         {
+          "title": "A Church Dictionary",
+          "author": "Walter Farquhar Hook"
+        },
+        {
           "title": "The Irish Articles of Religion",
           "author": "Church of Ireland"
+        },
+        {
+          "title": "Messages from the Epistle to the Hebrews",
+          "author": "Handley C. G. Moule"
+        },
+        {
+          "title": "Philippian Studies",
+          "author": "Handley C. G. Moule"
+        },
+        {
+          "title": "St. Paul's Epistle to the Ephesians: A Practical Exposition",
+          "author": "Charles Gore"
+        },
+        {
+          "title": "St. Paul's Epistle to the Romans: A Practical Exposition, Vol. I",
+          "author": "Charles Gore"
+        },
+        {
+          "title": "St. Paul's Epistle to the Romans: A Practical Exposition, Vol. II",
+          "author": "Charles Gore"
+        },
+        {
+          "title": "St. Paul's Epistles to the Colossians and to Philemon",
+          "author": "Joseph Barber Lightfoot"
         },
         {
           "title": "The Thirty-Nine Articles of Religion",
@@ -4698,34 +5537,43 @@
     },
     "f-baptist": {
       "authors": [
+        "A. T. Robertson",
+        "Augustus Hopkins Strong",
         "General Baptists",
         "John Newton Brown"
       ],
       "titles": [
+        "A Harmony of the Gospels for Students of the Life of Christ",
+        "Systematic Theology, Vol. 1",
+        "Systematic Theology, Vol. 2",
+        "Systematic Theology, Vol. 3",
         "The First London Baptist Confession of Faith",
         "The New Hampshire Baptist Confession",
         "The Second London Baptist Confession of Faith",
         "The Standard Confession"
       ],
       "tags": {
-        "angels": 10,
-        "baptism": 11,
-        "church": 48,
-        "creation": 6,
-        "eschatology": 9,
-        "faith": 59,
-        "grace": 59,
-        "holy-spirit": 22,
-        "incarnation": 1,
-        "justification": 11,
-        "last-judgment": 9,
-        "prayer": 12,
-        "salvation": 35,
-        "sanctification": 8,
-        "scripture": 27,
-        "sin": 54,
-        "trinity": 4,
-        "worship": 19
+        "angels": 118,
+        "baptism": 98,
+        "christology": 27,
+        "church": 289,
+        "creation": 211,
+        "eschatology": 122,
+        "eucharist": 3,
+        "faith": 367,
+        "grace": 224,
+        "holy-spirit": 239,
+        "incarnation": 69,
+        "justification": 83,
+        "last-judgment": 139,
+        "prayer": 114,
+        "sacraments": 16,
+        "salvation": 217,
+        "sanctification": 56,
+        "scripture": 408,
+        "sin": 475,
+        "trinity": 77,
+        "worship": 98
       },
       "traditions": [
         "Baptist"
@@ -4734,6 +5582,10 @@
         {
           "title": "The First London Baptist Confession of Faith",
           "author": null
+        },
+        {
+          "title": "A Harmony of the Gospels for Students of the Life of Christ",
+          "author": "A. T. Robertson"
         },
         {
           "title": "The New Hampshire Baptist Confession",
@@ -4746,45 +5598,113 @@
         {
           "title": "The Standard Confession",
           "author": "General Baptists"
+        },
+        {
+          "title": "Systematic Theology, Vol. 1",
+          "author": "Augustus Hopkins Strong"
+        },
+        {
+          "title": "Systematic Theology, Vol. 2",
+          "author": "Augustus Hopkins Strong"
+        },
+        {
+          "title": "Systematic Theology, Vol. 3",
+          "author": "Augustus Hopkins Strong"
         }
       ]
     },
     "f-methodist": {
       "authors": [
         "Adam Clarke",
-        "John Wesley"
+        "Colored Methodist Episcopal Church",
+        "John Wesley",
+        "Richard Watson"
       ],
       "titles": [
+        "A Biblical and Theological Dictionary",
+        "A Letter to a Clergyman",
+        "A Letter to the Bishop of London",
+        "A Plain Account of the People Called Methodists",
+        "A Short History of Methodism",
+        "A Word to a Sabbath-Breaker, and Other Short Tracts",
+        "Advice to the People Called Methodists",
+        "Advice to the People Called Methodists, with Regard to Dress",
+        "An Address to the Clergy",
+        "An Answer to Mr. Church's Remarks",
+        "An Earnest Appeal and A Farther Appeal to Men of Reason and Religion",
         "Entire Sanctification",
         "Explanatory Notes upon the New Testament",
+        "Forms of Prayer for Every Day in the Week, and Prayers for Families",
+        "Letters to the Author of The Enthusiasm of Methodists and Papists Compared",
+        "Minutes of Several Conversations",
+        "Minutes of Some Late Conversations",
+        "Serious Thoughts Occasioned by the Earthquake at Lisbon",
         "Sermons on Several Occasions",
-        "The Methodist Articles of Religion"
+        "The Character of a Methodist",
+        "The Doctrines and Discipline of the Colored Methodist Episcopal Church",
+        "The Methodist Articles of Religion",
+        "The Nature, Design, and General Rules of the United Societies",
+        "The Principles of a Methodist",
+        "The Principles of a Methodist Farther Explained"
       ],
       "tags": {
-        "angels": 117,
-        "baptism": 33,
-        "church": 177,
-        "creation": 39,
-        "eschatology": 67,
-        "faith": 245,
-        "grace": 157,
-        "holy-spirit": 23,
-        "incarnation": 3,
-        "justification": 41,
-        "last-judgment": 102,
-        "prayer": 84,
-        "sacraments": 7,
-        "salvation": 92,
-        "sanctification": 33,
-        "scripture": 116,
-        "sin": 222,
-        "trinity": 8,
-        "worship": 50
+        "angels": 257,
+        "baptism": 94,
+        "church": 738,
+        "creation": 101,
+        "eschatology": 150,
+        "eucharist": 13,
+        "faith": 624,
+        "grace": 398,
+        "holy-spirit": 112,
+        "incarnation": 12,
+        "justification": 121,
+        "last-judgment": 304,
+        "prayer": 280,
+        "sacraments": 70,
+        "salvation": 270,
+        "sanctification": 66,
+        "scripture": 712,
+        "sin": 581,
+        "trinity": 42,
+        "worship": 297
       },
       "traditions": [
         "Methodist"
       ],
       "works": [
+        {
+          "title": "An Address to the Clergy",
+          "author": "John Wesley"
+        },
+        {
+          "title": "Advice to the People Called Methodists",
+          "author": "John Wesley"
+        },
+        {
+          "title": "Advice to the People Called Methodists, with Regard to Dress",
+          "author": "John Wesley"
+        },
+        {
+          "title": "An Answer to Mr. Church's Remarks",
+          "author": "John Wesley"
+        },
+        {
+          "title": "A Biblical and Theological Dictionary",
+          "author": "Richard Watson"
+        },
+        {
+          "title": "The Character of a Methodist",
+          "author": "John Wesley"
+        },
+        {
+          "title": "The Doctrines and Discipline of the Colored Methodist Episcopal Church",
+          "author": "Colored Methodist Episcopal Church"
+        },
+        {
+          "title": "An Earnest Appeal and A Farther Appeal to Men of Reason and Religion",
+          "author": "John Wesley"
+        },
         {
           "title": "Entire Sanctification",
           "author": "Adam Clarke"
@@ -4794,11 +5714,63 @@
           "author": "John Wesley"
         },
         {
+          "title": "Forms of Prayer for Every Day in the Week, and Prayers for Families",
+          "author": "John Wesley"
+        },
+        {
+          "title": "A Letter to a Clergyman",
+          "author": "John Wesley"
+        },
+        {
+          "title": "A Letter to the Bishop of London",
+          "author": "John Wesley"
+        },
+        {
+          "title": "Letters to the Author of The Enthusiasm of Methodists and Papists Compared",
+          "author": "John Wesley"
+        },
+        {
           "title": "The Methodist Articles of Religion",
           "author": "John Wesley"
         },
         {
+          "title": "Minutes of Several Conversations",
+          "author": "John Wesley"
+        },
+        {
+          "title": "Minutes of Some Late Conversations",
+          "author": "John Wesley"
+        },
+        {
+          "title": "The Nature, Design, and General Rules of the United Societies",
+          "author": "John Wesley"
+        },
+        {
+          "title": "A Plain Account of the People Called Methodists",
+          "author": "John Wesley"
+        },
+        {
+          "title": "The Principles of a Methodist",
+          "author": "John Wesley"
+        },
+        {
+          "title": "The Principles of a Methodist Farther Explained",
+          "author": "John Wesley"
+        },
+        {
+          "title": "Serious Thoughts Occasioned by the Earthquake at Lisbon",
+          "author": "John Wesley"
+        },
+        {
           "title": "Sermons on Several Occasions",
+          "author": "John Wesley"
+        },
+        {
+          "title": "A Short History of Methodism",
+          "author": "John Wesley"
+        },
+        {
+          "title": "A Word to a Sabbath-Breaker, and Other Short Tracts",
           "author": "John Wesley"
         }
       ]
@@ -4976,27 +5948,28 @@
       ],
       "titles": [
         "De Ecclesia \u2014 The Church",
+        "Letters of John Huss Written During His Exile and Imprisonment",
         "The Labyrinth of the World and the Paradise of the Heart"
       ],
       "tags": {
-        "angels": 24,
-        "baptism": 7,
-        "church": 85,
+        "angels": 38,
+        "baptism": 8,
+        "church": 119,
         "creation": 1,
         "eschatology": 2,
         "eucharist": 4,
-        "faith": 40,
-        "grace": 32,
-        "holy-spirit": 13,
+        "faith": 65,
+        "grace": 61,
+        "holy-spirit": 15,
         "incarnation": 2,
-        "last-judgment": 49,
-        "prayer": 18,
-        "sacraments": 15,
-        "salvation": 17,
-        "scripture": 28,
-        "sin": 56,
+        "last-judgment": 63,
+        "prayer": 27,
+        "sacraments": 22,
+        "salvation": 36,
+        "scripture": 50,
+        "sin": 90,
         "trinity": 2,
-        "worship": 10
+        "worship": 14
       },
       "traditions": [
         "Moravian"
@@ -5009,22 +5982,39 @@
         {
           "title": "The Labyrinth of the World and the Paradise of the Heart",
           "author": "John Amos Comenius"
+        },
+        {
+          "title": "Letters of John Huss Written During His Exile and Imprisonment",
+          "author": "Jan Hus"
         }
       ]
     },
     "f-old-catholic": {
-      "authors": [],
+      "authors": [
+        "Johann Joseph Ignaz von D\u00f6llinger"
+      ],
       "titles": [
+        "Letters from Rome on the Council",
         "The Declaration of Utrecht"
       ],
       "tags": {
-        "church": 1,
+        "angels": 1,
+        "baptism": 1,
+        "church": 135,
+        "creation": 3,
         "eucharist": 1,
-        "faith": 1,
-        "sacraments": 1,
-        "salvation": 1,
-        "scripture": 1,
-        "worship": 1
+        "faith": 76,
+        "grace": 5,
+        "incarnation": 1,
+        "justification": 1,
+        "last-judgment": 15,
+        "prayer": 6,
+        "sacraments": 5,
+        "salvation": 7,
+        "scripture": 12,
+        "sin": 16,
+        "trinity": 3,
+        "worship": 3
       },
       "traditions": [
         "Old Catholic"
@@ -5033,6 +6023,10 @@
         {
           "title": "The Declaration of Utrecht",
           "author": null
+        },
+        {
+          "title": "Letters from Rome on the Council",
+          "author": "Johann Joseph Ignaz von D\u00f6llinger"
         }
       ]
     },
@@ -5198,36 +6192,41 @@
     },
     "f-orthodox": {
       "authors": [
+        "John Brownlie",
         "Orthodox Eastern Church",
         "Philaret (Drozdov) of Moscow",
         "Synod of Jerusalem"
       ],
       "titles": [
+        "Hymns from the East",
+        "Hymns from the Greek Office Books",
+        "Hymns from the Morningland",
+        "Hymns of the Greek Church",
         "The Book of Needs of the Holy Orthodox Church",
         "The Confession of Dositheus",
         "The Longer Catechism of the Orthodox, Catholic, Eastern Church"
       ],
       "tags": {
-        "angels": 44,
-        "baptism": 43,
-        "church": 115,
-        "creation": 22,
-        "eschatology": 40,
+        "angels": 73,
+        "baptism": 44,
+        "church": 138,
+        "creation": 34,
+        "eschatology": 56,
         "eucharist": 2,
-        "faith": 105,
-        "grace": 78,
-        "holy-spirit": 15,
-        "incarnation": 8,
+        "faith": 116,
+        "grace": 135,
+        "holy-spirit": 25,
+        "incarnation": 9,
         "justification": 2,
-        "last-judgment": 31,
-        "prayer": 116,
+        "last-judgment": 42,
+        "prayer": 149,
         "sacraments": 51,
-        "salvation": 60,
+        "salvation": 68,
         "sanctification": 16,
-        "scripture": 113,
-        "sin": 111,
-        "trinity": 35,
-        "worship": 27
+        "scripture": 114,
+        "sin": 197,
+        "trinity": 40,
+        "worship": 43
       },
       "traditions": [
         "Eastern Orthodox"
@@ -5240,6 +6239,22 @@
         {
           "title": "The Confession of Dositheus",
           "author": "Synod of Jerusalem"
+        },
+        {
+          "title": "Hymns from the East",
+          "author": "John Brownlie"
+        },
+        {
+          "title": "Hymns from the Greek Office Books",
+          "author": "John Brownlie"
+        },
+        {
+          "title": "Hymns from the Morningland",
+          "author": "John Brownlie"
+        },
+        {
+          "title": "Hymns of the Greek Church",
+          "author": "John Brownlie"
         },
         {
           "title": "The Longer Catechism of the Orthodox, Catholic, Eastern Church",
@@ -5487,40 +6502,91 @@
     "creeds-and-confessions": {
       "name": "Creeds & Confessions",
       "authors": [
+        "A. T. Robertson",
         "Adam Clarke",
+        "Alphonsus Liguori",
+        "Augustus Hopkins Strong",
+        "Benedict of Nursia",
+        "Bernard of Clairvaux",
         "Cambridge Synod",
+        "Catherine of Siena",
+        "Charles Gore",
+        "Charles R. Erdman",
         "Church of England",
         "Church of Ireland",
+        "Colored Methodist Episcopal Church",
         "Congregational Churches in England",
         "Congregational Union of England and Wales",
         "Councils",
         "E.W. Bullinger",
+        "Ernst Wilhelm Hengstenberg",
+        "Evangelical Lutheran Synod of Missouri, Ohio, and Other States",
+        "F. Bente",
         "General Baptists",
+        "George Mezger",
+        "H. U. Sverdrup",
+        "Handley C. G. Moule",
         "Heinrich Bullinger",
         "Horatius Bonar",
+        "James Dodds",
+        "Johann Arndt",
+        "John Brownlie",
+        "John Henry Newman",
         "John Jewel",
         "John Newton Brown",
         "John Wesley",
         "Joseph Barber Lightfoot",
+        "Joseph Stump",
         "National Council of the Congregational Churches",
         "Orthodox Eastern Church",
         "Philaret (Drozdov) of Moscow",
+        "Richard Watson",
         "Stephen Charnock",
         "Synod of Jerusalem",
+        "Teresa of \u00c1vila",
         "Third Plenary Council of Baltimore",
         "Thomas Boston",
+        "Thomas L. Kinkead",
+        "Thomas Ridgley",
         "Thomas \u00e0 Kempis",
-        "Westminster Assembly"
+        "Th\u00e9r\u00e8se of Lisieux",
+        "Walter Farquhar Hook",
+        "Westminster Assembly",
+        "William Ames",
+        "William James Miller"
       ],
       "titles": [
+        "A Biblical and Theological Dictionary",
+        "A Body of Divinity, Vol. I",
+        "A Body of Divinity, Vol. II",
+        "A Body of Divinity, Vol. III",
+        "A Body of Divinity, Vol. IV",
+        "A Church Dictionary",
         "A Discourse of God's being the Author of Reconciliation",
         "A Discourse of the Efficient of Regeneration",
         "A Discourse of the Nature of Regeneneration",
         "A Discourse of the Word, the Instrument of Regeneration",
         "A Discourse on the Cleansing Virtue of Christ's Blood",
+        "A Harmony of the Gospels for Students of the Life of Christ",
+        "A Letter to a Clergyman",
+        "A Letter to the Bishop of London",
+        "A Plain Account of the People Called Methodists",
+        "A Short History of Methodism",
+        "A Word to a Sabbath-Breaker, and Other Short Tracts",
+        "Advice to the People Called Methodists",
+        "Advice to the People Called Methodists, with Regard to Dress",
+        "An Address to the Clergy",
+        "An Analytical Exposition of Both the Epistles of the Apostle Peter",
+        "An Answer to Mr. Church's Remarks",
         "An Apology of the Church of England",
+        "An Earnest Appeal and A Farther Appeal to Men of Reason and Religion",
+        "An Essay in Aid of a Grammar of Assent",
+        "An Essay on the Development of Christian Doctrine",
+        "An Explanation of Luther's Small Catechism",
+        "An Explanation of the Baltimore Catechism of Christian Doctrine",
         "Ancyra (314)",
         "Antioch in Encaeniis (341)",
+        "Apologia Pro Vita Sua",
         "Articles of Religion of the Reformed Episcopal Church",
         "Baltimore Catechism No. 1",
         "Baltimore Catechism No. 2",
@@ -5528,6 +6594,8 @@
         "Carthage (419)",
         "Carthage under Cyprian (257)",
         "Chalcedon (451)",
+        "Christology of the Old Testament, Vol. I",
+        "Christology of the Old Testament, Vol. II",
         "Commentary on Revelation",
         "Constantinople (382)",
         "Constantinople I (381)",
@@ -5537,16 +6605,43 @@
         "Constantinople/\"Trullo\"/Quinisext (692)",
         "Entire Sanctification",
         "Ephesus (431)",
+        "Evangelical Lutheran Hymn-Book (Abridged Edition)",
         "Explanatory Notes upon the New Testament",
+        "Exposition of the Apostles' Creed",
+        "Forms of Prayer for Every Day in the Week, and Prayers for Families",
         "Gangra (343)",
         "God's Way of Peace",
+        "Historical Introductions to the Symbolical Books of the Evangelical Lutheran Church",
+        "Hymns from the East",
+        "Hymns from the Greek Office Books",
+        "Hymns from the Morningland",
+        "Hymns of the Greek Church",
         "Laodicea (390)",
+        "Lessons in the Small Catechism of Dr. Martin Luther",
+        "Letters of Catherine Benincasa",
+        "Letters to the Author of The Enthusiasm of Methodists and Papists Compared",
         "Luther's Small Catechism",
+        "Luther's Small Catechism Explained in Questions and Answers",
+        "Messages from the Epistle to the Hebrews",
+        "Minutes of Several Conversations",
+        "Minutes of Some Late Conversations",
         "Neocaesarea (315)",
         "Nicaea I (325)",
         "Nicaea II (787)",
+        "Parochial and Plain Sermons, Vol. VII",
+        "Parochial and Plain Sermons, Vol. VIII",
+        "Philippian Studies",
         "Sardica (344)",
+        "Serious Thoughts Occasioned by the Earthquake at Lisbon",
         "Sermons on Several Occasions",
+        "St. Paul's Epistle to the Ephesians: A Practical Exposition",
+        "St. Paul's Epistle to the Romans: A Practical Exposition, Vol. I",
+        "St. Paul's Epistle to the Romans: A Practical Exposition, Vol. II",
+        "St. Paul's Epistles to the Colossians and to Philemon",
+        "Systematic Theology, Vol. 1",
+        "Systematic Theology, Vol. 2",
+        "Systematic Theology, Vol. 3",
+        "The American Church Dictionary and Cyclopedia",
         "The Apology of the Augsburg Confession",
         "The Apostolic Fathers",
         "The Augsburg Confession",
@@ -5559,20 +6654,30 @@
         "The Canons of 1604",
         "The Canons of Dordt",
         "The Catechism of the Church of England",
+        "The Character of a Methodist",
         "The Confession of Dositheus",
         "The Crook in the Lot",
         "The Declaration of the Congregational Union of England and Wales",
         "The Decrees of the Vatican Council",
         "The Directory for the Public Worship of God",
+        "The Doctrines and Discipline of the Colored Methodist Episcopal Church",
         "The First London Baptist Confession of Faith",
+        "The Glories of Mary",
+        "The Gospel of Luke: An Exposition",
         "The Heidelberg Catechism",
         "The Imitation of Christ",
         "The Irish Articles of Religion",
+        "The Life of St. Malachy of Armagh",
+        "The Life of St. Teresa of Jesus",
         "The Longer Catechism of the Orthodox, Catholic, Eastern Church",
         "The Methodist Articles of Religion",
+        "The Nature, Design, and General Rules of the United Societies",
         "The Necessity of Regeneration",
         "The New Hampshire Baptist Confession",
         "The Oberlin Declaration of the National Congregational Council",
+        "The Principles of a Methodist",
+        "The Principles of a Methodist Farther Explained",
+        "The Rule of St. Benedict",
         "The Savoy Declaration of Faith",
         "The Savoy Declaration: Platform of Discipline",
         "The Scots Confession",
@@ -5580,32 +6685,35 @@
         "The Second London Baptist Confession of Faith",
         "The Smalcald Articles",
         "The Standard Confession",
+        "The Story of a Soul",
         "The Thirty-Nine Articles of Religion",
         "The Westminster Confession of Faith",
         "The Westminster Larger Catechism",
-        "The Westminster Shorter Catechism"
+        "The Westminster Shorter Catechism",
+        "True Christianity"
       ],
       "tags": {
-        "angels": 544,
-        "baptism": 347,
-        "church": 1760,
-        "creation": 290,
-        "eschatology": 421,
-        "eucharist": 127,
-        "faith": 1334,
-        "grace": 1305,
-        "holy-spirit": 255,
-        "incarnation": 133,
-        "last-judgment": 644,
-        "prayer": 837,
-        "sacraments": 592,
-        "salvation": 628,
-        "sanctification": 128,
-        "scripture": 806,
-        "sin": 1842,
-        "trinity": 196,
-        "worship": 394,
-        "justification": 210
+        "angels": 1495,
+        "baptism": 999,
+        "church": 5658,
+        "creation": 866,
+        "eschatology": 991,
+        "eucharist": 358,
+        "faith": 3844,
+        "grace": 3746,
+        "holy-spirit": 977,
+        "incarnation": 400,
+        "last-judgment": 1738,
+        "prayer": 2706,
+        "sacraments": 1253,
+        "salvation": 2175,
+        "sanctification": 476,
+        "scripture": 3180,
+        "sin": 4993,
+        "trinity": 588,
+        "worship": 1387,
+        "christology": 34,
+        "justification": 640
       },
       "traditions": [
         "Anglican",
@@ -5643,6 +6751,7 @@
         "Augustine of Hippo",
         "Barnabas",
         "Basil the Great",
+        "Bede",
         "Caius",
         "Clement of Alexandria",
         "Clement of Rome",
@@ -5979,12 +7088,14 @@
         "The Antichrist",
         "The Apology",
         "The Apostles and the Disciples (Pseudonymous)",
+        "The Apostolic Tradition of Hippolytus",
         "The Banquet of the Ten Virgins",
         "The Canonical Epistle",
         "The Dialogue Against the Luciferians",
         "The Diatessaron",
         "The Didache (c. 100)",
         "The Divine Institutes",
+        "The Ecclesiastical History of the English People",
         "The Enarrations, or Expositions, on the Psalms",
         "The Enchiridion",
         "The End of the World (Pseudonymous)",
@@ -5994,6 +7105,7 @@
         "The Great Catechism",
         "The Harmony of the Gospels",
         "The Instructor",
+        "The Letters of S. Ambrose, Bishop of Milan",
         "The Life and Passion of Cyprian",
         "The Life of Malchus, the Captive Monk",
         "The Life of Paulus the First Hermit",
@@ -6039,26 +7151,27 @@
         "Writings"
       ],
       "tags": {
-        "angels": 2511,
-        "baptism": 1341,
-        "church": 5465,
-        "creation": 1225,
-        "eschatology": 1799,
-        "eucharist": 76,
-        "faith": 5721,
-        "grace": 3709,
-        "holy-spirit": 1633,
-        "incarnation": 448,
+        "angels": 2540,
+        "baptism": 1378,
+        "church": 5694,
+        "creation": 1241,
+        "eschatology": 1831,
+        "eucharist": 93,
+        "faith": 5914,
+        "grace": 3854,
+        "holy-spirit": 1658,
+        "incarnation": 458,
         "justification": 120,
-        "last-judgment": 3065,
-        "prayer": 2290,
-        "sacraments": 653,
-        "salvation": 2366,
-        "sanctification": 201,
-        "scripture": 4154,
-        "sin": 5246,
-        "trinity": 556,
-        "worship": 1624
+        "last-judgment": 3098,
+        "prayer": 2389,
+        "sacraments": 667,
+        "salvation": 2426,
+        "sanctification": 203,
+        "scripture": 4242,
+        "sin": 5339,
+        "trinity": 568,
+        "worship": 1660,
+        "christology": 2
       },
       "traditions": [
         "Early Church"
@@ -6332,6 +7445,7 @@
         "The Enchiridion",
         "The Great Catechism",
         "The Harmony of the Gospels",
+        "The Letters of S. Ambrose, Bishop of Milan",
         "The Predestination of the Saints/Gift of Perseverance",
         "Three Homilies on the Power of Satan",
         "To Consentius: Against Lying",
@@ -6341,26 +7455,26 @@
         "Vita S. Antoni (Life of St. Anthony)"
       ],
       "tags": {
-        "angels": 1257,
-        "baptism": 777,
-        "church": 2351,
-        "creation": 523,
-        "eschatology": 950,
-        "faith": 2694,
-        "grace": 2322,
-        "holy-spirit": 782,
-        "incarnation": 153,
+        "angels": 1277,
+        "baptism": 789,
+        "church": 2429,
+        "creation": 533,
+        "eschatology": 964,
+        "faith": 2794,
+        "grace": 2412,
+        "holy-spirit": 800,
+        "incarnation": 156,
         "justification": 96,
-        "last-judgment": 1522,
-        "prayer": 977,
-        "salvation": 1078,
-        "sanctification": 111,
-        "scripture": 2123,
-        "sin": 3038,
-        "trinity": 296,
-        "worship": 623,
-        "eucharist": 22,
-        "sacraments": 484
+        "last-judgment": 1555,
+        "prayer": 1004,
+        "salvation": 1105,
+        "sanctification": 113,
+        "scripture": 2177,
+        "sin": 3100,
+        "trinity": 300,
+        "worship": 636,
+        "eucharist": 25,
+        "sacraments": 493
       },
       "traditions": [
         "Early Church"
@@ -6840,33 +7954,35 @@
         "Harmony of the Law - Volume 2",
         "Harmony of the Law - Volume 3",
         "Harmony of the Law - Volume 4",
+        "Letters of John Calvin, Vol. I",
+        "Letters of John Calvin, Vol. II",
         "Of Prayer--A Perpetual Exercise of Faith. The Daily Benefits Derived from It.",
         "On the Christian Life",
         "The Genevan Catechism",
         "The Institutes of the Christian Religion"
       ],
       "tags": {
-        "angels": 813,
-        "baptism": 200,
+        "angels": 823,
+        "baptism": 209,
         "christology": 2,
-        "church": 2599,
-        "creation": 248,
-        "eschatology": 356,
-        "eucharist": 10,
-        "faith": 2568,
-        "grace": 1904,
-        "holy-spirit": 693,
+        "church": 2838,
+        "creation": 249,
+        "eschatology": 359,
+        "eucharist": 13,
+        "faith": 2636,
+        "grace": 1985,
+        "holy-spirit": 712,
         "incarnation": 5,
-        "justification": 125,
-        "last-judgment": 2468,
-        "prayer": 1610,
-        "sacraments": 202,
-        "salvation": 1766,
-        "sanctification": 105,
-        "scripture": 1500,
-        "sin": 2179,
-        "trinity": 18,
-        "worship": 1342
+        "justification": 128,
+        "last-judgment": 2547,
+        "prayer": 1654,
+        "sacraments": 234,
+        "salvation": 1803,
+        "sanctification": 108,
+        "scripture": 1522,
+        "sin": 2206,
+        "trinity": 23,
+        "worship": 1369
       },
       "traditions": [
         "Reformed"
@@ -7075,34 +8191,53 @@
         "Martin Luther"
       ],
       "titles": [
+        "A Brief Explanation of the Ten Commandments, the Creed, and the Lord's Prayer",
+        "A Discussion of Confession",
+        "A Manual of the Book of Psalms",
+        "A Treatise Concerning the Ban",
+        "A Treatise Concerning the Blessed Sacrament and Concerning the Brotherhoods",
         "A Treatise on Good Works",
+        "A Treatise on the Holy Sacrament of Baptism",
+        "A Treatise on the New Testament, That Is, the Holy Mass",
+        "Commentary on Genesis, Vol. I: Luther on the Creation",
+        "Commentary on Genesis, Vol. II: Luther on Sin and the Flood",
+        "Commentary on the Epistle to the Galatians",
         "Concerning Christian Liberty",
+        "Epistle Sermons, Vol. II: Epiphany, Easter and Pentecost",
+        "Epistle Sermons, Vol. III: Trinity Sunday to Advent",
         "First Principles of the Reformation or the Ninety-five Theses and the Three Primary Works",
+        "Letters on the Ninety-five Theses",
         "Preface to the Letter of St. Paul to the Romans",
+        "Prefaces to His Works, 1539 and 1545",
         "Table Talk",
-        "The Large Catechism"
+        "That Doctrines of Men Are to Be Rejected",
+        "The Eight Wittenberg Sermons",
+        "The Epistles of St. Peter and St. Jude Preached and Explained",
+        "The Fourteen of Consolation",
+        "The Large Catechism",
+        "The Papacy at Rome"
       ],
       "tags": {
-        "angels": 33,
-        "baptism": 55,
-        "church": 175,
-        "creation": 10,
-        "eschatology": 19,
+        "angels": 160,
+        "baptism": 148,
+        "church": 629,
+        "creation": 107,
+        "eschatology": 91,
         "eucharist": 3,
-        "faith": 217,
-        "grace": 95,
-        "holy-spirit": 14,
-        "incarnation": 1,
-        "justification": 43,
-        "last-judgment": 59,
-        "prayer": 79,
-        "sacraments": 81,
-        "salvation": 87,
-        "sanctification": 6,
-        "scripture": 120,
-        "sin": 185,
-        "trinity": 5,
-        "worship": 31
+        "faith": 822,
+        "grace": 435,
+        "holy-spirit": 216,
+        "incarnation": 2,
+        "justification": 94,
+        "last-judgment": 299,
+        "prayer": 276,
+        "sacraments": 165,
+        "salvation": 315,
+        "sanctification": 30,
+        "scripture": 436,
+        "sin": 807,
+        "trinity": 189,
+        "worship": 201
       },
       "traditions": [
         "Lutheran"
@@ -7117,25 +8252,28 @@
         "John Bunyan"
       ],
       "titles": [
+        "Grace Abounding to the Chief of Sinners",
         "Miscellaneous Pieces",
         "The Holy War",
         "The Pilgrim's Progress"
       ],
       "tags": {
-        "angels": 14,
-        "church": 5,
-        "eschatology": 4,
-        "faith": 35,
-        "grace": 45,
+        "angels": 23,
+        "church": 17,
+        "creation": 1,
+        "eschatology": 9,
+        "faith": 50,
+        "grace": 84,
         "holy-spirit": 1,
         "justification": 1,
-        "last-judgment": 38,
-        "prayer": 18,
-        "salvation": 16,
-        "scripture": 5,
-        "sin": 53,
+        "last-judgment": 54,
+        "prayer": 31,
+        "salvation": 27,
+        "sanctification": 1,
+        "scripture": 33,
+        "sin": 82,
         "trinity": 2,
-        "worship": 6
+        "worship": 9
       },
       "traditions": [
         "Baptist"
@@ -7150,28 +8288,34 @@
         "Richard Baxter"
       ],
       "titles": [
+        "A Christian Directory, Part 1: Christian Ethics",
+        "A Christian Directory, Part 2: Christian Economics",
+        "A Christian Directory, Part 3: Christian Ecclesiastics",
+        "A Christian Directory, Part 4: Christian Politics",
         "The Reformed Pastor",
         "The Saints' Everlasting Rest"
       ],
       "tags": {
-        "angels": 32,
-        "baptism": 1,
-        "church": 63,
-        "creation": 5,
-        "eschatology": 7,
-        "faith": 64,
-        "grace": 72,
-        "holy-spirit": 5,
-        "justification": 4,
-        "last-judgment": 41,
-        "prayer": 43,
-        "sacraments": 5,
-        "salvation": 61,
-        "sanctification": 5,
-        "scripture": 39,
-        "sin": 102,
-        "trinity": 2,
-        "worship": 10
+        "angels": 114,
+        "baptism": 73,
+        "church": 526,
+        "creation": 35,
+        "eschatology": 37,
+        "eucharist": 2,
+        "faith": 384,
+        "grace": 399,
+        "holy-spirit": 34,
+        "incarnation": 14,
+        "justification": 50,
+        "last-judgment": 362,
+        "prayer": 322,
+        "sacraments": 104,
+        "salvation": 369,
+        "sanctification": 40,
+        "scripture": 314,
+        "sin": 837,
+        "trinity": 13,
+        "worship": 216
       },
       "traditions": [
         "Reformed"
@@ -7316,13 +8460,21 @@
     "tradition-catholic": {
       "name": "Catholic",
       "authors": [
+        "Alphonsus Liguori",
         "Ambrose",
         "Augustine of Hippo",
+        "Benedict of Nursia",
+        "Bernard of Clairvaux",
+        "Catherine of Siena",
+        "John Henry Newman",
         "Pope Leo XIII",
+        "Teresa of \u00c1vila",
         "Tertullian",
         "Third Plenary Council of Baltimore",
         "Thomas Aquinas",
-        "Thomas \u00e0 Kempis"
+        "Thomas L. Kinkead",
+        "Thomas \u00e0 Kempis",
+        "Th\u00e9r\u00e8se of Lisieux"
       ],
       "titles": [
         "A Treatise on the Soul",
@@ -7336,8 +8488,12 @@
         "Against the Epistle of Manichaeus Called Fundamental",
         "Against the Valentinians",
         "An Answer to the Jews",
+        "An Essay in Aid of a Grammar of Assent",
+        "An Essay on the Development of Christian Doctrine",
+        "An Explanation of the Baltimore Catechism of Christian Doctrine",
         "Annum Sacrum (On the Consecration of Mankind to the Sacred Heart of Jesus)",
         "Answer to Letters of Petilian, Bishop of Cirta",
+        "Apologia Pro Vita Sua",
         "Apostolic\u00e6 Cur\u00e6 (Anglican Orders)",
         "Appendix (Against All Heresies)",
         "Arcanum Divin\u00e6 (Christian Marriage)",
@@ -7364,6 +8520,7 @@
         "Immortale Dei (The Christian Constitution of States)",
         "Inscrutabili (On the Evils Affecting Modern Society)",
         "Letters",
+        "Letters of Catherine Benincasa",
         "Libertas Pr\u00e6stantissimum (Human Liberty)",
         "Longinque Oceani (Catholicity in the United States)",
         "Memorial of Symmachus",
@@ -7416,6 +8573,8 @@
         "On the Veiling of Virgins",
         "On the Work of Monks",
         "Our Lord's Sermon on the Mount",
+        "Parochial and Plain Sermons, Vol. VII",
+        "Parochial and Plain Sermons, Vol. VIII",
         "Providentissimus Deus (The Study of Holy Scripture)",
         "Pr\u00e6clara Gratulationis Public\u00e6 (The Reunion of Christendom)",
         "Quod Apostolici Muneris (Socialism, Communism, Nihilism)",
@@ -7440,15 +8599,21 @@
         "The Decrees of the Vatican Council",
         "The Enarrations, or Expositions, on the Psalms",
         "The Enchiridion",
+        "The Glories of Mary",
         "The Harmony of the Gospels",
         "The Holy Scriptures; The Biblical Commission",
         "The Imitation of Christ",
+        "The Letters of S. Ambrose, Bishop of Milan",
+        "The Life of St. Malachy of Armagh",
+        "The Life of St. Teresa of Jesus",
         "The Martyrdom of Perpetua and Felicity",
         "The Pope and the Columbus Tercentenary",
         "The Predestination of the Saints/Gift of Perseverance",
         "The Prescription Against Heretics",
         "The Religious Congregations in France",
+        "The Rule of St. Benedict",
         "The Soul's Testimony",
+        "The Story of a Soul",
         "To Consentius: Against Lying",
         "To His Wife",
         "To Scapula",
@@ -7458,26 +8623,26 @@
         "\u00c6terni Patris (The Study of Scholastic Philosophy)"
       ],
       "tags": {
-        "angels": 1359,
-        "baptism": 1042,
-        "church": 3010,
-        "creation": 449,
-        "eschatology": 957,
-        "eucharist": 237,
-        "faith": 2938,
-        "grace": 2371,
-        "holy-spirit": 726,
-        "incarnation": 289,
-        "justification": 159,
-        "last-judgment": 1611,
-        "prayer": 1028,
-        "sacraments": 1289,
-        "salvation": 1131,
-        "sanctification": 131,
-        "scripture": 1991,
-        "sin": 3900,
-        "trinity": 447,
-        "worship": 710
+        "angels": 1603,
+        "baptism": 1145,
+        "church": 3792,
+        "creation": 516,
+        "eschatology": 1030,
+        "eucharist": 296,
+        "faith": 3420,
+        "grace": 3073,
+        "holy-spirit": 811,
+        "incarnation": 373,
+        "justification": 180,
+        "last-judgment": 1846,
+        "prayer": 1546,
+        "sacraments": 1470,
+        "salvation": 1386,
+        "sanctification": 151,
+        "scripture": 2236,
+        "sin": 4550,
+        "trinity": 532,
+        "worship": 824
       },
       "traditions": [
         "Catholic",
@@ -7495,41 +8660,76 @@
     "tradition-lutheran": {
       "name": "Lutheran",
       "authors": [
+        "Ernst Wilhelm Hengstenberg",
+        "Evangelical Lutheran Synod of Missouri, Ohio, and Other States",
+        "F. Bente",
+        "George Mezger",
+        "H. U. Sverdrup",
+        "Johann Arndt",
+        "Joseph Stump",
         "Martin Luther"
       ],
       "titles": [
+        "A Brief Explanation of the Ten Commandments, the Creed, and the Lord's Prayer",
+        "A Discussion of Confession",
+        "A Manual of the Book of Psalms",
+        "A Treatise Concerning the Ban",
+        "A Treatise Concerning the Blessed Sacrament and Concerning the Brotherhoods",
         "A Treatise on Good Works",
+        "A Treatise on the Holy Sacrament of Baptism",
+        "A Treatise on the New Testament, That Is, the Holy Mass",
+        "An Explanation of Luther's Small Catechism",
+        "Christology of the Old Testament, Vol. I",
+        "Christology of the Old Testament, Vol. II",
+        "Commentary on Genesis, Vol. I: Luther on the Creation",
+        "Commentary on Genesis, Vol. II: Luther on Sin and the Flood",
+        "Commentary on the Epistle to the Galatians",
         "Concerning Christian Liberty",
+        "Epistle Sermons, Vol. II: Epiphany, Easter and Pentecost",
+        "Epistle Sermons, Vol. III: Trinity Sunday to Advent",
+        "Evangelical Lutheran Hymn-Book (Abridged Edition)",
         "First Principles of the Reformation or the Ninety-five Theses and the Three Primary Works",
+        "Historical Introductions to the Symbolical Books of the Evangelical Lutheran Church",
+        "Lessons in the Small Catechism of Dr. Martin Luther",
+        "Letters on the Ninety-five Theses",
         "Luther's Small Catechism",
+        "Luther's Small Catechism Explained in Questions and Answers",
         "Preface to the Letter of St. Paul to the Romans",
+        "Prefaces to His Works, 1539 and 1545",
         "Table Talk",
+        "That Doctrines of Men Are to Be Rejected",
         "The Apology of the Augsburg Confession",
         "The Augsburg Confession",
+        "The Eight Wittenberg Sermons",
+        "The Epistles of St. Peter and St. Jude Preached and Explained",
+        "The Fourteen of Consolation",
         "The Large Catechism",
-        "The Smalcald Articles"
+        "The Papacy at Rome",
+        "The Smalcald Articles",
+        "True Christianity"
       ],
       "tags": {
-        "angels": 39,
-        "baptism": 70,
-        "church": 264,
-        "creation": 15,
-        "eschatology": 23,
-        "eucharist": 10,
-        "faith": 324,
-        "grace": 164,
-        "holy-spirit": 18,
-        "justification": 82,
-        "last-judgment": 99,
-        "prayer": 105,
-        "sacraments": 122,
-        "salvation": 108,
-        "sanctification": 9,
-        "scripture": 183,
-        "sin": 304,
-        "worship": 66,
-        "incarnation": 1,
-        "trinity": 5
+        "angels": 345,
+        "baptism": 261,
+        "christology": 3,
+        "church": 1139,
+        "creation": 213,
+        "eschatology": 149,
+        "eucharist": 14,
+        "faith": 1519,
+        "grace": 1086,
+        "holy-spirit": 426,
+        "incarnation": 18,
+        "justification": 242,
+        "last-judgment": 557,
+        "prayer": 614,
+        "sacraments": 345,
+        "salvation": 764,
+        "sanctification": 190,
+        "scripture": 724,
+        "sin": 1708,
+        "trinity": 233,
+        "worship": 366
       },
       "traditions": [
         "Lutheran"
@@ -7546,11 +8746,13 @@
         "Andrew Murray",
         "Cambridge Synod",
         "Charles Hodge",
+        "Charles R. Erdman",
         "Congregational Churches in England",
         "Congregational Union of England and Wales",
         "E.W. Bullinger",
         "Heinrich Bullinger",
         "Horatius Bonar",
+        "James Dodds",
         "John Calvin",
         "John Flavel",
         "John Knox",
@@ -7562,13 +8764,23 @@
         "Stephen Charnock",
         "Thomas Boston",
         "Thomas Manton",
+        "Thomas Ridgley",
         "Thomas Watson",
-        "Westminster Assembly"
+        "Westminster Assembly",
+        "William Ames"
       ],
       "titles": [
         "A Body of Divinity",
+        "A Body of Divinity, Vol. I",
+        "A Body of Divinity, Vol. II",
+        "A Body of Divinity, Vol. III",
+        "A Body of Divinity, Vol. IV",
         "A Brief Declaration and Vindication of The Doctrine of the Trinity",
         "A Brief Instruction in the Worship of God",
+        "A Christian Directory, Part 1: Christian Ethics",
+        "A Christian Directory, Part 2: Christian Economics",
+        "A Christian Directory, Part 3: Christian Ecclesiastics",
+        "A Christian Directory, Part 4: Christian Politics",
         "A Commentary on the Epistle to the Ephesians",
         "A Discourse Concerning Liturgies, and their Imposition",
         "A Discourse concerning Evangelical Love, Church Peace, and Unity",
@@ -7586,6 +8798,7 @@
         "A Treatise of the Dominion of Sin and Grace",
         "A Treatise on Relics",
         "Absolute Surrender",
+        "An Analytical Exposition of Both the Epistles of the Apostle Peter",
         "An Inquiry into the Original, Nature, Institution, Power, Order, and Communion of Evangelical Churches",
         "An Unpublished Essay on the Trinity",
         "Barnes' New Testament Notes",
@@ -7639,6 +8852,7 @@
         "Commentary on the Whole Bible Volume V (Matthew to John)",
         "Commentary on the Whole Bible Volume VI (Acts to Revelation)",
         "Eshcol; A Cluster of the Fruit of Canaan",
+        "Exposition of the Apostles' Creed",
         "Freedom of the Will",
         "God's Way of Peace",
         "Gospel Grounds and Evidences of the Faith of God's Elect",
@@ -7646,6 +8860,8 @@
         "Harmony of the Law - Volume 2",
         "Harmony of the Law - Volume 3",
         "Harmony of the Law - Volume 4",
+        "Letters of John Calvin, Vol. I",
+        "Letters of John Calvin, Vol. II",
         "Meditations and Discourses on the Glory of Christ",
         "Nature and Causes of Apostasy from the Gospel",
         "Of Communion with God the Father, Son and Holy Ghost",
@@ -7683,6 +8899,7 @@
         "The Duty of Pastors and People Distinguished",
         "The First Blast of the Trumpet Against the Monstrous Regiment of Women.",
         "The Genevan Catechism",
+        "The Gospel of Luke: An Exposition",
         "The Grace and Duty of being Spiritually Minded",
         "The Heidelberg Catechism",
         "The History of the Reformation of Religion in Scotland",
@@ -7706,6 +8923,7 @@
         "The Westminster Larger Catechism",
         "The Westminster Shorter Catechism",
         "The Works of John Knox, Vol. 1 (of 6)",
+        "The Works of John Knox, Vol. 2 (of 6)",
         "The Works of Jonathan Edwards, Volume One",
         "The Works of Jonathan Edwards, Volume Two",
         "The Works of Thomas Manton, D.D. Vol. VI",
@@ -7721,26 +8939,26 @@
         "Working For God!"
       ],
       "tags": {
-        "angels": 3379,
-        "baptism": 794,
-        "church": 9684,
-        "creation": 1448,
-        "eschatology": 1585,
-        "eucharist": 48,
-        "faith": 9191,
-        "grace": 9715,
-        "holy-spirit": 2129,
-        "incarnation": 267,
-        "justification": 1167,
-        "last-judgment": 7282,
-        "prayer": 5122,
-        "sacraments": 717,
-        "salvation": 5501,
-        "sanctification": 815,
-        "scripture": 6749,
-        "sin": 11792,
-        "trinity": 367,
-        "worship": 3981,
+        "angels": 3628,
+        "baptism": 959,
+        "church": 10836,
+        "creation": 1552,
+        "eschatology": 1744,
+        "eucharist": 56,
+        "faith": 10063,
+        "grace": 10734,
+        "holy-spirit": 2248,
+        "incarnation": 328,
+        "justification": 1279,
+        "last-judgment": 7903,
+        "prayer": 5637,
+        "sacraments": 903,
+        "salvation": 6211,
+        "sanctification": 917,
+        "scripture": 7668,
+        "sin": 13137,
+        "trinity": 428,
+        "worship": 4379,
         "christology": 12
       },
       "traditions": [
@@ -7765,25 +8983,37 @@
     "tradition-anglican": {
       "name": "Anglican",
       "authors": [
+        "Charles Gore",
         "Church of England",
         "Church of Ireland",
+        "Handley C. G. Moule",
         "John Charles Ryle",
         "John Jewel",
         "John Newton",
         "Joseph Barber Lightfoot",
+        "Walter Farquhar Hook",
+        "William James Miller",
         "William Law"
       ],
       "titles": [
+        "A Church Dictionary",
         "A Serious Call to a Devout and Holy Life",
         "An Apology of the Church of England",
         "An Humble, Affectionate, and Earnest Address to the Clergy",
         "Articles of Religion of the Reformed Episcopal Church",
         "Expository Thoughts on Matthew",
         "Holiness: Its Nature, Hindrances, Difficulties, and Roots",
+        "Messages from the Epistle to the Hebrews",
         "Messiah Vol. 1",
         "Messiah Vol. 2",
         "Olney Hymns",
+        "Philippian Studies",
         "Spirit of Love",
+        "St. Paul's Epistle to the Ephesians: A Practical Exposition",
+        "St. Paul's Epistle to the Romans: A Practical Exposition, Vol. I",
+        "St. Paul's Epistle to the Romans: A Practical Exposition, Vol. II",
+        "St. Paul's Epistles to the Colossians and to Philemon",
+        "The American Church Dictionary and Cyclopedia",
         "The Apostolic Fathers",
         "The Book of Common Prayer (1662)",
         "The Books of Homilies",
@@ -7795,26 +9025,27 @@
         "The Upper Room: Being a Few Truths for the Times"
       ],
       "tags": {
-        "angels": 262,
-        "baptism": 73,
-        "church": 644,
-        "creation": 116,
-        "eschatology": 134,
-        "eucharist": 2,
-        "faith": 627,
-        "grace": 629,
-        "holy-spirit": 149,
-        "incarnation": 15,
-        "justification": 78,
-        "last-judgment": 292,
-        "prayer": 593,
-        "sacraments": 123,
-        "salvation": 375,
-        "sanctification": 65,
-        "scripture": 481,
-        "sin": 819,
-        "trinity": 59,
-        "worship": 193
+        "angels": 376,
+        "baptism": 313,
+        "christology": 4,
+        "church": 2219,
+        "creation": 182,
+        "eschatology": 253,
+        "eucharist": 154,
+        "faith": 1015,
+        "grace": 883,
+        "holy-spirit": 217,
+        "incarnation": 60,
+        "justification": 163,
+        "last-judgment": 414,
+        "prayer": 1155,
+        "sacraments": 349,
+        "salvation": 533,
+        "sanctification": 93,
+        "scripture": 856,
+        "sin": 1159,
+        "trinity": 170,
+        "worship": 452
       },
       "traditions": [
         "Anglican"
@@ -7829,6 +9060,8 @@
     "tradition-baptist": {
       "name": "Baptist",
       "authors": [
+        "A. T. Robertson",
+        "Augustus Hopkins Strong",
         "Charles Haddon Spurgeon",
         "General Baptists",
         "John Bunyan",
@@ -7837,11 +9070,13 @@
       ],
       "titles": [
         "A Body of Practical Divinity",
+        "A Harmony of the Gospels for Students of the Life of Christ",
         "A Puritan Catechism",
         "All of Grace",
         "An Exposition of the Book of Solomon's Song",
         "Doctrinal Divinity",
         "Faith's Checkbook",
+        "Grace Abounding to the Chief of Sinners",
         "Miscellaneous Pieces",
         "Morning and Evening: Daily Readings",
         "Spurgeon's Sermons Volume 01: 1855",
@@ -7907,6 +9142,9 @@
         "Spurgeon's Sermons Volume 61: 1915",
         "Spurgeon's Sermons Volume 62: 1916",
         "Spurgeon's Sermons Volume 63: 1917",
+        "Systematic Theology, Vol. 1",
+        "Systematic Theology, Vol. 2",
+        "Systematic Theology, Vol. 3",
         "The First London Baptist Confession of Faith",
         "The Holy War",
         "The New Hampshire Baptist Confession",
@@ -7922,26 +9160,27 @@
         "Till He Come"
       ],
       "tags": {
-        "angels": 4137,
-        "baptism": 793,
-        "church": 7479,
-        "creation": 1069,
-        "eschatology": 1393,
-        "faith": 9797,
-        "grace": 12570,
-        "holy-spirit": 5470,
-        "incarnation": 272,
-        "justification": 785,
-        "last-judgment": 3251,
-        "prayer": 7327,
-        "salvation": 6375,
-        "sanctification": 533,
-        "scripture": 4111,
-        "sin": 13443,
-        "trinity": 322,
-        "worship": 2719,
-        "eucharist": 28,
-        "sacraments": 267
+        "angels": 4254,
+        "baptism": 880,
+        "christology": 27,
+        "church": 7732,
+        "creation": 1275,
+        "eschatology": 1511,
+        "eucharist": 31,
+        "faith": 10120,
+        "grace": 12774,
+        "holy-spirit": 5687,
+        "incarnation": 340,
+        "justification": 857,
+        "last-judgment": 3397,
+        "prayer": 7442,
+        "sacraments": 283,
+        "salvation": 6568,
+        "sanctification": 582,
+        "scripture": 4520,
+        "sin": 13893,
+        "trinity": 395,
+        "worship": 2801
       },
       "traditions": [
         "Baptist"
@@ -8050,6 +9289,7 @@
       "authors": [
         "Athanasius",
         "Gregory of Nyssa",
+        "John Brownlie",
         "John Chrysostom",
         "Orthodox Eastern Church",
         "Philaret (Drozdov) of Moscow",
@@ -8101,6 +9341,10 @@
         "Homily on the Paralytic Lowered Through the Roof",
         "Homily on the Passage \"Father, if it be possible ...\"",
         "Homily on the Passage \"If your enemy hunger, feed him.\"",
+        "Hymns from the East",
+        "Hymns from the Greek Office Books",
+        "Hymns from the Morningland",
+        "Hymns of the Greek Church",
         "Instructions to Catechumens",
         "Letter to Some Priests of Antioch",
         "Letter to a Young Widow",
@@ -8131,26 +9375,26 @@
         "Vita S. Antoni (Life of St. Anthony)"
       ],
       "tags": {
-        "angels": 533,
-        "baptism": 204,
-        "church": 779,
-        "creation": 313,
-        "eschatology": 432,
+        "angels": 562,
+        "baptism": 205,
+        "church": 802,
+        "creation": 325,
+        "eschatology": 448,
         "eucharist": 5,
-        "faith": 948,
-        "grace": 1002,
-        "holy-spirit": 196,
-        "incarnation": 54,
+        "faith": 959,
+        "grace": 1059,
+        "holy-spirit": 206,
+        "incarnation": 55,
         "justification": 25,
-        "last-judgment": 565,
-        "prayer": 486,
+        "last-judgment": 576,
+        "prayer": 519,
         "sacraments": 58,
-        "salvation": 536,
+        "salvation": 544,
         "sanctification": 59,
-        "scripture": 690,
-        "sin": 1112,
-        "trinity": 65,
-        "worship": 184
+        "scripture": 691,
+        "sin": 1198,
+        "trinity": 70,
+        "worship": 200
       },
       "traditions": [
         "Early Church",
@@ -8239,36 +9483,65 @@
       "name": "Methodist & Wesleyan",
       "authors": [
         "Adam Clarke",
+        "Colored Methodist Episcopal Church",
         "George Whitefield",
-        "John Wesley"
+        "John Wesley",
+        "Richard Watson"
       ],
       "titles": [
+        "A Biblical and Theological Dictionary",
+        "A Letter to a Clergyman",
+        "A Letter to the Bishop of London",
+        "A Plain Account of the People Called Methodists",
+        "A Short History of Methodism",
+        "A Word to a Sabbath-Breaker, and Other Short Tracts",
+        "Advice to the People Called Methodists",
+        "Advice to the People Called Methodists, with Regard to Dress",
+        "An Address to the Clergy",
+        "An Answer to Mr. Church's Remarks",
+        "An Earnest Appeal and A Farther Appeal to Men of Reason and Religion",
         "Entire Sanctification",
         "Explanatory Notes upon the New Testament",
+        "Forms of Prayer for Every Day in the Week, and Prayers for Families",
+        "Letters to the Author of The Enthusiasm of Methodists and Papists Compared",
+        "Minutes of Several Conversations",
+        "Minutes of Some Late Conversations",
         "Selected Sermons of George Whitefield",
+        "Serious Thoughts Occasioned by the Earthquake at Lisbon",
         "Sermons on Several Occasions",
-        "The Methodist Articles of Religion"
+        "The Character of a Methodist",
+        "The Doctrines and Discipline of the Colored Methodist Episcopal Church",
+        "The Methodist Articles of Religion",
+        "The Nature, Design, and General Rules of the United Societies",
+        "The Principles of a Methodist",
+        "The Principles of a Methodist Farther Explained",
+        "The Works of George Whitefield, Volume 1: Letters, 1734-1742",
+        "The Works of George Whitefield, Volume 2: Letters, 1742-1753",
+        "The Works of George Whitefield, Volume 3: Letters, 1753-1770, and Accounts of the Orphan-House in Georgia",
+        "The Works of George Whitefield, Volume 4: Tracts and Prayers",
+        "The Works of George Whitefield, Volume 6: Two Sermons First Printed from His Manuscripts"
       ],
       "tags": {
-        "angels": 197,
-        "baptism": 46,
-        "church": 273,
-        "creation": 52,
-        "eschatology": 92,
-        "faith": 350,
-        "grace": 289,
-        "holy-spirit": 61,
-        "incarnation": 4,
-        "justification": 62,
-        "last-judgment": 177,
-        "prayer": 157,
-        "sacraments": 30,
-        "salvation": 171,
-        "sanctification": 46,
-        "scripture": 196,
-        "sin": 381,
-        "trinity": 15,
-        "worship": 79
+        "angels": 436,
+        "baptism": 122,
+        "church": 1152,
+        "creation": 118,
+        "eschatology": 202,
+        "eucharist": 13,
+        "faith": 1052,
+        "grace": 1111,
+        "holy-spirit": 213,
+        "incarnation": 13,
+        "justification": 169,
+        "last-judgment": 458,
+        "prayer": 1030,
+        "sacraments": 152,
+        "salvation": 516,
+        "sanctification": 95,
+        "scripture": 880,
+        "sin": 912,
+        "trinity": 54,
+        "worship": 368
       },
       "traditions": [
         "Methodist"
@@ -8316,27 +9589,28 @@
       ],
       "titles": [
         "De Ecclesia \u2014 The Church",
+        "Letters of John Huss Written During His Exile and Imprisonment",
         "The Labyrinth of the World and the Paradise of the Heart"
       ],
       "tags": {
-        "angels": 24,
-        "baptism": 7,
-        "church": 85,
+        "angels": 38,
+        "baptism": 8,
+        "church": 119,
         "creation": 1,
         "eschatology": 2,
         "eucharist": 4,
-        "faith": 40,
-        "grace": 32,
-        "holy-spirit": 13,
+        "faith": 65,
+        "grace": 61,
+        "holy-spirit": 15,
         "incarnation": 2,
-        "last-judgment": 49,
-        "prayer": 18,
-        "sacraments": 15,
-        "salvation": 17,
-        "scripture": 28,
-        "sin": 56,
+        "last-judgment": 63,
+        "prayer": 27,
+        "sacraments": 22,
+        "salvation": 36,
+        "scripture": 50,
+        "sin": 90,
         "trinity": 2,
-        "worship": 10
+        "worship": 14
       },
       "traditions": [
         "Moravian"
@@ -8347,18 +9621,31 @@
     },
     "tradition-old-catholic": {
       "name": "Old Catholic",
-      "authors": [],
+      "authors": [
+        "Johann Joseph Ignaz von D\u00f6llinger"
+      ],
       "titles": [
+        "Letters from Rome on the Council",
         "The Declaration of Utrecht"
       ],
       "tags": {
-        "church": 1,
+        "angels": 1,
+        "baptism": 1,
+        "church": 135,
+        "creation": 3,
         "eucharist": 1,
-        "faith": 1,
-        "sacraments": 1,
-        "salvation": 1,
-        "scripture": 1,
-        "worship": 1
+        "faith": 76,
+        "grace": 5,
+        "incarnation": 1,
+        "justification": 1,
+        "last-judgment": 15,
+        "prayer": 6,
+        "sacraments": 5,
+        "salvation": 7,
+        "scripture": 12,
+        "sin": 16,
+        "trinity": 3,
+        "worship": 3
       },
       "traditions": [
         "Old Catholic"
@@ -8447,6 +9734,203 @@
       ],
       "fragments": [
         "f-pentecostal"
+      ]
+    },
+    "commentary-expositors-bible": {
+      "name": "The Expositor's Bible",
+      "authors": [
+        "Alexander Maclaren",
+        "Alfred Plummer",
+        "Andrew Harper",
+        "C. J. Ball",
+        "F. W. Farrar",
+        "G. A. Chadwick",
+        "G. G. Findlay",
+        "G. T. Stokes",
+        "George Adam Smith",
+        "Handley C. G. Moule",
+        "Henry Burton",
+        "J. Rawson Lumby",
+        "James Denney",
+        "John Monro Gibson",
+        "John Skinner",
+        "Marcus Dods",
+        "R. F. Horton",
+        "Robert A. Watson",
+        "Robert Rainy",
+        "S. H. Kellogg",
+        "Samuel Cox",
+        "Thomas Charles Edwards",
+        "W. G. Blaikie",
+        "W. H. Bennett",
+        "Walter F. Adeney",
+        "William Alexander",
+        "William Milligan"
+      ],
+      "titles": [
+        "The Expositor's Bible: Ezra, Nehemiah, and Esther",
+        "The Expositor's Bible: Judges and Ruth",
+        "The Expositor's Bible: The Acts of the Apostles, Vol. 1",
+        "The Expositor's Bible: The Acts of the Apostles, Vol. 2",
+        "The Expositor's Bible: The Book of Daniel",
+        "The Expositor's Bible: The Book of Deuteronomy",
+        "The Expositor's Bible: The Book of Ecclesiastes",
+        "The Expositor's Bible: The Book of Exodus",
+        "The Expositor's Bible: The Book of Ezekiel",
+        "The Expositor's Bible: The Book of Genesis",
+        "The Expositor's Bible: The Book of Isaiah, Vol. 1",
+        "The Expositor's Bible: The Book of Isaiah, Vol. 2",
+        "The Expositor's Bible: The Book of Jeremiah, Chapters XXI to LII",
+        "The Expositor's Bible: The Book of Job",
+        "The Expositor's Bible: The Book of Joshua",
+        "The Expositor's Bible: The Book of Leviticus",
+        "The Expositor's Bible: The Book of Numbers",
+        "The Expositor's Bible: The Book of Proverbs",
+        "The Expositor's Bible: The Book of Revelation",
+        "The Expositor's Bible: The Book of the Twelve Prophets, Vol. 1",
+        "The Expositor's Bible: The Book of the Twelve Prophets, Vol. 2",
+        "The Expositor's Bible: The Books of Chronicles",
+        "The Expositor's Bible: The Epistle of St. Paul to the Romans",
+        "The Expositor's Bible: The Epistle to the Ephesians",
+        "The Expositor's Bible: The Epistle to the Galatians",
+        "The Expositor's Bible: The Epistle to the Hebrews",
+        "The Expositor's Bible: The Epistle to the Philippians",
+        "The Expositor's Bible: The Epistles of St. John",
+        "The Expositor's Bible: The Epistles of St. Paul to the Colossians and Philemon",
+        "The Expositor's Bible: The Epistles of St. Peter",
+        "The Expositor's Bible: The Epistles to the Thessalonians",
+        "The Expositor's Bible: The First Book of Kings",
+        "The Expositor's Bible: The First Book of Samuel",
+        "The Expositor's Bible: The First Epistle to the Corinthians",
+        "The Expositor's Bible: The General Epistles of St. James and St. Jude",
+        "The Expositor's Bible: The Gospel According to St. Luke",
+        "The Expositor's Bible: The Gospel According to St. Mark",
+        "The Expositor's Bible: The Gospel of St. John, Vol. 1",
+        "The Expositor's Bible: The Gospel of St. John, Vol. 2",
+        "The Expositor's Bible: The Gospel of St. Matthew",
+        "The Expositor's Bible: The Pastoral Epistles",
+        "The Expositor's Bible: The Prophecies of Jeremiah",
+        "The Expositor's Bible: The Psalms, Vol. 1",
+        "The Expositor's Bible: The Psalms, Vol. 2",
+        "The Expositor's Bible: The Psalms, Vol. 3",
+        "The Expositor's Bible: The Second Book of Kings",
+        "The Expositor's Bible: The Second Book of Samuel",
+        "The Expositor's Bible: The Second Epistle to the Corinthians",
+        "The Expositor's Bible: The Song of Solomon and the Lamentations of Jeremiah"
+      ],
+      "tags": {
+        "angels": 436,
+        "baptism": 139,
+        "christology": 6,
+        "church": 1490,
+        "creation": 235,
+        "eschatology": 289,
+        "eucharist": 18,
+        "faith": 1715,
+        "grace": 887,
+        "holy-spirit": 186,
+        "incarnation": 119,
+        "justification": 132,
+        "last-judgment": 955,
+        "prayer": 827,
+        "sacraments": 99,
+        "salvation": 587,
+        "sanctification": 41,
+        "scripture": 597,
+        "sin": 1645,
+        "trinity": 37,
+        "worship": 829
+      },
+      "traditions": [
+        "Anglican",
+        "Baptist",
+        "Methodist",
+        "Reformed"
+      ],
+      "fragments": [
+        "f-expositors-bible"
+      ]
+    },
+    "commentary-maclaren": {
+      "name": "Maclaren's Expositions of Holy Scripture",
+      "authors": [
+        "Alexander Maclaren"
+      ],
+      "titles": [
+        "Expositions of Holy Scripture: 2 Corinthians 7 to 1 Timothy",
+        "Expositions of Holy Scripture: 2 Kings 8 to Ecclesiastes",
+        "Expositions of Holy Scripture: Deuteronomy to 2 Kings 7",
+        "Expositions of Holy Scripture: Ephesians, the Epistles of Peter, and John",
+        "Expositions of Holy Scripture: Ezekiel to Malachi, and Matthew 1 to 8",
+        "Expositions of Holy Scripture: Genesis, Exodus, Leviticus and Numbers",
+        "Expositions of Holy Scripture: Isaiah and Jeremiah",
+        "Expositions of Holy Scripture: Romans to 2 Corinthians 5",
+        "Expositions of Holy Scripture: St. John, Chapters 1 to 14",
+        "Expositions of Holy Scripture: St. John, Chapters 15 to 21",
+        "Expositions of Holy Scripture: St. Luke",
+        "Expositions of Holy Scripture: St. Mark",
+        "Expositions of Holy Scripture: St. Matthew, Chapters 9 to 28",
+        "Expositions of Holy Scripture: The Acts of the Apostles",
+        "Expositions of Holy Scripture: The Psalms"
+      ],
+      "tags": {
+        "angels": 261,
+        "baptism": 66,
+        "christology": 2,
+        "church": 653,
+        "creation": 105,
+        "eschatology": 251,
+        "faith": 1171,
+        "grace": 472,
+        "holy-spirit": 53,
+        "incarnation": 104,
+        "justification": 22,
+        "last-judgment": 420,
+        "prayer": 400,
+        "sacraments": 20,
+        "salvation": 307,
+        "sanctification": 13,
+        "scripture": 365,
+        "sin": 1101,
+        "trinity": 7,
+        "worship": 270
+      },
+      "traditions": [
+        "Baptist"
+      ],
+      "fragments": [
+        "f-maclaren-expositions"
+      ]
+    },
+    "bible-reference": {
+      "name": "Bible Reference",
+      "authors": [
+        "George Armstrong",
+        "Jesse Lyman Hurlbut"
+      ],
+      "titles": [
+        "Bible Atlas: A Manual of Biblical Geography and History",
+        "Names and Places in the Old and New Testament and Apocrypha"
+      ],
+      "tags": {
+        "angels": 4,
+        "baptism": 2,
+        "church": 26,
+        "eschatology": 3,
+        "faith": 2,
+        "grace": 1,
+        "holy-spirit": 1,
+        "last-judgment": 3,
+        "prayer": 3,
+        "scripture": 9,
+        "sin": 4,
+        "worship": 15
+      },
+      "traditions": [
+        "Universal"
+      ],
+      "fragments": [
+        "f-bible-reference"
       ]
     },
     "bible-web": {

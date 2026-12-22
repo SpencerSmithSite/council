@@ -973,6 +973,21 @@ These are the things it found wrong or missing in the app as it stands.
 - **Two traditions are not in the taxonomy at all.** [#226](https://github.com/SpencerSmithSite/council/issues/226)
 - **Nine of the 31 families hold nothing** [#227](https://github.com/SpencerSmithSite/council/issues/227)
 
+- **The Project Gutenberg library.** [#231](https://github.com/SpencerSmithSite/council/issues/231)
+  Forty shortlisted entries, parsed into five units files on PR 202
+  (*The Project Gutenberg library* in `SOURCES.md`; commands in
+  `docs/handoff-2026-12-21-gutenberg-library.md`). Captain decided on
+  2026-12-21 that the Expositor's Bible and Maclaren's *Expositions* are two
+  packs of their own under a *Commentaries* heading, not part of the
+  Reformed, Anglican and Baptist packs. Loaded and packed on 2026-12-21 with
+  Stump's and Sverdrup's explanations of the Small Catechism: 167 works,
+  26,178 units, ids 189223 to 215400, id space 4 unchanged. **Published
+  2026-12-22** as `corpus-v21` (909 works, 55 packs; 35 reused byte for byte
+  from `corpus-v20`).
+  Captain decided on 2026-12-22 that Hurlbut's *Bible Atlas* and Armstrong's
+  *Names and Places*, which belong to no tradition, are a *Bible Reference*
+  pack of their own rather than part of the bundled core.
+
 ## Known, small, deliberately not fixed yet
 
 - ~~**Seven author names carried CCEL's bookkeeping.**~~ Found and fixed

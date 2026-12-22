@@ -307,6 +307,17 @@ void main() {
       expect(suggestions.first.packId, 'tradition-methodist');
     });
 
+    test('two named authors each get the pack with most of their works', () {
+      // Picked per author before sorting, so naming a second author can't
+      // reorder the first one's packs and leave the wrong one in front.
+      final suggestions = suggest('Did Wesley and Augustine agree on grace?')
+          .where((s) => s.reason == SuggestionReason.namesAuthor);
+      expect({for (final s in suggestions) s.detail: s.packId}, {
+        'John Wesley': 'tradition-methodist',
+        'Augustine of Hippo': 'author-augustine',
+      });
+    });
+
     test('"orthodox" as an adjective is not read as a tradition', () {
       // "orthodox Christology" is not a question about the Eastern church, and
       // a notice that misreads the question teaches people to ignore notices.
@@ -430,7 +441,12 @@ void _restraint(
       );
       if (suggestions.isNotEmpty) warned++;
     }
-    expect(warned, lessThan(3),
+    // Three of the ten since the Gutenberg library (2026-12-22): with Reformed
+    // alone, 80% of baptism, 92% of eucharist and 81% of Trinity passages are
+    // elsewhere. Those notices are true, and Reformed is still the
+    // single pack that quiets the most (Baptist ties; every other leaves five
+    // or more). The limit was two before.
+    expect(warned, lessThan(4),
         reason: 'after the big pack, only genuinely thin subjects should warn');
   });
 
