@@ -54,6 +54,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import ingest_reformation as ccel  # noqa: E402
+import units_file  # noqa: E402
 
 CACHE = ROOT / ".cache" / "wikisource"
 UNITS = ROOT / "tools" / "data" / "wikisource_units.json"
@@ -976,8 +977,7 @@ def parse():
         for page, why in skipped:
             print(f"    {page[:64]:<66} {why}")
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

@@ -30,9 +30,10 @@ import argparse
 import html
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
+
+import units_file
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "reformed"
@@ -71,9 +72,9 @@ def fetch():
             print(f"  cached   {name}")
             continue
         print(f"  fetching {name}")
-        result = subprocess.run(
+        result = units_file.download(
             ["curl", "-fsSL", "--max-time", "120", "-A", USER_AGENT,
-             url, "-o", str(path)], capture_output=True)
+             url], path)
         if result.returncode != 0:
             sys.exit(f"FAILED {name}: curl exit {result.returncode}")
 
@@ -192,10 +193,7 @@ def main():
         "units": units,
     }
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    with open(UNITS, "w") as handle:
-        json.dump([document], handle, indent=2)
-        handle.write("\n")
+    units_file.write(UNITS, [document])
     print(f"\nWrote {UNITS}")
 
 

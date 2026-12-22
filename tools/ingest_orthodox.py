@@ -56,15 +56,14 @@ it, not an anonymous web page.
 
 import argparse
 import html
-import json
 import re
 import statistics
-import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from html_text import drop_inline_tags  # noqa: E402
+import units_file  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "orthodox"
@@ -177,11 +176,8 @@ def fetch():
             print(f"  cached   {name:<20} {path.stat().st_size:>10,} bytes")
             continue
         print(f"  fetching {name:<20} {url}")
-        result = subprocess.run(
-            ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, url,
-             "-o", str(path)],
-            capture_output=True,
-        )
+        result = units_file.download(
+            ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, url], path)
         if result.returncode != 0:
             sys.exit(f"  FAILED {name}: curl exit {result.returncode}")
         print(f"           {'':<20} {path.stat().st_size:>10,} bytes")
@@ -679,8 +675,7 @@ def parse():
         print(f"  {record['title'][:52]:<54} {len(record['units']):>4} units  "
               f"{chars:>9,} chars")
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

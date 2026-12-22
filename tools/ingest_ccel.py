@@ -24,12 +24,13 @@ no model could cite.
 """
 
 import argparse
-import json
 import re
 import subprocess
 import sys
 import time
 from pathlib import Path
+
+import units_file
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "ccel"
@@ -279,8 +280,7 @@ def parse():
             print(f"  {document['title']:<28} {len(units):>4} units  "
                   f"{chars:>7,} chars")
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

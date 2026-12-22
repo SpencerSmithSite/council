@@ -27,6 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from html_text import drop_inline_tags, tidy_punctuation  # noqa: E402
+import units_file  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "newadvent"
@@ -587,8 +588,7 @@ def parse_all():
             continue
         parsed.append(record)
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(parsed, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, parsed)
 
     total_units = sum(len(r["units"]) for r in parsed)
     chars = sum(len(u["content"]) for r in parsed for u in r["units"])

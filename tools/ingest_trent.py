@@ -21,12 +21,13 @@ column justification, which normalises trivially.
 """
 
 import argparse
-import json
 import re
 import subprocess
 import sys
 import time
 from pathlib import Path
+
+import units_file
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "trent"
@@ -70,6 +71,17 @@ SESSION_TOPICS = {
     "TWENTY-FIFTH": "On Purgatory and the Veneration of Saints",
 }
 
+# Session 25 closes with the acclamations, the confirmation and Pius IV's bull.
+# What follows is the book's, not the council's: the list of those present, the
+# index and the publisher's catalogue.
+END_OF_DECREES = re.compile(r"^ ?THE NAMES,\s*$", re.M)
+
+# Published before Session 22 was found (the scan prints its heading as
+# "SESSION' THE TWENTY-SECOND"). Putting it between 21 and 23 now would give
+# every unit after it a new id and lose readers their notes there, so it is a
+# work of its own, loaded after the rest.
+SEPARATE_SESSIONS = {"TWENTY-SECOND"}
+
 MAX_UNIT_CHARS = 9000
 
 
@@ -83,8 +95,7 @@ def fetch():
         capture_output=True,
     )
     if result.returncode != 0:
-        print(f"  FAILED: curl exit {result.returncode}", file=sys.stderr)
-        return
+        sys.exit(f"  FAILED: curl exit {result.returncode}")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(result.stdout)
     print(f"  fetched ({len(result.stdout):,} bytes)")
@@ -133,15 +144,12 @@ def split_oversized(units):
     return result
 
 
-def parse():
-    path = CACHE / f"{IDENTIFIER}.txt"
-    if not path.exists():
-        print(f"  missing {path} — run fetch first", file=sys.stderr)
-        return
+def sessions(original):
+    """The doctrinal sessions in the scan, as {session word: [units]}.
 
-    original = path.read_text(encoding="utf-8", errors="replace")
-    rights = assert_public_domain(original)
-
+    Stops if one is missing or the end of the decrees can't be found, rather
+    than writing a council with a session short or an index at the end.
+    """
     # Collapse the OCR's doubled spaces *before* anchoring. The column
     # justification puts them inside the headings too — the file reads
     # "SESSION  THE  FOURTH", so a pattern written against normal spacing
@@ -152,46 +160,73 @@ def parse():
     # doctrinal sessions are kept.
     starts = {}
     for word in SESSION_WORDS:
-        match = re.search(rf"^ ?SESSION THE {word}[,.]?\s*$", raw, re.M)
+        match = re.search(rf"^ ?SESSION\W{{1,3}}THE {word}[,.]?\s*$", raw, re.M)
         if match:
             starts[word] = match.start()
 
+    missing = [word for word in SESSION_WORDS if word not in starts]
+    if missing:
+        sys.exit(f"  no heading found for: {', '.join(missing)}")
     ordered = sorted(starts.items(), key=lambda kv: kv[1])
-    units = []
+    if [word for word, _ in ordered] != SESSION_WORDS:
+        sys.exit("  the session headings are out of order")
+    end_of_decrees = END_OF_DECREES.search(raw, ordered[-1][1])
+    if not end_of_decrees:
+        sys.exit("  the end of the decrees was not found")
+
+    found = {}
     for i, (word, start) in enumerate(ordered):
         if word not in SESSION_TOPICS:
             continue
-        end = ordered[i + 1][1] if i + 1 < len(ordered) else len(raw)
-        content = normalise(raw[start:end])
+        end = ordered[i + 1][1] if i + 1 < len(ordered) else end_of_decrees.start()
+        content = normalise(raw[start:end].replace("SESSION' THE", "SESSION THE", 1))
         if len(content) < 200:
-            continue
+            sys.exit(f"  Session {word} has almost no text")
         number = SESSION_WORDS.index(word) + 1
-        units.append({
+        found[word] = split_oversized([{
             "number": number,
             "title": f"Session {number} — {SESSION_TOPICS[word]}",
             "content": content,
-        })
+        }])
+    return found
 
-    units = split_oversized(units)
 
-    record = {
-        "title": "The Canons and Decrees of the Council of Trent",
-        "date": "1545-1563",
-        "tradition": "Catholic",
-        "kind": "Council",
-        "url": f"https://archive.org/details/{IDENTIFIER}",
-        "rights": rights,
-        "translator": "J. Waterworth",
-        "units": units,
-    }
+def parse():
+    path = CACHE / f"{IDENTIFIER}.txt"
+    if not path.exists():
+        sys.exit(f"  missing {path} — run fetch first")
 
-    chars = sum(len(u["content"]) for u in units)
-    print(f"  {record['title'][:44]:<46} {len(units):>4} units  {chars:>8,} chars")
-    for u in units[:4]:
-        print(f"      {u['title']}")
+    original = path.read_text(encoding="utf-8", errors="replace")
+    rights = assert_public_domain(original)
+    found = sessions(original)
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps([record], indent=2) + "\n", encoding="utf-8")
+    def record(title, units):
+        return {
+            "title": title,
+            "date": "1545-1563",
+            "tradition": "Catholic",
+            "kind": "Council",
+            "url": f"https://archive.org/details/{IDENTIFIER}",
+            "rights": rights,
+            "translator": "J. Waterworth",
+            "units": units,
+        }
+
+    records = [record(
+        "The Canons and Decrees of the Council of Trent",
+        [unit for word, units in found.items() if word not in SEPARATE_SESSIONS for unit in units])]
+    records += [record(
+        f"The Council of Trent: Session {SESSION_WORDS.index(word) + 1}, {SESSION_TOPICS[word]}",
+        found[word]) for word in found if word in SEPARATE_SESSIONS]
+
+    for work in records:
+        units = work["units"]
+        chars = sum(len(u["content"]) for u in units)
+        print(f"  {work['title'][:60]:<62} {len(units):>4} units  {chars:>8,} chars")
+        for u in units[:4]:
+            print(f"      {u['title']}")
+
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

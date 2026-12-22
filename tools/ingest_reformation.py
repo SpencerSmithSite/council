@@ -44,13 +44,13 @@ fetch is meant to run in the background.
 """
 
 import argparse
-import json
 import re
-import subprocess
 import sys
 import time
 from datetime import date
 from pathlib import Path
+
+import units_file
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "reformation"
@@ -796,11 +796,8 @@ def fetch():
         path = path_for(entry)
         url = (f"https://www.ccel.org/ccel/{author_slug}/{work_id}"
                f"/cache/{work_id}.txt")
-        result = subprocess.run(
-            ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, url,
-             "-o", str(path)],
-            capture_output=True,
-        )
+        result = units_file.download(
+            ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, url], path)
         if result.returncode != 0:
             path.unlink(missing_ok=True)
             print(f"  [{i}/{len(pending)}] FAILED  {author_slug}/{work_id} "
@@ -849,8 +846,7 @@ def parse():
         for (author_slug, work_id, _, _), why in skipped:
             print(f"    {author_slug}/{work_id:<24} {why}")
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

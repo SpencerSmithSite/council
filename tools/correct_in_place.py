@@ -14,7 +14,10 @@ This one matches each re-parsed work to the source already holding it, pairs
 the units up, and updates them where they stand:
 
 * **Same number of units** — the common case, and the only shape a spacing
-  fix produces. Each unit's title and text are updated in place.
+  fix produces. Each unit's title and text are updated in place, once every
+  pair is seen to be the same passage: a re-parse that gained one unit and
+  lost another has the same count too, and pairing it by position would move
+  every id after the change, and the notes on it, to the passage next door.
 * **Units only removed** — *Morning and Evening* losing the web page's
   "set your browser start page" note. The rest are matched on their text and
   updated; the removed rows are deleted. Nobody can have annotated a unit that
@@ -88,10 +91,32 @@ def stored_units(conn, source_id):
         "WHERE source_id = ? ORDER BY sequence", (source_id,)).fetchall()
 
 
+def same_passage(old, new):
+    """Whether `new` is `old` corrected, rather than some other passage.
+
+    A correction can cut a great deal (a last answer that had run on into the
+    page's footer) or add it, so what counts is how much of the shorter text
+    is in the longer. Spacing is ignored, as everywhere here, and runs of five
+    letters are short enough to survive the odd misread letter while two
+    different passages share few of them.
+    """
+    old, new = squeeze(old).lower(), squeeze(new).lower()
+    if old == new:
+        return True
+    short, long = sorted((old, new), key=len)
+    if len(short) < 40:
+        return difflib.SequenceMatcher(None, old, new, autojunk=False).ratio() >= 0.5
+    runs = {short[i:i + 5] for i in range(len(short) - 4)}
+    kept = sum(run in long for run in runs)
+    return kept / len(runs) >= 0.6
+
+
 def pair_units(old, new):
     """[(old row, new unit)] plus the old rows to delete, or None if impossible."""
     if len(old) == len(new):
-        return list(zip(old, new)), []
+        if all(same_passage(row[3], unit["content"]) for row, unit in zip(old, new)):
+            return list(zip(old, new)), []
+        return None
 
     matcher = difflib.SequenceMatcher(
         None, [squeeze(row[3]) for row in old], [squeeze(u["content"]) for u in new],
@@ -102,6 +127,12 @@ def pair_units(old, new):
             pairs.extend(zip(old[i1:i2], new[j1:j2]))
         elif op == "delete":
             removed.extend(old[i1:i2])
+        elif op == "replace" and i2 - i1 >= j2 - j1 and all(
+                same_passage(row[3], unit["content"])
+                for row, unit in zip(old[i1:i2], new[j1:j2])):
+            # A unit that lost its end, and the ones after it gone with it.
+            pairs.extend(zip(old[i1:i2], new[j1:j2]))
+            removed.extend(old[i1 + j2 - j1:i2])
         else:
             return None
     return pairs, removed
@@ -191,7 +222,8 @@ def main():
     if rebuilds:
         verb = "rebuilt under fresh ids" if args.replace else \
             "NOT corrected (pass --replace to rebuild them under fresh ids)"
-        print(f"\n{len(rebuilds)} sources changed shape and will be {verb}:")
+        print(f"\n{len(rebuilds)} sources changed shape, or no longer line up "
+              f"passage by passage, and will be {verb}:")
         for _, work, count in rebuilds:
             print(f"    {work['title'][:52]:54} {count:>5} -> {len(work['units']):>5} units")
     if unmatched:

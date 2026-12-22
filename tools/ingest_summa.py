@@ -37,15 +37,14 @@ retrieval granularity and the right thing for a citation to name.
 
 import argparse
 import html
-import json
 import re
-import subprocess
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from html_text import drop_inline_tags, tidy_punctuation  # noqa: E402
+import units_file  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "summa"
@@ -114,10 +113,9 @@ def fetch_all():
             if path.exists():
                 cached += 1
                 continue
-            result = subprocess.run(
+            result = units_file.download(
                 ["curl", "-fsSL", "--max-time", "60", "-A", USER_AGENT,
-                 url_for(part, question), "-o", str(path)],
-                capture_output=True)
+                 url_for(part, question)], path)
             if result.returncode != 0:
                 print(f"  FAILED {page_id(part, question)}: "
                       f"curl exit {result.returncode}", file=sys.stderr)
@@ -235,10 +233,7 @@ def main():
             "units": units,
         })
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    with open(UNITS, "w") as handle:
-        json.dump(documents, handle, indent=2)
-        handle.write("\n")
+    units_file.write(UNITS, documents)
     print(f"\nWrote {UNITS}")
 
 
