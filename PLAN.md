@@ -10,9 +10,11 @@ picked up cold.
 > are kept as written. Since then: iPhone, iPad and Mac became the native
 > SwiftUI app (`apple/PLAN.md`, shipped in 2026.12.9), the Quiet redesign
 > became the house theme, and the Flutter app keeps Android, Windows and
-> Linux. What's next for the app is in `TODO.md` under *App work*, the
-> corpus's next steps are in `TODO.md` and `SOURCES.md`, what changed in each
-> release is in `CHANGELOG.md`, and how to cut one is in `RELEASING.md`.
+> Linux. What's next, for the apps and the corpus, is in
+> [GitHub issues](https://github.com/SpencerSmithSite/council/issues), the only
+> tracker since 2026-12-21; the unticked boxes below are history, not open
+> work. What changed in each release is in `CHANGELOG.md`, and how to cut one
+> is in `RELEASING.md`.
 
 ---
 
