@@ -1301,7 +1301,7 @@ resolution of 1593.
 
 Captain asked for all forty entries on the Project Gutenberg shortlist. They
 are parsed, 165 works and 25,668 units, and were **loaded into the full
-corpus on 2026-12-21; the packs are not published yet**. `tools/ingest_gutenberg_library.py` fetches and parses them;
+corpus on 2026-12-21; the packs were published as `corpus-v21` on 2026-12-22**. `tools/ingest_gutenberg_library.py` fetches and parses them;
 `tools/gutenberg_library_works.py` lists every work with its Gutenberg number,
 its date and the ground for its public-domain claim; the size of each is in
 `tools/data/gutenberg_library_counts.json`.
@@ -1448,7 +1448,7 @@ Council catechisms doc.
 
 `tools/ingest_catechism_explanations.py` writes
 `tools/data/catechism_explanations_units.json`. Loaded into the full corpus on
-2026-12-21; the packs are not published yet.
+2026-12-21; the packs were published as `corpus-v21` on 2026-12-22.
 
 - **Joseph Stump, *An Explanation of Luther's Small Catechism*** (title page
   1910), Project Gutenberg 9912. 78 units: his preface, Luther's preface, the

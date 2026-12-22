@@ -3,7 +3,34 @@
 Branch `claude/project-thread-37i0vv`, PR 202, issue
 [#231](https://github.com/SpencerSmithSite/council/issues/231). First written
 for the session that would do the corpus build; the build ran on 2026-12-21 and
-is described first. **The packs are built and nothing is published.**
+is described first. **The packs were published as `corpus-v21` on 2026-12-22.**
+
+## Published as corpus-v21, 2026-12-22
+
+[`corpus-v21`](https://github.com/SpencerSmithSite/council/releases/tag/corpus-v21),
+"Library packs v21", is the repository's latest release, on Captain's word
+("publish corpus-v21"). It was published before PR 202 merged, so **until the
+merge, `main`'s id ledger stops at the 742 works of v20: build no packs from
+`main` before then.**
+
+- 56 assets: 55 fragments and `manifest.json`, 381.8 MB. Id space 4,
+  `corpusVersion` 16. The manifest's sha256 starts `c70cd152`.
+- 20 fragments from this build (143.7 MB), listed under *Which fragments to
+  publish*.
+- 35 reused from corpus-v20 byte for byte, with their v20 manifest entries:
+  `f-anabaptist`, `f-aquinas`, `f-assyrian`, `f-athanasius`, `f-augustine`,
+  `f-barnes`, `f-bible-asv`, `f-bible-brenton`, `f-bible-dra`, `f-bible-web`,
+  `f-brethren`, `f-chrysostom`, `f-clement-alexandria`, `f-ecumenical`,
+  `f-edwards`, `f-flavel`, `f-gill`, `f-gregory-nyssa`, `f-henry`, `f-hodge`,
+  `f-holiness`, `f-law`, `f-leo-xiii`, `f-manton`, `f-murray`, `f-newton`,
+  `f-oriental-orthodox`, `f-origen`, `f-owen`, `f-pentecostal`,
+  `f-restorationist`, `f-ryle`, `f-spurgeon`, `f-tertullian`, `f-watson`.
+- Checked after publishing: every asset, downloaded from the latest-release
+  URL, matches the manifest by size and sha256.
+- The published files are in `dist/corpus-v21`, and the notes in
+  `dist/corpus-v21-notes.md`, both git-ignored.
+- 16 of the 35 carry an older `traditions` table, which still lists Quaker and
+  Adventist. v20 had already reused those files from v19, so this is not new.
 
 ## Loaded and packed, 2026-12-21
 
@@ -46,6 +73,7 @@ Where things are, all git-ignored:
   delete);
 - packs: `dist/packs` (55 fragments and `manifest.json`, 381.8 MB; v20 was
   304.5 MB);
+- published v21 files: `dist/corpus-v21`;
 - published v20 files: `~/Programming/council/withdraw/dist/corpus-v20-742`.
 
 ### Which fragments to publish
@@ -187,16 +215,13 @@ Exposition and Conference Minutes; the full set is in
 
 ## Remaining, in order
 
-1. Optional, and only possible before publishing, since changing published
-   text raises the id space: tidy the headings listed under *Known gaps*.
-   The ledger committed here already counts the new ids as settled, so to
-   change units, start again from the `.presafe` corpus with the ledger from
-   commit 45c4eae, and repeat the load.
-2. After the merge, assemble the release: the 20 fragments above from
-   `dist/packs`, the other 35 from corpus-v20, and a manifest that carries the
-   v20 entries for those 35. Publishing it as `corpus-v21` is Captain's step.
-3. Regenerate the website's `sources.json` with `export_catalogue.py`, run
-   against this corpus.
+1. Not done before publishing: tidying the headings listed under *Known
+   gaps*. Changing them now changes published text, which raises the id space.
+2. Done 2026-12-22: the release is published as `corpus-v21` (above). PR 202
+   still has to merge, to bring the ledger and pack config to `main`.
+3. Website source list: `sources.json` was exported from this corpus on
+   2026-12-22 to `dist/site/sources.json` (909 works, 137,041 units, 44
+   collections). It still has to go to the website by pull request.
 4. Add a CHANGELOG entry. `build_daily_catechism.py` was not run: decide
    whether Home's question should draw on Stump and Sverdrup.
 
