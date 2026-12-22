@@ -46,6 +46,13 @@ describe("App Store purchases", () => {
     expect(r.status).toBe(400);
   });
 
+  it("rejects an intermediate certificate without Apple's marker", async () => {
+    const noMarker = await makeAppStoreSigner({ intermediateOid: false });
+    const strictDeps = makeDeps(noMarker.fingerprint, clock).deps;
+    const r = await call(strictDeps, "POST", "/v1/appstore/transactions", { body: { signed_transaction: await noMarker.sign(transaction()) } });
+    expect(r.body.error.code).toBe("bad_transaction");
+  });
+
   it("rejects another app's purchase, an unknown product and a tampered payload", async () => {
     expect((await post(transaction({ bundleId: "com.example.other" }))).status).toBe(400);
     expect((await post(transaction({ productId: "site.spencersmith.council.tip.small" }))).body.error.code).toBe("unknown_product");
@@ -96,12 +103,38 @@ describe("App Store purchases", () => {
     expect((await call(deps, "GET", "/v1/me", { token: account.body.token })).body.plan.ai).toBe(true);
   });
 
+  it("keeps a plan with the full account that has it, whoever sends the purchase", async () => {
+    const tx = transaction();
+    const signIn = async (n: number) => (await call(deps, "POST", "/v1/auth/google", { body: { id_token: `${uid("g")}|own${n}@example.com` } })).body.token;
+    const [first, second] = [await signIn(1), await signIn(2)];
+    await post(tx, first);
+    const refused = await post(tx, second);
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.code).toBe("plan_in_use");
+    const ai = async (token: string) => (await call(deps, "GET", "/v1/me", { token })).body.plan.ai;
+    expect([await ai(first), await ai(second)]).toEqual([true, false]);
+    // The one that has it can send it again, for a renewal.
+    expect((await post(tx, first)).status).toBe(200);
+    // Deleting that account lets it go.
+    await call(deps, "DELETE", "/v1/me", { token: first });
+    expect((await post(tx, second)).body.plan.ai).toBe(true);
+  });
+
+  it("gives a plan to one of two full accounts that claim it at once", async () => {
+    const tx = transaction();
+    const tokens = await Promise.all([1, 2].map(async (n) =>
+      (await call(deps, "POST", "/v1/auth/google", { body: { id_token: `${uid("g")}|both${n}@example.com` } })).body.token));
+    const both = await Promise.all(tokens.map((token) => post(tx, token)));
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+  });
+
   it("never opens a full account with a purchase alone, after its plan has moved on", async () => {
     const tx = transaction();
     const anon = await post(tx);
     const first = await call(deps, "POST", "/v1/auth/apple", { body: { identity_token: `${uid("apple")}|1@example.com` }, token: anon.body.token });
     const second = await call(deps, "POST", "/v1/auth/apple", { body: { identity_token: `${uid("apple")}|2@example.com` } });
-    await post(tx, second.body.token);
+    // Moved as an administrator might: no request can do it.
+    await env.DB.prepare("UPDATE subscriptions SET user_id = ? WHERE original_id = ?").bind(second.body.user.id, tx.originalTransactionId).run();
     await call(deps, "DELETE", "/v1/me", { token: second.body.token });
     const restored = await post(tx);
     expect(restored.body.user.anonymous).toBe(true);

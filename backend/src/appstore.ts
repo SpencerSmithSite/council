@@ -83,8 +83,8 @@ async function checkedTransaction(env: Env, deps: Deps, signed: string): Promise
   return tx;
 }
 
-/** Record or refresh one App Store subscription, giving it to `userId` if set. Returns its current owner. */
-async function upsertSubscription(db: D1Database, tx: AppStoreTransaction, userId: string | null, now: number) {
+/** Record or refresh one App Store subscription. Returns its current owner. */
+async function upsertSubscription(db: D1Database, tx: AppStoreTransaction, now: number) {
   const isTrial = tx.offerType === 1 && tx.offerDiscountType === "FREE_TRIAL" ? 1 : 0;
   // Each renewal is a new transaction under the same original id. The one with
   // the furthest expiry speaks for the subscription: a refund of it ends the
@@ -93,10 +93,9 @@ async function upsertSubscription(db: D1Database, tx: AppStoreTransaction, userI
   await db
     .prepare(
       `INSERT INTO subscriptions
-         (source, original_id, user_id, product_id, expires_at, is_trial, revoked, environment, updated_at)
-       VALUES ('appstore', ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+         (source, original_id, product_id, expires_at, is_trial, revoked, environment, updated_at)
+       VALUES ('appstore', ?1, ?2, ?3, ?4, ?5, ?6, ?7)
        ON CONFLICT (source, original_id) DO UPDATE SET
-         user_id = COALESCE(?2, subscriptions.user_id),
          product_id = CASE WHEN excluded.expires_at >= subscriptions.expires_at THEN excluded.product_id ELSE subscriptions.product_id END,
          is_trial = CASE WHEN excluded.expires_at >= subscriptions.expires_at THEN excluded.is_trial ELSE subscriptions.is_trial END,
          expires_at = MAX(subscriptions.expires_at, excluded.expires_at),
@@ -108,7 +107,6 @@ async function upsertSubscription(db: D1Database, tx: AppStoreTransaction, userI
     )
     .bind(
       tx.originalTransactionId,
-      userId,
       tx.productId,
       tx.expiresDate ?? 0,
       isTrial,
@@ -118,6 +116,25 @@ async function upsertSubscription(db: D1Database, tx: AppStoreTransaction, userI
     )
     .run();
   return ownerOf(db, tx.originalTransactionId);
+}
+
+/**
+ * Give a subscription to a full account, unless another full account has it.
+ * A purchase can be sent by whoever holds it, so sending one is not enough to
+ * take a plan from the account it was joined to. Decided in the statement
+ * itself, so two accounts that claim one at once can't both be told yes.
+ */
+async function claim(db: D1Database, originalId: string, userId: string): Promise<boolean> {
+  await db
+    .prepare(
+      `UPDATE subscriptions SET user_id = ?1
+       WHERE source = 'appstore' AND original_id = ?2
+         AND NOT EXISTS (SELECT 1 FROM identities i
+                         WHERE i.user_id = subscriptions.user_id AND i.user_id <> ?1 AND i.provider IN ('apple', 'google'))`,
+    )
+    .bind(userId, originalId)
+    .run();
+  return (await ownerOf(db, originalId)) === userId;
 }
 
 async function ownerOf(db: D1Database, originalId: string): Promise<string | null> {
@@ -134,7 +151,9 @@ async function ownerOf(db: D1Database, originalId: string): Promise<string | nul
  * Not signed in, the person gets an anonymous account tied to this purchase,
  * so Council AI works without signing in. A purchase that already belongs to
  * a full account asks for that sign-in instead, from a device that isn't
- * signed in and from one that is only anonymous alike.
+ * signed in and from one that is only anonymous alike; one signed in to
+ * another full account is refused. The plan stays with the first until that
+ * account is deleted.
  */
 export async function postTransaction(
   env: Env,
@@ -148,12 +167,15 @@ export async function postTransaction(
   const now = deps.now();
 
   // Recorded first, so a renewal counts whoever sends it.
-  const owner = await upsertSubscription(db, tx, null, now);
+  const owner = await upsertSubscription(db, tx, now);
   const anonymous = session ? await isAnonymous(db, session.userId) : true;
   if (anonymous && owner && owner !== session?.userId && !(await isAnonymous(db, owner))) return { signInRequired: true };
 
   if (session) {
-    await upsertSubscription(db, tx, session.userId, now);
+    if (!(await claim(db, tx.originalTransactionId, session.userId))) {
+      if (anonymous) return { signInRequired: true };
+      throw new HttpError(409, "plan_in_use", "This subscription belongs to another Council account. Sign in to that account to use it.");
+    }
     // An account made for this purchase alone has nothing left to open.
     await db
       .prepare("DELETE FROM identities WHERE provider = 'appstore' AND subject = ? AND user_id <> ?")
@@ -190,5 +212,5 @@ export async function handleNotification(env: Env, deps: Deps, signedPayload: st
   if (!signed || notice.data?.bundleId !== env.APPLE_BUNDLE_ID) return;
   const tx = await checkedTransaction(env, deps, signed);
   if (!featuresFor(tx.productId)) return;
-  await upsertSubscription(env.DB, tx, null, deps.now());
+  await upsertSubscription(env.DB, tx, deps.now());
 }

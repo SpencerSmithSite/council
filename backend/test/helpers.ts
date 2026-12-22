@@ -94,7 +94,7 @@ const INTERMEDIATE_OID = "1.2.840.113635.100.6.2.1";
 const ASN1_NULL = new Uint8Array([5, 0]);
 
 /** A stand-in for Apple's App Store signing chain: root, intermediate and leaf. */
-export async function makeAppStoreSigner(options: { leafOid?: boolean } = {}) {
+export async function makeAppStoreSigner(options: { leafOid?: boolean; intermediateOid?: boolean } = {}) {
   const keys = async () => (await crypto.subtle.generateKey(ALG, true, ["sign", "verify"])) as CryptoKeyPair;
   const rootKeys = await keys();
   const interKeys = await keys();
@@ -108,7 +108,10 @@ export async function makeAppStoreSigner(options: { leafOid?: boolean } = {}) {
   const intermediate = await x509.X509CertificateGenerator.create({
     serialNumber: "02", subject: "CN=Test Intermediate", issuer: root.subject, notBefore, notAfter,
     publicKey: interKeys.publicKey, signingKey: rootKeys.privateKey, signingAlgorithm: ALG,
-    extensions: [new x509.BasicConstraintsExtension(true, 0, true), new x509.Extension(INTERMEDIATE_OID, false, ASN1_NULL)],
+    extensions: [
+      new x509.BasicConstraintsExtension(true, 0, true),
+      ...(options.intermediateOid === false ? [] : [new x509.Extension(INTERMEDIATE_OID, false, ASN1_NULL)]),
+    ],
   });
   const leaf = await x509.X509CertificateGenerator.create({
     serialNumber: "03", subject: "CN=Test Leaf", issuer: intermediate.subject, notBefore, notAfter,

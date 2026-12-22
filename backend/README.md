@@ -32,7 +32,8 @@ them so tests can check each AI plan's cap against what it earns.
   subscription, so deleting the account and restoring the purchase doesn't start
   it again.
 - Tips are one-time purchases (`tip.small`, `tip.medium`, `tip.large` at
-  $2.99, $4.99, $9.99); the server never sees them.
+  $2.99, $4.99, $9.99). The app
+  doesn't send them here, and the server refuses one that is sent.
 
 ## Setting it up
 
@@ -80,7 +81,7 @@ Errors look like `{"error": {"code": "...", "message": "..."}}`.
 | `POST /v1/auth/sign-out` | Ends this device's session. |
 | `GET /v1/me` | The account, its plan (`ai`, `sync`, `supporter`, `ai_trial`, `expires_at`) and this month's Council AI use. |
 | `DELETE /v1/me` | Deletes the account, its synced rows and Ask history (App Review 5.1.1(v)). Subscriptions are unlinked, not cancelled: that happens in the App Store. The subscription's own record stays, with this month's Council AI spend on it and no word of what was asked. |
-| `POST /v1/appstore/transactions` `{signed_transaction}` | Send each StoreKit 2 transaction (purchase, renewal, restore) as its `jwsRepresentation`. Without a token it makes an anonymous account and returns one, so Council AI works before sign-in; a purchase that belongs to a full account answers 409 `sign_in_required`, with no token or an anonymous one. A purchase keeps its ten most recent anonymous sessions. |
+| `POST /v1/appstore/transactions` `{signed_transaction}` | Send each StoreKit 2 transaction (purchase, renewal, restore) as its `jwsRepresentation`. Without a token it makes an anonymous account and returns one, so Council AI works before sign-in; a purchase that belongs to a full account answers 409 `sign_in_required`, with no token or an anonymous one, and 409 `plan_in_use` to someone signed in to another full account: a plan stays with the account it joined until that account is deleted. A purchase keeps its ten most recent anonymous sessions. |
 | `POST /v1/appstore/notifications` | Apple's server notices (renewals, expiries, refunds). |
 | `POST /v1/ai/chat/completions` | OpenAI-style chat, streamed as Server-Sent Events, the shape the apps' Custom provider already speaks. 402 without a Council AI plan; 429 `monthly_limit_reached` (with `resets_at`) or `trial_limit_reached`; 502 `upstream_error` when there was no answer, which isn't counted. |
 | `POST /v1/sync` `{since, changes}` | Sends changed rows (`kind`, `id`, `updated_at` in ms, `deleted`, `data`) and returns every row changed since the cursor `since`, with a new `cursor` and `more`. Kinds: `highlight`, `note`, `bookmark`, `reading_plan`, `conversation`, `conversation_message`. The newest `updated_at` wins, and a row the server kept against the device's edit is always among those returned: take it. Send an edit again with the `updated_at` it had the first time. Needs a signed-in (not anonymous) account with Sync. |
