@@ -104,7 +104,14 @@ The changelog entry is in `[Unreleased]`.
   and closing verses of Genesis 1, Psalm 23, John 3, Romans 3 and Revelation 22
   read cleanly, and a full-text search for "justified by faith" finds Romans 3,
   where it is in verse 28.
+- Installed from `dist/corpus-v22` in the iPhone simulator, over an app that had
+  three corpus-v21 collections: the Berean was the only download offered, and a
+  highlight made in the King James beforehand stayed on its words. It reads like
+  the other Bibles, *About this verse* on Romans 3:28 shows related verses in its
+  own words, and Search finds a phrase quoted from it.
 
 ## Not tested
 
-Installing the pack, and reading it, in either app.
+Installing it in the Mac app (which builds, starts and reads the manifest) or in
+the Flutter app. A reference typed into Search ("Romans 3:28") opens the King
+James, as before, whichever Bibles are installed.
