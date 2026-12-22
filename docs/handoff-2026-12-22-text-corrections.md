@@ -13,21 +13,23 @@ correct it, on Captain's Mac, where the full corpus is.
 
 **Steps 1 and 2 before PR 317 merges, on its branch.** They change only units
 files in `tools/data/`, so commit those there and they are reviewed with the
-rest. They need no corpus, and don't wait for PR 315.
+rest. They need no corpus.
 
-**Steps 3 to 5 after PR 315 is in `main` and `main` is in this branch.** PR 315
-holds the ledger of `corpus-v22`, which has the Berean Standard Bible. Without
-it the loader would give Session 22 the ids the Berean has.
+**Steps 3 to 6 can follow on the same branch.** They need the ledger of
+`corpus-v22`, which has the Berean Standard Bible at ids 215401 to 216589, and
+that came into this branch with `main` once PR 315 had merged.
 
 **Work on a copy of the corpus `corpus-v22` was built from:**
 `~/Programming/council/berean-bible/assets/theology.db` on the Mac
-(`docs/handoff-2026-12-22-berean-bible.md`), not an older one. Copy it into
+(`docs/handoff-2026-12-22-berean-bible.md`; 910 works, 138,230 units), not
+`gutenberg-library`'s, which is `corpus-v21`'s. Copy it into
 `assets/` of a separate checkout of this branch and leave the original alone.
 
 **Stop before publishing.** Captain asked on 2026-12-22 for the corrections to
 be run, not published. They go out with an app release, not as packs alone: they
 change the text under kept ids, so `build_packs.py` will ask for the next id
-space (*Publishing a corpus change* in `TODO.md`).
+space, 5 (*Publishing a corpus change* in `TODO.md`). See *When they are
+published*, below.
 
 ## What changes for readers
 
@@ -79,8 +81,11 @@ U="--units tools/data/trent_units.json --units tools/data/schaff_units.json \
 python3 tools/correct_in_place.py $(echo $U)
 python3 tools/correct_in_place.py $(echo $U) --remove --write
 
-# 4. Add Session 22. It takes the next free ids, from 216590.
+# 4. Add Session 22. It takes the next free ids, 216590 to 216595.
 python3 tools/load_ccel.py --units tools/data/trent_session_22_units.json --write
+sqlite3 assets/theology.db "SELECT COUNT(*) FROM sources"         # 911
+# 138208, less whatever step 3 reported removing from the five works of step 1.
+sqlite3 assets/theology.db "SELECT COUNT(*) FROM content_units"
 
 # 5. The usual rest.
 python3 tools/tag_units.py --write
@@ -91,10 +96,41 @@ python3 tools/prune_unprovenanced.py
 python3 tools/build_daily_catechism.py
 python3 tools/build_packs.py            # report first
 python3 tools/build_packs.py --write
+git checkout -- assets/theology.db.gz   # the build rewrites it; see below
+
+# 6. The verse sheet's index keeps places inside the texts corrected here (144
+#    rows in Trent, 443 in the Second Helvetic), so it is built again last.
+python3 tools/build_scripture_index.py --db assets/theology.db           # report
+python3 tools/build_scripture_index.py --db assets/theology.db --write
 ```
+
+**The bundled core stays as it is.** It holds only the King James, which nothing
+here changes, so the committed `assets/theology.db.gz` is restored and
+`corpusVersion` stays 16, as after the Berean load. Keep the rebuilt one only
+with a reason, and then raise `corpusVersion` in all three places it is written
+(`DatabaseService`, `CorpusConstants` and `build_packs.py`).
+
+**`INDEX_VERSION` stays 1 if no app release has gone out since the index came
+in** (it was added on 2026-12-22, after 2026.12.21). If one has, raise it in
+`build_scripture_index.py` and `version` in both apps' `ScriptureIndex`, or
+readers keep the old copy.
 
 In step 3, never pass `--replace` to get past a work it reports as "NOT
 corrected": that gives the work new ids and loses the notes on it.
+
+## When they are published
+
+Not part of this run: Captain decides when.
+
+- As `corpus-v23`, together with an app release that raises the id space to the
+  number the build printed, in both `DatabaseService.idSpace` and
+  `CorpusConstants.idSpace`. The apps refuse packs from another id space.
+- Upload only the packs whose works, text, tags, chunks or vectors changed.
+  Take every other file, and its manifest entry, from `corpus-v22` byte for
+  byte, so that readers aren't offered an update that changes nothing. This is
+  sound across the id space, which only the manifest states.
+- Afterwards, the website's catalogue: `sources.json`, written by
+  `tools/export_catalogue.py`, and the `totals.json` beside it.
 
 ## New in the pack build
 
@@ -127,9 +163,5 @@ corrected": that gives the work new ids and loses the notes on it.
 
 - After the load, say in `SOURCES.md` and `TODO.md` that Session 22 is in the
   corpus: they say now that it waits for it.
-- PR 317 leaves the bundled core as it is, and so should this: it holds only
-  the King James, which nothing here changes. If the build rewrites
-  `assets/theology.db.gz`, restore the committed file and `corpusVersion` stays,
-  as the Berean load did.
 - The check that a pack's description claims only what it has: the
   Creeds & Confessions one names Trent, and needs no change for Session 22.
