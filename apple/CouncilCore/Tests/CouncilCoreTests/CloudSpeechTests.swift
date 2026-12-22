@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import CouncilCore
 
@@ -81,6 +82,48 @@ struct CloudSpeechTests {
         }
     }
 
+    @Test func soundThatCannotBeSpeechIsRefused() throws {
+        // Words where a WAV was asked for would play as noise.
+        #expect(throws: CloudSpeechError.noAudio(.xai)) {
+            try CloudSpeechRequest.decode(Data("Service unavailable".utf8), from: .xai)
+        }
+        #expect(throws: CloudSpeechError.noAudio(.xai)) {
+            try CloudSpeechRequest.decode(PCMAudio.wavData([0.1], sampleRate: 2_000_000_000), from: .xai)
+        }
+        let pcm = try JSONSerialization.data(withJSONObject: [
+            "candidates": [["content": ["parts": [["inlineData": ["mimeType": "audio/L16;rate=1",
+                                                                   "data": Data([0, 1]).base64EncodedString()]]]]]],
+        ])
+        #expect(throws: CloudSpeechError.noAudio(.gemini)) {
+            try CloudSpeechRequest.decode(pcm, from: .gemini)
+        }
+    }
+
+    @Test func aSavedLineCutShortIsNotUsed() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "line-\(UUID()).wav")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let whole = PCMAudio.wavData([0, 0.5, -0.5, 1], sampleRate: 24_000)
+        try whole.write(to: file)
+        #expect(CloudSpeechEngine.saved(at: file)?.samples.count == 4)
+        for length in [0, 10, 44, whole.count - 2, whole.count - 1] {
+            try whole.prefix(length).write(to: file)
+            #expect(CloudSpeechEngine.saved(at: file) == nil, "\(length) bytes")
+        }
+    }
+
+    @Test @MainActor func aVoiceListThatCouldNotBeFetchedIsAskedForAgain() async throws {
+        let secrets = InMemorySecretStore()
+        try secrets.setSecret("e-key", for: CloudVoiceProvider.elevenLabsAccount)
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [VoiceListServer.self]
+        let engine = CloudSpeechEngine(secrets: secrets, session: URLSession(configuration: configuration),
+                                       cacheDirectory: nil)
+        #expect(await engine.voices().isEmpty)
+        #expect(await engine.voices().map(\.name) == ["Rachel"])
+        #expect(await engine.voices().map(\.name) == ["Rachel"])
+        #expect(VoiceListServer.asked.withLock { $0 } == 2, "a list once fetched is kept")
+    }
+
     @Test func refusalsSayWhatToDo() {
         let body = Data(#"{"error":{"message":"API key not valid"}}"#.utf8)
         let error = CloudSpeechRequest.failure(status: 401, body: body, provider: .gemini)
@@ -125,5 +168,26 @@ struct CloudSpeechTests {
         let left = try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
         #expect(left == ["middle", "new"])
         #expect(CloudSpeechEngine.cacheName("a") != CloudSpeechEngine.cacheName("b"))
+    }
+}
+
+/// Refuses the first request, then lists one voice.
+private final class VoiceListServer: URLProtocol, @unchecked Sendable {
+    static let asked = Mutex(0)
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        let first = Self.asked.withLock { asked in
+            asked += 1
+            return asked == 1
+        }
+        let response = HTTPURLResponse(url: request.url!, statusCode: first ? 503 : 200, httpVersion: "HTTP/1.1",
+                                       headerFields: ["Content-Type": "application/json"])!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(#"{"voices":[{"voice_id":"r1","name":"Rachel - Calm"}]}"#.utf8))
+        client?.urlProtocolDidFinishLoading(self)
     }
 }

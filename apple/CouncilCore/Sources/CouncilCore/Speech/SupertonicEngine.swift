@@ -31,6 +31,9 @@ public final class SupertonicEngine: SpeechEngine {
     /// Called when the voices on offer change (a download finishing, a
     /// delete), so the player can list them again.
     @ObservationIgnored public var onVoicesChanged: (() -> Void)?
+    /// Called before the model is deleted, so the player can stop asking it
+    /// for lines.
+    @ObservationIgnored var onRemoving: (() -> Void)?
 
     public var model: LocalModel { SupertonicModel.model }
 
@@ -139,6 +142,7 @@ public final class SupertonicEngine: SpeechEngine {
             downloadTask.cancel()
             await downloadTask.value
         }
+        onRemoving?()
         player.stop()
         lines.forEach { $0.cancel() }
         lines = []
@@ -205,6 +209,11 @@ public final class SupertonicEngine: SpeechEngine {
         lines.append(line)
         while lines.count > Self.cacheLimit {
             lines.removeFirst().cancel()
+        }
+        // One made ahead that failed is let go of at once, so that it is made
+        // afresh when its turn comes.
+        Task { [weak self] in
+            if case .failure = await task.result { self?.lines.removeAll { $0 === line } }
         }
         return line
     }

@@ -5,10 +5,15 @@ import GRDB
 /// fixtures were generated against, unpacked once per test run into a
 /// temporary file and opened read-only.
 enum GoldenCorpus {
+    /// Removed when the tests end: the copy is large, and every run makes one.
+    private static let directory: URL = {
+        atexit { try? FileManager.default.removeItem(at: GoldenCorpus.directory) }
+        return FileManager.default.temporaryDirectory
+            .appending(path: "CouncilCoreTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+    }()
+
     static let database: DatabaseQueue = {
         let source = Repo.asset("theology.db.gz")
-        let directory = FileManager.default.temporaryDirectory
-            .appending(path: "CouncilCoreTests-\(UUID().uuidString)", directoryHint: .isDirectory)
         let destination = directory.appending(path: "theology.db")
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
