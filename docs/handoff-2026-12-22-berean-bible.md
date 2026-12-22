@@ -83,7 +83,7 @@ fragments are there.
 1. Publish `dist/corpus-v22` as the GitHub release `corpus-v22`, marked latest
    (Captain's step).
 2. Regenerate the website's catalogue into a checkout of the website's
-   repository:
+   repository, and commit the JSON there in a pull request of its own:
 
 ```bash
 python3 tools/export_catalogue.py --out <site>/public/council/assets/data/sources.json
