@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../reader/passage_reader.dart';
 import '../services/database_service.dart';
+import '../services/scripture_index.dart';
 import '../services/settings_provider.dart';
 import '../services/settings_service.dart';
 import '../services/reading_plans.dart';
@@ -13,6 +14,7 @@ import '../speech/read_aloud_player.dart';
 import '../speech/speech_voice.dart';
 import '../theme/floating_insets.dart';
 import '../theme/floating_controls.dart';
+import '../widgets/verse_sheet.dart';
 
 /// Read a work straight through, one section at a time.
 ///
@@ -44,6 +46,10 @@ class SourceReaderScreen extends StatefulWidget {
   /// Search ("Romans 3:28"). `last` null marks to the end of the section.
   final ({int first, int? last})? initialVerses;
 
+  /// Where in [initialUnitId]'s text to open, in UTF-16 units: the place a
+  /// verse sheet's entry points to.
+  final int? initialOffset;
+
   const SourceReaderScreen({
     super.key,
     required this.sourceId,
@@ -52,6 +58,7 @@ class SourceReaderScreen extends StatefulWidget {
     this.initialUnitId,
     this.initialFind,
     this.initialVerses,
+    this.initialOffset,
   });
 
   @override
@@ -88,6 +95,9 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   /// The section read-aloud was last heard in, to tell whether the reader is
   /// following it (still on that section) when it moves on to the next.
   int? _lastSpokenUnit;
+
+  /// Whether this is a Bible the verse sheet can answer for.
+  bool _kjvNumbered = false;
 
   @override
   void initState() {
@@ -156,6 +166,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
       SELECT id, title, unit_number FROM content_units
       WHERE source_id = ? ORDER BY sequence
     ''', [widget.sourceId]);
+    final kjvNumbered = await db.isKjvNumbered(widget.sourceId);
     final plans = await ReadingPlanStore().load();
     final mcheyne = plans.any((p) => p.schedule != null)
         ? await ReadingSchedule.loadMcheyne()
@@ -163,6 +174,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     if (!mounted) return;
     setState(() {
       _sections = sections;
+      _kjvNumbered = kjvNumbered;
       _mcheyne = mcheyne;
       _plans = [
         for (final p in plans)
@@ -184,6 +196,8 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     await _open(start.clamp(0, sections.length - 1));
     final find = widget.initialFind;
     if (unitIndex != null && find != null) _scrollToText(find);
+    final offset = widget.initialOffset;
+    if (unitIndex != null && offset != null) _scrollToOffset(offset);
   }
 
   /// Brings [text] in the open section into view once it is laid out: as far
@@ -192,8 +206,12 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   /// enough to land on a day's title among a handful of days.
   void _scrollToText(String text) {
     final content = _current?['content'] as String? ?? '';
-    final at = content.indexOf(text);
-    if (at <= 0) return;
+    _scrollToOffset(content.indexOf(text));
+  }
+
+  void _scrollToOffset(int at) {
+    final content = _current?['content'] as String? ?? '';
+    if (at <= 0 || at > content.length) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
       final position = _scroll.position;
@@ -412,6 +430,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                                   _current?['id'] == widget.initialUnitId
                               ? widget.initialVerses
                               : null,
+                          onStudyVerse: _kjvNumbered ? _studyVerse : null,
                           // Clear of the pager floating below. The
                           // selection toolbar is an overlay entry, so it
                           // measures from the true screen edge — hence the
@@ -451,6 +470,12 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                   ),
                 ),
     );
+  }
+
+  Future<void> _studyVerse(int number, String words) async {
+    final verse = VerseKey.of(_current?['title'] as String?, number);
+    if (verse == null) return;
+    await showVerseSheet(context, verse: verse, words: words);
   }
 
   /// A jump list, because 1,189 chapters cannot be paged through.

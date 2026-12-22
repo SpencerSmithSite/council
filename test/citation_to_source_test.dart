@@ -49,7 +49,7 @@ void main() {
     await corpus.execute('CREATE TABLE source_types (id INTEGER PRIMARY KEY, '
         'name TEXT)');
     await corpus.execute('CREATE TABLE sources (id INTEGER PRIMARY KEY, '
-        'title TEXT, author TEXT, date_composed TEXT, source_url TEXT, '
+        'slug TEXT, title TEXT, author TEXT, date_composed TEXT, source_url TEXT, '
         'license TEXT, tradition_id INTEGER, source_type_id INTEGER)');
     await corpus.execute('CREATE TABLE content_units (id INTEGER PRIMARY KEY, '
         'source_id INTEGER, sequence INTEGER, title TEXT, unit_number INTEGER, '

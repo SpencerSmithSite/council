@@ -50,6 +50,10 @@ class PassageReader extends StatefulWidget {
   /// the end. The marks go once the reader starts selecting.
   final ({int first, int? last})? markedVerses;
 
+  /// Opens the verse sheet on a verse, by its number and words. Null where
+  /// the passage isn't a chapter of a Bible the index numbers.
+  final Future<void> Function(int verse, String words)? onStudyVerse;
+
   const PassageReader({
     super.key,
     required this.contentUnitId,
@@ -61,6 +65,7 @@ class PassageReader extends StatefulWidget {
     this.speakingStart,
     this.speakingEnd,
     this.markedVerses,
+    this.onStudyVerse,
   });
 
   @override
@@ -232,6 +237,7 @@ class _PassageReaderState extends State<PassageReader> {
                   onNote: _note,
                   onAsk: _ask,
                   onHighlight: _pickHighlight,
+                  onStudy: _studyVerse == null ? null : _study,
                 )
               : const SizedBox.shrink(),
         ),
@@ -253,6 +259,23 @@ class _PassageReaderState extends State<PassageReader> {
   }
 
   // -------------------------------------------------------------------- actions
+
+  /// The one verse selected, when the verse sheet can open on it.
+  PassageSegment? get _studyVerse {
+    if (widget.onStudyVerse == null || _selected.length != 1) return null;
+    if (_passage.kind != SegmentKind.verse) return null;
+    final segment = _selectedSegments.single;
+    return segment.number == null ? null : segment;
+  }
+
+  /// Opens the verse sheet. The selection ends, as it does with every other
+  /// action: the toolbar sits above every route, and the sheet leads to others.
+  Future<void> _study() async {
+    final verse = _studyVerse;
+    if (verse == null) return;
+    _clearSelection();
+    await widget.onStudyVerse!(verse.number!, verse.text);
+  }
 
   /// The passage as it should leave the app: the words, then where they came
   /// from. A quotation without its reference is the thing this whole app
