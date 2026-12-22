@@ -42,6 +42,41 @@ public enum ReadingLine {
         }
         return across?.id ?? above?.id
     }
+
+    /// The sections of a lazy stack, by what they report: where each was laid
+    /// out, and whether it is on screen. Only one on screen can be the one
+    /// being read.
+    ///
+    /// A position alone isn't enough. On its way to a far-off section the
+    /// lazy stack lays out others that it never brings on screen, from its
+    /// estimate of where they are. Those report a position, but never appear,
+    /// so they never disappear either, and what they reported stayed behind:
+    /// Romans 3 opened with "1 Corinthians 11" in the title bar and saved as
+    /// the reader's place, whichever way the page was scrolled afterwards.
+    public struct Sections<ID: Hashable> {
+        private var spans: [ID: Span] = [:]
+        private var onScreen: Set<ID> = []
+
+        public init() {}
+
+        /// Section `id` was laid out at `span`, on screen or not.
+        public mutating func moved(_ id: ID, to span: Span) { spans[id] = span }
+
+        /// Section `id` came on screen. Its position may be known already:
+        /// it is laid out first, and may not move again.
+        public mutating func appeared(_ id: ID) { onScreen.insert(id) }
+
+        /// Section `id` left the screen; its last position says nothing now.
+        public mutating func left(_ id: ID) {
+            onScreen.remove(id)
+            spans[id] = nil
+        }
+
+        /// The section at `line`, of those on screen (`ReadingLine.section`).
+        public func section(at line: Double) -> ID? {
+            ReadingLine.section(at: line, in: spans.filter { onScreen.contains($0.key) })
+        }
+    }
 }
 
 /// Whether the reader read a chapter to its end: the page settled on the

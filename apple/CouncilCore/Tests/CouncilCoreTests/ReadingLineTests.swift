@@ -44,6 +44,48 @@ import Testing
                                   2: Span(top: -20, bottom: 800)]
         #expect(ReadingLine.section(at: 1, in: spans) == 2)
     }
+
+    /// Romans 3 (1048) opened on the Mac, as its sections reported it: on the
+    /// way there the lazy stack laid out 1 Corinthians 10 to 13 (1071 to
+    /// 1074) and never showed them, so nothing ever took their positions
+    /// away. 1072's, with the greater top, won from then on.
+    @Test func aSectionLaidOutButNeverShownIsNotTheOneBeingRead() {
+        var sections = ReadingLine.Sections<Int>()
+        sections.moved(1071, to: Span(top: -1409, bottom: -409))
+        sections.moved(1072, to: Span(top: -409, bottom: 590))
+        sections.moved(1073, to: Span(top: 590, bottom: 1590))
+        #expect(sections.section(at: 1) == nil)
+
+        sections.moved(1048, to: Span(top: -837, bottom: 355))
+        sections.moved(1049, to: Span(top: 355, bottom: 1548))
+        sections.appeared(1048)
+        sections.appeared(1049)
+        #expect(sections.section(at: 1) == 1048)
+        sections.moved(1048, to: Span(top: -1300, bottom: -108))
+        sections.moved(1049, to: Span(top: -108, bottom: 1085))
+        #expect(sections.section(at: 1) == 1049)
+    }
+
+    /// A section is laid out before it appears, and may not move again.
+    @Test func aSectionCountsFromTheMomentItAppears() {
+        var sections = ReadingLine.Sections<Int>()
+        sections.moved(7, to: Span(top: 0, bottom: 900))
+        #expect(sections.section(at: 1) == nil)
+        sections.appeared(7)
+        #expect(sections.section(at: 1) == 7)
+    }
+
+    @Test func aSectionThatLeftIsForgottenUntilItIsLaidOutAgain() {
+        var sections = ReadingLine.Sections<Int>()
+        sections.moved(7, to: Span(top: -200, bottom: 900))
+        sections.appeared(7)
+        sections.left(7)
+        #expect(sections.section(at: 1) == nil)
+        sections.appeared(7)
+        #expect(sections.section(at: 1) == nil)
+        sections.moved(7, to: Span(top: -50, bottom: 1050))
+        #expect(sections.section(at: 1) == 7)
+    }
 }
 
 @MainActor

@@ -252,8 +252,7 @@ struct SourceReaderView: View {
                             proxy.frame(in: .scrollView)
                         } action: { frame in
                             reader.sectionMoved(section.id, top: Double(frame.minY),
-                                                bottom: Double(frame.maxY),
-                                                line: Double(Self.readingLine))
+                                                bottom: Double(frame.maxY))
                         }
                 }
             }
@@ -278,11 +277,6 @@ struct SourceReaderView: View {
     private var anchor: Range<Int>? {
         initialOffset.flatMap { $0 > 0 ? $0..<($0 + 40) : nil }
     }
-
-    /// How far below the top of the visible area a section must reach to be
-    /// the one being read: a hair, so a heading that has just gone under
-    /// the bar has taken over.
-    private static let readingLine: CGFloat = 1
 
     /// Scrolls the first search mark to a quarter of the way down the
     /// screen, unless it's already comfortably in view (a hit in verse 1) or
