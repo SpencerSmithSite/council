@@ -465,7 +465,12 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       context,
       MaterialPageRoute(builder: (_) => const ChatHistoryScreen()),
     );
-    if (id == null || !mounted) return;
+    if (!mounted) return;
+    if (id == null) {
+      // Nothing chosen, but the open thread may have been deleted there.
+      await _chatKey.currentState?.leaveIfDeleted();
+      return;
+    }
     setState(() => _area = _Area.ask);
     await _chatKey.currentState?.openConversation(id);
   }

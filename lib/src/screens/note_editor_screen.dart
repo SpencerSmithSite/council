@@ -38,26 +38,119 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   bool _deleted = false;
 
+  /// The note's row. Only ever changes if the row has gone from under the
+  /// screen, when what the reader wrote is stored as a new note.
+  late int _noteId = widget.note.id;
+
+  /// What the database holds, which is not always what [NoteEditorScreen.note]
+  /// said when the screen opened.
+  late String _saved = widget.note.body;
+
+  bool get _unsaved => _body.text.trim() != _saved;
+
+  /// Whether the last build let the back gesture through; see [build].
+  late bool _couldPop = !_unsaved;
+
+  @override
+  void initState() {
+    super.initState();
+    _body.addListener(_textChanged);
+  }
+
+  void _textChanged() {
+    if (_couldPop == _unsaved) setState(() {});
+  }
+
   @override
   void dispose() {
     _body.dispose();
     super.dispose();
   }
 
-  /// Persist, or — for a note that was created by the act of opening this
-  /// screen and never written in — remove it again.
+  /// Stores what is written so far, and says whether it is safe.
+  ///
+  /// [_saved] moves only once the write has succeeded, so a write that fails
+  /// is still owed and the screen still knows it.
+  Future<bool> _save() async {
+    final body = _body.text.trim();
+    if (_deleted || body == _saved) return true;
+    try {
+      if (!await _annotations.updateNoteBody(_noteId, body)) {
+        final note = widget.note;
+        final stored = await _annotations.createNote(
+          contentUnitId: note.contentUnitId,
+          charStart: note.charStart,
+          charEnd: note.charEnd,
+          quote: note.quote,
+          body: body,
+          sourceTitle: note.sourceTitle,
+          unitTitle: note.unitTitle,
+          reference: note.reference,
+        );
+        _noteId = stored.id;
+      }
+      _saved = body;
+      if (mounted) setState(() {});
+      return true;
+    } catch (e) {
+      debugPrint('[notes] could not save note $_noteId: $e');
+      return false;
+    }
+  }
+
+  /// Saves, and if that fails asks whether to go on without saving. True when
+  /// the reader can leave what they wrote behind.
+  Future<bool> _saveOrAsk() async {
+    if (await _save()) return true;
+    if (!mounted) return false;
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('This note could not be saved'),
+        content: const Text('What you wrote is still here. Try again, or copy '
+            'it somewhere safe before you leave.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Leave without saving'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Keep editing'),
+          ),
+        ],
+      ),
+    );
+    return leave ?? false;
+  }
+
+  bool _leaving = false;
+
+  /// The back gesture, held until the note is stored. A second one while it
+  /// is waits for the first, rather than closing the screen underneath too.
+  Future<void> _saveAndLeave() async {
+    if (_leaving) return;
+    _leaving = true;
+    try {
+      if (await _saveOrAsk() && mounted) Navigator.pop(context);
+    } finally {
+      _leaving = false;
+    }
+  }
+
+  /// Removes a note that was created by the act of opening this screen and
+  /// never written in.
   ///
   /// Without this, tapping "note" and changing your mind would leave a bare
-  /// quotation in the Notes list forever.
-  Future<void> _commit() async {
-    if (_deleted) return;
-    final body = _body.text.trim();
-    if (body.isEmpty && widget.note.body.isEmpty && !widget.note.unplaced) {
-      await _annotations.deleteNote(widget.note.id);
-      return;
-    }
-    if (body != widget.note.body) {
-      await _annotations.updateNoteBody(widget.note.id, body);
+  /// quotation in the Notes list forever. Only on the way out: going to look
+  /// at the passage and coming back to write is not changing your mind.
+  Future<void> _discardIfNeverWritten() async {
+    if (_deleted || _saved.isNotEmpty || widget.note.body.isNotEmpty) return;
+    if (_body.text.trim().isNotEmpty || widget.note.unplaced) return;
+    try {
+      await _annotations.deleteNote(_noteId);
+    } catch (e) {
+      debugPrint('[notes] could not discard empty note $_noteId: $e');
     }
   }
 
@@ -82,7 +175,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
     if (confirmed != true) return;
 
-    await _annotations.deleteNote(widget.note.id);
+    await _annotations.deleteNote(_noteId);
     _deleted = true;
     if (mounted) Navigator.pop(context);
   }
@@ -93,10 +186,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final scheme = theme.colorScheme;
     final note = widget.note;
 
+    // Unsaved words hold the screen open until they are stored. With nothing
+    // to save the gesture goes straight through, animation and all.
+    _couldPop = _deleted || !_unsaved;
+
     return PopScope(
-      canPop: true,
+      canPop: _couldPop,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) _commit();
+        if (didPop) {
+          _discardIfNeverWritten();
+        } else {
+          _saveAndLeave();
+        }
       },
       child: Scaffold(
         appBar: AppBar(
@@ -167,7 +268,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                             if (!note.unplaced && note.contentUnitId != null)
                               TextButton(
                                 onPressed: () async {
-                                  await _commit();
+                                  if (!await _saveOrAsk()) return;
                                   if (!context.mounted) return;
                                   Navigator.push(
                                     context,

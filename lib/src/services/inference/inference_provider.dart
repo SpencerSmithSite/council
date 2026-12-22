@@ -31,6 +31,22 @@ class InferenceProvider extends ChangeNotifier {
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
   );
 
+  /// [readKey] and [writeKey] stand in for the platform's key store in tests.
+  /// Writing null deletes.
+  InferenceProvider({
+    Future<String?> Function(String name)? readKey,
+    Future<void> Function(String name, String? value)? writeKey,
+  })  : _secureRead = readKey ?? ((name) => _secure.read(key: name)),
+        _secureWrite = writeKey ??
+            ((name, value) => value == null
+                ? _secure.delete(key: name)
+                : _secure.write(key: name, value: value));
+
+  final Future<String?> Function(String name) _secureRead;
+  final Future<void> Function(String name, String? value) _secureWrite;
+
+  static String _keyName(CloudProvider provider) => 'api_key_${provider.id}';
+
   String _backendId = 'none';
   String _ollamaHost = OllamaBackend.defaultHost;
   String _ollamaModel = OllamaBackend.defaultModel;
@@ -152,9 +168,11 @@ class InferenceProvider extends ChangeNotifier {
     _isLoaded = true;
     notifyListeners();
     unawaited(refreshStatus());
+    final chosen = _localModelId;
     unawaited(LocalModelUpgrade.run(
-      currentId: _localModelId,
+      currentId: chosen,
       inUse: _backendId == LocalModelBackend.backendId,
+      stillChosen: () => _localModelId == chosen,
       select: setLocalModel,
       onChange: notifyListeners,
     ));
@@ -201,7 +219,7 @@ class InferenceProvider extends ChangeNotifier {
 
   Future<String> _readKey(CloudProvider provider) async {
     try {
-      return await _secure.read(key: 'api_key_${provider.id}') ?? '';
+      return await _secureRead(_keyName(provider)) ?? '';
     } catch (_) {
       // Keychain can be unavailable (locked device, unsupported platform);
       // treat that as "no key" rather than crashing the app.
@@ -228,15 +246,25 @@ class InferenceProvider extends ChangeNotifier {
     await refreshStatus();
   }
 
+  /// Which switch of provider is the latest, so that a slower one finishing
+  /// after it changes nothing.
+  int _providerSwitch = 0;
+
   Future<void> setCloudProvider(CloudProvider provider) async {
+    final switching = ++_providerSwitch;
+    // Read before anything changes. The provider and its key move together:
+    // one ahead of the other would send one service's key to another.
+    final key = await _readKey(provider);
+    if (switching != _providerSwitch) return;
     _cloudProvider = provider;
     _cloudModel = provider.defaultModel;
-    _cloudKey = await _readKey(provider);
+    _cloudKey = key;
     notifyListeners();
 
     final prefs = await SharedPreferences.getInstance();
+    if (switching != _providerSwitch) return;
     await prefs.setString(_cloudProviderKey, provider.id);
-    await prefs.setString(_cloudModelKey, _cloudModel);
+    await prefs.setString(_cloudModelKey, provider.defaultModel);
     await refreshStatus();
   }
 
@@ -254,26 +282,47 @@ class InferenceProvider extends ChangeNotifier {
     await prefs.setString(_cloudModelKey, model);
   }
 
-  /// Saves the custom service's address, trimmed.
-  Future<void> setCustomBaseUrl(String url) async {
-    _customBaseUrl = url.trim();
+  /// Saves the custom service's address, trimmed. True when that removed the
+  /// saved key.
+  ///
+  /// A key belongs to the service it was entered for, so moving to a different
+  /// server ([CloudProvider.customOrigin]) removes it rather than sending it
+  /// somewhere the reader never meant it to go. A different path on the same
+  /// server keeps it. The key goes first: if it can't be removed this throws,
+  /// and the address stays as it was.
+  Future<bool> setCustomBaseUrl(String url) async {
+    final address = url.trim();
+    final before = CloudProvider.customOrigin(_customBaseUrl);
+    final moved =
+        before != null && before != CloudProvider.customOrigin(address);
+    var removed = false;
+    if (moved) {
+      const custom = CloudProvider.custom;
+      removed = (await _secureRead(_keyName(custom)) ?? '').isNotEmpty;
+      if (removed) await _secureWrite(_keyName(custom), null);
+      if (_cloudProvider == custom) _cloudKey = '';
+    }
+    _customBaseUrl = address;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_customBaseUrlKey, _customBaseUrl);
+    await prefs.setString(_customBaseUrlKey, address);
     await refreshStatus();
+    return removed;
   }
 
+  /// Saves [key] for the current provider; empty removes it. Throws, changing
+  /// nothing, when the key store won't take it, so that the app never says a
+  /// key is saved that will be gone at the next launch.
   Future<void> setCloudKey(String key) async {
-    _cloudKey = key.trim();
-    notifyListeners();
-
-    final name = 'api_key_${_cloudProvider.id}';
-    if (_cloudKey.isEmpty) {
-      await _secure.delete(key: name);
-    } else {
-      await _secure.write(key: name, value: _cloudKey);
+    final provider = _cloudProvider;
+    final value = key.trim();
+    await _secureWrite(_keyName(provider), value.isEmpty ? null : value);
+    // The reader may have gone on to another provider while it was stored.
+    if (_cloudProvider == provider) {
+      _cloudKey = value;
+      notifyListeners();
+      await refreshStatus();
     }
-    await refreshStatus();
   }
 
   /// Re-ask the platform, for a reader returning from iOS Settings having just
@@ -291,11 +340,18 @@ class InferenceProvider extends ChangeNotifier {
     await refreshStatus();
   }
 
+  /// Which status check is the latest. An unreachable host can take seconds
+  /// to answer, and its result is no use once the reader has changed backend.
+  int _statusCheck = 0;
+
   Future<void> refreshStatus() async {
+    final check = ++_statusCheck;
     // Construct the backend once so the status check and the warm-up act on the
     // same instance/config.
     final active = backend;
-    _status = await active.checkStatus();
+    final status = await active.checkStatus();
+    if (check != _statusCheck) return;
+    _status = status;
     notifyListeners();
 
     // When Ollama is the reachable backend, warm its model now — on app start,

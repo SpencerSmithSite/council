@@ -183,24 +183,28 @@ class AnnotationService {
     final db = await _db;
     final now = DateTime.now();
 
-    await db.delete(
-      'highlights',
-      where:
-          'unplaced != 1 AND content_unit_id = ? AND char_start < ? AND ? < char_end',
-      whereArgs: [contentUnitId, charEnd, charStart],
-    );
+    // One transaction, so the old mark goes only if the new one takes its
+    // place: recolouring a verse must never end with no mark at all.
+    final id = await db.transaction((txn) async {
+      await txn.delete(
+        'highlights',
+        where: 'unplaced != 1 AND content_unit_id = ? '
+            'AND char_start < ? AND ? < char_end',
+        whereArgs: [contentUnitId, charEnd, charStart],
+      );
 
-    final id = await db.insert('highlights', {
-      'content_unit_id': contentUnitId,
-      'char_start': charStart,
-      'char_end': charEnd,
-      'colour': colour,
-      'quote': quote,
-      'source_title': sourceTitle,
-      'unit_title': unitTitle,
-      'reference': reference,
-      'created_at': now.toIso8601String(),
-      'updated_at': now.toIso8601String(),
+      return txn.insert('highlights', {
+        'content_unit_id': contentUnitId,
+        'char_start': charStart,
+        'char_end': charEnd,
+        'colour': colour,
+        'quote': quote,
+        'source_title': sourceTitle,
+        'unit_title': unitTitle,
+        'reference': reference,
+        'created_at': now.toIso8601String(),
+        'updated_at': now.toIso8601String(),
+      });
     });
 
     return Highlight(
@@ -343,14 +347,16 @@ class AnnotationService {
     return Note.fromRow({...values, 'id': id});
   }
 
-  Future<void> updateNoteBody(int id, String body) async {
+  /// Stores [body], and says whether the note was there to store it in.
+  Future<bool> updateNoteBody(int id, String body) async {
     final db = await _db;
-    await db.update(
+    final changed = await db.update(
       'notes',
       {'body': body, 'updated_at': DateTime.now().toIso8601String()},
       where: 'id = ?',
       whereArgs: [id],
     );
+    return changed > 0;
   }
 
   Future<void> deleteNote(int id) async {

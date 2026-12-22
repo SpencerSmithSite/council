@@ -377,6 +377,77 @@ void main() {
     service.dispose();
   });
 
+  // The second fragment fails its checksum, so the first is merged with no
+  // collection recorded (expected/4-alpha-without-collection.json).
+  test('a download that fails partway is searched, and cleared up later',
+      () async {
+    var changed = 0;
+    Future<(PackService, PackManifest)> serve(String dir) async {
+      final release = _Release(dir);
+      final service = PackService(
+        db,
+        client: release.client,
+        manifestUrl: release.manifestUrl,
+        onContentChanged: () async => changed++,
+      );
+      return (service, await service.fetchManifest());
+    }
+
+    Collection named(PackManifest manifest, String id) =>
+        manifest.collections.firstWhere((c) => c.id == id);
+
+    final (broken, brokenList) = await serve('negative/checksum-mismatch');
+    await expectLater(
+        broken.install(named(brokenList, 'golden-all'), brokenList,
+            idSpace: appIdSpace),
+        throwsA(isA<PackException>()));
+    expect(changed, 1, reason: 'semantic search hears about what did arrive');
+    broken.dispose();
+
+    // Never tried again. It goes with the next collection removed, since no
+    // other collection has a claim on it.
+    final (service, manifest) = await serve('.');
+    await service.install(named(manifest, 'golden-beta'), manifest,
+        idSpace: appIdSpace);
+    expect(await service.installedFragments(), {'f-alpha', 'f-beta'});
+    await service.uninstall('golden-beta');
+    expect(await service.installedFragments(), isEmpty);
+    service.dispose();
+  });
+
+  test('a catalogue that names a file outside the download folder is refused',
+      () async {
+    final release = _Release('.');
+    final service = PackService(db,
+        client: release.client, manifestUrl: release.manifestUrl);
+    final published = _readJson('manifest.json') as Map<String, dynamic>;
+    for (final field in ['id', 'file']) {
+      for (final name in ['../elsewhere', '/tmp/x', r'..\x', '..', '']) {
+        final edited = json.decode(json.encode(published)) as Map;
+        final fragment = (edited['fragments'] as List).first as Map;
+        final old = fragment[field];
+        fragment[field] = name;
+        if (field == 'id') {
+          for (final c in edited['collections'] as List) {
+            final ids = (c as Map)['fragments'] as List;
+            c['fragments'] = [for (final id in ids) id == old ? name : id];
+          }
+        }
+        final manifest = PackManifest.parse(json.encode(edited));
+        await expectLater(
+            service.install(
+                manifest.collections
+                    .firstWhere((c) => c.id == 'golden-alpha'),
+                manifest,
+                idSpace: appIdSpace),
+            throwsA(isA<PackException>()),
+            reason: '$field "$name"');
+      }
+    }
+    expect(release.requests, isEmpty, reason: 'refused before downloading');
+    service.dispose();
+  });
+
   test('Browse starts a second download while the first is still going',
       () async {
     final release = _Release('.');

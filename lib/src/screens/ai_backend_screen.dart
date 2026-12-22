@@ -308,6 +308,7 @@ class _OllamaSettingsState extends State<_OllamaSettings> {
     // Persist the typed host before probing, so the rest of the app (status
     // banner, warm-up) is testing the same address the user just entered.
     await inference.setOllama(host: host);
+    if (!mounted) return;
 
     final service = OllamaService(baseUrl: host);
     final reachable = await service.isAvailable();
@@ -360,6 +361,7 @@ class _OllamaSettingsState extends State<_OllamaSettings> {
       _model.clear();
       await inference.setOllama(model: '');
     }
+    if (!mounted) return;
 
     setState(() {
       _testing = false;
@@ -578,18 +580,30 @@ class _CloudSettingsState extends State<_CloudSettings> {
       _testMessage = null;
     });
     _address.text = address;
-    if (address != inference.customBaseUrl) {
-      await inference.setCustomBaseUrl(address);
+    final moved = address != inference.customBaseUrl;
+    if (moved) {
+      final saved = await _saveAddress(address);
+      if (!mounted) return;
+      if (!saved) {
+        setState(() => _testing = false);
+        return;
+      }
     }
     final typedModel = _model.text.trim();
     if ((_models == null || _models!.isEmpty) &&
         typedModel != inference.customModel) {
       await inference.setCloudModel(typedModel);
     }
+    if (!mounted) return;
 
     final generation = ++_testGeneration;
     final active = inference.backend;
-    final savedKey = active is CloudBackend ? active.apiKey : '';
+    // Only the custom service's own key: the reader may have moved to another
+    // provider since pressing the button.
+    final savedKey =
+        active is CloudBackend && active.provider == CloudProvider.custom
+            ? active.apiKey
+            : '';
     final typedKey = _key.text.trim();
     final probe = CloudBackend(
       provider: CloudProvider.custom,
@@ -630,12 +644,25 @@ class _CloudSettingsState extends State<_CloudSettings> {
     // for the reader to choose rather than picking by sort order.
     final current = _model.text.trim();
     final chosen = found.contains(current) ? current : null;
+    final count = '${found.length} model${found.length == 1 ? '' : 's'}';
+    if (chosen == null && !moved && current.isNotEmpty) {
+      // The same service as before, so the model they chose there stands.
+      // Some services answer to names they don't list, and this test also
+      // runs by itself when the screen opens.
+      setState(() {
+        _testing = false;
+        _testOk = true;
+        _models = found;
+        _testMessage = 'Connected — $count available. "$current" is not one '
+            'of them: choose another below if it has stopped answering.';
+      });
+      return;
+    }
     _model.text = chosen ?? '';
     if ((chosen ?? '') != inference.customModel) {
       await inference.setCloudModel(chosen ?? '');
     }
     if (!mounted) return;
-    final count = '${found.length} model${found.length == 1 ? '' : 's'}';
     setState(() {
       _testing = false;
       _testOk = true;
@@ -644,6 +671,66 @@ class _CloudSettingsState extends State<_CloudSettings> {
           ? 'Connected — $count available.'
           : 'Connected — $count found. Now choose one below.';
     });
+  }
+
+  /// Saves the custom service's address, telling the reader if that removed
+  /// the key saved for the old one (unless [replacingKey], when they are
+  /// entering the new one now). False, with the reason shown, if it couldn't
+  /// be saved.
+  Future<bool> _saveAddress(String address, {bool replacingKey = false}) async {
+    try {
+      final keyRemoved =
+          await context.read<InferenceProvider>().setCustomBaseUrl(address);
+      if (keyRemoved && !replacingKey && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Your saved key was for the old address, so it was '
+              'removed. Enter one for this address if it needs it.'),
+        ));
+      }
+      return true;
+    } catch (e) {
+      debugPrint('[ai] could not save the address: $e');
+      if (mounted) {
+        setState(() => _addressError = 'The key saved for the old address '
+            'could not be removed, so the address was not changed. Try again.');
+      }
+      return false;
+    }
+  }
+
+  /// Saves the key being typed. For a custom service the address on screen is
+  /// saved first, because that is the service the key is for.
+  Future<void> _saveKey() async {
+    final inference = context.read<InferenceProvider>();
+    final key = _key.text.trim();
+    // An empty field is not a request to delete: Remove is for that.
+    if (key.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    final address = _address.text.trim();
+    if (inference.cloudProvider == CloudProvider.custom &&
+        address != inference.customBaseUrl &&
+        CloudProvider.customEndpoint(address) != null) {
+      if (!await _saveAddress(address, replacingKey: true) || !mounted) return;
+    }
+    if (await _storeKey(key)) _key.clear();
+  }
+
+  /// Stores [key] (empty removes the saved one), saying so if it fails.
+  Future<bool> _storeKey(String key) async {
+    try {
+      await context.read<InferenceProvider>().setCloudKey(key);
+      return mounted;
+    } catch (e) {
+      debugPrint('[ai] could not change the saved key: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(key.isEmpty
+              ? 'The key could not be removed. Try again.'
+              : 'The key could not be saved on this device. Try again.'),
+        ));
+      }
+      return false;
+    }
   }
 
   Widget _customAddress(BuildContext context) {
@@ -868,18 +955,13 @@ class _CloudSettingsState extends State<_CloudSettings> {
           Row(
             children: [
               FilledButton.tonal(
-                onPressed: () {
-                  context.read<InferenceProvider>().setCloudKey(_key.text);
-                  _key.clear();
-                  FocusScope.of(context).unfocus();
-                },
+                onPressed: _saveKey,
                 child: const Text('Save key'),
               ),
               if (inference.hasCloudKey) ...[
                 const SizedBox(width: 8),
                 TextButton(
-                  onPressed: () =>
-                      context.read<InferenceProvider>().setCloudKey(''),
+                  onPressed: () => _storeKey(''),
                   child: const Text('Remove'),
                 ),
               ],
@@ -1082,8 +1164,13 @@ class _LocalModelSettingsState extends State<LocalModelSettings> {
       ? '${(mb / 1024).toStringAsFixed(1)} GB'
       : '$mb MB';
 
+  /// Downloads [choice], if [onlyIf] allows it and there is room.
+  ///
+  /// [stillWanted] is asked last, with nothing left to wait for before the
+  /// download begins.
   Future<void> _download(LocalModelChoice choice,
-      {Future<bool> Function()? onlyIf}) async {
+      {Future<bool> Function()? onlyIf,
+      bool Function()? stillWanted}) async {
     // Checked here as well as shown above, so the refusal holds however the
     // button was reached — and checked at the moment of pressing, because the
     // reader may have freed space since the screen was drawn. Through
@@ -1094,7 +1181,7 @@ class _LocalModelSettingsState extends State<LocalModelSettings> {
     final started = await _downloads.startIf(choice, () async {
       if (onlyIf != null && !await onlyIf()) return false;
       roomy = await choice.fitsOnDisk();
-      return roomy;
+      return roomy && (stillWanted?.call() ?? true);
     });
     if (started != null) {
       await started;
@@ -1130,8 +1217,12 @@ class _LocalModelSettingsState extends State<LocalModelSettings> {
     // starting at once instead of its Download button for the seconds the
     // checks take.
     final selecting = inference.setLocalModel(id);
-    await _download(next, onlyIf: () async =>
-        !await next.isInstalled() && await next.fitsThisDevice());
+    // The checks take a moment, and a reader trying the sizes out may have
+    // moved to another by the end of them. That one has its own download.
+    await _download(next,
+        onlyIf: () async =>
+            !await next.isInstalled() && await next.fitsThisDevice(),
+        stillWanted: () => inference.localModel.id == id);
     await selecting;
   }
 

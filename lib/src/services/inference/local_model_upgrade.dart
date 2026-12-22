@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'local_model_backend.dart';
+import 'local_model_catalogue.dart';
 import 'local_model_downloads.dart';
 
 /// Replaces the reader's downloaded model with its successor, in the
@@ -15,8 +16,10 @@ import 'local_model_downloads.dart';
 /// stays selected and on disk while the new one downloads, the new one is
 /// loaded and asked one short question before anything changes, and only then
 /// is it selected and the old one deleted. Anything that goes wrong on the
-/// way leaves things exactly as they were, and that successor is not tried
-/// again until the list names a different one.
+/// way leaves things exactly as they were. A successor that can't answer, or
+/// whose download the reader stopped, is not tried again until the list names
+/// a different one; a download the network cut short is tried at the next
+/// launch.
 ///
 /// Only ever a model in the same place in the line: a successor is whatever
 /// names the reader's model in its `replaces`, so a reader who chose the
@@ -32,8 +35,8 @@ class LocalModelUpgrade {
   static const String lastFromKey = 'local_model_upgraded_from';
   static const String lastToKey = 'local_model_upgraded_to';
 
-  /// Successors that failed their download or their first answer, so a broken
-  /// one is not fetched again at every launch.
+  /// Successors that failed their first answer, or that the reader stopped
+  /// downloading, so they are not fetched again at every launch.
   static const String failedKey = 'local_model_upgrade_failed';
 
   /// What the reader's model [id] should become, following `replaces` through
@@ -70,19 +73,27 @@ class LocalModelUpgrade {
   /// something the screens show has changed.
   ///
   /// [inUse] is whether the downloaded model is the backend answering
-  /// questions. When it isn't, the choice still moves on but nothing is
-  /// downloaded: a reader who has moved to another backend shouldn't find
-  /// gigabytes fetched for a model they aren't using.
+  /// questions. When it isn't, a model already on disk is left as it is: a
+  /// reader who has moved to another backend shouldn't find gigabytes fetched
+  /// for a model they aren't using, and moving the choice alone would leave
+  /// them without the one they have.
+  ///
+  /// [stillChosen] is asked again after the download, which can take an hour:
+  /// a reader who has picked another model by then keeps their pick.
   static Future<void> run({
     required String currentId,
     required bool inUse,
+    required bool Function() stillChosen,
     required Future<void> Function(String id) select,
     VoidCallback? onChange,
   }) async {
     if (_running || !LocalModelChoice.runsHere) return;
     _running = true;
     try {
-      final next = successor(currentId, LocalModelChoice.catalogue);
+      final next = successor(currentId, [
+        ...LocalModelChoice.catalogue,
+        ...LocalModelCatalogue.superseded,
+      ]);
       if (next == null) return;
       final current = LocalModelChoice.byId(currentId);
 
@@ -102,14 +113,27 @@ class LocalModelUpgrade {
       if (!await next.fitsThisDevice() || !await next.fitsOnDisk()) return;
       if (!await _unmetered()) return;
 
-      if (!await next.isInstalled() &&
-          !await LocalModelDownloads.instance.start(next)) {
-        throw StateError('${next.name} did not download');
+      // Only what this upgrade fetched is its own to delete again. A reader
+      // may have downloaded the newer model themselves, or be doing so now.
+      final downloads = LocalModelDownloads.instance;
+      final ours = !await next.isInstalled() && !downloads.isRunning(next.id);
+      if (!await next.isInstalled() && !await downloads.start(next)) {
+        // No error recorded means it was stopped rather than cut off.
+        if (downloads.errorOf(next.id) == null) await _remember(prefs, next);
+        debugPrint('[local_model] ${next.name} did not download');
+        return;
+      }
+      if (!stillChosen()) {
+        if (ours) await next.uninstall();
+        return;
       }
       if (!await _answers(next)) {
-        await next.uninstall();
-        throw StateError('${next.name} did not answer its first question');
+        await _remember(prefs, next);
+        if (ours) await next.uninstall();
+        debugPrint('[local_model] ${next.name} failed its first question');
+        return;
       }
+      if (!stillChosen()) return;
 
       await select(next.id);
       await current.uninstall();
@@ -118,19 +142,16 @@ class LocalModelUpgrade {
       onChange?.call();
     } catch (e) {
       debugPrint('[local_model] upgrade abandoned: $e');
-      try {
-        final next = successor(currentId, LocalModelChoice.catalogue);
-        if (next != null) {
-          final prefs = await SharedPreferences.getInstance();
-          final failed = prefs.getStringList(failedKey) ?? <String>[];
-          if (!failed.contains(next.id)) {
-            await prefs.setStringList(failedKey, [...failed, next.id]);
-          }
-        }
-      } catch (_) {}
     } finally {
       _running = false;
     }
+  }
+
+  static Future<void> _remember(
+      SharedPreferences prefs, LocalModelChoice next) async {
+    final failed = prefs.getStringList(failedKey) ?? <String>[];
+    if (failed.contains(next.id)) return;
+    await prefs.setStringList(failedKey, [...failed, next.id]);
   }
 
   /// Whether a large download is reasonable now: always on a computer, and on

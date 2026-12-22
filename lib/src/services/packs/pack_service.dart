@@ -229,6 +229,10 @@ class PackService {
       }
     }
 
+    for (final fragment in wanted) {
+      _checkNames(fragment);
+    }
+
     final total = wanted.fold(0, (sum, f) => sum + f.bytes);
     var done = 0;
 
@@ -236,10 +240,18 @@ class PackService {
       // Torn down inside the same call rather than beforehand, so a download
       // that fails leaves the old copy in place. Replacing content the reader
       // already has should never be able to end with them holding neither.
-      await _ensureFragment(
-        fragment,
-        onProgress: (received, _) => onProgress?.call(done + received, total),
-      );
+      try {
+        await _ensureFragment(
+          fragment,
+          onProgress: (received, _) =>
+              onProgress?.call(done + received, total),
+        );
+      } catch (_) {
+        // The ones before it are merged and stay, so that trying again only
+        // fetches the rest. Search has to be told about them all the same.
+        if (done > 0) await onContentChanged?.call();
+        rethrow;
+      }
       done += fragment.bytes;
       onProgress?.call(done, total);
     }
@@ -270,6 +282,21 @@ class PackService {
         (txn) => _purgeTraditions(txn, manifest.withdrawnTraditions));
 
     if (wanted.isNotEmpty || purged) await onContentChanged?.call();
+  }
+
+  static final RegExp _plainName = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]*$');
+
+  /// Refuses a fragment whose id or file is anything but a plain name. Both
+  /// become the names of files in the download folder, and one with a path in
+  /// it would land somewhere else.
+  static void _checkNames(Fragment fragment) {
+    if (_plainName.hasMatch(fragment.id) &&
+        _plainName.hasMatch(fragment.file)) {
+      return;
+    }
+    throw const PackException(
+        'The library catalogue names a file this app will not write. Try '
+        'again later.');
   }
 
   /// Delete the traditions named by [slugs] once no source is filed under
@@ -552,8 +579,11 @@ class PackService {
         .map((r) => r['fragment_id'] as String)
         .toSet();
 
-    final doomed = ownFragments.difference(stillNeeded);
+    // Fragments no installed collection needs, this one's and any that a
+    // download left behind when it failed partway and was never tried again:
+    // nothing else would ever remove those.
     final present = await installedFragments();
+    final doomed = ownFragments.union(present).difference(stillNeeded);
 
     await db.transaction((txn) async {
       for (final fragment in doomed) {
