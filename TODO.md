@@ -973,15 +973,13 @@ These are the things it found wrong or missing in the app as it stands.
 - **Two traditions are not in the taxonomy at all.** [#226](https://github.com/SpencerSmithSite/council/issues/226)
 - **Nine of the 31 families hold nothing** [#227](https://github.com/SpencerSmithSite/council/issues/227)
 
-- [ ] **Load the Project Gutenberg library.** All forty shortlisted entries are
-      parsed into five units files (*The Project Gutenberg library* in
-      `SOURCES.md`); none is in the corpus yet. Follow *Publishing a corpus
-      change* below for each file, and run `fetch` and `parse` first for the
-      two that are not in git. The Expositor's Bible and Maclaren's
-      *Expositions* go to two packs of their own under a new *Commentaries*
-      heading (Captain, 2026-12-21; fragments and both apps' heading are on
-      PR 202). Packs, rights and the exact commands:
-      `docs/handoff-2026-12-21-gutenberg-library.md`.
+- **The Project Gutenberg library.** [#231](https://github.com/SpencerSmithSite/council/issues/231)
+  Forty shortlisted entries, parsed into five units files on PR 202
+  (*The Project Gutenberg library* in `SOURCES.md`; commands in
+  `docs/handoff-2026-12-21-gutenberg-library.md`). Captain decided on
+  2026-12-21 that the Expositor's Bible and Maclaren's *Expositions* are two
+  packs of their own under a *Commentaries* heading, not part of the
+  Reformed, Anglican and Baptist packs.
 
 ## Known, small, deliberately not fixed yet
 
