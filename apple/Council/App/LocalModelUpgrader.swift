@@ -25,11 +25,13 @@ extension InferenceModel {
         // Unset means the choice already follows the published list's
         // recommendation, so there is nothing to move on.
         guard let currentID = settings.localModelID,
-              let next = LocalModelUpgrade.successor(of: currentID, in: LocalModel.catalogue + LocalModelCatalogue.superseded)
+              let next = LocalModelUpgrade.successor(of: currentID, in: LocalModel.catalogue + LocalModelCatalogue.superseded,
+                                                         retired: LocalModelCatalogue.retired)
         else { return }
         // Off means the model never changes by itself: neither one that is
         // downloaded nor one that has only been chosen.
-        guard defaults.object(forKey: LocalModelUpgrade.enabledKey) as? Bool ?? true else { return }
+        func enabled() -> Bool { defaults.object(forKey: LocalModelUpgrade.enabledKey) as? Bool ?? true }
+        guard enabled() else { return }
         let current = LocalModel.byID(currentID)
 
         // Nothing downloaded: nothing to lose, so the choice moves on and the
@@ -66,8 +68,8 @@ extension InferenceModel {
             return
         }
         // The download can take an hour. A reader who has picked another
-        // model by then keeps their pick.
-        guard settings.localModelID == currentID else {
+        // model by then, or turned this off, keeps what they have.
+        guard settings.localModelID == currentID, enabled() else {
             if ours { try? await downloads.delete(next) }
             return
         }
@@ -77,7 +79,7 @@ extension InferenceModel {
             if ours { try? await downloads.delete(next) }
             return
         }
-        guard settings.localModelID == currentID else { return }
+        guard settings.localModelID == currentID, enabled() else { return }
 
         settings.setLocalModel(next.id)
         try? await downloads.delete(current)

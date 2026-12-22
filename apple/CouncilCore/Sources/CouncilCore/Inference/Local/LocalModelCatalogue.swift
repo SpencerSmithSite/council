@@ -267,13 +267,18 @@ public enum LocalModelUpgrade {
     public static let failedKey = "local_model_upgrade_failed"
 
     /// What the reader's model `id` should become, following `replaces`
-    /// through any number of generations, or nil when nothing replaces it.
-    public static func successor(of id: String, in catalogue: [LocalModel]) -> LocalModel? {
+    /// through any number of generations, or nil when nothing replaces it. A
+    /// `retired` model, no longer published, is a step on the way to its own
+    /// successor and never where the line ends.
+    public static func successor(of id: String, in catalogue: [LocalModel],
+                                 retired: [LocalModel] = []) -> LocalModel? {
+        let gone = Set(retired.map(\.id))
         var found: LocalModel?
         var current = id
         var seen: Set<String> = [id]
-        while let next = catalogue.first(where: { $0.replaces.contains(current) }), seen.insert(next.id).inserted {
-            found = next
+        while let next = (catalogue + retired).first(where: { $0.replaces.contains(current) }),
+              seen.insert(next.id).inserted {
+            if !gone.contains(next.id) { found = next }
             current = next.id
         }
         return found

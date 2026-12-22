@@ -196,6 +196,12 @@ import Testing
         #expect(LocalModelUpgrade.successor(of: "b", in: list)?.id == "c")
     }
 
+    @Test func aModelNoLongerPublishedIsPassedThroughAndNeverChosen() {
+        let retired = [model("b", replaces: ["a"])]
+        #expect(LocalModelUpgrade.successor(of: "a", in: [model("c", replaces: ["b"])], retired: retired)?.id == "c")
+        #expect(LocalModelUpgrade.successor(of: "a", in: [model("z")], retired: retired) == nil)
+    }
+
     @Test func aCircleInTheListEnds() {
         let list = [model("b", replaces: ["a"]), model("a", replaces: ["b"])]
         #expect(LocalModelUpgrade.successor(of: "a", in: list)?.id == "b")

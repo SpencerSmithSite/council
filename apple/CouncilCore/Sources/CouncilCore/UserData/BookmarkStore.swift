@@ -87,7 +87,8 @@ public struct BookmarkStore: Sendable {
     /// over the key, which made the loss permanent. One bad entry should cost
     /// one bookmark. (It is dropped for good on the next write, as in Dart.)
     /// A value that isn't a string, isn't JSON or isn't a JSON array reads as
-    /// no bookmarks.
+    /// no bookmarks, and is set aside under `unreadableKey` before anything is
+    /// written over it.
     public func bookmarks() -> [Bookmark] {
         guard let text = defaults.object(forKey: Self.key) as? String,
               case .array(let entries)? = try? OrderedJSON.parse(Data(text.utf8))
@@ -135,7 +136,19 @@ public struct BookmarkStore: Sendable {
         defaults.set(value, forKey: Self.key)
     }
 
+    /// Where a list that can't be read at all is kept, so that the next
+    /// bookmark starts a new one without destroying it. As in Dart.
+    public static let unreadableKey = "bookmarks_unreadable"
+
+    private func setAsideIfUnreadable() {
+        guard let text = defaults.object(forKey: Self.key) as? String,
+              defaults.object(forKey: Self.unreadableKey) == nil else { return }
+        if case .array? = try? OrderedJSON.parse(Data(text.utf8)) { return }
+        defaults.set(text, forKey: Self.unreadableKey)
+    }
+
     private func save(_ list: [Bookmark]) {
+        setAsideIfUnreadable()
         defaults.set("[" + list.map(\.json).joined(separator: ",") + "]", forKey: Self.key)
     }
 }

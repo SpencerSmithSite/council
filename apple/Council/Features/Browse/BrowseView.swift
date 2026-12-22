@@ -693,7 +693,7 @@ struct PackDetailView: View {
     @ViewBuilder
     private var sections: some View {
         let groups = groups
-        if let error = library.error {
+        if let error = library.error(for: collection.id) {
             Section {
                 Label {
                     Text(error).foregroundStyle(palette.error)

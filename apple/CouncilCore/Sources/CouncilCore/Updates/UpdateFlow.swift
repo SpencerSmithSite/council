@@ -71,6 +71,8 @@ public final class UpdateFlow {
     /// that triggers it reappears.
     @ObservationIgnored private var checkedThisLaunch = false
     @ObservationIgnored private var downloadTask: Task<Void, Never>?
+    /// Which check is the latest; `dismiss` retires one still running too.
+    @ObservationIgnored private var checks = 0
 
     public init(service: UpdateService) {
         self.service = service
@@ -91,6 +93,8 @@ public final class UpdateFlow {
     /// who pressed Check Now sees it.
     public func check(quiet: Bool = false) async {
         guard !busy else { return }
+        checks += 1
+        let check = checks
         let before = stage
         if !quiet {
             stage = .checking
@@ -98,9 +102,10 @@ public final class UpdateFlow {
         }
         let asked = stage
         let found = await service.look()
-        // The launch check runs unseen, and the reader may have started a
-        // download of their own before it came back.
-        guard stage == asked else { return }
+        // The launch check runs unseen, and the reader may have checked for
+        // themselves, put an offer away or started a download before it came
+        // back.
+        guard stage == asked, check == checks else { return }
 
         if !found.answered {
             // Whatever was on offer still is.
@@ -190,6 +195,7 @@ public final class UpdateFlow {
     /// how to make that point.
     public func dismiss() {
         guard stage == .available || stage == .failed else { return }
+        checks += 1
         stage = .idle
         update = nil
         error = nil

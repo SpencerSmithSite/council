@@ -27,6 +27,14 @@ private func good(_ id: Int, _ title: String, _ day: String) -> String {
         #expect(store.count == 2)
     }
 
+    @Test func aListThatCannotBeReadAtAllIsSetAsideNotWrittenOver() {
+        storeRaw(#"[{"contentId":1,"#)
+        #expect(store.bookmarks().isEmpty)
+        store.add(contentId: 2, title: "Book II", source: "S", preview: nil)
+        #expect(store.bookmarks().map(\.contentId) == [2])
+        #expect(suite.defaults.string(forKey: BookmarkStore.unreadableKey) == #"[{"contentId":1,"#)
+    }
+
     /// One unreadable entry must cost one bookmark. Each kind of damage the
     /// Dart casts reject, among good entries.
     @Test func oneMalformedEntryCostsOneBookmark() {

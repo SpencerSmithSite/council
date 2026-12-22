@@ -36,6 +36,12 @@ final class PackLibrary {
     /// which ones the catalogue now offers in a newer version.
     private(set) var installedChecksums: [String: String?] = [:]
     private(set) var error: String?
+    /// The collection `error` is about, nil when it is about the catalogue.
+    private var errorID: String?
+
+    /// `error`, if it is about this collection's own download or removal.
+    func error(for id: String) -> String? { errorID == id ? error : nil }
+
     private(set) var loading = false
     /// The collections downloading, each with its progress in 0...1. Several
     /// at once: a reader who starts a second download while the first is
@@ -197,6 +203,7 @@ final class PackLibrary {
         guard let service, !loading else { return }
         loading = true
         error = nil
+        errorID = nil
         defer { loading = false }
         await loadInstalled()
         do {
@@ -243,6 +250,7 @@ final class PackLibrary {
         let id = collection.id
         downloads[id] = 0
         error = nil
+        errorID = nil
         defer { downloads[id] = nil }
         do {
             try await service.install(collection, from: manifest) { received, total in
@@ -261,6 +269,7 @@ final class PackLibrary {
         } catch {
             let failure = error.localizedDescription
             self.error = failure
+            errorID = id
             // After a failure too: the fragments merged before it are here to
             // stay.
             await loadInstalled()
@@ -285,11 +294,13 @@ final class PackLibrary {
         guard let service, !busy else { return }
         removingID = id
         error = nil
+        errorID = nil
         defer { removingID = nil }
         do {
             try await service.uninstall(id)
         } catch {
             self.error = error.localizedDescription
+            errorID = id
         }
         await loadInstalled()
     }

@@ -274,6 +274,7 @@ public final class PackService: Sendable {
 
         let total = wanted.reduce(0) { $0 + $1.bytes }
         var done = 0
+        var merged = false
 
         for fragment in wanted {
             // Torn down inside the same call rather than beforehand, so a
@@ -289,9 +290,10 @@ public final class PackService: Sendable {
                 // The ones before it are merged and stay, so that trying again
                 // only fetches the rest. Search has to be told about them all
                 // the same.
-                if base > 0 { await onContentChanged?() }
+                if merged { await onContentChanged?() }
                 throw error
             }
+            merged = true
             done += fragment.bytes
             // A fragment fetched for another collection reports no bytes here.
             onProgress?(done, total)
