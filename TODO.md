@@ -234,9 +234,9 @@ is listed under *Wanted, with no clean text anywhere* above.
 ## Have — verified primary text
 
 - **Scripture** — KJV, ASV, World English Bible, Douay-Rheims (Challoner),
-  Brenton's Septuagint, Berean Standard Bible. The Berean was loaded and packed
-  on 2026-12-22 and waits to be published as `corpus-v22`
-  (`docs/handoff-2026-12-22-berean-bible.md`, issue 306).
+  Brenton's Septuagint, Berean Standard Bible. The Berean was published
+  on 2026-12-22 in `corpus-v22` (`docs/handoff-2026-12-22-berean-bible.md`,
+  issue 306).
 - **Early Church** — the New Advent patristic corpus, ~389 works in the Schaff
   Ante-Nicene / Nicene and Post-Nicene translations, with translator and
   edition recorded per work.

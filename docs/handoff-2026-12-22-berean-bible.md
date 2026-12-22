@@ -1,8 +1,9 @@
 # Handoff: the Berean Standard Bible, 2026-12-22
 
 Prepared in a cloud session, which doesn't have the full corpus (issue 306, pull
-request 312), then loaded and packed on Captain's Mac the same day. **Not
-published yet:** see *Left to do*.
+request 312), then loaded and packed on Captain's Mac the same day.
+**Published on 2026-12-22** as `corpus-v22`, which Captain approved. Only the
+website's catalogue is left: see *Left to do*.
 
 ## Done
 
@@ -19,7 +20,7 @@ published yet:** see *Left to do*.
 - `SOURCES.md` and `TODO.md` updated; tests in `tools/test_ingesters.py`
   (`test_berean_bible`).
 
-## Decided here, and easy to change before it is published
+## Decided here
 
 A psalm's title ("A Psalm of David.") stays at the head of verse 1, where the
 publisher's file puts it. The other Bibles in the library have no psalm titles.
@@ -59,7 +60,7 @@ Where things are, all git-ignored, in `~/Programming/council/berean-bible`:
   `~/Programming/council/gutenberg-library/assets/theology.db`. The
   `theology.db.bak` beside the new one is not that: a later step overwrote it;
 - the build: `dist/packs` (56 fragments, 384.2 MB). Don't publish this folder;
-- **ready to publish: `dist/corpus-v22`** (56 fragments, 384.2 MB, and
+- **published as `corpus-v22`: `dist/corpus-v22`** (56 fragments, 384.2 MB, and
   `manifest.json`, whose sha256 starts `9788e5a9`).
 
 ### What corpus-v22 holds
@@ -78,12 +79,17 @@ Where things are, all git-ignored, in `~/Programming/council/berean-bible`:
 Every file matches the manifest by size and sha256, and every collection's
 fragments are there.
 
+## Published
+
+`corpus-v22` is the repository's latest release: 57 files, compared with the
+folder by size and checksum while it was still a draft. Afterwards the manifest,
+the Berean and one unchanged pack were downloaded through the public link and
+matched.
+
 ## Left to do
 
-1. Publish `dist/corpus-v22` as the GitHub release `corpus-v22`, marked latest
-   (Captain's step).
-2. Regenerate the website's catalogue into a checkout of the website's
-   repository, and commit the JSON there in a pull request of its own:
+Merge the website's catalogue, spencersmith.site pull request 73. It was written
+with:
 
 ```bash
 python3 tools/export_catalogue.py --out <site>/public/council/assets/data/sources.json
