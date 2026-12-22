@@ -36,6 +36,12 @@ struct HomeView: View {
     /// Whether today's answer is showing: each question comes first on its
     /// own, to answer from memory.
     @State private var answerShown = false
+    /// Where the page is scrolled, to bring the catechism into view when
+    /// the Lock Screen's catechism asks for its answer.
+    @State private var scroll = ScrollPosition()
+    /// The answer was asked for before the question had loaded (a cold
+    /// launch from the Lock Screen): scroll to it once it has.
+    @State private var revealPending = false
     /// The reading plans, and their works' sections (by source id) to name
     /// and open each day's portion. A plan whose work isn't installed has none.
     @State private var plans: [ReadingPlan] = []
@@ -50,6 +56,20 @@ struct HomeView: View {
     /// the menu's plain button style reached the dialog, and the Mac drew
     /// Stop Plan red on red.
     @State private var planToStop: ReadingPlan?
+
+    private static let catechismID = "catechism"
+
+    /// Brings the catechism, its answer showing, into the middle of the
+    /// page, once there is a question to show.
+    private func scrollToRevealedAnswer() {
+        guard revealPending, question != nil else { return }
+        revealPending = false
+        Task {
+            // A frame for the answer to lay out before measuring where to go.
+            try? await Task.sleep(for: .milliseconds(100))
+            withAnimation { scroll.scrollTo(id: Self.catechismID, anchor: .center) }
+        }
+    }
 
     var body: some View {
         ScrollView {
@@ -115,6 +135,7 @@ struct HomeView: View {
                     .padding(.bottom, QuietSpace.m)
                     .padding(.top, QuietSpace.section)
                     CatechismOfTheDay(question: question, opens: catechismInstalled, revealed: $answerShown)
+                        .id(Self.catechismID)
                 }
 
                 DailyDevotionalSection()
@@ -147,6 +168,7 @@ struct HomeView: View {
             .background(alignment: .topLeading) { SidebarGlow(width: width) }
             #endif
         }
+        .scrollPosition($scroll)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         // The date and greeting are the page's heading: on the Mac the
         // toolbar keeps only its glass controls, as on every section.
@@ -203,13 +225,16 @@ struct HomeView: View {
             today = .now
             verse = Self.verses?.verse(for: today)
         }
-        // The Lock Screen's catechism was tapped for its answer. On a cold
-        // launch the question isn't loaded yet: the task below turns it over
-        // once it is, so loading it doesn't hide the answer again.
+        // The Lock Screen's catechism was tapped for its answer. The
+        // catechism sits below the fold on a phone: showing the answer
+        // without scrolling to it left Home's top on screen, the answer
+        // out of sight.
         .onChange(of: model.revealCatechismAnswer, initial: true) { _, reveal in
-            guard reveal, question != nil else { return }
+            guard reveal else { return }
             model.revealCatechismAnswer = false
             answerShown = true
+            revealPending = true
+            scrollToRevealedAnswer()
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             today = .now
@@ -218,12 +243,11 @@ struct HomeView: View {
         .task(id: CatechismKey(day: today, choice: catechismChoice, revision: model.contentRevision,
                                libraryReady: model.library != nil)) {
             let next = DailyCatechisms.bundled?.question(for: today, choice: catechismChoice)
-            if next != question { answerShown = false }
+            // A new day's question comes on its own; the first to load
+            // after launch keeps an answer the Lock Screen asked for.
+            if question != nil, next != question { answerShown = false }
             question = next
-            if model.revealCatechismAnswer, next != nil {
-                model.revealCatechismAnswer = false
-                answerShown = true
-            }
+            scrollToRevealedAnswer()
             if let question, let library = model.library {
                 catechismInstalled = (try? await library.source(id: question.sourceID)) != nil
             } else {

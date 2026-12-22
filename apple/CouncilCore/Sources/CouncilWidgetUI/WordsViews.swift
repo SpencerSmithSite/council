@@ -205,7 +205,7 @@ public struct VerseView: View {
                 Text(verse.text)
                     .font(WidgetFonts.displayItalic(18))
                     .foregroundStyle(palette.text)
-                    .lineHeight(.multiple(factor: 1.2))
+                    .lineSpacing(3)
                     .lineLimit(8)
                     .minimumScaleFactor(0.6)
                 Spacer(minLength: 0)
