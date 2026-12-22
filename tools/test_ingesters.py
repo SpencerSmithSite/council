@@ -863,6 +863,84 @@ def test_daily_quotes():
                  "the knowledge of God and of ourselves"), None)
 
 
+def test_catechism_explanations():
+    """Stump goes in by chapter and Sverdrup by question. Title page, contents
+    and transcriber's notes stay out, a missing question or an unproved date
+    stops the run, and a question is filed under what it is about."""
+    import ingest_catechism_explanations as explanations
+    sverdrup = (
+        "  LUTHER'S\n  SMALL CATECHISM\n\n\nPREFACE.\n\n\nIn 1897.\n\n\n"
+        "LUTHER'S SMALL CATECHISM.\n\n\nPART ONE.\n\nTHE TEN COMMANDMENTS.\n\n\n"
+        "THE FIRST COMMANDMENT.\n\n=Thou shalt have no other gods before me.=\n\n"
+        "     _That is_,\n\nWe should fear God.\n\n\n"
+        "INTRODUCTION.\n\n\n     _1. What is God's will\n     concerning man?_\n\n"
+        "God willeth that\nall men should be saved.\n\n"
+        "     =John 1:1. In the\n     beginning.=\n\n\n"
+        "PART ONE.\n\nTHE TEN COMMANDMENTS, OR THE LAW.\n\n\n"
+        "THE FIRST COMMANDMENT.\n\n=Thou shalt have no other gods before me.=\n\n"
+        "     _2. Can any man be saved_?\n\nNo.\n\n"
+        "       *       *       *       *       *\n\n"
+        "     _3. What does the Law require?_\n\nPerfect purity.\n\n\n"
+        "Transcriber's Note\n\n    * Errors repaired.\n")
+    units = explanations.sverdrup_units(sverdrup, questions=3)
+    check("Sverdrup: preface, catechism, commandment and questions",
+          [(u["number"], u["title"]) for u in units],
+          [(None, "Preface"),
+           (None, "The Small Catechism \u2014 The First Commandment"),
+           (1, "Introduction \u2014 Question 1"),
+           (None, "The First Commandment"),
+           (2, "The First Commandment \u2014 Question 2"),
+           (3, "The Ten Commandments, or the Law \u2014 Question 3")])
+    check("question, answer and proof text, without the bold and italic marks",
+          units[2]["content"],
+          "What is God's will concerning man?\n\nGod willeth that all men "
+          "should be saved.\n\nJohn 1:1. In the beginning.")
+    check("the transcriber's note is left out",
+          units[-1]["content"],
+          "What does the Law require?\n\nPerfect purity.")
+    try:
+        explanations.sverdrup_units(sverdrup.replace("_2. ", "_4. "), questions=3)
+        refused = False
+    except SystemExit:
+        refused = True
+    check("a question out of order stops the run", refused, True)
+
+    stump = (
+        "AN EXPLANATION OF LUTHER'S SMALL CATECHISM\n\n1910\n\n\n"
+        "PREFACE\n\n\nThis book.\n\n\nTHE SMALL CATECHISM\n\n\n"
+        "PART II.\n\nTHE CREED.\n\n\n_In the plain form._\n\n"
+        "FIRST ARTICLE.--OF CREATION.\n\nI believe in God.\n\n\n"
+        "MORNING AND EVENING PRAYER.\n\nPP _In the Morning:_\n\nAmen.\n\n\n"
+        "AN EXPLANATION\n\nOF\n\nLUTHER'S SMALL CATECHISM\n\n\nINTRODUCTION.\n\n\n"
+        "CHAPTER I.\n\nTHE BIBLE.\n\nTHE BIBLE is the record. [Gal. 1:8]\n\n\n"
+        "PART IV.\n\n\n\nCHAPTER II.\n\nTHE HOLY GHOST.\n\nIII. HIS WORKMANSHIP.\n\n\n"
+        "The Church.\n\n\nCHAPTER III.\n\n\nII. _What gifts?_\n\nMany.\n")
+    units = explanations.stump_units(stump, chapters=3)
+    check("Stump: catechism parts, then chapters",
+          [(u["number"], u["title"]) for u in units],
+          [(None, "Preface"),
+           (None, "The Small Catechism \u2014 First Article: Of Creation"),
+           (None, "The Small Catechism \u2014 Morning and Evening Prayer"),
+           (1, "Chapter I \u2014 The Bible"),
+           (2, "Chapter II \u2014 The Holy Ghost: His Workmanship"),
+           (3, "Chapter III \u2014 The Holy Ghost: His Workmanship, continued")])
+    check("a part's lead-in goes with its first section",
+          units[1]["content"], "In the plain form.\n\nI believe in God.")
+    check("the pilcrow the transcription types as PP is restored",
+          units[2]["content"], "\u00b6 In the Morning:\n\nAmen.")
+
+    work = {"id": 1, "years": [1907], "printed": ["1907"]}
+    for label, changed, text in (
+            ("a year inside the US term is refused", {"years": [1990]}, "1907"),
+            ("a date the book does not print is refused", {}, "no date")):
+        try:
+            explanations.assert_dates({**work, **changed}, text)
+            refused = False
+        except SystemExit:
+            refused = True
+        check(label, refused, True)
+
+
 def main():
     for test in (test_creators, test_public_domain, test_display_matter,
                  test_titles, test_containment, test_reference_apparatus,
@@ -871,7 +949,8 @@ def main():
                  test_ccel_footnote_lines, test_web_edition_leftovers,
                  test_anglican_catechism, test_baltimore_three, test_schaff_confessions,
                  test_eebo_formularies, test_loading_keeps_readers_ids,
-                 test_wesley_notes, test_daily_quotes):
+                 test_wesley_notes, test_catechism_explanations,
+                 test_daily_quotes):
         test()
 
     print()

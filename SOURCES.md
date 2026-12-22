@@ -77,6 +77,20 @@ research below, and the test for anything added from now on:
    general reading: confessions, catechisms, liturgies, councils and
    disciplines, and the few writers a tradition is defined by. This guides
    what is added; it does not remove anything already in.
+
+   **Study aids are in as a rule** — Captain, 2026-12-20: "Study aids most
+   definitely belong in council as a rule!" Settled while deciding on the
+   Geneva Bible's notes, which are a study aid rather than a church's
+   official teaching. A study aid is a work that helps a reader study
+   Scripture or the library's own texts: commentaries, study-Bible notes,
+   cross-reference sets, concordances, lexicons, Bible dictionaries and
+   encyclopedias, and explanations of a creed, confession or catechism.
+   A commentary or explanation comes from within a tradition that rule 1
+   counts; a reference tool such as a lexicon or concordance is judged on
+   its text. Public domain, provenance and primary text (rules 4 and 5)
+   apply to them as to everything else. *The wording of what counts is
+   this file's reading of Captain's one line, written 2026-12-20; correct
+   it here if it is wider or narrower than meant.*
 3. **Every included tradition's full canon of scripture.** A book that is
    scripture to any included tradition goes in, even where other traditions
    call it apocryphal.
@@ -233,7 +247,7 @@ Three defects produce it, and they are told apart differently:
 | two works interleaved under one title | genuine text, wrong byline | `source_url` is missing; read the unit titles in order |
 
 Run all three before and after any corpus change. `TODO.md` is the running
-ledger of what each has found and what is still outstanding.
+ledger of what each has found; work still to do is in GitHub issues.
 
 ## Archives
 
@@ -560,14 +574,14 @@ Confession* (Shann, 1898) as the next two, and both are queued in `TODO.md`.
   withdrawn.
 - [x] **Martyrs Mirror** — done. van Braght, and currently the whole of the
   Anabaptist tradition.
-- [ ] **Menno Simons** — **found 2026-08-30, not yet ingested.** English
+- [x] **Menno Simons** — **found and ingested 2026-08-30**, eight of the nine. English
   Wikisource carries nine works under *The Complete Works of Menno Simons/*,
   1.04 M characters of rendered text, including *The True Christian Faith* and
   the *Reply to Gellius Faber*. Not the whole Funk edition, but it is the
   tradition's systematics, which it has never had.
-- [ ] **Dordrecht Confession (1632)** — **found 2026-08-30, not yet ingested.**
+- [x] **Dordrecht Confession (1632)** — **found and ingested 2026-08-30.**
   Wikisource, *Dordrecht Confession of Faith*, 29,459 characters, complete.
-- [ ] **Schleitheim Confession (1527)** — still not found. Gutenberg and
+- **Schleitheim Confession (1527)** ([#280](https://github.com/SpencerSmithSite/council/issues/280)) — still not found on 2026-08-30. Gutenberg and
   Wikisource both return nothing under *Schleitheim*, *Brotherly Union* or
   *seven articles*. See `TODO.md`.
 
@@ -776,7 +790,7 @@ Two things this branch still wants, both blocked on text and not on rights:
   the app already, untitled** (found 2026-12-14). Badger's Appendix B is his
   translation of it, and came in with the volume. Wikisource's own
   `Marganitha` page is a stub, which is why it was recorded as missing.
-  Naming it is on `TODO.md`.
+  Naming it is [#221](https://github.com/SpencerSmithSite/council/issues/221).
 - **Nestorius, *The Bazaar of Heracleides*** (Driver & Hodgson, 1925) — scans
   and raw OCR only, with no clean transcription to corroborate against, so the
   two-witness method has only one witness.
@@ -1204,7 +1218,9 @@ transcription is complete before planning around it. Companions:
   (CCEL, public domain).
 - The *Common Service Book* (1917–18; HathiTrust 100879698).
 - Sverdrup's explanation of the Small Catechism (Gutenberg 36081) and
-  Stump's *Explanation of Luther's Small Catechism* (Gutenberg 9912).
+  Stump's *Explanation of Luther's Small Catechism* (Gutenberg 9912):
+  ingested 2026-12-20, not yet loaded; see *Explanations of Luther's Small
+  Catechism* below.
 
 **Reformed**
 
@@ -1391,10 +1407,41 @@ which is a different queue.
 Not added, and why: Stump's and Sverdrup's explanations of Luther's Small
 Catechism (Gutenberg 9912 and 36081) are textbooks by figures who are not
 pivotal to Lutheranism, so they fall outside the library's scope rule (official
-texts or pivotal figures); Boyce's and Broadus's Baptist catechisms are on
+texts or pivotal figures). *Since 2026-12-20 study aids are in as a rule (rule
+2 above), and an explanation of a catechism is one, so these two can be
+reconsidered.* **Wanted since 2026-12-20:** Captain, "Let's add them
+back". Ingested the same day; see the next section. Boyce's and Broadus's Baptist catechisms are on
 `www.reformedreader.org`, which is blocked from the environment that did this.
 The rest of the list, with sources, is in `docs/handoff-2026-12-14.md` and the
 Council catechisms doc.
+
+### Explanations of Luther's Small Catechism, ingested 2026-12-20
+
+`tools/ingest_catechism_explanations.py` writes
+`tools/data/catechism_explanations_units.json`. Not in the library until the
+next corpus build loads it.
+
+- **Joseph Stump, *An Explanation of Luther's Small Catechism*** (title page
+  1910), Project Gutenberg 9912. 78 units: his preface, Luther's preface, the
+  Small Catechism by commandment, article and petition, then the 37 chapters.
+  Rights: written in English, so there is no translation; the preface is dated
+  Reformation Day 1907 and the title page 1910. The book prints no date of
+  first publication.
+- **H. U. Sverdrup, *Luther's Small Catechism Explained in Questions and
+  Answers***, translated by H. A. Urseth, Project Gutenberg 36081. 432 units:
+  the translator's preface, the Small Catechism, then 388 numbered questions,
+  one unit each. Rights: the Norwegian abridged edition is of 1897, the
+  translation copyright 1900, and this third edition 1906. The abridgement is
+  the publishers' own, from a larger work by Sverdrup based on Pontoppidan;
+  the preface says they also altered some answers to questions 244 to 252. The
+  book prints only "H. U. Sverdrup"; Gutenberg's catalogue gives Harald Ulrik.
+
+Every date is before the US line of publication plus 95 years, and the
+ingester refuses to run if the book stops printing the dates it relies on.
+Title pages, headings and transcriber's notes are the only text left out. The
+pilcrows Stump's transcription types as "PP" are restored. That transcription
+still has a few slips ("the Tea Commandments", "take as from this world"),
+left as they are: correcting them needs a scan to check against.
 
 ### Confessions added 2026-12-14
 

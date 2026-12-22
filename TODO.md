@@ -1,7 +1,15 @@
 # Council TODO
 
-The corpus ledger: what is in the app, what is missing, what should be added
-next, and what was taken out and must not come back.
+The corpus ledger and the record of decisions: what is in the library, what is
+missing and where it was looked for, what was taken out and must not come back,
+and how finished work was done.
+
+**This is not a work list.** Open work lives only in
+[GitHub issues](https://github.com/SpencerSmithSite/council/issues) (Captain,
+2026-12-21). Every item that was open here moved to an issue, word for word,
+and is now a title or a note with a link to that issue, which says whether it
+is still open. Don't add `- [ ]` items here or pick work from this file:
+*Where work is tracked* in `AGENTS.md` has the rules.
 
 Everything here is checked by a tool rather than remembered. Run all three
 before and after any corpus change:
@@ -55,17 +63,25 @@ is the index, so the gate is in one place.
       over** — done with 2026.10.29+8. Lands *with* the release cut, not before — the page must never
       describe a build that is not published yet. See *App work*.
 
-**Where this stands, 2026-12-12:** every item above is settled. iPhone and
-iPad are in TestFlight (build 2026.12.9 (9), approved by Apple 2026-12-11);
-submitting to the App Store is the step left, tracked in `apple/PLAN.md`
-Phase 9. GitHub keeps marking app releases as pre-releases whatever happens
-here, because the repository's "latest" release must stay the content packs.
+**Where this stands, 2026-12-21:** every item above is settled. Release
+2026.12.21 (15) is the current one on every platform; iPhone and iPad build 15
+is in TestFlight, waiting for Apple's beta review for outside testers.
+Submitting to the App Store is the step left, tracked in
+[#229](https://github.com/SpencerSmithSite/council/issues/229). GitHub keeps marking app releases as
+pre-releases whatever happens here, because the repository's "latest" release
+must stay the content packs.
+
+**2026-12-21:** 2026.12.21 (15) is out for Mac, Android, Windows and Linux,
+with `corpus-v20` as the latest release, and build 15 for iPhone and iPad is
+uploaded to App Store Connect. The Mac app stays off TestFlight: it isn't
+sandboxed, and ships as the notarised DMG.
 
 **Verified by hand, 2026-08-06:** a physical Android phone, a Mac, an iPhone
 and an iPad all run the app with the AI features working. The gaps that remain
-— the Windows and Linux update hand-off, a desktop model download — are
-accepted rather than closed, and are listed under *App work* so they stay
-visible rather than forgotten.
+— the Windows and Linux update hand-off ([#237](https://github.com/SpencerSmithSite/council/issues/237)),
+a desktop model download ([#235](https://github.com/SpencerSmithSite/council/issues/235)) — are
+accepted rather than closed, and have issues so they stay visible rather than
+forgotten.
 
 ---
 
@@ -341,10 +357,10 @@ is also the defect that got eight works deleted in *Shouldn't have* above.
 
 | wanted | why it matters | searched | date |
 |---|---|---|---|
-| **Schleitheim Confession** (1527) | The founding Anabaptist confession — believers' baptism, the ban, non-resistance, the sword | Gutenberg: 0 results. Wikisource: 0, under *Schleitheim*, *Brotherly Union* and *seven articles* alike — the only hits are two chapters of a Hübmaier biography | 2026-08-30 |
-| **Alexander Campbell**, *The Christian System* | The systematic statement of the Restoration Movement. Both its founding documents are now ingested; its theology is still absent | Gutenberg: 0. CCEL: 0 — `campbell` there is J. M. Campbell, the Scot. Wikisource: **there is a page titled exactly `The Christian System`, and it is an essay by Arthur Schopenhauer.** It passed every automatic gate and was caught by reading it. Re-checked 2026-08-30; this row was right the first time | 2026-08-30 |
-| **Richard Hooker**, *Of the Laws of Ecclesiastical Polity* | Anglicanism's systematics. The tradition currently holds devotional and expository writing and no ecclesiology | CCEL: `/ccel/hooker/polity` 404s and there is no `hooker` author index. Wikisource: 0 — biographical entries only | 2026-08-30 |
-| **Ignatius of Loyola**, *Spiritual Exercises* (Mullan, 1909) | Removed from the corpus as a précis and not replaced | Gutenberg: one hit, and it is the wrong text — a retreat adaptation "for the use of Jesuits only", not Mullan. Wikisource: 0 | 2026-08-30 |
+| **Schleitheim Confession** (1527), [#280](https://github.com/SpencerSmithSite/council/issues/280) | The founding Anabaptist confession — believers' baptism, the ban, non-resistance, the sword | Gutenberg: 0 results. Wikisource: 0, under *Schleitheim*, *Brotherly Union* and *seven articles* alike — the only hits are two chapters of a Hübmaier biography | 2026-08-30 |
+| **Alexander Campbell**, *The Christian System*, [#215](https://github.com/SpencerSmithSite/council/issues/215) | The systematic statement of the Restoration Movement. Both its founding documents are now ingested; its theology is still absent | Gutenberg: 0. CCEL: 0 — `campbell` there is J. M. Campbell, the Scot. Wikisource: **there is a page titled exactly `The Christian System`, and it is an essay by Arthur Schopenhauer.** It passed every automatic gate and was caught by reading it. Re-checked 2026-08-30; this row was right the first time | 2026-08-30 |
+| **Richard Hooker**, *Of the Laws of Ecclesiastical Polity*, [#276](https://github.com/SpencerSmithSite/council/issues/276) | Anglicanism's systematics. The tradition currently holds devotional and expository writing and no ecclesiology | CCEL: `/ccel/hooker/polity` 404s and there is no `hooker` author index. Wikisource: 0 — biographical entries only | 2026-08-30 |
+| **Ignatius of Loyola**, *Spiritual Exercises* (Mullan, 1909), [#212](https://github.com/SpencerSmithSite/council/issues/212) | Removed from the corpus as a précis and not replaced | Gutenberg: one hit, and it is the wrong text — a retreat adaptation "for the use of Jesuits only", not Mullan. Wikisource: 0 | 2026-08-30 |
 
 **Three rows left this table on 2026-08-30.** English Wikisource holds
 proofread transcriptions of *Menno Simons*, the *Dordrecht Confession* and the
@@ -375,12 +391,12 @@ rendered English text.
 |---|---|---|---|
 | ~~**Dordrecht Confession of Faith** (1632)~~ **ingested 2026-08-30** | Wikisource | 29,459 ch | The Mennonite confession. 19 units, article by article |
 | ~~**Menno Simons**, 9 works~~ **ingested 2026-08-30**, 8 of the 9 | Wikisource, *The Complete Works of Menno Simons/* | 1,042,206 ch | Anabaptist systematics, which the tradition had none of. *The Education of Children* renders as twelve characters and was left out |
-| **Declaration and Address of the Christian Association of Washington** (Thomas Campbell, 1809) | Wikisource | 160,942 ch | The founding document of the Restoration Movement. The tradition row now exists; the document is still not ingested — it is tagged *not backed by a scanned copy* and carries no headings at all |
+| ~~**Declaration and Address of the Christian Association of Washington** (Thomas Campbell, 1809)~~ **ingested 2026-08-30** | Wikisource | 160,942 ch | The founding document of the Restoration Movement. It is tagged *not backed by a scanned copy* and carries no headings at all, which its ingester handles |
 | ~~**The Decrees of the Vatican Council**~~ **ingested 2026-08-30** | Wikisource | 41,000 ch | Vatican I in English. *Petri Privilegium* was **not** taken: Manning's pastorals are a book about the council, not its acts |
-| **The Apocrypha and Pseudepigrapha of the Old Testament** (R. H. Charles, 1913), Vol. II | Wikisource | — | The route to the **Book of Jubilees** — Tewahedo canon, and the pairing 1 Enoch has been missing |
+| **The Apocrypha and Pseudepigrapha of the Old Testament** (R. H. Charles, 1913), Vol. II, [#279](https://github.com/SpencerSmithSite/council/issues/279) | Wikisource | — | The route to the **Book of Jubilees** — Tewahedo canon, and the pairing 1 Enoch has been missing |
 | **Wesley's Notes on the Whole Bible** — New Testament half **built 2026-12-17** | CCEL `wesley/notes`, `Rights: Public Domain` | 1.75 M ch (NT) | The other half of Methodism's doctrinal standard. The Methodist pack's description claimed it while the corpus did not hold it; the description was corrected 2026-08-30 and names it again now. The Old Testament notes (1765) are a different book and are not taken |
-| **Schaff**, *Creeds of Christendom* I, II, III | CCEL `schaff/creeds1-3`, PD, CCEL-*Proofed* | 4.47 MB (vol. III) | Vol. III ingested in part — see below. Vols I and II unexamined; II is the Greek and Latin creeds and is the likely route to more Orthodox and Catholic confessional material |
-| **Teresa of Ávila** — *Interior Castle*, *Life*, *Way of Perfection* | CCEL `teresa/castle2`, `/life`, `/way` | — | *Interior Castle* was removed as misattributed. Two of the three were not previously recorded as available at all |
+| **Schaff**, *Creeds of Christendom* I, II, III, [#277](https://github.com/SpencerSmithSite/council/issues/277) | CCEL `schaff/creeds1-3`, PD, CCEL-*Proofed* | 4.47 MB (vol. III) | Vol. III ingested in part — see below. Vols I and II unexamined; II is the Greek and Latin creeds and is the likely route to more Orthodox and Catholic confessional material |
+| **Teresa of Ávila** — *Interior Castle*, *Life*, *Way of Perfection*, [#211](https://github.com/SpencerSmithSite/council/issues/211) | CCEL `teresa/castle2`, `/life`, `/way` | — | *Interior Castle* was removed as misattributed. Two of the three were not previously recorded as available at all |
 | **Ellen White**, *The Great Controversy* | Gutenberg 25833, confirmed live | — | Adventist, a tradition with no row in the database |
 
 ### The tradition taxonomy — settled 2026-08-30
@@ -473,7 +489,7 @@ different tool, not a lower standard.
 
 Ordered by how badly the absence distorts an answer.
 
-- [ ] **A Philokalia, at all.** Closing the Eastern Orthodox zero did not
+- ([#206](https://github.com/SpencerSmithSite/council/issues/206)) **A Philokalia, at all.** Closing the Eastern Orthodox zero did not
       close this one, and the entry that used to stand here was wrong about
       why. It named "Kadloubovsky's extracts" as the public-domain route:
       Kadloubovsky and Palmer's *Writings from the Philokalia on Prayer of the
@@ -517,12 +533,9 @@ Ordered by how badly the absence distorts an answer.
       keeping every existing source, unit and chunk row unchanged and
       retaining ID space 4. Both apps pass real-fragment fresh installs and
       upgrades and retain all paragraph and gap marks in reader segmentation.
-      Left open until it reaches readers, as Wesley's Notes is: the packs go
-      out with the next release, built from SHRAN's staged version-4 library
-      (`wesley-notes/dist/eebo-v4`), never from a fresh import. Captain's
-      read in the Flutter app comes first. See
-      `docs/handoff-2026-12-18-eebo.md`.
-- [ ] **Scottish Book of Common Prayer (1912)** — the thing Gutenberg 29622
+      **Shipped 2026-12-21** in `corpus-v20`, with app 2026.12.21 (15), all
+      nine works. See `docs/handoff-2026-12-18-eebo.md`.
+- ([#207](https://github.com/SpencerSmithSite/council/issues/207)) **Scottish Book of Common Prayer (1912)** — the thing Gutenberg 29622
       actually is, already cached at `.cache/gutenberg/bcp29622.txt`. Public
       domain on date (1912, well before the 1929 cutoff) and a genuine Anglican
       liturgical text, so it is worth having on its own terms — labelled as the
@@ -533,7 +546,7 @@ Ordered by how badly the absence distorts an answer.
       which are exactly the apparatus-that-reads-as-text problem that cost this
       corpus 30 M characters in Phase 35. The liturgy has to be separated from
       the timetable before any of it ships.
-- [ ] **Luther's *Bondage of the Will*** — refused: CCEL credits no translator
+- ([#208](https://github.com/SpencerSmithSite/council/issues/208)) **Luther's *Bondage of the Will*** — refused: CCEL credits no translator
       and states no rights, and a translation of unknown date cannot be
       assumed public domain. Henry Cole's 1823 translation is public domain;
       the route in is an edition that says so.
@@ -546,7 +559,7 @@ Ordered by how badly the absence distorts an answer.
       does not get one; the app now says so before the download rather than
       after it.
 
-- [ ] **Pentecostal** — a tradition with a row in the database and nothing in
+- ([#209](https://github.com/SpencerSmithSite/council/issues/209)) **Pentecostal** — a tradition with a row in the database and nothing in
       it. Its defining documents are 20th-century and in copyright; the honest
       route is the pre-1929 antecedents (the *Apostolic Faith* periodicals,
       Azusa Street — searched on Wikisource 2026-08-30, 0 results) or saying
@@ -560,7 +573,7 @@ Ordered by how badly the absence distorts an answer.
       `holiness`, `moravian` or `brethren`. Resolved the same day by
       `tools/build_traditions.py`; see *The tradition taxonomy* below.
 
-- [ ] **`universal` is an empty tradition row** with no source in it and no
+- ([#210](https://github.com/SpencerSmithSite/council/issues/210)) **`universal` is an empty tradition row** with no source in it and no
       ingester targeting it. It now sits in the *shared* branch alongside
       `ecumenical`, whose description it overlaps almost exactly. Either it
       means something `ecumenical` does not and should be documented, or it is
@@ -609,15 +622,15 @@ Ordered by how badly the absence distorts an answer.
       was wrong about one edition: Schaff added an English version as an
       appendix to the third edition of vol. III, and it is public domain. 30
       chapters, 185 K characters.
-- [ ] **Teresa of Ávila, *Interior Castle*** — removed as misattributed. The
+- ([#211](https://github.com/SpencerSmithSite/council/issues/211)) **Teresa of Ávila, *Interior Castle*** — removed as misattributed. The
       Benedictines of Stanbrook / Zimmerman translation (1921) is public
       domain and on CCEL.
-- [ ] **Ignatius of Loyola, *Spiritual Exercises*** — removed as précis.
+- ([#212](https://github.com/SpencerSmithSite/council/issues/212)) **Ignatius of Loyola, *Spiritual Exercises*** — removed as précis.
       Elder Mullan's 1909 translation is public domain.
-- [ ] **Gregory of Nyssa, *Life of Moses*** — removed as misattributed, and
+- ([#213](https://github.com/SpencerSmithSite/council/issues/213)) **Gregory of Nyssa, *Life of Moses*** — removed as misattributed, and
       **blocked**: the Ferguson–Malherbe translation is 1978 and there is no
       public-domain English edition.
-- [ ] **More Bible versions** — YLT, Darby, Webster, Geneva (1560), Vulgate.
+- ([#214](https://github.com/SpencerSmithSite/council/issues/214)) **More Bible versions** — YLT, Darby, Webster, Geneva (1560), Vulgate.
       One ebible.org USFM importer already exists and serves all of them.
 
 Fuller acquisition notes, per archive and per document, are in `SOURCES.md`
@@ -627,7 +640,10 @@ and in `~/Documents/council research/research/acquisition-roadmap.md`.
 
 ## Should have — next, in order
 
-1. [ ] **Re-verify after every ingest.** Run the three audits above; move rows
+The order as it stood on 2026-08-30, kept for the notes under each. The open
+ones are issues now, and which comes next is decided there.
+
+1. ([#281](https://github.com/SpencerSmithSite/council/issues/281)) **Re-verify after every ingest.** Run the three audits above; move rows
        out of *Don't have* only when the tool agrees.
 2. [x] **John Owen from the Goold edition** — done, and the *Treasury of David*
        with it. Both were rights-or-text refusals with a route in, and the route
@@ -638,14 +654,14 @@ and in `~/Documents/council research/research/acquisition-roadmap.md`.
        joined them from Wikisource. "As far as it can be" was written when
        Gutenberg and CCEL were the only archives searched; Schleitheim alone
        remains unfound.
-4. [ ] The Scottish Prayer Book (1912) — cached, public domain, and the nearest
+4. ([#207](https://github.com/SpencerSmithSite/council/issues/207)) The Scottish Prayer Book (1912) — cached, public domain, and the nearest
        thing to a liturgy found in that earlier search. The 1662 English book
        is now merged (PR #187, 2026-12-19). The Scottish book still needs gates that
        separate the services from the lectionary tables.
-5. [ ] More Eastern Orthodox. Three sources is a tradition that exists, not one
+5. ([#217](https://github.com/SpencerSmithSite/council/issues/217)) More Eastern Orthodox. Three sources is a tradition that exists, not one
        that is covered.
-6. [ ] The remaining public-domain Bible versions.
-6a. [ ] **Wesley's Notes on the New Testament** — CCEL, public domain, and the
+6. ([#214](https://github.com/SpencerSmithSite/council/issues/214)) The remaining public-domain Bible versions.
+6a. [x] **Wesley's Notes on the New Testament** — CCEL, public domain, and the
        cheapest correction available: it is the only item on this list that a
        shipped pack description had already promised. **Built 2026-12-17**
        (`ingest_wesley_notes.py`, 349 units, corroborated against three
@@ -653,8 +669,8 @@ and in `~/Documents/council research/research/acquisition-roadmap.md`.
        2026-12-18:** 349 new units and 1,650 new vectors, existing rows
        unchanged, id space 4 unchanged. The release candidate is
        `wesley-notes/dist/corpus-v20` (one updated Methodist fragment and the
-       other 51 from the prepared v20). Still unpublished: it goes with the
-       pending app release for space 4. See
+       other 51 from the prepared v20). **Shipped 2026-12-21** in
+       `corpus-v20`, with app 2026.12.21 (15). See
        `docs/handoff-2026-12-17-wesley-notes.md` for checks and release steps.
 6b. [x] **A Wikisource ingester** — done 2026-08-30, `ingest_wikisource.py`,
        and it brought Vatican I, thirty Leonine encyclicals, the Dordrecht
@@ -667,7 +683,7 @@ and in `~/Documents/council research/research/acquisition-roadmap.md`.
        Throttling is caught precisely by `json.loads` failing on an HTML body.
 6c. [x] **Decide the missing tradition rows** — done 2026-08-30 with the
        taxonomy, and spent the same day: Adventist and Holiness are ingested.
-6d. [ ] **Brethren, Moravian and Hussite — surveyed, and thin.** CCEL author
+6d. ([#216](https://github.com/SpencerSmithSite/council/issues/216), [#274](https://github.com/SpencerSmithSite/council/issues/274), [#275](https://github.com/SpencerSmithSite/council/issues/275)) **Brethren, Moravian and Hussite — surveyed, and thin.** CCEL author
        pages were probed one by one on 2026-08-30 rather than guessed at.
        `darby` exists with exactly one work, the *Synopsis of the Books of the
        Bible*, which is a whole family on one commentary; `mackintosh` and
@@ -678,7 +694,7 @@ and in `~/Documents/council research/research/acquisition-roadmap.md`.
        anything Moravian or Hussite, and the Easter Litany already refused by
        `ingest_schaff.py` for being German stands as the only thing tried.
        These two need a different archive, not another CCEL pass.
-7. [ ] The 1662 Prayer Book, Interior Castle, Spiritual Exercises — **not**
+7. ([#211](https://github.com/SpencerSmithSite/council/issues/211), [#212](https://github.com/SpencerSmithSite/council/issues/212)) The 1662 Prayer Book, Interior Castle, Spiritual Exercises — **not**
        "already identified" as this list used to claim. The Prayer Book entry
        was wrong about its own source (see *Don't have*); Second Helvetic is
        recorded in `SOURCES.md` as copyright-blocked in every English edition
@@ -739,7 +755,7 @@ each needs either a proofread transcription or the two-witness route
         World to Come). Wikisource's `Marganitha` page is a stub, which is
         why nobody looked inside Badger. See *Found by the library research*
         below for giving it its name.
-      - **Nestorius, *The Bazaar of Heracleides*** (Driver & Hodgson, 1925,
+      - ([#273](https://github.com/SpencerSmithSite/council/issues/273)) **Nestorius, *The Bazaar of Heracleides*** (Driver & Hodgson, 1925,
         `nestoriusbazaaro0000nest`) — scans and raw OCR only. This one needs
         the two-witness route, and there is no clean transcription to
         corroborate against, so it would be OCR checked only by other OCR.
@@ -768,7 +784,7 @@ each needs either a proofread transcription or the two-witness route
       a 38-page pamphlet does not. Do not re-open this on the grounds that the
       book is public domain and available — both are true, and neither is the
       objection.
-- [ ] **Restorationist.** Alexander Campbell, *The Christian System* (1839,
+- ([#215](https://github.com/SpencerSmithSite/council/issues/215)) **Restorationist.** Alexander Campbell, *The Christian System* (1839,
       `christiansystem010camp`) — recorded above as "not found" after Gutenberg
       and Wikisource; it is on archive.org. *The Christian Baptist* 1823–30
       (`the-christian-baptist-1823-1830`) with it.
@@ -778,29 +794,29 @@ than through a scan, so they went in as text rather than waiting for the
 two-witness route — see *Have*. What remains below is the archive.org material,
 which still needs a proofread transcription or corroboration against a printing.
 
-- [ ] **Moravian / Waldensian / Hussite.** Hus, *De Ecclesia* (D. S. Schaff,
+- ([#216](https://github.com/SpencerSmithSite/council/issues/216)) **Moravian / Waldensian / Hussite.** Hus, *De Ecclesia* (D. S. Schaff,
       1915, `deecclesiachurch00husj`), and Morland's *History of the Evangelical
       Churches of the Valleys of Piemont* (1658, `historyofevangel00morl`),
       which carries the Waldensian confession **in English** — `ingest_schaff.py`
       refused the Piedmont confession for being French.
-- [ ] **Eastern Orthodox, which is three documents and no liturgy.** Brightman,
+- ([#217](https://github.com/SpencerSmithSite/council/issues/217)) **Eastern Orthodox, which is three documents and no liturgy.** Brightman,
       *Liturgies Eastern and Western* (1896, `liturgieseastern0001febr_p2z8`),
       and Mogila's *Orthodox Confession* (Shann, 1898,
       `the-orthodox-confession-of-the-catholic-and-apostolic-eastern-church`) —
       which would properly restore a source this corpus **deleted** as
       unprovenanced paraphrase.
-- [ ] **Holiness, by its own standards rather than its antecedents.** Free
+- ([#218](https://github.com/SpencerSmithSite/council/issues/218)) **Holiness, by its own standards rather than its antecedents.** Free
       Methodist *Doctrines and Discipline* (1915 `doctrinesanddisc00unknuoft`,
       1923 `doctrinesdiscipl00free`); the Nazarene *Manual* (1908) still to
       locate. ~~Booth, *In Darkest England*~~: the Salvation Army is out of
       scope since 2026-12-15 (*Captain's rules* in `SOURCES.md`).
-- [ ] ~~**Adventist.**~~ **Not wanted since 2026-12-15**: the Adventists are
+- [x] ~~**Adventist.**~~ **Not wanted since 2026-12-15**: the Adventists are
       out of scope. Ellen White, *Patriarchs and Prophets* (1890,
       `patriarchsprophe0000mrse`) — the one Conflict of the Ages volume CCEL
       lacks.
-- [ ] **Oriental Orthodox, which is one work.** *Kebra Nagast* (Budge, 1922,
+- ([#219](https://github.com/SpencerSmithSite/council/issues/219)) **Oriental Orthodox, which is one work.** *Kebra Nagast* (Budge, 1922,
       `kebranagast`).
-- [ ] **Catholic before 1931.** The encyclicals through *Casti Connubii*
+- ([#220](https://github.com/SpencerSmithSite/council/issues/220)) **Catholic before 1931.** The encyclicals through *Casti Connubii*
       (1930) are still absent. The Baltimore Catechism (1885), Nos. 1, 2 and
       3 (Kinkead), was ingested 2026-12-14 (`tools/ingest_catechisms.py`) and
       loaded 2026-12-15.
@@ -823,7 +839,7 @@ which still needs a proofread transcription or corroboration against a printing.
         digitisation gap, not a rights one.
       - **The Church of the Brethren** (the Dunkers) — a wholly separate
         Anabaptist-Pietist body that shares the name and is filed in the same
-        family by the taxonomy. Alexander Mack's *Rights and Ordinances* is not
+        family by the taxonomy. Alexander Mack's *Rights and Ordinances* ([#274](https://github.com/SpencerSmithSite/council/issues/274)) is not
         digitised anywhere found. The pack description says which of the two
         bodies it holds.
 
@@ -852,7 +868,9 @@ and pivotal figures with public-domain English. The candidate works are in
 `SOURCES.md` under *Library research — 2026-12-14*; nothing was ingested.
 These are the things it found wrong or missing in the app as it stands.
 
-- [ ] **Withdraw the Quaker and Adventist collections.** Decided by Captain
+- [x] **Withdraw the Quaker and Adventist collections.** Done 2026-12-21:
+      `corpus-v20` became the latest release together with app 2026.12.21
+      (15), which removes both collections from devices. Decided by Captain
       on 2026-12-15 (*Captain's rules*, rule 1, in `SOURCES.md`): the Quakers
       reject baptism, the Lord's Supper and pastoral authority, and the
       Adventists rest on Ellen G. White as a prophet. Eleven works: Barclay's
@@ -939,40 +957,21 @@ These are the things it found wrong or missing in the app as it stands.
       candidate for the next release; don't import the nine works again,
       since the ledger already holds their ids. Use the December 19 handoff
       section for this candidate.
-- [ ] **Give the Marganitha its name.** Abdisho's *Marganitha*, the Church
-      of the East's own doctrinal manual, is in the library as Appendix B of
-      Badger's vol. II, and nothing on the shelf, in Search or in a citation
-      says so. Retitle its units (Part 1 to 5 as *The Marganitha*, Part I
-      *Of God* and so on), or split it into a source of its own credited to
-      Abdisho, translated by Badger. Retitling keeps readers' highlights and
-      notes where they are; a new source moves ids, so see *Id space 2* above
-      before choosing that.
-- [ ] **Badger's chapters XXIX–XLI are not in.** The ingest of 2026-08-30
-      took chapters I–XXVIII, XLII and Appendix B because those were all
-      English Wikisource had transcribed (`badger-2` in
-      `ingest_wikisource.py`). Check whether the missing chapters have been
-      transcribed since, and add them if they have.
-- [ ] **Darby may not be untranscribed after all.** This file, `SOURCES.md`
-      and the Brethren pack's description say none of his work is
-      transcribed and the scans are lending-only. Bible Truth Publishers and
-      STEM Publishing both host his *Collected Writings* as text. Check
-      their terms of use before treating either as a source; until then the
-      Brethren description should say he isn't in the library rather than
-      that nothing of his is transcribed.
-- [ ] **Give `universal` its creeds**, as proposed under *Don't have* above.
-- [ ] **Two traditions are not in the taxonomy at all.** The **Catholic
-      Apostolic Church** (its 1847 *Liturgy* is public domain) and the
-      **Mar Thoma Syrian Church** (no public-domain English found). Decide
-      whether each gets a family row in `tools/data/traditions.json`, and
-      under which branch.
-- [ ] **Nine of the 31 families hold nothing**: Messianic Jewish,
-      Evangelical, Nondenominational, Continuing Anglican, Eastern Catholic,
-      Ancient Church of the East, Polish National Catholic, Independent
-      Catholic and Charismatic. The research found public-domain candidates
-      for Messianic Jewish, Evangelical and Eastern Catholic (see
-      `SOURCES.md`). Polish National Catholic and Independent Catholic have no
-      public-domain sources at all, so they stay empty and the shelf keeps
-      hiding them.
+
+      **Published 2026-12-21** as `corpus-v20` (742 works, 52 files, id
+      space 4, manifest SHA-256 `7a6fa11b…`), with 30 new files and 22 reused
+      from `corpus-v19`. Updating from 2026.12.13 was tested on an Android
+      emulator and on iPhone and iPad simulators: both collections go, and
+      notes written in them are kept. The website's source list was
+      regenerated from the same library (spencersmith.site PR 71). The
+      candidates described above are history.
+- **Give the Marganitha its name.** [#221](https://github.com/SpencerSmithSite/council/issues/221)
+- **Badger's chapters XXIX–XLI are not in.** [#222](https://github.com/SpencerSmithSite/council/issues/222)
+- **Darby may not be untranscribed after all.** [#223](https://github.com/SpencerSmithSite/council/issues/223)
+- **Two explanations of Luther's Small Catechism.** [#224](https://github.com/SpencerSmithSite/council/issues/224)
+- **Give `universal` its creeds** [#225](https://github.com/SpencerSmithSite/council/issues/225)
+- **Two traditions are not in the taxonomy at all.** [#226](https://github.com/SpencerSmithSite/council/issues/226)
+- **Nine of the 31 families hold nothing** [#227](https://github.com/SpencerSmithSite/council/issues/227)
 
 ## Known, small, deliberately not fixed yet
 
@@ -1144,15 +1143,7 @@ file here and is corrected in the corpus only.
 
 ## Performance — one fix deferred, deliberately
 
-- [ ] **Store chunk vectors as contiguous blocks rather than 434,764 rows.**
-      `VectorIndex.load` is paged, which stopped it blocking every other query,
-      but it did not make it cheap. SQLite reads the 165 MB in **0.28 s**; the
-      rest is sqflite marshalling one `Map` and one `Uint8List` per row. The
-      fix is to write a few contiguous blocks at build time and read those.
-      The index is never searched by order — only each vector paired with its
-      chunk — so blocks can arrive in any order, and per-fragment blocks would
-      merge without renumbering. Touches `build_packs.py`, `pack_service.dart`
-      and `vector_index.dart`, which is why it is not in this change.
+- **Store chunk vectors as contiguous blocks rather than 434,764 rows.** [#228](https://github.com/SpencerSmithSite/council/issues/228)
 
 ## Release signing — both desktop installers warn on first run
 
@@ -1199,6 +1190,27 @@ see; the Mac's came off.
 
 ## App work
 
+- **Submit Council to the App Store.** [#229](https://github.com/SpencerSmithSite/council/issues/229)
+
+- **Widgets on iPhone, iPad and Mac.** [#230](https://github.com/SpencerSmithSite/council/issues/230)
+  Decided (Captain, 2026-12-21): the Morning and Evening widget turns to
+  Evening at 5 PM, as Home does, not the 6 PM first asked for, so the two
+  never disagree.
+
+- **Load the Project Gutenberg library.** [#231](https://github.com/SpencerSmithSite/council/issues/231)
+
+- **A dropped connection mid-download shows a raw error on Android.** [#232](https://github.com/SpencerSmithSite/council/issues/232)
+
+- [x] **Download several collections at once.** Done 2026-12-20, both
+      apps. Captain asked (2026-12-20) to start a second collection while the
+      first is still downloading. Downloads now run side by side; a fragment
+      two collections share is fetched once (`PackService` keeps the fetches
+      in flight by fragment id), and merges take turns (a queue in Dart, GRDB's
+      single writer in Swift). Removal still waits for every download and holds
+      new ones while it runs, because it decides what no other collection needs
+      from the collections recorded as installed. Update all stays one at a
+      time so a failure stops the rest.
+
 - [x] ~~Consider splitting the Android APK per ABI~~ — decided against,
       2026-08-02. Reach matters more than size: a universal APK installs on
       every device the app supports, and any split either breaks the "Android 7
@@ -1239,13 +1251,7 @@ see; the Mac's came off.
       A warning, and it carried on to generate. That is the fallback behaving
       as the entry above assumed rather than as it hoped.
 
-      - [ ] **Still to confirm on a Snapdragon phone.** The emulator has no
-            Hexagon DSP, so it never took the NPU path either way — it proves
-            the fallback works, not that a device where `libQnnHtpV75Stub.so`
-            finds a vendor-supplied skeleton under `/vendor` degrades as
-            gracefully. The registry code is the same and it warns rather than
-            throws, so this is now a small risk rather than an unknown one, but
-            it is not closed.
+      - **Still to confirm on a Snapdragon phone.** [#233](https://github.com/SpencerSmithSite/council/issues/233)
 
 - [x] **Bump the version in `pubspec.yaml`, never in Xcode** — enforced
       2026-08-02. `Info.plist` reads
@@ -1304,20 +1310,9 @@ see; the Mac's came off.
       exit (`flutter_gemma`, gated on re-embedding) still stands, it is just no
       longer forced by alignment.
 
-- [ ] **Check the memory thresholds against real phones.** They are calibrated
-      against what the OS reports rather than what the device is sold as, which
-      was measured on exactly one machine — a 4 GB Android emulator reporting
-      3,967 MB. The 0.6B admits a nominal 3 GB phone and the 1.7B a nominal
-      6 GB one; both numbers are judgement, not measurement, and the cost of
-      being too strict is silently hiding the feature from someone who could
-      use it.
+- **Check the memory thresholds against real phones.** [#234](https://github.com/SpencerSmithSite/council/issues/234)
 
-- [ ] **Download and run a model on a desktop, by hand.** The desktop half of
-      the catalogue is covered by host-run tests, but nobody has fetched the
-      2.1 GB 1.7B on Windows or Linux and asked it a question. (The Flutter
-      macOS build this item began with is gone.) Windows carries a known
-      upstream regression: discrete GPUs crash in the WebGPU/Dawn stack, so it
-      may need `PreferredBackend.cpu` there.
+- **Download and run a model on a desktop, by hand.** [#235](https://github.com/SpencerSmithSite/council/issues/235)
 
 - [x] ~~**Check Apple Intelligence still works on iOS after the shared-file
       change.**~~ The bridge is now one file compiled into both runners, and only
@@ -1337,15 +1332,7 @@ see; the Mac's came off.
       **Dropped 2026-12-11:** the Flutter project no longer builds for iOS or
       macOS; iPhone, iPad and Mac are the native apps in `apple/`.
 
-- [ ] **Re-check Qwen 3.5 / 3.6 in LiteRT format.** Both exist upstream and
-      neither has a LiteRT or MediaPipe conversion, which is the only reason
-      the app is on Qwen 3. 3.5 starts at 4B and 3.6 at 27B, so a conversion
-      would help desktop before it helped phones — the 0.6B rung has no
-      successor announced.
-      **Half done 2026-12-11:** the Apple apps run Qwen 3.5 4B through MLX
-      (PR #138, from the published model list). Flutter still waits: newer
-      `litert-community` files need LiteRT-LM 0.18+, and the app is on 0.14,
-      so the engine bump (`flutter_edge_ai_litertlm`) comes first.
+- **Re-check Qwen 3.5 / 3.6 in LiteRT format.** [#236](https://github.com/SpencerSmithSite/council/issues/236)
 
 - [x] ~~**`LiteRtTopKMetalSampler` is not bundled on macOS.**~~ The Podfile phase
       the package requires copies three accelerator dylibs; upstream ships only
@@ -1391,12 +1378,7 @@ see; the Mac's came off.
       down never gets the chance to; both lists are now scrolled the whole way
       through.
 
-- [ ] **Verify the update hand-off on Windows and Linux.** Both are written and
-      neither has been run: Windows starts the Inno installer detached and then
-      calls `exit(0)`, and Linux marks the AppImage executable and opens its
-      folder. The download and checksum halves are covered by the host-run
-      suite, but the hand-off is the part with no test — and on Windows the
-      failure mode is the app quitting without an installer appearing.
+- **Verify the update hand-off on Windows and Linux.** [#237](https://github.com/SpencerSmithSite/council/issues/237)
 
 - [x] ~~**Open TestFlight from a real iPhone.**~~ The simulator has no TestFlight,
       so the store branch has been exercised only as far as the check: the
@@ -1472,55 +1454,9 @@ see; the Mac's came off.
       cites a number past its source count.
 - [x] Voice samples play with the iPhone's silent switch on, as Read Aloud
       already did. **Done 2026-12-12** (PR #154).
-- [ ] Collections of saved passages beyond bookmarks; more reading themes.
+- **Collections of saved passages beyond bookmarks; more reading themes** [#238](https://github.com/SpencerSmithSite/council/issues/238)
 
-- [ ] **Council as an MCP server: quote a work, then show the page it is on.**
-      Added to the roadmap 2026-12-09; nothing is built. Someone working in
-      Claude, or another assistant that speaks MCP, asks for a quotation from a
-      work in the library and gets back the exact passage, with its citation,
-      from Council's own text, and can then open the printed page that passage
-      comes from. The assistant stops paraphrasing from memory and starts
-      quoting from a source it can show you. That is the reason Council exists,
-      and the reason this belongs on the list.
-
-      **Council has no page scans today, and that is deliberate.** The corpus
-      is transcribed text. Ingest removes running heads and page numbers on
-      purpose (`ingest_treasury.py`, `ingest_trent.py`, `ingest_archive.py`),
-      and nothing in `sources` or `content_units` records which page or which
-      scan a passage sits on. What we do have is part of the route. Several
-      works were already **corroborated against archive.org scans** before they
-      were admitted: all 31 of Owen's against Goold's 1850-55 volumes, the
-      *Treasury of David* psalm by psalm, and the `ingest_archive.py` works
-      with a second witness. That comparison lines up our text with a specific
-      scanned printing, so it is the obvious place to keep the page as well.
-
-      In three steps, each worth having without the next:
-
-      1. **Quote and cite.** Tools to search the library and return passages
-         verbatim, with work, author, edition and `source_url`. They answer
-         "not in the library" rather than an approximation, the same way the
-         coverage notice does in the app. No scans needed.
-      2. **Show the page.** For works that have a scan witness, record its
-         identifier and page per unit while corroborating, and have the tool
-         return a link to that page on the archive that holds it, with the
-         quoted words marked on the page where the archive's own text layer
-         can find them. Link to the page, never rehost it. Works with no scan
-         say so. A transcription is never passed off as a facsimile.
-      3. **Interactive.** Pages and passages shown inside the conversation
-         (the reader's view beside the scan, the next and previous pages,
-         saving to Notes), once the hosts render MCP interfaces well enough
-         for it. Claude first, then the other assistants that adopt MCP.
-
-      **Decide before building:** where the server runs. A local one could
-      read the library already installed in the desktop app, offline and
-      private, but only reaches desktop assistants. A hosted one reaches web
-      and mobile assistants too, but means running a public service over the
-      corpus, which Council has never done (packs are static files). The scan
-      links also depend on each archive's terms for deep links, so check those
-      per archive rather than assuming them.
-
-      The same tools should answer Siri on Apple devices: see *Ask Council
-      through Siri and Apple Intelligence* (added 2026-12-13, at the end).
+- **Council as an MCP server: quote a work, then show the page it is on.** [#239](https://github.com/SpencerSmithSite/council/issues/239)
 
 - [x] ~~Test on macOS~~ — done 2026-07-26. The app builds and runs there, and
       `integration_test/retrieval_test.dart` passes all 24 tests on it against
@@ -1919,21 +1855,7 @@ see; the Mac's came off.
       LiteRT-LM 0.14 can't run. Every Flutter download is now pinned to a
       commit (the files the app was tested with) and a failed download says
       what happened in plain words.
-- [ ] **Read translations side by side, and open study tools beside them.**
-      Asked for 2026-12-10. Open two or more Bible translations together and
-      keep them on the same verse as the reader scrolls: in columns side by
-      side on a wide screen, one above the other on a phone. The library
-      already offers the KJV built in plus the WEB, ASV, Douay-Rheims and
-      Brenton's Septuagint as packs, so the texts are there; what is missing is
-      the view. Study resources open the same way: a concordance or a Bible
-      dictionary in the second pane, following the verse or word in the first.
-      None are in the library yet; the public-domain candidates (Strong's
-      *Concordance*, Brown–Driver–Briggs, Abbott-Smith, McClintock and
-      Strong's *Cyclopaedia*) are listed in SOURCES.md. This is a different
-      thing from *Compare side by side* under the features list below, which
-      sets authors' and traditions' passages next to each other; the two can
-      share the same column layout. It also pairs with the verse sheet's
-      lexicon (*Tap a verse to see where the library cites it*).
+- **Read translations side by side, and open study tools beside them.** [#240](https://github.com/SpencerSmithSite/council/issues/240)
 - [x] ~~**Windows: the Light and Strong blur settings don't work.**~~ Done
       2026-12-11 (PR #143), checked on Windows 11 25H2 (build 26200): Light's
       Aero blur asked for the whole-window tint flag, with which Windows 11
@@ -2008,18 +1930,7 @@ item below is described the way Council would do it, and none of it copies
 their wording, design or code. Sources they hold that Council does not are in
 SOURCES.md, under *Found by comparison*.
 
-- [ ] **"Is this quote real?"** *In Search since 2026-12-12 and in Ask
-      since 2026-12-13 (both apps): a quoted line gets a verdict with the
-      source's words, its author, and a note when it was pinned on someone
-      else; Ask also answers from the passage that holds it. Still to do: the
-      MCP tool.* Paste a quotation and Council says whether it
-      is in the library word for word, nearly (a letter or a word different),
-      only in part (words left out), or not at all, and names who actually
-      wrote it when that is someone other than the person it is usually pinned
-      on. Misattributed quotations are everywhere in this field, and a library
-      that holds the text is the thing that can settle them. In the app first
-      (from Search and from Ask), then as an MCP tool beside the one above.
-      *Ask's half is PR #174, a draft as of 2026-12-14.*
+- **"Is this quote real?"** [#241](https://github.com/SpencerSmithSite/council/issues/241)
 
 - [x] **Say how close each match is.** *Done: Search results are labelled
       Exact or Close since 2026-12-12, and Ask's citations since 2026-12-13
@@ -2058,31 +1969,13 @@ SOURCES.md, under *Found by comparison*.
       1,310 existing vectors change across 25 fragments and the core; ID
       space stays 4.
 
-- [ ] **"My church" scope that follows the family tree.** Tradition scoping
-      already exists (`tradition_id IN` in `DatabaseService`). Add the
-      lineage: choosing the Church of the Nazarene, say, also takes in the
-      Methodist and Holiness bodies it came out of, labelled as forebears
-      rather than as the church itself. The lineage belongs in
-      `tools/data/traditions.json` next to the taxonomy.
+- **"My church" scope that follows the family tree.** [#242](https://github.com/SpencerSmithSite/council/issues/242)
 
-- [ ] **Tap a verse to see where the library cites it.** A sheet on any Bible
-      verse: the commentaries on it that are installed, the confessions,
-      catechisms and sermons that cite it, and the word's lexicon entry:
-      tap an English word to see the Greek or Hebrew under it, its range of
-      meaning, and where else the same word stands. Needs a
-      scripture-reference index built over the corpus at build time (no such
-      index exists yet) and a Strong's-tagged text for the lexicon. The
-      commentaries listed in SOURCES.md feed this directly.
+- **Tap a verse to see where the library cites it.** [#243](https://github.com/SpencerSmithSite/council/issues/243)
 
-- [ ] **Proof texts that open.** Westminster, the 1689, Heidelberg and the
-      rest carry Scripture proofs. Make each one a link that opens the verse
-      in the reader, and show the proofs in full where the edition prints
-      them.
+- **Proof texts that open.** [#244](https://github.com/SpencerSmithSite/council/issues/244)
 
-- [ ] **Author pages.** One page per author with dates, tradition, a short
-      description written for Council, every work in the library, and a search
-      box limited to that author. Library already groups by family; this is
-      the other way in.
+- **Author pages.** [#245](https://github.com/SpencerSmithSite/council/issues/245)
 
 - [x] **Search one author or one work.** A typed shortcut or a filter chip in
       Search ("Owen: mortification") so a reader can stay inside one voice.
@@ -2123,8 +2016,7 @@ SOURCES.md, under *Found by comparison*.
       Both apps write the same file (`shared/golden/export/`). Import back
       in is not done.
 
-- [ ] **Notes, highlights and bookmarks on every device.** iCloud on Apple, so
-      nothing needs an account. Flutter platforms need their own answer.
+- **Notes, highlights and bookmarks on every device.** [#246](https://github.com/SpencerSmithSite/council/issues/246)
 
 Added later on 2026-12-09, from the AI study and sermon tool. Council
 already holds the primary texts of all three of the voices it is built on
@@ -2143,46 +2035,15 @@ does with them, not in the library:
       whole library, and when it finds nothing Ask says so ("I couldn't find
       anything in John Calvin for that").
 
-- [ ] **Compare side by side.** Pick two to four authors or traditions and
-      a question or a verse, and get one column each, every column made of
-      that voice's own cited passages, then a short note on where they agree
-      and where they part, each claim tied to a citation in the columns. Ask
-      already reserves room for several traditions (`HybridRanker`'s quotas)
-      so that comparison is possible; this gives the comparison a shape a
-      reader can see at a glance. On a verse, the columns are each author's
-      commentary or sermon on that verse, which is where Calvin's
-      commentaries, Wesley's *Notes* and Luther's commentaries and postils
-      meet (the missing halves are in SOURCES.md).
+- **Compare side by side.** [#247](https://github.com/SpencerSmithSite/council/issues/247)
 
-- [ ] **Start from a verse or a passage.** Type a reference such as
-      "Romans 3:28" into Ask or Search and Council opens the verse with what
-      the library says about it (the verse sheet above) and lets the reader
-      ask about it, the way pinning a passage from the reader already does.
-      Pasting a passage of Scripture or of any work finds it and pins it the
-      same way.
-      **Partly done 2026-12-13** (PR #175): a reference typed into Search
-      opens the chapter at the verse, Ask offers to pin it, and a question
-      naming a chapter puts it first among the passages. Still to do: the
-      verse sheet, pasting a passage, other installed translations.
+- **Start from a verse or a passage.** [#248](https://github.com/SpencerSmithSite/council/issues/248)
 
-- [ ] **Bring your own notes.** Paste or import a document of the reader's
-      own (class notes, a draft lesson, a sermon) and ask the library about
-      it: which passages support it, which qualify it, and which disagree.
-      It stays on the device, is never added to the corpus, and is never
-      mixed into citations as though it were a source.
+- **Bring your own notes.** [#249](https://github.com/SpencerSmithSite/council/issues/249)
 
-- [ ] **Gather into an outline, then export it.** A study board for a
-      lesson, talk or sermon: drag passages, notes and Ask answers into an
-      ordered outline, keep every citation attached, and export it as
-      Markdown, PDF or a Word file to teach from. The app can suggest an
-      order for what the reader has gathered, but the writing is the
-      reader's: Council does not draft sermons. Today a single note can be
-      shared (`ShareLink` on Apple) and nothing exports a set.
+- **Gather into an outline, then export it.** [#250](https://github.com/SpencerSmithSite/council/issues/250)
 
-- [ ] **Read further, under each answer.** After an Ask answer, list the
-      works and chapters its citations came from, with a line on what each
-      covers, so the reader can go to the whole argument and not only the
-      excerpt. Opens in the reader at the cited place.
+- **Read further, under each answer.** [#251](https://github.com/SpencerSmithSite/council/issues/251)
 
 Seen and left out, on purpose: answers written in a historical figure's
 voice ("in the cadence of Luther"), since a quotation-first library should
@@ -2237,12 +2098,7 @@ Text:
       their text, `build_packs.py` bumps the id space to 3, so the packs must
       ship *with* an app release that raises `DatabaseService.idSpace` and
       `CorpusConstants.idSpace` to 3 — not before it.
-- [ ] **Wikisource has the same stray spaces, about 3,000** (Menno Simons, *The
-      Nestorians and their Rituals*, *De Ecclesia*). Left out of the pass
-      above because Wikisource units are cut by length (`split_oversized`), so
-      shorter text moves unit boundaries in six works; it needs the same
-      legacy-length grouping New Advent got before it can be corrected in
-      place.
+- **Wikisource has the same stray spaces, about 3,000** [#252](https://github.com/SpencerSmithSite/council/issues/252)
 
 Search and Ask:
 
@@ -2276,6 +2132,25 @@ Layout on iPhone:
       still says Romans 9 until you scroll further.
 - [x] Long section titles run to six lines under notes and highlights from
       *On the Incarnation*; clamp them to two.
+- [x] **Collections had no button on iPhone** (reported 2026-12-20). The
+      compact tab bar has room for five tabs and a sixth makes a More tab,
+      so Collections was reached only from the foot of the shelf. Done
+      2026-12-20 (PR 199): a Collections button at the top left of the
+      Library's toolbar in compact width, and ⌘3 or narrowing an iPad opens
+      Collections inside the Library.
+- [x] **Update and Remove were cramped on collection cards** (reported
+      2026-12-21, after 2026.12.21 shipped). Beside the works count on a
+      6.1-inch iPhone, "Remove" hyphenated as "Re-move" and
+      "Update · 29.7 MB" took three lines. Done 2026-12-21 (PR 204): the
+      count and the buttons share a line only when both fit at full width;
+      otherwise the buttons move to their own line under the count, at the
+      trailing edge, and stack one above the other if even that is too
+      narrow. Labels keep to one line. Flutter already moved the buttons
+      under the count; its Update and Remove pair now also stacks instead of
+      overflowing at large text sizes. The simulator check found the titles
+      still cut short ("Upd…", "Rem…"): a `Form` row's label style sets the
+      symbol in a wide column that the fit test doesn't count. The action
+      buttons now lay out their own symbol and title (`ActionLabelStyle`).
 
 ### Rich note editor — added 2026-12-13
 
@@ -2285,76 +2160,19 @@ plain `body` string). Captain wants it full enough for long note-taking
 sessions and for planning a sermon or lesson. Both apps; on Apple the
 toolbar, menus and AI panel use Liquid Glass.
 
-- [ ] **Formatting, from a toolbar and a right-click menu.** The same
-      commands in both places: a formatting bar at the top of the note
-      editor (the app's top bar on desktop, above the keyboard on phones) and
-      the right-click / long-press menu on selected text.
-      - Text: bold, italic, underline, strikethrough, highlight (in the
-        reader's highlight colours), inline code, link.
-      - Styles: Title, Heading, Subheading, Body.
-      - Lists: bulleted (round, square, dash), numbered (1. a. i.),
-        checklists, with indent and outdent.
-      - Blocks: quote, divider; left, centre and right alignment.
-      - Undo and redo, Markdown shortcuts while typing (`**`, `#`, `- `,
-        `[ ]`) and the usual keyboard shortcuts (⌘B / Ctrl+B and so on).
-      - A "/" menu while typing for headings, lists, a checklist, a passage
-        or a template.
-      Open question: keep `body` as Markdown (the export is Markdown already,
-      and it stays readable anywhere) with small extensions for underline,
-      highlight and alignment, or move to a structured format. Markdown is
-      the likely answer; settle it before building.
-- [ ] **Images and files in a note.** Insert from Photos, Files, the
-      clipboard or drag and drop; images show inline, other files as a card
-      that opens them. Kept on the device beside the database, carried by the
-      export and, later, by sync (*Notes … on every device* above).
-- [ ] **Passages inside a note.** Typing a reference such as "John 3:16"
-      turns it into a link that opens the passage (the same reference parser
-      as *Start from a verse* above). Insert a quoted passage straight from
-      Search or the reader, with its citation, styled like the passage at
-      the top of a note and never editable as the corpus's words.
-- [ ] **AI panel beside the note.** A collapsible panel on the right of the
-      editor (a sheet on iPhone) that chats with the reader's chosen model,
-      the same backend as Ask, with the note open beside it. Select text in
-      the note and attach it to the chat as context. Ready-made actions:
-      find cross-references, check whether a quote is real (the checker from
-      Search), summarise or outline the note, and find passages that support
-      or qualify a paragraph (as in *Bring your own notes* above). Answers
-      cite the library like Ask does and go into the note only when the
-      reader inserts them.
-      Open question: the stance above is that Council does not draft
-      sermons. This panel helps the reader with their own writing; how far
-      it may write (suggest wording, rewrite a paragraph, draft from an
-      outline) is Captain's call before it is built.
-- [ ] **Templates.** Start a note from Sermon outline, Exegesis, Lesson
-      plan or Study notes, each a set of headings to fill in. Ties into
-      *Gather into an outline* above.
-- [ ] **Writing comforts.** Word count and reading time (for a sermon's
-      length), a distraction-free focus mode, and export of one note to PDF
-      or Word as well as Markdown.
+- **Formatting, from a toolbar and a right-click menu.** [#253](https://github.com/SpencerSmithSite/council/issues/253)
+- **Images and files in a note.** [#254](https://github.com/SpencerSmithSite/council/issues/254)
+- **Passages inside a note.** [#255](https://github.com/SpencerSmithSite/council/issues/255)
+- **AI panel beside the note.** [#256](https://github.com/SpencerSmithSite/council/issues/256)
+- **Templates.** [#257](https://github.com/SpencerSmithSite/council/issues/257)
+- **Writing comforts.** [#258](https://github.com/SpencerSmithSite/council/issues/258)
 
 ### Studies, the car, Siri and a home server — added 2026-12-13
 
 Five ideas from Captain on 2026-12-13. Nothing here is built. On Apple
 devices each one uses Liquid Glass where it has any interface of its own.
 
-- [ ] **Bible studies and devotionals you read like any other work.**
-      Open-licensed and public-domain studies and daily devotionals, in the
-      library as works, so the reader can highlight, take notes, bookmark,
-      search, Ask and cite them exactly as they do now. Two things the reader
-      does not do today are worth adding with them:
-      - **Today's entry.** A dated devotional (Spurgeon's *Morning and
-        Evening* is already in the library, *Faith's Checkbook* too) opens at
-        today's page, and Home can offer it beside the daily verse and the
-        catechism question.
-      - **Questions to answer.** Studies that come with questions (see the
-        open-licensed sets in SOURCES.md) show each question with room for
-        the reader's answer, stored as a note on that passage so it is
-        exported and, later, synced like every other note.
-      Candidates, what is already in, and the licence of each are in
-      SOURCES.md under *Devotionals and Bible studies*. **Decide before
-      building:** whether a pack may carry a CC BY-SA licence (the same
-      question as the Open Greek and Latin texts), since the best modern
-      open studies use it.
+- **Bible studies and devotionals you read like any other work.** [#259](https://github.com/SpencerSmithSite/council/issues/259)
 
 - [x] **Bible in a year: check off any day, or follow the calendar.**
       **Done 2026-12-14** (both apps, PR #173): "Every day" lists a plan's
@@ -2379,101 +2197,49 @@ devices each one uses Liquid Glass where it has any interface of its own.
         M'Cheyne calendar (1842, public domain) is the classic one and a good
         first preset for it.
 
-- [ ] **CarPlay: listen in the car.** A CarPlay app that lists the reader's
-      readings (today's reading plan portion, Continue reading with where
-      they left off, and recently read works) and plays them with the Read
-      Aloud voices through the car's speakers, carrying on from the saved
-      place. Read Aloud already reports to Now Playing and answers the lock
-      screen controls (`ReadAloudPlayer.swift`), which is what CarPlay's
-      player uses.
-      - **Needs Apple's permission first.** CarPlay apps need a CarPlay
-        entitlement that Apple grants on request, per category; this is the
-        audio category (`com.apple.developer.carplay-audio`). Request it
-        early, since approval is not instant and nothing can be tested on a
-        real car before it.
-      - Built from CarPlay's own templates (a list of readings, then the Now
-        Playing screen), as every CarPlay app must be; no text is shown to
-        read while driving. Works with the on-device and system voices with
-        no signal; cloud voices only when there is one.
-      - Finishing a reading plan's portion by listening offers to mark the
-        day read.
-      Apple only (CarPlay). Android Auto is the same idea for the Flutter
-      app if it is wanted later.
+- **CarPlay: listen in the car.** [#260](https://github.com/SpencerSmithSite/council/issues/260)
 
-- [ ] **Self-hosted sync: a Council server you run yourself.** A Docker
-      container that runs the same sync server as the planned Council Sync
-      service, packaged as an Umbrel OS app (an Umbrel app is a
-      `docker-compose.yml` plus an `umbrel-app.yml`, offered through a
-      community app store or Umbrel's own), so anyone can sync their notes,
-      highlights, bookmarks, reading plans and Ask history between their
-      devices for free on their own hardware. The apps get a "Sync with my
-      own server" choice that takes the server's address.
-      - **Keep the sync protocol portable.** Council Sync is planned as a
-        Cloudflare Worker with a D1 (SQLite) database, so write the sync
-        logic once against plain HTTP and SQL, with the Cloudflare parts in
-        a thin layer, and the same code then runs on Node or Bun with
-        ordinary SQLite inside the container. One protocol, two homes.
-      - Sign-in on a home server is a simple account or token of its own,
-        not Sign in with Apple or Google, and reaching it away from home is
-        the owner's choice (Umbrel offers Tailscale for that).
-      - Same data changes as hosted sync, needed first in both apps: every
-        row gets an id, an updated time and a deleted flag, and bookmarks move
-        from preferences into the user database.
-      - Self-hosting never needs a subscription. It is what the hosted
-        Council Sync is for people who would rather not run a server.
+- **Self-hosted sync: a Council server you run yourself.** [#261](https://github.com/SpencerSmithSite/council/issues/261)
 
-- [ ] **Ask Council through Siri and Apple Intelligence.** "Hey Siri, ask
-      Council what is the Trinity": Siri passes the question to Council,
-      Council answers from its library as Ask does (quoting and citing, and
-      saying when the library does not cover it), and Siri reads the answer
-      back, with the cited passages shown to open in the app.
-      - Built on **App Intents**: an Ask intent with an App Shortcut phrase
-        for Siri, Spotlight and the Shortcuts app; passages and works as
-        indexed app entities so Apple Intelligence can find them by meaning;
-        and an "is this quote real?" intent beside it. Siri's newer ability
-        to act in and read from third-party apps through App Intents is
-        rolling out in iOS 27.3, so check what it supports when building.
-      - The answer comes from whichever backend the reader has chosen
-        (on-device model, Council AI, or their own key), so it works
-        offline with a downloaded model.
-      - **The same tools as the MCP server** (*Council as an MCP server*,
-        above): one set of actions (ask, quote and cite, check a quote, open
-        a passage) behind both, so the question works the same from Siri and
-        from any AI app that speaks MCP. Build the shared layer once.
+- **Ask Council through Siri and Apple Intelligence.** [#262](https://github.com/SpencerSmithSite/council/issues/262)
 
-### Widgets — added 2026-12-21
+### Seen in another Bible reading app — added 2026-12-20
 
-Captain's spec of 2026-12-21, with the "Council widgets" design canvas.
+From a screenshot of another Bible reading app that Captain shared on
+2026-12-20. It was used to see what Council lacks, not as a model: none of
+its wording, design or layout is copied. Most of what it showed Council
+already has (five highlight colours, the passage action bar, Read Aloud,
+font size, going to a reference from Search) or already plans (*Read
+translations side by side*, and the verse sheet with its lexicon under
+*Tap a verse to see where the library cites it*). These six were missing.
+Captain chose all six on 2026-12-20, the streak in its gentle form.
 
-- [x] **Home Screen, Lock Screen and desktop widgets (Apple).** **Done
-      2026-12-21** (PR #201): a
-      WidgetKit extension, `apple/CouncilWidgets/`, sharing an App Group with
-      the app. Reading tracker (streak, plan with a choice of plan, an
-      18-week season grid), Today's reading with *Mark today read* in place,
-      Morning and Evening, Continue reading, the church year, the catechism
-      question with *Show answer* in place, the verse, a line from the
-      library; Lock Screen inline, rectangular and circular faces; a
-      read-aloud control for Control Center, the Lock Screen and the Action
-      button (iOS). Reading plans moved to the App Group's defaults (copied
-      once from the app's own); a dated reading log (`reading_log`, one
-      `yyyy-MM-dd` per day read, written when a plan day is marked or a
-      chapter is finished) feeds the streaks and never touches notes,
-      highlights or unit ids. The church year's dates (Western Easter by the
-      Gregorian computus, Advent from Christmas) are tested from 1950 to 2150.
-      Morning and Evening turn at 5 PM, Home's rule, not the 6 PM the spec
-      named, so the widget and Home never disagree; one constant
-      (`DailyDevotionals.eveningHour`) moves both.
-- [ ] **Widgets for Android, Windows and Linux (parity).** Deliberately Apple
-      first. What the Flutter app needs to match: the same `reading_log`
-      preference (JSON array of `yyyy-MM-dd`), written at the same two moments;
-      the streak, season and church-year rules as a Dart port with the shared
-      tests as goldens (`shared/golden/` has none for them yet); `daily_quotes.json`
-      read from assets; Android home-screen widgets with Jetpack Glance (a
-      `GlanceAppWidget` per face, data passed through `home_widget` or shared
-      preferences, interactive *Mark today read* and *Show answer* as
-      `ActionCallback`s); Windows 11 Widgets Board needs an Adaptive Card
-      widget provider in a packaged (MSIX) app, and Council ships a setup.exe
-      today, so it needs packaging first; Linux has no common widget host, so nothing there.
-- [ ] **Widgets: open Home scrolled to the plan.** A tap on the plan widget
-      opens Home; it does not yet scroll to that plan's section when several
-      plans are running.
+Red letters, cross references and the planned Strong's lexicon all need to
+know where each verse starts and ends inside the KJV's chapter units
+(`ingest_kjv.py` keeps verse numbers inline), so build that verse map once,
+for all three. None of the three changes unit text, so readers' notes and
+highlights are untouched.
+
+- **Words of Jesus in red.** [#263](https://github.com/SpencerSmithSite/council/issues/263)
+
+- **Cross references between verses.** [#264](https://github.com/SpencerSmithSite/council/issues/264)
+
+- **Geneva Bible notes.** [#265](https://github.com/SpencerSmithSite/council/issues/265)
+
+- **A verse thread.** [#266](https://github.com/SpencerSmithSite/council/issues/266)
+
+- **Back and forward in the reader.** [#267](https://github.com/SpencerSmithSite/council/issues/267)
+
+- **A gentle reading streak.** [#268](https://github.com/SpencerSmithSite/council/issues/268)
+
+### Reading heatmap, quote highlight and new notes — added 2026-12-20
+
+Three ideas from Captain on 2026-12-20. Nothing here is built. Both apps
+unless an item says otherwise; on Apple devices each one uses Liquid Glass
+where it has any interface of its own.
+
+- **A daily reading heatmap, and a widget for it.** [#269](https://github.com/SpencerSmithSite/council/issues/269)
+
+- **Open the checked quote's source with the quote highlighted.** [#270](https://github.com/SpencerSmithSite/council/issues/270)
+
+- **Start a note from Notes, and link passages while writing it.** [#271](https://github.com/SpencerSmithSite/council/issues/271)

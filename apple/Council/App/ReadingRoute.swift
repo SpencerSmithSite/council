@@ -2,7 +2,9 @@ import CouncilCore
 import SwiftUI
 
 /// Everywhere a screen can push into the reading screens: a work in the
-/// reader, a single passage, a note, every day of a reading plan.
+/// reader, a single passage, a note, every day of a reading plan, and
+/// Collections, which on iPhone is pushed into the Library rather than
+/// given a tab (see `RootView`).
 ///
 /// Values rather than destination views, so a row anywhere (the shelf, a
 /// bookmark, a note, later a search hit or a citation) can say where it goes
@@ -20,6 +22,8 @@ enum ReadingRoute: Hashable {
     case note(id: Int)
     /// Every day of a reading plan, to tick any of them (HomeView.swift).
     case planDays(id: String)
+    /// Collections (`BrowseView`), with a search field of its own.
+    case collections
 }
 
 extension View {
@@ -36,6 +40,8 @@ extension View {
                 NoteEditorView(noteID: id)
             case .planDays(let id):
                 ReadingPlanDaysView(planID: id)
+            case .collections:
+                BrowseView()
             }
         }
     }

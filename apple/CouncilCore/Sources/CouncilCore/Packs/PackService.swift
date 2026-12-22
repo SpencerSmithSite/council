@@ -22,9 +22,14 @@ import GRDB
 /// ever downloaded or deleted twice, and adding a new way to browse costs no
 /// bytes at all.
 ///
-/// Callers run one install or uninstall at a time, as the Flutter app's
-/// `PackProvider` does (it ignores a request while another is busy). Two
-/// concurrent installs of the same fragment would share workspace file names.
+/// Several installs may run at once, as the reader can start a second
+/// download while the first is going (Flutter's `PackService` allows the
+/// same). A fragment two of them need is fetched once, by whichever asked
+/// first (`InFlightFragments`), and merges take turns because GRDB runs one
+/// write at a time. An uninstall must not overlap an install: it decides what
+/// no other collection needs from the collections recorded as installed, and
+/// one still downloading is not recorded yet. `PackLibrary` holds removals
+/// until every download has finished.
 public final class PackService: Sendable {
     /// The corpus being merged into. Any GRDB writer: the app passes the
     /// corpus's `DatabasePool`; tests may pass a queue.
@@ -39,6 +44,11 @@ public final class PackService: Sendable {
     public let manifestURL: URL
 
     private let fetcher: any PackFetcher
+
+    /// Fragments being fetched right now, so that two collections sharing one
+    /// fetch it once instead of downloading it twice into the same workspace
+    /// file names and then failing to merge rows that are already there.
+    private let inFlight = InFlightFragments()
 
     /// Invoked after content is added or removed.
     ///
@@ -250,30 +260,29 @@ public final class PackService: Sendable {
         // An id the manifest does not list is skipped silently, but still
         // recorded against the collection below.
         let installed = try await installedFragmentChecksums()
-        var wanted: [(fragment: PackFragment, replacing: Bool)] = []
+        var wanted: [PackFragment] = []
         for id in collection.fragments {
             guard let fragment = manifest.fragment(id) else { continue }
-            if let checksum = installed[id] {
-                // Nil (installed before checksums were recorded) differs too.
-                if checksum != fragment.sha256 { wanted.append((fragment, true)) }
-            } else {
-                wanted.append((fragment, false))
-            }
+            // Nil (installed before checksums were recorded) differs too.
+            if let checksum = installed[id], checksum == fragment.sha256 { continue }
+            wanted.append(fragment)
         }
 
-        let total = wanted.reduce(0) { $0 + $1.fragment.bytes }
+        let total = wanted.reduce(0) { $0 + $1.bytes }
         var done = 0
 
-        for (fragment, replacing) in wanted {
+        for fragment in wanted {
             // Torn down inside the same call rather than beforehand, so a
             // download that fails leaves the old copy in place. Replacing
             // content the reader already has should never be able to end with
             // them holding neither.
             let base = done
-            try await installFragment(fragment, replacing: replacing) { received in
+            try await ensureFragment(fragment) { received in
                 onProgress?(base + received, total)
             }
             done += fragment.bytes
+            // A fragment fetched for another collection reports no bytes here.
+            onProgress?(done, total)
         }
 
         // Recorded even when every fragment was already present: the collection
@@ -349,6 +358,24 @@ public final class PackService: Sendable {
 
     private static func marks(_ count: Int) -> String {
         Array(repeating: "?", count: count).joined(separator: ", ")
+    }
+
+    /// Brings `fragment` to the build the catalogue offers, unless it already
+    /// is one, or is on its way there for another collection.
+    ///
+    /// Whether it is present is read again here, not taken from when the
+    /// collection's install began: another collection may have merged it
+    /// since. The read runs inside the shared task, so an install arriving
+    /// meanwhile finds that task and waits on it.
+    private func ensureFragment(
+        _ fragment: PackFragment,
+        onProgress: @escaping @Sendable (Int) -> Void
+    ) async throws {
+        try await inFlight.run(fragment.id) { [self] in
+            let installed = try await installedFragmentChecksums()
+            if let checksum = installed[fragment.id], checksum == fragment.sha256 { return }
+            try await installFragment(fragment, replacing: installed[fragment.id] != nil, onProgress: onProgress)
+        }
     }
 
     private func installFragment(
@@ -702,5 +729,26 @@ public final class PackService: Sendable {
         )
         if us != 0 { text += String(format: "%03d", us) }
         return text
+    }
+}
+
+/// The fragment installs under way, by fragment id: the first install to want
+/// a fragment runs it, and any other that wants it meanwhile waits for that
+/// one's result. `PackService._inFlight` in Dart.
+///
+/// An actor, so the look-up and the registration happen together: both come
+/// before the first suspension in `run`.
+private actor InFlightFragments {
+    private var tasks: [String: Task<Void, any Error>] = [:]
+
+    func run(_ id: String, _ body: @escaping @Sendable () async throws -> Void) async throws {
+        if let running = tasks[id] {
+            try await running.value
+            return
+        }
+        let task = Task { try await body() }
+        tasks[id] = task
+        defer { tasks[id] = nil }
+        try await task.value
     }
 }

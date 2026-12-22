@@ -282,7 +282,9 @@ private struct UpdatesNotice: View {
 
     var body: some View {
         let count = library.collectionsToUpdate.count
-        let busyName = library.busyID.flatMap { library.collection($0)?.name }
+        // An update in progress, as distinct from a new collection
+        // downloading beside it, which leaves the offer standing.
+        let busyName = library.collectionsToUpdate.first { library.isBusy($0.id) }?.name
         VStack(alignment: .leading, spacing: QuietSpace.s) {
             Label {
                 Group {
@@ -304,7 +306,7 @@ private struct UpdatesNotice: View {
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
             .tint(palette.accent)
-            .disabled(library.busyID != nil)
+            .disabled(busyName != nil || library.removingID != nil)
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
@@ -357,7 +359,7 @@ private struct CollectionRow: View {
                 summary
             }
 
-            HStack(alignment: .center, spacing: QuietSpace.s) {
+            CollectionFooter {
                 if works > 0, let open {
                     Button(action: open) {
                         HStack(spacing: 2) {
@@ -371,7 +373,7 @@ private struct CollectionRow: View {
                     }
                     .buttonStyle(.plain)
                 }
-                Spacer(minLength: 0)
+            } action: {
                 CollectionAction(id: id, name: name, bytesToInstall: bytesToInstall,
                                  bytesToUpdate: bytesToUpdate, install: install)
             }
@@ -436,6 +438,42 @@ private struct CollectionRow: View {
     }
 }
 
+/// A collection's facts (its count of works, or on its page the count,
+/// authors and size) with its action (`CollectionAction`): on one line when
+/// both fit at their full width, and otherwise the action on a line of its
+/// own under the facts, at the trailing edge. Flutter does the same with an
+/// `OverflowBar` (`_PackTile`, `PackDetailScreen`).
+///
+/// Before 2026-12-21 the two shared one `HStack`, which squeezed the buttons
+/// instead of moving them: on a 6.1-inch iPhone "Remove" hyphenated and
+/// "Update · 29.7 MB" took three lines beside "357 works".
+private struct CollectionFooter<Facts: View, Action: View>: View {
+    let facts: Facts
+    let action: Action
+
+    init(@ViewBuilder facts: () -> Facts, @ViewBuilder action: () -> Action) {
+        self.facts = facts()
+        self.action = action()
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: QuietSpace.s) {
+                facts
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: QuietSpace.s)
+                action
+            }
+            VStack(alignment: .trailing, spacing: QuietSpace.s) {
+                facts
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                action
+            }
+        }
+    }
+}
+
 /// The one action that applies to a collection, on its row and on its page
 /// (Flutter's `_PackActions`).
 ///
@@ -471,8 +509,15 @@ private struct CollectionAction: View {
 
     private var library: PackLibrary { model.packLibrary }
     private var installed: Bool { library.isInstalled(id) }
-    private var busy: Bool { library.busyID == id }
-    private var blocked: Bool { library.busyID != nil && !busy }
+    private var busy: Bool { library.isBusy(id) }
+    private var progress: Double { library.progress(of: id) }
+    /// Downloads run side by side (their merges take turns inside
+    /// `PackService`), but a removal holds everything: it works out which
+    /// fragments no other collection needs, and one still downloading isn't
+    /// recorded yet. So Download waits only on a removal, and Remove waits on
+    /// everything.
+    private var downloadBlocked: Bool { library.removingID != nil }
+    private var removeBlocked: Bool { library.busy }
 
     var body: some View {
         content
@@ -488,17 +533,17 @@ private struct CollectionAction: View {
     @ViewBuilder
     private var content: some View {
         if busy {
-            if library.busyIsRemoval {
+            if library.removingID == id {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
                     Text("Removing…").foregroundStyle(palette.secondaryLabel)
                 }
                 .font(.quietMeta)
-            } else if library.progress > 0 {
-                ProgressView(value: library.progress) {
+            } else if progress > 0 {
+                ProgressView(value: progress) {
                     Text("Downloading…").foregroundStyle(palette.secondaryLabel)
                 } currentValueLabel: {
-                    Text(library.progress, format: .percent.precision(.fractionLength(0)))
+                    Text(progress, format: .percent.precision(.fractionLength(0)))
                         .foregroundStyle(palette.secondaryLabel)
                 }
                 .font(.quietMeta)
@@ -513,43 +558,85 @@ private struct CollectionAction: View {
                 .font(.quietMeta)
             }
         } else if installed {
-            HStack(spacing: 8) {
-                // Newer text for what the reader already has: see UpdatesNotice.
-                if let install, bytesToUpdate > 0 {
-                    styled(Button("Update · \(PackManifest.formatBytes(bytesToUpdate))",
-                                  systemImage: "arrow.down.circle", action: install), filled: false)
-                        .tint(palette.accent)
-                        .disabled(blocked)
+            // Side by side when both fit on one line, one above the other
+            // when they don't. Never squeezed: a squeezed bordered button
+            // wraps its title, which hyphenated "Re-move" and set
+            // "Update · 29.7 MB" on three lines on a 6.1-inch iPhone
+            // (reported 2026-12-21).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { installedButtons(lineLimit: 1) }
+                VStack(alignment: .trailing, spacing: 8) {
+                    // The last resort, at the largest text sizes on the
+                    // narrowest phones: a title may take a second line here
+                    // rather than be cut off, breaking only between words.
+                    installedButtons(lineLimit: 2)
                 }
-                styled(Button("Remove", systemImage: "trash", role: .destructive) {
-                    confirmingRemoval = true
-                }, filled: false)
-                // The red for the fill and for the symbol: a `Form` row draws a
-                // label's icon in the accent, so without the foreground style
-                // only the title would be red.
-                .tint(palette.error)
-                .foregroundStyle(palette.error)
-                .disabled(blocked)
             }
         } else if let install, bytesToInstall > 0 {
             styled(Button("Download", systemImage: "arrow.down.circle", action: install), filled: true)
                 .tint(palette.accent)
-                .disabled(blocked)
+                .disabled(downloadBlocked)
+                .lineLimit(1)
         }
+    }
+
+    /// Update, when the catalogue offers newer text, and Remove.
+    @ViewBuilder
+    private func installedButtons(lineLimit: Int) -> some View {
+        // Newer text for what the reader already has: see UpdatesNotice.
+        if let install, bytesToUpdate > 0 {
+            styled(Button("Update · \(PackManifest.formatBytes(bytesToUpdate))",
+                          systemImage: "arrow.down.circle", action: install), filled: false)
+                .tint(palette.accent)
+                .disabled(downloadBlocked)
+                .lineLimit(lineLimit)
+        }
+        styled(Button("Remove", systemImage: "trash", role: .destructive) {
+            confirmingRemoval = true
+        }, filled: false)
+        // The red for the fill and for the symbol: a `Form` row draws a
+        // label's icon in the accent, so without the foreground style
+        // only the title would be red.
+        .tint(palette.error)
+        .foregroundStyle(palette.error)
+        .disabled(removeBlocked)
+        .lineLimit(1)
     }
 
     @ViewBuilder
     private func styled(_ button: some View, filled: Bool) -> some View {
-        if prominent {
-            if filled {
-                button.buttonStyle(.glassProminent)
+        Group {
+            if prominent {
+                if filled {
+                    button.buttonStyle(.glassProminent)
+                } else {
+                    button.buttonStyle(.glass)
+                }
             } else {
-                button.buttonStyle(.glass)
+                button
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
             }
-        } else {
-            button
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
+        }
+        .labelStyle(ActionLabelStyle())
+    }
+}
+
+/// An action's symbol and title, side by side at their own widths.
+///
+/// A `Form` row otherwise gives a button's label the list's own style, which
+/// sets the symbol in a column as wide as the row icons'. `ViewThatFits`
+/// doesn't count that column when it asks a button how wide it wants to be,
+/// so Update and Remove were judged to fit beside the works count and then
+/// cut short ("Upd…", "Rem…"; seen in the iPhone 17 simulator, 2026-12-21).
+private struct ActionLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            configuration.icon
+            // Only once a button has a line to itself and still doesn't fit:
+            // "Download" at the largest text size on a 375-point phone.
+            configuration.title
+                .minimumScaleFactor(0.7)
         }
     }
 }
@@ -614,12 +701,12 @@ struct PackDetailView: View {
                         .foregroundStyle(palette.text)
                         .lineSpacing(2)
                 }
-                HStack(alignment: .center, spacing: QuietSpace.s) {
+                CollectionFooter {
                     Text(facts(groups))
                         .font(.quietMeta)
                         .monospacedDigit()
                         .foregroundStyle(palette.secondaryLabel)
-                    Spacer(minLength: 0)
+                } action: {
                     CollectionAction(
                         id: collection.id,
                         name: collection.name,

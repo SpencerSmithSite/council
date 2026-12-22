@@ -291,8 +291,7 @@ struct OnboardingDownloadsStep: View {
             Section {
                 ForEach(gate.queued, id: \.id) { collection in
                     CollectionInstallRow(name: collection.name, state: gate.installs[collection.id] ?? .waiting,
-                                         progress: model.packLibrary.busyID == collection.id
-                                            ? model.packLibrary.progress : 0)
+                                         progress: model.packLibrary.progress(of: collection.id))
                 }
             } header: {
                 Text("Collections")
