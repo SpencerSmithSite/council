@@ -72,9 +72,10 @@ class _BrowseScreenState extends State<BrowseScreen> {
     final manifest = packs.manifest;
     final searching = _query.text.trim().isNotEmpty;
 
-    final visible = manifest == null
-        ? const <Collection>[]
-        : _matching(manifest.collections, packs.catalogue);
+    // Without a catalogue (offline since launch) there is nothing to add, but
+    // what the reader has is still theirs to look at and remove.
+    final visible = _matching(
+        manifest?.collections ?? packs.installedCollections, packs.catalogue);
     final top = MediaQuery.of(context).padding.top;
 
     final content = Builder(
@@ -111,8 +112,13 @@ class _BrowseScreenState extends State<BrowseScreen> {
                   if (!searching && packs.collectionsToUpdate.isNotEmpty)
                     const _UpdatesNotice(),
                   if (!searching) const _BundledNotice(),
-                  if (manifest != null)
-                    for (final group in _grouped(visible)) ...[
+                  if (manifest != null || !packs.loading)
+                    for (final group in manifest != null
+                        ? _grouped(visible)
+                        : [
+                            if (visible.isNotEmpty)
+                              MapEntry('On this device', visible)
+                          ]) ...[
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                         child: Text(group.key,
@@ -379,8 +385,10 @@ class _PackTile extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 6),
-              Text(pack.description, style: theme.textTheme.bodySmall),
+              if (pack.description.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(pack.description, style: theme.textTheme.bodySmall),
+              ],
               if (matchedWorks.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Text(
@@ -602,6 +610,13 @@ class PackDetailScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (packs.error != null && !packs.isBusy(pack.id))
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                    child: Text(packs.error!,
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: theme.colorScheme.error)),
+                  ),
                 if (groups.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   for (final group in groups) ...[

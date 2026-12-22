@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' show Abi;
 import 'dart:io';
+import 'dart:isolate';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -94,6 +96,18 @@ class LocalModelBackend implements InferenceBackend {
       throw InferenceException('$blocked Ollama or an API key will work here.');
     }
 
+    // One answer at a time. The engine holds one model, and a background
+    // upgrade tries the new one out by asking it a question: without this it
+    // could close the model the reader is being answered by.
+    final release = await _LocalModelRuntime.instance.acquire();
+    try {
+      yield* _generate(prompt, system);
+    } finally {
+      release();
+    }
+  }
+
+  Stream<String> _generate(String prompt, String? system) async* {
     final InferenceModel model;
     final InferenceModelSession session;
     try {
@@ -205,6 +219,18 @@ class _LocalModelRuntime {
   InferenceModel? _model;
   String? _loadedId;
 
+  Future<void> _turn = Future.value();
+
+  /// Waits for whoever is using the model, then holds it until the returned
+  /// function is called.
+  Future<void Function()> acquire() async {
+    final before = _turn;
+    final mine = Completer<void>();
+    _turn = mine.future;
+    await before;
+    return mine.complete;
+  }
+
   Future<InferenceModel> model(LocalModelChoice choice) async {
     // Asked before every answer, not only before a load: the window the guard
     // watches is the whole answer, and the model stays loaded between them.
@@ -231,10 +257,17 @@ class _LocalModelRuntime {
     return _model!;
   }
 
-  Future<void> unload() async {
-    await _model?.close();
-    _model = null;
-    _loadedId = null;
+  /// Lets go of the model [id], if it is the one loaded.
+  Future<void> unload(String id) async {
+    final release = await acquire();
+    try {
+      if (_loadedId != id) return;
+      await _model?.close();
+      _model = null;
+      _loadedId = null;
+    } finally {
+      release();
+    }
   }
 }
 
@@ -397,8 +430,7 @@ class LocalModelChoice {
   final String revision;
 
   /// The file's SHA-256 as Hugging Face publishes it (its LFS object id), in
-  /// lowercase hex. Recorded so the pinned file is identified exactly, and for
-  /// checking a download once the model list moves to a remote catalogue.
+  /// lowercase hex. Every download is checked against it ([install]).
   final String sha256;
 
   final String approximateSize;
@@ -526,7 +558,7 @@ class LocalModelChoice {
   Future<void> uninstall() async {
     // Unloaded first: the runtime holds the file open, and on Windows deleting
     // it underneath a live handle fails outright rather than quietly.
-    await _LocalModelRuntime.instance.unload();
+    await _LocalModelRuntime.instance.unload(id);
     await FlutterGemma.uninstallModel(fileName);
   }
 
@@ -546,10 +578,15 @@ class LocalModelChoice {
             .withProgress(progress.add);
         if (cancelToken != null) builder = builder.withCancelToken(cancelToken);
         await builder.install();
+        if (!await _isAsPublished()) {
+          await uninstall();
+          throw InferenceException('The download of $name arrived damaged, so '
+              'it was removed. Try again.');
+        }
         if (!progress.isClosed) progress.add(100);
       } catch (e) {
         if (kDebugMode) debugPrint('[local_model] install failed: $e');
-        if (CancelToken.isCancel(e)) {
+        if (CancelToken.isCancel(e) || e is InferenceException) {
           if (!progress.isClosed) progress.addError(e);
         } else if (!progress.isClosed) {
           progress.addError(
@@ -562,6 +599,30 @@ class LocalModelChoice {
     }();
     return progress.stream;
   }
+
+  /// Whether the file just installed is the one that was published.
+  ///
+  /// True when the engine won't say where it put it: nothing is known to be
+  /// wrong then, and refusing every download would be worse.
+  Future<bool> _isAsPublished() async {
+    final manager = FlutterGemmaPlugin.instance.modelManager;
+    final spec = manager.activeInferenceModel;
+    final paths = spec == null ? null : await manager.getModelFilePaths(spec);
+    final path = paths?.values
+        .where((path) => path.endsWith(fileName))
+        .firstOrNull;
+    if (path == null) {
+      debugPrint('[local_model] $fileName could not be checked');
+      return true;
+    }
+    return await sha256OfFile(path) == sha256;
+  }
+
+  /// The SHA-256 of the file at [path] in lowercase hex, read off the main
+  /// isolate: the larger models are gigabytes.
+  @visibleForTesting
+  static Future<String> sha256OfFile(String path) => Isolate.run(() async =>
+      (await crypto.sha256.bind(File(path).openRead()).first).toString());
 
   /// What to tell the reader when a download fails, in place of the raw
   /// exception.
@@ -730,8 +791,9 @@ class LocalModelChoice {
   static List<LocalModelChoice> get catalogue =>
       LocalModelCatalogue.active ?? builtIn;
 
-  /// Every model this device could have downloaded: [catalogue], then
-  /// [builtIn], then anything published once and since dropped. For
+  /// Every model this device could have downloaded: [catalogue] and what it
+  /// replaced, then [builtIn], then anything published once and since dropped.
+  /// For
   /// resolving a stored id and for finding weights on disk, never for
   /// offering: a reader who picked the 4B on a laptop and opens settings on a
   /// phone, or who downloaded a model the list has since replaced, must not
@@ -741,6 +803,7 @@ class LocalModelChoice {
     return [
       for (final m in [
         ...catalogue,
+        ...LocalModelCatalogue.superseded,
         ...builtIn,
         ...LocalModelCatalogue.retired,
       ])

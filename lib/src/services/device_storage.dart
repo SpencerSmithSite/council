@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// How much free disk space this device has.
 ///
@@ -40,20 +41,29 @@ class DeviceStorage {
 
   /// Read from the OS rather than through a channel, so the Windows C++ runner
   /// and the macOS/Linux embedders need no native code for one number.
+  ///
+  /// Asked of the disk downloads are written to. It used to be the one the app
+  /// was started from, which on a computer with its programs on one drive and
+  /// the reader's files on another is the wrong answer.
   static Future<int?> _desktopFreeMb() async {
     try {
+      final support = (await getApplicationSupportDirectory()).path;
       if (Platform.isWindows) {
+        // Models go to Local AppData, updates and packs to Roaming. Both are
+        // in the reader's profile, so either names the drive.
+        final drive = RegExp(r'^([A-Za-z]):').firstMatch(support)?.group(1);
+        if (drive == null) return null;
         final r = await Process.run('powershell', [
           '-NoProfile',
           '-Command',
-          r'(Get-PSDrive -Name (Get-Location).Drive.Name).Free',
+          '(Get-PSDrive -Name $drive).Free',
         ]);
         final bytes = int.tryParse((r.stdout as String).trim());
         return bytes == null ? null : bytes ~/ (1024 * 1024);
       }
-      // `df -Pk .` — POSIX output, so the columns are stable across macOS and
+      // `df -Pk <dir>` — POSIX output, so the columns are stable across macOS and
       // Linux. Available blocks are the fourth field of the second line.
-      final r = await Process.run('df', ['-Pk', Directory.current.path]);
+      final r = await Process.run('df', ['-Pk', support]);
       final lines = (r.stdout as String).trim().split('\n');
       if (lines.length < 2) return null;
       final fields = lines[1].split(RegExp(r'\s+'));

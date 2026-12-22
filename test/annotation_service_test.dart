@@ -85,6 +85,29 @@ void main() {
     ]);
   });
 
+  // A recolour is a delete and an insert. If the second fails, the first must
+  // not stand, or changing a colour could lose the mark.
+  test('a recolour that fails leaves the old mark', () async {
+    await annotations.addHighlight(
+        contentUnitId: 7,
+        charStart: 0,
+        charEnd: 10,
+        colour: 'yellow',
+        quote: 'a quotation');
+    await db.execute("CREATE TRIGGER full BEFORE INSERT ON highlights "
+        "BEGIN SELECT RAISE(ABORT, 'disk full'); END");
+
+    await expectLater(
+        annotations.addHighlight(
+            contentUnitId: 7,
+            charStart: 0,
+            charEnd: 10,
+            colour: 'blue',
+            quote: 'a quotation'),
+        throwsA(isA<DatabaseException>()));
+    expect((await annotations.highlightsFor(7)).single.colour, 'yellow');
+  });
+
   group('highlights', () {
     Future<void> mark(int start, int end, String colour) => annotations
         .addHighlight(

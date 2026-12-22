@@ -54,16 +54,25 @@ class LocalModelCatalogue {
   /// deleted: hiding it would leave gigabytes they can't account for.
   static List<LocalModelChoice> _retired = const [];
 
+  /// Models still listed but replaced by one this app can use, so no longer
+  /// offered. Kept for the readers who have one: it must still be found on
+  /// disk, and it is a link in the chain from their model to the newest
+  /// ([LocalModelUpgrade.successor]).
+  static List<LocalModelChoice> _superseded = const [];
+
   static List<LocalModelChoice>? get active => _active;
   static List<LocalModelChoice> get retired => _retired;
+  static List<LocalModelChoice> get superseded => _superseded;
 
   @visibleForTesting
   static void debugSet({
     List<LocalModelChoice>? active,
     List<LocalModelChoice> retired = const [],
+    List<LocalModelChoice> superseded = const [],
   }) {
     _active = active;
     _retired = retired;
+    _superseded = superseded;
   }
 
   static Future<File> _file() async {
@@ -88,6 +97,9 @@ class LocalModelCatalogue {
       final catalogue = stored['catalogue'];
       if (catalogue is Map<String, dynamic>) {
         _active = parse(catalogue, appVersion: version);
+        if (_active != null) {
+          _superseded = supersededIn(catalogue, appVersion: version);
+        }
       }
       final retired = stored['retired'];
       if (retired is List) {
@@ -114,8 +126,14 @@ class LocalModelCatalogue {
       final file = await _file();
       Map<String, dynamic>? stored;
       if (await file.exists()) {
-        final decoded = json.decode(await file.readAsString());
-        if (decoded is Map<String, dynamic>) stored = decoded;
+        try {
+          final decoded = json.decode(await file.readAsString());
+          if (decoded is Map<String, dynamic>) stored = decoded;
+        } catch (e) {
+          // Cut short or damaged. It is replaced below, rather than being the
+          // reason no newer list is ever fetched.
+          debugPrint('Kept local model list unreadable, fetching again: $e');
+        }
       }
       final checked = DateTime.tryParse(stored?['checked'] as String? ?? '');
       if (!force &&
@@ -128,14 +146,22 @@ class LocalModelCatalogue {
       if (response.statusCode != 200) return;
       final decoded = json.decode(utf8.decode(response.bodyBytes));
       if (decoded is! Map<String, dynamic>) return;
-      if (parse(decoded, appVersion: await _appVersion()) == null) return;
+      final version = await _appVersion();
+      if (parse(decoded, appVersion: version) == null) return;
 
       await file.parent.create(recursive: true);
-      await file.writeAsString(json.encode({
-        'checked': DateTime.now().toUtc().toIso8601String(),
-        'catalogue': decoded,
-        'retired': retiredAfter(stored, decoded),
-      }));
+      // Written beside it and moved into place, so an app closed partway
+      // leaves the old list rather than half of a new one.
+      final partial = File('${file.path}.new');
+      await partial.writeAsString(
+        json.encode({
+          'checked': DateTime.now().toUtc().toIso8601String(),
+          'catalogue': decoded,
+          'retired': retiredAfter(stored, decoded, appVersion: version),
+        }),
+        flush: true,
+      );
+      await partial.rename(file.path);
     } catch (e) {
       debugPrint('Local model list check failed: $e');
     } finally {
@@ -143,17 +169,19 @@ class LocalModelCatalogue {
     }
   }
 
-  /// The raw entries no longer in [next]: those already retired, plus those
-  /// the stored catalogue had and [next] drops. Raw JSON, so they read back
-  /// exactly as they were published.
+  /// The raw entries [next] no longer has in a form this app can read: those
+  /// already retired, plus those the stored catalogue had and [next] drops or
+  /// has rewritten for a later app. Raw JSON, so they read back exactly as
+  /// they were published.
   @visibleForTesting
   static List<Map<String, dynamic>> retiredAfter(
     Map<String, dynamic>? stored,
-    Map<String, dynamic> next,
-  ) {
+    Map<String, dynamic> next, {
+    required AppVersion appVersion,
+  }) {
     final nextIds = {
-      for (final m in (next['models'] as List? ?? const []))
-        if (m is Map) m['id'],
+      for (final m in _usable(next, appVersion: appVersion) ?? const [])
+        m.id,
     };
     final out = <String, Map<String, dynamic>>{};
     void keep(Object? list) {
@@ -183,6 +211,39 @@ class LocalModelCatalogue {
     Map<String, dynamic> catalogue, {
     required AppVersion appVersion,
   }) {
+    final out = _usable(catalogue, appVersion: appVersion);
+    if (out == null) return null;
+    // A model replaced by one this runtime can use is no longer offered here,
+    // though it stays listed for the other app if its successor has no build
+    // there yet. (It stays resolvable through `known` while it is on disk;
+    // see [supersededIn].)
+    final replaced = {for (final m in out) ...m.replaces};
+    out.removeWhere((m) => replaced.contains(m.id));
+    if (!out.any((m) => m.minPhoneRamMb != null)) return null;
+    out.sort((a, b) => a.ramMb.compareTo(b.ramMb));
+    return out;
+  }
+
+  /// The models in [catalogue] that [parse] leaves out because another one
+  /// replaces them.
+  @visibleForTesting
+  static List<LocalModelChoice> supersededIn(
+    Map<String, dynamic> catalogue, {
+    required AppVersion appVersion,
+  }) {
+    final all = _usable(catalogue, appVersion: appVersion) ?? const [];
+    final replaced = {for (final m in all) ...m.replaces};
+    return [
+      for (final m in all)
+        if (replaced.contains(m.id)) m
+    ];
+  }
+
+  /// Every entry this build can read, in the order listed.
+  static List<LocalModelChoice>? _usable(
+    Map<String, dynamic> catalogue, {
+    required AppVersion appVersion,
+  }) {
     final schema = catalogue['schema'];
     if (schema is! int || schema < 1 || schema > supportedSchema) return null;
     final models = catalogue['models'];
@@ -196,13 +257,6 @@ class LocalModelCatalogue {
       if (model == null || !ids.add(model.id)) continue;
       out.add(model);
     }
-    // A model replaced by one this runtime can use is no longer offered here,
-    // though it stays listed for the other app if its successor has no build
-    // there yet. (It stays resolvable through `known` while it is on disk.)
-    final replaced = {for (final m in out) ...m.replaces};
-    out.removeWhere((m) => replaced.contains(m.id));
-    if (!out.any((m) => m.minPhoneRamMb != null)) return null;
-    out.sort((a, b) => a.ramMb.compareTo(b.ramMb));
     return out;
   }
 
