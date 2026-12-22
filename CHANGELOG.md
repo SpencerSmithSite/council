@@ -27,6 +27,20 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   Aloud. Widgets follow your accent, and look right in tinted and clear Home
   Screens.
 
+- **167 more works from Project Gutenberg.** Disciplines, letters and
+  commentaries from defining figures (Luther, Calvin, Wesley, Knox, Baxter,
+  Newman and others), Ridgley on the Westminster Larger Catechism, Strong's
+  *Systematic Theology*, Stump's and Sverdrup's explanations of Luther's
+  Small Catechism, and Bible and church dictionaries, in the packs of their
+  traditions.
+
+- **A Commentaries section in the Library.** The Expositor's Bible and
+  Alexander Maclaren's *Expositions of Holy Scripture* are separate
+  downloads under their own heading, so you can get them without taking a
+  tradition's confessions, or skip them. A small *Bible Reference* pack
+  holds Hurlbut's *Bible Atlas* (text only) and Armstrong's *Names and
+  Places*.
+
 ### Fixes
 
 - **Collection buttons fit on iPhone.** Update and Remove no longer squeeze
