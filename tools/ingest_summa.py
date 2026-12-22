@@ -91,8 +91,20 @@ WS_RE = re.compile(r"[ \t\r\f\v]+")
 
 # New Advent's page furniture, which sits inside the body and is not Aquinas.
 FURNITURE = re.compile(
-    r"(New Advent|Copyright © |Kevin Knight|Home\s+Encyclopedia|"
-    r"Fathers of the Church|Contact us|ADVERTISEMENT)", re.I)
+    r"Copyright © |Kevin Knight|Home\s+Encyclopedia|Contact us|ADVERTISEMENT")
+# Words the menu shares with the text. "The Fathers of the Church" is how St.
+# Thomas names them too, and looking for it anywhere in a line, in any case,
+# dropped whole paragraphs of his. In the menu it is all there is.
+MENU = re.compile(r"\W*(?:New Advent|Fathers of the Church|Home|Summa|Bible|"
+                  r"Library|Encyclopedia)\W*(?:\s+(?:New Advent|Fathers of the "
+                  r"Church|Home|Summa|Bible|Library|Encyclopedia)\W*)*", re.I)
+
+# Every page says which edition it is. The first of the two years is the one
+# that counts: the reprint of 1947 is only where the site took its copy from.
+EDITION = re.compile(r"Second\s+and\s+Revised\s+Edition,\s+1920")
+RIGHTS = ("Public domain in the US: translated by the Fathers of the English "
+          "Dominican Province, Second and Revised Edition, 1920, as the page "
+          "states")
 
 
 def page_id(part, question):
@@ -160,7 +172,8 @@ def parse_page(body, part_name, question):  # noqa: ARG001
 
         # Drop the trailing page furniture on the last article.
         lines = [line for line in text.split("\n")
-                 if line.strip() and not FURNITURE.search(line)]
+                 if line.strip() and not FURNITURE.search(line)
+                 and not MENU.fullmatch(line)]
         text = "\n".join(lines).strip()
         if len(text) < 200:
             continue
@@ -195,6 +208,10 @@ def main():
                 continue
 
             body = path.read_text(encoding="utf-8", errors="replace")
+            if not EDITION.search(TAG_RE.sub(" ", body)):
+                sys.exit(f"REFUSED {page_id(part, question)}: the page does not "
+                         f"say it is the edition of 1920, which is what puts the "
+                         f"translation in the public domain")
             question_title, articles = parse_page(body, part_name, question)
             if not articles:
                 skipped.append(question)
@@ -225,8 +242,8 @@ def main():
             "date": "1265-1274",
             "tradition": "Catholic",
             "kind": "Treatise",
-            "url": f"https://www.newadvent.org/summa/",
-            "rights": "Public domain (Benziger Bros. edition, 1947)",
+            "url": "https://www.newadvent.org/summa/",
+            "rights": RIGHTS,
             "collection": "New Advent",
             "author": "Thomas Aquinas",
             "editor": "",

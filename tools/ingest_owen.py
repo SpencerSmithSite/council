@@ -280,6 +280,10 @@ def parse():
         r"_{20,}",
         NEGATIVE_CONTROL.read_bytes().decode("utf-8", errors="replace"))[3:])
     targets[CONTROL_KEY] = bigrams(control_text)
+    if len(targets[CONTROL_KEY]) < 1000:
+        # An empty control scores nothing against anything, and would pass.
+        sys.exit(f"the negative control, {NEGATIVE_CONTROL.name}, has almost no "
+                 f"text — refusing to ingest without it")
 
     print(f"Scoring {len(provisional)} works against Goold's edition:")
     scores = score_against_edition(targets)

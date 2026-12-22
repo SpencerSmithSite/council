@@ -83,7 +83,7 @@ def clean(fragment):
     """Wikitext fragment -> plain prose."""
     text = REF_RE.sub("", fragment)
     text = re.sub(r"\{\{[^{}]*\}\}", "", text)
-    text = re.sub(r"\[\[File:[^\]]*\]\]", "", text, flags=re.I)
+    text = re.sub(r"\[\[(?:File|Category):[^\]]*\]\]", "", text, flags=re.I)
     text = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", text)
     text = re.sub(r"<references\s*/?>", "", text)
     text = re.sub(r"<[^>]+>", "", text)

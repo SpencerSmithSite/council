@@ -42,6 +42,20 @@ DELAY_SECONDS = 2.0
 START_RE = re.compile(r"\*\*\*\s*START OF TH(?:E|IS) PROJECT GUTENBERG EBOOK.*?\*\*\*", re.I)
 END_RE = re.compile(r"\*\*\*\s*END OF TH(?:E|IS) PROJECT GUTENBERG EBOOK.*?\*\*\*", re.I)
 
+# What volunteers added after the work and before that END marker: the older
+# files' own sign-off, the transcriber's notes, the credit for the cover. It
+# reads as the work's last words if it is left in.
+END_MATTER = re.compile(
+    r"^\W*(?:End of (?:the |this )?Project Gutenberg"
+    r"|Transcriber[s'’]{0,2} notes?\b[ \t]*[:.]?[ \t]*$"
+    r"|The cover for the e-?book version of this book was created by"
+    r"|This text was translated in \d{4}[^.]*Project\s+Wittenberg"
+    r"|<pre id=.pg-footer)", re.M | re.I)
+
+# Rules, and marks for pictures the text does not carry, left at the very end
+# once that is gone.
+ORNAMENT = re.compile(r"(?:\s|\*|_{3,}|\[Illustration[^\]]*\])+\Z")
+
 CHUNK_TARGET = 2200
 
 # A display unit larger than this is not a citable passage. The Apology's
@@ -82,6 +96,9 @@ WORKS = [
         "date": "1529",
         "tradition": "Lutheran",
         "kind": "Catechism",
+        # Another translation than the other three: Project Wittenberg's, made in
+        # 1994 and revised to 2004, and released by the translator.
+        "released_by": "Robert E. Smith",
         # Structured by commandment and article of the creed, not by number.
         "unit_re": r"^(The (?:First|Second|Third|Fourth|Fifth|Sixth|Seventh|"
                    r"Eighth|Ninth|Tenth) (?:Commandment|Article|Petition))\s*$",
@@ -129,7 +146,20 @@ def body_of(text, work_id):
     end = END_RE.search(text)
     if not start:
         raise SystemExit(f"{work_id}: no Gutenberg start marker — refusing to ingest")
-    return text[start.end(): end.start() if end else len(text)]
+    if not end:
+        # The licence is after it, and so is the end of a download cut short.
+        raise SystemExit(f"{work_id}: no Gutenberg end marker — refusing to ingest")
+    return text[start.end():end.start()]
+
+
+def cut_end_matter(body):
+    """`body` without what the volunteers wrote after the work.
+
+    Looked for in the last fifth only: a note further in belongs to the page it
+    is on, and cutting there would lose the rest of the work.
+    """
+    found = END_MATTER.search(body, len(body) * 4 // 5)
+    return ORNAMENT.sub("\n", body[:found.start()]) if found else body
 
 
 def assert_public_domain(text, work_id):
@@ -224,9 +254,17 @@ def split_oversized(units):
 
 
 def parse_work(work, text):
-    body = body_of(text, work["id"])
+    body = cut_end_matter(body_of(text, work["id"]))
     rights = assert_public_domain(text, work["id"])
     translator = translator_of(text)
+    if "released_by" in work:
+        # Not the Bente and Dau translation, so not its date either.
+        translator = work["released_by"]
+        if not re.search(r"placed\s+in\s+the\s+public\s+domain\s+by\s+him", text):
+            raise SystemExit(f"{work['id']}: the translator's release is not in "
+                             f"the file — refusing to ingest")
+        rights = (f"Placed in the public domain by its translator, {translator}, "
+                  f"as the file states")
 
     marks = list(re.compile(work["unit_re"], re.M).finditer(body))
     units = []

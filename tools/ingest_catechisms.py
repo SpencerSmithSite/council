@@ -54,6 +54,7 @@ import sys
 import time
 from pathlib import Path
 
+import ingest_gutenberg as gutenberg
 import units_file
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -329,7 +330,7 @@ def gutenberg_text(raw):
     end = re.search(r"\*\*\* ?END OF TH(?:E|IS) PROJECT GUTENBERG EBOOK", text)
     if not start or not end:
         raise SystemExit("Gutenberg START or END marker missing")
-    return text[start.end():end.start()]
+    return gutenberg.cut_end_matter(text[start.end():end.start()])
 
 
 LESSON = re.compile(r"^LESSON ([A-Z-]+)\n([A-Z][^\n]*)$", re.M)

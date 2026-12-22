@@ -70,18 +70,23 @@ WORK_HREF = re.compile(r'href="(?:https?://(?:www\.)?ccel\.org)?/ccel/([a-z0-9_]
 FIELD = re.compile(r"^\s*(Title|Creator\(s\)|Rights|CCEL Subjects):\s*(.+?)\s*$", re.M)
 
 
-def curl(url, extra=()):
+def curl(url):
+    """(HTTP status, body). The status is 0 when there was no answer at all,
+    which is not the same as being told there is no such page."""
     result = subprocess.run(
-        ["curl", "-fsSL", "--max-time", "90", "-A", USER_AGENT, *extra, url],
+        ["curl", "-sSL", "--max-time", "90", "-A", USER_AGENT,
+         "-w", "\n%{http_code}", url],
         capture_output=True,
     )
-    if result.returncode != 0:
-        return None
-    return result.stdout
+    body, _, status = result.stdout.rpartition(b"\n")
+    if result.returncode != 0 or not status.isdigit():
+        return 0, b""
+    return int(status), body
 
 
 def curl_range(url, last_byte=1200):
-    """Fetch the opening bytes and the work's full length in one request.
+    """The HTTP status, the opening bytes and the work's full length, in one
+    request.
 
     A separate HEAD for Content-Length would double the request count against a
     site asking for ten seconds between them — and a 206 already carries the
@@ -89,17 +94,22 @@ def curl_range(url, last_byte=1200):
     waste. `-D -` writes the headers to stdout ahead of the body.
     """
     result = subprocess.run(
-        ["curl", "-fsS", "-D", "-", "--max-time", "90", "-A", USER_AGENT,
+        ["curl", "-sS", "-D", "-", "--max-time", "90", "-A", USER_AGENT,
          "-r", f"0-{last_byte}", url],
         capture_output=True,
     )
     if result.returncode != 0:
-        return None, None
+        return 0, "", None
 
     raw = result.stdout.decode("utf-8", errors="replace")
+    # A proxy's own "200 Connection established" comes first where there is one.
     head, _, body = raw.partition("\r\n\r\n")
+    while re.match(r"HTTP/\S+ (?:1\d\d|200 Connection)", head):
+        head, _, body = body.partition("\r\n\r\n")
+    answer = re.match(r"HTTP/\S+ (\d{3})", head)
+    status = int(answer.group(1)) if answer else 0
     match = re.search(r"^content-range:\s*bytes\s+\S+/(\d+)", head, re.I | re.M)
-    return body, (int(match.group(1)) if match else None)
+    return status, body, (int(match.group(1)) if match else None)
 
 
 def text_url(author, work):
@@ -116,8 +126,13 @@ def authors():
             print(f"  cached  {author:<12} {len(found[author])} works")
             continue
 
-        page = curl(f"https://www.ccel.org/ccel/{author}")
-        if page is None:
+        status, page = curl(f"https://www.ccel.org/ccel/{author}")
+        if status not in (200, 404):
+            print(f"  FAILED  {author:<12} (HTTP {status or 'no answer'}; not "
+                  f"recorded, so run this again)", file=sys.stderr)
+            time.sleep(DELAY_SECONDS)
+            continue
+        if status == 404:
             print(f"  MISSING {author:<12} (no author index)", file=sys.stderr)
             found[author] = []
             INDEX_PATH.write_text(json.dumps(found, indent=2, sort_keys=True) + "\n")
@@ -162,8 +177,14 @@ def works():
 
         # A header read, not a download. A work with no text export answers 404
         # and is recorded as absent rather than retried on the next run.
-        head, size = curl_range(url)
-        if head is None:
+        # Only on a 404: a busy or broken answer says nothing about the work.
+        status, head, size = curl_range(url)
+        if status not in (200, 206, 404):
+            print(f"  [{i}/{len(pending)}] FAILED  {key} (HTTP "
+                  f"{status or 'no answer'}; not recorded)", file=sys.stderr)
+            time.sleep(DELAY_SECONDS)
+            continue
+        if status == 404:
             headers[key] = {"url": url, "exists": False}
             print(f"  [{i}/{len(pending)}] absent  {key}")
         else:

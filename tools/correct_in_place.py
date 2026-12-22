@@ -162,6 +162,9 @@ def main():
     parser.add_argument("--replace", action="store_true",
                         help="rebuild under fresh ids any source that cannot be "
                              "corrected in place (detaches its annotations)")
+    parser.add_argument("--remove", action="store_true",
+                        help="delete the units a re-parse no longer has; without "
+                             "it, nothing is written while there are any")
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
 
@@ -230,6 +233,13 @@ def main():
         print(f"\n{len(unmatched)} parsed works match no source (left alone):")
         for title in unmatched[:20]:
             print(f"    {title}")
+
+    if deletions and not args.remove:
+        print(f"\n{len(deletions)} units would be deleted. A re-parse that skipped "
+              f"part of a source looks the same as one that meant to drop it, so "
+              f"check the list above and pass --remove if they should go.")
+        if args.write:
+            sys.exit("Nothing was written.")
 
     if not args.write:
         print("\ndry run — pass --write to apply")

@@ -535,6 +535,10 @@ HONORIFICS = {"pope", "saint", "st", "mr", "mrs", "rev", "reverend", "bishop",
 
 # --- the archive -------------------------------------------------------------
 
+class NoAnswer(Exception):
+    """The archive didn't answer, which says nothing about the page asked for."""
+
+
 def api(params):
     """One API call, or None. Retries on the transport, not on a bad answer."""
     url = f"{API}?" + urllib.parse.urlencode({**params, "format": "json"})
@@ -557,7 +561,7 @@ def root_wikitext(title):
     """The work's header source, where Wikisource states its author."""
     data = api({"action": "parse", "page": title, "prop": "wikitext"})
     if not data or "parse" not in data:
-        return ""
+        raise NoAnswer(title)
     return data["parse"]["wikitext"]["*"]
 
 
@@ -573,7 +577,11 @@ def licence_of(title):
     """
     data = api({"action": "query", "prop": "categories", "titles": title,
                 "cllimit": 100})
-    pages = (data or {}).get("query", {}).get("pages", {})
+    if not data or "query" not in data:
+        # Not "states no licence": that would be kept, and the work refused for
+        # good on the strength of one failed request.
+        raise NoAnswer(title)
+    pages = data["query"].get("pages", {})
     for page in pages.values():
         for category in page.get("categories", []):
             if PD_CATEGORIES.match(category["title"]):
@@ -813,7 +821,9 @@ def root_of(page):
 def fetch():
     CACHE.mkdir(parents=True, exist_ok=True)
     wanted = list(dict.fromkeys(all_pages()))
-    pending = [p for p in wanted if not path_for(p).exists()]
+    # A page kept with no licence is asked for again: it may be one whose
+    # licence request failed.
+    pending = [p for p in wanted if not path_for(p).exists() or not load(p)["licence"]]
     print(f"{len(wanted)} pages, {len(pending)} to fetch "
           f"({len(wanted) - len(pending)} cached)\n")
     licences, headers = {}, {}
@@ -836,8 +846,13 @@ def fetch():
 
         root = root_of(title)
         if root not in licences:
-            licences[root] = licence_of(root)
-            headers[root] = root_wikitext(root)
+            try:
+                licence, header = licence_of(root), root_wikitext(root)
+            except NoAnswer:
+                print(f"  [{i}/{len(pending)}] FAILED   {title}: no answer about "
+                      f"its licence or author", file=sys.stderr, flush=True)
+                continue
+            licences[root], headers[root] = licence, header
         licence = licences[root]
         path_for(title).write_text(json.dumps(
             {"title": title, "licence": licence, "html": html,
@@ -874,7 +889,7 @@ def survey():
 
 
 def parse():
-    records, skipped = [], []
+    records, skipped, unstated = [], [], []
 
     for work in WORKS:
         cached = [load(p) for p in work["pages"]]
@@ -896,6 +911,8 @@ def parse():
                             f"claims {work['author']!r} but the archive states "
                             f"{declared!r}"))
             continue
+        if work.get("author") and not declared and not work.get("author_override"):
+            unstated.append((work["pages"][0], work["author"]))
 
         parts = []
         for c in cached:
@@ -976,6 +993,11 @@ def parse():
         print(f"\n{len(skipped)} not ingested:")
         for page, why in skipped:
             print(f"    {page[:64]:<66} {why}")
+    if unstated:
+        print(f"\n{len(unstated)} whose page names no author, so the one given "
+              f"here is unchecked:")
+        for page, author in unstated:
+            print(f"    {page[:64]:<66} {author}")
 
     units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
