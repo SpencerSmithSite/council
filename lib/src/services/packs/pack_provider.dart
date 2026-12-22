@@ -91,6 +91,11 @@ class PackProvider extends ChangeNotifier {
   int bytesToInstall(Collection collection) =>
       _manifest?.bytesToInstall(collection, _checksums) ?? 0;
   String? get error => _error;
+
+  /// [error], if it is about [id]'s own download or removal.
+  String? errorFor(String id) => _errorIn == id ? _error : null;
+  String? _errorIn;
+
   bool get loading => _loading;
   /// Whether anything is downloading or being removed.
   bool get busy => _progress.isNotEmpty || _removingId != null;
@@ -179,7 +184,7 @@ class PackProvider extends ChangeNotifier {
   /// remove, the content they already have.
   Future<void> refresh() async {
     _loading = true;
-    _error = null;
+    _error = _errorIn = null;
     notifyListeners();
 
     await _loadLocal();
@@ -237,7 +242,7 @@ class PackProvider extends ChangeNotifier {
 
   Future<String?> _install(Collection collection, PackManifest manifest) async {
     _progress[collection.id] = 0;
-    _error = null;
+    _error = _errorIn = null;
     notifyListeners();
 
     String? failure;
@@ -261,6 +266,7 @@ class PackProvider extends ChangeNotifier {
     } catch (error) {
       failure = '$error';
       _error = failure;
+      _errorIn = collection.id;
     }
     try {
       // After a failure too: the fragments merged before it are here to stay.
@@ -268,6 +274,7 @@ class PackProvider extends ChangeNotifier {
     } catch (error) {
       failure ??= '$error';
       _error = failure;
+      _errorIn = collection.id;
     } finally {
       _progress.remove(collection.id);
       notifyListeners();
@@ -278,7 +285,7 @@ class PackProvider extends ChangeNotifier {
   Future<void> uninstall(Collection collection) async {
     if (busy) return;
     _removingId = collection.id;
-    _error = null;
+    _error = _errorIn = null;
     notifyListeners();
 
     try {
@@ -286,6 +293,7 @@ class PackProvider extends ChangeNotifier {
       await _loadLocal();
     } catch (error) {
       _error = '$error';
+      _errorIn = collection.id;
     } finally {
       _removingId = null;
       notifyListeners();

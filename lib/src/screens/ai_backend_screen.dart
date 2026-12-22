@@ -569,9 +569,7 @@ class _CloudSettingsState extends State<_CloudSettings> {
     final inference = context.read<InferenceProvider>();
     final address = _address.text.trim();
     if (CloudProvider.customEndpoint(address) == null) {
-      setState(() => _addressError =
-          'Enter an address starting with https:// (or http:// for this '
-          'computer or your network), such as https://api.example.com/v1.');
+      setState(() => _addressError = _badAddress);
       return;
     }
     setState(() {
@@ -673,6 +671,10 @@ class _CloudSettingsState extends State<_CloudSettings> {
     });
   }
 
+  static const _badAddress =
+      'Enter an address starting with https:// (or http:// for this '
+      'computer or your network), such as https://api.example.com/v1.';
+
   /// Saves the custom service's address, telling the reader if that removed
   /// the key saved for the old one (unless [replacingKey], when they are
   /// entering the new one now). False, with the reason shown, if it couldn't
@@ -706,19 +708,27 @@ class _CloudSettingsState extends State<_CloudSettings> {
     // An empty field is not a request to delete: Remove is for that.
     if (key.isEmpty) return;
     FocusScope.of(context).unfocus();
+    // The one on screen now, whatever is chosen while this is stored.
+    final provider = inference.cloudProvider;
     final address = _address.text.trim();
-    if (inference.cloudProvider == CloudProvider.custom &&
-        address != inference.customBaseUrl &&
-        CloudProvider.customEndpoint(address) != null) {
+    if (provider == CloudProvider.custom && address != inference.customBaseUrl) {
+      if (CloudProvider.customEndpoint(address) == null) {
+        // The key is for the address on screen, not the one saved before.
+        setState(() => _addressError = _badAddress);
+        return;
+      }
       if (!await _saveAddress(address, replacingKey: true) || !mounted) return;
     }
-    if (await _storeKey(key)) _key.clear();
+    if (await _storeKey(key, provider)) _key.clear();
   }
 
-  /// Stores [key] (empty removes the saved one), saying so if it fails.
-  Future<bool> _storeKey(String key) async {
+  /// Stores [key] for [provider], the current one unless named (empty removes
+  /// the saved one), saying so if it fails.
+  Future<bool> _storeKey(String key, [CloudProvider? provider]) async {
     try {
-      await context.read<InferenceProvider>().setCloudKey(key);
+      await context
+          .read<InferenceProvider>()
+          .setCloudKey(key, provider: provider);
       return mounted;
     } catch (e) {
       debugPrint('[ai] could not change the saved key: $e');
@@ -1156,7 +1166,7 @@ class _LocalModelSettingsState extends State<LocalModelSettings> {
   /// reader has just gone to make room — so a stale answer would tell them
   /// their effort had not worked.
   Future<({bool room, int? freeMb})> _diskFor(LocalModelChoice choice) async {
-    final free = await DeviceStorage.freeMb();
+    final free = await DeviceStorage.freeMb(models: true);
     return (room: await choice.fitsOnDisk(), freeMb: free);
   }
 
@@ -1189,7 +1199,7 @@ class _LocalModelSettingsState extends State<LocalModelSettings> {
       return;
     }
     if (!roomy) {
-      final free = await DeviceStorage.freeMb();
+      final free = await DeviceStorage.freeMb(models: true);
       if (!mounted) return;
       setState(() => _error =
           'Not enough free space for ${choice.name}. It needs '

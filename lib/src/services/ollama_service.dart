@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show SocketException;
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -141,6 +142,68 @@ class OllamaService {
     }
   }
   
+  static const _neverStarted = InferenceException(
+      'Ollama did not start answering within five minutes. Check '
+      'that it is still running, or choose a smaller model.');
+
+  /// [body], given up on when it goes quiet: after [firstByteTimeout] before
+  /// anything has arrived, since the headers can come long before the first
+  /// word while a large model loads, and after [idleTimeout] from then on.
+  ///
+  /// A controller rather than an `async*`, which couldn't be cancelled while
+  /// it waited: Stop has to end the request then too.
+  Stream<List<int>> _paced(Stream<List<int>> body) {
+    late final StreamController<List<int>> out;
+    late final StreamSubscription<List<int>> chunks;
+    Timer? quiet;
+    var started = false;
+
+    void wait() {
+      quiet?.cancel();
+      quiet = Timer(started ? idleTimeout : firstByteTimeout, () {
+        out.addError(started
+            ? const InferenceException(
+                'The answer from Ollama stopped arriving partway through. '
+                'Check that it is still running and ask again.')
+            : _neverStarted);
+        unawaited(chunks.cancel());
+        unawaited(out.close());
+      });
+    }
+
+    out = StreamController(
+      onListen: () {
+        wait();
+        chunks = body.listen(
+          (chunk) {
+            started = true;
+            wait();
+            out.add(chunk);
+          },
+          onError: out.addError,
+          onDone: () {
+            quiet?.cancel();
+            out.close();
+          },
+        );
+      },
+      onPause: () {
+        quiet?.cancel();
+        chunks.pause();
+      },
+      onResume: () {
+        wait();
+        chunks.resume();
+      },
+      onCancel: () {
+        quiet?.cancel();
+        // Not waited for: a connection that has stalled may never answer.
+        unawaited(chunks.cancel());
+      },
+    );
+    return out.stream;
+  }
+
   /// Generate a response with streaming (for real-time display)
   Stream<String> generateStream({
     required String prompt,
@@ -172,12 +235,9 @@ class OllamaService {
         final request = http.Request('POST', Uri.parse('$baseUrl/api/generate'))
           ..headers['Content-Type'] = 'application/json'
           ..body = body;
-        final response = await client.send(request).timeout(
-              firstByteTimeout,
-              onTimeout: () => throw const InferenceException(
-                  'Ollama did not start answering within five minutes. Check '
-                  'that it is still running, or choose a smaller model.'),
-            );
+        final response = await client
+            .send(request)
+            .timeout(firstByteTimeout, onTimeout: () => throw _neverStarted);
         if (response.statusCode != 200) {
           throw OllamaException('Failed to generate: ${response.statusCode}');
         }
@@ -186,16 +246,8 @@ class OllamaService {
         // socket put it; splitting each chunk on its own leaves two fragments
         // of one NDJSON object, both of which fail to parse and are skipped
         // below — silently dropping a word out of the middle of the answer.
-        final bytes = response.stream.timeout(
-          idleTimeout,
-          onTimeout: (sink) {
-            sink.addError(const InferenceException(
-                'The answer from Ollama stopped arriving partway through. '
-                'Check that it is still running and ask again.'));
-            sink.close();
-          },
-        );
-        final lines = wholeLines(bytes.transform(utf8.decoder));
+        final lines =
+            wholeLines(_paced(response.stream).transform(utf8.decoder));
         await for (final line in lines) {
           if (line.trim().isEmpty) continue;
           try {

@@ -155,18 +155,24 @@ class UpdateService {
     return dir;
   }
 
-  /// Removes anything staged by an earlier attempt.
+  /// Removes anything staged by an earlier attempt, or only what is
+  /// [olderThan] a given age, and never the one named [except].
   ///
   /// Except the AppImage Council is running from, for a reader on Linux who
   /// opened an update where it was saved and never moved it: deleting that
   /// would leave them with no Council at all if the next download failed.
-  Future<void> clearStaging() async {
+  Future<void> clearStaging({Duration? olderThan, String? except}) async {
     try {
       final dir = await stagingDirectory();
       final running = Platform.environment['APPIMAGE'];
       await for (final entry in dir.list()) {
         if (entry is! File) continue;
         if (running != null && p.equals(entry.path, running)) continue;
+        if (p.basename(entry.path) == except) continue;
+        if (olderThan != null) {
+          final age = DateTime.now().difference(await entry.lastModified());
+          if (age < olderThan) continue;
+        }
         await entry.delete();
       }
     } catch (_) {
@@ -193,24 +199,29 @@ class UpdateService {
       throw const UpdateException('This platform installs updates elsewhere.');
     }
 
-    // Asked before the bytes rather than after: the model download taught this
-    // exact lesson, where a full fetch failed at the install step on a device
-    // that never had room for it, having spent the reader's data getting there.
-    if (!await DeviceStorage.hasRoomFor(release.megabytes)) {
-      throw UpdateException(
-        'There is not enough free space for the ${release.megabytes} MB '
-        'download. Free some up and try again.',
-      );
-    }
-
+    // From the first moment, since Cancel is on screen from the first moment.
     final cancelled = _cancel = Completer<void>();
     File? destination;
     IOSink? sink;
     try {
-      await clearStaging();
-      final file = destination =
-          File(p.join((await stagingDirectory()).path, release.fileName));
+      final file = await _destination(release);
+      await clearStaging(except: p.basename(file.path));
+      if (await _alreadyHere(release, file)) return file;
+      if (cancelled.isCompleted) throw const UpdateCancelled();
 
+      // Asked before the bytes rather than after: the model download taught
+      // this exact lesson, where a full fetch failed at the install step on a
+      // device that never had room for it, having spent the reader's data
+      // getting there.
+      if (!await _orCancelled(
+          DeviceStorage.hasRoomFor(release.megabytes), cancelled)) {
+        throw UpdateException(
+          'There is not enough free space for the ${release.megabytes} MB '
+          'download. Free some up and try again.',
+        );
+      }
+
+      destination = file;
       final response = await _start(release, cancelled);
       if (response.statusCode != 200) {
         throw UpdateException('Download failed (HTTP ${response.statusCode}).');
@@ -262,6 +273,32 @@ class UpdateService {
     } finally {
       if (identical(_cancel, cancelled)) _cancel = null;
     }
+  }
+
+  /// Where [release] is staged: under its own name, unless Council is running
+  /// from the file that has it, which must not be written over.
+  Future<File> _destination(PlatformRelease release) async {
+    final file =
+        File(p.join((await stagingDirectory()).path, release.fileName));
+    final running = Platform.environment['APPIMAGE'];
+    if (running == null || !p.equals(file.path, running)) return file;
+    return File(p.join(file.parent.path, 'new-${release.fileName}'));
+  }
+
+  /// Whether [file] is [release] already, fetched before Council was closed.
+  /// Checked as strictly as a download is; anything else there is removed.
+  Future<bool> _alreadyHere(PlatformRelease release, File file) async {
+    if (!await file.exists()) return false;
+    try {
+      if (release.bytes == null || await file.length() == release.bytes) {
+        await _verify(release, file);
+        return true;
+      }
+    } on UpdateException {
+      // Not it.
+    }
+    await _discard(file);
+    return false;
   }
 
   static const _wrongSize = UpdateException(

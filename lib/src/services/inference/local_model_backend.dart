@@ -944,7 +944,7 @@ class LocalModelChoice {
   }
 
   /// Whether this model's download will fit in the space left on the device.
-  Future<bool> fitsOnDisk() => DeviceStorage.hasRoomFor(downloadMb);
+  Future<bool> fitsOnDisk() => DeviceStorage.hasRoomFor(downloadMb, models: true);
 
   /// The two or three models worth putting in front of this reader.
   ///

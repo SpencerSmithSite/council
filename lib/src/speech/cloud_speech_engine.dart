@@ -282,6 +282,7 @@ class CloudSpeechEngine extends SpeechEngine with ChangeNotifier {
     Future<void> Function(String account, String? value)? writeKey,
     http.Client? client,
     Future<Directory?> Function()? cacheDirectory,
+    @visibleForTesting this.lineTimeout = const Duration(seconds: 90),
   })  : _readKey = readKey ?? _secureRead,
         _writeKey = writeKey ?? _secureWrite,
         _client = client ?? http.Client(),
@@ -292,7 +293,7 @@ class CloudSpeechEngine extends SpeechEngine with ChangeNotifier {
 
   /// How long a provider may take over a line before it is given up, and how
   /// long over its list of voices, which reading waits for.
-  static const lineTimeout = Duration(seconds: 90);
+  final Duration lineTimeout;
   static const listTimeout = Duration(seconds: 15);
 
   /// Far more than a line of speech comes to, even as JSON.
@@ -534,9 +535,14 @@ class CloudSpeechEngine extends SpeechEngine with ChangeNotifier {
     if (apiKey.isEmpty) throw CloudSpeechException.noKey(provider);
     final request =
         CloudSpeechRequest.request(text, provider, name, rate, apiKey);
-    final (status, body, type) = await _answer(request, provider)
-        .timeout(lineTimeout,
-            onTimeout: () => throw CloudSpeechException.noAnswer(provider));
+    // Giving up on a line ends its request too, rather than leaving it to go
+    // on arriving beside the next try.
+    final giveUp = Completer<void>();
+    final (status, body, type) = await _answer(request, provider, giveUp.future)
+        .timeout(lineTimeout, onTimeout: () {
+      giveUp.complete();
+      throw CloudSpeechException.noAnswer(provider);
+    });
     if (status != 200) {
       throw CloudSpeechRequest.failure(status, body, provider);
     }
@@ -567,9 +573,13 @@ class CloudSpeechEngine extends SpeechEngine with ChangeNotifier {
   /// The status, body and content type [request] is answered with. Read in
   /// pieces, so an answer that never ends is stopped rather than held in
   /// memory.
-  Future<(int, Uint8List, String)> _answer(
-      http.Request request, CloudVoiceProvider provider) async {
-    final response = await _client.send(request);
+  Future<(int, Uint8List, String)> _answer(http.Request request,
+      CloudVoiceProvider provider, Future<void> giveUp) async {
+    final response = await _client.send(http.AbortableRequest(
+        request.method, request.url,
+        abortTrigger: giveUp)
+      ..headers.addAll(request.headers)
+      ..bodyBytes = request.bodyBytes);
     final chunks = <List<int>>[];
     var length = 0;
     await for (final chunk in response.stream) {

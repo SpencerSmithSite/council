@@ -113,14 +113,22 @@ class UpdateProvider extends ChangeNotifier {
     _checkedThisLaunch = true;
     // The installer that brought this version, or one never used. Not on
     // Linux, where the file is what the reader was told to go and open.
-    if (_downloaded == null && !Platform.isLinux) await _service.clearStaging();
+    // One fetched in the last day is kept: Android can close Council while the
+    // reader allows it to install, and they come back to finish.
+    if (_downloaded == null && !Platform.isLinux) {
+      await _service.clearStaging(olderThan: const Duration(days: 1));
+    }
     if (enabled) await check(quiet: true);
   }
+
+  /// Which check is the latest; [dismiss] retires one still running too.
+  int _checks = 0;
 
   /// [quiet] suppresses the checking state and any error, for the launch check.
   /// A reader who pressed "Check for updates" gets both.
   Future<void> check({bool quiet = false}) async {
     if (busy) return;
+    final check = ++_checks;
     final before = _stage;
     if (!quiet) {
       _stage = UpdateStage.checking;
@@ -138,9 +146,9 @@ class UpdateProvider extends ChangeNotifier {
       found = (answered: false, release: null, notes: null);
     }
 
-    // The launch check runs unseen, and the reader may have started a download
-    // of their own before it came back.
-    if (_stage != asked) return;
+    // The launch check runs unseen, and the reader may have checked for
+    // themselves, put an offer away or started a download before it came back.
+    if (_stage != asked || check != _checks) return;
 
     if (!found.answered) {
       // Whatever was on offer still is.
@@ -246,6 +254,7 @@ class UpdateProvider extends ChangeNotifier {
   /// make that point.
   void dismiss() {
     if (_stage == UpdateStage.available || _stage == UpdateStage.failed) {
+      _checks++;
       _stage = UpdateStage.idle;
       _release = null;
       _notes = null;

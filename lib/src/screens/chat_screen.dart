@@ -348,7 +348,10 @@ class ChatScreenState extends State<ChatScreen> {
     _retireQuestion();
     final stored = await _history.messages(id);
     if (!mounted) return;
-    // Again, for a question asked in the old thread while this one was read.
+    // Again, for a question asked in the old thread while this one was read,
+    // which may have an answer on its way by now.
+    if (_generation != null) await _stopGenerating();
+    if (!mounted) return;
     _retireQuestion();
     setState(() {
       _epoch++;
@@ -749,6 +752,7 @@ class ChatScreenState extends State<ChatScreen> {
   Future<void> _persistMessage(Conversation thread, ChatMessage message) async {
     if (message.text.isEmpty) return;
     try {
+      // Null when the reader deleted the thread meanwhile: nothing to say.
       await _history.addMessage(
         conversationId: thread.id,
         isUser: message.isUser,
@@ -757,9 +761,17 @@ class ChatScreenState extends State<ChatScreen> {
         citations: [for (final c in message.citations ?? const []) c.toJson()],
       );
     } catch (e) {
-      // The answer is on screen either way, and an error about the history in
-      // its place would be worse than a reply missing from the history.
+      // The answer stays on screen, with the failure said beside it: one that
+      // looked kept would be gone when the thread is next opened.
       debugPrint('[chat] could not store a reply: $e');
+      if (!mounted || _conversation?.id != thread.id) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: const Text("This answer couldn't be saved to your history."),
+        action: SnackBarAction(
+          label: 'Try again',
+          onPressed: () => unawaited(_persistMessage(thread, message)),
+        ),
+      ));
     }
   }
 

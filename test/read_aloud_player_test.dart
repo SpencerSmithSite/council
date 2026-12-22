@@ -157,7 +157,7 @@ void main() {
       expect(cloud.said, [ReadAloudSettings.sample]);
     });
 
-    test('a pause while the question is up starts nothing afterwards',
+    test('stopping while the question is up starts nothing afterwards',
         () async {
       play();
       await pumpEventQueue();

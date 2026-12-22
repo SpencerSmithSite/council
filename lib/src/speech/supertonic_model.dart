@@ -213,6 +213,8 @@ class SupertonicStore {
         completed += file.bytes;
         continue;
       }
+      // Before the right one is fetched, not after: both may not fit.
+      if (destination.existsSync()) await destination.delete();
       final base = completed;
       await _fetch(file, destination,
           onBytes: (n) => onProgress?.call(SupertonicProgress(base + n, total)),
@@ -254,11 +256,17 @@ class SupertonicStore {
     }
 
     if (offset < file.bytes) {
-      final request = http.Request('GET', SupertonicModel.url(file));
+      // Giving up on an answer ends the request too, rather than leaving it
+      // waiting beside the next try.
+      final giveUp = Completer<void>();
+      final request = http.AbortableRequest('GET', SupertonicModel.url(file),
+          abortTrigger: giveUp.future);
       if (offset > 0) request.headers['Range'] = 'bytes=$offset-';
-      final response = await _client
-          .send(request)
-          .timeout(stall, onTimeout: () => throw _interrupted);
+      final response = await _client.send(request).timeout(stall,
+          onTimeout: () {
+        giveUp.complete();
+        throw _interrupted;
+      });
       final IOSink sink;
       if (response.statusCode == 206 && offset > 0) {
         sink = part.openWrite(mode: FileMode.append);

@@ -184,6 +184,11 @@ class _PassageReaderState extends State<PassageReader> {
     } catch (e) {
       // The passage is still there to read; its marks are still stored.
       debugPrint('Highlights of $unit could not be read: $e');
+      if (!mounted || load != _highlightLoads) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(
+        content: Text("Your highlights here couldn't be shown. They are still "
+            'saved.'),
+      ));
     }
   }
 

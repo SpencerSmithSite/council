@@ -194,10 +194,13 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
       SELECT id, title, unit_number FROM content_units
       WHERE source_id = ? ORDER BY sequence
     ''', [widget.sourceId]);
-    final kjvNumbered = await db.isKjvNumbered(widget.sourceId);
-    final plans = await ReadingPlanStore().load();
+    // None of these is the text, which can be read without them.
+    final kjvNumbered =
+        await _orElse(() => db.isKjvNumbered(widget.sourceId), false);
+    final plans =
+        await _orElse(() => ReadingPlanStore().load(), const <ReadingPlan>[]);
     final mcheyne = plans.any((p) => p.schedule != null)
-        ? await ReadingSchedule.loadMcheyne()
+        ? await _orElse<ReadingSchedule?>(ReadingSchedule.loadMcheyne, null)
         : null;
     if (!mounted) return;
     setState(() {
@@ -220,13 +223,23 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     // rather than to nothing.
     final unitIndex = _indexOfUnit(sections);
     final asked = unitIndex ?? widget.initialIndex;
-    final start = asked ?? await _settings.getReadingPosition(widget.sourceId);
+    final int start = asked ??
+        await _orElse<int>(() => _settings.getReadingPosition(widget.sourceId), 0);
     if (!mounted) return;
     await _open(start.clamp(0, sections.length - 1));
     final find = widget.initialFind;
     if (unitIndex != null && find != null) _scrollToText(find);
     final offset = widget.initialOffset;
     if (unitIndex != null && offset != null) _scrollToOffset(offset);
+  }
+
+  static Future<T> _orElse<T>(Future<T> Function() read, T otherwise) async {
+    try {
+      return await read();
+    } catch (e) {
+      debugPrint('Opening a work without part of its record: $e');
+      return otherwise;
+    }
   }
 
   /// Brings [text] in the open section into view once it is laid out: as far
@@ -277,6 +290,12 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
       return;
     }
     if (!mounted || open != _opens) return;
+    if (unit == null) {
+      // Its text was replaced after the list of sections was read, so trying
+      // again starts from the list.
+      setState(() => _failed = (section: null));
+      return;
+    }
 
     setState(() {
       _failed = null;
@@ -286,16 +305,21 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
     if (!widget.keepsPlace) return;
-    await _settings.setReadingPosition(widget.sourceId, bounded);
-    await RecentReadingStore().note(RecentReading(
-      sourceId: widget.sourceId,
-      title: unit?['source_title'] as String? ?? widget.title,
-      author: unit?['source_author'] as String?,
-      section:
-          unit?['title'] as String? ?? sections[bounded]['title'] as String?,
-      index: bounded,
-      at: DateTime.now(),
-    ));
+    try {
+      await _settings.setReadingPosition(widget.sourceId, bounded);
+      await RecentReadingStore().note(RecentReading(
+        sourceId: widget.sourceId,
+        title: unit['source_title'] as String? ?? widget.title,
+        author: unit['source_author'] as String?,
+        section:
+            unit['title'] as String? ?? sections[bounded]['title'] as String?,
+        index: bounded,
+        at: DateTime.now(),
+      ));
+    } catch (e) {
+      // The section is on the page; only the place in it wasn't kept.
+      debugPrint('The place in ${widget.sourceId} was not kept: $e');
+    }
   }
 
   /// The plans with a day to mark whose portion ends at the section on the

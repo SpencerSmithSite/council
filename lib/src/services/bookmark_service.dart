@@ -25,10 +25,10 @@ class BookmarkService {
     try {
       final parsed = jsonDecode(json);
       // Growable, since adding a bookmark adds to what this returns.
-      if (parsed is! List) return [];
+      if (parsed is! List) return _setAside(prefs, json);
       decoded = parsed;
     } catch (_) {
-      return [];
+      return _setAside(prefs, json);
     }
 
     final bookmarks = <Bookmark>[];
@@ -40,6 +40,17 @@ class BookmarkService {
     return bookmarks;
   }
   
+  /// Where a list that can't be read at all is kept, so that the next bookmark
+  /// starts a new one without destroying it.
+  static const String unreadableKey = 'bookmarks_unreadable';
+
+  Future<List<Bookmark>> _setAside(SharedPreferences prefs, String json) async {
+    if (!prefs.containsKey(unreadableKey)) {
+      await prefs.setString(unreadableKey, json);
+    }
+    return [];
+  }
+
   /// Bookmarks which survived a replacement without a safe passage link.
   Future<List<Bookmark>> unplacedBookmarks() async {
     final db = await UserDatabase.open();

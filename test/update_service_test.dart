@@ -11,6 +11,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 
 import 'package:council/src/services/device_storage.dart';
 import 'package:council/src/services/updates/app_version.dart';
+import 'package:council/src/services/updates/update_provider.dart';
 import 'package:council/src/services/updates/update_service.dart';
 
 /// Staging goes to a temp directory rather than the real application support
@@ -284,6 +285,59 @@ void main() {
       final left = await staged.list().toList();
       expect(left.length, 1);
       expect(left.single.path, endsWith(release.fileName));
+    });
+
+    test('a verified download from before a restart is used again', () async {
+      final service = serviceOn(serving(manifestJson()));
+      final release = (await service.check())!;
+      final file = await service.download(release);
+
+      // As at the next launch, on the way back from allowing the install.
+      await service.clearStaging(olderThan: const Duration(days: 1));
+      expect(await file.exists(), isTrue);
+
+      final offline =
+          serviceOn(MockClient((_) async => throw http.ClientException('no')));
+      expect((await offline.download(release)).path, file.path);
+
+      // Not if it is no longer what was published.
+      await file.writeAsBytes(List.filled(installer.length, 1));
+      await expectLater(
+          offline.download(release), throwsA(isA<UpdateException>()));
+      expect(await file.exists(), isFalse);
+    });
+
+    test('an old download is cleared at launch', () async {
+      final service = serviceOn(serving(manifestJson()));
+      final file = await service.download((await service.check())!);
+      await file.setLastModified(
+          DateTime.now().subtract(const Duration(days: 2)));
+      await service.clearStaging(olderThan: const Duration(days: 1));
+      expect(await file.exists(), isFalse);
+    });
+
+    test('a launch check that answers late brings back no dismissed offer',
+        () async {
+      final late = Completer<void>();
+      var asked = 0;
+      final updates = UpdateProvider(
+        service: serviceOn(MockClient((_) async {
+          if (asked++ == 0) await late.future;
+          return http.Response(manifestJson(), 200);
+        })),
+      );
+      final launch = updates.checkOnLaunch(enabled: true);
+      while (asked == 0) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      await updates.check();
+      expect(updates.stage, UpdateStage.available);
+      updates.dismiss();
+
+      late.complete();
+      await launch;
+      expect(updates.stage, UpdateStage.idle);
+      expect(updates.release, isNull);
     });
   });
 }

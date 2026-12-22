@@ -86,6 +86,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           sourceTitle: note.sourceTitle,
           unitTitle: note.unitTitle,
           reference: note.reference,
+          unplaced: note.unplaced,
+          needsPlacement: note.needsPlacement,
         );
         _noteId = stored.id;
       }
@@ -101,7 +103,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// Saves, and if that fails asks whether to go on without saving. True when
   /// the reader can leave what they wrote behind.
   Future<bool> _saveOrAsk() async {
-    if (await _save()) return true;
+    // Again for anything typed while the last write was going through.
+    while (await _save()) {
+      if (_deleted || !mounted || !_unsaved) return true;
+    }
     if (!mounted) return false;
     final leave = await showDialog<bool>(
       context: context,

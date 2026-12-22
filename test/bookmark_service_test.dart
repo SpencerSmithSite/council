@@ -111,4 +111,17 @@ void main() {
     SharedPreferences.setMockInitialValues({'bookmarks': '{{{'});
     expect(await BookmarkService().getBookmarks(), isEmpty);
   });
+
+  test('a list that cannot be read at all is set aside, not written over',
+      () async {
+    SharedPreferences.setMockInitialValues({'bookmarks': '[{"contentId":1,'});
+
+    final service = BookmarkService();
+    expect(await service.getBookmarks(), isEmpty);
+    await service.addBookmark(contentId: 2, title: 'Book II', source: 'S');
+
+    expect((await service.getBookmarks()).single.contentId, 2);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(BookmarkService.unreadableKey), '[{"contentId":1,');
+  });
 }

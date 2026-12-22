@@ -60,9 +60,14 @@ class _VoiceConsentAskerState extends State<VoiceConsentAsker> {
     final request = _player.consentNeeded;
     if (request == null || _asking || !mounted) return;
     _asking = true;
-    final allowed = await askCloudConsent(context, request);
-    _asking = false;
-    await _player.answerConsent(request, allowed);
+    try {
+      final allowed = await askCloudConsent(context, request);
+      // Until the answer is stored the player still names this question.
+      await _player.answerConsent(request, allowed);
+    } finally {
+      _asking = false;
+    }
+    if (_player.consentNeeded case final next? when next != request) _ask();
   }
 
   @override

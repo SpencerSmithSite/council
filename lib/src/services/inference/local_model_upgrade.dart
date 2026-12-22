@@ -41,24 +41,26 @@ class LocalModelUpgrade {
 
   /// What the reader's model [id] should become, following `replaces` through
   /// any number of generations, or null when nothing in [catalogue] replaces
-  /// it. Pure, so it can be tested.
+  /// it. A [retired] model, no longer published, is a step on the way to its
+  /// own successor and never where the line ends. Pure, so it can be tested.
   static LocalModelChoice? successor(
     String id,
-    List<LocalModelChoice> catalogue,
-  ) {
+    List<LocalModelChoice> catalogue, {
+    List<LocalModelChoice> retired = const [],
+  }) {
     LocalModelChoice? found;
     var current = id;
     final seen = <String>{id};
     while (true) {
       LocalModelChoice? next;
-      for (final m in catalogue) {
+      for (final m in [...catalogue, ...retired]) {
         if (m.replaces.contains(current)) {
           next = m;
           break;
         }
       }
       if (next == null || !seen.add(next.id)) return found;
-      found = next;
+      if (!retired.contains(next)) found = next;
       current = next.id;
     }
   }
@@ -93,13 +95,14 @@ class LocalModelUpgrade {
       final next = successor(currentId, [
         ...LocalModelChoice.catalogue,
         ...LocalModelCatalogue.superseded,
-      ]);
+      ], retired: LocalModelCatalogue.retired);
       if (next == null) return;
 
       // Off means the model never changes by itself: neither one that is
       // downloaded nor one that has only been chosen.
       final prefs = await SharedPreferences.getInstance();
-      if (!(prefs.getBool(enabledKey) ?? true)) return;
+      bool enabled() => prefs.getBool(enabledKey) ?? true;
+      if (!enabled()) return;
       final current = LocalModelChoice.byId(currentId);
 
       // Nothing downloaded yet: nothing to lose, so the choice just moves on
@@ -119,14 +122,20 @@ class LocalModelUpgrade {
       // Only what this upgrade fetched is its own to delete again. A reader
       // may have downloaded the newer model themselves, or be doing so now.
       final downloads = LocalModelDownloads.instance;
-      final ours = !await next.isInstalled() && !downloads.isRunning(next.id);
-      if (!await next.isInstalled() && !await downloads.start(next)) {
-        // No error recorded means it was stopped rather than cut off.
-        if (downloads.errorOf(next.id) == null) await _remember(prefs, next);
-        debugPrint('[local_model] ${next.name} did not download');
-        return;
+      var ours = false;
+      if (!await next.isInstalled()) {
+        // Asked in the same breath as the start, which joins one already
+        // under way.
+        ours = !downloads.isRunning(next.id);
+        if (!await downloads.start(next)) {
+          // No error recorded means it was stopped rather than cut off.
+          if (downloads.errorOf(next.id) == null) await _remember(prefs, next);
+          debugPrint('[local_model] ${next.name} did not download');
+          return;
+        }
       }
-      if (!stillChosen()) {
+      // Or has turned the setting off since.
+      if (!stillChosen() || !enabled()) {
         if (ours) await next.uninstall();
         return;
       }
@@ -136,7 +145,7 @@ class LocalModelUpgrade {
         debugPrint('[local_model] ${next.name} failed its first question');
         return;
       }
-      if (!stillChosen()) return;
+      if (!stillChosen() || !enabled()) return;
 
       await select(next.id);
       await current.uninstall();
@@ -169,16 +178,26 @@ class LocalModelUpgrade {
   /// Loads [model] and asks it something trivial. A model that downloads
   /// cleanly and then can't answer is the failure this exists for.
   static Future<bool> _answers(LocalModelChoice model) async {
+    // Listened to rather than joined, so that giving up on an answer also
+    // stops it. Left running, it would hold the model and keep the reader's
+    // own questions waiting.
+    final reply = StringBuffer();
+    final finished = Completer<void>();
+    final answer = LocalModelBackend(choice: model)
+        .generate(prompt: 'Reply with the single word: ready.')
+        .listen(reply.write, onError: (Object e) {
+      if (!finished.isCompleted) finished.completeError(e);
+    }, onDone: () {
+      if (!finished.isCompleted) finished.complete();
+    });
     try {
-      final backend = LocalModelBackend(choice: model);
-      final reply = await backend
-          .generate(prompt: 'Reply with the single word: ready.')
-          .join()
-          .timeout(const Duration(minutes: 3));
-      return reply.trim().isNotEmpty;
+      await finished.future.timeout(const Duration(minutes: 3));
+      return reply.toString().trim().isNotEmpty;
     } catch (e) {
       debugPrint('[local_model] ${model.name} failed its first answer: $e');
       return false;
+    } finally {
+      unawaited(answer.cancel());
     }
   }
 }

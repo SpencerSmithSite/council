@@ -235,6 +235,7 @@ class PackService {
 
     final total = wanted.fold(0, (sum, f) => sum + f.bytes);
     var done = 0;
+    var merged = false;
 
     for (final fragment in wanted) {
       // Torn down inside the same call rather than beforehand, so a download
@@ -249,9 +250,10 @@ class PackService {
       } catch (_) {
         // The ones before it are merged and stay, so that trying again only
         // fetches the rest. Search has to be told about them all the same.
-        if (done > 0) await onContentChanged?.call();
+        if (merged) await onContentChanged?.call();
         rethrow;
       }
+      merged = true;
       done += fragment.bytes;
       onProgress?.call(done, total);
     }

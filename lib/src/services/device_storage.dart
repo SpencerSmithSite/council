@@ -22,11 +22,15 @@ class DeviceStorage {
   /// Not cached. Free space is the one device fact that changes while the app
   /// is open — often *because* the reader went to free some up — so a stale
   /// answer here would tell them their effort had not worked.
-  static Future<int?> freeMb() async {
+  ///
+  /// [models] asks about the disk the models are kept on, which on Windows can
+  /// be another one: they are in Local AppData, updates and packs in Roaming,
+  /// and an organisation can keep the second on a drive of its own.
+  static Future<int?> freeMb({bool models = false}) async {
     if (debugUnknownFree) return null;
     if (debugFreeMb != null) return debugFreeMb;
     if (Platform.isMacOS || Platform.isLinux || Platform.isWindows) {
-      return _desktopFreeMb();
+      return _desktopFreeMb(models);
     }
     try {
       final mb = await _channel.invokeMethod<int>('freeDiskMb');
@@ -45,13 +49,14 @@ class DeviceStorage {
   /// Asked of the disk downloads are written to. It used to be the one the app
   /// was started from, which on a computer with its programs on one drive and
   /// the reader's files on another is the wrong answer.
-  static Future<int?> _desktopFreeMb() async {
+  static Future<int?> _desktopFreeMb(bool models) async {
     try {
       final support = (await getApplicationSupportDirectory()).path;
       if (Platform.isWindows) {
-        // Models go to Local AppData, updates and packs to Roaming. Both are
-        // in the reader's profile, so either names the drive.
-        final drive = RegExp(r'^([A-Za-z]):').firstMatch(support)?.group(1);
+        final path = models
+            ? Platform.environment['LOCALAPPDATA'] ?? support
+            : support;
+        final drive = RegExp(r'^([A-Za-z]):').firstMatch(path)?.group(1);
         if (drive == null) return null;
         final r = await Process.run('powershell', [
           '-NoProfile',
@@ -80,8 +85,8 @@ class DeviceStorage {
   /// Permissive when free space cannot be read, for the same reason
   /// `DeviceMemory` is: refusing a download because a probe failed is worse
   /// than letting one fail the way it already did.
-  static Future<bool> hasRoomFor(int requiredMb) async {
-    final free = await freeMb();
+  static Future<bool> hasRoomFor(int requiredMb, {bool models = false}) async {
+    final free = await freeMb(models: models);
     return free == null || free >= requiredMb + headroomMb;
   }
 

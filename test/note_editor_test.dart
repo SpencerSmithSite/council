@@ -138,4 +138,13 @@ void main() {
     expect(find.text('Write'), findsOneWidget);
     expect((await stored(tester)).single.body, 'Compare with Trent.');
   });
+
+  testWidgets('a note put back keeps where it stood', (tester) async {
+    final note = (await tester.runAsync(() => annotations.createNote(
+        contentUnitId: 90, quote: 'Baptism', unplaced: true)))!;
+    expect(note.unplaced, isTrue);
+    final waiting = (await tester.runAsync(() => annotations.createNote(
+        contentUnitId: 90, quote: 'Baptism', needsPlacement: true)))!;
+    expect((waiting.unplaced, waiting.needsPlacement), (false, true));
+  });
 }

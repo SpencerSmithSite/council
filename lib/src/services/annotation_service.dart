@@ -345,6 +345,8 @@ class AnnotationService {
     String? sourceTitle,
     String? unitTitle,
     String? reference,
+    bool unplaced = false,
+    bool needsPlacement = false,
   }) async {
     final db = await _db;
     final now = DateTime.now();
@@ -354,6 +356,7 @@ class AnnotationService {
       'char_end': charEnd,
       'quote': quote,
       'body': body,
+      if (unplaced || needsPlacement) 'unplaced': unplaced ? 1 : 2,
       'source_title': sourceTitle,
       'unit_title': unitTitle,
       'reference': reference,

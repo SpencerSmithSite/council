@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -240,6 +241,30 @@ void main() {
       expect(fetched, 1);
       expect(saved.readAsBytesSync(), whole);
       expect(cache.listSync(), hasLength(1), reason: 'no part file left');
+    });
+
+    test('a line given up on ends its request', () async {
+      const voice = SpeechVoice(
+        id: 'cloud:xai:eve',
+        name: 'Eve',
+        detail: '',
+        kind: SpeechVoiceKind.cloud,
+        language: 'en-US',
+      );
+      final ended = Completer<void>();
+      final engine = CloudSpeechEngine(
+        readKey: (a) async => a == 'api_key_xai' ? 'x' : null,
+        writeKey: (_, __) async {},
+        // Never answers, and notes when it is told to stop.
+        client: MockClient.streaming((request, _) {
+          (request as http.Abortable).abortTrigger!.then(ended.complete);
+          return Completer<http.StreamedResponse>().future;
+        }),
+        cacheDirectory: () async => cache,
+        lineTimeout: const Duration(milliseconds: 50),
+      );
+      engine.prepare('Amen.', voice, 1);
+      await ended.future.timeout(const Duration(seconds: 5));
     });
 
     test('the cache keeps the newest lines', () async {

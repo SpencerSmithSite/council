@@ -229,6 +229,7 @@ class InferenceProvider extends ChangeNotifier {
 
   Future<void> setBackend(String id) async {
     _backendId = id;
+    _statusCheck++;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_backendKey, id);
@@ -238,6 +239,7 @@ class InferenceProvider extends ChangeNotifier {
   Future<void> setOllama({String? host, String? model}) async {
     if (host != null) _ollamaHost = host.trim();
     if (model != null) _ollamaModel = model.trim();
+    _statusCheck++;
     notifyListeners();
 
     final prefs = await SharedPreferences.getInstance();
@@ -250,15 +252,28 @@ class InferenceProvider extends ChangeNotifier {
   /// after it changes nothing.
   int _providerSwitch = 0;
 
+  /// Moves on with every change to a saved key, so that one read before the
+  /// change isn't used after it.
+  int _keyChanges = 0;
+
+  Future<String> _currentKey(CloudProvider provider) async {
+    while (true) {
+      final changes = _keyChanges;
+      final key = await _readKey(provider);
+      if (changes == _keyChanges) return key;
+    }
+  }
+
   Future<void> setCloudProvider(CloudProvider provider) async {
     final switching = ++_providerSwitch;
     // Read before anything changes. The provider and its key move together:
     // one ahead of the other would send one service's key to another.
-    final key = await _readKey(provider);
+    final key = await _currentKey(provider);
     if (switching != _providerSwitch) return;
     _cloudProvider = provider;
     _cloudModel = provider.defaultModel;
     _cloudKey = key;
+    _statusCheck++;
     notifyListeners();
 
     final prefs = await SharedPreferences.getInstance();
@@ -272,6 +287,7 @@ class InferenceProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     if (_cloudProvider == CloudProvider.custom) {
       _customModel = model.trim();
+      _statusCheck++;
       notifyListeners();
       await prefs.setString(_customModelKey, _customModel);
       await refreshStatus();
@@ -300,9 +316,11 @@ class InferenceProvider extends ChangeNotifier {
       const custom = CloudProvider.custom;
       removed = (await _secureRead(_keyName(custom)) ?? '').isNotEmpty;
       if (removed) await _secureWrite(_keyName(custom), null);
+      _keyChanges++;
       if (_cloudProvider == custom) _cloudKey = '';
     }
     _customBaseUrl = address;
+    _statusCheck++;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_customBaseUrlKey, address);
@@ -310,16 +328,19 @@ class InferenceProvider extends ChangeNotifier {
     return removed;
   }
 
-  /// Saves [key] for the current provider; empty removes it. Throws, changing
+  /// Saves [key] for [provider], the current one unless another is named;
+  /// empty removes it. Throws, changing
   /// nothing, when the key store won't take it, so that the app never says a
   /// key is saved that will be gone at the next launch.
-  Future<void> setCloudKey(String key) async {
-    final provider = _cloudProvider;
+  Future<void> setCloudKey(String key, {CloudProvider? provider}) async {
+    provider ??= _cloudProvider;
     final value = key.trim();
     await _secureWrite(_keyName(provider), value.isEmpty ? null : value);
+    _keyChanges++;
     // The reader may have gone on to another provider while it was stored.
     if (_cloudProvider == provider) {
       _cloudKey = value;
+      _statusCheck++;
       notifyListeners();
       await refreshStatus();
     }
@@ -334,6 +355,7 @@ class InferenceProvider extends ChangeNotifier {
 
   Future<void> setLocalModel(String id) async {
     _localModelId = id;
+    _statusCheck++;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_localModelKey, id);
@@ -341,7 +363,8 @@ class InferenceProvider extends ChangeNotifier {
   }
 
   /// Which status check is the latest. An unreachable host can take seconds
-  /// to answer, and its result is no use once the reader has changed backend.
+  /// to answer, and its result is no use once the reader has changed backend,
+  /// so every change moves this on before it is stored.
   int _statusCheck = 0;
 
   Future<void> refreshStatus() async {

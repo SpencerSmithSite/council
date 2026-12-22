@@ -112,13 +112,14 @@ class _BrowseScreenState extends State<BrowseScreen> {
                   if (!searching && packs.collectionsToUpdate.isNotEmpty)
                     const _UpdatesNotice(),
                   if (!searching) const _BundledNotice(),
-                  if (manifest != null || !packs.loading)
-                    for (final group in manifest != null
-                        ? _grouped(visible)
-                        : [
-                            if (visible.isNotEmpty)
-                              MapEntry('On this device', visible)
-                          ]) ...[
+                  // What the reader has is shown while the rest is looked for:
+                  // offline, that can take as long as the request does.
+                  for (final group in manifest != null
+                      ? _grouped(visible)
+                      : [
+                          if (visible.isNotEmpty)
+                            MapEntry('On this device', visible)
+                        ]) ...[
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                         child: Text(group.key,
@@ -610,10 +611,10 @@ class PackDetailScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (packs.error != null && !packs.isBusy(pack.id))
+                if (packs.errorFor(pack.id) case final error?)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                    child: Text(packs.error!,
+                    child: Text(error,
                         style: theme.textTheme.bodySmall
                             ?.copyWith(color: theme.colorScheme.error)),
                   ),
