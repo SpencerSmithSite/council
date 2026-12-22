@@ -50,6 +50,11 @@ class SourceReaderScreen extends StatefulWidget {
   /// verse sheet's entry points to.
   final int? initialOffset;
 
+  /// Whether this visit moves the work's saved place and joins Recent. Not
+  /// for a work looked up from the verse sheet: the reader is still in the
+  /// Bible page underneath, and looking up Titus must not lose Romans.
+  final bool keepsPlace;
+
   const SourceReaderScreen({
     super.key,
     required this.sourceId,
@@ -59,6 +64,7 @@ class SourceReaderScreen extends StatefulWidget {
     this.initialFind,
     this.initialVerses,
     this.initialOffset,
+    this.keepsPlace = true,
   });
 
   @override
@@ -245,6 +251,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
       _current = unit;
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
+    if (!widget.keepsPlace) return;
     await _settings.setReadingPosition(widget.sourceId, bounded);
     await RecentReadingStore().note(RecentReading(
       sourceId: widget.sourceId,

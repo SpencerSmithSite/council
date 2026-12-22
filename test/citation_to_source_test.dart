@@ -134,6 +134,25 @@ void main() {
     );
   }
 
+  testWidgets('a look-up from the verse sheet leaves the saved place alone',
+      (tester) async {
+    await open(tester, unitId: 502);
+    await tester.pumpWidget(const SizedBox());
+    await show(
+      tester,
+      const SourceReaderScreen(
+        sourceId: 7,
+        title: 'The Westminster Confession of Faith',
+        initialUnitId: 504,
+        keepsPlace: false,
+      ),
+    );
+    expect(find.text('4 of 4'), findsOneWidget);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt('reading_position_7'), 1);
+  });
+
   testWidgets('a cited passage leads into the work at its own section',
       (tester) async {
     await show(tester, const ContentDetailScreen(contentId: 503));

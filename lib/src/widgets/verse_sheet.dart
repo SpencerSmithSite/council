@@ -44,6 +44,7 @@ Future<void> showVerseSheet(
                 title: bible.title,
                 initialUnitId: related.unitId,
                 initialVerses: related.reference.versesInFirstChapter,
+                keepsPlace: false,
               ),
             ),
           );
@@ -77,6 +78,7 @@ class VerseMentionReader extends StatelessWidget {
         title: work.title,
         initialUnitId: section.unitId,
         initialOffset: section.at,
+        keepsPlace: false,
       );
 }
 

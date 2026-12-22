@@ -41,6 +41,7 @@ core plus every fragment in DIR's manifest.json, checked against its sha256.
 """
 
 import argparse
+import bisect
 import gzip
 import hashlib
 import json
@@ -295,6 +296,10 @@ HYPHENS = "[-\u2010\u2011\u2013]"
 OVER_CHAPTERS = re.compile(r"(?<=\d)\s?" + HYPHENS + r"\s?([IVXLCivxlc]+)\.\s?(?=\d)")
 EPIGRAPH = re.compile(r"[\"\u201d]\s*(?:--|\u2014)\s*(?:ST\.\s)?(?=[1-3A-Z])")
 INLINE_VERSE = re.compile(r"\b(?:ver|v)\.\s(\d{1,3})(?:\s?[-\u2013]\s?(\d{1,3})|,\s(\d{1,3}))?\b")
+# Where a sentence can start: a paragraph, or a capital after a full stop. The
+# capital matters: "ch. i. 17" and "(v. 28)" are full of stops that end nothing.
+SENTENCE = re.compile(r"(?:^|\n)\s*|(?<!\bSt)(?<!\bDr)(?<!\bMr)[.?!][\"'\u201d\u2019)\]]*\s+"
+                      r"(?=[\"'\u201c\u2018(\[]*[A-Z])")
 SPELLED = {"first": "1 ", "second": "2 ", "third": "3 "}
 
 
@@ -493,13 +498,13 @@ class Commentary:
                    "inline": INLINE_VERSE, "v": PARAGRAPH_V}.get(kind)
         if not pattern:
             return
+        starts = [m.end() for m in SENTENCE.finditer(content)] if kind == "inline" else []
         for match in pattern.finditer(content):
             last = match[2] or (match[3] if kind == "inline" else None)
             start = match.start() + (content[match.start()] == "\n")
             if kind == "inline":
                 # "(v. 28)" comes in or after the sentence on the verse.
-                sentence = max(content.rfind(end, 0, start) for end in (". ", "\n", "? ", "! "))
-                start = sentence + len(". ") - (content[sentence] == "\n") if sentence >= 0 else 0
+                start = starts[bisect.bisect_right(starts, start) - 1]
             yield start, int(match[1]), int(last) if last else None
 
 

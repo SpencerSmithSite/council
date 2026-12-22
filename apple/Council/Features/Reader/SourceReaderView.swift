@@ -27,6 +27,7 @@ struct SourceReaderView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(ReaderStyle.self) private var style
+    @Environment(\.isLookUp) private var isLookUp
 
     @State private var reader: SourceReaderModel
     @State private var selection = PassageSelection()
@@ -178,7 +179,9 @@ struct SourceReaderView: View {
             .task(id: reader.currentIndex) {
                 // Throttled: a fling past fifty chapters shouldn't write fifty
                 // times. Cancelled and restarted by each new position.
-                guard reader.currentIndex != nil,
+                // A look-up from the verse sheet moves nothing: the reader is
+                // still on the Bible page underneath.
+                guard !isLookUp, reader.currentIndex != nil,
                       let index = await ReadingPlace.settled(after: .milliseconds(600), current: { reader.currentIndex })
                 else { return }
                 // Read on into the next section: the one before was read to
@@ -460,6 +463,13 @@ struct SourceReaderView: View {
                              source: unit?.sourceTitle ?? title,
                              preview: unit.map { BookmarkPreview.text($0.content) })
     }
+}
+
+extension EnvironmentValues {
+    /// Set inside the verse sheet, where a work is looked into rather
+    /// than read: the saved place, Continue Reading and the reading streak
+    /// stay as they were. Looking up Titus must not lose Romans.
+    @Entry var isLookUp = false
 }
 
 /// One section: its title, then its text, or a stand-in of fixed height until

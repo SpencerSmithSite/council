@@ -51,6 +51,15 @@ extension View {
         modifier(ScreenBackground(grouped: grouped))
     }
 
+    /// A list or form that sits straight on its sheet's own Liquid Glass: no
+    /// page is painted, which would hide the glass, and the rows keep their
+    /// solid surface. For a sheet that opens at part height over what it is
+    /// about; use on the root view inside its `NavigationStack`, in place of
+    /// `councilScreenBackground`.
+    func councilGlassPage() -> some View {
+        modifier(GlassPage())
+    }
+
     /// A themed list or form row: the palette's surface behind it and its
     /// separator between rows. Does nothing for Default.
     func councilListRow() -> some View {
@@ -222,6 +231,20 @@ private struct ScreenBackground: ViewModifier {
     private var style: AnyShapeStyle {
         if !palette.isSystem || grouped { return AnyShapeStyle(palette.background) }
         return AnyShapeStyle(.background)
+    }
+}
+
+private struct GlassPage: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .scrollContentBackground(.hidden)
+        #else
+        content
+            .scrollContentBackground(.hidden)
+            .containerBackground(.clear, for: .navigation)
+        #endif
     }
 }
 

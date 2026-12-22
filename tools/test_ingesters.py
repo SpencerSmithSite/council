@@ -1438,6 +1438,12 @@ def test_scripture_index():
           treats("commentary-on-the-whole-bible-volume-ii-joshua-to-esther-2",
                  "Firstsamuel \u2014 CHAP. XX (3 of 5)", "He went. Over his head (v. 21); but"),
           [(9, 9020, 21, 21)])
+    # A stop inside a reference began the excerpt at "17, and which he lays".
+    check("Henry's sentence, not the stop in a reference",
+          treats("commentary-on-the-whole-bible-volume-vi-acts-to-revelation-2",
+                 "Romans \u2014 CHAP. III (4 of 7)",
+                 "So St. Paul. The truth he spoke of, ch. i. 17, and lays down (v. 28), stands."),
+          [(13, 45003, 28, 28)])
     check("Calvin's spaced reference",
           treats("commentary-on-acts-volume-1-2", "Acts 4: 5-12 (2 of 3)",
                  "And so on.\n\n10. Be it known unto you."),

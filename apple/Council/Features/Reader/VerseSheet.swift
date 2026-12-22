@@ -30,6 +30,8 @@ struct VerseSheet: View {
     @State private var phase: Phase = .loading
     @State private var opened: Set<MentionGroup> = []
     @State private var allRelated = false
+    /// The works whose other places are unfolded, by source id.
+    @State private var unfolded: Set<Int> = []
     @State private var path = NavigationPath()
     /// Requests made from inside the sheet (a work's Ask). They are the
     /// window's to carry out, but behind this sheet: it closes first.
@@ -50,10 +52,11 @@ struct VerseSheet: View {
                         Button("Close", systemImage: "xmark", role: .close) { dismiss() }
                     }
                 }
-                .councilScreenBackground(grouped: true)
+                .councilGlassPage()
                 .readingDestinations()
         }
         .environment(requests)
+        .environment(\.isLookUp, true)
         .onChange(of: requests.pendingAsk) { _, request in
             guard let request else { return }
             requests.pendingAsk = nil
@@ -181,7 +184,7 @@ struct VerseSheet: View {
                 ForEach(all ? works : Array(works.prefix(Self.shown))) { work in
                     WorkRow(work: work)
                     if work.sections.count > 1 {
-                        MorePlaces(work: work)
+                        morePlaces(work)
                     }
                 }
                 if !all {
@@ -190,6 +193,49 @@ struct VerseSheet: View {
             } header: {
                 QuietLabel(verbatim: group.heading)
                     .quietListHeader()
+            }
+        }
+    }
+
+    /// The work's other sections on the verse, folded away. Rows of the list
+    /// rather than a `DisclosureGroup`: on the Mac a click on the group's
+    /// words did nothing, only one on its small arrow, and the rows inside it
+    /// stood wider than the cards around them.
+    @ViewBuilder
+    private func morePlaces(_ work: WorkMentions) -> some View {
+        let others = work.sections.filter { $0.unitID != work.best.unitID }
+        let isOpen = unfolded.contains(work.sourceID)
+        Button {
+            withAnimation(.smooth) {
+                if unfolded.remove(work.sourceID) == nil { unfolded.insert(work.sourceID) }
+            }
+        } label: {
+            HStack {
+                Text(others.count == 1 ? "1 more place" : "\(others.count) more places")
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.quietMeta.weight(.semibold))
+                    .rotationEffect(.degrees(isOpen ? 90 : 0))
+                    .accessibilityHidden(true)
+            }
+            .font(.quietSecondary)
+            .foregroundStyle(palette.accent)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
+        .accessibilityHint(work.title)
+        .quietListRow()
+
+        if isOpen {
+            ForEach(others) { section in
+                NavigationLink(value: work.route(to: section)) {
+                    Text(section.unitTitle ?? work.title)
+                        .font(.quietSecondary)
+                        .foregroundStyle(palette.text)
+                        .lineLimit(2)
+                }
+                .quietListRow()
             }
         }
     }
@@ -233,32 +279,5 @@ private struct WorkRow: View {
     /// "John Calvin · Romans 3:21-31".
     private var place: String {
         [work.author, work.best.unitTitle].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-    }
-}
-
-/// The work's other sections on the verse, folded away.
-private struct MorePlaces: View {
-    @Environment(\.councilPalette) private var palette
-    let work: WorkMentions
-
-    var body: some View {
-        let others = work.sections.filter { $0.unitID != work.best.unitID }
-        DisclosureGroup {
-            ForEach(others) { section in
-                NavigationLink(value: work.route(to: section)) {
-                    Text(section.unitTitle ?? work.title)
-                        .font(.quietSecondary)
-                        .foregroundStyle(palette.text)
-                        .lineLimit(2)
-                }
-                .councilListRow()
-            }
-        } label: {
-            Text(others.count == 1 ? "1 more place" : "\(others.count) more places")
-                .font(.quietSecondary)
-                .foregroundStyle(palette.accent)
-                .accessibilityHint(work.title)
-        }
-        .quietListRow()
     }
 }
