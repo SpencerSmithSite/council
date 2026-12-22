@@ -1,13 +1,13 @@
 # yaml-language-server: $schema=https://cubic.dev/schema/cubic-repository-config.schema.json
 #
-# Settings for cubic (https://docs.cubic.dev), an AI reviewer on trial next to
-# CodeRabbit (2026-12-22). Matches .coderabbit.yaml: likely bugs over nitpicks,
-# code over source texts. Keep the two lists of skipped files the same.
+# Settings for cubic (https://docs.cubic.dev), the AI reviewer that merges wait
+# for (Captain, 2026-12-22). It is asked for likely bugs over nitpicks, and for
+# code over source texts.
 #
 # cubic reads this file from `main` only, so a change here does nothing until it
 # is merged, and it overrides the same setting on cubic's website. It reads
-# AGENTS.md by itself. What agents do with its findings is in AGENTS.md, *cubic,
-# on trial*.
+# AGENTS.md by itself. What agents do with its findings, and how to tell that a
+# review is in, are in AGENTS.md, *cubic's review*.
 #
 # cubic is free for public repositories up to a "fair use" number of reviewed
 # lines, which it does not publish. The settings marked (allowance) are there to
@@ -71,7 +71,7 @@ reviews:
       - "apple/Council.xcodeproj/**"
       - "linux/flutter/generated_*"
       - "windows/flutter/generated_*"
-      # Lock files, which CodeRabbit skips without being told.
+      # Lock files.
       - "**/package-lock.json"
       - "**/pubspec.lock"
       - "**/Package.resolved"
