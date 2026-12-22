@@ -222,14 +222,17 @@ public struct AnnotationStore: Sendable {
     /// version does not do (it issues them as two statements): a failure
     /// between them there would erase the old highlight without writing the
     /// new one, and an observer could see the passage with neither.
+    ///
+    /// With the passage's text (`on`), a mark the page doesn't show is spared:
+    /// one whose quote has left the passage, and whose offsets now fall on
+    /// words it was never made on.
     @discardableResult
     public func addHighlight(contentUnitId: Int, charStart: Int, charEnd: Int, colour: String, quote: String,
-                             sourceTitle: String?, unitTitle: String?, reference: String?) async throws -> Highlight {
+                             sourceTitle: String?, unitTitle: String?, reference: String?,
+                             on passage: AnchoringPassage? = nil) async throws -> Highlight {
         let (stamp, now) = Self.now()
         return try await queue.write { db in
-            try db.execute(sql: """
-                DELETE FROM highlights WHERE unplaced != 1 AND content_unit_id = ? AND char_start < ? AND ? < char_end
-                """, arguments: [contentUnitId, charEnd, charStart])
+            try Self.clear(db, unit: contentUnitId, charStart: charStart, charEnd: charEnd, on: passage)
             try db.execute(sql: """
                 INSERT INTO highlights (content_unit_id, char_start, char_end, colour, quote,
                                         source_title, unit_title, reference, created_at, updated_at)
@@ -243,16 +246,31 @@ public struct AnnotationStore: Sendable {
         }
     }
 
-    /// Clear any highlight touching `charStart..<charEnd`. Returns how many
-    /// went.
+    /// Clear any highlight touching `charStart..<charEnd`, but those spared
+    /// as in `addHighlight`. Returns how many went.
     @discardableResult
-    public func removeHighlights(inUnit id: Int, charStart: Int, charEnd: Int) async throws -> Int {
+    public func removeHighlights(inUnit id: Int, charStart: Int, charEnd: Int,
+                                 on passage: AnchoringPassage? = nil) async throws -> Int {
         try await queue.write { db in
-            try db.execute(sql: """
-                DELETE FROM highlights WHERE unplaced != 1 AND content_unit_id = ? AND char_start < ? AND ? < char_end
-                """, arguments: [id, charEnd, charStart])
-            return db.changesCount
+            try Self.clear(db, unit: id, charStart: charStart, charEnd: charEnd, on: passage)
         }
+    }
+
+    @discardableResult
+    private static func clear(_ db: Database, unit: Int, charStart: Int, charEnd: Int,
+                              on passage: AnchoringPassage?) throws -> Int {
+        let touching = try Row.fetchAll(db, sql: """
+            SELECT * FROM highlights WHERE unplaced != 1 AND content_unit_id = ? AND char_start < ? AND ? < char_end
+            """, arguments: [unit, charEnd, charStart]).map(Highlight.init(row:))
+        let anchors = passage.map { PassageAnchors(passage: $0.passage, content: $0.content) }
+        var cleared = 0
+        for mark in touching {
+            if let anchors,
+               anchors.locate(start: mark.charStart, end: mark.charEnd, quote: mark.quote) == .lost { continue }
+            try db.execute(sql: "DELETE FROM highlights WHERE id = ?", arguments: [mark.id])
+            cleared += db.changesCount
+        }
+        return cleared
     }
 
     /// Store where corrected text has moved highlights and notes to, keyed by

@@ -516,7 +516,7 @@ public actor Retrieval {
         var allowedUnitIds: Set<Int>?
         var semanticUnits: [Int] = []
         if let semantic {
-            allowedUnitIds = scope.isEmpty ? nil : try await unitsInScope(scope)
+            allowedUnitIds = scope.isEmpty && within == nil ? nil : try await unitsInScope(scope)
             semanticUnits = try await semantic.rankedUnits(
                 for: query, limit: semanticLimit, allowedUnitIds: allowedUnitIds)
         }
@@ -679,9 +679,9 @@ public actor Retrieval {
                                           limit: Int,
                                           kind: LexicalCall.Kind = .ftsScoped) async throws -> LexicalCall? {
         if match.isEmpty { return nil }
-        // Callers only scope when something was recognised; an empty clause
-        // would be `AND ()`, a syntax error.
-        precondition(!scope.isEmpty, "searchScoped needs a non-empty scope")
+        // A scope with no works in it admits nothing, rather than everything,
+        // and its clause would be `AND ()`, a syntax error.
+        if scope.isEmpty { return nil }
 
         var clauses: [String] = []
         var arguments: StatementArguments = []

@@ -41,6 +41,65 @@ struct ReadAloudPlayerTests {
         player.stop()
     }
 
+    @Test func aCloudVoiceIsSentNothingUntilItsServiceIsAllowed() async throws {
+        let cloud = TestVoice(id: "cloud:gemini:Kore")
+        let player = ReadAloudPlayer(engines: [cloud], defaults: scratch.defaults)
+        await player.loadVoices()
+        player.select(cloud.voice)
+        let sections = try await genesis()
+        player.play(sourceID: Self.kjv, title: "Bible", sections: sections, start: 0, library: library)
+        try await eventually({ player.consentNeeded != nil && player.status == .paused })
+        let request = try #require(player.consentNeeded)
+        #expect(request.provider == .gemini)
+        #expect(!request.inSettings)
+        #expect(cloud.said == 0)
+        #expect(cloud.prepared == 0)
+
+        // A no leaves it paused, and playing asks again.
+        player.refuse(request)
+        #expect(player.consentNeeded == nil)
+        player.resume()
+        try await eventually({ player.consentNeeded != nil && player.status == .paused })
+        #expect(cloud.said == 0)
+
+        player.allow(try #require(player.consentNeeded))
+        try await eventually({ player.status == .playing && cloud.isSpeaking })
+        player.stop()
+
+        // Once is enough.
+        player.play(sourceID: Self.kjv, title: "Bible", sections: sections, start: 0, library: library)
+        try await eventually({ player.status == .playing && cloud.isSpeaking })
+        #expect(player.consentNeeded == nil)
+        player.stop()
+    }
+
+    @Test func aSampleOfACloudVoiceAsksInSettings() async throws {
+        let cloud = TestVoice(id: "cloud:elevenlabs:one")
+        let player = ReadAloudPlayer(engines: [cloud], defaults: scratch.defaults)
+        player.preview(cloud.voice)
+        let request = try #require(player.consentNeeded)
+        #expect(request.inSettings)
+        #expect(cloud.said == 0)
+        player.allow(request)
+        try await eventually({ cloud.isSpeaking })
+        player.stopPreview()
+    }
+
+    @Test func aYesAfterTheReadingWasStoppedStartsNothing() async throws {
+        let cloud = TestVoice(id: "cloud:xai:eve")
+        let player = ReadAloudPlayer(engines: [cloud], defaults: scratch.defaults)
+        await player.loadVoices()
+        player.select(cloud.voice)
+        player.play(sourceID: Self.kjv, title: "Bible", sections: try await genesis(), start: 0, library: library)
+        try await eventually({ player.consentNeeded != nil })
+        let request = try #require(player.consentNeeded)
+        player.stop()
+        #expect(player.consentNeeded == nil)
+        player.allow(request)
+        #expect(player.status == .idle)
+        #expect(cloud.said == 0)
+    }
+
     @Test func skippingBeforeTheTextArrivesKeepsTheSection() async throws {
         let player = player()
         let sections = try await genesis()
@@ -66,13 +125,20 @@ struct ReadAloudPlayerTests {
 @MainActor
 private final class TestVoice: SpeechEngine {
     private var speaking: CheckedContinuation<Void, any Error>?
-    private var said = 0
+    private(set) var said = 0
+    private(set) var prepared = 0
     var isSpeaking: Bool { speaking != nil }
 
-    private let voice = SpeechVoice(id: "test:one", name: "Test", detail: "", kind: .system, language: "en-US")
+    let voice: SpeechVoice
+
+    init(id: String = "test:one") {
+        voice = SpeechVoice(id: id, name: "Test", detail: "",
+                            kind: id.hasPrefix("cloud:") ? .cloud : .system, language: "en-US")
+    }
 
     func voices() async -> [SpeechVoice] { [voice] }
-    func owns(_ voice: SpeechVoice) -> Bool { voice.id.hasPrefix("test:") }
+    func owns(_ voice: SpeechVoice) -> Bool { voice.id == self.voice.id }
+    func prepare(_ text: String, voice: SpeechVoice, rate: Double) { prepared += 1 }
 
     func speak(_ text: String, voice: SpeechVoice, rate: Double) async throws {
         try Task.checkCancellation()

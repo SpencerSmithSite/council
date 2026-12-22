@@ -122,7 +122,7 @@ struct ContentDetailView: View {
     private func passageList(_ section: LoadedSection, tags: [Tag]) -> some View {
         let unit = section.unit
         let source = PassageSource(unitID: unit.id, unitTitle: unit.title, sourceTitle: unit.sourceTitle,
-                                   passage: section.passage)
+                                   passage: section.passage, content: unit.content)
         return List {
             Section {
                 ProvenanceView(unit: unit)
@@ -232,7 +232,9 @@ struct ContentDetailView: View {
     private func reloadHighlights() async {
         guard case .loaded(var section, let tags) = phase, model.annotations != nil else { return }
         guard let highlights = await anchoredHighlights(section.unit.content, section.passage),
-              highlights != section.highlights else { return }
+              highlights != section.highlights,
+              // Text read again meanwhile came with marks of its own.
+              case .loaded(let shown, _) = phase, shown.unit.content == section.unit.content else { return }
         section.highlights = highlights
         phase = .loaded(section, tags: tags)
         selection.update(highlights: highlights, forUnit: contentID)

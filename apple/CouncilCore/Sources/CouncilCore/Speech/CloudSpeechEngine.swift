@@ -39,6 +39,27 @@ public enum CloudVoiceProvider: String, CaseIterable, Sendable, Identifiable {
     /// (by bare id).
     public static let elevenLabsAccount = "elevenlabs"
 
+    /// Who receives what is read aloud, and whose privacy policy applies.
+    public var company: String {
+        switch self {
+        case .gemini: "Google"
+        case .xai: "xAI"
+        case .elevenlabs: "ElevenLabs"
+        }
+    }
+
+    /// What the reader's yes to it is kept under (`SharingConsent`). Not the
+    /// answers providers' key, since what is sent is something else.
+    var consentKey: String { "voice:\(rawValue)" }
+
+    /// The provider whose voice `id` names ("cloud:gemini:Kore"), or nil for
+    /// a voice of the device's.
+    static func ofVoice(_ id: SpeechVoice.ID) -> CloudVoiceProvider? {
+        let parts = id.split(separator: ":")
+        guard parts.count > 2, parts[0] == "cloud" else { return nil }
+        return CloudVoiceProvider(rawValue: String(parts[1]))
+    }
+
     /// The model's own pace control, where it has one: the range a reading
     /// speed is clamped to before the rest is made up in playback.
     var speedRange: ClosedRange<Double>? {

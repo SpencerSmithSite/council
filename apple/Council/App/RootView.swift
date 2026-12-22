@@ -132,6 +132,8 @@ struct RootView: View {
         .updateLaunchOffer()
         // What couldn't come across from the Flutter app this one replaced.
         .migrationNotice()
+        // Read-aloud started with a cloud voice not yet allowed.
+        .asksBeforeCloudVoice(model.readAloud, inSettings: false)
         .environment(router)
         .focusedSceneValue(router)
         .onAppear {

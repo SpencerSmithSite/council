@@ -132,6 +132,7 @@ private func fixture() throws -> DatabaseQueue {
         let retrieval = Retrieval(database: try fixture())
         let nothing = LibraryScope(kind: .author, name: "Nobody", sourceIds: [])
         #expect(try await retrieval.search("grace", within: nothing).isEmpty)
+        #expect(try await retrieval.searchForRAG("what is grace?", limit: 6, within: nothing).isEmpty)
     }
 
     // MARK: Ask

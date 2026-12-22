@@ -463,6 +463,7 @@ struct VoicePickerView: View {
             await player.loadVoices()
         }
         .onDisappear { player.stopPreview() }
+        .asksBeforeCloudVoice(player, inSettings: true)
     }
 
     @ViewBuilder

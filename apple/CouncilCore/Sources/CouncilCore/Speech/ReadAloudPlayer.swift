@@ -48,6 +48,23 @@ public final class ReadAloudPlayer {
     /// The voice a reader is trying in Settings, while it speaks.
     public private(set) var previewing: SpeechVoice.ID?
 
+    /// A cloud voice is sent the text it says, so nothing is sent to its
+    /// service until the reader has allowed it once. While this is set, what
+    /// was started waits for `allow` or `refuse`.
+    public private(set) var consentNeeded: ConsentRequest?
+
+    /// The service to ask about, and what the reader's yes will start.
+    public struct ConsentRequest: Identifiable, Equatable, Sendable {
+        public let provider: CloudVoiceProvider
+        /// Whether it was asked for in Settings, by choosing or trying a
+        /// voice, rather than where the reading is.
+        public let inSettings: Bool
+        /// The voice being tried, or nil for a reading.
+        let sample: SpeechVoice?
+        let generation: Int
+        public var id: Int { generation }
+    }
+
     public var rate: Double {
         didSet {
             guard rate != oldValue else { return }
@@ -115,7 +132,7 @@ public final class ReadAloudPlayer {
     public func select(_ voice: SpeechVoice) {
         self.voice = voice
         ReadAloudSettings.setVoiceID(voice.id, in: defaults)
-        if status == .playing { restart() }
+        if status == .playing { restart(inSettings: true) }
     }
 
     /// Says the sample line in `voice`, pausing any reading first. Calling
@@ -126,6 +143,7 @@ public final class ReadAloudPlayer {
         cancelRun()
         previewing = nil
         guard !stopping, let engine = engine(for: voice) else { return }
+        guard mayRead(with: voice, inSettings: true, sample: voice) else { return }
         previewing = voice.id
         // Same session as reading, so a sample plays with the iPhone's
         // silent switch on (the default session obeys the switch).
@@ -142,6 +160,37 @@ public final class ReadAloudPlayer {
         guard previewing != nil else { return }
         cancelRun()
         previewing = nil
+    }
+
+    // MARK: - Asking before a cloud voice
+
+    /// Whether `voice` may be sent text: any voice of the device's, and a
+    /// cloud voice whose service the reader has allowed. Asks when they have
+    /// yet to be asked.
+    private func mayRead(with voice: SpeechVoice, inSettings: Bool, sample: SpeechVoice? = nil) -> Bool {
+        guard let provider = CloudVoiceProvider.ofVoice(voice.id),
+              !SharingConsent.isAllowed(provider.consentKey, in: defaults) else { return true }
+        consentNeeded = ConsentRequest(provider: provider, inSettings: inSettings, sample: sample,
+                                       generation: generation)
+        return false
+    }
+
+    /// The reader's yes: kept for good, and what was waiting for it starts,
+    /// unless something else has been done with the player since.
+    public func allow(_ request: ConsentRequest) {
+        SharingConsent.allow(request.provider.consentKey, in: defaults)
+        consentNeeded = nil
+        guard request.generation == generation else { return }
+        if let sample = request.sample {
+            preview(sample)
+        } else {
+            resume()
+        }
+    }
+
+    /// The reader's no: it stays paused, and pressing play asks again.
+    public func refuse(_ request: ConsentRequest) {
+        if consentNeeded == request { consentNeeded = nil }
     }
 
     // MARK: - Reading
@@ -272,9 +321,9 @@ public final class ReadAloudPlayer {
         }
     }
 
-    private func restart() {
+    private func restart(inSettings: Bool = false) {
         cancelRun()
-        run()
+        run(inSettings: inSettings)
     }
 
     /// After a skip: say the new line if reading, else just move the mark.
@@ -288,15 +337,17 @@ public final class ReadAloudPlayer {
 
     private func cancelRun() {
         generation += 1
+        consentNeeded = nil
         task?.cancel()
         task = nil
     }
 
     /// Reads from the current line (or from `startSegment` once the section is
     /// fetched) to the end of the work.
-    private func run() {
+    private func run(inSettings: Bool = false) {
         task?.cancel()
         previewing = nil
+        consentNeeded = nil
         generation += 1
         let generation = generation
         status = .loading
@@ -307,6 +358,11 @@ public final class ReadAloudPlayer {
             guard generation == self.generation else { return }
             guard let voice, let engine = engine(for: voice) else {
                 status = .failed(String(localized: "No voice is available. Choose one in Settings ▸ Read Aloud."))
+                return
+            }
+            guard mayRead(with: voice, inSettings: inSettings) else {
+                status = .paused
+                updateNowPlaying()
                 return
             }
             while generation == self.generation {

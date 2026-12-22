@@ -14,6 +14,8 @@ struct PassageSource: Equatable {
     let unitTitle: String?
     let sourceTitle: String?
     let passage: SegmentedPassage
+    /// The passage's text as stored, which its marks are placed in.
+    let content: String
     /// The Bible this is a chapter of, when the verse sheet can answer for it
     /// (`Library.isKJVNumbered`); nil for everything else.
     var bible: Bible?
@@ -40,6 +42,10 @@ final class PassageSelection {
     /// The selected passage's highlights, for "Remove Highlight". Kept current
     /// by the screen as highlights reload (`update(highlights:forUnit:)`).
     private(set) var highlights: [Highlight] = []
+
+    /// What couldn't be kept, for the screen to say. The selection comes back
+    /// with it, to try again with.
+    var problem: String?
 
     /// The note just made from the selection, which the screen presents in
     /// the editor. Set by `note`, cleared when the sheet goes.
@@ -193,20 +199,38 @@ final class PassageSelection {
         guard let store, let source, let range else { return }
         let quote = quote
         let reference = reference
+        keep(String(localized: "The highlight couldn't be saved.")) {
+            try await store.addHighlight(contentUnitId: source.unitID, charStart: range.start,
+                                         charEnd: range.end, colour: colour.id, quote: quote,
+                                         sourceTitle: source.sourceTitle, unitTitle: source.unitTitle,
+                                         reference: reference,
+                                         on: AnchoringPassage(content: source.content, passage: source.passage))
+        }
+    }
+
+    /// Ends the selection and runs `change`. If that fails, says `failure`
+    /// and picks the same segments again, unless the reader has moved on.
+    private func keep(_ failure: String, _ change: @escaping @MainActor () async throws -> Void) {
+        let (source, indices, highlights) = (source, indices, highlights)
         clear()
         Task {
-            try? await store.addHighlight(contentUnitId: source.unitID, charStart: range.start,
-                                          charEnd: range.end, colour: colour.id, quote: quote,
-                                          sourceTitle: source.sourceTitle, unitTitle: source.unitTitle,
-                                          reference: reference)
+            do {
+                try await change()
+            } catch {
+                problem = failure
+                guard isEmpty else { return }
+                self.source = source
+                self.indices = indices
+                self.highlights = highlights
+            }
         }
     }
 
     func removeHighlight(store: AnnotationStore?) {
         guard let store, let source, let range else { return }
-        clear()
-        Task {
-            try? await store.removeHighlights(inUnit: source.unitID, charStart: range.start, charEnd: range.end)
+        keep(String(localized: "The highlight couldn't be removed.")) {
+            try await store.removeHighlights(inUnit: source.unitID, charStart: range.start, charEnd: range.end,
+                                             on: AnchoringPassage(content: source.content, passage: source.passage))
         }
     }
 
@@ -217,13 +241,11 @@ final class PassageSelection {
         guard let store, let source, let range else { return }
         let quote = quote
         let reference = reference
-        clear()
-        Task {
-            guard let note = try? await store.createNote(
+        keep(String(localized: "The note couldn't be saved.")) {
+            let note = try await store.createNote(
                 contentUnitId: source.unitID, charStart: range.start, charEnd: range.end, quote: quote,
                 sourceTitle: source.sourceTitle, unitTitle: source.unitTitle, reference: reference)
-            else { return }
-            editingNote = EditingNote(id: note.id)
+            self.editingNote = EditingNote(id: note.id)
         }
     }
 

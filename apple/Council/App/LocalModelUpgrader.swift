@@ -27,6 +27,9 @@ extension InferenceModel {
         guard let currentID = settings.localModelID,
               let next = LocalModelUpgrade.successor(of: currentID, in: LocalModel.catalogue + LocalModelCatalogue.superseded)
         else { return }
+        // Off means the model never changes by itself: neither one that is
+        // downloaded nor one that has only been chosen.
+        guard defaults.object(forKey: LocalModelUpgrade.enabledKey) as? Bool ?? true else { return }
         let current = LocalModel.byID(currentID)
 
         // Nothing downloaded: nothing to lose, so the choice moves on and the
@@ -37,10 +40,9 @@ extension InferenceModel {
             return
         }
 
-        // Only for a reader using the downloaded model, who wants it kept up
-        // to date, on a device that can hold the successor, off mobile data.
+        // Only for a reader using the downloaded model, on a device that can
+        // hold the successor, off mobile data.
         guard settings.storedBackend == .local,
-              defaults.object(forKey: LocalModelUpgrade.enabledKey) as? Bool ?? true,
               !(defaults.stringArray(forKey: LocalModelUpgrade.failedKey) ?? []).contains(next.id),
               next.fits(deviceMemoryMB: LocalDeviceMemory.totalMB())
         else { return }

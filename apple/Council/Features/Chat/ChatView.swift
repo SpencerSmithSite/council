@@ -71,7 +71,7 @@ struct ChatView: View {
             .councilScreenBackground(grouped: true)
             .safeAreaBar(edge: .top) {
                 if let passage = session.passage {
-                    PassageBanner(passage: passage) {
+                    PassageBanner(passage: passage, within: session.scope?.name) {
                         withAnimation { session.unpin() }
                     }
                 }
@@ -872,6 +872,8 @@ private struct ProgressRow: View {
 /// On the palette's surface, not glass: it is body text.
 private struct PassageBanner: View {
     let passage: PinnedPassage
+    /// The author or work answers are kept to beside it, when one is chosen.
+    let within: String?
     let dismiss: () -> Void
 
     @Environment(\.councilPalette) private var palette
@@ -897,6 +899,13 @@ private struct PassageBanner: View {
                 .font(.quietSecondary)
                 .foregroundStyle(palette.text)
                 .lineLimit(3)
+            // Two choices the reader made at different times, so what they
+            // come to together is said.
+            if let within {
+                Text("Answers use this passage and \(within).")
+                    .font(.quietMeta)
+                    .foregroundStyle(palette.secondaryLabel)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .quietQuotationMark(.banner)

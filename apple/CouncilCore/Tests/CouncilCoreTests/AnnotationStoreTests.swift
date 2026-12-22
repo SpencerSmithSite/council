@@ -65,6 +65,17 @@ import Testing
 
         // Settled: a second read finds everything in place and writes nothing.
         #expect(try await store.anchoredHighlights(for: [7: passage])[7] == painted)
+
+        // The lost one's old offsets fall on the first paragraph now. Marking
+        // that, or clearing it, leaves a mark never made on it alone.
+        let first = passage.passage.segments[0]
+        try await store.addHighlight(
+            contentUnitId: 7, charStart: first.start, charEnd: first.end, colour: "green",
+            quote: "The first paragraph, short.", sourceTitle: nil, unitTitle: nil, reference: nil, on: passage)
+        #expect(try await store.highlights(forUnit: 7).count == 3)
+        #expect(try await store.removeHighlights(inUnit: 7, charStart: first.start, charEnd: first.end,
+                                                 on: passage) == 1)
+        #expect(Set(try await store.highlights(forUnit: 7).map(\.colour)) == ["yellow", "blue"])
     }
 
     @Test func anchoredHighlightsFollowTheNewPassageOrderOnFirstRead() async throws {
