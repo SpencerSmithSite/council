@@ -273,17 +273,18 @@ agent's.
   Merging is Captain's decision, given in advance for two cases (Captain,
   2026-12-21). An agent may merge its own PR only in one of them:
   - **Full send.** Captain says "full send" for that PR (see *Never*), the
-    checks have passed, and CodeRabbit's review is in and dealt with.
+    checks have passed, and cubic's review is in and dealt with.
   - **Agreed review loop.** All of these hold:
     - a second agent, from a different AI company than the author, reviewed
       it, and its findings were dealt with;
     - both agents agree that the PR's current head commit is good. Any later
       change to the PR needs both to agree again;
     - the required checks have passed on that commit;
-    - CodeRabbit's review is in and dealt with.
+    - cubic's review is in and dealt with.
 
   Otherwise, leave the merge to Captain. Both cases cover merging only, never
   a release (see *Never*).
+  What counts as cubic's review is under *cubic's review* below.
 - Commit messages: `Area: what changed`, for example `Corpus: ...`,
   `Packs: ...`, `TODO: ...`, `Changelog: ...`, `Rules: ...`.
 - PR descriptions: a **Before:** paragraph and an **After:** paragraph in
@@ -296,6 +297,44 @@ agent's.
   PR description instead and say so; it is added when the PR merges.
 - New works also need their source recorded in `SOURCES.md`, and a removed or
   refused work gets its reason recorded in `TODO.md` so it isn't re-added.
+
+### cubic's review
+
+cubic is the AI reviewer that merges wait for. It replaced CodeRabbit (Captain,
+2026-12-22), whose free plan allowed one review an hour and never started by
+itself. Its settings are in `cubic.yaml`, which it reads from `main` only.
+
+- **It starts by itself** when a pull request is marked ready, and again on the
+  new changes in each push after that. It skips drafts. So mark a pull request
+  ready only when it is finished, and push fixes together: its free allowance is
+  counted in reviewed lines.
+- **Check each finding against the code before changing anything.** On PR 201,
+  7 of its 22 findings were wrong. Fix the real ones. For the others, reply in
+  the thread with what you checked, then resolve it.
+- **It waits to be asked** for pull requests from outside contributors and those
+  over 10,000 changed lines. For one of Captain's own that is too long, comment
+  `@cubic-dev-ai review this PR`. Outside pull requests are Captain's to have
+  reviewed.
+
+**Its review is in when both of these are true:**
+
+1. The check run named `cubic · AI code reviewer`, on the pull request's current
+   head commit, is completed with the title "AI review completed". The check is
+   the only sign when cubic finds nothing: it then posts no review and no
+   comment. A check on an earlier commit doesn't count, and neither does any
+   other title.
+2. Every thread cubic opened, on this commit or an earlier one, is fixed or
+   answered, and resolved. The check is green even when cubic found problems, so
+   green alone says nothing.
+
+To see the check:
+`gh api "repos/SpencerSmithSite/council/commits/<sha>/check-runs" --jq '.check_runs[] | select(.app.slug == "cubic-dev-ai") | [.status, .output.title, .output.summary]'`
+
+**If the check doesn't appear, or has another title,** comment
+`@cubic-dev-ai incremental review` once. Don't ask for a full review again, which
+counts every line a second time. If cubic still doesn't answer, or says its
+limit is reached, tell Captain and wait. Never merge without the review because
+cubic is slow, down or over its limit.
 
 ## Style
 

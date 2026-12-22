@@ -67,8 +67,10 @@ final class AppModel {
     private(set) var recentReadingRevision = 0
     let recentSearches = RecentSearches()
     /// The reading plans, for Home and the reader. Change them through
-    /// `changePlans` so `readingPlansRevision` moves.
-    let readingPlans = ReadingPlanStore()
+    /// `changePlans` so `readingPlansRevision` moves. Kept in the App Group's
+    /// preferences, so the widgets read them and can mark a day read in
+    /// place (`WidgetBridge`).
+    let readingPlans = ReadingPlanStore(defaults: AppGroup.defaults)
     private(set) var readingPlansRevision = 0
     /// A tapped reading-plan reminder, for a window to carry out: `RootView`
     /// shows Home and, when the reminder named one plan's portion, opens it
@@ -77,6 +79,15 @@ final class AppModel {
     /// Hears the reminders' taps (`ReadingReminderDelegate`). Held for the
     /// life of the app: the notification centre keeps only a weak reference.
     @ObservationIgnored private var reminderDelegate: ReadingReminderDelegate?
+    /// The days read, for the widgets' streak and season (`ReadingLog`).
+    let readingLog = ReadingLogStore()
+    /// The widgets' side of the app: see `WidgetBridge`.
+    @ObservationIgnored private(set) var widgets: WidgetBridge!
+    /// Set by a widget's "Tap for the answer": Home shows today's catechism
+    /// answer, then clears it.
+    var revealCatechismAnswer = false
+    /// Counts the read-aloud control's presses (`readAloudFromControl`).
+    @ObservationIgnored private var controlRequest = 0
 
     /// The AI backend and its status: see `InferenceModel`. Started with the
     /// app, independently of the corpus, so the Ask tab knows what it is
@@ -116,6 +127,9 @@ final class AppModel {
     private var started = false
 
     init() {
+        // The plans moved into the App Group's preferences when the widgets
+        // came: bring over a reader's plans from before, once.
+        AppGroup.adopt([ReadingPlanStore.key])
         // Now rather than in `start`: a reminder tapped while Council wasn't
         // running is handed over as the app launches, before any window's
         // `.task`, and only a delegate already set hears it.
@@ -124,6 +138,11 @@ final class AppModel {
         }
         reminderDelegate = delegate
         UNUserNotificationCenter.current().delegate = delegate
+        widgets = WidgetBridge(model: self)
+        widgets.watchReadAloud()
+        ReadAloudRemote.handler = { [weak self] play in
+            await self?.readAloudFromControl(play)
+        }
     }
 
     private static let logger = Logger(subsystem: "site.spencersmith.council", category: "App")
@@ -193,12 +212,25 @@ final class AppModel {
         }
         library = Library(database: corpus.database)
         state = .ready
+        widgets.refresh(redraw: true)
         // The reminders name the days ahead, so each launch moves them on.
         Task { await scheduleReadingReminders() }
 
         // Unstructured, so closing the window whose `.task` called `start`
         // doesn't cancel a load the rest of the app is waiting on.
         Task { await loadSemanticSearch(corpus: corpus, into: retrieval) }
+    }
+
+    /// The library, once it is open: for a widget's tap or the read-aloud
+    /// control that launched the app, which arrive before `start` is done.
+    /// Starts the app if no window has. Nil when the library couldn't open.
+    func openedLibrary() async -> Library? {
+        await start()
+        while library == nil {
+            if case .failed = state { return nil }
+            do { try await Task.sleep(for: .milliseconds(50)) } catch { return nil }
+        }
+        return library
     }
 
     private func loadSemanticSearch(corpus: Corpus, into retrieval: Retrieval) async {
@@ -224,13 +256,71 @@ final class AppModel {
         recentReading.note(RecentReading(sourceID: sourceID, title: title, author: author,
                                          section: section, index: index))
         recentReadingRevision += 1
+        widgets.refresh()
     }
 
-    /// Changes the reading plans and tells the screens showing them.
+    /// Changes the reading plans and tells the screens showing them. A day
+    /// newly marked read logs today as a day read.
     func changePlans(_ change: (ReadingPlanStore) -> Void) {
+        let before = Dictionary(readingPlans.plans().map { ($0.id, $0.readDays) }, uniquingKeysWith: { a, _ in a })
         change(readingPlans)
+        let marked = readingPlans.plans().contains { plan in
+            !plan.readDays.subtracting(before[plan.id] ?? []).isEmpty
+        }
+        if marked { readingLog.record() }
+        readingPlansRevision += 1
+        widgets.refresh(redraw: true)
+        Task { await scheduleReadingReminders() }
+    }
+
+    /// A chapter (a section of any work) read to its end in the reader: the
+    /// day counts as a day read.
+    func noteChapterRead() {
+        if readingLog.record() { widgets.refresh(redraw: true) }
+    }
+
+    /// A widget changed the shared plans (a day marked read in place): the
+    /// screens showing them reload, and the reminders move on.
+    func sharedPlansChanged() {
         readingPlansRevision += 1
         Task { await scheduleReadingReminders() }
+    }
+
+    /// The read-aloud control in Control Center, on the Lock Screen or the
+    /// Action button: pause, carry on, or begin reading what was last open,
+    /// or today's Spurgeon when nothing has been.
+    func readAloudFromControl(_ play: Bool) async {
+        // Each press takes over from any before it: a start still waiting for
+        // the library gives way to a later pause, or to reading begun in the
+        // app meanwhile.
+        controlRequest += 1
+        let request = controlRequest
+        guard play else {
+            readAloud.pause()
+            return
+        }
+        if readAloud.isActive {
+            readAloud.resume()
+            return
+        }
+        // Launched in the background for the control: the library first.
+        guard let library = await openedLibrary() else { return }
+        func stillWanted() -> Bool { request == controlRequest && !readAloud.isActive }
+        if let last = recentReading.entries().first,
+           let sections = try? await library.sections(ofSource: last.sourceID), !sections.isEmpty {
+            guard stillWanted() else { return }
+            readAloud.play(sourceID: last.sourceID, title: last.title, sections: sections,
+                           start: min(max(last.index, 0), sections.count - 1), library: library)
+            return
+        }
+        let choice = UserDefaults.standard.string(forKey: DailyDevotionals.key)
+        if let reading = DailyDevotionals.bundled?.reading(for: .now, choice: choice == DailyDevotionals.off ? nil : choice),
+           let sections = try? await library.sections(ofSource: reading.sourceID),
+           let start = sections.firstIndex(where: { $0.id == reading.unitID }) {
+            guard stillWanted() else { return }
+            readAloud.play(sourceID: reading.sourceID, title: reading.sourceTitle, sections: sections,
+                           start: start, library: library)
+        }
     }
 
     /// Puts the reading-plan reminders for the days ahead in Notification
@@ -294,6 +384,7 @@ final class AppModel {
 
     private func contentDidChange() {
         contentRevision += 1
+        widgets.refresh(redraw: true)
     }
 
     /// Opens `council_user.db` once and hands the one `UserDatabase` to every

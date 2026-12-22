@@ -24,6 +24,14 @@ settings:
     # step with pubspec.yaml while both apps ship.
     MARKETING_VERSION: "2026.12.21"
     CURRENT_PROJECT_VERSION: "15"
+    # The App Group the app shares with its widgets (CouncilShared's
+    # `AppGroup`): the reading plans, the reading log and what the widgets
+    # show. iOS needs the group. prefix; macOS takes the team-id prefix, the
+    # form a Developer ID app can use without a provisioning profile naming
+    # it. Each bundle's Info.plist carries it as CouncilAppGroup; the
+    # entitlements files name the same groups.
+    "COUNCIL_APP_GROUP[sdk=iphone*]": group.site.spencersmith.council
+    "COUNCIL_APP_GROUP[sdk=macosx*]": $(DEVELOPMENT_TEAM).site.spencersmith.council
 
 targets:
   Council:
@@ -33,6 +41,9 @@ targets:
     supportedDestinations: [iOS, macOS]
     sources:
       - path: Council
+      # Built into the widget extension too: the read-aloud control's
+      # intent, which the system runs in the app.
+      - path: Shared
       # CouncilCore's runtime inputs, read straight from the Flutter app's
       # assets/ so both apps ship the very same files: the seed corpus that
       # `Corpus.initialize` installs, and the vocabulary and model that
@@ -61,6 +72,11 @@ targets:
         buildPhase: resources
       # Home's devotional (tools/build_daily_devotional.py).
       - path: ../assets/daily_devotional.json
+        group: Council/Resources/Shared
+        buildPhase: resources
+      # The quote-of-the-day widget's lines (tools/build_daily_quotes.py),
+      # read by the app to know which works they open.
+      - path: ../assets/daily_quotes.json
         group: Council/Resources/Shared
         buildPhase: resources
       # M'Cheyne's reading calendar for reading plans (ReadingSchedule).
@@ -155,6 +171,10 @@ targets:
           fi
     dependencies:
       - package: CouncilCore
+        product: CouncilCore
+      # The Home Screen, Lock Screen and desktop widgets, and the read-aloud
+      # control (CouncilWidgets/).
+      - target: CouncilWidgets
     info:
       path: Council/Info.plist
       properties:
@@ -164,6 +184,12 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.reference
+        # The App Group shared with the widgets (see COUNCIL_APP_GROUP).
+        CouncilAppGroup: $(COUNCIL_APP_GROUP)
+        # The widgets' taps: council://open/... (CouncilShared's WidgetLink).
+        CFBundleURLTypes:
+          - CFBundleURLName: site.spencersmith.council
+            CFBundleURLSchemes: [council]
         # Only the system's HTTPS: exempt, so TestFlight needs no export-compliance answer per build.
         ITSAppUsesNonExemptEncryption: false
         # Empty in every public build. A release candidate passes
@@ -228,6 +254,9 @@ targets:
         # no network-client entitlement. Notarisation requires hardened runtime.
         ENABLE_APP_SANDBOX: NO
         ENABLE_HARDENED_RUNTIME: YES
+        # Only the App Group, shared with the widgets.
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Council/Council-iOS.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Council/Council-macOS.entitlements
         # Xcode 26's template defaults: UI code is main-actor unless it says
         # otherwise. CouncilCore keeps the package default (nonisolated).
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
@@ -237,3 +266,101 @@ targets:
     scheme:
       testTargets:
         - package: CouncilCore/CouncilCoreTests
+        - package: CouncilCore/CouncilSharedTests
+        - package: CouncilCore/CouncilWidgetUITests
+
+  # The widgets: the reading tracker, today's reading, Spurgeon, continue
+  # reading, the church year, the catechism, the verse and a line from the
+  # library, on the Home Screen, the Lock Screen, StandBy and the Mac's
+  # desktop, and the read-aloud control (iOS). One multiplatform extension,
+  # as the app is one multiplatform target.
+  CouncilWidgets:
+    type: app-extension
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: CouncilWidgets
+      - path: Shared
+      # The daily lists Home reads, so the widgets move on each day whether
+      # or not the app is opened; and M'Cheyne's calendar to name a plan's
+      # readings.
+      - path: ../assets/daily_verses.json
+        group: CouncilWidgets/Resources
+        buildPhase: resources
+      - path: ../assets/daily_catechism.json
+        group: CouncilWidgets/Resources
+        buildPhase: resources
+      - path: ../assets/daily_devotional.json
+        group: CouncilWidgets/Resources
+        buildPhase: resources
+      - path: ../assets/daily_quotes.json
+        group: CouncilWidgets/Resources
+        buildPhase: resources
+      - path: ../assets/reading_mcheyne.json
+        group: CouncilWidgets/Resources
+        buildPhase: resources
+      # Quiet's faces, as in the app (registered by WidgetFonts as well).
+      - path: ../assets/fonts/InstrumentSerif-Regular.ttf
+        group: CouncilWidgets/Resources
+        buildPhase: resources
+      - path: ../assets/fonts/InstrumentSerif-Italic.ttf
+        group: CouncilWidgets/Resources
+        buildPhase: resources
+      - path: ../assets/fonts/Literata-Regular.ttf
+        group: CouncilWidgets/Resources
+        buildPhase: resources
+      - path: ../assets/fonts/Literata-Italic.ttf
+        group: CouncilWidgets/Resources
+        buildPhase: resources
+      - path: ../assets/fonts/Literata-Medium.ttf
+        group: CouncilWidgets/Resources
+        buildPhase: resources
+      - path: ../assets/fonts/InstrumentSerif-OFL.txt
+        group: CouncilWidgets/Resources
+        buildPhase: resources
+      - path: ../assets/fonts/Literata-OFL.txt
+        group: CouncilWidgets/Resources
+        buildPhase: resources
+    dependencies:
+      # The plans, the daily lists, the log and the church year, and the
+      # widgets' views: not CouncilCore, so the extension carries neither
+      # GRDB, ONNX Runtime nor MLX.
+      - package: CouncilCore
+        product: CouncilShared
+      - package: CouncilCore
+        product: CouncilWidgetUI
+    info:
+      path: CouncilWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Council
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CouncilAppGroup: $(COUNCIL_APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        UIAppFonts:
+          - InstrumentSerif-Regular.ttf
+          - InstrumentSerif-Italic.ttf
+          - Literata-Regular.ttf
+          - Literata-Italic.ttf
+          - Literata-Medium.ttf
+        ATSApplicationFontsPath: .
+    settings:
+      base:
+        PRODUCT_NAME: CouncilWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: site.spencersmith.council.widgets
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+        GENERATE_INFOPLIST_FILE: YES
+        SKIP_INSTALL: YES
+        # A Mac widget extension must be sandboxed; the App Group is how it
+        # reaches the app's data.
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": CouncilWidgets/CouncilWidgets-iOS.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": CouncilWidgets/CouncilWidgets-macOS.entitlements
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+        ENABLE_PREVIEWS: YES

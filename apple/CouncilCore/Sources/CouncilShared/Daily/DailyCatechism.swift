@@ -13,6 +13,16 @@ public struct CatechismQuestion: Sendable, Hashable {
     public let unitID: Int
     /// The catechism's full title, as the library shows it.
     public let catechismTitle: String
+
+    public init(label: String, question: String, answer: String, sourceID: Int, unitID: Int,
+                catechismTitle: String) {
+        self.label = label
+        self.question = question
+        self.answer = answer
+        self.sourceID = sourceID
+        self.unitID = unitID
+        self.catechismTitle = catechismTitle
+    }
 }
 
 /// The catechisms Home can ask from, and the question for a date: entry

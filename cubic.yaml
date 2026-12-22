@@ -1,0 +1,143 @@
+# yaml-language-server: $schema=https://cubic.dev/schema/cubic-repository-config.schema.json
+#
+# Settings for cubic (https://docs.cubic.dev), the AI reviewer that merges wait
+# for (Captain, 2026-12-22). It is asked for likely bugs over nitpicks, and for
+# code over source texts.
+#
+# cubic reads this file from `main` only, so a change here does nothing until it
+# is merged, and it overrides the same setting on cubic's website. It reads
+# AGENTS.md by itself. What agents do with its findings, and how to tell that a
+# review is in, are in AGENTS.md, *cubic's review*.
+#
+# cubic is free for public repositories up to a "fair use" number of reviewed
+# lines, which it does not publish. The settings marked (allowance) are there to
+# stay well under it.
+
+version: 1
+
+reviews:
+  enabled: true
+  # High (Captain, 2026-12-22), because the review of PR 201 that won cubic the
+  # job ran on high and found three important bugs. It costs some false alarms;
+  # if they get in the way, medium is the next step down.
+  sensitivity: high
+
+  # Drafts are not reviewed. A pull request is reviewed when it is marked ready,
+  # and after that only the new changes in each push, so no line is paid for
+  # twice. (allowance)
+  check_drafts: false
+  incremental_commits: true
+  # Counts three times the normal rate. (allowance)
+  ultrareview: disabled
+  auto_ultrareview: disabled
+  # Anybody can open a pull request here. Theirs wait until someone asks.
+  # (allowance)
+  external_contributors_require_manual_review: true
+
+  # Merging is decided by the rules in AGENTS.md, never by cubic.
+  auto_approve_behavior: disabled
+  auto_approve: disabled
+
+  architecture_diagrams: false
+  resolve_threads_when_addressed: true
+
+  custom_instructions: |
+    Report likely bugs, data loss, security problems and breaches of the rules
+    in AGENTS.md. Leave out style, formatting and wording. In Markdown files
+    report only statements that are wrong, contradict another document in the
+    repository, or would mislead an agent that follows them.
+    Never suggest modernising or correcting the wording or spelling of a source
+    text: the library keeps works as they were printed.
+
+  ignore:
+    # Larger than any normal change here, so probably a load of source texts.
+    # Comment `@cubic-dev-ai review this PR` to have one reviewed anyway.
+    # (allowance)
+    max_changed_lines: 10000
+    files:
+      # Source texts, checked by tools/audit_corpus.py and
+      # tools/audit_completeness.py.
+      - "tools/data/*_units.json"
+      - "tools/data/newadvent_*.json"
+      # Built by scripts from the corpus.
+      - "assets/pack_catalogue.json"
+      - "assets/daily_catechism.json"
+      - "assets/daily_devotional.json"
+      - "assets/model/**"
+      - "docs/benchmarks/**"
+      # Golden fixtures, which are regenerated and never edited by hand.
+      - "shared/golden/**/*.json"
+      - "shared/golden/**/*.sql"
+      # Generated code and project files. Their sources are reviewed instead.
+      - "**/*.g.dart"
+      - "**/*.g.swift"
+      - "apple/Council.xcodeproj/**"
+      - "linux/flutter/generated_*"
+      - "windows/flutter/generated_*"
+      # Lock files.
+      - "**/package-lock.json"
+      - "**/pubspec.lock"
+      - "**/Package.resolved"
+      # Somebody else's code.
+      - "apple/Vendor/**"
+
+  # cubic's standard plan runs five of these at most, in this order.
+  custom_rules:
+    - name: "Readers' notes and highlights"
+      include:
+        - "apple/**/*.swift"
+        - "lib/**/*.dart"
+        - "tools/**/*.py"
+      description: |
+        Flag anything that could lose, move or orphan a reader's highlights,
+        notes, bookmarks or reading plans. They are stored against unit ids,
+        with UTF-16 offsets and the quoted text. In particular:
+        - published unit ids that change, or a published source that is deleted
+          and reloaded, without an explicit flag;
+        - offsets counted in Swift Characters or Unicode code points where UTF-16
+          units are expected;
+        - stored data read, changed and written back without protection from a
+          second writer, including an app extension;
+        - migrations that drop or overwrite data they can't read.
+    - name: "Two apps in step"
+      include:
+        - "apple/**/*.swift"
+        - "lib/**/*.dart"
+      description: |
+        The Apple app (`apple/`, SwiftUI for iOS, iPadOS and macOS 26) and the
+        Flutter app (`lib/`, for Android, Windows and Linux only) must behave
+        the same. Flag a change to a feature or to search ranking that is made
+        in one of them, unless the pull request or TODO.md records it as
+        deliberately specific to one platform. Never suggest iOS or macOS code
+        for the Flutter app. In the Apple app, flag controls or surfaces that
+        imitate Liquid Glass by hand where a system API exists.
+    - name: "What goes into the library"
+      include:
+        - "tools/**/*.py"
+        - "tools/data/**"
+      description: |
+        Flag anything that could put generated, summarised, paraphrased or
+        unsourced text into the library, that drops text without reporting it,
+        or that writes a year into the code to decide what is in the public
+        domain (the rule is today's year minus 95).
+    - name: "Backend and workflows"
+      include:
+        - "backend/**/*.ts"
+        - ".github/workflows/**"
+      description: |
+        In the backend, flag missing authentication, one account being able to
+        reach another's data, unverified receipts or webhooks, usage limits that
+        can be bypassed, and secrets or readers' text reaching the logs. In the
+        workflows, flag self-hosted runners, permissions wider than the job
+        needs, and untrusted pull request text used in a shell command.
+
+pr_descriptions:
+  # Descriptions are written by the pull request's author in the house format.
+  generate: false
+  cubic_review_link: false
+
+issues:
+  # cubic reviews; the pull request's own agent makes the changes.
+  auto_fix: "off"
+  fix_with_cubic_buttons: false
+  pr_comment_fixes: false

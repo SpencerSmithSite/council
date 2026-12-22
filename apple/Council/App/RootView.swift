@@ -149,11 +149,28 @@ struct RootView: View {
             selection = .home
             otherPaths[.home] = tap.route.map { NavigationPath([$0]) } ?? NavigationPath()
         }
-        // Back in front, perhaps on another day: the reminders ahead move on.
+        // Back in front, perhaps on another day: the reminders ahead move on,
+        // and anything a widget changed meanwhile (a day marked read) shows.
         .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            Task { await model.scheduleReadingReminders() }
+            switch phase {
+            case .active:
+                model.sharedPlansChanged()
+            case .background:
+                // Leaving: the widgets catch up with whatever changed here.
+                model.widgets.refresh()
+            default:
+                break
+            }
         }
+        // A widget was tapped: Home, and what the widget showed opened on it.
+        .onOpenURL { url in
+            guard let link = WidgetLink(url: url) else { return }
+            Task { await open(link) }
+        }
+        #if os(macOS)
+        // A widget's link goes to a window already open rather than a new one.
+        .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+        #endif
         // A section chosen from the menu bar (View ▸ Ask, ⌘1, …).
         .onChange(of: router.pendingSection) { _, section in
             guard let section else { return }
@@ -208,6 +225,44 @@ struct RootView: View {
             adoptVisibleSelection()
         }
         #endif
+    }
+
+    /// Carries out a widget's tap: Home, with the reader, a plan's days or
+    /// the catechism's answer opened on it.
+    private func open(_ link: WidgetLink) async {
+        selection = .home
+        switch link {
+        case .home, .plan:
+            otherPaths[.home] = NavigationPath()
+        case .planDays(let id):
+            // On a cold launch the list needs the library for its readings,
+            // and doesn't look again once the library opens.
+            otherPaths[.home] = NavigationPath()
+            guard await model.openedLibrary() != nil else { return }
+            otherPaths[.home] = NavigationPath([ReadingRoute.planDays(id: id)])
+        case .reader(let sourceID, _, let unitID):
+            // The work's own title, never the link's: a link is only an
+            // address, and the reader saves the title it opens with.
+            otherPaths[.home] = NavigationPath()
+            guard let library = await model.openedLibrary(),
+                  let source = try? await library.source(id: sourceID)
+            else { return }
+            otherPaths[.home] = NavigationPath([ReadingRoute.source(id: sourceID, title: source.title, unitID: unitID)])
+        case .catechismAnswer:
+            otherPaths[.home] = NavigationPath()
+            model.revealCatechismAnswer = true
+        case .devotional:
+            otherPaths[.home] = NavigationPath()
+            let choice = UserDefaults.standard.string(forKey: DailyDevotionals.key)
+            guard let reading = DailyDevotionals.bundled?.reading(
+                    for: .now, choice: choice == DailyDevotionals.off ? nil : choice),
+                  let library = await model.openedLibrary(),
+                  (try? await library.source(id: reading.sourceID)) != nil
+            else { return }
+            otherPaths[.home] = NavigationPath([ReadingRoute.source(
+                id: reading.sourceID, title: reading.sourceTitle, unitID: reading.unitID,
+                find: reading.find.map { SearchHits(mode: .phrase($0)) })])
+        }
     }
 
     @ViewBuilder private var navigation: some View {

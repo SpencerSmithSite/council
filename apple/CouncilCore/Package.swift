@@ -8,6 +8,12 @@ let package = Package(
     platforms: [.iOS(.v26), .macOS(.v26)],
     products: [
         .library(name: "CouncilCore", targets: ["CouncilCore"]),
+        // What the widget extension links: the plans, the daily lists, the
+        // reading log and the church year (no dependencies), and the
+        // widgets' SwiftUI views. Kept apart from CouncilCore so the
+        // extension carries neither GRDB, ONNX Runtime nor MLX.
+        .library(name: "CouncilShared", targets: ["CouncilShared"]),
+        .library(name: "CouncilWidgetUI", targets: ["CouncilWidgetUI"]),
     ],
     dependencies: [
         // SQLite access on the system SQLite, which has FTS5 on Apple platforms.
@@ -41,6 +47,7 @@ let package = Package(
         .target(
             name: "CouncilCore",
             dependencies: [
+                "CouncilShared",
                 .product(name: "GRDB", package: "GRDB.swift"),
                 .product(name: "onnxruntime", package: "onnxruntime-swift-package-manager"),
                 .product(name: "MLXLLM", package: "mlx-swift-lm"),
@@ -48,10 +55,18 @@ let package = Package(
                 .product(name: "Tokenizers", package: "swift-transformers"),
             ]
         ),
+        // Foundation only: CouncilCore re-exports it, so the app sees one
+        // module as before.
+        .target(name: "CouncilShared"),
+        .target(name: "CouncilWidgetUI", dependencies: ["CouncilShared"]),
+        .testTarget(name: "CouncilSharedTests", dependencies: ["CouncilShared"]),
+        .testTarget(name: "CouncilWidgetUITests", dependencies: ["CouncilWidgetUI", "CouncilShared"]),
         .testTarget(
             name: "CouncilCoreTests",
             dependencies: [
                 "CouncilCore",
+                // WidgetAccentTests holds the widgets' accents to Quiet's.
+                "CouncilWidgetUI",
                 // For the opt-in MLX smoke test's token count.
                 .product(name: "MLXLMCommon", package: "mlx-swift-lm"),
             ]

@@ -40,6 +40,20 @@ public struct DevotionalReading: Sendable, Hashable {
     /// For the Checkbook, whose sections each hold several days: the day's
     /// title as the reader shows it, to bring it into view.
     public let find: String?
+
+    public init(book: DevotionalBook, evening: Bool?, title: String?, text: String, reference: String,
+                excerpt: String, sourceID: Int, unitID: Int, sourceTitle: String, find: String?) {
+        self.book = book
+        self.evening = evening
+        self.title = title
+        self.text = text
+        self.reference = reference
+        self.excerpt = excerpt
+        self.sourceID = sourceID
+        self.unitID = unitID
+        self.sourceTitle = sourceTitle
+        self.find = find
+    }
 }
 
 /// Spurgeon's readings by date: each book's entry for the reader's calendar
