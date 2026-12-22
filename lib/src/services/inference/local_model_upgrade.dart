@@ -95,6 +95,11 @@ class LocalModelUpgrade {
         ...LocalModelCatalogue.superseded,
       ]);
       if (next == null) return;
+
+      // Off means the model never changes by itself: neither one that is
+      // downloaded nor one that has only been chosen.
+      final prefs = await SharedPreferences.getInstance();
+      if (!(prefs.getBool(enabledKey) ?? true)) return;
       final current = LocalModelChoice.byId(currentId);
 
       // Nothing downloaded yet: nothing to lose, so the choice just moves on
@@ -105,8 +110,6 @@ class LocalModelUpgrade {
       }
 
       if (!inUse) return;
-      final prefs = await SharedPreferences.getInstance();
-      if (!(prefs.getBool(enabledKey) ?? true)) return;
       if ((prefs.getStringList(failedKey) ?? const []).contains(next.id)) {
         return;
       }

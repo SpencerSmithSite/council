@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../services/inference/cloud_consent.dart';
 import 'speech_voice.dart';
 import 'wav_player.dart';
 
@@ -33,6 +34,23 @@ enum CloudVoiceProvider {
 
   /// The provider's own pace control, where it has one.
   final (double, double)? speedRange;
+
+  /// What the reader is asked before the first line is sent to it.
+  CloudConsentRequest get consent => VoiceConsentRequest(
+        service: label,
+        company: switch (this) {
+          gemini => 'Google',
+          xai => 'xAI',
+          elevenlabs => 'ElevenLabs',
+        },
+        key: 'voice:$name',
+      );
+
+  /// The provider whose voice [id] names, or null for a voice of the device's.
+  static CloudVoiceProvider? ofVoice(String id) {
+    final parts = id.split(':');
+    return parts.length > 2 && parts.first == 'cloud' ? byName(parts[1]) : null;
+  }
 
   static CloudVoiceProvider? byName(String name) =>
       values.where((v) => v.name == name).firstOrNull;

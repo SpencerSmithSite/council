@@ -25,6 +25,7 @@ import '../theme/floating_insets.dart';
 import '../theme/floating_controls.dart';
 import '../theme/app_theme.dart';
 import '../theme/quiet_widgets.dart';
+import '../widgets/cloud_consent_dialog.dart';
 import '../widgets/library_scope_picker.dart';
 import '../widgets/quote_check_widgets.dart';
 import '../widgets/tail_follower.dart';
@@ -421,7 +422,7 @@ class ChatScreenState extends State<ChatScreen> {
     final consent = cloudConsentRequestFor(backend);
     if (consent != null && !await isCloudConsentGiven(consent)) {
       if (!mounted) return;
-      final allowed = await _askCloudConsent(consent);
+      final allowed = await askCloudConsent(context, consent);
       if (!mounted) return;
       if (!allowed) {
         if (_messageController.text.trim().isEmpty) {
@@ -913,7 +914,8 @@ class ChatScreenState extends State<ChatScreen> {
         // the one in scope. See [floatingBottomInset].
         builder: (context) => Column(
           children: [
-            if (_passage != null) _PassageBanner(passage: _passage!),
+            if (_passage != null)
+              _PassageBanner(passage: _passage!, within: _scope?.name),
             Expanded(
               child: _restoring
                   ? const SizedBox.shrink()
@@ -1065,27 +1067,6 @@ class ChatScreenState extends State<ChatScreen> {
             ];
 
   /// Whether the reader allows sending questions to [request]'s service.
-  Future<bool> _askCloudConsent(CloudConsentRequest request) async {
-    final allowed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(request.title),
-        content: Text(request.message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text("Don't Allow"),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Allow'),
-          ),
-        ],
-      ),
-    );
-    return allowed ?? false;
-  }
-
   void _submitSuggestion(String text) {
     _messageController.text = text;
     _sendMessage();
@@ -1144,7 +1125,10 @@ class _PinReferenceChip extends StatelessWidget {
 class _PassageBanner extends StatelessWidget {
   final PinnedPassage passage;
 
-  const _PassageBanner({required this.passage});
+  /// The author or work answers are kept to beside it, when one is chosen.
+  final String? within;
+
+  const _PassageBanner({required this.passage, this.within});
 
   @override
   Widget build(BuildContext context) {
@@ -1204,6 +1188,16 @@ class _PassageBanner extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: text.bodySmall?.copyWith(height: 1.4),
             ),
+            // Two choices the reader made at different times, so what they
+            // come to together is said.
+            if (within != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Answers use this passage and $within.',
+                style:
+                    text.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ],
           ],
         ),
       ),

@@ -48,6 +48,28 @@ class FakeEngine extends SpeechEngine {
   }
 }
 
+/// A voice that sends what it says to someone else.
+class FakeCloud extends FakeEngine {
+  static const gemini = SpeechVoice(
+    id: 'cloud:gemini:Kore',
+    name: 'Kore',
+    detail: 'Firm',
+    kind: SpeechVoiceKind.cloud,
+    language: 'en-US',
+  );
+  final prepared = <String>[];
+
+  @override
+  Future<List<SpeechVoice>> voices() async => [gemini];
+
+  @override
+  bool owns(SpeechVoice voice) => voice.id.startsWith('cloud:');
+
+  @override
+  void prepare(String text, SpeechVoice voice, double rate) =>
+      prepared.add(text);
+}
+
 const _sections = <ReadAloudSection>[
   (id: 1, title: 'Psalms 1'),
   (id: 2, title: 'Psalms 2'),
@@ -82,6 +104,70 @@ void main() {
         segment: segment,
         fetch: _fetch,
       );
+
+  group('a cloud voice', () {
+    late FakeCloud cloud;
+    setUp(() async {
+      cloud = FakeCloud();
+      engine = cloud;
+      player = ReadAloudPlayer(engines: [cloud]);
+      await player.loadVoices();
+      player.select(FakeCloud.gemini);
+    });
+
+    test('is sent nothing until the reader allows its service, once', () async {
+      play();
+      await pumpEventQueue();
+      expect(cloud.said, isEmpty);
+      expect(cloud.prepared, isEmpty);
+      expect(player.status, ReadAloudStatus.paused);
+      final request = player.consentNeeded!;
+      expect(request.title, 'Send what you listen to to Gemini?');
+      expect(request.message, contains('sent to Google, the maker of Gemini'));
+
+      await player.answerConsent(request, true);
+      await pumpEventQueue();
+      expect(cloud.said, ['Psalms 1']);
+      expect(player.consentNeeded, isNull);
+
+      player.stop();
+      play();
+      await pumpEventQueue();
+      expect(cloud.said, ['Psalms 1', 'Psalms 1']);
+    });
+
+    test('stays quiet after a no, and asks again next time', () async {
+      play();
+      await pumpEventQueue();
+      await player.answerConsent(player.consentNeeded!, false);
+      await pumpEventQueue();
+      expect(cloud.said, isEmpty);
+      expect(player.consentNeeded, isNull);
+
+      player.resume();
+      await pumpEventQueue();
+      expect(player.consentNeeded, isNotNull);
+    });
+
+    test('asks before a sample too', () async {
+      await player.preview(FakeCloud.gemini);
+      expect(cloud.said, isEmpty);
+      await player.answerConsent(player.consentNeeded!, true);
+      await pumpEventQueue();
+      expect(cloud.said, [ReadAloudSettings.sample]);
+    });
+
+    test('a pause while the question is up starts nothing afterwards',
+        () async {
+      play();
+      await pumpEventQueue();
+      final request = player.consentNeeded!;
+      player.stop();
+      await player.answerConsent(request, true);
+      await pumpEventQueue();
+      expect(cloud.said, isEmpty);
+    });
+  });
 
   test('reads the heading, each verse, then on into the next section',
       () async {
