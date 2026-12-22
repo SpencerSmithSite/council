@@ -179,7 +179,7 @@ public enum LocalModelCatalogue {
     /// skips the `minAppVersion` check, for entries already downloaded.
     static func model(_ m: [String: Any], appVersion: AppVersion?) -> LocalModel? {
         guard let build = (m["builds"] as? [String: Any])?["mlx"] as? [String: Any],
-              let id = m["id"] as? String, !id.isEmpty,
+              let id = m["id"] as? String, isPlainName(id),
               let name = m["name"] as? String, !name.isEmpty,
               let note = m["note"] as? String,
               let maxTokens = int(m["maxTokens"]), maxTokens > 0,
@@ -229,6 +229,14 @@ public enum LocalModelCatalogue {
     static func isSafePath(_ path: String) -> Bool {
         guard matches(path, "^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*$") else { return false }
         return !path.split(separator: "/").contains { $0 == "." || $0 == ".." }
+    }
+
+    /// Letters, digits, dots, hyphens and underscores, beginning and ending
+    /// with a letter or digit. A model's id is the name of its folder, which
+    /// `LocalModelStore` replaces and deletes whole, so it must never be able
+    /// to mean another one.
+    static func isPlainName(_ name: String) -> Bool {
+        matches(name, "^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?\\z")
     }
 
     private static func matches(_ text: String, _ pattern: String) -> Bool {

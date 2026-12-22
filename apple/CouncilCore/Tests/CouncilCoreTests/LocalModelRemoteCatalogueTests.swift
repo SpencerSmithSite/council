@@ -153,7 +153,9 @@ import Testing
         let active = try #require(LocalModelCatalogue.parse(c, appVersion: today))
         let superseded = LocalModelCatalogue.supersededIn(c, appVersion: today)
         #expect(!active.map(\.id).contains("second"))
-        #expect(superseded.map(\.id) == ["qwen3-0.6b", "second"])
+        // Beside whatever the shipped list itself has replaced.
+        #expect(Set(superseded.map(\.id)).isSuperset(of: ["qwen3-0.6b", "second"]))
+        #expect(!superseded.map(\.id).contains("third"))
         // Two generations behind goes straight to the newest.
         #expect(LocalModelUpgrade.successor(of: "qwen3-0.6b", in: active + superseded)?.id == "third")
     }
@@ -164,6 +166,16 @@ import Testing
         for bad in ["../x", "/etc/passwd", "a/../b", "a//b", "", "a b"] {
             #expect(!LocalModelCatalogue.isSafePath(bad), "\(bad)")
         }
+    }
+
+    /// The id names the model's folder, which is replaced and deleted whole.
+    @Test func anIdThatIsNotAPlainNameIsNotAModel() throws {
+        for bad in ["..", ".", "../..", "a/b", "/tmp", ".hidden", "a..", "a b", ""] {
+            let c = try withFirst({ $0["id"] = bad }, toModel: true)
+            let ids = try #require(LocalModelCatalogue.parse(c, appVersion: today)).map(\.id)
+            #expect(!ids.contains(bad), "\(bad)")
+        }
+        #expect(LocalModelCatalogue.isPlainName("qwen3.5-0.8b_v2"))
     }
 
     // MARK: - Successors
