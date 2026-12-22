@@ -148,6 +148,9 @@ public struct StoredMessage: Sendable, Hashable, Identifiable {
 ///   asked in, not whichever is on screen by then.
 /// - On leaving a thread for a new one, `deleteIfEmpty` the old one.
 public struct ChatHistoryStore: Sendable {
+    /// The conversation a message was for has been deleted.
+    public struct ConversationGone: Error, Equatable, Sendable {}
+
     /// What a conversation is called until it is named after its question.
     public static let untitled = "New conversation"
 
@@ -223,11 +226,19 @@ public struct ChatHistoryStore: Sendable {
     /// is one past the conversation's highest, and the read, the insert and
     /// the touch run in one transaction, where Dart issues three statements: a
     /// second writer between them could otherwise take the same `seq`.
+    ///
+    /// Throws `ConversationGone` when the conversation has been deleted.
     @discardableResult
     public func addMessage(conversationId: Int, isUser: Bool, text: String, citations: [Citation] = [],
                            generated: Bool = false) async throws -> Int {
         let (stamp, _) = Self.now()
         return try await queue.write { db in
+            // An answer can finish after its conversation was deleted. Stored
+            // then, it would be a row in no conversation, kept for good after
+            // the reader had asked for it to go.
+            guard try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM conversations WHERE id = ?)",
+                                    arguments: [conversationId]) == true
+            else { throw ConversationGone() }
             let highest = try Int.fetchOne(db, sql: """
                 SELECT MAX(seq) FROM conversation_messages WHERE conversation_id = ?
                 """, arguments: [conversationId])

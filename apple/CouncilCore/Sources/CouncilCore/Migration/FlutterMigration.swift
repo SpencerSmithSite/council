@@ -161,8 +161,14 @@ public struct FlutterMigration {
 
     /// The library's files and folders in Application Support, both apps'
     /// names. The two databases take their SQLite sidecars with them.
-    static let libraryItems = [UserDatabase.fileName, CorpusConstants.databaseFileName,
-                               CorpusConstants.stampFileName, PackService.workspaceDirectoryName]
+    ///
+    /// The user database is last. Once it is in place everything else is, so
+    /// a copy cut short never leaves the reader's notes there to be mistaken
+    /// for ones written since.
+    static let libraryItems = [CorpusConstants.databaseFileName, CorpusConstants.stampFileName,
+                               PackService.workspaceDirectoryName, UserDatabase.fileName]
+    /// Where the copy is made, before any of this app's files are touched.
+    static let stagingDirectoryName = "flutter-library-copy"
     static let sqliteSidecars = ["-wal", "-shm", "-journal"]
 
     /// Every model file the Flutter app ever offered (lib/src/services/
@@ -417,7 +423,14 @@ public struct FlutterMigration {
     /// over one that doesn't (`ExistingInstall`): someone who has used this
     /// app already has a library of its own, which a copy would destroy, and a
     /// Flutter library with nothing of the reader's in it is only the corpus,
-    /// which this app installs itself.
+    /// which this app installs itself. A user database that is there and can't
+    /// be read counts as neither: nothing is replaced, and the reader is told.
+    ///
+    /// Everything is copied beside this app's files first and then moved into
+    /// place, so a copy that fails (a full disk, say) changes nothing. The
+    /// moves are quick, but an app closed during them finishes at the next
+    /// launch. By then the reader may have written in this app, and what they
+    /// wrote is kept (`resumableItems`).
     func copyLibrary() -> Outcome.LibraryProblem? {
         let source = install.supportDirectory
         guard source.standardizedFileURL != supportDirectory.standardizedFileURL else { return nil }
@@ -430,30 +443,50 @@ public struct FlutterMigration {
             Self.logger.error("Flutter library unreadable: \(String(describing: error), privacy: .public)")
             return .unreadable
         }
-        let resuming = defaults.bool(forKey: Self.copyInProgressKey)
-        if !resuming {
+        let items: [String]
+        if defaults.bool(forKey: Self.copyInProgressKey) {
+            items = resumableItems()
+        } else {
+            if ExistingInstall.ownWriting(in: source) == .unknown {
+                Self.logger.error("Flutter's user database can't be read")
+                return .unreadable
+            }
             guard ExistingInstall.hasReaderData(in: source) else { return nil }
             if ExistingInstall.hasReaderData(in: supportDirectory) {
                 Self.logger.notice("This app already has a library; leaving the Flutter one where it is")
                 return nil
             }
+            if ExistingInstall.ownWriting(in: supportDirectory) == .unknown {
+                Self.logger.error("This app's user database can't be read; not replacing it")
+                return .copyFailed("the notes and chats already in this version couldn't be read, so nothing was replaced.")
+            }
+            items = Self.libraryItems
         }
-        defaults.set(true, forKey: Self.copyInProgressKey)
+        let staging = supportDirectory.appending(path: Self.stagingDirectoryName, directoryHint: .isDirectory)
+        defer { try? fm.removeItem(at: staging) }
         do {
-            try fm.createDirectory(at: supportDirectory, withIntermediateDirectories: true)
-            for item in Self.libraryItems where present.contains(item) {
-                // A database's sidecars go with it, and this app's are removed
-                // even when Flutter's has none: a WAL left beside a replaced
-                // database would be replayed into it.
-                let names = [item] + (item.hasSuffix(".db") ? Self.sqliteSidecars.map { item + $0 } : [])
-                for name in names {
+            try? fm.removeItem(at: staging)
+            try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+            for item in items {
+                for name in Self.files(of: item) where present.contains(name) {
+                    // copyItem clones on APFS, so the corpus costs no space
+                    // until one copy changes.
+                    try fm.copyItem(at: source.appending(path: name), to: staging.appending(path: name))
+                }
+            }
+            defaults.set(true, forKey: Self.copyInProgressKey)
+            for item in items where present.contains(item) {
+                // This app's own are removed even when Flutter's has none: a
+                // WAL left beside a replaced database would be replayed into
+                // it.
+                for name in Self.files(of: item) {
                     let target = supportDirectory.appending(path: name)
                     if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
                 }
-                for name in names where present.contains(name) {
-                    // copyItem clones on APFS, so the corpus costs no space
-                    // until one copy changes.
-                    try fm.copyItem(at: source.appending(path: name), to: supportDirectory.appending(path: name))
+                // The sidecars first, so the database is never there without
+                // the last of what was written to it.
+                for name in Self.files(of: item).reversed() where present.contains(name) {
+                    try fm.moveItem(at: staging.appending(path: name), to: supportDirectory.appending(path: name))
                 }
             }
         } catch {
@@ -462,6 +495,36 @@ public struct FlutterMigration {
         }
         defaults.removeObject(forKey: Self.copyInProgressKey)
         return nil
+    }
+
+    /// `item`, and its sidecars if it is a database.
+    private static func files(of item: String) -> [String] {
+        [item] + (item.hasSuffix(".db") ? sqliteSidecars.map { item + $0 } : [])
+    }
+
+    /// What is still to be copied when an earlier copy was cut short.
+    ///
+    /// The reader may have been using this app since, so anything of theirs
+    /// written here stays: the user database once it holds any (which is also
+    /// how it looks when that copy had got as far as bringing Flutter's), and
+    /// the corpus once it holds a downloaded collection. A user database that
+    /// can't be read is moved aside, not deleted.
+    private func resumableItems() -> [String] {
+        let own = ExistingInstall.ownWriting(in: supportDirectory)
+        if own == .unknown {
+            let fm = FileManager.default
+            let suffix = ".unreadable-\(UUID().uuidString.prefix(8))"
+            for name in Self.files(of: UserDatabase.fileName) {
+                let file = supportDirectory.appending(path: name)
+                guard fm.fileExists(atPath: file.path) else { continue }
+                try? fm.moveItem(at: file, to: supportDirectory.appending(path: name + suffix))
+            }
+        }
+        guard own == .present else { return Self.libraryItems }
+        Self.logger.notice("Finishing a copy cut short; keeping what has been written in this app")
+        return ExistingInstall.hasCollections(in: supportDirectory)
+            ? []
+            : Self.libraryItems.filter { $0 != UserDatabase.fileName }
     }
 
     /// Deletes flutter_gemma's models. Returns the bytes freed, and whether

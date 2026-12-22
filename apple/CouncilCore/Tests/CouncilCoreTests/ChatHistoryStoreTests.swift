@@ -125,6 +125,12 @@ import Testing
 
         #expect(try await history.conversation(id: conversation.id) == nil)
         #expect(try await history.messages(conversationId: conversation.id).isEmpty)
+
+        // An answer that finishes after the thread was deleted.
+        await #expect(throws: ChatHistoryStore.ConversationGone.self) {
+            try await history.addMessage(conversationId: conversation.id, isUser: false, text: "late")
+        }
+        #expect(try await history.messages(conversationId: conversation.id).isEmpty)
     }
 
     @Test func deleteIfEmptySparesAThreadThatWasUsed() async throws {

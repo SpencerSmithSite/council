@@ -1,4 +1,5 @@
 import CouncilCore
+import os
 import SwiftUI
 
 /// One note: the quotation it was taken from, which can't be edited, and the
@@ -15,7 +16,9 @@ import SwiftUI
 /// written a moment after typing pauses, again when the screen goes away, and
 /// when the app goes to the background, so neither a back gesture nor the app
 /// being killed afterwards can lose what was typed. What is stored is the
-/// trimmed text; the field itself is never rewritten under the cursor.
+/// trimmed text; the field itself is never rewritten under the cursor. If it
+/// can't be written, the editor says so and keeps trying: with no Save
+/// button, a failure that only went to a log would look like a saved note.
 ///
 /// A note that was created by opening this screen and never written in is
 /// deleted again when the screen goes away (Flutter's `_commit`), or "Note"
@@ -44,6 +47,13 @@ struct NoteEditorView: View {
     @State private var text = ""
     /// The trimmed body as last written, to skip writes that change nothing.
     @State private var savedBody = ""
+    /// The body being written now, and the write. Each write waits for the one
+    /// before, so an older body can't land on top of a newer one.
+    @State private var pendingBody: String?
+    @State private var writing: Task<Void, Never>?
+    /// The last write failed, and what is on screen is only on screen.
+    @State private var saveFailed = false
+    @State private var deleteFailed = false
     /// The body the note had when it was opened; empty for a note just
     /// created, which is what makes an untouched one abandonable.
     @State private var originalBody = ""
@@ -75,6 +85,14 @@ struct NoteEditorView: View {
             } message: {
                 Text("What you wrote will be removed. The passage itself is untouched.")
             }
+            .alert("This Note Couldn’t Be Deleted", isPresented: $deleteFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("It is still in your notes. Try again.")
+            }
+            // In the sheet, a swipe down would throw away words that are
+            // nowhere else yet.
+            .interactiveDismissDisabled(saveFailed)
             .task(id: model.annotations != nil) { await load() }
             // Write a moment after typing pauses. Restarted, and the pending
             // write cancelled, by every keystroke.
@@ -112,6 +130,7 @@ struct NoteEditorView: View {
                 if let quote = note.quote, !quote.isEmpty {
                     quotation(quote, note: note)
                 }
+                if saveFailed { saveFailure }
                 editor
             }
             // A column held to the reader's measure and centred, with the
@@ -160,6 +179,18 @@ struct NoteEditorView: View {
         .padding(QuietSpace.l)
         .background(palette.surface, in: .quietCard)
         .accessibilityElement(children: .contain)
+    }
+
+    private var saveFailure: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Label("This note couldn’t be saved. Keep it open and try again, or copy what you wrote.",
+                  systemImage: "exclamationmark.circle")
+                .font(.quietSecondary)
+                .foregroundStyle(palette.error)
+            Spacer(minLength: QuietSpace.s)
+            Button("Try Again") { save() }
+                .buttonStyle(.borderless)
+        }
     }
 
     private var editor: some View {
@@ -277,14 +308,39 @@ struct NoteEditorView: View {
 
     /// Write the body if it has changed. Unstructured, so a write started as
     /// the screen goes away still finishes.
-    private func save() {
+    ///
+    /// It counts as saved only once it has been. `retries` more tries follow a
+    /// failure, further apart each time, for when the screen is going away and
+    /// there is no one left to press Try Again.
+    private func save(retries: Int = 0) {
         guard case .editing = phase, let store = model.annotations else { return }
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard body != savedBody else { return }
-        savedBody = body
+        guard body != pendingBody ?? savedBody else { return }
+        pendingBody = body
         let id = noteID
-        Task { try? await store.updateNoteBody(id: id, body: body) }
+        let previous = writing
+        writing = Task {
+            await previous?.value
+            var saved = false
+            for attempt in 0...retries where !saved {
+                if attempt > 0 { try? await Task.sleep(for: .seconds(attempt)) }
+                do {
+                    try await store.updateNoteBody(id: id, body: body)
+                    saved = true
+                } catch {
+                    Self.logger.error("Saving a note failed: \(String(describing: error), privacy: .public)")
+                }
+            }
+            if saved { savedBody = body }
+            // Unless something newer is on its way, which will say for itself.
+            if pendingBody == body {
+                pendingBody = nil
+                saveFailed = !saved
+            }
+        }
     }
+
+    private static let logger = Logger(subsystem: "site.spencersmith.council", category: "Notes")
 
     /// The screen is going away: save, or remove a note that was created by
     /// opening it and never written in.
@@ -296,15 +352,23 @@ struct NoteEditorView: View {
             let id = noteID
             Task { try? await store.deleteNote(id: id) }
         } else {
-            save()
+            save(retries: 3)
         }
     }
 
     private func deleteNote() async {
         guard let store = model.annotations else { return }
+        let before = phase
+        // So nothing writes to it while it goes.
         phase = .missing
-        try? await store.deleteNote(id: noteID)
-        dismiss()
+        do {
+            try await store.deleteNote(id: noteID)
+            dismiss()
+        } catch {
+            Self.logger.error("Deleting a note failed: \(String(describing: error), privacy: .public)")
+            phase = before
+            deleteFailed = true
+        }
     }
 }
 

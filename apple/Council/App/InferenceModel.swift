@@ -181,6 +181,14 @@ final class InferenceModel {
         reload()
     }
 
+    /// Saves the custom service's address, removing the key saved for the old
+    /// one when it is on another server. True when it was.
+    func setCustomBaseURL(_ url: String) async throws -> Bool {
+        let removed = try await Self.moveCustomService(to: url, settings: settings, secrets: secrets)
+        reload()
+        return removed
+    }
+
     // `@concurrent`: Keychain calls are synchronous and touch the security
     // daemon, so they stay off the main actor, which approachable
     // concurrency would otherwise run them on.
@@ -194,6 +202,12 @@ final class InferenceModel {
     private nonisolated static func writeKey(_ key: String, _ provider: CloudProvider,
                                              to secrets: any SecretStore) async throws {
         try secrets.setAPIKey(key, for: provider)
+    }
+
+    @concurrent
+    private nonisolated static func moveCustomService(to url: String, settings: InferenceSettings,
+                                                      secrets: any SecretStore) async throws -> Bool {
+        try settings.moveCustomService(to: url, secrets: secrets)
     }
 
     // MARK: - Watching the settings

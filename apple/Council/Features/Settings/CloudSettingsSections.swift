@@ -28,6 +28,11 @@ struct CloudSettingsSections: View {
     @State private var keyDraft = ""
     @State private var addressDraft: String
     @State private var addressError: String?
+    /// What happened to the key when the address changed.
+    @State private var addressNote: String?
+    /// Whether the address has changed since the last test that got an answer,
+    /// so the stored model may belong to another service.
+    @State private var addressMoved = false
     @State private var modelDraft: String
     /// Models the custom service listed on the last successful test, or nil
     /// before one has succeeded.
@@ -106,6 +111,10 @@ struct CloudSettingsSections: View {
                 if let addressError {
                     Label(addressError, systemImage: "exclamationmark.circle")
                         .foregroundStyle(palette.error)
+                }
+                if let addressNote {
+                    Label(addressNote, systemImage: "info.circle")
+                        .foregroundStyle(palette.secondaryLabel)
                 }
             } else {
                 Picker(selection: Binding(
@@ -224,9 +233,28 @@ struct CloudSettingsSections: View {
         addressError = nil
         addressDraft = trimmed
         if trimmed != baseURL {
-            inference.settings.setCustomBaseURL(trimmed)
+            Task { await move(to: trimmed) }
         } else {
             Task { await test() }
+        }
+    }
+
+    /// Saves a new address, saying so if that removed the key saved for the
+    /// old one (unless one is being entered now). False if it couldn't be.
+    @discardableResult
+    private func move(to address: String) async -> Bool {
+        do {
+            addressMoved = true
+            let keyRemoved = try await inference.setCustomBaseURL(address)
+            if keyRemoved { hasKey = false }
+            addressNote = keyRemoved && trimmedDraft.isEmpty
+                ? String(localized: "Your saved key was for the old address, so it was removed. Enter one for this address if it needs it.")
+                : nil
+            return true
+        } catch {
+            addressMoved = false
+            addressError = String(localized: "The key saved for the old address couldn’t be removed, so the address was not changed. Try again.")
+            return false
         }
     }
 
@@ -237,10 +265,16 @@ struct CloudSettingsSections: View {
         testGeneration += 1
         let generation = testGeneration
         testing = true
-        let key = trimmedDraft.isEmpty ? ((inference.backend as? CloudBackend)?.apiKey ?? "") : trimmedDraft
+        // Only the custom service's own key: the reader may have moved to
+        // another provider since pressing the button.
+        let saved = (inference.backend as? CloudBackend).flatMap { $0.provider == .custom ? $0.apiKey : nil } ?? ""
+        let key = trimmedDraft.isEmpty ? saved : trimmedDraft
         let outcome = await Self.probe(baseURL: baseURL, key: key)
         guard generation == testGeneration else { return }
         testing = false
+        // The answer is about one service. If the reader has gone on to
+        // another, what it lists says nothing about that one's model.
+        guard inference.settings.cloudProvider == .custom, inference.settings.customBaseURL == baseURL else { return }
 
         switch outcome {
         case .failure(let message):
@@ -252,6 +286,17 @@ struct CloudSettingsSections: View {
         case .success(let found):
             let current = modelDraft.trimmingCharacters(in: .whitespacesAndNewlines)
             let chosen = found.contains(current) ? current : nil
+            let moved = addressMoved
+            addressMoved = false
+            if chosen == nil, !moved, !current.isEmpty {
+                // The same service as before, so the model they chose there
+                // stands. Some services answer to names they don't list, and
+                // this test also runs by itself when the screen opens.
+                models = found
+                let count = found.count == 1 ? "1 model" : "\(found.count) models"
+                result = (true, String(localized: "Connected — \(count) available. “\(current)” is not one of them: choose another below if it has stopped answering."))
+                return
+            }
             modelDraft = chosen ?? ""
             if (chosen ?? "") != model { inference.settings.setCloudModel(chosen ?? "") }
             models = found
@@ -354,7 +399,11 @@ struct CloudSettingsSections: View {
     private func save() {
         let key = trimmedDraft
         guard !key.isEmpty else { return }
-        write(key)
+        let address = addressDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard isCustom, address != baseURL, CloudProvider.customEndpoint(address) != nil else { return write(key) }
+        // The address on screen is saved first, because that is the service
+        // the key is for.
+        Task { if await move(to: address) { write(key) } }
     }
 
     private func remove() {

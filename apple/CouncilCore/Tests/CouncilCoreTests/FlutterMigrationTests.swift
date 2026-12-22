@@ -272,6 +272,60 @@ import Testing
         #expect(defaults.object(forKey: FlutterMigration.copyInProgressKey) == nil)
     }
 
+    private func notes(in directory: URL) async throws -> [String] {
+        let database = try UserDatabase.open(at: directory.appending(path: UserDatabase.fileName))
+        return try await AnnotationStore(database: database).allNotes().map(\.body)
+    }
+
+    /// The first try failed, the reader carried on in this app, and the next
+    /// launch tries again: what they wrote meanwhile is not replaced.
+    @Test func aRetriedCopyKeepsWhatWasWrittenSince() async throws {
+        try await addNote(in: flutterSupport)
+        try write("flutter", "theology.db", in: flutterSupport)
+        let database = try UserDatabase.open(at: support.appending(path: UserDatabase.fileName))
+        try await AnnotationStore(database: database).createNote(
+            contentUnitId: nil, charStart: nil, charEnd: nil, quote: nil, body: "Written since",
+            sourceTitle: nil, unitTitle: nil, reference: nil)
+        defaults.set(true, forKey: FlutterMigration.copyInProgressKey)
+        #expect(mac().migrateFiles().library == nil)
+        #expect(try await notes(in: support) == ["Written since"])
+        #expect(mac().completedSteps.contains(.files))
+    }
+
+    @Test func aDatabaseThatCantBeReadIsNotTakenForAnEmptyOne() async throws {
+        try await addNote(in: flutterSupport)
+        try write("not a database", UserDatabase.fileName, in: support)
+        guard case .copyFailed = mac().migrateFiles().library else {
+            Issue.record("the unreadable database was replaced")
+            return
+        }
+        #expect(read(UserDatabase.fileName, in: support) == "not a database")
+        #expect(!mac().completedSteps.contains(.files))
+    }
+
+    @Test func aFlutterDatabaseThatCantBeReadIsReported() throws {
+        try write("not a database", UserDatabase.fileName, in: flutterSupport)
+        #expect(mac().migrateFiles().library == .unreadable)
+        #expect(!mac().completedSteps.contains(.files))
+    }
+
+    /// Nothing of this app's is touched until the whole copy is made.
+    @Test func aCopyThatFailsChangesNothing() async throws {
+        try await addNote(in: flutterSupport)
+        try write("flutter", "theology.db", in: flutterSupport)
+        try write("15", "theology.corpus-version", in: flutterSupport)
+        try write("native", "theology.db", in: support)
+        let locked = flutterSupport.appending(path: "theology.corpus-version")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: locked.path) }
+        // A clone needs no permission to read, so only judge a copy that failed.
+        guard case .copyFailed = mac().migrateFiles().library else { return }
+        #expect(read("theology.db", in: support) == "native")
+        #expect(defaults.object(forKey: FlutterMigration.copyInProgressKey) == nil)
+        #expect(!FileManager.default.fileExists(
+            atPath: support.appending(path: FlutterMigration.stagingDirectoryName).path))
+    }
+
     @Test func anUnreadableContainerIsReportedAndRetried() async throws {
         try await addNote(in: flutterSupport)
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: flutterSupport.path)
