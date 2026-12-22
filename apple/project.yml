@@ -54,6 +54,11 @@ targets:
       - path: ../assets/unit_id_migrations.json
         group: Council/Resources/Shared
         buildPhase: resources
+      # Which works comment on or cite each verse, for the verse sheet
+      # (tools/build_scripture_index.py).
+      - path: ../assets/scripture_index.db.gz
+        group: Council/Resources/Shared
+        buildPhase: resources
       - path: ../assets/model/vocab.txt
         group: Council/Resources/Shared
         buildPhase: resources

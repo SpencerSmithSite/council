@@ -46,6 +46,10 @@ final class AppModel {
     /// Nil until `state` is `.ready`. The reading screens' corpus queries.
     private(set) var library: Library?
 
+    /// What the library says about each verse, for the verse sheet: opened
+    /// the first time one is (`study(_:bible:)`).
+    @ObservationIgnored private var scriptureIndex: Task<ScriptureIndex, any Error>?
+
     /// Highlights and notes, in `council_user.db`. Nil until it has opened,
     /// and nil for good if it can't: the corpus still reads without it, so a
     /// broken user database costs marking up, not reading.
@@ -231,6 +235,24 @@ final class AppModel {
             do { try await Task.sleep(for: .milliseconds(50)) } catch { return nil }
         }
         return library
+    }
+
+    /// The verses related to `verse`, in the words of the Bible `bible`, and
+    /// the works in the library that comment on it or cite it: the verse
+    /// sheet. Empty before the library has opened.
+    func study(_ verse: VerseKey, bible: Int) async throws -> (related: [RelatedVerse], works: [WorkMentions]) {
+        guard let library else { return ([], []) }
+        let opening = scriptureIndex ?? Task { try await Self.openScriptureIndex() }
+        scriptureIndex = opening
+        do {
+            let index = try await opening.value
+            return (try await index.related(to: verse, in: library.database, bible: bible),
+                    try await index.lookUp(verse, in: library.database))
+        } catch {
+            // Let the next look-up try again rather than remember the failure.
+            if scriptureIndex == opening { scriptureIndex = nil }
+            throw error
+        }
     }
 
     private func loadSemanticSearch(corpus: Corpus, into retrieval: Retrieval) async {
@@ -443,6 +465,12 @@ final class AppModel {
     }
 
     @concurrent
+    private nonisolated static func openScriptureIndex() async throws -> ScriptureIndex {
+        try ScriptureIndex.open(in: supportDirectory(),
+                                bundledArchive: bundledResource(ScriptureIndex.bundledArchiveName))
+    }
+
+    @concurrent
     private nonisolated static func loadSemantic(model: URL, vocabulary: URL,
                                                  corpus: Corpus) async -> SemanticSearch? {
         await SemanticSearch.tryLoad(modelURL: model, vocabularyURL: vocabulary, database: corpus.database)
@@ -450,12 +478,12 @@ final class AppModel {
 
     // MARK: - Locations
 
-    private struct MissingResource: LocalizedError {
+    private nonisolated struct MissingResource: LocalizedError {
         let name: String
         var errorDescription: String? { "The app is missing \(name). Reinstall Council." }
     }
 
-    private static func bundledResource(_ name: String) throws -> URL {
+    private nonisolated static func bundledResource(_ name: String) throws -> URL {
         guard let url = Bundle.main.url(forResource: name, withExtension: nil) else {
             throw MissingResource(name: name)
         }

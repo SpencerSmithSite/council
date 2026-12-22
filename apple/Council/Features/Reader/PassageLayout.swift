@@ -59,6 +59,8 @@ struct PassageRendering: Equatable {
     /// Words a search matched (`SearchHits`), as offsets into the unit's
     /// content, marked so the reader lands on what they searched for.
     var found: [Range<Int>] = []
+    /// Where the reader is to open, unmarked (`PassageText.anchor`).
+    var anchor: Range<Int>?
     /// The words read-aloud is saying, as offsets into the unit's content.
     var speaking: Range<Int>?
 

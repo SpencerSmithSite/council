@@ -1,0 +1,813 @@
+{
+  "comment": "Inputs by hand; `expected` written by test/scripture_index_golden_test.dart (--dart-define=UPDATE_GOLDENS=true) from lib/src/services/scripture_index.dart. Checked by that test and by apple/CouncilCore ScriptureIndexGoldenTests. See README.md beside this file.",
+  "sources": [
+    {
+      "id": 1,
+      "title": "Commentary on Romans",
+      "author": "John Calvin",
+      "type": "commentary"
+    },
+    {
+      "id": 2,
+      "title": "Notes on the New Testament",
+      "author": "Albert Barnes",
+      "type": "treatise"
+    },
+    {
+      "id": 3,
+      "title": "Westminster Confession",
+      "author": null,
+      "type": "confession"
+    },
+    {
+      "id": 4,
+      "title": "Heidelberg Catechism",
+      "author": "Zacharias Ursinus",
+      "type": "catechism"
+    },
+    {
+      "id": 5,
+      "title": "Enchiridion",
+      "author": "Augustine of Hippo",
+      "type": "father"
+    },
+    {
+      "id": 6,
+      "title": "City of God",
+      "author": "Augustine of Hippo",
+      "type": "father"
+    },
+    {
+      "id": 7,
+      "title": "Sermons",
+      "author": "Jonathan Edwards",
+      "type": "sermon"
+    },
+    {
+      "id": 8,
+      "title": "Æterna",
+      "author": "Anon",
+      "type": null
+    },
+    {
+      "id": 9,
+      "title": "Zeal",
+      "author": "Anon",
+      "type": "sermon"
+    },
+    {
+      "id": 10,
+      "title": "The Holy Bible",
+      "author": null,
+      "type": "scripture"
+    }
+  ],
+  "units": [
+    {
+      "id": 11,
+      "source": 1,
+      "sequence": 1,
+      "title": "Romans 3:21-31 (1 of 2)",
+      "content": "21. But now the righteousness of God. Paul turns here."
+    },
+    {
+      "id": 12,
+      "source": 1,
+      "sequence": 2,
+      "title": "Romans 3:21-31 (2 of 2)",
+      "content": "In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. \n\n28. We then conclude, etc. He now draws the main proposition,\nas one that is incontrovertible, and adds an explanation. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. "
+    },
+    {
+      "id": 13,
+      "source": 2,
+      "sequence": 1,
+      "title": "Romans 3",
+      "content": "The design of the chapter."
+    },
+    {
+      "id": 14,
+      "source": 2,
+      "sequence": 2,
+      "title": "James 2",
+      "content": "Compare Ro 3:28 with this."
+    },
+    {
+      "id": 15,
+      "source": 3,
+      "sequence": 11,
+      "title": "Of Justification",
+      "content": "Faith is the alone instrument of justification. Rom. 3:28."
+    },
+    {
+      "id": 16,
+      "source": 4,
+      "sequence": 60,
+      "title": "Question 60",
+      "content": "How art thou righteous before God? Only by a true faith (Rom. 3:21-28)."
+    },
+    {
+      "id": 17,
+      "source": 5,
+      "sequence": 1,
+      "title": null,
+      "content": "In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. So the apostle says, Romans 3:28 and again elsewhere. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. "
+    },
+    {
+      "id": 18,
+      "source": 6,
+      "sequence": 9,
+      "title": "Book X — 9",
+      "content": "As in Romans 3:28 it is written."
+    },
+    {
+      "id": 19,
+      "source": 6,
+      "sequence": 3,
+      "title": "Book X — 3",
+      "content": "See Romans 3:20-28; and 3:28 again."
+    },
+    {
+      "id": 20,
+      "source": 7,
+      "sequence": 1,
+      "title": "Justification by Faith Alone",
+      "content": "𝔸 rare letter first, then Rom. iii. 28 follows."
+    },
+    {
+      "id": 21,
+      "source": 8,
+      "sequence": 1,
+      "title": "I",
+      "content": "Rom. iii. 28."
+    },
+    {
+      "id": 22,
+      "source": 9,
+      "sequence": 1,
+      "title": "I",
+      "content": "Rom. iii. 28."
+    },
+    {
+      "id": 101,
+      "source": 10,
+      "sequence": 1,
+      "title": "Galatians 2",
+      "content": "15. We who are Jews by nature,\n16. Knowing that a man is not justified by the works of the law."
+    },
+    {
+      "id": 102,
+      "source": 10,
+      "sequence": 2,
+      "title": "James 2",
+      "content": "23. Verse 23, and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel.\n24. Verse 24, and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel.\n25. Verse 25, and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel.\n26. Verse 26, and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel."
+    },
+    {
+      "id": 103,
+      "source": 10,
+      "sequence": 3,
+      "title": "Hebrews 6",
+      "content": "19. Which hope we have.\n20. Whither the forerunner is for us entered."
+    },
+    {
+      "id": 104,
+      "source": 10,
+      "sequence": 4,
+      "title": "Jude 1",
+      "content": "3. Beloved, when I gave all diligence.\n5. I will therefore put you in remembrance."
+    }
+  ],
+  "refs": [
+    [
+      45003,
+      21,
+      21,
+      0,
+      11,
+      0
+    ],
+    [
+      45003,
+      21,
+      31,
+      0,
+      11,
+      0
+    ],
+    [
+      45003,
+      28,
+      28,
+      0,
+      12,
+      524
+    ],
+    [
+      45003,
+      0,
+      0,
+      0,
+      13,
+      0
+    ],
+    [
+      45003,
+      28,
+      28,
+      1,
+      14,
+      8
+    ],
+    [
+      45003,
+      28,
+      28,
+      1,
+      15,
+      48
+    ],
+    [
+      45003,
+      21,
+      28,
+      1,
+      16,
+      57
+    ],
+    [
+      45003,
+      28,
+      28,
+      1,
+      17,
+      543
+    ],
+    [
+      45003,
+      28,
+      28,
+      1,
+      18,
+      6
+    ],
+    [
+      45003,
+      20,
+      28,
+      1,
+      19,
+      4
+    ],
+    [
+      45003,
+      28,
+      28,
+      1,
+      19,
+      24
+    ],
+    [
+      45003,
+      28,
+      28,
+      1,
+      20,
+      28
+    ],
+    [
+      45003,
+      28,
+      28,
+      1,
+      21,
+      0
+    ],
+    [
+      45003,
+      28,
+      28,
+      1,
+      22,
+      0
+    ],
+    [
+      45003,
+      28,
+      28,
+      1,
+      999,
+      5
+    ],
+    [
+      45004,
+      1,
+      1,
+      1,
+      21,
+      0
+    ]
+  ],
+  "links": [
+    [
+      45003028,
+      1,
+      48002016,
+      48002016
+    ],
+    [
+      45003028,
+      0,
+      59002024,
+      59002026
+    ],
+    [
+      45003028,
+      2,
+      58006020,
+      58007003
+    ],
+    [
+      45003028,
+      3,
+      49002009,
+      49002009
+    ],
+    [
+      45003028,
+      4,
+      65001005,
+      65001005
+    ],
+    [
+      45003028,
+      5,
+      65001004,
+      65001004
+    ],
+    [
+      1001001,
+      0,
+      48002015,
+      48002016
+    ]
+  ],
+  "titles": [
+    {
+      "title": "Romans 3",
+      "verse": 28,
+      "key": [
+        45,
+        3,
+        28
+      ],
+      "display": "Romans 3:28"
+    },
+    {
+      "title": "Jude 1",
+      "verse": 5,
+      "key": [
+        65,
+        1,
+        5
+      ],
+      "display": "Jude 5"
+    },
+    {
+      "title": "Song of Solomon 2",
+      "verse": 1,
+      "key": [
+        22,
+        2,
+        1
+      ],
+      "display": "Song of Solomon 2:1"
+    },
+    {
+      "title": "Psalms 23",
+      "verse": 1,
+      "key": [
+        19,
+        23,
+        1
+      ],
+      "display": "Psalm 23:1"
+    },
+    {
+      "title": "1 John 4",
+      "verse": 8,
+      "key": [
+        62,
+        4,
+        8
+      ],
+      "display": "1 John 4:8"
+    },
+    {
+      "title": "Tobit 4",
+      "verse": 1,
+      "key": null,
+      "display": null
+    },
+    {
+      "title": "Romans 17",
+      "verse": 1,
+      "key": null,
+      "display": null
+    },
+    {
+      "title": "Romans",
+      "verse": 1,
+      "key": null,
+      "display": null
+    },
+    {
+      "title": "",
+      "verse": 1,
+      "key": null,
+      "display": null
+    },
+    {
+      "title": null,
+      "verse": 1,
+      "key": null,
+      "display": null
+    }
+  ],
+  "lookups": [
+    {
+      "key": [
+        45,
+        3,
+        28
+      ],
+      "expected": [
+        {
+          "group": "commentaries",
+          "source": 1,
+          "title": "Commentary on Romans",
+          "author": "John Calvin",
+          "sections": [
+            [
+              11,
+              21,
+              31,
+              0
+            ],
+            [
+              12,
+              28,
+              28,
+              524
+            ]
+          ],
+          "best": 12,
+          "bestTitle": "Romans 3:21-31 (2 of 2)",
+          "excerpt": "28. We then conclude, etc. He now draws the main proposition, as one that is incontrovertible, and adds an explanation. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it…"
+        },
+        {
+          "group": "commentaries",
+          "source": 2,
+          "title": "Notes on the New Testament",
+          "author": "Albert Barnes",
+          "sections": [
+            [
+              13,
+              0,
+              0,
+              0
+            ]
+          ],
+          "best": 13,
+          "bestTitle": "Romans 3",
+          "excerpt": "The design of the chapter."
+        },
+        {
+          "group": "standards",
+          "source": 3,
+          "title": "Westminster Confession",
+          "author": null,
+          "sections": [
+            [
+              15,
+              28,
+              28,
+              48
+            ]
+          ],
+          "best": 15,
+          "bestTitle": "Of Justification",
+          "excerpt": "Faith is the alone instrument of justification. Rom. 3:28."
+        },
+        {
+          "group": "standards",
+          "source": 4,
+          "title": "Heidelberg Catechism",
+          "author": "Zacharias Ursinus",
+          "sections": [
+            [
+              16,
+              21,
+              28,
+              57
+            ]
+          ],
+          "best": 16,
+          "bestTitle": "Question 60",
+          "excerpt": "How art thou righteous before God? Only by a true faith (Rom. 3:21-28)."
+        },
+        {
+          "group": "fathers",
+          "source": 6,
+          "title": "City of God",
+          "author": "Augustine of Hippo",
+          "sections": [
+            [
+              19,
+              28,
+              28,
+              24
+            ],
+            [
+              18,
+              28,
+              28,
+              6
+            ]
+          ],
+          "best": 19,
+          "bestTitle": "Book X — 3",
+          "excerpt": "See Romans 3:20-28; and 3:28 again."
+        },
+        {
+          "group": "fathers",
+          "source": 5,
+          "title": "Enchiridion",
+          "author": "Augustine of Hippo",
+          "sections": [
+            [
+              17,
+              28,
+              28,
+              543
+            ]
+          ],
+          "best": 17,
+          "bestTitle": null,
+          "excerpt": "…the whole matter turns on it. In the first place it must be shown what faith is, since the whole matter turns on it. So the apostle says, Romans 3:28 and again elsewhere. In the first place it must be shown what faith is, since the whole matter turns on it. In the first place it must be shown what faith is, since…"
+        },
+        {
+          "group": "others",
+          "source": 7,
+          "title": "Sermons",
+          "author": "Jonathan Edwards",
+          "sections": [
+            [
+              20,
+              28,
+              28,
+              28
+            ]
+          ],
+          "best": 20,
+          "bestTitle": "Justification by Faith Alone",
+          "excerpt": "𝔸 rare letter first, then Rom. iii. 28 follows."
+        },
+        {
+          "group": "others",
+          "source": 9,
+          "title": "Zeal",
+          "author": "Anon",
+          "sections": [
+            [
+              22,
+              28,
+              28,
+              0
+            ]
+          ],
+          "best": 22,
+          "bestTitle": "I",
+          "excerpt": "Rom. iii. 28."
+        },
+        {
+          "group": "others",
+          "source": 8,
+          "title": "Æterna",
+          "author": "Anon",
+          "sections": [
+            [
+              21,
+              28,
+              28,
+              0
+            ]
+          ],
+          "best": 21,
+          "bestTitle": "I",
+          "excerpt": "Rom. iii. 28."
+        }
+      ]
+    },
+    {
+      "key": [
+        45,
+        3,
+        21
+      ],
+      "expected": [
+        {
+          "group": "commentaries",
+          "source": 1,
+          "title": "Commentary on Romans",
+          "author": "John Calvin",
+          "sections": [
+            [
+              11,
+              21,
+              21,
+              0
+            ]
+          ],
+          "best": 11,
+          "bestTitle": "Romans 3:21-31 (1 of 2)",
+          "excerpt": "21. But now the righteousness of God. Paul turns here."
+        },
+        {
+          "group": "commentaries",
+          "source": 2,
+          "title": "Notes on the New Testament",
+          "author": "Albert Barnes",
+          "sections": [
+            [
+              13,
+              0,
+              0,
+              0
+            ]
+          ],
+          "best": 13,
+          "bestTitle": "Romans 3",
+          "excerpt": "The design of the chapter."
+        },
+        {
+          "group": "standards",
+          "source": 4,
+          "title": "Heidelberg Catechism",
+          "author": "Zacharias Ursinus",
+          "sections": [
+            [
+              16,
+              21,
+              28,
+              57
+            ]
+          ],
+          "best": 16,
+          "bestTitle": "Question 60",
+          "excerpt": "How art thou righteous before God? Only by a true faith (Rom. 3:21-28)."
+        },
+        {
+          "group": "fathers",
+          "source": 6,
+          "title": "City of God",
+          "author": "Augustine of Hippo",
+          "sections": [
+            [
+              19,
+              20,
+              28,
+              4
+            ]
+          ],
+          "best": 19,
+          "bestTitle": "Book X — 3",
+          "excerpt": "See Romans 3:20-28; and 3:28 again."
+        }
+      ]
+    },
+    {
+      "key": [
+        45,
+        3,
+        2
+      ],
+      "expected": [
+        {
+          "group": "commentaries",
+          "source": 2,
+          "title": "Notes on the New Testament",
+          "author": "Albert Barnes",
+          "sections": [
+            [
+              13,
+              0,
+              0,
+              0
+            ]
+          ],
+          "best": 13,
+          "bestTitle": "Romans 3",
+          "excerpt": "The design of the chapter."
+        }
+      ]
+    },
+    {
+      "key": [
+        45,
+        4,
+        1
+      ],
+      "expected": [
+        {
+          "group": "others",
+          "source": 8,
+          "title": "Æterna",
+          "author": "Anon",
+          "sections": [
+            [
+              21,
+              1,
+              1,
+              0
+            ]
+          ],
+          "best": 21,
+          "bestTitle": "I",
+          "excerpt": "Rom. iii. 28."
+        }
+      ]
+    },
+    {
+      "key": [
+        1,
+        1,
+        1
+      ],
+      "expected": []
+    }
+  ],
+  "related": [
+    {
+      "key": [
+        45,
+        3,
+        28
+      ],
+      "bible": 10,
+      "expected": [
+        {
+          "reference": "James 2:24–26",
+          "unit": 102,
+          "words": "Verse 24, and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel. Verse 25, and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel.…"
+        },
+        {
+          "reference": "Galatians 2:16",
+          "unit": 101,
+          "words": "Knowing that a man is not justified by the works of the law."
+        },
+        {
+          "reference": "Hebrews 6:20–7:3",
+          "unit": 103,
+          "words": "Whither the forerunner is for us entered."
+        },
+        {
+          "reference": "Jude 5",
+          "unit": 104,
+          "words": "I will therefore put you in remembrance."
+        }
+      ]
+    },
+    {
+      "key": [
+        1,
+        1,
+        1
+      ],
+      "bible": 10,
+      "expected": [
+        {
+          "reference": "Galatians 2:15–16",
+          "unit": 101,
+          "words": "We who are Jews by nature, Knowing that a man is not justified by the works of the law."
+        }
+      ]
+    },
+    {
+      "key": [
+        45,
+        3,
+        28
+      ],
+      "bible": 1,
+      "expected": []
+    },
+    {
+      "key": [
+        2,
+        1,
+        1
+      ],
+      "bible": 10,
+      "expected": []
+    }
+  ]
+}

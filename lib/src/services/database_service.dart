@@ -12,6 +12,7 @@ import 'search/semantic_search.dart';
 import 'search/search_spelling.dart';
 import 'search/spelling_index.dart';
 import 'packs/pack_service.dart';
+import 'scripture_index.dart';
 import 'scripture_reference.dart';
 
 class DatabaseService {
@@ -1206,6 +1207,14 @@ class DatabaseService {
       LIMIT 1
     ''', [id]);
     return results.isNotEmpty ? results.first : null;
+  }
+
+  /// Whether [sourceId] is a Bible the verse sheet's index numbers fit
+  /// ([kjvNumberedBibles]).
+  Future<bool> isKjvNumbered(int sourceId) async {
+    final rows = await database
+        .rawQuery('SELECT slug FROM sources WHERE id = ?', [sourceId]);
+    return rows.isNotEmpty && kjvNumberedBibles.contains(rows.first['slug']);
   }
 
   /// Get tags for content unit

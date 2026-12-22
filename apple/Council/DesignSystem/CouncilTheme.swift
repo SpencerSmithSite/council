@@ -51,6 +51,25 @@ extension View {
         modifier(ScreenBackground(grouped: grouped))
     }
 
+    /// A list or form that sits straight on its sheet's own Liquid Glass: no
+    /// page is painted, which would hide the glass, and the rows keep their
+    /// solid surface. For a sheet that opens at part height over what it is
+    /// about; use on the root view inside its `NavigationStack`, in place of
+    /// `councilScreenBackground`.
+    ///
+    /// The themed page is painted as in any sheet where the system makes the
+    /// sheet solid by itself, in a plain colour that light rows disappear
+    /// into. There is no glass to hide then:
+    ///
+    /// * on iOS at full height, so say when it is there (`isFullHeight`);
+    /// * on the Mac always. AppKit backs a sheet with its own `.sheet`
+    ///   material, which on macOS 27.3 is one flat colour over any window,
+    ///   and `presentationBackground` only paints over it (checked on screen,
+    ///   2026-12-22). The buttons in its bars can still be glass.
+    func councilGlassPage(isFullHeight: Bool = false) -> some View {
+        modifier(GlassPage(isFullHeight: isFullHeight))
+    }
+
     /// A themed list or form row: the palette's surface behind it and its
     /// separator between rows. Does nothing for Default.
     func councilListRow() -> some View {
@@ -223,6 +242,24 @@ private struct ScreenBackground: ViewModifier {
         if !palette.isSystem || grouped { return AnyShapeStyle(palette.background) }
         return AnyShapeStyle(.background)
     }
+}
+
+private struct GlassPage: ViewModifier {
+    let isFullHeight: Bool
+    @Environment(\.councilPalette) private var palette
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content.modifier(ScreenBackground(grouped: false))
+        #else
+        // A style either way, so the list keeps its place as the sheet grows.
+        content
+            .scrollContentBackground(.hidden)
+            .containerBackground(isFullHeight ? page : AnyShapeStyle(.clear), for: .navigation)
+        #endif
+    }
+
+    private var page: AnyShapeStyle { AnyShapeStyle(palette.background) }
 }
 
 private struct ListRowStyle: ViewModifier {

@@ -38,6 +38,12 @@
       ]
     },
     {
+      "id": "f-bible-bsb",
+      "authors": [
+        "Berean Standard Bible"
+      ]
+    },
+    {
       "id": "f-bible-asv",
       "authors": [
         "American Standard Version"
@@ -781,6 +787,15 @@
       "description": "The World English Bible, a modern public-domain translation updated from the American Standard Version, with the Deuterocanon.",
       "fragments": [
         "f-bible-web"
+      ]
+    },
+    {
+      "id": "bible-bsb",
+      "kind": "scripture",
+      "name": "Berean Standard Bible",
+      "description": "The Berean Standard Bible, a modern English translation from the Hebrew and Greek, dedicated to the public domain in 2023.",
+      "fragments": [
+        "f-bible-bsb"
       ]
     },
     {

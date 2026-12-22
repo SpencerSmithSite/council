@@ -35,6 +35,10 @@ class PassageActionBar extends StatelessWidget {
   final VoidCallback onNote;
   final VoidCallback onAsk;
 
+  /// Opens the verse sheet; null hides the button. Offered for one verse of a
+  /// Bible the index can answer for.
+  final VoidCallback? onStudy;
+
   /// Opens the colour sheet. The bar does not present it itself: the bar lives
   /// in the overlay above every route, so whoever owns it has to be able to
   /// stand it down while the sheet is up.
@@ -50,6 +54,7 @@ class PassageActionBar extends StatelessWidget {
     required this.onNote,
     required this.onAsk,
     required this.onHighlight,
+    this.onStudy,
   });
 
   @override
@@ -104,6 +109,13 @@ class PassageActionBar extends StatelessWidget {
               ),
             ),
             _Separator(colour: onBar),
+            if (onStudy case final onStudy?)
+              _Action(
+                icon: Icons.menu_book_outlined,
+                tooltip: 'About this verse',
+                colour: onBar,
+                onTap: onStudy,
+              ),
             _Action(
               icon: Icons.content_copy,
               tooltip: 'Copy',

@@ -21,9 +21,13 @@ struct SourceReaderView: View {
     /// The search this was opened from: its words are marked in the opening
     /// section, and the first is scrolled into view.
     var find: SearchHits?
+    /// Where in the opening section to open, in UTF-16 units: the place a
+    /// verse sheet's row points to.
+    var initialOffset: Int?
 
     @Environment(AppModel.self) private var model
     @Environment(ReaderStyle.self) private var style
+    @Environment(\.isLookUp) private var isLookUp
 
     @State private var reader: SourceReaderModel
     @State private var selection = PassageSelection()
@@ -42,6 +46,8 @@ struct SourceReaderView: View {
     @State private var foundInTitle: [Range<Int>] = []
     @State private var reveal = FindReveal()
     @State private var follow = SpeakingFollow()
+    /// Whether this is a Bible the verse sheet can answer for.
+    @State private var isKJVNumbered = false
     /// The reading plans through this work, so the last section of a day's
     /// portion can offer to mark it read.
     @State private var plans: [ReadingPlan] = []
@@ -49,11 +55,13 @@ struct SourceReaderView: View {
     /// and what to say there.
     @State private var marked: (sectionID: Int, plan: ReadingPlan, day: Int, text: String)?
 
-    init(sourceID: Int, title: String, initialUnitID: Int? = nil, find: SearchHits? = nil) {
+    init(sourceID: Int, title: String, initialUnitID: Int? = nil, find: SearchHits? = nil,
+         initialOffset: Int? = nil) {
         self.sourceID = sourceID
         self.title = title
         self.initialUnitID = initialUnitID
         self.find = find
+        self.initialOffset = initialOffset
         _reader = State(initialValue: SourceReaderModel(sourceID: sourceID, title: title, initialUnitID: initialUnitID))
     }
 
@@ -75,7 +83,24 @@ struct SourceReaderView: View {
             // fault as the shelf's own customisable toolbar beside its
             // search field (see `ReadView`).
             #if os(macOS)
-            .toolbar { readerToolbar }
+            // In a sheet, whose top bar has room only for Back, the same
+            // buttons go in the system's bar at its foot, giving way to the
+            // passage actions while something is selected.
+            .toolbar {
+                if !isLookUp {
+                    readerToolbar
+                } else if selection.isEmpty {
+                    ToolbarItemGroup(placement: .automatic) {
+                        Group {
+                            contentsButton
+                            readingControlsButton
+                            listenButton
+                            bookmarkButton
+                        }
+                        .sheetFootButtons()
+                    }
+                }
+            }
             #else
             .toolbar(id: "reader") { readerToolbar }
             #endif
@@ -115,6 +140,9 @@ struct SourceReaderView: View {
             // and it waited on its spinner for good.
             .task(id: model.library != nil) {
                 guard let library = model.library else { return }
+                // Before the text is up: a verse picked first would be kept
+                // without its Bible, and offer no verse sheet.
+                isKJVNumbered = (try? await library.isKJVNumbered(source: sourceID)) ?? false
                 await reader.load(library: library, annotations: model.annotations, positions: model.readingPositions,
                                   revision: model.contentRevision)
                 contentsIndex = ContentsIndex(titles: reader.sections.map(\.title))
@@ -168,7 +196,9 @@ struct SourceReaderView: View {
             .task(id: reader.currentIndex) {
                 // Throttled: a fling past fifty chapters shouldn't write fifty
                 // times. Cancelled and restarted by each new position.
-                guard reader.currentIndex != nil,
+                // A look-up from the verse sheet moves nothing: the reader is
+                // still on the Bible page underneath.
+                guard !isLookUp, reader.currentIndex != nil,
                       let index = await ReadingPlace.settled(after: .milliseconds(600), current: { reader.currentIndex })
                 else { return }
                 // Read on into the next section: the one before was read to
@@ -208,10 +238,13 @@ struct SourceReaderView: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(reader.sections) { section in
                     ReaderSection(header: section, loaded: reader.loaded[section.id],
-                                  sourceTitle: title, selection: selection,
+                                  sourceTitle: title,
+                                  bible: isKJVNumbered ? .init(id: sourceID, title: title) : nil,
+                                  selection: selection,
                                   store: model.annotations,
                                   found: section.id == initialUnitID ? found : [],
                                   foundInTitle: section.id == initialUnitID ? foundInTitle : [],
+                                  anchor: section.id == initialUnitID ? anchor : nil,
                                   reveal: reveal,
                                   speaking: speaking(in: section.id),
                                   onSpeaking: { follow.keepInView($0, reader: reader, geometry: reveal.geometry) },
@@ -236,8 +269,7 @@ struct SourceReaderView: View {
                             proxy.frame(in: .scrollView)
                         } action: { frame in
                             reader.sectionMoved(section.id, top: Double(frame.minY),
-                                                bottom: Double(frame.maxY),
-                                                line: Double(Self.readingLine))
+                                                bottom: Double(frame.maxY))
                         }
                 }
             }
@@ -256,10 +288,12 @@ struct SourceReaderView: View {
         }
     }
 
-    /// How far below the top of the visible area a section must reach to be
-    /// the one being read: a hair, so a heading that has just gone under
-    /// the bar has taken over.
-    private static let readingLine: CGFloat = 1
+    /// `initialOffset` as a range long enough to hold a word past any verse
+    /// number or blank line it begins with. None for the section's own start,
+    /// where the reader opens anyway.
+    private var anchor: Range<Int>? {
+        initialOffset.flatMap { $0 > 0 ? $0..<($0 + 40) : nil }
+    }
 
     /// Scrolls the first search mark to a quarter of the way down the
     /// screen, unless it's already comfortably in view (a hit in verse 1) or
@@ -270,7 +304,7 @@ struct SourceReaderView: View {
     /// below the section's top. Waits up to a second for the section's text
     /// to lay out and report.
     private func revealFound() async {
-        guard !found.isEmpty else { return }
+        guard !found.isEmpty || anchor != nil else { return }
         for _ in 0..<20 {
             guard !reader.scrolledSinceJump else { return }
             if let mark = reveal.mark, let top = reveal.textTop, let geometry = reveal.geometry {
@@ -384,44 +418,49 @@ struct SourceReaderView: View {
     /// Mac's: see `body`.)
     @ToolbarContentBuilder
     private var readerToolbar: some CustomizableToolbarContent {
-        ToolbarItem(id: "contents", placement: .primaryAction) {
-            Button("Contents", systemImage: "list.bullet") {
-                showingContents = true
-            }
-            .disabled(contentsIndex == nil)
-        }
+        ToolbarItem(id: "contents", placement: .primaryAction) { contentsButton }
+        ToolbarItem(id: "reading-controls", placement: .primaryAction) { readingControlsButton }
+        ToolbarItem(id: "listen", placement: .primaryAction) { listenButton }
+        ToolbarItem(id: "bookmark", placement: .primaryAction) { bookmarkButton }
+    }
 
-        ToolbarItem(id: "reading-controls", placement: .primaryAction) {
-            Button("Reading Controls", systemImage: "textformat.size") {
-                showingControls = true
-            }
-            .popover(isPresented: $showingControls) {
-                ReadingControlsView()
-                    .councilTextScale()
-                    .presentationDetents([.medium])
-                    // No dimming and the page stays live behind the sheet,
-                    // so each change can be judged on the text, as in Books.
-                    .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-                    .presentationCompactAdaptation(.sheet)
-            }
+    private var contentsButton: some View {
+        Button("Contents", systemImage: "list.bullet") {
+            showingContents = true
         }
+        .disabled(contentsIndex == nil)
+    }
 
-        ToolbarItem(id: "listen", placement: .primaryAction) {
-            let playing = isReadingThis && model.readAloud.isPlaying && selection.isEmpty
-            Button(playing ? "Pause Reading" : "Listen",
-                   systemImage: playing ? "pause.circle" : "play.circle") {
-                listen()
-            }
-            .disabled(reader.phase != .ready)
+    private var readingControlsButton: some View {
+        Button("Reading Controls", systemImage: "textformat.size") {
+            showingControls = true
         }
+        .popover(isPresented: $showingControls) {
+            ReadingControlsView()
+                .councilTextScale()
+                .presentationDetents([.medium])
+                // No dimming and the page stays live behind the sheet,
+                // so each change can be judged on the text.
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                .presentationCompactAdaptation(.sheet)
+        }
+    }
 
-        ToolbarItem(id: "bookmark", placement: .primaryAction) {
-            Button(currentIsBookmarked ? "Remove Bookmark" : "Bookmark",
-                   systemImage: currentIsBookmarked ? "bookmark.fill" : "bookmark") {
-                toggleBookmark()
-            }
-            .disabled(reader.currentID == nil)
+    private var listenButton: some View {
+        let playing = isReadingThis && model.readAloud.isPlaying && selection.isEmpty
+        return Button(playing ? "Pause Reading" : "Listen",
+                      systemImage: playing ? "pause.circle" : "play.circle") {
+            listen()
         }
+        .disabled(reader.phase != .ready)
+    }
+
+    private var bookmarkButton: some View {
+        Button(currentIsBookmarked ? "Remove Bookmark" : "Bookmark",
+               systemImage: currentIsBookmarked ? "bookmark.fill" : "bookmark") {
+            toggleBookmark()
+        }
+        .disabled(reader.currentID == nil)
     }
 
     private var currentIsBookmarked: Bool {
@@ -442,16 +481,25 @@ struct SourceReaderView: View {
     }
 }
 
+extension EnvironmentValues {
+    /// Set inside the verse sheet, where a work is looked into rather
+    /// than read: the saved place, Continue Reading and the reading streak
+    /// stay as they were. Looking up Titus must not lose Romans.
+    @Entry var isLookUp = false
+}
+
 /// One section: its title, then its text, or a stand-in of fixed height until
 /// the text arrives.
 private struct ReaderSection: View {
     let header: SectionHeader
     let loaded: LoadedSection?
     let sourceTitle: String
+    let bible: PassageSource.Bible?
     let selection: PassageSelection
     let store: AnnotationStore?
     let found: [Range<Int>]
     let foundInTitle: [Range<Int>]
+    let anchor: Range<Int>?
     let reveal: FindReveal
     let speaking: Range<Int>?
     let onSpeaking: (CGRect) -> Void
@@ -507,7 +555,8 @@ private struct ReaderSection: View {
         let source = PassageSource(unitID: loaded.unit.id,
                                    unitTitle: loaded.unit.title ?? header.title,
                                    sourceTitle: loaded.unit.sourceTitle ?? sourceTitle,
-                                   passage: loaded.passage)
+                                   passage: loaded.passage,
+                                   bible: bible)
         return PassageText(
             passage: loaded.passage,
             highlights: loaded.highlights,
@@ -521,12 +570,13 @@ private struct ReaderSection: View {
             },
             copy: selection.copyCommand,
             found: found,
-            onFoundLayout: found.isEmpty ? nil : { reveal.mark = $0 },
+            onFoundLayout: found.isEmpty && anchor == nil ? nil : { reveal.mark = $0 },
+            anchor: anchor,
             speaking: speaking,
             onSpeakingLayout: speaking == nil ? nil : onSpeaking
         )
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { top in
-            if !found.isEmpty { reveal.textTop = top }
+            if !found.isEmpty || anchor != nil { reveal.textTop = top }
             if speaking != nil { follow.textTop = top }
         }
     }

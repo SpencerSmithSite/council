@@ -15,8 +15,9 @@ enum ReadingRoute: Hashable {
     /// A work, in the continuous-scroll reader. Opens at the section holding
     /// `unitID` when given, otherwise where the reader last stopped. With
     /// `find` (a search result), the search's words are marked in that
-    /// section and the first is scrolled into view.
-    case source(id: Int, title: String, unitID: Int? = nil, find: SearchHits? = nil)
+    /// section and the first is scrolled into view. With `offset` (the verse
+    /// sheet), the words at that UTF-16 offset of the section are.
+    case source(id: Int, title: String, unitID: Int? = nil, find: SearchHits? = nil, offset: Int? = nil)
     /// One passage on its own, with its provenance, tags and bookmark.
     case passage(id: Int)
     case note(id: Int)
@@ -32,8 +33,8 @@ extension View {
     func readingDestinations() -> some View {
         navigationDestination(for: ReadingRoute.self) { route in
             switch route {
-            case .source(let id, let title, let unitID, let find):
-                SourceReaderView(sourceID: id, title: title, initialUnitID: unitID, find: find)
+            case .source(let id, let title, let unitID, let find, let offset):
+                SourceReaderView(sourceID: id, title: title, initialUnitID: unitID, find: find, initialOffset: offset)
             case .passage(let id):
                 ContentDetailView(contentID: id)
             case .note(let id):

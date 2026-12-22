@@ -234,7 +234,8 @@ is listed under *Wanted, with no clean text anywhere* above.
 ## Have — verified primary text
 
 - **Scripture** — KJV, ASV, World English Bible, Douay-Rheims (Challoner),
-  Brenton's Septuagint.
+  Brenton's Septuagint. The Berean Standard Bible is ingested and waits for the
+  next corpus load (`docs/handoff-2026-12-22-berean-bible.md`, issue 306).
 - **Early Church** — the New Advent patristic corpus, ~389 works in the Schaff
   Ante-Nicene / Nicene and Post-Nicene translations, with translator and
   edition recorded per work.
@@ -1118,6 +1119,18 @@ cases you are in:
   which sources moved. Readers' highlights, notes and bookmarks on those
   sources are keyed on the old ids and are not carried over yet; see *Keep
   notes, highlights and bookmarks when a work is replaced* under *App work*.
+
+**Then the verse sheet's index**, `assets/scripture_index.db.gz`: which
+sections comment on or cite which verses, by unit id. Like the bundled core it
+ships inside the apps, so a new work appears under a verse from the next app
+release, not from the pack alone. A new commentary also needs an entry in
+`tools/data/commentaries.json`. Raise `INDEX_VERSION` in the tool and `version`
+in both apps' `ScriptureIndex`, or a reader's unpacked copy is never replaced:
+
+```bash
+python3 tools/build_scripture_index.py --db assets/theology.db           # report
+python3 tools/build_scripture_index.py --db assets/theology.db --write
+```
 
 The bundled core (`assets/theology.db.gz`) is inside the binary, so a change to
 it always needs a release regardless — bump `DatabaseService.corpusVersion`.

@@ -85,21 +85,32 @@ final class SourceReaderModel {
     /// after a jump until the section landed on reports in.
     private(set) var topID: Int?
 
-    /// Where each section on screen sits, from the top of the visible area.
-    @ObservationIgnored private var spans: [Int: ReadingLine.Span] = [:]
+    /// Where the sections sit, from the top of the visible area, and which
+    /// of them are on screen.
+    @ObservationIgnored private var laidOut = ReadingLine.Sections<Int>()
 
     /// Section `id` was laid out at `top...bottom`; the section at the top is
-    /// decided again from every span, so one already across the line when its
-    /// neighbours change height is still found (`ReadingLine`).
-    func sectionMoved(_ id: Int, top: Double, bottom: Double, line: Double) {
-        spans[id] = ReadingLine.Span(top: top, bottom: bottom)
-        if let at = ReadingLine.section(at: line, in: spans), topID != at { topID = at }
+    /// decided again from every section on screen, so one already across the
+    /// line when its neighbours change height is still found (`ReadingLine`).
+    func sectionMoved(_ id: Int, top: Double, bottom: Double) {
+        laidOut.moved(id, to: ReadingLine.Span(top: top, bottom: bottom))
+        findTop()
     }
 
-    /// Section `id` left the lazy stack; its last span no longer says anything.
+    /// Section `id` left the lazy stack; its last position no longer says
+    /// anything.
     func sectionLeft(_ id: Int) {
-        spans[id] = nil
+        laidOut.left(id)
     }
+
+    private func findTop() {
+        if let at = laidOut.section(at: Self.readingLine), topID != at { topID = at }
+    }
+
+    /// How far below the top of the visible area a section must reach to be
+    /// the one being read: a hair, so a heading that has just gone under
+    /// the bar has taken over.
+    private static let readingLine: Double = 1
 
     var currentIndex: Int? {
         currentID.flatMap { indexByID[$0] }
@@ -247,8 +258,11 @@ final class SourceReaderModel {
         if !scrolledSinceJump, openingID == target { topID = target }
     }
 
-    /// A section came on screen: make sure it and its neighbours are fetched.
+    /// A section came on screen: it may be the one at the top now, and it
+    /// and its neighbours should be fetched.
     func sectionAppeared(_ id: Int) {
+        laidOut.appeared(id)
+        findTop()
         guard let index = indexByID[id] else { return }
         let wanted = window(around: index).filter { loaded[$0] == nil && !inFlight.contains($0) }
         guard !wanted.isEmpty else { return }

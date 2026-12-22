@@ -45,6 +45,9 @@ struct PassageText: View {
     /// Where the first of `found` landed, in this view's coordinates, once
     /// the text is laid out at its width: the reader scrolls it into view.
     var onFoundLayout: ((CGRect) -> Void)?
+    /// A place to open at, unmarked, as offsets into the unit's content:
+    /// reported to `onFoundLayout` when there is nothing `found`.
+    var anchor: Range<Int>?
     /// The words read-aloud is saying, as offsets into the unit's content,
     /// marked in the accent so a listener can follow.
     var speaking: Range<Int>?
@@ -69,7 +72,7 @@ struct PassageText: View {
         PassageRendering(passage: passage, highlights: highlights, selected: selected,
                          typography: style.typography, dynamicType: dynamicTypeSize,
                          dark: colorScheme == .dark, textColor: textColor, accent: accent,
-                         found: found, speaking: speaking)
+                         found: found, anchor: anchor, speaking: speaking)
     }
 
     /// Default draws with the system's own label colour, which follows
@@ -209,9 +212,9 @@ private struct PassageTextView: UIViewRepresentable {
         /// set of marks and width (the view lays out again for every scroll
         /// past, and the screen only needs to know once).
         func reportFound() {
-            guard let onFound, let view, let rendering, let first = rendering.found.first, let layout,
+            guard let onFound, let view, let rendering, let first = rendering.found.first ?? rendering.anchor, let layout,
                   let layoutManager = view.textLayoutManager, view.bounds.width > 0 else { return }
-            let key = FoundReport(found: rendering.found, width: view.bounds.width)
+            let key = FoundReport(found: rendering.found, anchor: rendering.anchor, width: view.bounds.width)
             guard key != reported,
                   let range = PassageLayout.displayRange(ofContent: first, passage: rendering.passage,
                                                          ranges: layout.ranges),
@@ -290,7 +293,13 @@ private struct PassageTextView: UIViewRepresentable {
             var askAttributes: UIMenuElement.Attributes = []
             if actions.ask == nil { askAttributes.insert(.disabled) }
 
-            return UIMenu(title: actions.title, children: [
+            let study: [UIMenuElement] = actions.study.map { study in
+                [UIMenu(options: .displayInline, children: [
+                    UIAction(title: "About This Verse", image: UIImage(systemName: "text.book.closed")) { _ in study() },
+                ])]
+            } ?? []
+
+            return UIMenu(title: actions.title, children: study + [
                 UIMenu(options: .displayInline, children: [
                     UIAction(title: "Copy", image: UIImage(systemName: "doc.on.doc")) { _ in actions.copy() },
                     UIAction(title: "Share…", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
@@ -542,9 +551,9 @@ private struct PassageTextView: NSViewRepresentable {
         /// set of marks and width (the view lays out again for every scroll
         /// past, and the screen only needs to know once).
         func reportFound() {
-            guard let onFound, let view, let rendering, let first = rendering.found.first, let layout,
+            guard let onFound, let view, let rendering, let first = rendering.found.first ?? rendering.anchor, let layout,
                   let layoutManager = view.textLayoutManager, view.bounds.width > 0 else { return }
-            let key = FoundReport(found: rendering.found, width: view.bounds.width)
+            let key = FoundReport(found: rendering.found, anchor: rendering.anchor, width: view.bounds.width)
             guard key != reported,
                   let range = PassageLayout.displayRange(ofContent: first, passage: rendering.passage,
                                                          ranges: layout.ranges),
@@ -568,6 +577,10 @@ private struct PassageTextView: NSViewRepresentable {
             let menu = NSMenu(title: actions.title)
             let dark = view?.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
 
+            if let study = actions.study {
+                menu.addItem(ClosureMenuItem("About This Verse", symbol: "text.book.closed", action: study))
+                menu.addItem(.separator())
+            }
             menu.addItem(ClosureMenuItem("Copy", symbol: "doc.on.doc", action: actions.copy))
             // The system's own Share submenu, with every service the Mac offers.
             let share = NSSharingServicePicker(items: [actions.shareText]).standardShareMenuItem
@@ -774,5 +787,6 @@ private nonisolated final class ClosureMenuItem: NSMenuItem {
 /// need no second report.
 private struct FoundReport: Equatable {
     let found: [Range<Int>]
+    let anchor: Range<Int>?
     let width: CGFloat
 }
