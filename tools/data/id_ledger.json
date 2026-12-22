@@ -1,6 +1,6 @@
 {
  "format": 2,
- "maxUnitId": 215400,
+ "maxUnitId": 216589,
  "sources": {
   "553": {
    "url": "https://www.newadvent.org/fathers/0622.htm",
@@ -7273,6 +7273,14 @@
    "max": 215400,
    "count": 432,
    "hash": "3d8f5a433c286e29"
+  },
+  "1800": {
+   "url": "https://berean.bible/",
+   "title": "The Holy Bible: Berean Standard Bible",
+   "min": 215401,
+   "max": 216589,
+   "count": 1189,
+   "hash": "ee44d204e348ea78"
   }
  },
  "tables": {

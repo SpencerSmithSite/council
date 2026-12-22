@@ -53,6 +53,41 @@
         }
       ]
     },
+    "f-bible-bsb": {
+      "authors": [
+        "Berean Standard Bible"
+      ],
+      "titles": [
+        "The Holy Bible: Berean Standard Bible"
+      ],
+      "tags": {
+        "angels": 117,
+        "baptism": 16,
+        "church": 50,
+        "creation": 16,
+        "eschatology": 21,
+        "faith": 106,
+        "grace": 80,
+        "holy-spirit": 56,
+        "justification": 2,
+        "last-judgment": 145,
+        "prayer": 85,
+        "salvation": 109,
+        "sanctification": 1,
+        "scripture": 33,
+        "sin": 249,
+        "worship": 92
+      },
+      "traditions": [
+        "Scripture"
+      ],
+      "works": [
+        {
+          "title": "The Holy Bible: Berean Standard Bible",
+          "author": "Berean Standard Bible"
+        }
+      ]
+    },
     "f-bible-asv": {
       "authors": [
         "American Standard Version"
@@ -4085,12 +4120,12 @@
           "author": "Methodius"
         },
         {
-          "title": "Canonical Epistle",
-          "author": "Gregory Thaumaturgus"
-        },
-        {
           "title": "The Canonical Epistle",
           "author": "Peter of Alexandria"
+        },
+        {
+          "title": "Canonical Epistle",
+          "author": "Gregory Thaumaturgus"
         },
         {
           "title": "Canticle on Edessa",
@@ -4314,15 +4349,7 @@
         },
         {
           "title": "Fragments",
-          "author": "Tatian"
-        },
-        {
-          "title": "Fragments",
           "author": "Peter of Alexandria"
-        },
-        {
-          "title": "Fragments",
-          "author": "Papias"
         },
         {
           "title": "Fragments",
@@ -4330,7 +4357,15 @@
         },
         {
           "title": "Fragments",
+          "author": "Papias"
+        },
+        {
+          "title": "Fragments",
           "author": "Caius"
+        },
+        {
+          "title": "Fragments",
+          "author": "Tatian"
         },
         {
           "title": "Fragments from the Lost Writings of Irenaeus",
@@ -4394,14 +4429,6 @@
         },
         {
           "title": "Letters",
-          "author": "Leo the Great, Pope"
-        },
-        {
-          "title": "Letters",
-          "author": "Gregory Nazianzen"
-        },
-        {
-          "title": "Letters",
           "author": "Theodoret"
         },
         {
@@ -4410,7 +4437,15 @@
         },
         {
           "title": "Letters",
+          "author": "Leo the Great, Pope"
+        },
+        {
+          "title": "Letters",
           "author": "Basil the Great"
+        },
+        {
+          "title": "Letters",
+          "author": "Gregory Nazianzen"
         },
         {
           "title": "The Life and Passion of Cyprian",
@@ -9963,6 +9998,39 @@
       ],
       "fragments": [
         "f-bible-web"
+      ]
+    },
+    "bible-bsb": {
+      "name": "Berean Standard Bible",
+      "authors": [
+        "Berean Standard Bible"
+      ],
+      "titles": [
+        "The Holy Bible: Berean Standard Bible"
+      ],
+      "tags": {
+        "angels": 117,
+        "baptism": 16,
+        "church": 50,
+        "creation": 16,
+        "eschatology": 21,
+        "faith": 106,
+        "grace": 80,
+        "holy-spirit": 56,
+        "justification": 2,
+        "last-judgment": 145,
+        "prayer": 85,
+        "salvation": 109,
+        "sanctification": 1,
+        "scripture": 33,
+        "sin": 249,
+        "worship": 92
+      },
+      "traditions": [
+        "Scripture"
+      ],
+      "fragments": [
+        "f-bible-bsb"
       ]
     },
     "bible-asv": {
