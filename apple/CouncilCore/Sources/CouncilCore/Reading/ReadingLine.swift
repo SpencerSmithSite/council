@@ -43,3 +43,22 @@ public enum ReadingLine {
         return across?.id ?? above?.id
     }
 }
+
+/// When the reader's place is saved: once the page has stayed on a section
+/// a moment, so a fling past fifty chapters doesn't write fifty times.
+public enum ReadingPlace {
+    /// Waits `pause`, then gives the section the page is on *now*
+    /// (`current`), not the one it was on when the wait began; nil if the
+    /// wait was cancelled.
+    ///
+    /// A reader opened from a link reported the sections the lazy stack
+    /// passed on the way (October) and the one it landed on (20 December)
+    /// in the same frame. The wait begun for October was the one that ran,
+    /// and the landing changed nothing after it, so October was saved as
+    /// the place, and Read Aloud began there.
+    @MainActor
+    public static func settled(after pause: Duration, current: () -> Int?) async -> Int? {
+        do { try await Task.sleep(for: pause) } catch { return nil }
+        return current()
+    }
+}

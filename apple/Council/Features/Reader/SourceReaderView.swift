@@ -153,8 +153,9 @@ struct SourceReaderView: View {
             .task(id: reader.currentIndex) {
                 // Throttled: a fling past fifty chapters shouldn't write fifty
                 // times. Cancelled and restarted by each new position.
-                guard let index = reader.currentIndex else { return }
-                do { try await Task.sleep(for: .milliseconds(600)) } catch { return }
+                guard reader.currentIndex != nil,
+                      let index = await ReadingPlace.settled(after: .milliseconds(600), current: { reader.currentIndex })
+                else { return }
                 // Read on into the next section: the one before was read to
                 // its end, and today counts as a day read (the widgets'
                 // streak). A jump from the contents doesn't count.

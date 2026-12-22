@@ -45,3 +45,27 @@ import Testing
         #expect(ReadingLine.section(at: 1, in: spans) == 2)
     }
 }
+
+@MainActor
+@Suite struct ReadingPlaceTests {
+    final class Page {
+        var section: Int?
+        init(_ section: Int?) { self.section = section }
+    }
+
+    /// The link case: the wait begins on a section passed on the way, and
+    /// the page lands on another before it ends. The landing is saved.
+    @Test func thePlaceSavedIsWhereThePageIsWhenTheWaitEnds() async {
+        let page = Page(72)
+        let wait = Task { await ReadingPlace.settled(after: .milliseconds(200)) { page.section } }
+        try? await Task.sleep(for: .milliseconds(20))
+        page.section = 85
+        #expect(await wait.value == 85)
+    }
+
+    @Test func aCancelledWaitSavesNothing() async {
+        let wait = Task { await ReadingPlace.settled(after: .seconds(5)) { 85 } }
+        wait.cancel()
+        #expect(await wait.value == nil)
+    }
+}
