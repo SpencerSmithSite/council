@@ -313,13 +313,18 @@ for the review (Captain, 2026-12-22):
    Push the fixes together in one go, then ask once more, because a new commit
    is not reviewed until someone asks.
 4. If CodeRabbit answers that the limit is reached, wait for the time it gives
-   and ask again. `@coderabbitai rate limit`, as a comment by itself, shows
-   when the next review is available and doesn't use one up. Never merge
-   without the review because of the limit.
+   and ask again. Never merge without the review because of the limit.
 
 **A green or skipped CodeRabbit check is not a review.** It also passes when the
-review was skipped or refused by the limit. The review is in only when
-CodeRabbit has posted one that names the pull request's current head commit.
+review was skipped or refused by the limit. Nor is a reply in a thread: GitHub
+records each one as a CodeRabbit review of the newest commit, with an empty
+body. The review is in only when one of these covers the pull request's current
+head commit, which CodeRabbit names as the end of the range it reviewed
+("between X and Y"):
+
+- a CodeRabbit review whose body is not empty; or
+- when it found nothing, its summary comment on the pull request, saying "No
+  actionable comments were generated in the recent review."
 
 ## Style
 
