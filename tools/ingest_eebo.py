@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """Ingest official formularies keyed by the Text Creation Partnership (EEBO-TCP).
 
-`SOURCES.md` (*Found by comparison*, group 1) records that the TCP's
+`SOURCES.md` (*Candidate sources*, group 1) records that the TCP's
 transcriptions of early English printed books are keyed by hand, not OCR, and
 so meet this corpus's text standard, and that the 403 once recorded against
-EEBO was the Michigan reading interface, not the texts. The andcross open
-library (github.com/andcross-studio/open-library) carries about 2,450 of them
-and is how these were found. **Nothing is taken from that project's files.**
-Each text is fetched from the TCP's own public repository,
+EEBO was the Michigan reading interface, not the texts. Each text is fetched
+from the TCP's own public repository,
 `github.com/textcreationpartnership/<ID>`, the archive that holds it, as
 `SOURCES.md` requires.
 

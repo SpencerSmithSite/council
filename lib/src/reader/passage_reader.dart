@@ -188,8 +188,8 @@ class _PassageReaderState extends State<PassageReader> {
   ///
   /// A gap in the middle is swallowed deliberately: a highlight is a mark on
   /// the page, and a reader who picks verses 4 and 6 and colours them expects
-  /// a continuous stripe rather than two, which is also what every Bible app
-  /// does. The quotation, unlike the mark, does show the gap.
+  /// a continuous stripe rather than two. The quotation, unlike the mark, does
+  /// show the gap.
   (int, int) get _selectedRange {
     final segments = _selectedSegments;
     return (segments.first.start, segments.last.end);
