@@ -247,7 +247,7 @@ Three defects produce it, and they are told apart differently:
 | two works interleaved under one title | genuine text, wrong byline | `source_url` is missing; read the unit titles in order |
 
 Run all three before and after any corpus change. `TODO.md` is the running
-ledger of what each has found and what is still outstanding.
+ledger of what each has found; work still to do is in GitHub issues.
 
 ## Archives
 
@@ -574,14 +574,14 @@ Confession* (Shann, 1898) as the next two, and both are queued in `TODO.md`.
   withdrawn.
 - [x] **Martyrs Mirror** — done. van Braght, and currently the whole of the
   Anabaptist tradition.
-- [ ] **Menno Simons** — **found 2026-08-30, not yet ingested.** English
+- [x] **Menno Simons** — **found and ingested 2026-08-30**, eight of the nine. English
   Wikisource carries nine works under *The Complete Works of Menno Simons/*,
   1.04 M characters of rendered text, including *The True Christian Faith* and
   the *Reply to Gellius Faber*. Not the whole Funk edition, but it is the
   tradition's systematics, which it has never had.
-- [ ] **Dordrecht Confession (1632)** — **found 2026-08-30, not yet ingested.**
+- [x] **Dordrecht Confession (1632)** — **found and ingested 2026-08-30.**
   Wikisource, *Dordrecht Confession of Faith*, 29,459 characters, complete.
-- [ ] **Schleitheim Confession (1527)** — still not found. Gutenberg and
+- **Schleitheim Confession (1527)** ([#280](https://github.com/SpencerSmithSite/council/issues/280)) — still not found on 2026-08-30. Gutenberg and
   Wikisource both return nothing under *Schleitheim*, *Brotherly Union* or
   *seven articles*. See `TODO.md`.
 
@@ -790,7 +790,7 @@ Two things this branch still wants, both blocked on text and not on rights:
   the app already, untitled** (found 2026-12-14). Badger's Appendix B is his
   translation of it, and came in with the volume. Wikisource's own
   `Marganitha` page is a stub, which is why it was recorded as missing.
-  Naming it is on `TODO.md`.
+  Naming it is [#221](https://github.com/SpencerSmithSite/council/issues/221).
 - **Nestorius, *The Bazaar of Heracleides*** (Driver & Hodgson, 1925) — scans
   and raw OCR only, with no clean transcription to corroborate against, so the
   two-witness method has only one witness.
