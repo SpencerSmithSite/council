@@ -2,9 +2,9 @@ import CouncilCore
 import SwiftUI
 
 /// About this verse: its words, the verses related to it, and what the
-/// library says about it. The commentaries that treat it, then the creeds, the Fathers and the other
-/// works that cite it (`ScriptureIndex`). The native counterpart of
-/// lib/src/widgets/verse_sheet.dart.
+/// library says about it: the commentaries that treat it, then the creeds, the
+/// Fathers and the other works that cite it (`ScriptureIndex`). The native
+/// counterpart of lib/src/widgets/verse_sheet.dart.
 ///
 /// A work opens inside the sheet, in a stack of its own, so Back returns to
 /// the verse and closing the sheet returns to the Bible page where it was

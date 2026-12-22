@@ -265,12 +265,16 @@ final class PassageSelection {
     /// pressed segment has joined it. `ask` receives the passage when Ask is
     /// chosen (the screens pass `WindowRouter.ask(about:)`).
     func menu(store: AnnotationStore?, ask: @escaping @MainActor (PinnedPassage) -> Void) -> PassageMenu {
-        PassageMenu(
+        var study: (@MainActor () -> Void)?
+        if studyVerse != nil {
+            study = { [weak self] in self?.study() }
+        }
+        return PassageMenu(
             title: reference.isEmpty ? countLabel : reference,
             hasHighlight: hasHighlight,
             canAnnotate: store != nil,
             shareText: shareText,
-            study: studyVerse == nil ? nil : { [weak self] in self?.study() },
+            study: study,
             copy: { [weak self] in self?.copy() },
             highlight: { [weak self] colour in self?.highlight(colour, store: store) },
             removeHighlight: { [weak self] in self?.removeHighlight(store: store) },

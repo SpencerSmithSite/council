@@ -47,7 +47,7 @@ final class AppModel {
     private(set) var library: Library?
 
     /// What the library says about each verse, for the verse sheet: opened
-    /// the first time one is (`mentions(of:)`).
+    /// the first time one is (`study(_:bible:)`).
     @ObservationIgnored private var scriptureIndex: Task<ScriptureIndex, any Error>?
 
     /// Highlights and notes, in `council_user.db`. Nil until it has opened,
