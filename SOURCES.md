@@ -1314,7 +1314,10 @@ The first two are too large for git and are rebuilt with `fetch` then `parse`.
   *History of the Reformation* in his own spelling, and the corpus has a
   modernised *History*; Ambrose's *Letters* (1881) covers the few letters the
   Nicene Fathers series gives, in another translation.
-- **Not carried over:** marginal notes, drawn charts and family trees.
+- **Not carried over:** marginal notes, drawn charts and family trees. The
+  Gutenberg text of Bunyan's *Grace Abounding* (ebook 654) never had his
+  marginal summaries: its volunteers say so in a note, which the parser drops
+  with the other transcribers' notes.
 
 ## The copyright audit — 2026-08-30
 

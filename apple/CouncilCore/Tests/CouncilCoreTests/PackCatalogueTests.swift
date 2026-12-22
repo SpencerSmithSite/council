@@ -246,6 +246,16 @@ import Testing
         #expect(suggestions.first?.packID == "tradition-methodist")
     }
 
+    @Test func twoNamedAuthorsEachGetThePackWithMostOfTheirWorks() {
+        // Picked per author before sorting, so naming a second author can't
+        // reorder the first one's packs and leave the wrong one in front.
+        let named = suggest("Did Wesley and Augustine agree on grace?").filter { $0.reason == .namesAuthor }
+        #expect(Dictionary(uniqueKeysWithValues: named.map { ($0.detail, $0.packID) }) == [
+            "John Wesley": "tradition-methodist",
+            "Augustine of Hippo": "author-augustine",
+        ])
+    }
+
     @Test func orthodoxAsAnAdjectiveIsNotReadAsATradition() {
         #expect(suggest("is this an orthodox view of the incarnation?").filter { $0.reason == .traditionAbsent }.isEmpty)
     }

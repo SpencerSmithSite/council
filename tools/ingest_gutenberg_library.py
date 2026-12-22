@@ -99,10 +99,11 @@ def volume(number, work, log):
         body, count = re.subn(old, new, body, flags=re.M)
         if not count:
             raise SystemExit(f"{number}: nothing matches {old!r}")
+        log.append(("replaced" if new else "removed", old[:60], count))
     if work.get("tables"):
         body, dropped = structure.tables(body)
         log.append(("diagrams left out", "", dropped))
-    body = structure.without_apparatus(body, work.get("pages"))
+    body = structure.without_apparatus(body, work.get("pages"), log)
     if work.get("references"):
         work["passages"] = passages(body)
     blocks = structure.blocks_of(body)
@@ -141,7 +142,6 @@ def keep(parts, work, log):
     drop = re.compile(work["drop"], re.I) if work.get("drop") else None
     start = re.compile(work["start"], re.I) if work.get("start") else None
     stop = re.compile(work["stop"], re.I) if work.get("stop") else None
-    only = re.compile(work["only"], re.I) if work.get("only") else None
     hold = re.compile(work["keep"], re.I) if work.get("keep") else None
 
     def named(part):

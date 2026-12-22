@@ -99,7 +99,10 @@ changed or are new (143.7 MB):
 same single work with the same text; only the genre list and two search
 vectors (rounding, already so in the v20 corpus) differed. The committed file
 was restored, so `corpusVersion` stays 16 and no app release is needed for it.
-Do the same after any rebuild of this corpus.
+After a later rebuild, restore it only if the core's text is again unchanged
+(compare the works, units and text, not the gzip bytes); if its content did
+change, keep the rebuilt file and bump `corpusVersion`, which needs an app
+release.
 
 ### Built twice
 

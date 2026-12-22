@@ -151,8 +151,12 @@ def tables(body):
     return "\n".join(out), dropped
 
 
-def without_apparatus(body, pages=None):
-    """Page marks, picture captions, transcriber's boxes and rules, gone."""
+def without_apparatus(body, pages=None, log=None):
+    """Page marks, picture captions, transcriber's boxes and rules, gone.
+
+    With `log`, records how much went and any transcriber's note cut from the
+    back, so the report shows every removal (cubic on PR 202)."""
+    before = len(body)
     body = re.sub(r"[ \t\u00a0]+$", "", body, flags=re.M)
     body = re.sub(r"^\ufeff", "", body)
     body = re.sub(r"\(_(\d+)_\)", r"(\1)", body)      # an italic footnote marker
@@ -171,7 +175,9 @@ def without_apparatus(body, pages=None):
     for m in re.finditer(r"^[ *\[]*Transcr?i\w*er[’'`]?s?[’'`]? (?:Notes?|Changes)\b.*$|^ *Obvious punctuation and spelling errors",
                          body, re.M | re.I):                    # what the transcriber says at the back
         rest = body[m.start():]
-        if len(rest) < len(body) * 0.05 and not re.search(r"^ *(?:FOOTNOTES?|NOTES)\b", rest, re.M):
+        if len(rest) < len(body) * 0.05 and not re.search(r"^ *(?:FOOTNOTES?|NOTES)\b", rest, re.M | re.I):
+            if log is not None:
+                log.append(("transcriber's note at the back left out", m.group(0).strip()[:60], len(rest)))
             body = body[:m.start()]
             break
     if pages == "pg":
@@ -188,6 +194,8 @@ def without_apparatus(body, pages=None):
     body = re.sub(r"\^\{([^}\n]{1,40})\}", lambda m: m.group(1).replace("_", ""), body)
     body = re.sub(r"\^(\d+)", lambda m: m.group(1).translate(str.maketrans("0123456789", SUPERSCRIPT)), body)
     body = re.sub(r"(?<=\w)\^(?=[A-Za-z*])", "", body)            # J^m V^c
+    if log is not None:
+        log.append(("page marks, captions and transcribers' boxes left out", "characters", before - len(body)))
     return body
 
 

@@ -307,6 +307,17 @@ void main() {
       expect(suggestions.first.packId, 'tradition-methodist');
     });
 
+    test('two named authors each get the pack with most of their works', () {
+      // Picked per author before sorting, so naming a second author can't
+      // reorder the first one's packs and leave the wrong one in front.
+      final suggestions = suggest('Did Wesley and Augustine agree on grace?')
+          .where((s) => s.reason == SuggestionReason.namesAuthor);
+      expect({for (final s in suggestions) s.detail: s.packId}, {
+        'John Wesley': 'tradition-methodist',
+        'Augustine of Hippo': 'author-augustine',
+      });
+    });
+
     test('"orthodox" as an adjective is not read as a tradition', () {
       // "orthodox Christology" is not a question about the Eastern church, and
       // a notice that misreads the question teaches people to ignore notices.

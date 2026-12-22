@@ -15,11 +15,12 @@ import ingest_gutenberg_library as library
 from gutenberg_structure import MAX, SMALL, TOKEN
 
 
-def book_blocks(number, work):
+def book_blocks(number, work, log):
     body = gutenberg.body_of(library.source_text(number), number)
     if work.get("tables"):
-        body, _ = structure.tables(body)
-    body = structure.without_apparatus(body, work.get("pages"))
+        body, dropped = structure.tables(body)
+        log.append(("diagrams left out", "", dropped))
+    body = structure.without_apparatus(body, work.get("pages"), log)
     return structure.blocks_of(body)
 
 
@@ -75,13 +76,15 @@ def in_order(candidates):
 
 
 def dictionary(number, work, log):
-    blocks = book_blocks(number, work)
+    blocks = book_blocks(number, work, log)
     begin = next(i for i, b in enumerate(blocks) if b.text.startswith(work["first"])
                  and len(b.text) > 40)
     last = re.compile(work["last_page"])
     end = next((i for i in range(begin + 100, len(blocks)) if last.match(blocks[i].text)),
                len(blocks))
     front, back = blocks[:begin], blocks[end:]
+    log.append(("before the first headword", front[0].text[:60] if front else "", sum(len(b.text) for b in front)))
+    log.append(("after the last page", back[0].text[:60] if back else "", sum(len(b.text) for b in back)))
     blocks, notes, _ = structure.lift_footnotes(blocks[begin:end] + [
         b for b in blocks[end:] if re.match(r"^Footnote|^\[Footnote", b.text)],
         define=("word",))
@@ -417,7 +420,7 @@ def verse_number(before, number, line):
 # --- single pieces out of a volume -------------------------------------------
 
 def philadelphia(number, work, log):
-    blocks = book_blocks(number, work)
+    blocks = book_blocks(number, work, log)
     blocks, notes, _ = structure.lift_footnotes(blocks, define=("bracket",))
     start, stop = (re.compile(p, re.I) for p in work["piece"])
 
@@ -430,6 +433,8 @@ def philadelphia(number, work, log):
         out = next(i for i, b in enumerate(blocks) if i > 60 and re.match(skip[0], flat(b), re.I)
                    and re.match(r"^OCTOBER", flat(blocks[i + 1])))
         back = next(i for i in range(out, len(blocks)) if re.match(skip[1], flat(blocks[i]), re.I))
+        log.append(("the theses between the letters, left out", flat(blocks[out])[:60],
+                    sum(len(b.text) for b in blocks[out:back])))
         blocks = blocks[:out] + blocks[back:]
     begin = next(i for i, b in enumerate(blocks) if (b.gap >= 2 or skip) and start.match(flat(b)))
     end = next(i for i in range(begin + 5, len(blocks))

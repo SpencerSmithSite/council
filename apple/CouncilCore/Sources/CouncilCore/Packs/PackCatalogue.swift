@@ -581,6 +581,23 @@ public struct PackCatalogue: Sendable {
         // Swift's sort is stable; Dart's is stable for lists of up to 32 (an
         // insertion sort) and not beyond. Suggestions are one per pack at most,
         // and far fewer in practice, so ties keep catalogue order in both.
+        // A named author is offered from one collection: the one holding the
+        // most of their own writing, then the narrowest, then the first in the
+        // catalogue. Narrowest alone sent "What did Wesley teach?" to Holiness,
+        // which holds one of his works, once the Gutenberg library made
+        // Methodist (22 of them) the larger pack (2026-12-22). Chosen here
+        // rather than in the sort, because a rule that only compares two
+        // suggestions naming the same author is not one consistent order once
+        // a question names two. (The same step in Dart.)
+        var forAuthor: [String: Int] = [:]
+        for (index, suggestion) in suggestions.enumerated() where suggestion.reason == .namesAuthor {
+            if let best = forAuthor[suggestion.detail], !fitsAuthorBetter(suggestion, suggestions[best]) { continue }
+            forAuthor[suggestion.detail] = index
+        }
+        suggestions = suggestions.enumerated().filter { index, suggestion in
+            suggestion.reason != .namesAuthor || forAuthor[suggestion.detail] == index
+        }.map(\.element)
+
         suggestions.sort { a, b in compare(a, b) < 0 }
 
         var seen = Set<String>()
@@ -594,15 +611,6 @@ public struct PackCatalogue: Sendable {
             if byFocus != 0 { return byFocus }
             return worksCount(b.packID) - worksCount(a.packID)
         }
-        // A named author goes to the collection with the most of their own
-        // writing, and only then the narrowest. Narrowest alone sent "What did
-        // Wesley teach?" to Holiness, which holds one of his works, once the
-        // Gutenberg library made Methodist (22 of them) the larger pack
-        // (2026-12-22).
-        if a.reason == .namesAuthor, a.detail == b.detail {
-            let byAuthor = worksCount(b.packID, by: b.detail) - worksCount(a.packID, by: a.detail)
-            if byAuthor != 0 { return byAuthor }
-        }
         return worksCount(a.packID) - worksCount(b.packID)
     }
 
@@ -611,6 +619,15 @@ public struct PackCatalogue: Sendable {
     /// How many of `author`'s works `packID` holds. (`_worksBy` in Dart.)
     private func worksCount(_ packID: String, by author: String) -> Int {
         works(in: packID).filter { $0.author == author }.count
+    }
+
+    /// Whether `a` holds more of its author's works than `b`, or as many in a
+    /// narrower collection. Ties go to `b`, the one met first in the catalogue.
+    /// (`_fitsAuthorBetter` in Dart.)
+    private func fitsAuthorBetter(_ a: PackSuggestion, _ b: PackSuggestion) -> Bool {
+        let byAuthor = worksCount(a.packID, by: a.detail) - worksCount(b.packID, by: b.detail)
+        if byAuthor != 0 { return byAuthor > 0 }
+        return worksCount(a.packID) < worksCount(b.packID)
     }
 
     /// How many traditions a collection spans. One means it is *about* a
