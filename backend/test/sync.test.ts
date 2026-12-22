@@ -58,6 +58,37 @@ describe("Sync", () => {
     expect(seen.body.items).toEqual([{ kind: "note", id: "n1", updated_at: 3000, deleted: true, data: null }]);
   });
 
+  it("sends back the row it kept, to a device that has already seen it", async () => {
+    const { phone, mac } = await syncAccount();
+    await sync(phone, 0, [note("n1", 2000, "second")]);
+    const cursor = (await sync(mac, 0)).body.cursor;
+    // The Mac edits it with a slow clock, so its edit loses.
+    const r = await sync(mac, cursor, [note("n1", 1500, "mine"), note("n2", 1500, "new")]);
+    expect(r.body.items.map((i: { id: string; data: { body: string } }) => [i.id, i.data.body])).toEqual([["n2", "new"], ["n1", "second"]]);
+    expect(r.body.cursor).toBeGreaterThan(cursor);
+  });
+
+  it("does not let a retry from a fast clock undo what came between", async () => {
+    const { phone, mac } = await syncAccount();
+    const start = clock.now;
+    try {
+      const fast = note("n1", start + 60 * 60 * 1000, "from the fast clock");
+      await sync(phone, 0, [fast]);
+      clock.now = start + 30 * 60 * 1000;
+      await sync(mac, 0, [note("n1", clock.now, "from the Mac")]);
+      for (const minutes of [31, 55, 120]) {
+        clock.now = start + minutes * 60 * 1000;
+        const again = await sync(phone, 0, [fast]);
+        expect(again.body.items[0].data).toEqual({ body: "from the Mac" });
+      }
+      // A new edit on that device still counts.
+      const next = await sync(phone, 0, [note("n1", start + 200 * 60 * 1000, "edited again")]);
+      expect(next.body.items[0].data).toEqual({ body: "edited again" });
+    } finally {
+      clock.now = start;
+    }
+  });
+
   it("treats a clock far in the future as now", async () => {
     const { phone } = await syncAccount();
     const r = await sync(phone, 0, [note("n1", clock.now + 365 * 864e5, "future")]);
@@ -71,6 +102,8 @@ describe("Sync", () => {
     expect((await sync(phone, 0, [{ kind: "note", id: "bad id!", updated_at: 1, data: {} }])).status).toBe(400);
     expect((await sync(phone, 0, [{ kind: "note", id: "n", updated_at: 1 }])).status).toBe(400);
     expect((await sync(phone, 0, [note("big", 1, "x".repeat(70_000))])).status).toBe(413);
+    // 30,000 letters, but three bytes each.
+    expect((await sync(phone, 0, [note("big", 1, "ἀ".repeat(30_000))])).status).toBe(413);
     expect((await sync(phone, 0, Array.from({ length: 501 }, (_, i) => note(`n${i}`, 1, "x")))).status).toBe(413);
   });
 

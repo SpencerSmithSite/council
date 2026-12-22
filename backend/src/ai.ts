@@ -1,6 +1,6 @@
-import { entitlementsFor, requireSession } from "./accounts";
+import { entitlementsFor, requireSession, type Entitlements } from "./accounts";
 import { AI_MAX_INPUT_CHARS, AI_MODEL, AI_MONTHLY_CAP_MICRO_USD, TRIAL_QUESTION_CAP } from "./config";
-import type { ChatRequest, Deps, Env } from "./env";
+import type { ChatRequest, ChatStream, Deps, Env } from "./env";
 import { HttpError, monthOf, readJson, startOfNextMonth } from "./http";
 
 interface OpenAiMessage {
@@ -19,6 +19,11 @@ export function toChatRequest(body: { messages?: unknown; max_tokens?: unknown }
   for (const raw of body.messages as OpenAiMessage[]) {
     const text = textOf(raw?.content);
     chars += text.length;
+    if (text.trim() === "") {
+      // An answer that was stopped before it began. Nothing else may be blank.
+      if (raw?.role === "assistant") continue;
+      throw new HttpError(400, "bad_request", "A message has no text.");
+    }
     if (raw?.role === "system" || raw?.role === "developer") system.push(text);
     else if (raw?.role === "user" || raw?.role === "assistant") {
       const last = messages.at(-1);
@@ -42,8 +47,12 @@ export function toChatRequest(body: { messages?: unknown; max_tokens?: unknown }
 function textOf(content: unknown): string {
   if (typeof content === "string") return content;
   if (Array.isArray(content)) {
+    // Left out unsaid, a picture would be answered as if it had been seen.
     return content
-      .map((part) => (part && typeof part === "object" && (part as { type?: string }).type === "text" ? String((part as { text?: unknown }).text ?? "") : ""))
+      .map((part: { type?: unknown; text?: unknown } | null) => {
+        if (part?.type === "text" && typeof part.text === "string") return part.text;
+        throw new HttpError(400, "bad_request", "Message content must be text.");
+      })
       .join("");
   }
   throw new HttpError(400, "bad_request", "Message content must be text.");
@@ -53,13 +62,19 @@ export function costMicroUsd(inputTokens: number, outputTokens: number): number 
   return Math.ceil(inputTokens * AI_MODEL.inputMicroUsdPerToken + outputTokens * AI_MODEL.outputMicroUsdPerToken);
 }
 
-/** What the person has used this month, and their cap, for Settings. */
-export async function usageFor(db: D1Database, userId: string, now: number) {
+type AiSubscription = NonNullable<Entitlements["aiSubscription"]>;
+
+/**
+ * What the person has used this month, and their cap, for Settings. The cap is
+ * counted for the account and for the plan, and whichever has more used holds:
+ * a plan can come from an account since deleted.
+ */
+export async function usageFor(db: D1Database, userId: string, now: number, plan?: AiSubscription) {
   const row = await db
     .prepare("SELECT micro_usd, questions FROM ai_usage WHERE user_id = ? AND period = ?")
     .bind(userId, monthOf(now))
     .first<{ micro_usd: number; questions: number }>();
-  const used = row?.micro_usd ?? 0;
+  const used = Math.max(row?.micro_usd ?? 0, plan?.period === monthOf(now) ? plan.microUsd : 0);
   return {
     period: monthOf(now),
     questions: row?.questions ?? 0,
@@ -68,58 +83,144 @@ export async function usageFor(db: D1Database, userId: string, now: number) {
   };
 }
 
+/** One question's place under the month's cap (and the trial's), taken before it is asked. */
+interface Hold {
+  userId: string;
+  period: string;
+  plan: AiSubscription;
+  trial: boolean;
+  microUsd: number;
+}
+
 /**
- * POST /v1/ai/chat/completions. Checks the plan and this month's spend,
- * passes the question to Claude, streams the answer back as OpenAI-style
- * Server-Sent Events, then adds what it cost to the month's total.
+ * Takes the question's likely cost off the month before asking it, so that
+ * questions sent at the same moment can't all pass on the same total. Returns
+ * which limit is reached, if one is.
+ */
+async function takeHold(db: D1Database, hold: Hold): Promise<"month" | "trial" | null> {
+  const { userId, period, plan, trial, microUsd } = hold;
+  const onPlan = await db
+    .prepare(
+      `UPDATE subscriptions SET
+         trial_questions = trial_questions + ?1,
+         ai_micro_usd = CASE WHEN ai_period = ?2 THEN ai_micro_usd ELSE 0 END + ?3,
+         ai_period = ?2
+       WHERE source = ?4 AND original_id = ?5
+         AND (?1 = 0 OR trial_questions < ?6)
+         AND (ai_period IS NOT ?2 OR ai_micro_usd < ?7)`,
+    )
+    .bind(trial ? 1 : 0, period, microUsd, plan.source, plan.originalId, TRIAL_QUESTION_CAP, AI_MONTHLY_CAP_MICRO_USD)
+    .run();
+  if (onPlan.meta.changes === 0) {
+    const row = await db
+      .prepare("SELECT trial_questions FROM subscriptions WHERE source = ? AND original_id = ?")
+      .bind(plan.source, plan.originalId)
+      .first<{ trial_questions: number }>();
+    return trial && (row?.trial_questions ?? 0) >= TRIAL_QUESTION_CAP ? "trial" : "month";
+  }
+  const onAccount = await db
+    .prepare(
+      `INSERT INTO ai_usage (user_id, period, micro_usd, questions) VALUES (?1, ?2, ?3, 1)
+       ON CONFLICT (user_id, period) DO UPDATE SET
+         micro_usd = ai_usage.micro_usd + excluded.micro_usd, questions = ai_usage.questions + 1
+       WHERE ai_usage.micro_usd < ?4`,
+    )
+    .bind(userId, period, microUsd, AI_MONTHLY_CAP_MICRO_USD)
+    .run();
+  if (onAccount.meta.changes === 0) {
+    await planAdjustment(db, hold, -microUsd, trial ? -1 : 0).run();
+    return "month";
+  }
+  return null;
+}
+
+/** Replaces the held cost with the real one; null gives the question back. */
+async function settle(db: D1Database, hold: Hold, microUsd: number | null): Promise<void> {
+  const change = (microUsd ?? 0) - hold.microUsd;
+  const questions = microUsd === null ? -1 : 0;
+  await db.batch([
+    db
+      .prepare("UPDATE ai_usage SET micro_usd = MAX(0, micro_usd + ?), questions = MAX(0, questions + ?) WHERE user_id = ? AND period = ?")
+      .bind(change, questions, hold.userId, hold.period),
+    planAdjustment(db, hold, change, hold.trial ? questions : 0),
+  ]);
+}
+
+function planAdjustment(db: D1Database, hold: Hold, microUsd: number, questions: number): D1PreparedStatement {
+  return db
+    .prepare(
+      `UPDATE subscriptions SET
+         trial_questions = MAX(0, trial_questions + ?1),
+         ai_micro_usd = CASE WHEN ai_period = ?2 THEN MAX(0, ai_micro_usd + ?3) ELSE ai_micro_usd END
+       WHERE source = ?4 AND original_id = ?5`,
+    )
+    .bind(questions, hold.period, microUsd, hold.plan.source, hold.plan.originalId);
+}
+
+/** A cautious guess: more tokens than English takes, and the longest answer allowed. */
+function likelyCost(chat: ChatRequest): number {
+  const chars = (chat.system?.length ?? 0) + chat.messages.reduce((sum, m) => sum + m.content.length, 0);
+  return costMicroUsd(Math.ceil(chars / 3), chat.maxTokens);
+}
+
+/**
+ * POST /v1/ai/chat/completions. Checks the plan, holds the question's likely
+ * cost against this month's cap, passes the question to Claude, streams the
+ * answer back as OpenAI-style Server-Sent Events, then puts what it really cost
+ * in place of the hold. The hold stands if that can't be told, and is given back
+ * if there was no answer at all.
  */
 export async function chatCompletions(request: Request, env: Env, deps: Deps, ctx: ExecutionContext): Promise<Response> {
   const now = deps.now();
   const session = await requireSession(request, env, now);
   const db = env.DB;
   const plan = await entitlementsFor(db, session.userId, now);
-  if (!plan.ai) throw new HttpError(402, "subscription_required", "Council AI needs a Council AI subscription.");
-
-  const period = monthOf(now);
-  const usage = await db
-    .prepare("SELECT micro_usd FROM ai_usage WHERE user_id = ? AND period = ?")
-    .bind(session.userId, period)
-    .first<{ micro_usd: number }>();
-  const resetsAt = new Date(startOfNextMonth(now)).toISOString();
-  if ((usage?.micro_usd ?? 0) >= AI_MONTHLY_CAP_MICRO_USD) {
-    throw new HttpError(429, "monthly_limit_reached", "You've reached this month's Council AI limit.", { resets_at: resetsAt });
-  }
-  const trial = plan.aiTrialOnly ? plan.trialSubscription : undefined;
-  if (trial && trial.questions >= TRIAL_QUESTION_CAP) {
-    throw new HttpError(429, "trial_limit_reached", "You've used the free trial's questions. Subscribe to keep asking.");
-  }
+  if (!plan.ai || !plan.aiSubscription) throw new HttpError(402, "subscription_required", "Council AI needs a Council AI subscription.");
   if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "not_configured", "Council AI is not set up yet.");
 
   const body = await readJson<{ messages?: unknown; max_tokens?: unknown; stream?: unknown }>(request);
   const chat = toChatRequest(body);
-  const stream = await deps.chat(env, chat);
 
-  const record = async () => {
-    const { inputTokens, outputTokens } = await stream.done();
-    const cost = costMicroUsd(inputTokens, outputTokens);
-    const statements = [
-      db
-        .prepare(
-          `INSERT INTO ai_usage (user_id, period, micro_usd, questions) VALUES (?, ?, ?, 1)
-           ON CONFLICT (user_id, period) DO UPDATE SET
-             micro_usd = ai_usage.micro_usd + excluded.micro_usd, questions = ai_usage.questions + 1`,
-        )
-        .bind(session.userId, period, cost),
-    ];
-    if (trial) {
-      statements.push(
-        db
-          .prepare("UPDATE subscriptions SET trial_questions = trial_questions + 1 WHERE source = ? AND original_id = ?")
-          .bind(trial.source, trial.originalId),
-      );
-    }
-    await db.batch(statements);
+  const hold: Hold = {
+    userId: session.userId,
+    period: monthOf(now),
+    plan: plan.aiSubscription,
+    trial: plan.aiTrialOnly,
+    microUsd: likelyCost(chat),
   };
+  const reached = await takeHold(db, hold);
+  if (reached === "trial") {
+    throw new HttpError(429, "trial_limit_reached", "You've used the free trial's questions. Subscribe to keep asking.");
+  }
+  if (reached === "month") {
+    throw new HttpError(429, "monthly_limit_reached", "You've reached this month's Council AI limit.", {
+      resets_at: new Date(startOfNextMonth(now)).toISOString(),
+    });
+  }
+
+  /** `answered`: whether any of the answer came, so that it cost something. */
+  const record = async (stream: ChatStream | null, answered: boolean) => {
+    let cost: number | null = null;
+    try {
+      if (stream) {
+        const { inputTokens, outputTokens } = await stream.done();
+        cost = costMicroUsd(inputTokens, outputTokens);
+      }
+    } catch {
+      // It broke off, so what it cost isn't known: let the hold stand.
+      if (answered) return;
+    }
+    await settle(db, hold, cost).catch((error) => console.error("Council AI use not settled; the hold stands", error));
+  };
+
+  let stream: ChatStream;
+  try {
+    stream = await deps.chat(env, chat);
+  } catch (error) {
+    await record(null, false);
+    console.error("Council AI could not start", error);
+    throw upstreamError();
+  }
 
   const id = "chatcmpl-" + crypto.randomUUID();
   const created = Math.floor(now / 1000);
@@ -128,9 +229,15 @@ export async function chatCompletions(request: Request, env: Env, deps: Deps, ct
 
   if (body.stream === false) {
     let text = "";
-    for await (const piece of stream.text()) text += piece;
-    const { stopReason } = await stream.done();
-    ctx.waitUntil(record());
+    let stopReason: string | null;
+    try {
+      for await (const piece of stream.text()) text += piece;
+      ({ stopReason } = await stream.done());
+    } catch {
+      ctx.waitUntil(record(stream, text !== ""));
+      throw upstreamError();
+    }
+    ctx.waitUntil(record(stream, true));
     return Response.json({
       id,
       object: "chat.completion",
@@ -143,11 +250,21 @@ export async function chatCompletions(request: Request, env: Env, deps: Deps, ct
   const encoder = new TextEncoder();
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
   const writer = writable.getWriter();
-  const send = (data: string) => writer.write(encoder.encode(`data: ${data}\n\n`));
+  // The reader can leave before the end. The answer is still paid for, so it is
+  // read to its end all the same, and only the sending stops.
+  let reading = true;
+  const send = async (data: string) => {
+    if (!reading) return;
+    try {
+      await writer.write(encoder.encode(`data: ${data}\n\n`));
+    } catch {
+      reading = false;
+    }
+  };
   const pump = (async () => {
+    let wrote = false;
     try {
       await send(chunk({ role: "assistant" }));
-      let wrote = false;
       for await (const piece of stream.text()) {
         wrote = true;
         await send(chunk({ content: piece }));
@@ -157,16 +274,19 @@ export async function chatCompletions(request: Request, env: Env, deps: Deps, ct
       await send(chunk({}, finishReason(stopReason)));
       await send("[DONE]");
     } catch {
-      await send(JSON.stringify({ error: { message: "Council AI stopped unexpectedly. Please try again.", code: "upstream_error" } }));
-    } finally {
-      await writer.close().catch(() => {});
+      await send(JSON.stringify({ error: { message: upstreamError().message, code: "upstream_error" } }));
     }
-    await record().catch(() => {});
+    await writer.close().catch(() => {});
+    await record(stream, wrote);
   })();
   ctx.waitUntil(pump);
   return new Response(readable, {
     headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache" },
   });
+}
+
+function upstreamError(): HttpError {
+  return new HttpError(502, "upstream_error", "Council AI stopped unexpectedly. Please try again.");
 }
 
 function finishReason(stopReason: string | null): string {

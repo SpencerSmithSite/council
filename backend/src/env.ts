@@ -5,6 +5,8 @@ export interface Env {
   GOOGLE_AUDIENCES: string;
   APPLE_BUNDLE_ID: string;
   APPSTORE_ENVIRONMENTS: string;
+  /** Limits calls that need no session, by address. Off where it isn't bound. */
+  SIGN_IN_LIMITER?: RateLimit;
 }
 
 /** Claims the server needs from an Apple or Google sign-in token. */

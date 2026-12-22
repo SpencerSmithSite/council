@@ -4,6 +4,12 @@ import { HttpError, base64Url, sha256Hex } from "./http";
 
 export type Provider = "apple" | "google";
 
+/** Devices one App Store purchase can be signed in on before the least used is dropped. */
+export const MAX_ANONYMOUS_SESSIONS = 10;
+
+/** True in SQL while the account bound to it has no Apple or Google sign-in. */
+const STILL_ANONYMOUS = "NOT EXISTS (SELECT 1 FROM identities i WHERE i.user_id = ? AND i.provider IN ('apple', 'google'))";
+
 export interface Session {
   userId: string;
   tokenHash: string;
@@ -12,20 +18,75 @@ export interface Session {
 /** Refresh a session's last-used time at most once a day, to spare writes. */
 const TOUCH_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
-export async function createUser(db: D1Database, now: number, claims?: Partial<IdClaims>): Promise<string> {
+/**
+ * A new account that `subject` signs in to, or the account it already signs in
+ * to: two first sign-ins at once must both end up in the same one.
+ */
+export async function createUser(
+  db: D1Database,
+  provider: Provider | "appstore",
+  subject: string,
+  now: number,
+  claims?: Partial<IdClaims>,
+): Promise<{ userId: string; created: boolean }> {
   const id = crypto.randomUUID();
-  await db
-    .prepare("INSERT INTO users (id, created_at, email, name) VALUES (?, ?, ?, ?)")
-    .bind(id, now, claims?.email ?? null, claims?.name ?? null)
-    .run();
-  return id;
+  await db.batch([
+    db
+      .prepare("INSERT INTO users (id, created_at, email, name) VALUES (?, ?, ?, ?)")
+      .bind(id, now, claims?.email ?? null, claims?.name ?? null),
+    db
+      .prepare(
+        `INSERT INTO identities (provider, subject, user_id, created_at) VALUES (?, ?, ?, ?)
+         ON CONFLICT (provider, subject) DO NOTHING`,
+      )
+      .bind(provider, subject, id, now),
+    db.prepare("DELETE FROM users WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM identities WHERE user_id = ?1)").bind(id),
+  ]);
+  const userId = (await accountOf(db, provider, subject)) ?? id;
+  return { userId, created: userId === id };
+}
+
+export async function accountOf(db: D1Database, provider: string, subject: string): Promise<string | null> {
+  const row = await db
+    .prepare("SELECT user_id FROM identities WHERE provider = ? AND subject = ?")
+    .bind(provider, subject)
+    .first<{ user_id: string }>();
+  return row?.user_id ?? null;
+}
+
+function newToken(): string {
+  return "cs_" + base64Url(crypto.getRandomValues(new Uint8Array(32)));
 }
 
 export async function issueSession(db: D1Database, userId: string, now: number): Promise<string> {
-  const token = "cs_" + base64Url(crypto.getRandomValues(new Uint8Array(32)));
+  const token = newToken();
   await db
     .prepare("INSERT INTO sessions (token_hash, user_id, created_at, last_used_at) VALUES (?, ?, ?, ?)")
     .bind(await sha256Hex(token), userId, now, now)
+    .run();
+  return token;
+}
+
+/**
+ * A session for an account opened by its purchase alone, or null if it has
+ * become a full one. Every call makes another, so only the most recent stay.
+ */
+export async function issueAnonymousSession(db: D1Database, userId: string, now: number): Promise<string | null> {
+  const token = newToken();
+  const made = await db
+    .prepare(
+      `INSERT INTO sessions (token_hash, user_id, created_at, last_used_at)
+       SELECT ?, id, ?, ? FROM users WHERE id = ? AND ${STILL_ANONYMOUS}`,
+    )
+    .bind(await sha256Hex(token), now, now, userId, userId)
+    .run();
+  if (made.meta.changes === 0) return null;
+  await db
+    .prepare(
+      `DELETE FROM sessions WHERE user_id = ?1 AND token_hash NOT IN
+         (SELECT token_hash FROM sessions WHERE user_id = ?1 ORDER BY last_used_at DESC, rowid DESC LIMIT ?2)`,
+    )
+    .bind(userId, MAX_ANONYMOUS_SESSIONS)
     .run();
   return token;
 }
@@ -65,6 +126,10 @@ export async function isAnonymous(db: D1Database, userId: string): Promise<boole
  * in carries an anonymous session; its purchases move into the account it
  * signs in to. Signing in with a new identity while in another full account
  * switches accounts rather than joining the two.
+ *
+ * Any device with the same purchase can hold a session on the anonymous
+ * account. When it becomes someone's full account, only the device that signed
+ * in keeps its session; the others are asked to sign in too.
  */
 export async function signIn(
   env: Env,
@@ -90,25 +155,15 @@ export async function signIn(
 
   const db = env.DB;
   const now = deps.now();
-  const existing = await db
-    .prepare("SELECT user_id FROM identities WHERE provider = ? AND subject = ?")
-    .bind(provider, claims.sub)
-    .first<{ user_id: string }>();
-  const anonymous = current ? await isAnonymous(db, current.userId) : false;
-
-  let userId: string;
+  let account = await accountOf(db, provider, claims.sub);
   let created = false;
-  if (existing) {
-    userId = existing.user_id;
-    if (current && anonymous && current.userId !== userId) await mergeInto(db, current.userId, userId);
-  } else if (current && anonymous) {
-    userId = current.userId;
-    await addIdentity(db, provider, claims.sub, userId, now);
-  } else {
-    userId = await createUser(db, now, claims);
-    await addIdentity(db, provider, claims.sub, userId, now);
-    created = true;
+  if (!account && current) {
+    await promote(db, provider, claims.sub, current, now);
+    account = await accountOf(db, provider, claims.sub);
   }
+  if (!account) ({ userId: account, created } = await createUser(db, provider, claims.sub, now, claims));
+  const userId = account;
+  if (current && current.userId !== userId) await mergeInto(db, current.userId, userId);
   await db
     .prepare("UPDATE users SET email = COALESCE(email, ?), name = COALESCE(name, ?) WHERE id = ?")
     .bind(claims.email ?? null, claims.name ?? null, userId)
@@ -119,35 +174,54 @@ export async function signIn(
   return { token: await issueSession(db, userId, now), userId, created };
 }
 
-async function addIdentity(db: D1Database, provider: string, subject: string, userId: string, now: number) {
-  await db
-    .prepare("INSERT INTO identities (provider, subject, user_id, created_at) VALUES (?, ?, ?, ?)")
-    .bind(provider, subject, userId, now)
-    .run();
+/**
+ * Make the current anonymous account the full account of `subject`. Does
+ * nothing when it is already someone's, or when another sign-in gets there
+ * first: each statement checks again, inside the one transaction.
+ */
+async function promote(db: D1Database, provider: Provider, subject: string, current: Session, now: number) {
+  const from = current.userId;
+  await db.batch([
+    db.prepare(`DELETE FROM sessions WHERE user_id = ? AND token_hash <> ? AND ${STILL_ANONYMOUS}`).bind(from, current.tokenHash, from),
+    // The purchase alone no longer opens this account.
+    db.prepare(`DELETE FROM identities WHERE user_id = ? AND provider = 'appstore' AND ${STILL_ANONYMOUS}`).bind(from, from),
+    db
+      .prepare(
+        `INSERT INTO identities (provider, subject, user_id, created_at)
+         SELECT ?, ?, id, ? FROM users WHERE id = ? AND ${STILL_ANONYMOUS}
+         ON CONFLICT (provider, subject) DO NOTHING`,
+      )
+      .bind(provider, subject, now, from, from),
+  ]);
 }
 
-/** Move an anonymous account's purchases and AI use into a full account, then remove it. */
+/**
+ * Move an anonymous account's purchases and AI use into a full account, then
+ * remove it. Does nothing to an account that is, or has just become, full.
+ */
 async function mergeInto(db: D1Database, from: string, to: string) {
   await db.batch([
-    db.prepare("UPDATE subscriptions SET user_id = ? WHERE user_id = ?").bind(to, from),
-    db.prepare("UPDATE identities SET user_id = ? WHERE user_id = ?").bind(to, from),
+    db.prepare(`UPDATE subscriptions SET user_id = ? WHERE user_id = ? AND ${STILL_ANONYMOUS}`).bind(to, from, from),
     db
       .prepare(
         `INSERT INTO ai_usage (user_id, period, micro_usd, questions)
-         SELECT ?, period, micro_usd, questions FROM ai_usage WHERE user_id = ?
+         SELECT ?, period, micro_usd, questions FROM ai_usage WHERE user_id = ? AND ${STILL_ANONYMOUS}
          ON CONFLICT (user_id, period) DO UPDATE SET
            micro_usd = ai_usage.micro_usd + excluded.micro_usd,
            questions = ai_usage.questions + excluded.questions`,
       )
-      .bind(to, from),
-    ...deleteUserStatements(db, from),
+      .bind(to, from, from),
+    // Its sessions, identities and usage go with it.
+    db.prepare(`DELETE FROM users WHERE id = ? AND ${STILL_ANONYMOUS}`).bind(from, from),
   ]);
 }
 
 /**
  * Everything stored about a person, removed. Subscriptions are kept but
  * unlinked: Apple keeps billing until the person cancels in Settings, and a
- * later purchase restore or sign-in links the row again.
+ * later purchase restore or sign-in links the row again. What it keeps is the
+ * plan's own record: its dates, and how much of its trial and of this month's
+ * Council AI is used.
  */
 export function deleteUserStatements(db: D1Database, userId: string): D1PreparedStatement[] {
   return [
@@ -167,16 +241,17 @@ export interface Entitlements {
   supporter: boolean;
   /** True when Council AI comes only from free trials. */
   aiTrialOnly: boolean;
-  /** The trial subscription whose question count applies, when aiTrialOnly. */
-  trialSubscription?: { source: string; originalId: string; questions: number };
+  /** The subscription Council AI is counted against: a paid one if there is one. */
+  aiSubscription?: { source: string; originalId: string; period: string | null; microUsd: number };
   expiresAt: number | null;
 }
 
 export async function entitlementsFor(db: D1Database, userId: string, now: number): Promise<Entitlements> {
   const { results } = await db
     .prepare(
-      `SELECT source, original_id, product_id, expires_at, is_trial, trial_questions
-       FROM subscriptions WHERE user_id = ? AND revoked = 0 AND expires_at > ?`,
+      `SELECT source, original_id, product_id, expires_at, is_trial, ai_period, ai_micro_usd
+       FROM subscriptions WHERE user_id = ? AND revoked = 0 AND expires_at > ?
+       ORDER BY is_trial, source, original_id`,
     )
     .bind(userId, now)
     .all<{
@@ -185,10 +260,10 @@ export async function entitlementsFor(db: D1Database, userId: string, now: numbe
       product_id: string;
       expires_at: number;
       is_trial: number;
-      trial_questions: number;
+      ai_period: string | null;
+      ai_micro_usd: number;
     }>();
   const out: Entitlements = { ai: false, sync: false, supporter: false, aiTrialOnly: false, expiresAt: null };
-  let paidAi = false;
   for (const row of results) {
     const features = featuresFor(row.product_id);
     if (!features) continue;
@@ -196,12 +271,11 @@ export async function entitlementsFor(db: D1Database, userId: string, now: numbe
     out.sync ||= features.sync;
     out.supporter ||= features.supporter;
     out.expiresAt = Math.max(out.expiresAt ?? 0, row.expires_at);
-    if (features.ai && !row.is_trial) paidAi = true;
-    if (features.ai && row.is_trial && !out.trialSubscription) {
-      out.trialSubscription = { source: row.source, originalId: row.original_id, questions: row.trial_questions };
+    if (features.ai && !out.aiSubscription) {
+      // Paid ones come first, so a trial here means there is nothing else.
+      out.aiTrialOnly = row.is_trial === 1;
+      out.aiSubscription = { source: row.source, originalId: row.original_id, period: row.ai_period, microUsd: row.ai_micro_usd };
     }
   }
-  out.aiTrialOnly = out.ai && !paidAi;
-  if (!out.aiTrialOnly) delete out.trialSubscription;
   return out;
 }

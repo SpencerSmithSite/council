@@ -2,7 +2,7 @@
 import "reflect-metadata";
 import * as x509 from "@peculiar/x509";
 import { compactVerify, importX509 } from "jose";
-import { createUser, issueSession, isAnonymous, type Session } from "./accounts";
+import { accountOf, createUser, issueAnonymousSession, isAnonymous, type Session } from "./accounts";
 import { featuresFor } from "./config";
 import { list, type Deps, type Env } from "./env";
 import { HttpError } from "./http";
@@ -83,11 +83,13 @@ async function checkedTransaction(env: Env, deps: Deps, signed: string): Promise
   return tx;
 }
 
-/** Record or refresh one App Store subscription. Returns its current owner. */
+/** Record or refresh one App Store subscription, giving it to `userId` if set. Returns its current owner. */
 async function upsertSubscription(db: D1Database, tx: AppStoreTransaction, userId: string | null, now: number) {
   const isTrial = tx.offerType === 1 && tx.offerDiscountType === "FREE_TRIAL" ? 1 : 0;
-  // Each renewal is a new transaction under the same original id; keep the
-  // furthest expiry, but let a refund or revocation always win.
+  // Each renewal is a new transaction under the same original id. The one with
+  // the furthest expiry speaks for the subscription: a refund of it ends the
+  // plan, but one of an earlier month, which can arrive after the next has been
+  // paid for, doesn't.
   await db
     .prepare(
       `INSERT INTO subscriptions
@@ -98,7 +100,9 @@ async function upsertSubscription(db: D1Database, tx: AppStoreTransaction, userI
          product_id = CASE WHEN excluded.expires_at >= subscriptions.expires_at THEN excluded.product_id ELSE subscriptions.product_id END,
          is_trial = CASE WHEN excluded.expires_at >= subscriptions.expires_at THEN excluded.is_trial ELSE subscriptions.is_trial END,
          expires_at = MAX(subscriptions.expires_at, excluded.expires_at),
-         revoked = CASE WHEN excluded.revoked = 1 THEN 1 WHEN excluded.expires_at > subscriptions.expires_at THEN 0 ELSE subscriptions.revoked END,
+         revoked = CASE WHEN excluded.expires_at > subscriptions.expires_at THEN excluded.revoked
+                        WHEN excluded.expires_at = subscriptions.expires_at THEN MAX(excluded.revoked, subscriptions.revoked)
+                        ELSE subscriptions.revoked END,
          environment = excluded.environment,
          updated_at = excluded.updated_at`,
     )
@@ -113,9 +117,13 @@ async function upsertSubscription(db: D1Database, tx: AppStoreTransaction, userI
       now,
     )
     .run();
+  return ownerOf(db, tx.originalTransactionId);
+}
+
+async function ownerOf(db: D1Database, originalId: string): Promise<string | null> {
   const row = await db
     .prepare("SELECT user_id FROM subscriptions WHERE source = 'appstore' AND original_id = ?")
-    .bind(tx.originalTransactionId)
+    .bind(originalId)
     .first<{ user_id: string | null }>();
   return row?.user_id ?? null;
 }
@@ -124,8 +132,9 @@ async function upsertSubscription(db: D1Database, tx: AppStoreTransaction, userI
  * The app sends each subscription transaction it sees (a purchase, a
  * renewal, a restore). Signed in, the subscription joins the account.
  * Not signed in, the person gets an anonymous account tied to this purchase,
- * so Council AI works without signing in; a purchase that already belongs to
- * a full account asks the person to sign in instead.
+ * so Council AI works without signing in. A purchase that already belongs to
+ * a full account asks for that sign-in instead, from a device that isn't
+ * signed in and from one that is only anonymous alike.
  */
 export async function postTransaction(
   env: Env,
@@ -138,31 +147,35 @@ export async function postTransaction(
   const db = env.DB;
   const now = deps.now();
 
+  // Recorded first, so a renewal counts whoever sends it.
+  const owner = await upsertSubscription(db, tx, null, now);
+  const anonymous = session ? await isAnonymous(db, session.userId) : true;
+  if (anonymous && owner && owner !== session?.userId && !(await isAnonymous(db, owner))) return { signInRequired: true };
+
   if (session) {
     await upsertSubscription(db, tx, session.userId, now);
+    // An account made for this purchase alone has nothing left to open.
+    await db
+      .prepare("DELETE FROM identities WHERE provider = 'appstore' AND subject = ? AND user_id <> ?")
+      .bind(tx.originalTransactionId, session.userId)
+      .run();
     return { userId: session.userId };
   }
-  const owner = await upsertSubscription(db, tx, null, now);
-  if (owner && !(await isAnonymous(db, owner))) return { signInRequired: true };
-  let userId = owner;
-  if (!userId) {
-    const linked = await db
-      .prepare("SELECT user_id FROM identities WHERE provider = 'appstore' AND subject = ?")
-      .bind(tx.originalTransactionId)
-      .first<{ user_id: string }>();
-    userId = linked?.user_id ?? (await createUser(db, now));
-    if (!linked) {
-      await db
-        .prepare("INSERT INTO identities (provider, subject, user_id, created_at) VALUES ('appstore', ?, ?, ?)")
-        .bind(tx.originalTransactionId, userId, now)
-        .run();
-    }
+
+  const userId =
+    owner ??
+    (await accountOf(db, "appstore", tx.originalTransactionId)) ??
+    (await createUser(db, "appstore", tx.originalTransactionId, now)).userId;
+  if (!owner) {
+    // Unless someone has signed in with it since.
     await db
-      .prepare("UPDATE subscriptions SET user_id = ? WHERE source = 'appstore' AND original_id = ?")
+      .prepare("UPDATE subscriptions SET user_id = ? WHERE source = 'appstore' AND original_id = ? AND user_id IS NULL")
       .bind(userId, tx.originalTransactionId)
       .run();
+    if ((await ownerOf(db, tx.originalTransactionId)) !== userId) return { signInRequired: true };
   }
-  return { token: await issueSession(db, userId, now), userId };
+  const token = await issueAnonymousSession(db, userId, now);
+  return token ? { token, userId } : { signInRequired: true };
 }
 
 /** App Store Server Notifications V2: renewals, expiries, refunds, revocations. */

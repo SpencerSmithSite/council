@@ -17,6 +17,11 @@
       "migrations_dir": "migrations"
     }
   ],
+  // How often one address may sign in or send a purchase: 30 times a minute.
+  // namespace_id is any number not used by another limit in the account.
+  "ratelimits": [
+    { "name": "SIGN_IN_LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }
+  ],
   "vars": {
     // Sign in with Apple: the app's bundle id (native sign-in) and, for
     // Windows, Linux and Android, the Services ID used by the web flow.
