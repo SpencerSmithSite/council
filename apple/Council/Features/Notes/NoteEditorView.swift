@@ -50,6 +50,8 @@ struct NoteEditorView: View {
     /// The body being written now, and the write. Each write waits for the one
     /// before, so an older body can't land on top of a newer one.
     @State private var pendingBody: String?
+    /// Counts the writes begun, so each can tell whether it is the latest.
+    @State private var writes = 0
     @State private var writing: Task<Void, Never>?
     /// The last write failed, and what is on screen is only on screen.
     @State private var saveFailed = false
@@ -311,12 +313,19 @@ struct NoteEditorView: View {
     ///
     /// It counts as saved only once it has been. `retries` more tries follow a
     /// failure, further apart each time, for when the screen is going away and
-    /// there is no one left to press Try Again.
+    /// there is no one left to press Try Again. A write under way may have no
+    /// tries left, so then the same words are queued again behind it.
     private func save(retries: Int = 0) {
         guard case .editing = phase, let store = model.annotations else { return }
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard body != pendingBody ?? savedBody else { return }
+        guard body != pendingBody ?? savedBody || (retries > 0 && pendingBody != nil) else {
+            // Typed back to what is already stored: nothing is unsaved now.
+            if pendingBody == nil { saveFailed = false }
+            return
+        }
         pendingBody = body
+        writes += 1
+        let write = writes
         let id = noteID
         let previous = writing
         writing = Task {
@@ -333,7 +342,7 @@ struct NoteEditorView: View {
             }
             if saved { savedBody = body }
             // Unless something newer is on its way, which will say for itself.
-            if pendingBody == body {
+            if writes == write {
                 pendingBody = nil
                 saveFailed = !saved
             }

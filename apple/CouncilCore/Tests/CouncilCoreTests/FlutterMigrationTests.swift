@@ -315,11 +315,13 @@ import Testing
         try write("flutter", "theology.db", in: flutterSupport)
         try write("15", "theology.corpus-version", in: flutterSupport)
         try write("native", "theology.db", in: support)
-        let locked = flutterSupport.appending(path: "theology.corpus-version")
-        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked.path)
-        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: locked.path) }
-        // A clone needs no permission to read, so only judge a copy that failed.
-        guard case .copyFailed = mac().migrateFiles().library else { return }
+        // Nothing can be written there, so the copy fails wherever this runs.
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: support.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: support.path) }
+        guard case .copyFailed = mac().migrateFiles().library else {
+            Issue.record("the copy didn't fail")
+            return
+        }
         #expect(read("theology.db", in: support) == "native")
         #expect(defaults.object(forKey: FlutterMigration.copyInProgressKey) == nil)
         #expect(!FileManager.default.fileExists(

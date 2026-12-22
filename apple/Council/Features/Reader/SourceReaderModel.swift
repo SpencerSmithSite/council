@@ -192,6 +192,8 @@ final class SourceReaderModel {
         let keptIndex = currentIndex ?? 0
         do {
             let fresh = try await library.sections(ofSource: sourceID)
+            // A newer change began while this one was reading.
+            guard revision == self.revision else { return true }
             guard !fresh.isEmpty else {
                 sections = []
                 indexByID = [:]
@@ -208,15 +210,17 @@ final class SourceReaderModel {
             let kept = keptID.flatMap { freshIndex[$0] }
             let start = kept ?? min(keptIndex, fresh.count - 1)
             let around = Self.window(around: start, in: fresh)
+            let marks = marksRead
             let fetched = try await Self.fetch(around, library: library, annotations: annotations)
-            // A newer change began while this one was reading.
             guard revision == self.revision else { return true }
             sections = fresh
             indexByID = freshIndex
             loaded = fetched
             unread = Set(around).subtracting(fetched.keys)
-            staleMarks = []
+            // Marked or cleared while this was reading.
+            staleMarks = marks == marksRead ? [] : Set(fetched.keys)
             readMissingMarks(in: fetched)
+            if !staleMarks.isEmpty { Task { await readMarks(of: staleMarks.intersection(onScreen)) } }
             if phase != .ready {
                 openingID = fresh[start].id
                 scrollPosition = ScrollPosition(id: fresh[start].id, anchor: .top)

@@ -107,7 +107,17 @@ final class ChatSession {
 
     /// Something on screen couldn't be written to the history, so the reader
     /// is told rather than finding it missing later. Cleared with the thread.
-    private(set) var notSaved = false
+    var notSaved: Bool { threadNotMade || canSaveAgain }
+    /// What couldn't be written is still here to try again with.
+    var canSaveAgain: Bool { conversation.map { stuckThreads.contains($0.id) } ?? false }
+    /// The thread itself couldn't be started, so its first question isn't kept.
+    private var threadNotMade = false
+    private var stuckThreads: Set<Int> = []
+    /// What is still to be written to the history, oldest first. A message
+    /// waits here behind one that failed, so a thread is always kept in the
+    /// order it was said.
+    @ObservationIgnored private var unstored: [(message: Message, thread: Conversation)] = []
+    @ObservationIgnored private var storing = false
     /// A thread chosen from the history couldn't be read. `ChatView` says so.
     var openFailed = false
 
@@ -402,6 +412,8 @@ final class ChatSession {
         let navigation = self.navigation
         guard id != conversation?.id, let history = app.chatHistory else { return }
         do {
+            // Whatever of it couldn't be written before is read back with it.
+            await storeWaiting(in: history)
             guard let found = try await history.conversation(id: id) else { return }
             let stored = try await history.messages(conversationId: id)
             guard self.navigation == navigation else { return }
@@ -412,6 +424,8 @@ final class ChatSession {
             messages = stored.map(Message.init(stored:))
             jumpToEnd += 1
             await discardIfEmpty(previous, history: history)
+            // It may have been deleted while it was being read.
+            await leaveIfDeleted(app: app)
         } catch {
             if self.navigation == navigation { openFailed = true }
             Self.logger.error("Couldn't open conversation \(id): \(String(describing: error), privacy: .public)")
@@ -429,7 +443,7 @@ final class ChatSession {
         isStopping = false
         gaps = []
         gapQuestion = nil
-        notSaved = false
+        threadNotMade = false
     }
 
     /// The missing collection has been installed: drop the notice and ask
@@ -467,7 +481,7 @@ final class ChatSession {
             return current
         } catch {
             Self.logger.error("Couldn't start a conversation: \(String(describing: error), privacy: .public)")
-            if self.epoch == epoch { notSaved = true }
+            if self.epoch == epoch { threadNotMade = true }
             return nil
         }
     }
@@ -488,14 +502,37 @@ final class ChatSession {
     /// from state (Flutter's `_persistMessage`).
     private func store(_ message: Message, in thread: Conversation?, history: ChatHistoryStore?) async {
         guard let thread, let history, !message.text.isEmpty else { return }
-        do {
-            try await history.addMessage(conversationId: thread.id, isUser: message.isUser, text: message.text,
-                                         citations: message.citations, generated: message.generated)
-        } catch is ChatHistoryStore.ConversationGone {
-            // The reader deleted the thread while it was being answered.
-        } catch {
-            if conversation?.id == thread.id { notSaved = true }
-            Self.logger.error("Couldn't store a message: \(String(describing: error), privacy: .public)")
+        unstored.append((message, thread))
+        await storeWaiting(in: history)
+    }
+
+    /// Tries again to write what couldn't be ("Try Again" beside the notice).
+    func saveAgain(app: AppModel) async {
+        guard let history = app.chatHistory else { return }
+        await storeWaiting(in: history)
+    }
+
+    /// Writes what is waiting, each thread up to the first that fails.
+    private func storeWaiting(in history: ChatHistoryStore) async {
+        // The one under way takes whatever has joined since.
+        guard !storing else { return }
+        storing = true
+        defer { storing = false }
+        var failed: Set<Int> = []
+        while let next = unstored.first(where: { !failed.contains($0.thread.id) }) {
+            let (message, id) = (next.message, next.thread.id)
+            do {
+                try await history.addMessage(conversationId: id, isUser: message.isUser, text: message.text,
+                                             citations: message.citations, generated: message.generated)
+                unstored.removeAll { $0.message.id == message.id }
+            } catch is ChatHistoryStore.ConversationGone {
+                // The reader deleted the thread while it was being answered.
+                unstored.removeAll { $0.thread.id == id }
+            } catch {
+                failed.insert(id)
+                Self.logger.error("Couldn't store a message: \(String(describing: error), privacy: .public)")
+            }
         }
+        stuckThreads = failed
     }
 }

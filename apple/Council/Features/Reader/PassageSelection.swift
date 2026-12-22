@@ -42,6 +42,9 @@ final class PassageSelection {
     /// The selected passage's highlights, for "Remove Highlight". Kept current
     /// by the screen as highlights reload (`update(highlights:forUnit:)`).
     private(set) var highlights: [Highlight] = []
+    /// Counts what the reader does to the selection, so a change that failed
+    /// brings it back only if they have done nothing since.
+    @ObservationIgnored private var changes = 0
 
     /// What couldn't be kept, for the screen to say. The selection comes back
     /// with it, to try again with.
@@ -93,6 +96,7 @@ final class PassageSelection {
     }
 
     func clear() {
+        changes += 1
         indices = []
         source = nil
         highlights = []
@@ -106,6 +110,7 @@ final class PassageSelection {
     }
 
     private func adopt(_ source: PassageSource, highlights: [Highlight]) {
+        changes += 1
         if self.source != source {
             indices = []
         }
@@ -213,12 +218,13 @@ final class PassageSelection {
     private func keep(_ failure: String, _ change: @escaping @MainActor () async throws -> Void) {
         let (source, indices, highlights) = (source, indices, highlights)
         clear()
+        let left = changes
         Task {
             do {
                 try await change()
             } catch {
                 problem = failure
-                guard isEmpty else { return }
+                guard changes == left else { return }
                 self.source = source
                 self.indices = indices
                 self.highlights = highlights

@@ -259,14 +259,20 @@ public struct AnnotationStore: Sendable {
     @discardableResult
     private static func clear(_ db: Database, unit: Int, charStart: Int, charEnd: Int,
                               on passage: AnchoringPassage?) throws -> Int {
-        let touching = try Row.fetchAll(db, sql: """
-            SELECT * FROM highlights WHERE unplaced != 1 AND content_unit_id = ? AND char_start < ? AND ? < char_end
-            """, arguments: [unit, charEnd, charStart]).map(Highlight.init(row:))
+        let marks = try Row.fetchAll(db, sql: "SELECT * FROM highlights WHERE unplaced != 1 AND content_unit_id = ?",
+                                     arguments: [unit]).map(Highlight.init(row:))
         let anchors = passage.map { PassageAnchors(passage: $0.passage, content: $0.content) }
         var cleared = 0
-        for mark in touching {
-            if let anchors,
-               anchors.locate(start: mark.charStart, end: mark.charEnd, quote: mark.quote) == .lost { continue }
+        for mark in marks {
+            // Where the page shows it: the words may have moved since its
+            // offsets were stored.
+            var place = (start: mark.charStart, end: mark.charEnd)
+            switch anchors?.locate(start: mark.charStart, end: mark.charEnd, quote: mark.quote) {
+            case .lost: continue
+            case .moved(let start, let end): place = (start, end)
+            case .inPlace, nil: break
+            }
+            guard place.start < charEnd, charStart < place.end else { continue }
             try db.execute(sql: "DELETE FROM highlights WHERE id = ?", arguments: [mark.id])
             cleared += db.changesCount
         }

@@ -32,6 +32,8 @@ struct ContentDetailView: View {
 
     @State private var phase: Phase = .loading
     @State private var selection = PassageSelection()
+    /// Counts reads of the marks, so an older one can't undo a newer.
+    @State private var marksRead = 0
     @State private var isBookmarked = false
 
     var body: some View {
@@ -209,18 +211,32 @@ struct ContentDetailView: View {
         do {
             async let unit = library.contentUnit(id: contentID)
             async let tags = library.tags(forUnit: contentID)
-            guard let row = try await unit else {
+            let row = try await unit
+            let found = (try? await tags) ?? []
+            guard !Task.isCancelled else { return }
+            guard let row else {
                 selection.clear()
                 phase = .missing
                 return
             }
             let passage = await Self.segment(row.content)
-            let highlights = await anchoredHighlights(row.content, passage) ?? []
+            marksRead += 1
+            let reading = marksRead
+            let read = await anchoredHighlights(row.content, passage)
             guard !Task.isCancelled else { return }
-            // Verses chosen in wording that has since been corrected.
-            if case .loaded(let shown, _) = phase, shown.unit.content != row.content { selection.clear() }
-            phase = .loaded(LoadedSection(unit: row, passage: passage, highlights: highlights),
-                            tags: (try? await tags) ?? [])
+            var highlights = read ?? []
+            if case .loaded(let shown, _) = phase {
+                if shown.unit.content != row.content {
+                    // Verses chosen in wording that has since been corrected.
+                    selection.clear()
+                } else if read == nil {
+                    // The marks couldn't be read, but these are still right.
+                    highlights = shown.highlights
+                }
+            }
+            phase = .loaded(LoadedSection(unit: row, passage: passage, highlights: highlights), tags: found)
+            // Marked or cleared while this was reading.
+            if reading != marksRead { await reloadHighlights() }
         } catch {
             if Task.isCancelled { return }
             // What is on screen can still be read.
@@ -230,9 +246,12 @@ struct ContentDetailView: View {
     }
 
     private func reloadHighlights() async {
+        marksRead += 1
+        let reading = marksRead
         guard case .loaded(var section, let tags) = phase, model.annotations != nil else { return }
         guard let highlights = await anchoredHighlights(section.unit.content, section.passage),
-              highlights != section.highlights,
+              // A later read has the newer marks.
+              reading == marksRead, highlights != section.highlights,
               // Text read again meanwhile came with marks of its own.
               case .loaded(let shown, _) = phase, shown.unit.content == section.unit.content else { return }
         section.highlights = highlights

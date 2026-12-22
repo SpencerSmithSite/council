@@ -179,7 +179,8 @@ public final class ReadAloudPlayer {
     /// unless something else has been done with the player since.
     public func allow(_ request: ConsentRequest) {
         SharingConsent.allow(request.provider.consentKey, in: defaults)
-        consentNeeded = nil
+        // Another voice may be waiting for a yes of its own by now.
+        if consentNeeded == request { consentNeeded = nil }
         guard request.generation == generation else { return }
         if let sample = request.sample {
             preview(sample)

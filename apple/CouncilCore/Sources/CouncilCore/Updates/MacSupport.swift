@@ -98,6 +98,7 @@ enum DiskImage {
             throw error
         }
         guard result.status == 0 else {
+            await detachAll(under: root)
             throw Failure(description: "hdiutil attach failed (\(result.status)): \(result.errorText)")
         }
         guard let plist = try? PropertyListSerialization.propertyList(from: result.output, format: nil) as? [String: Any],

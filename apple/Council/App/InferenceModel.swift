@@ -177,16 +177,33 @@ final class InferenceModel {
     /// Saves `key` for `provider` (trimmed; empty removes the saved key) and
     /// rebuilds the backend so the next question uses it.
     func setCloudKey(_ key: String, for provider: CloudProvider) async throws {
-        try await Self.writeKey(key, provider, to: secrets)
+        try await inTurn { [secrets] in try await Self.writeKey(key, provider, to: secrets) }
         reload()
     }
 
     /// Saves the custom service's address, removing the key saved for the old
     /// one when it is on another server. True when it was.
     func setCustomBaseURL(_ url: String) async throws -> Bool {
-        let removed = try await Self.moveCustomService(to: url, settings: settings, secrets: secrets)
+        let removed = try await inTurn { [settings, secrets] in
+            try await Self.moveCustomService(to: url, settings: settings, secrets: secrets)
+        }
         reload()
         return removed
+    }
+
+    /// The last change to a key or to the address one belongs to.
+    @ObservationIgnored private var keyChange: Task<Void, Never>?
+
+    /// Runs `change` once the ones before it are done, so removing the old
+    /// address's key can't take a new one saved while it was looking.
+    private func inTurn<T: Sendable>(_ change: @escaping @Sendable () async throws -> T) async throws -> T {
+        let previous = keyChange
+        let mine = Task {
+            await previous?.value
+            return try await change()
+        }
+        keyChange = Task { _ = await mine.result }
+        return try await mine.value
     }
 
     // `@concurrent`: Keychain calls are synchronous and touch the security

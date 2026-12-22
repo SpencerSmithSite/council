@@ -141,10 +141,10 @@ public struct BookmarkStore: Sendable {
     public static let unreadableKey = "bookmarks_unreadable"
 
     private func setAsideIfUnreadable() {
-        guard let text = defaults.object(forKey: Self.key) as? String,
+        guard let stored = defaults.object(forKey: Self.key),
               defaults.object(forKey: Self.unreadableKey) == nil else { return }
-        if case .array? = try? OrderedJSON.parse(Data(text.utf8)) { return }
-        defaults.set(text, forKey: Self.unreadableKey)
+        if let text = stored as? String, case .array? = try? OrderedJSON.parse(Data(text.utf8)) { return }
+        defaults.set(stored, forKey: Self.unreadableKey)
     }
 
     private func save(_ list: [Bookmark]) {

@@ -259,10 +259,17 @@ struct ChatView: View {
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
             }
             if session.notSaved {
-                Label("Part of this conversation couldn’t be saved, so it won’t all be in your history. Copy anything you want to keep.",
-                      systemImage: "exclamationmark.circle")
-                    .font(.quietMeta)
-                    .foregroundStyle(palette.error)
+                HStack(alignment: .firstTextBaseline) {
+                    Label("Part of this conversation couldn’t be saved, so it won’t all be in your history. Copy anything you want to keep.",
+                          systemImage: "exclamationmark.circle")
+                        .font(.quietMeta)
+                        .foregroundStyle(palette.error)
+                    if session.canSaveAgain {
+                        Spacer(minLength: 8)
+                        Button("Try Again") { Task { await session.saveAgain(app: model) } }
+                            .buttonStyle(.borderless)
+                    }
+                }
                     .padding(.horizontal)
                     .frame(maxWidth: 760, alignment: .leading)
             }

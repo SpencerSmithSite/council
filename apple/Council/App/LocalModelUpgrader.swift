@@ -37,6 +37,8 @@ extension InferenceModel {
         // Nothing downloaded: nothing to lose, so the choice moves on and the
         // reader downloads the newer model when they ask for one.
         let currentDisk = await downloads.state(of: [current])[current.id]
+        // Looking takes a moment, and the reader may have chosen in it.
+        guard settings.localModelID == currentID, enabled() else { return }
         guard current.id == currentID, currentDisk?.downloaded == true else {
             settings.setLocalModel(next.id)
             return
@@ -60,6 +62,11 @@ extension InferenceModel {
         // Only what this upgrade fetched is its own to delete again. A reader
         // may have downloaded the newer model themselves, or be doing so now.
         let ours = !alreadyThere && !downloads.isRunning(next)
+        // Unless they have chosen it for themselves in the meantime.
+        func removeOurs() async {
+            guard ours, settings.localModelID != next.id else { return }
+            try? await downloads.delete(next)
+        }
         if !alreadyThere, await !downloads.downloadAndWait(next) {
             Self.upgradeLogger.error("Upgrade: \(next.id, privacy: .public) did not download")
             // No reason recorded means the reader stopped it. Anything else,
@@ -69,15 +76,11 @@ extension InferenceModel {
         }
         // The download can take an hour. A reader who has picked another
         // model by then, or turned this off, keeps what they have.
-        guard settings.localModelID == currentID, enabled() else {
-            if ours { try? await downloads.delete(next) }
-            return
-        }
+        guard settings.localModelID == currentID, enabled() else { return await removeOurs() }
         guard await Self.answers(next, store: localModels) else {
             Self.upgradeLogger.error("Upgrade: \(next.id, privacy: .public) failed its first question")
             remember()
-            if ours { try? await downloads.delete(next) }
-            return
+            return await removeOurs()
         }
         guard settings.localModelID == currentID, enabled() else { return }
 

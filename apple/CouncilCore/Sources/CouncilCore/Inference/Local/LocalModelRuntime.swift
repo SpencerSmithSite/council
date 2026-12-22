@@ -54,7 +54,13 @@ public actor LocalModelRuntime {
     /// held. Releases any other model first.
     func container(for model: LocalModel, in directory: URL) async throws -> ModelContainer {
         if let loaded, loaded.id == model.id { return loaded.container }
-        if let loading, loading.id == model.id { return try await Self.value(of: loading.task) }
+        if let loading, loading.id == model.id {
+            let container = try await Self.value(of: loading.task)
+            // Whoever began the load may have been told it was let go; so is
+            // everyone who joined it.
+            guard self.loading?.task == loading.task || loaded?.container === container else { throw Self.letGo }
+            return container
+        }
 
         unload()
         let task = Task<ModelContainer, any Error> {

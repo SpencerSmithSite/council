@@ -221,13 +221,17 @@ struct CloudSettingsSections: View {
         inference.settings.setCloudModel(trimmed)
     }
 
+    private static var badAddress: String {
+        String(localized: "Enter an address starting with https:// (or http:// for this computer or your network), such as https://api.example.com/v1.")
+    }
+
     /// Validates and saves the typed address, then tests it. Saving changes
     /// `baseURL`, whose `.task` runs the test; an unchanged address is
     /// tested here.
     private func saveAddress() {
         let trimmed = addressDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard CloudProvider.customEndpoint(trimmed) != nil else {
-            addressError = String(localized: "Enter an address starting with https:// (or http:// for this computer or your network), such as https://api.example.com/v1.")
+            addressError = Self.badAddress
             return
         }
         addressError = nil
@@ -400,7 +404,12 @@ struct CloudSettingsSections: View {
         let key = trimmedDraft
         guard !key.isEmpty else { return }
         let address = addressDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard isCustom, address != baseURL, CloudProvider.customEndpoint(address) != nil else { return write(key) }
+        guard isCustom, address != baseURL else { return write(key) }
+        // The key is for the address on screen, not the one saved before.
+        guard CloudProvider.customEndpoint(address) != nil else {
+            addressError = Self.badAddress
+            return
+        }
         // The address on screen is saved first, because that is the service
         // the key is for.
         Task { if await move(to: address) { write(key) } }

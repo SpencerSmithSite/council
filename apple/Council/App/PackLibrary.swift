@@ -36,11 +36,12 @@ final class PackLibrary {
     /// which ones the catalogue now offers in a newer version.
     private(set) var installedChecksums: [String: String?] = [:]
     private(set) var error: String?
-    /// The collection `error` is about, nil when it is about the catalogue.
-    private var errorID: String?
+    /// Each collection's own, since several can be downloading at once and one
+    /// failure mustn't hide another.
+    private var errors: [String: String] = [:]
 
-    /// `error`, if it is about this collection's own download or removal.
-    func error(for id: String) -> String? { errorID == id ? error : nil }
+    /// Why this collection's last download or removal failed, if it did.
+    func error(for id: String) -> String? { errors[id] }
 
     private(set) var loading = false
     /// The collections downloading, each with its progress in 0...1. Several
@@ -203,7 +204,7 @@ final class PackLibrary {
         guard let service, !loading else { return }
         loading = true
         error = nil
-        errorID = nil
+        errors = [:]
         defer { loading = false }
         await loadInstalled()
         do {
@@ -250,7 +251,7 @@ final class PackLibrary {
         let id = collection.id
         downloads[id] = 0
         error = nil
-        errorID = nil
+        errors[id] = nil
         defer { downloads[id] = nil }
         do {
             try await service.install(collection, from: manifest) { received, total in
@@ -269,7 +270,7 @@ final class PackLibrary {
         } catch {
             let failure = error.localizedDescription
             self.error = failure
-            errorID = id
+            errors[id] = failure
             // After a failure too: the fragments merged before it are here to
             // stay.
             await loadInstalled()
@@ -294,13 +295,13 @@ final class PackLibrary {
         guard let service, !busy else { return }
         removingID = id
         error = nil
-        errorID = nil
+        errors[id] = nil
         defer { removingID = nil }
         do {
             try await service.uninstall(id)
         } catch {
             self.error = error.localizedDescription
-            errorID = id
+            errors[id] = error.localizedDescription
         }
         await loadInstalled()
     }

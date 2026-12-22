@@ -41,7 +41,8 @@ public final class LocalModelStore: Sendable {
     static let markerName = "council-model.json"
     static let stagingName = ".downloads"
     static let partSuffix = ".part"
-    static let replacedSuffix = ".replaced"
+    /// No model's id can hold a "~" (`LocalModelCatalogue.isPlainName`).
+    static let replacedSuffix = "~replaced"
 
     /// - Parameters:
     ///   - root: Usually `defaultRoot()`. Created on first download.
@@ -85,6 +86,12 @@ public final class LocalModelStore: Sendable {
             .appending(path: model.id, directoryHint: .isDirectory)
     }
 
+    /// Where a stale copy waits while the new one takes its place.
+    private func replacedDirectory(for model: LocalModel) -> URL {
+        stagingDirectory(for: model).deletingLastPathComponent()
+            .appending(path: model.id + Self.replacedSuffix, directoryHint: .isDirectory)
+    }
+
     /// Whether `model` is downloaded, complete and of the revision the
     /// catalogue pins. Cheap (a few `stat`s), so fine to call while drawing.
     ///
@@ -110,7 +117,8 @@ public final class LocalModelStore: Sendable {
 
     /// Bytes `model` occupies, complete or partial: what deleting it frees.
     public func bytesOnDisk(for model: LocalModel) -> Int64 {
-        Self.directorySize(directory(for: model)) + Self.directorySize(stagingDirectory(for: model))
+        [directory(for: model), stagingDirectory(for: model), replacedDirectory(for: model)]
+            .reduce(0) { $0 + Self.directorySize($1) }
     }
 
     /// Bytes of an interrupted download that a new one will keep rather than
@@ -153,7 +161,7 @@ public final class LocalModelStore: Sendable {
             running.cancel()
             await running.value
         }
-        for directory in [directory(for: model), stagingDirectory(for: model)]
+        for directory in [directory(for: model), stagingDirectory(for: model), replacedDirectory(for: model)]
         where FileManager.default.fileExists(atPath: directory.path) {
             try FileManager.default.removeItem(at: directory)
         }
@@ -265,9 +273,8 @@ public final class LocalModelStore: Sendable {
         // revision the catalogue no longer pins) is replaced, and is only
         // deleted once the new one is in its place.
         let destination = directory(for: model)
+        let old = replacedDirectory(for: model)
         if fm.fileExists(atPath: destination.path) {
-            let old = staging.deletingLastPathComponent()
-                .appending(path: model.id + Self.replacedSuffix, directoryHint: .isDirectory)
             try? fm.removeItem(at: old)
             try fm.moveItem(at: destination, to: old)
             do {
@@ -276,10 +283,11 @@ public final class LocalModelStore: Sendable {
                 try? fm.moveItem(at: old, to: destination)
                 throw error
             }
-            try? fm.removeItem(at: old)
         } else {
             try fm.moveItem(at: staging, to: destination)
         }
+        // Also one left by an app closed between the two moves.
+        try? fm.removeItem(at: old)
         let downloads = staging.deletingLastPathComponent()
         if (try? fm.contentsOfDirectory(atPath: downloads.path))?.isEmpty == true {
             try? fm.removeItem(at: downloads)

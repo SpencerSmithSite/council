@@ -100,6 +100,23 @@ import Testing
         #expect(try await store.highlights(forUnit: 7).map(\.id) == shown.map(\.id))
     }
 
+    /// A mark whose new place couldn't be stored is still the one on the page
+    /// there, so it is what clearing those words takes.
+    @Test func clearingGoesByWhereThePageShowsAMark() async throws {
+        let alpha = "The alpha paragraph."
+        let beta = "The beta paragraph."
+        try await store.addHighlight(
+            contentUnitId: 7, charStart: 0, charEnd: 20, colour: "yellow",
+            quote: alpha, sourceTitle: nil, unitTitle: nil, reference: nil)
+        let after = beta + "\n\n" + alpha
+        let passage = AnchoringPassage(content: after, passage: SegmentedPassage(after))
+        let (first, second) = (passage.passage.segments[0], passage.passage.segments[1])
+        #expect(try await store.removeHighlights(inUnit: 7, charStart: first.start, charEnd: first.end,
+                                                 on: passage) == 0)
+        #expect(try await store.removeHighlights(inUnit: 7, charStart: second.start, charEnd: second.end,
+                                                 on: passage) == 1)
+    }
+
     // MARK: Highlights
 
     @Test func highlightsRoundTrip() async throws {

@@ -445,7 +445,12 @@ public struct FlutterMigration {
         }
         let items: [String]
         if defaults.bool(forKey: Self.copyInProgressKey) {
-            items = resumableItems()
+            do {
+                items = try resumableItems()
+            } catch {
+                Self.logger.error("Couldn't set this app's unreadable user database aside: \(String(describing: error), privacy: .public)")
+                return .copyFailed(error.localizedDescription)
+            }
         } else {
             if ExistingInstall.ownWriting(in: source) == .unknown {
                 Self.logger.error("Flutter's user database can't be read")
@@ -508,8 +513,9 @@ public struct FlutterMigration {
     /// written here stays: the user database once it holds any (which is also
     /// how it looks when that copy had got as far as bringing Flutter's), and
     /// the corpus once it holds a downloaded collection. A user database that
-    /// can't be read is moved aside, not deleted.
-    private func resumableItems() -> [String] {
+    /// can't be read is moved aside, not deleted; if it can't be moved, this
+    /// throws and nothing is replaced.
+    private func resumableItems() throws -> [String] {
         let own = ExistingInstall.ownWriting(in: supportDirectory)
         if own == .unknown {
             let fm = FileManager.default
@@ -517,7 +523,7 @@ public struct FlutterMigration {
             for name in Self.files(of: UserDatabase.fileName) {
                 let file = supportDirectory.appending(path: name)
                 guard fm.fileExists(atPath: file.path) else { continue }
-                try? fm.moveItem(at: file, to: supportDirectory.appending(path: name + suffix))
+                try fm.moveItem(at: file, to: supportDirectory.appending(path: name + suffix))
             }
         }
         guard own == .present else { return Self.libraryItems }

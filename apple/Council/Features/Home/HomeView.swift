@@ -46,6 +46,9 @@ struct HomeView: View {
     /// and open each day's portion. A plan whose work isn't installed has none.
     @State private var plans: [ReadingPlan] = []
     @State private var planSections: [Int: [SectionHeader]]?
+    /// The plans' works are being looked for, so one not found yet isn't
+    /// said to be missing.
+    @State private var planSectionsLoading = true
     @State private var showingPlanPicker = false
     /// The plan whose every day is showing, from its menu.
     @State private var daysPlanID: String?
@@ -105,7 +108,7 @@ struct HomeView: View {
                     .padding(.bottom, QuietSpace.m)
                     .padding(.top, QuietSpace.section)
                     PlanToday(plan: plan, sections: planSections?[plan.sourceID],
-                              loading: planSections == nil, today: today)
+                              loading: planSectionsLoading, today: today)
                 }
                 if plans.isEmpty, model.library != nil {
                     Button {
@@ -207,6 +210,7 @@ struct HomeView: View {
         }
         .task(id: PlansKey(revision: model.readingPlansRevision, content: model.contentRevision,
                            libraryReady: model.library != nil)) {
+            planSectionsLoading = true
             plans = model.readingPlans.plans()
             await loadPlanSections()
         }
@@ -371,7 +375,9 @@ struct HomeView: View {
                 found[plan.sourceID] = sections
             }
         }
-        if !Task.isCancelled { planSections = found }
+        guard !Task.isCancelled else { return }
+        planSections = found
+        planSectionsLoading = false
     }
 
     /// What the plans are shown for: a change to them, a pack change (a
