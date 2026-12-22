@@ -107,7 +107,7 @@ async function takeHold(db: D1Database, hold: Hold): Promise<"month" | "trial" |
          ai_period = ?2
        WHERE source = ?4 AND original_id = ?5
          AND (?1 = 0 OR trial_questions < ?6)
-         AND (ai_period IS NOT ?2 OR ai_micro_usd < ?7)`,
+         AND (ai_period IS NULL OR ai_period < ?2 OR (ai_period = ?2 AND ai_micro_usd + ?3 <= ?7))`,
     )
     .bind(trial ? 1 : 0, period, microUsd, plan.source, plan.originalId, TRIAL_QUESTION_CAP, AI_MONTHLY_CAP_MICRO_USD)
     .run();
@@ -118,17 +118,23 @@ async function takeHold(db: D1Database, hold: Hold): Promise<"month" | "trial" |
       .first<{ trial_questions: number }>();
     return trial && (row?.trial_questions ?? 0) >= TRIAL_QUESTION_CAP ? "trial" : "month";
   }
+  const giveBack = () => planAdjustment(db, hold, -microUsd, trial ? -1 : 0).run();
   const onAccount = await db
     .prepare(
       `INSERT INTO ai_usage (user_id, period, micro_usd, questions) VALUES (?1, ?2, ?3, 1)
        ON CONFLICT (user_id, period) DO UPDATE SET
          micro_usd = ai_usage.micro_usd + excluded.micro_usd, questions = ai_usage.questions + 1
-       WHERE ai_usage.micro_usd < ?4`,
+       WHERE ai_usage.micro_usd + excluded.micro_usd <= ?4`,
     )
     .bind(userId, period, microUsd, AI_MONTHLY_CAP_MICRO_USD)
-    .run();
+    .run()
+    .catch(async (error) => {
+      // The account can be deleted between the two.
+      await giveBack();
+      throw error;
+    });
   if (onAccount.meta.changes === 0) {
-    await planAdjustment(db, hold, -microUsd, trial ? -1 : 0).run();
+    await giveBack();
     return "month";
   }
   return null;
@@ -183,7 +189,8 @@ export async function chatCompletions(request: Request, env: Env, deps: Deps, ct
 
   const hold: Hold = {
     userId: session.userId,
-    period: monthOf(now),
+    // Asked again now the question is read, which can take it into a new month.
+    period: monthOf(deps.now()),
     plan: plan.aiSubscription,
     trial: plan.aiTrialOnly,
     microUsd: likelyCost(chat),
@@ -194,7 +201,7 @@ export async function chatCompletions(request: Request, env: Env, deps: Deps, ct
   }
   if (reached === "month") {
     throw new HttpError(429, "monthly_limit_reached", "You've reached this month's Council AI limit.", {
-      resets_at: new Date(startOfNextMonth(now)).toISOString(),
+      resets_at: new Date(startOfNextMonth(deps.now())).toISOString(),
     });
   }
 

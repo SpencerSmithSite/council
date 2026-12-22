@@ -79,9 +79,36 @@ describe("Council AI", () => {
     const asked = await Promise.all(
       Array.from({ length: 6 }, () => call(s.deps, "POST", "/v1/ai/chat/completions", { body: question, token: s.token })),
     );
-    // Each holds a little over 2,000 until its real cost of 1,900 is known.
-    expect(asked.filter((r) => r.status === 200).length).toBeLessThanOrEqual(2);
-    expect(asked.filter((r) => r.status === 429).length).toBeGreaterThanOrEqual(4);
+    // Each holds a little over 2,000 until its real cost of 1,900 is known, so
+    // there is room for one.
+    expect(asked.filter((r) => r.status === 200)).toHaveLength(1);
+    expect(asked.filter((r) => r.status === 429)).toHaveLength(5);
+    const used = await env.DB.prepare("SELECT micro_usd FROM ai_usage WHERE user_id = ?").bind(s.userId).first<{ micro_usd: number }>();
+    expect(used?.micro_usd).toBe(AI_MONTHLY_CAP_MICRO_USD - 1_100);
+  });
+
+  it("never sets a plan back to a month that has ended", async () => {
+    const tx = transaction();
+    const s = await subscriber(tx);
+    await env.DB.prepare("UPDATE subscriptions SET ai_period = '2027-01', ai_micro_usd = 5000 WHERE original_id = ?").bind(tx.originalTransactionId).run();
+    await call(s.deps, "POST", "/v1/ai/chat/completions", { body: question, token: s.token });
+    const plan = await env.DB.prepare("SELECT ai_period, ai_micro_usd FROM subscriptions WHERE original_id = ?").bind(tx.originalTransactionId).first();
+    expect(plan).toEqual({ ai_period: "2027-01", ai_micro_usd: 5000 });
+  });
+
+  it("gives the plan's share back when the account can't be charged", async () => {
+    const tx = transaction();
+    const s = await subscriber(tx);
+    await env.DB.prepare("CREATE TRIGGER gone BEFORE INSERT ON ai_usage BEGIN SELECT RAISE(ABORT, 'no such user'); END").run();
+    try {
+      const r = await call(s.deps, "POST", "/v1/ai/chat/completions", { body: question, token: s.token });
+      expect(r.status).toBe(500);
+    } finally {
+      await env.DB.prepare("DROP TRIGGER gone").run();
+    }
+    expect(s.chat.requests).toHaveLength(0);
+    const plan = await env.DB.prepare("SELECT ai_micro_usd FROM subscriptions WHERE original_id = ?").bind(tx.originalTransactionId).first();
+    expect(plan).toEqual({ ai_micro_usd: 0 });
   });
 
   it("keeps this month's use with the plan when its account is deleted", async () => {
