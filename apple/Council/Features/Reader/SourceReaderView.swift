@@ -83,7 +83,24 @@ struct SourceReaderView: View {
             // fault as the shelf's own customisable toolbar beside its
             // search field (see `ReadView`).
             #if os(macOS)
-            .toolbar { readerToolbar }
+            // In a sheet, whose top bar has room only for Back, the same
+            // buttons go in the system's bar at its foot, giving way to the
+            // passage actions while something is selected.
+            .toolbar {
+                if !isLookUp {
+                    readerToolbar
+                } else if selection.isEmpty {
+                    ToolbarItemGroup(placement: .automatic) {
+                        Group {
+                            contentsButton
+                            readingControlsButton
+                            listenButton
+                            bookmarkButton
+                        }
+                        .sheetFootButtons()
+                    }
+                }
+            }
             #else
             .toolbar(id: "reader") { readerToolbar }
             #endif
@@ -401,44 +418,49 @@ struct SourceReaderView: View {
     /// Mac's: see `body`.)
     @ToolbarContentBuilder
     private var readerToolbar: some CustomizableToolbarContent {
-        ToolbarItem(id: "contents", placement: .primaryAction) {
-            Button("Contents", systemImage: "list.bullet") {
-                showingContents = true
-            }
-            .disabled(contentsIndex == nil)
-        }
+        ToolbarItem(id: "contents", placement: .primaryAction) { contentsButton }
+        ToolbarItem(id: "reading-controls", placement: .primaryAction) { readingControlsButton }
+        ToolbarItem(id: "listen", placement: .primaryAction) { listenButton }
+        ToolbarItem(id: "bookmark", placement: .primaryAction) { bookmarkButton }
+    }
 
-        ToolbarItem(id: "reading-controls", placement: .primaryAction) {
-            Button("Reading Controls", systemImage: "textformat.size") {
-                showingControls = true
-            }
-            .popover(isPresented: $showingControls) {
-                ReadingControlsView()
-                    .councilTextScale()
-                    .presentationDetents([.medium])
-                    // No dimming and the page stays live behind the sheet,
-                    // so each change can be judged on the text, as in Books.
-                    .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-                    .presentationCompactAdaptation(.sheet)
-            }
+    private var contentsButton: some View {
+        Button("Contents", systemImage: "list.bullet") {
+            showingContents = true
         }
+        .disabled(contentsIndex == nil)
+    }
 
-        ToolbarItem(id: "listen", placement: .primaryAction) {
-            let playing = isReadingThis && model.readAloud.isPlaying && selection.isEmpty
-            Button(playing ? "Pause Reading" : "Listen",
-                   systemImage: playing ? "pause.circle" : "play.circle") {
-                listen()
-            }
-            .disabled(reader.phase != .ready)
+    private var readingControlsButton: some View {
+        Button("Reading Controls", systemImage: "textformat.size") {
+            showingControls = true
         }
+        .popover(isPresented: $showingControls) {
+            ReadingControlsView()
+                .councilTextScale()
+                .presentationDetents([.medium])
+                // No dimming and the page stays live behind the sheet,
+                // so each change can be judged on the text.
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                .presentationCompactAdaptation(.sheet)
+        }
+    }
 
-        ToolbarItem(id: "bookmark", placement: .primaryAction) {
-            Button(currentIsBookmarked ? "Remove Bookmark" : "Bookmark",
-                   systemImage: currentIsBookmarked ? "bookmark.fill" : "bookmark") {
-                toggleBookmark()
-            }
-            .disabled(reader.currentID == nil)
+    private var listenButton: some View {
+        let playing = isReadingThis && model.readAloud.isPlaying && selection.isEmpty
+        return Button(playing ? "Pause Reading" : "Listen",
+                      systemImage: playing ? "pause.circle" : "play.circle") {
+            listen()
         }
+        .disabled(reader.phase != .ready)
+    }
+
+    private var bookmarkButton: some View {
+        Button(currentIsBookmarked ? "Remove Bookmark" : "Bookmark",
+               systemImage: currentIsBookmarked ? "bookmark.fill" : "bookmark") {
+            toggleBookmark()
+        }
+        .disabled(reader.currentID == nil)
     }
 
     private var currentIsBookmarked: Bool {

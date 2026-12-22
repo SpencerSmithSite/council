@@ -25,6 +25,9 @@ private struct PassageActionsModifier: ViewModifier {
     let selection: PassageSelection
     @Environment(AppModel.self) private var model
     @Environment(WindowRouter.self) private var router: WindowRouter?
+    #if os(macOS)
+    @Environment(\.isLookUp) private var isLookUp
+    #endif
 
     func body(content: Content) -> some View {
         @Bindable var selection = selection
@@ -44,13 +47,23 @@ private struct PassageActionsModifier: ViewModifier {
                                              ask: { router?.ask(about: $0) })
                     }
                     #else
-                    ToolbarItemGroup(placement: .primaryAction) {
-                        PassageActionButtons(selection: selection, store: model.annotations,
-                                             ask: { router?.ask(about: $0) })
-                    }
-                    ToolbarItem(placement: .primaryAction) {
-                        Button("Clear Selection", systemImage: "xmark") { selection.clear() }
-                            .keyboardShortcut(.cancelAction)
+                    if isLookUp {
+                        // A sheet's top bar doesn't show these; the system's
+                        // bar at its foot does.
+                        ToolbarItemGroup(placement: .automatic) {
+                            Group {
+                                PassageActionButtons(selection: selection, store: model.annotations,
+                                                     ask: { router?.ask(about: $0) })
+                                clearButton(symbol: "text.badge.xmark")
+                            }
+                            .sheetFootButtons()
+                        }
+                    } else {
+                        ToolbarItemGroup(placement: .primaryAction) {
+                            PassageActionButtons(selection: selection, store: model.annotations,
+                                                 ask: { router?.ask(about: $0) })
+                        }
+                        ToolbarItem(placement: .primaryAction) { clearButton(symbol: "xmark") }
                     }
                     #endif
                 }
@@ -64,7 +77,39 @@ private struct PassageActionsModifier: ViewModifier {
                     .councilTextScale()
             }
     }
+
+    #if os(macOS)
+    /// Another symbol in the sheet, where a plain ✕ would stand beside the
+    /// sheet's own Close.
+    private func clearButton(symbol: String) -> some View {
+        Button("Clear Selection", systemImage: symbol) { selection.clear() }
+            .keyboardShortcut(.cancelAction)
+    }
+    #endif
 }
+
+#if os(macOS)
+extension View {
+    /// Buttons in the bar at the foot of a Mac sheet: the system's glass
+    /// buttons, without their names so that they fit, which are read by
+    /// VoiceOver all the same.
+    func sheetFootButtons() -> some View {
+        labelStyle(SheetFootLabelStyle())
+            .buttonStyle(.glass)
+    }
+}
+
+/// The symbol alone, in one size of frame: a button otherwise takes its
+/// symbol's height, and a row of them comes out uneven.
+private struct SheetFootLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Label { configuration.title } icon: {
+            configuration.icon.frame(width: 18, height: 16)
+        }
+        .labelStyle(.iconOnly)
+    }
+}
+#endif
 
 /// Copy, Share, Highlight, Note, Ask: the same actions, in the same order, as
 /// the context menu. One verse of a Bible has About This Verse first; on an

@@ -46,15 +46,16 @@ struct VerseSheet: View {
                 .navigationTitle(study.verse.display)
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
+                .toolbar { closeItem }
                 #endif
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Close", systemImage: "xmark", role: .close) { dismiss() }
-                    }
-                }
                 .councilGlassPage()
                 .readingDestinations()
         }
+        #if os(macOS)
+        // On the stack rather than its first page, so that it is there in a
+        // work opened from the sheet too.
+        .toolbar { closeItem }
+        #endif
         .environment(requests)
         .environment(\.isLookUp, true)
         .onChange(of: requests.pendingAsk) { _, request in
@@ -74,6 +75,15 @@ struct VerseSheet: View {
             if !empty { detent = .large }
         }
         #endif
+    }
+
+    private var closeItem: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Close", systemImage: "xmark", role: .close) { dismiss() }
+                #if os(macOS)
+                .buttonStyle(.glass)
+                #endif
+        }
     }
 
     private func load() async {
