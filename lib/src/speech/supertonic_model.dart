@@ -207,7 +207,9 @@ class SupertonicStore {
     var completed = 0;
     for (final file in files) {
       final destination = File(p.join(_staging.path, file.path));
-      if (destination.existsSync() && destination.lengthSync() == file.bytes) {
+      // From an earlier attempt, so checked again: it may have been fetched
+      // for another edition of the voices, and size alone wouldn't show it.
+      if (await _isWhole(destination, file)) {
         completed += file.bytes;
         continue;
       }
@@ -229,6 +231,12 @@ class SupertonicStore {
     if (downloads.existsSync() && downloads.listSync().isEmpty) {
       await downloads.delete();
     }
+  }
+
+  static Future<bool> _isWhole(File at, SupertonicFile file) async {
+    if (!at.existsSync() || at.lengthSync() != file.bytes) return false;
+    final digest = await sha256.bind(at.openRead()).first;
+    return digest.toString() == file.sha256;
   }
 
   Future<void> _fetch(

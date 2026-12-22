@@ -335,7 +335,10 @@ class PackService {
   /// second to want a fragment waits for the first's copy instead of
   /// downloading it again into the same workspace file names and then failing
   /// to merge rows that are already there.
-  final Map<String, Future<void>> _inFlight = {};
+  ///
+  /// Each with the checksum it is fetching, because the wait only helps a
+  /// collection that wants the same text.
+  final Map<String, (String, Future<void>)> _inFlight = {};
 
   /// The tail of the merge queue. Downloads run side by side, but merges take
   /// turns: each one ATTACHes its fragment as `pack` around a transaction of
@@ -355,7 +358,14 @@ class PackService {
     void Function(int, int)? onProgress,
   }) {
     final running = _inFlight[fragment.id];
-    if (running != null) return running;
+    if (running case (final checksum, final done)) {
+      if (checksum == fragment.sha256) return done;
+      // An older or newer copy of it, asked for from another catalogue. Wait
+      // for that, however it ends, then see to the one asked for here.
+      return done
+          .catchError((_) {})
+          .then((_) => _ensureFragment(fragment, onProgress: onProgress));
+    }
 
     Future<void> run() async {
       final installed = await installedFragmentChecksums();
@@ -375,7 +385,7 @@ class PackService {
     final future = run().whenComplete(() {
       _inFlight.remove(fragment.id);
     });
-    _inFlight[fragment.id] = future;
+    _inFlight[fragment.id] = (fragment.sha256, future);
     return future;
   }
 

@@ -8,13 +8,11 @@ import '../services/bookmark_service.dart';
 import 'source_reader_screen.dart';
 
 class ContentDetailScreen extends StatefulWidget {
-  final int? sourceId;
-  final int? contentId;
+  final int contentId;
   
   const ContentDetailScreen({
     super.key,
-    this.sourceId,
-    this.contentId,
+    required this.contentId,
   });
   
   @override
@@ -22,8 +20,6 @@ class ContentDetailScreen extends StatefulWidget {
 }
 
 class _ContentDetailScreenState extends State<ContentDetailScreen> {
-  Map<String, dynamic>? _source;
-  List<Map<String, dynamic>>? _contentUnits;
   Map<String, dynamic>? _singleContent;
   List<Map<String, dynamic>>? _tags;
   bool _isLoading = true;
@@ -39,49 +35,36 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
   }
   
   Future<void> _checkBookmarkStatus() async {
-    if (widget.contentId != null) {
-      final isBookmarked = await _bookmarkService.isBookmarked(widget.contentId!);
-      if (mounted) {
-        setState(() {
-          _isBookmarked = isBookmarked;
-        });
-      }
+    final isBookmarked = await _bookmarkService.isBookmarked(widget.contentId);
+    if (mounted) {
+      setState(() {
+        _isBookmarked = isBookmarked;
+      });
     }
   }
   
   Future<void> _loadContent() async {
     final dbService = context.read<DatabaseService>();
     
-    if (widget.contentId != null) {
-      // Load single content unit
-      final content = await dbService.getContentUnit(widget.contentId!);
+    // Load single content unit
+    final content = await dbService.getContentUnit(widget.contentId);
 
-      // A bookmark or recently-viewed entry can outlive the passage it points
-      // at — corpus pruning removes units. Fall through to the missing state
-      // rather than leaving the spinner up forever.
-      if (content == null) {
-        if (mounted) setState(() => _isLoading = false);
-        return;
-      }
-
-      final tags = await dbService.getTagsForContent(widget.contentId!);
-      if (!mounted) return;
-      setState(() {
-        _singleContent = content;
-        _tags = tags;
-        _isLoading = false;
-      });
-      _checkBookmarkStatus();
-    } else if (widget.sourceId != null) {
-      // Load all content for source
-      final content = await dbService.getContentForSource(widget.sourceId!);
-      // Also get source info
-      // For now, just use content
-      setState(() {
-        _contentUnits = content;
-        _isLoading = false;
-      });
+    // A bookmark or recently-viewed entry can outlive the passage it points
+    // at — corpus pruning removes units. Fall through to the missing state
+    // rather than leaving the spinner up forever.
+    if (content == null) {
+      if (mounted) setState(() => _isLoading = false);
+      return;
     }
+
+    final tags = await dbService.getTagsForContent(widget.contentId);
+    if (!mounted) return;
+    setState(() {
+      _singleContent = content;
+      _tags = tags;
+      _isLoading = false;
+    });
+    _checkBookmarkStatus();
   }
   
   @override
@@ -110,18 +93,12 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
     if (_singleContent != null) {
       return _singleContent!['title'] ?? 'Content';
     }
-    if (_source != null) {
-      return _source!['title'] ?? 'Source';
-    }
     return 'Content';
   }
   
   Widget _buildContent() {
     if (_singleContent != null) {
       return _buildSingleContent();
-    }
-    if (_contentUnits != null && _contentUnits!.isNotEmpty) {
-      return _buildContentList();
     }
     return _buildMissing();
   }
@@ -204,7 +181,7 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
               padding: const EdgeInsets.all(16),
               child: PassageReader(
                 key: ValueKey(widget.contentId),
-                contentUnitId: widget.contentId!,
+                contentUnitId: widget.contentId,
                 content: text,
                 unitTitle: title.isNotEmpty ? title : null,
                 sourceTitle: content['source_title'] as String?,
@@ -240,48 +217,11 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
     );
   }
   
-  Widget _buildContentList() {
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: _contentUnits!.length,
-      itemBuilder: (context, index) {
-        final unit = _contentUnits![index];
-        final title = unit['title'] ?? '';
-        final unitType = unit['unit_type'] ?? '';
-        final unitNumber = unit['unit_number'];
-        final preview = _getPreview(unit['content'] ?? '');
-        
-        return Card(
-          margin: const EdgeInsets.only(bottom: 8),
-          child: ListTile(
-            leading: CircleAvatar(
-              child: Text('${index + 1}'),
-            ),
-            title: Text(
-              title.isNotEmpty
-                  ? title
-                  : '${_formatUnitType(unitType)}${unitNumber != null ? ' $unitNumber' : ''}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text(
-              preview,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _navigateToContent(unit['id']),
-          ),
-        );
-      },
-    );
-  }
-  
   String _getPreview(String text) {
     final cleaned = text.replaceAll(RegExp(r'\s+'), ' ').trim();
     return cleaned.length > 100 ? '${cleaned.substring(0, 100)}...' : cleaned;
   }
-  
+
   String _formatUnitType(String type) {
     switch (type) {
       case 'article':
@@ -305,7 +245,7 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
   }
   
   void _toggleBookmark() async {
-    if (widget.contentId == null || _singleContent == null) return;
+    if (_singleContent == null) return;
     
     final content = _singleContent!;
     final title = content['title'] ?? 'Untitled';
@@ -313,7 +253,7 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
     final preview = _getPreview(content['content'] ?? '');
     
     final isNowBookmarked = await _bookmarkService.toggleBookmark(
-      contentId: widget.contentId!,
+      contentId: widget.contentId,
       title: title,
       source: source,
       preview: preview,
@@ -379,15 +319,6 @@ Shared from Council app'''.trim();
           title: (sourceTitle?.isNotEmpty ?? false) ? sourceTitle! : 'Source',
           initialUnitId: widget.contentId,
         ),
-      ),
-    );
-  }
-
-  void _navigateToContent(int contentId) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => ContentDetailScreen(contentId: contentId),
       ),
     );
   }

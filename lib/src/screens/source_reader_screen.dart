@@ -77,6 +77,13 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   List<Map<String, dynamic>>? _sections;
   Map<String, dynamic>? _current;
   int _index = 0;
+
+  /// Whether the work, or the section last asked for, couldn't be read, and
+  /// which section that was (null for the work itself).
+  ({int? section})? _failed;
+
+  /// Counts the sections asked for, so that only the last one asked for opens.
+  int _opens = 0;
   final _scroll = ScrollController();
 
   /// Whether [SourceReaderScreen.initialVerses] still apply: until the reader
@@ -167,6 +174,21 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   }
 
   Future<void> _load() async {
+    try {
+      await _loadSections();
+    } catch (e) {
+      debugPrint('${widget.sourceId} could not be opened: $e');
+      if (mounted) setState(() => _failed = (section: null));
+    }
+  }
+
+  void _retry() {
+    final section = _failed?.section;
+    setState(() => _failed = null);
+    section == null ? _load() : _open(section);
+  }
+
+  Future<void> _loadSections() async {
     final db = context.read<DatabaseService>();
     final sections = await db.database.rawQuery('''
       SELECT id, title, unit_number FROM content_units
@@ -199,6 +221,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     final unitIndex = _indexOfUnit(sections);
     final asked = unitIndex ?? widget.initialIndex;
     final start = asked ?? await _settings.getReadingPosition(widget.sourceId);
+    if (!mounted) return;
     await _open(start.clamp(0, sections.length - 1));
     final find = widget.initialFind;
     if (unitIndex != null && find != null) _scrollToText(find);
@@ -240,12 +263,23 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     if (sections == null || sections.isEmpty) return;
     final bounded = index.clamp(0, sections.length - 1);
 
-    final unit = await context
-        .read<DatabaseService>()
-        .getContentUnit(sections[bounded]['id'] as int);
-    if (!mounted) return;
+    final open = ++_opens;
+    final Map<String, dynamic>? unit;
+    try {
+      unit = await context
+          .read<DatabaseService>()
+          .getContentUnit(sections[bounded]['id'] as int);
+    } catch (e) {
+      debugPrint('Section $bounded of ${widget.sourceId} not read: $e');
+      if (mounted && open == _opens) {
+        setState(() => _failed = (section: bounded));
+      }
+      return;
+    }
+    if (!mounted || open != _opens) return;
 
     setState(() {
+      _failed = null;
       if (_current != null) _marking = false;
       _index = bounded;
       _current = unit;
@@ -267,21 +301,32 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   /// The plans with a day to mark whose portion ends at the section on the
   /// page, and that day: today's (the first unread, self-paced), or, going
   /// by the date, a missed day being caught up on.
+  ///
+  /// Kept until the section, the plans or the date change: finding a day's
+  /// readings among a Bible's 1,189 titles is too much to do again for every
+  /// word read aloud, which is how often the page can be drawn.
   List<({ReadingPlan plan, int day})> get _endingHere {
+    if (_plans.isEmpty) return const [];
     final now = DateTime.now();
-    return [
-      for (final p in _plans)
-        if (_dayEndingHere(p, now) case final day?) (plan: p, day: day),
-    ];
-  }
-
-  int? _dayEndingHere(ReadingPlan plan, DateTime now) {
-    final today = plan.dayOn(now);
-    if (today == null) return null;
+    final key = (_index, _plans, _sections, now.year, now.month, now.day);
+    if (_endings case (final k, final found) when k == key) return found;
     final titles = [
       for (final s in _sections ?? const <Map<String, dynamic>>[])
         s['title'] as String?
     ];
+    final found = [
+      for (final p in _plans)
+        if (_dayEndingHere(p, now, titles) case final day?) (plan: p, day: day),
+    ];
+    _endings = (key, found);
+    return found;
+  }
+
+  (Object, List<({ReadingPlan plan, int day})>)? _endings;
+
+  int? _dayEndingHere(ReadingPlan plan, DateTime now, List<String?> titles) {
+    final today = plan.dayOn(now);
+    if (today == null) return null;
     final calendar = plan.schedule == null ? null : _mcheyne;
     // A day ends with the end of its last reading.
     bool endsHere(int d) {
@@ -384,98 +429,115 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                 ),
               ],
             ),
-      body: sections == null
-          ? const Center(child: CircularProgressIndicator())
-          : sections.isEmpty
-              ? const Center(child: Text('This work has no sections.'))
-              : Builder(
-                  // Inside the body, so the pager's measured height is in
-                  // scope. See [floatingBottomInset].
-                  builder: (context) => SingleChildScrollView(
-                    controller: _scroll,
-                    // A book's measure: past it the page grows margins,
-                    // because a line much longer than this is hard to
-                    // find the start of the next one from.
-                    padding: EdgeInsets.fromLTRB(
-                      _readingInset(context),
-                      16,
-                      _readingInset(context),
-                      floatingBottomInset(context, extra: 32),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // The section's name in the display serif, as a
-                        // chapter opens in a printed book.
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            _current?['title'] as String? ??
-                                sections[_index]['title'] as String? ??
-                                '',
-                            style: theme.textTheme.headlineLarge?.copyWith(
-                              color: theme.colorScheme.onSurface,
-                              height: 1.1,
+      body: _failed != null
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_failed?.section == null
+                      ? 'This work couldn’t be opened.'
+                      : 'This section couldn’t be opened.'),
+                  const SizedBox(height: 12),
+                  FilledButton.tonal(
+                      onPressed: _retry, child: const Text('Try again')),
+                ],
+              ),
+            )
+          : sections == null
+              ? const Center(child: CircularProgressIndicator())
+              : sections.isEmpty
+                  ? const Center(child: Text('This work has no sections.'))
+                  : Builder(
+                      // Inside the body, so the pager's measured height is in
+                      // scope. See [floatingBottomInset].
+                      builder: (context) => SingleChildScrollView(
+                        controller: _scroll,
+                        // A book's measure: past it the page grows margins,
+                        // because a line much longer than this is hard to
+                        // find the start of the next one from.
+                        padding: EdgeInsets.fromLTRB(
+                          _readingInset(context),
+                          16,
+                          _readingInset(context),
+                          floatingBottomInset(context, extra: 32),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // The section's name in the display serif, as a
+                            // chapter opens in a printed book.
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                _current?['title'] as String? ??
+                                    sections[_index]['title'] as String? ??
+                                    '',
+                                style: theme.textTheme.headlineLarge?.copyWith(
+                                  color: theme.colorScheme.onSurface,
+                                  height: 1.1,
+                                ),
+                              ),
                             ),
-                          ),
+                            const SizedBox(height: 24),
+                            // Keyed on the section so that paging to the next
+                            // one rebuilds the reader from scratch rather than
+                            // carrying a selection across a change of text.
+                            PassageReader(
+                              key: ValueKey(_current?['id'] ?? _index),
+                              contentUnitId: (_current?['id'] as int?) ?? -1,
+                              content: _current?['content'] as String? ?? '',
+                              unitTitle: _current?['title'] as String? ??
+                                  sections[_index]['title'] as String?,
+                              sourceTitle:
+                                  _current?['source_title'] as String? ??
+                                      widget.title,
+                              speakingStart:
+                                  speakingHere ? position?.start : null,
+                              speakingEnd: speakingHere ? position?.end : null,
+                              markedVerses: _marking &&
+                                      _current?['id'] == widget.initialUnitId
+                                  ? widget.initialVerses
+                                  : null,
+                              onStudyVerse: _kjvNumbered ? _studyVerse : null,
+                              // Clear of the pager floating below. The
+                              // selection toolbar is an overlay entry, so it
+                              // measures from the true screen edge — hence the
+                              // safe area is taken back off the body inset,
+                              // which already includes it.
+                              toolbarBottomInset: floatingBottomInset(
+                                    context,
+                                    extra: 8,
+                                  ) -
+                                  MediaQuery.of(context).viewPadding.bottom,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                // Reading type, not UI type: a little larger
+                                // and much looser than the default, and it
+                                // honours the font-size setting.
+                                fontSize:
+                                    (theme.textTheme.bodyLarge?.fontSize ??
+                                            16) *
+                                        scale,
+                                height: 1.6,
+                              ),
+                            ),
+                            for (final end in _endingHere)
+                              _PlanEnd(
+                                plan: end.plan,
+                                day: end.day,
+                                onMarkRead: () => _markRead(end.plan, end.day),
+                              ),
+                            // The same block, the button giving way to the
+                            // confirmation, so the page doesn't move.
+                            if (_marked case final marked?
+                                when marked.index == _index)
+                              _PlanEnd(
+                                  plan: marked.plan,
+                                  day: marked.day,
+                                  done: marked.text),
+                          ],
                         ),
-                        const SizedBox(height: 24),
-                        // Keyed on the section so that paging to the next
-                        // one rebuilds the reader from scratch rather than
-                        // carrying a selection across a change of text.
-                        PassageReader(
-                          key: ValueKey(_current?['id'] ?? _index),
-                          contentUnitId: (_current?['id'] as int?) ?? -1,
-                          content: _current?['content'] as String? ?? '',
-                          unitTitle: _current?['title'] as String? ??
-                              sections[_index]['title'] as String?,
-                          sourceTitle: _current?['source_title'] as String? ??
-                              widget.title,
-                          speakingStart: speakingHere ? position?.start : null,
-                          speakingEnd: speakingHere ? position?.end : null,
-                          markedVerses: _marking &&
-                                  _current?['id'] == widget.initialUnitId
-                              ? widget.initialVerses
-                              : null,
-                          onStudyVerse: _kjvNumbered ? _studyVerse : null,
-                          // Clear of the pager floating below. The
-                          // selection toolbar is an overlay entry, so it
-                          // measures from the true screen edge — hence the
-                          // safe area is taken back off the body inset,
-                          // which already includes it.
-                          toolbarBottomInset: floatingBottomInset(
-                                context,
-                                extra: 8,
-                              ) -
-                              MediaQuery.of(context).viewPadding.bottom,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            // Reading type, not UI type: a little larger
-                            // and much looser than the default, and it
-                            // honours the font-size setting.
-                            fontSize:
-                                (theme.textTheme.bodyLarge?.fontSize ?? 16) *
-                                    scale,
-                            height: 1.6,
-                          ),
-                        ),
-                        for (final end in _endingHere)
-                          _PlanEnd(
-                            plan: end.plan,
-                            day: end.day,
-                            onMarkRead: () => _markRead(end.plan, end.day),
-                          ),
-                        // The same block, the button giving way to the
-                        // confirmation, so the page doesn't move.
-                        if (_marked case final marked?
-                            when marked.index == _index)
-                          _PlanEnd(
-                              plan: marked.plan,
-                              day: marked.day,
-                              done: marked.text),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
     );
   }
 
