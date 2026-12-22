@@ -82,8 +82,7 @@ fragments are there.
 
 1. Publish `dist/corpus-v22` as the GitHub release `corpus-v22`, marked latest
    (Captain's step).
-2. Add the entry below to the changelog.
-3. Regenerate the website's catalogue into a checkout of the website's
+2. Regenerate the website's catalogue into a checkout of the website's
    repository:
 
 ```bash
@@ -92,9 +91,7 @@ python3 tools/export_catalogue.py --out <site>/public/council/assets/data/source
 
 The verse sheet's index needs no rebuild: Bibles have no rows in it.
 
-> - **The Berean Standard Bible.** A modern English translation, dedicated to
->   the public domain by its publisher in 2023, as a download of its own in
->   Library.
+The changelog entry is in `[Unreleased]`.
 
 ## Tested
 
