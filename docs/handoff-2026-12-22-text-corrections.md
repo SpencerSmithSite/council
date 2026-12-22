@@ -1,6 +1,7 @@
 # Handoff: corrections to published texts, 2026-12-22
 
-Branch `claude/reliability-fixes-4ii6vr`, PR 314. The ingesters on it no longer
+Branch `claude/library-tools-fixes`, PR 317 (it was part of PR 314, which is
+closed). The ingesters on it no longer
 take in text that isn't the work's own (a transcriber's note, a publisher's
 catalogue, a web page's footer), and they stop when part of a work is missing.
 The library readers have was parsed before that. This is what is left to do to
@@ -10,10 +11,23 @@ correct it, on Captain's Mac, where the full corpus is.
 
 ## When
 
-After PR 314 merges, and after PR 312, which also changes the corpus and the
-pack tools. **It goes out with an app release, not as packs alone:** the
-corrections change the text under kept ids, so `build_packs.py` will ask for the
-next id space (*Publishing a corpus change* in `TODO.md`).
+**Steps 1 and 2 before PR 317 merges, on its branch.** They change only units
+files in `tools/data/`, so commit those there and they are reviewed with the
+rest. They need no corpus, and don't wait for PR 315.
+
+**Steps 3 to 5 after PR 315 is in `main` and `main` is in this branch.** PR 315
+holds the ledger of `corpus-v22`, which has the Berean Standard Bible. Without
+it the loader would give Session 22 the ids the Berean has.
+
+**Work on a copy of the corpus `corpus-v22` was built from:**
+`~/Programming/council/berean-bible/assets/theology.db` on the Mac
+(`docs/handoff-2026-12-22-berean-bible.md`), not an older one. Copy it into
+`assets/` of a separate checkout of this branch and leave the original alone.
+
+**Stop before publishing.** Captain asked on 2026-12-22 for the corrections to
+be run, not published. They go out with an app release, not as packs alone: they
+change the text under kept ids, so `build_packs.py` will ask for the next id
+space (*Publishing a corpus change* in `TODO.md`).
 
 ## What changes for readers
 
@@ -41,6 +55,10 @@ would be lost. For the same reason Article XXI stays in Article XX's passage.
 Stop at any step whose report shows something not described above.
 
 ```bash
+# 0. Before step 3 only: the ledger must know every id in the corpus.
+sqlite3 assets/theology.db "SELECT MAX(id) FROM content_units"    # 216589
+python3 -c "import json; print(json.load(open('tools/data/id_ledger.json'))['maxUnitId'])"
+
 # 1. Parse again what couldn't be parsed here. A parse that finds fewer
 #    passages than the file has is refused. If the ones missing are only notes
 #    and catalogues, run it again with ALLOW_FEWER=1 in front.
@@ -61,7 +79,7 @@ U="--units tools/data/trent_units.json --units tools/data/schaff_units.json \
 python3 tools/correct_in_place.py $(echo $U)
 python3 tools/correct_in_place.py $(echo $U) --remove --write
 
-# 4. Add Session 22. It takes the next free ids.
+# 4. Add Session 22. It takes the next free ids, from 216590.
 python3 tools/load_ccel.py --units tools/data/trent_session_22_units.json --write
 
 # 5. The usual rest.
@@ -107,7 +125,11 @@ corrected": that gives the work new ids and loses the notes on it.
 
 ## Left
 
-- `SOURCES.md` and `TODO.md` are in PR 312, so record Session 22 there after it
-  merges.
+- After the load, say in `SOURCES.md` and `TODO.md` that Session 22 is in the
+  corpus: they say now that it waits for it.
+- PR 317 leaves the bundled core as it is, and so should this: it holds only
+  the King James, which nothing here changes. If the build rewrites
+  `assets/theology.db.gz`, restore the committed file and `corpusVersion` stays,
+  as the Berean load did.
 - The check that a pack's description claims only what it has: the
   Creeds & Confessions one names Trent, and needs no change for Session 22.

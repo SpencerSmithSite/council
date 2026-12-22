@@ -209,6 +209,10 @@ def parse(wikitext):
                 f"REFUSED: chapter {number} ({title}) is missing paragraph(s) "
                 f"{missing}. The transcription marks some numbers in bold and "
                 f"some as bare digits; the parser is matching only one form.")
+        # With the count right and none missing, only the order can be wrong.
+        if numbers != sorted(numbers):
+            sys.exit(f"REFUSED: chapter {number} ({title}) has its paragraphs "
+                     f"out of order: {numbers}.")
 
         for paragraph in paragraphs:
             content = clean("\n".join(paragraph["lines"]))

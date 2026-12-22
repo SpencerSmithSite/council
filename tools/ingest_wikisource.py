@@ -46,6 +46,7 @@ import json
 import re
 import sys
 import time
+import unicodedata
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -508,25 +509,36 @@ def declared_author(wikitext):
 def author_agrees(claimed, declared):
     """Whether the archive corroborates the author this file claims.
 
-    Compares the **last** name-word of the claim, after honorifics are removed,
-    against everything the archive states. Last rather than longest: "Pope Leo
-    XIII" has no long word in it, and a longest-word rule picked "Pope" and
-    refused all thirty encyclicals. Last rather than any: "Thomas Campbell" and
-    "Thomas Aquinas" share a word, and a match on a shared forename is not
-    identification.
+    The last name-word of the claim, honorifics aside, must be a whole word of
+    what the archive states, and so must one of the others, or its initial.
+    Last rather than longest: "Pope Leo XIII" has no long word in it. A second
+    one besides, because the last alone takes Thomas Campbell for Alexander,
+    and part of a word would take Huskisson for Hus.
 
     Loose on form, strict on identity. It accepts "Jan Hus" against "Jan Hus",
     "John Amos Comenius" against the archive's "Johan Amos Comenius", and "Pope
     Leo XIII" against "Leo XIII". It refuses "Alexander Campbell" against
     "Arthur Schopenhauer", which is the case it was written for.
+
+    An archive that states no author corroborates none. A work it is true of
+    says so in its `author_override`.
     """
-    if not claimed or not declared:
-        return True          # nothing claimed, or nothing stated: not a conflict
-    words = [w for w in re.findall(r"[A-Za-zÀ-ÿ]{2,}", claimed)
-             if w.lower() not in HONORIFICS]
-    if not words:
-        return True
-    return words[-1].lower() in declared.lower()
+    if not claimed:
+        return True          # nothing claimed: nothing to corroborate
+    if not declared:
+        return False
+    claim, stated = name_words(claimed), name_words(declared)
+    if not claim or claim[-1] not in stated:
+        return False
+    rest = [w for w in stated if w != claim[-1]]
+    return len(claim) == 1 or any(
+        w in rest or w[0] in rest for w in claim[:-1])
+
+
+def name_words(name):
+    plain = "".join(c for c in unicodedata.normalize("NFD", name.lower())
+                    if not unicodedata.combining(c))
+    return [w for w in re.findall(r"[^\W\d_]+", plain) if w not in HONORIFICS]
 
 
 HONORIFICS = {"pope", "saint", "st", "mr", "mrs", "rev", "reverend", "bishop",
@@ -889,7 +901,7 @@ def survey():
 
 
 def parse():
-    records, skipped, unstated = [], [], []
+    records, skipped = [], []
 
     for work in WORKS:
         cached = [load(p) for p in work["pages"]]
@@ -911,8 +923,6 @@ def parse():
                             f"claims {work['author']!r} but the archive states "
                             f"{declared!r}"))
             continue
-        if work.get("author") and not declared and not work.get("author_override"):
-            unstated.append((work["pages"][0], work["author"]))
 
         parts = []
         for c in cached:
@@ -993,11 +1003,6 @@ def parse():
         print(f"\n{len(skipped)} not ingested:")
         for page, why in skipped:
             print(f"    {page[:64]:<66} {why}")
-    if unstated:
-        print(f"\n{len(unstated)} whose page names no author, so the one given "
-              f"here is unchecked:")
-        for page, author in unstated:
-            print(f"    {page[:64]:<66} {author}")
 
     units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")

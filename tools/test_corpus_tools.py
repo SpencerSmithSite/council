@@ -9,11 +9,13 @@ door, a transcriber's remark kept as scripture's commentary, a work missing from
 a pack because one page did not download: none of them stops a build.
 """
 
+import io
 import json
 import os
 import sqlite3
 import sys
 import unittest
+import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
@@ -27,6 +29,8 @@ import ingest_archive  # noqa: E402
 import ingest_ccel  # noqa: E402
 import ingest_gutenberg  # noqa: E402
 import ingest_schaff  # noqa: E402
+import ingest_usfm  # noqa: E402
+import ingest_wikisource  # noqa: E402
 import load_ccel  # noqa: E402
 import units_file  # noqa: E402
 
@@ -128,11 +132,57 @@ class KeepingToTheText(unittest.TestCase):
                 + "The next chapter.\n" * 200)
         self.assertEqual(ingest_gutenberg.cut_end_matter(body), body)
 
-    def test_an_unclosed_bracket_takes_only_its_own_line(self):
-        text = "Before.\n[Illustration: A church\nThe chapter goes on.\n"
-        kept = gutenberg_structure.drop_bracketed(text, "Illustration")
-        self.assertIn("The chapter goes on.", kept)
-        self.assertNotIn("A church", kept)
+    def test_an_unclosed_bracket_takes_nothing_and_is_reported(self):
+        for text in ("Before.\n[Illustration: A church\nThe chapter goes on.\n",
+                     "Before. [Illustration: A church and the chapter goes on."):
+            log = []
+            self.assertEqual(
+                gutenberg_structure.drop_bracketed(text, "Illustration", log), text)
+            self.assertEqual(len(log), 1)
+            self.assertIn("A church", log[0][1])
+        # One after it that does close still goes.
+        self.assertEqual(
+            gutenberg_structure.drop_bracketed(
+                "a [Illustration: b [c] d] e [Illustration: f", "Illustration"),
+            "a  e [Illustration: f")
+
+    def test_an_author_is_matched_by_name_and_not_by_part_of_one(self):
+        agrees = ingest_wikisource.author_agrees
+        for claimed, stated in (
+                ("Pope Leo XIII", "Leo XIII"), ("Jan Hus", "Jan Hus"),
+                ("John Amos Comenius", "Johan Amos Comenius"),
+                ("Thomas Campbell", "T. Campbell"),
+                ("George Percy Badger", "George Percy Badger")):
+            self.assertTrue(agrees(claimed, stated), (claimed, stated))
+        for claimed, stated in (
+                ("Thomas Campbell", "Alexander Campbell"),
+                ("Pope Leo XIII", "John XIII"), ("Pope Leo XIII", "Leo XII"),
+                ("Jan Hus", "William Huskisson"),
+                ("Alexander Campbell", "Arthur Schopenhauer"),
+                ("Menno Simons", None)):
+            self.assertFalse(agrees(claimed, stated), (claimed, stated))
+        # Nothing claimed is nothing to check.
+        self.assertTrue(agrees(None, None))
+
+    def test_a_bible_whose_licence_page_does_not_say_so_is_refused(self):
+        def archive(**pages):
+            made = io.BytesIO()
+            with zipfile.ZipFile(made, "w") as zf:
+                for name, text in pages.items():
+                    zf.writestr(name.replace("_", "."), text)
+            return zipfile.ZipFile(made)
+
+        ingest_usfm.check_licence(archive(
+            copr_htm="<p>This Bible is in the <b>Public\nDomain</b>. "
+                     "That means that it is not copyrighted.</p>"))
+        ingest_usfm.check_licence(archive(
+            copr_htm="It is not copyrighted and is in the public domain."))
+        for refused in (
+                archive(GEN_usfm="x"),
+                archive(copr_htm="Creative Commons Attribution-ShareAlike"),
+                archive(copr_htm="This translation is not in the public domain.")):
+            with self.assertRaises(SystemExit):
+                ingest_usfm.check_licence(refused)
 
     def test_a_work_whose_opening_is_not_found_has_none(self):
         self.assertIsNone(ingest_archive.opening_at(["Title page", "Text"], "Preface"))

@@ -233,17 +233,31 @@ def parse_book(usfm):
             yield number, "\n".join(lines)
 
 
+def states_public_domain(page):
+    """Whether a licence page gives its text to the public domain. A page that
+    only names it ("not in the public domain") doesn't."""
+    words = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", page)).lower()
+    return any(not re.search(r"\b(?:not|never|nor) (?!copyright)(?:[a-z]+ ){0,4}$", words[:m.start()])
+               for m in re.finditer(r"public domain", words))
+
+
 def check_licence(zf):
-    for name in zf.namelist():
-        if name.lower().endswith(("copr.htm", "copyright.htm", "license.htm")):
-            body = zf.read(name).decode("utf-8", "replace").lower()
-            if "public domain" in body or "creative commons" in body:
-                return True
-            print(f"  WARNING: {name} does not state public domain / CC; "
-                  f"check the licence before shipping.", file=sys.stderr)
-            return False
-    print("  WARNING: no copyright file found in the zip.", file=sys.stderr)
-    return False
+    """Stop unless the zip's own licence page says what EDITIONS records.
+
+    Every edition here is recorded as public domain, so that is what the page
+    has to say: any other licence, Creative Commons included, would have to be
+    recorded as what it is.
+    """
+    pages = [n for n in zf.namelist()
+             if n.lower().endswith(("copr.htm", "copyright.htm", "license.htm"))]
+    if not pages:
+        sys.exit("REFUSED: the zip has no copyright page, so nothing says "
+                 "what its licence is.")
+    for name in pages:
+        if states_public_domain(zf.read(name).decode("utf-8", "replace")):
+            return
+    sys.exit(f"REFUSED: {', '.join(pages)} doesn't say the text is in the "
+             f"public domain, which is what EDITIONS records for it.")
 
 
 def build(ebible_id):
@@ -255,8 +269,15 @@ def build(ebible_id):
     units = []
     sequence = 0
     with zipfile.ZipFile(zip_path) as zf:
-        pd = (CACHE / f"{ebible_id}_terms.htm").exists() if "terms" in meta \
-            else check_licence(zf)
+        if "terms" in meta:
+            # The publisher's own page, saved by --fetch.
+            terms = CACHE / f"{ebible_id}_terms.htm"
+            if not terms.exists() or not states_public_domain(
+                    terms.read_text(encoding="utf-8", errors="replace")):
+                sys.exit(f"REFUSED: no saved terms page gives {ebible_id} to the "
+                         f"public domain; run with --fetch.")
+        else:
+            check_licence(zf)
         order = list(BOOKS)
 
         def place(name):
@@ -289,8 +310,7 @@ def build(ebible_id):
         sys.exit("REFUSED: parsed zero chapters; the USFM shape is unexpected.")
 
     chars = sum(len(u["content"]) for u in units)
-    print(f"  {len(units)} chapters, {chars / 1e6:.2f} M chars, "
-          f"licence-ok={pd}")
+    print(f"  {len(units)} chapters, {chars / 1e6:.2f} M chars")
 
     document = {
         "title": meta["title"],
@@ -308,7 +328,7 @@ def build(ebible_id):
     out = DATA / f"{ebible_id.replace('-', '_')}_units.json"
     DATA.mkdir(parents=True, exist_ok=True)
     import json
-    with open(out, "w") as handle:
+    with open(out, "w", encoding="utf-8") as handle:
         json.dump([document], handle, indent=2)
         handle.write("\n")
     print(f"  wrote {out}")

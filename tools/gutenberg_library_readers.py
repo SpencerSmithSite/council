@@ -109,6 +109,10 @@ def dictionary(number, work, log):
         if i in chosen:
             current = [structure.title_case(words[i]), []]
             entries.append(current)
+        if current is None:
+            raise SystemExit(
+                f"REFUSED: {block.text[:60]!r} comes before the first headword. "
+                f"Check the work's `first` and `headword`.")
         current[1].append(block)
     log.append(("headwords", "", len(entries)))
 

@@ -11,19 +11,29 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/assets/model"
-BASE="https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/main"
+# One commit of the model's repository, and the digests of its two files, so
+# that a change upstream can't put another model into an app or the corpus.
+REVISION=751bff37182d3f1213fa05d7196b954e230abad9
+MODEL_SHA=afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1
+TOKENIZER_SHA=da0e79933b9ed51798a3ae27893d3c5fa4a201126cef75586296df9b4d2c62a0
+BASE="https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/$REVISION"
 
 mkdir -p "$DIR"
 echo "fetching all-MiniLM-L6-v2 (quantized) -> $DIR"
-# Fetched beside its place and moved in when whole: half a file under the real
-# name is taken for the model by everything that looks for it.
+digest() {
+  { sha256sum "$1" 2>/dev/null || shasum -a 256 "$1"; } | cut -d' ' -f1
+}
+# Fetched beside its place and moved in when whole and checked: half a file
+# under the real name is taken for the model by everything that looks for it.
 fetch() {
   curl -fsSL -o "$DIR/$2.part" "$BASE/$1"
+  if [ "$(digest "$DIR/$2.part")" != "$3" ]; then
+    rm -f "$DIR/$2.part"
+    echo "REFUSED: $2 isn't the file this repository was built with." >&2
+    exit 1
+  fi
   mv "$DIR/$2.part" "$DIR/$2"
 }
-fetch onnx/model_quantized.onnx model_quantized.onnx
-fetch tokenizer.json tokenizer.json
+fetch onnx/model_quantized.onnx model_quantized.onnx "$MODEL_SHA"
+fetch tokenizer.json tokenizer.json "$TOKENIZER_SHA"
 ls -lh "$DIR"
-curl -fsSI "$BASE/tokenizer.json" | grep -i '^x-repo-commit' || true
-(cd "$DIR" && { sha256sum model_quantized.onnx tokenizer.json 2>/dev/null ||
-  shasum -a 256 model_quantized.onnx tokenizer.json; })
