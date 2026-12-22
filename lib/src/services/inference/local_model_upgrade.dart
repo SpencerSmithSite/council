@@ -80,12 +80,12 @@ class LocalModelUpgrade {
   /// for a model they aren't using, and moving the choice alone would leave
   /// them without the one they have.
   ///
-  /// [stillChosen] is asked again after the download, which can take an hour:
-  /// a reader who has picked another model by then keeps their pick.
+  /// [chosenId] is asked again after the download, which can take an hour: a
+  /// reader who has picked another model by then keeps their pick.
   static Future<void> run({
     required String currentId,
     required bool inUse,
-    required bool Function() stillChosen,
+    required String Function() chosenId,
     required Future<void> Function(String id) select,
     VoidCallback? onChange,
   }) async {
@@ -102,13 +102,15 @@ class LocalModelUpgrade {
       // downloaded nor one that has only been chosen.
       final prefs = await SharedPreferences.getInstance();
       bool enabled() => prefs.getBool(enabledKey) ?? true;
+      bool stillChosen() => chosenId() == currentId;
       if (!enabled()) return;
       final current = LocalModelChoice.byId(currentId);
 
       // Nothing downloaded yet: nothing to lose, so the choice just moves on
       // and the reader downloads the newer model when they ask for one.
       if (current.id != currentId || !await current.isInstalled()) {
-        await select(next.id);
+        // Looking takes a moment, and the reader may have chosen in it.
+        if (stillChosen() && enabled()) await select(next.id);
         return;
       }
 
@@ -134,14 +136,19 @@ class LocalModelUpgrade {
           return;
         }
       }
+      // Unless they have chosen it for themselves in the meantime.
+      Future<void> removeOurs() async {
+        if (ours && chosenId() != next.id) await next.uninstall();
+      }
+
       // Or has turned the setting off since.
       if (!stillChosen() || !enabled()) {
-        if (ours) await next.uninstall();
+        await removeOurs();
         return;
       }
       if (!await _answers(next)) {
         await _remember(prefs, next);
-        if (ours) await next.uninstall();
+        await removeOurs();
         debugPrint('[local_model] ${next.name} failed its first question');
         return;
       }

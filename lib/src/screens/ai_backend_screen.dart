@@ -276,6 +276,9 @@ class _OllamaSettingsState extends State<_OllamaSettings> {
   /// the name and getting a silent "model not found".
   List<String>? _models;
   bool _testing = false;
+
+  /// Which test is the latest.
+  int _tests = 0;
   String? _testMessage;
   bool _testOk = false;
 
@@ -299,6 +302,7 @@ class _OllamaSettingsState extends State<_OllamaSettings> {
   Future<void> _test() async {
     final inference = context.read<InferenceProvider>();
     final host = _host.text.trim();
+    final test = ++_tests;
 
     setState(() {
       _testing = true;
@@ -314,7 +318,13 @@ class _OllamaSettingsState extends State<_OllamaSettings> {
     final reachable = await service.isAvailable();
     final models = reachable ? await service.getModels() : <String>[];
 
-    if (!mounted) return;
+    // An answer about one address says nothing about the next: a later test,
+    // or an address saved elsewhere meanwhile, has made this one out of date.
+    if (!mounted || test != _tests) return;
+    if (inference.ollamaHost != host) {
+      setState(() => _testing = false);
+      return;
+    }
 
     if (!reachable) {
       setState(() {
@@ -361,7 +371,7 @@ class _OllamaSettingsState extends State<_OllamaSettings> {
       _model.clear();
       await inference.setOllama(model: '');
     }
-    if (!mounted) return;
+    if (!mounted || test != _tests) return;
 
     setState(() {
       _testing = false;

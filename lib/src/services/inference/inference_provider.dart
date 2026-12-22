@@ -172,7 +172,7 @@ class InferenceProvider extends ChangeNotifier {
     unawaited(LocalModelUpgrade.run(
       currentId: chosen,
       inUse: _backendId == LocalModelBackend.backendId,
-      stillChosen: () => _localModelId == chosen,
+      chosenId: () => _localModelId,
       select: setLocalModel,
       onChange: notifyListeners,
     ));
@@ -308,24 +308,38 @@ class InferenceProvider extends ChangeNotifier {
   /// and the address stays as it was.
   Future<bool> setCustomBaseUrl(String url) async {
     final address = url.trim();
-    final before = CloudProvider.customOrigin(_customBaseUrl);
-    final moved =
-        before != null && before != CloudProvider.customOrigin(address);
-    var removed = false;
-    if (moved) {
-      const custom = CloudProvider.custom;
-      removed = (await _secureRead(_keyName(custom)) ?? '').isNotEmpty;
-      if (removed) await _secureWrite(_keyName(custom), null);
-      _keyChanges++;
-      if (_cloudProvider == custom) _cloudKey = '';
-    }
-    _customBaseUrl = address;
+    final removed = await _inTurn(() async {
+      final before = CloudProvider.customOrigin(_customBaseUrl);
+      final moved =
+          before != null && before != CloudProvider.customOrigin(address);
+      var removed = false;
+      if (moved) {
+        const custom = CloudProvider.custom;
+        removed = (await _secureRead(_keyName(custom)) ?? '').isNotEmpty;
+        if (removed) await _secureWrite(_keyName(custom), null);
+        _keyChanges++;
+        if (_cloudProvider == custom) _cloudKey = '';
+      }
+      _customBaseUrl = address;
+      return removed;
+    });
     _statusCheck++;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_customBaseUrlKey, address);
     await refreshStatus();
     return removed;
+  }
+
+  /// The last change to a key or to the address one belongs to.
+  Future<void> _keyChange = Future.value();
+
+  /// Runs [change] once the ones before it are done, so removing the old
+  /// address's key can't take a new one saved while it was looking.
+  Future<T> _inTurn<T>(Future<T> Function() change) {
+    final mine = _keyChange.then((_) => change());
+    _keyChange = mine.then((_) {}, onError: (_) {});
+    return mine;
   }
 
   /// Saves [key] for [provider], the current one unless another is named;
@@ -335,7 +349,8 @@ class InferenceProvider extends ChangeNotifier {
   Future<void> setCloudKey(String key, {CloudProvider? provider}) async {
     provider ??= _cloudProvider;
     final value = key.trim();
-    await _secureWrite(_keyName(provider), value.isEmpty ? null : value);
+    final name = _keyName(provider);
+    await _inTurn(() => _secureWrite(name, value.isEmpty ? null : value));
     _keyChanges++;
     // The reader may have gone on to another provider while it was stored.
     if (_cloudProvider == provider) {

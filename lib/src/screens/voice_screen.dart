@@ -357,6 +357,10 @@ class _CloudVoiceGroupsState extends State<_CloudVoiceGroups> {
                     ListTile(
                       title: Text('Remove ElevenLabs key',
                           style: TextStyle(color: scheme.error)),
+                      subtitle: _failure == null
+                          ? null
+                          : Text(_failure!,
+                              style: TextStyle(color: scheme.error)),
                       onTap: () => _save(''),
                     )
                   else

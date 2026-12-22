@@ -171,8 +171,9 @@ class AnnotationService {
   /// behind would make "highlight, change your mind, highlight again" grow the
   /// database without ever changing what is on screen.
   ///
-  /// [keep] spares a mark the page doesn't show, whose quote has left the
-  /// passage and whose offsets now fall on words it was never made on.
+  /// [placeOf] says where the page shows a mark, or null for one it doesn't:
+  /// the words may have moved since its offsets were stored, or left the
+  /// passage, when those offsets fall on words it was never made on.
   Future<Highlight> addHighlight({
     required int contentUnitId,
     required int charStart,
@@ -182,7 +183,7 @@ class AnnotationService {
     String? sourceTitle,
     String? unitTitle,
     String? reference,
-    bool Function(Highlight)? keep,
+    (int, int)? Function(Highlight)? placeOf,
   }) async {
     final db = await _db;
     final now = DateTime.now();
@@ -190,7 +191,7 @@ class AnnotationService {
     // One transaction, so the old mark goes only if the new one takes its
     // place: recolouring a verse must never end with no mark at all.
     final id = await db.transaction((txn) async {
-      await _clear(txn, contentUnitId, charStart, charEnd, keep);
+      await _clear(txn, contentUnitId, charStart, charEnd, placeOf);
 
       return txn.insert('highlights', {
         'content_unit_id': contentUnitId,
@@ -221,37 +222,33 @@ class AnnotationService {
     );
   }
 
-  /// Clear any highlight touching [charStart]–[charEnd] but those [keep]
-  /// spares, as in [addHighlight]. Returns how many went.
+  /// Clear any highlight touching [charStart]–[charEnd], going by [placeOf]
+  /// as [addHighlight] does. Returns how many went.
   Future<int> removeHighlightsIn({
     required int contentUnitId,
     required int charStart,
     required int charEnd,
-    bool Function(Highlight)? keep,
+    (int, int)? Function(Highlight)? placeOf,
   }) async {
     final db = await _db;
     return db.transaction(
-        (txn) => _clear(txn, contentUnitId, charStart, charEnd, keep));
+        (txn) => _clear(txn, contentUnitId, charStart, charEnd, placeOf));
   }
 
   Future<int> _clear(Transaction txn, int contentUnitId, int charStart,
-      int charEnd, bool Function(Highlight)? keep) async {
-    const where = 'unplaced != 1 AND content_unit_id = ? '
-        'AND char_start < ? AND ? < char_end';
-    final args = [contentUnitId, charEnd, charStart];
-    final spared = [
-      if (keep != null)
-        for (final row
-            in await txn.query('highlights', where: where, whereArgs: args))
-          if (Highlight.fromRow(row) case final h when keep(h)) h.id,
+      int charEnd, (int, int)? Function(Highlight)? placeOf) async {
+    final rows = await txn.query('highlights',
+        where: 'unplaced != 1 AND content_unit_id = ?',
+        whereArgs: [contentUnitId]);
+    final touching = [
+      for (final h in rows.map(Highlight.fromRow))
+        if (placeOf == null ? (h.charStart, h.charEnd) : placeOf(h)
+            case (final start, final end)
+            when start < charEnd && charStart < end)
+          h.id,
     ];
-    return txn.delete(
-      'highlights',
-      where: spared.isEmpty
-          ? where
-          : '$where AND id NOT IN (${spared.join(', ')})',
-      whereArgs: args,
-    );
+    if (touching.isEmpty) return 0;
+    return txn.delete('highlights', where: 'id IN (${touching.join(', ')})');
   }
 
   /// Store where corrected text has moved highlights and notes to, keyed by

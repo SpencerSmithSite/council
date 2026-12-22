@@ -163,6 +163,29 @@ void main() {
       expect(await annotations.highlightsFor(23558), isEmpty);
     });
 
+    test('removal goes by where the page shows a mark', () async {
+      await mark(0, 57, 'yellow');
+      (int, int)? moved(Highlight h) => (100, 157);
+      expect(
+          await annotations.removeHighlightsIn(
+              contentUnitId: 23558, charStart: 0, charEnd: 57, placeOf: moved),
+          0);
+      expect(
+          await annotations.removeHighlightsIn(
+              contentUnitId: 23558,
+              charStart: 100,
+              charEnd: 120,
+              placeOf: (_) => null),
+          0);
+      expect(
+          await annotations.removeHighlightsIn(
+              contentUnitId: 23558,
+              charStart: 100,
+              charEnd: 120,
+              placeOf: moved),
+          1);
+    });
+
     test('highlights are scoped to their passage', () async {
       await mark(0, 57, 'yellow');
       expect(await annotations.highlightsFor(99999), isEmpty);

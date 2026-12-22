@@ -192,13 +192,16 @@ class _PassageReaderState extends State<PassageReader> {
     }
   }
 
-  /// Whether [highlight] is one the page doesn't show, its quote no longer
-  /// being in the passage. Such a mark is left alone by what is done to the
-  /// words its old offsets fall on.
-  bool _isHidden(Highlight highlight) =>
-      PassageAnchors(_passage, widget.content)
-              .locate(highlight.charStart, highlight.charEnd, highlight.quote)
-          is AnchorLost;
+  /// Where the page shows [highlight], or null when its quote is no longer in
+  /// the passage. Such a mark is left alone by what is done to the words its
+  /// old offsets fall on.
+  (int, int)? _placeOf(Highlight highlight) =>
+      switch (PassageAnchors(_passage, widget.content)
+          .locate(highlight.charStart, highlight.charEnd, highlight.quote)) {
+        AnchorInPlace() => (highlight.charStart, highlight.charEnd),
+        AnchorMoved(:final start, :final end) => (start, end),
+        AnchorLost() => null,
+      };
 
   // ------------------------------------------------------------------ selection
 
@@ -418,7 +421,7 @@ class _PassageReaderState extends State<PassageReader> {
         sourceTitle: widget.sourceTitle,
         unitTitle: widget.unitTitle,
         reference: _reference,
-        keep: _isHidden,
+        placeOf: _placeOf,
       ),
       'The highlight couldn’t be saved.',
     );
@@ -434,7 +437,7 @@ class _PassageReaderState extends State<PassageReader> {
         contentUnitId: widget.contentUnitId,
         charStart: start,
         charEnd: end,
-        keep: _isHidden,
+        placeOf: _placeOf,
       ),
       'The highlight couldn’t be removed.',
     );

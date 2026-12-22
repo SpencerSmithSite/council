@@ -93,8 +93,11 @@ class PackProvider extends ChangeNotifier {
   String? get error => _error;
 
   /// [error], if it is about [id]'s own download or removal.
-  String? errorFor(String id) => _errorIn == id ? _error : null;
-  String? _errorIn;
+  String? errorFor(String id) => _errors[id];
+
+  /// By collection, since several can be downloading at once and one failure
+  /// mustn't hide another.
+  final Map<String, String> _errors = {};
 
   bool get loading => _loading;
   /// Whether anything is downloading or being removed.
@@ -184,7 +187,8 @@ class PackProvider extends ChangeNotifier {
   /// remove, the content they already have.
   Future<void> refresh() async {
     _loading = true;
-    _error = _errorIn = null;
+    _error = null;
+    _errors.clear();
     notifyListeners();
 
     await _loadLocal();
@@ -242,7 +246,8 @@ class PackProvider extends ChangeNotifier {
 
   Future<String?> _install(Collection collection, PackManifest manifest) async {
     _progress[collection.id] = 0;
-    _error = _errorIn = null;
+    _error = null;
+    _errors.remove(collection.id);
     notifyListeners();
 
     String? failure;
@@ -265,16 +270,14 @@ class PackProvider extends ChangeNotifier {
       );
     } catch (error) {
       failure = '$error';
-      _error = failure;
-      _errorIn = collection.id;
+      _error = _errors[collection.id] = failure;
     }
     try {
       // After a failure too: the fragments merged before it are here to stay.
       await _loadLocal();
     } catch (error) {
       failure ??= '$error';
-      _error = failure;
-      _errorIn = collection.id;
+      _error = _errors[collection.id] = failure;
     } finally {
       _progress.remove(collection.id);
       notifyListeners();
@@ -285,15 +288,15 @@ class PackProvider extends ChangeNotifier {
   Future<void> uninstall(Collection collection) async {
     if (busy) return;
     _removingId = collection.id;
-    _error = _errorIn = null;
+    _error = null;
+    _errors.remove(collection.id);
     notifyListeners();
 
     try {
       await _service.uninstall(collection.id);
       await _loadLocal();
     } catch (error) {
-      _error = '$error';
-      _errorIn = collection.id;
+      _error = _errors[collection.id] = '$error';
     } finally {
       _removingId = null;
       notifyListeners();

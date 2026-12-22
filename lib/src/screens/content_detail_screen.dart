@@ -23,6 +23,9 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
   Map<String, dynamic>? _singleContent;
   List<Map<String, dynamic>>? _tags;
   bool _isLoading = true;
+
+  /// The library couldn't be read, which says nothing about the passage.
+  bool _failed = false;
   bool _isBookmarked = false;
   
   late final BookmarkService _bookmarkService;
@@ -45,9 +48,25 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
   
   Future<void> _loadContent() async {
     final dbService = context.read<DatabaseService>();
-    
+
     // Load single content unit
-    final content = await dbService.getContentUnit(widget.contentId);
+    final Map<String, dynamic>? content;
+    final List<Map<String, dynamic>> tags;
+    try {
+      content = await dbService.getContentUnit(widget.contentId);
+      tags = content == null
+          ? const []
+          : await dbService.getTagsForContent(widget.contentId);
+    } catch (e) {
+      debugPrint('[detail] could not read passage ${widget.contentId}: $e');
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _failed = true;
+        });
+      }
+      return;
+    }
 
     // A bookmark or recently-viewed entry can outlive the passage it points
     // at — corpus pruning removes units. Fall through to the missing state
@@ -57,7 +76,6 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
       return;
     }
 
-    final tags = await dbService.getTagsForContent(widget.contentId);
     if (!mounted) return;
     setState(() {
       _singleContent = content;
@@ -100,7 +118,36 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
     if (_singleContent != null) {
       return _buildSingleContent();
     }
-    return _buildMissing();
+    return _failed ? _buildFailed() : _buildMissing();
+  }
+
+  Widget _buildFailed() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              'This passage could not be read',
+              style: Theme.of(context).textTheme.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            FilledButton.tonal(
+              onPressed: () {
+                setState(() {
+                  _failed = false;
+                  _isLoading = true;
+                });
+                _loadContent();
+              },
+              child: const Text('Try again'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
   
   Widget _buildMissing() {
