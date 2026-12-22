@@ -32,6 +32,7 @@ import units_file
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "trent"
 UNITS = ROOT / "tools" / "data" / "trent_units.json"
+SESSION_22_UNITS = ROOT / "tools" / "data" / "trent_session_22_units.json"
 
 USER_AGENT = (
     "council-research/0.1 (offline theology corpus; "
@@ -79,8 +80,9 @@ END_OF_DECREES = re.compile(r"^ ?THE NAMES,\s*$", re.M)
 # Published before Session 22 was found (the scan prints its heading as
 # "SESSION' THE TWENTY-SECOND"). Putting it between 21 and 23 now would give
 # every unit after it a new id and lose readers their notes there, so it is a
-# work of its own, loaded after the rest.
-SEPARATE_SESSIONS = {"TWENTY-SECOND"}
+# work of its own, in a file of its own so that `load_ccel.py` can append it.
+# With the year each sat.
+SEPARATE_SESSIONS = {"TWENTY-SECOND": "1562"}
 
 MAX_UNIT_CHARS = 9000
 
@@ -200,10 +202,10 @@ def parse():
     rights = assert_public_domain(original)
     found = sessions(original)
 
-    def record(title, units):
+    def record(title, date, units):
         return {
             "title": title,
-            "date": "1545-1563",
+            "date": date,
             "tradition": "Catholic",
             "kind": "Council",
             "url": f"https://archive.org/details/{IDENTIFIER}",
@@ -214,10 +216,11 @@ def parse():
 
     records = [record(
         "The Canons and Decrees of the Council of Trent",
+        "1545-1563",
         [unit for word, units in found.items() if word not in SEPARATE_SESSIONS for unit in units])]
     records += [record(
         f"The Council of Trent: Session {SESSION_WORDS.index(word) + 1}, {SESSION_TOPICS[word]}",
-        found[word]) for word in found if word in SEPARATE_SESSIONS]
+        SEPARATE_SESSIONS[word], found[word]) for word in found if word in SEPARATE_SESSIONS]
 
     for work in records:
         units = work["units"]
@@ -226,8 +229,9 @@ def parse():
         for u in units[:4]:
             print(f"      {u['title']}")
 
-    units_file.write(UNITS, records)
-    print(f"\n-> {UNITS}")
+    units_file.write(UNITS, records[:1])
+    units_file.write(SESSION_22_UNITS, records[1:])
+    print(f"\n-> {UNITS}\n-> {SESSION_22_UNITS}")
 
 
 def main():

@@ -203,7 +203,7 @@ def parse(wikitext):
             sys.exit(
                 f"REFUSED: chapter {number} ({title}) parsed "
                 f"{len(numbers)} paragraphs, expected {EXPECTED[number]}.")
-        missing = sorted(set(range(1, max(numbers) + 1)) - set(numbers))
+        missing = sorted(set(range(1, EXPECTED[number] + 1)) - set(numbers))
         if missing:
             sys.exit(
                 f"REFUSED: chapter {number} ({title}) is missing paragraph(s) "

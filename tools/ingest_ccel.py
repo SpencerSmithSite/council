@@ -196,19 +196,17 @@ def drop_interleaved_headings(raw):
 
 def carve(text, document, next_start, work_end):
     """Extract one document's units from the work's text."""
-    # The title appears in the TOC as well as at the document itself; take the
-    # last occurrence before the following document begins.
-    bound = text.find(next_start) if next_start else text.find(work_end)
-    if bound < 0:
-        bound = len(text)
-
-    occurrences = [m.start() for m in re.finditer(re.escape(document["start"]), text[:bound])]
-    if not occurrences:
-        return []
-    body = text[occurrences[-1]:bound]
-
+    # The titles appear in the contents as well as at the documents themselves,
+    # and either may name the next one first. The document is where the most of
+    # its own sections stand between its title and the next.
     unit_re = re.compile(document["unit_re"], re.M)
-    marks = list(unit_re.finditer(body))
+    body, marks = "", []
+    for title in re.finditer(re.escape(document["start"]), text):
+        bound = text.find(next_start or work_end, title.end())
+        candidate = text[title.start():bound if bound >= 0 else len(text)]
+        found = list(unit_re.finditer(candidate))
+        if found and len(found) >= len(marks):
+            body, marks = candidate, found
     if not marks:
         return []
 

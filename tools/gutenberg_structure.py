@@ -98,14 +98,15 @@ def drop_bracketed(text, opening):
         if mark.start() < at:
             continue
         depth, end = 0, mark.start()
-        while end < len(text):
+        while end < len(text) and end - mark.start() <= 6000:
             depth += {"[": 1, "]": -1}.get(text[end], 0)
             end += 1
             if depth == 0:
                 break
-            if end - mark.start() > 6000:      # unbalanced: take only the tag
-                end = text.find("\n", mark.start())
-                break
+        if depth:
+            # Unbalanced: take only the line it opens on, not all that follows.
+            end = text.find("\n", mark.start())
+            end = len(text) if end < 0 else end
         out.append(text[at:mark.start()])
         at = end
     out.append(text[at:])

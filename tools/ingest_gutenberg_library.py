@@ -21,7 +21,6 @@ division is too long to read as one passage.
 import argparse
 import difflib
 import re
-import subprocess
 import sys
 import time
 from datetime import date
@@ -77,15 +76,13 @@ def fetch(works):
         path = CACHE / f"{number}.txt"
         if path.exists():
             continue
-        result = subprocess.run(
+        result = units_file.download(
             ["curl", "-fsSL", "--max-time", "180", "--retry", "3", "-A", USER_AGENT,
-             f"https://www.gutenberg.org/cache/epub/{number}/pg{number}.txt"],
-            capture_output=True)
+             f"https://www.gutenberg.org/cache/epub/{number}/pg{number}.txt"], path)
         if result.returncode != 0:
             print(f"  FAILED  {number}: curl exit {result.returncode}", file=sys.stderr)
             continue
-        path.write_bytes(result.stdout)
-        print(f"  fetched {number} ({len(result.stdout):,} bytes)")
+        print(f"  fetched {number} ({path.stat().st_size:,} bytes)")
         time.sleep(gutenberg.DELAY_SECONDS)
 
 

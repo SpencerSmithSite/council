@@ -505,13 +505,15 @@ def parse_work(work, body, minimum=MIN_WORK_CHARS):
     }
 
 
-def parse_multipart(work, parts):
-    """Assemble a hub work from its fetched parts into one record."""
+def parse_multipart(work, parts, absent):
+    """Assemble a hub work from its fetched parts into one record. The parts
+    that weren't fetched are added to `absent`."""
     units, provenance = [], {}
 
     for part in sorted(parts, key=lambda p: p["order"]):
         path = CACHE / f"{part['id']}.html"
         if not path.exists():
+            absent.append(f"{work['title']}, {part['title']}")
             continue
         record = parse_work(
             part, path.read_text(encoding="utf-8"), minimum=MIN_PART_CHARS
@@ -571,23 +573,39 @@ def parse_all():
             parts_by_parent.setdefault(part["parent_id"], []).append(part)
 
     parsed, skipped, multipart = [], 0, 0
+    absent, unparted = [], []
 
     for w in works:
         path = CACHE / f"{w['id']}.html"
         if not path.exists():
+            absent.append(w["title"])
             continue
 
+        body = path.read_text(encoding="utf-8")
         if w["id"] in parts_by_parent:
-            record = parse_multipart(w, parts_by_parent[w["id"]])
+            record = parse_multipart(w, parts_by_parent[w["id"]], absent)
             multipart += record is not None
+        elif is_hub(w, body):
+            # Its page is a list of links to its parts. Read as the work itself,
+            # that list would go in as the text.
+            unparted.append(w["title"])
+            continue
         else:
-            record = parse_work(w, path.read_text(encoding="utf-8"))
+            record = parse_work(w, body)
 
         if record is None:
             skipped += 1
             continue
         parsed.append(record)
 
+    if unparted:
+        sys.exit(f"{len(unparted)} works are in several parts that "
+                 f"{PARTS.name} does not list: {', '.join(unparted[:8])}. Run "
+                 f"`expand` again, then `fetch --parts`.")
+    if absent:
+        print(f"{len(absent)} pages not fetched, and so not here:")
+        for title in absent[:20]:
+            print(f"    {title}")
     units_file.write(UNITS, parsed)
 
     total_units = sum(len(r["units"]) for r in parsed)

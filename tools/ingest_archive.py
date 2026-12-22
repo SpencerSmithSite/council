@@ -324,7 +324,7 @@ def opening_at(paragraphs, marker):
     for i, paragraph in enumerate(paragraphs):
         if wanted in paragraph.lower():
             return i
-    return 0
+    return None
 
 
 def section_of(text, start_at, end_at):
@@ -434,7 +434,12 @@ def parse():
             continue
 
         paragraphs = readable(raw)
-        paragraphs = paragraphs[opening_at(paragraphs, work["start"]):]
+        opening = opening_at(paragraphs, work["start"])
+        if opening is None:
+            skipped.append((work["identifier"],
+                            f"no {work['start']!r}, where the work begins"))
+            continue
+        paragraphs = paragraphs[opening:]
         paragraphs = strip_running_heads(paragraphs, work["title"])
         text = "\n\n".join(paragraphs)
 

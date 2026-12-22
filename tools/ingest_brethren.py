@@ -124,19 +124,15 @@ AUTHOR_OF = {
 
 # Gutenberg's older files sign off in prose — "End of Project Gutenberg's Notes
 # on the Book of Leviticus, by C. H. Mackintosh" — *before* the `***` marker
-# that `ingest_gutenberg.body_of` cuts at, so the sign-off survives into the
-# last unit. Two of the seventeen works ended that way.
-SIGN_OFF = re.compile(r"^End of (?:the )?Project Gutenberg.*$", re.I | re.M)
-
-# And they open with the volunteer's credit, which is not part of the work.
+# that `ingest_gutenberg.body_of` cuts at, and most of these print the
+# transcriber's own notes there too. `ingest_gutenberg.cut_end_matter` takes
+# both off. They also open with the volunteer's credit, which is not part of the work.
 PRODUCED_BY = re.compile(r"\A\s*Produced by[^\n]*\n+", re.I)
 
 
 def trimmed(body):
     """The work, with Gutenberg's own opening and closing lines removed."""
-    body = PRODUCED_BY.sub("", body)
-    sign_off = SIGN_OFF.search(body)
-    return body[:sign_off.start()] if sign_off else body
+    return pg.cut_end_matter(PRODUCED_BY.sub("", body))
 
 
 # Life dates, used as the work's date wherever the text does not state its own
