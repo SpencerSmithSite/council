@@ -49,7 +49,9 @@ jobs:
       # shipped, including *Table Talk* by "Martin WILLIAM HAZLITT, Esq.
       # Luther". The tests that would have caught it existed; nothing ran them.
       - name: Ingester self-tests
-        run: python3 tools/test_ingesters.py
+        run: |
+          python3 tools/test_ingesters.py
+          python3 tools/test_corpus_tools.py
 
       - name: Search spelling tables and Python checks
         run: |
