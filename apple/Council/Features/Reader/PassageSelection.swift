@@ -14,6 +14,9 @@ struct PassageSource: Equatable {
     let unitTitle: String?
     let sourceTitle: String?
     let passage: SegmentedPassage
+    /// Whether this is a chapter of a Bible the verse sheet can answer for
+    /// (`Library.isKJVNumbered`).
+    var isKJVNumbered = false
 }
 
 /// The segments the reader has picked, and everything that can be done with
@@ -39,6 +42,16 @@ final class PassageSelection {
 
     struct EditingNote: Identifiable {
         let id: Int
+    }
+
+    /// The verse whose sheet is up (`VerseSheet`). Set by `study`, cleared
+    /// when the sheet goes.
+    var studying: StudyVerse?
+
+    struct StudyVerse: Identifiable {
+        let verse: VerseKey
+        let words: String
+        var id: VerseKey { verse }
     }
 
     var isEmpty: Bool { indices.isEmpty }
@@ -208,6 +221,22 @@ final class PassageSelection {
         }
     }
 
+    /// The one verse selected, when the verse sheet can open on it.
+    var studyVerse: StudyVerse? {
+        guard let source, source.isKJVNumbered, source.passage.kind == .verse, indices.count == 1,
+              let segment = segments.first, let number = segment.number,
+              let verse = VerseKey(unitTitle: source.unitTitle, verse: number)
+        else { return nil }
+        return StudyVerse(verse: verse, words: segment.text)
+    }
+
+    /// Opens the verse sheet on the selected verse and ends the selection.
+    func study() {
+        guard let verse = studyVerse else { return }
+        clear()
+        studying = verse
+    }
+
     /// The selection as a passage to ask about: the same fields Flutter's
     /// `_ask` pins (lib/src/reader/passage_reader.dart), the quote with its
     /// gaps and the reference, so the Ask tab can show it, lead the prompt
@@ -235,6 +264,7 @@ final class PassageSelection {
             hasHighlight: hasHighlight,
             canAnnotate: store != nil,
             shareText: shareText,
+            study: studyVerse == nil ? nil : { [weak self] in self?.study() },
             copy: { [weak self] in self?.copy() },
             highlight: { [weak self] colour in self?.highlight(colour, store: store) },
             removeHighlight: { [weak self] in self?.removeHighlight(store: store) },
@@ -259,6 +289,8 @@ struct PassageMenu {
     /// notes are shown but disabled rather than failing silently.
     let canAnnotate: Bool
     let shareText: String
+    /// Opens the verse sheet; nil where there isn't one, which hides the item.
+    let study: (@MainActor () -> Void)?
     let copy: @MainActor () -> Void
     let highlight: @MainActor (HighlightColour) -> Void
     let removeHighlight: @MainActor () -> Void

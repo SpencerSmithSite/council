@@ -1,0 +1,320 @@
+// Port of lib/src/services/scripture_index.dart.
+//
+// Golden fixture: shared/golden/scripture-index, checked here by
+// ScriptureIndexGoldenTests and in Flutter by
+// test/scripture_index_golden_test.dart.
+
+import Foundation
+import GRDB
+
+/// One verse, as the index counts them.
+public struct VerseKey: Sendable, Hashable {
+    /// 1 to 66, in the King James order.
+    public let book: Int
+    public let chapter: Int
+    public let verse: Int
+
+    public init(book: Int, chapter: Int, verse: Int) {
+        self.book = book
+        self.chapter = chapter
+        self.verse = verse
+    }
+
+    /// The verse `number` of the Bible chapter titled `unitTitle` ("Romans
+    /// 3", "Jude 1"), or nil when the title isn't one of the 66 books'.
+    public init?(unitTitle: String?, verse number: Int) {
+        guard let title = unitTitle, let space = title.lastIndex(of: " "),
+              let chapter = Int(title[title.index(after: space)...]),
+              let book = BibleBook.all.firstIndex(where: { $0.name == title[..<space] }),
+              (1...BibleBook.all[book].chapters).contains(chapter)
+        else { return nil }
+        self.init(book: book + 1, chapter: chapter, verse: number)
+    }
+
+    var chapterKey: Int { book * 1000 + chapter }
+
+    /// "Romans 3:28".
+    public var display: String {
+        ScriptureReference(book: BibleBook.all[book - 1], chapter: chapter, verse: verse).display
+    }
+}
+
+/// The groups the verse sheet shows, in order.
+public enum MentionGroup: String, Sendable, CaseIterable, Identifiable {
+    case commentaries, standards, fathers, others
+
+    public var id: Self { self }
+
+    public var heading: String {
+        switch self {
+        case .commentaries: "Commentaries"
+        case .standards: "Creeds, confessions and catechisms"
+        case .fathers: "Church Fathers"
+        case .others: "Other works"
+        }
+    }
+}
+
+/// One section of a work that treats or cites the verse.
+public struct VerseMention: Sendable, Hashable, Identifiable {
+    public let unitID: Int
+    public let unitTitle: String?
+    /// The verses named, 0 to 0 for the whole chapter.
+    public let first: Int
+    public let last: Int
+    /// Where it begins in the section's text, in UTF-16 units.
+    public let at: Int
+
+    public var id: Int { unitID }
+
+    /// Whether this is on the verse more closely than `other`: on verses
+    /// rather than the whole chapter, then on fewer of them, then starting
+    /// nearer to it (a later start, as both hold the verse).
+    func isCloser(than other: VerseMention) -> Bool {
+        if (first == 0) != (other.first == 0) { return other.first == 0 }
+        let span = last - first, otherSpan = other.last - other.first
+        if span != otherSpan { return span < otherSpan }
+        return first > other.first
+    }
+}
+
+/// A work with something on the verse: its closest section, and the rest.
+public struct WorkMentions: Sendable, Hashable, Identifiable {
+    public let group: MentionGroup
+    public let sourceID: Int
+    public let title: String
+    public let author: String?
+    /// In reading order, one a section.
+    public let sections: [VerseMention]
+    /// The section nearest the point: the one on the fewest verses.
+    public let best: VerseMention
+    /// The words around `best`, for the list.
+    public let excerpt: String
+
+    public var id: Int { sourceID }
+}
+
+/// What the library says about a verse: the commentaries that treat it and
+/// the works that cite it.
+///
+/// The answers come from `assets/scripture_index.db.gz`, built over the whole
+/// corpus by tools/build_scripture_index.py (which says why it is a file of
+/// its own rather than part of the packs). It names units by id, so a work
+/// the reader hasn't installed simply isn't found.
+public struct ScriptureIndex: Sendable {
+    /// Must match tools/build_scripture_index.py's INDEX_VERSION, which it
+    /// stamps on the file. The unpacked copy is replaced when this changes.
+    public static let version = 1
+
+    public static let bundledArchiveName = "scripture_index.db.gz"
+
+    /// The Bibles whose verses the index's numbers fit: it counts books,
+    /// chapters and verses as the King James Version does. The Douay-Rheims
+    /// and Brenton's Septuagint number the Psalms (and more) differently, so a
+    /// verse in them would be answered with another verse's commentaries.
+    public static let kjvNumberedBibles: Set<String> = [
+        ScripturePassage.kjvSourceSlug,
+        "the-holy-bible-world-english-bible",
+        "the-holy-bible-american-standard-version",
+    ]
+
+    private let index: any DatabaseReader
+
+    public init(index: any DatabaseReader) {
+        self.index = index
+    }
+
+    /// Opens the index, unpacking `bundledArchive` into `directory` the first
+    /// time. Synchronous, and a moment's work that first time: call it off the
+    /// main actor.
+    public static func open(in directory: URL, bundledArchive: URL) throws -> ScriptureIndex {
+        let fm = FileManager.default
+        let prefix = "scripture-index-"
+        // The version is in the name, so an old copy is never opened by mistake.
+        let file = directory.appending(path: "\(prefix)\(version).db")
+        if !fm.fileExists(atPath: file.path) {
+            try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+            for name in try fm.contentsOfDirectory(atPath: directory.path) where name.hasPrefix(prefix) {
+                try fm.removeItem(at: directory.appending(path: name))
+            }
+            // Written aside and moved, so a half-written file is never the index.
+            let partial = file.appendingPathExtension("partial")
+            try Gzip.decompress(bundledArchive, to: partial)
+            try fm.moveItem(at: partial, to: file)
+        }
+        var configuration = Configuration()
+        configuration.readonly = true
+        configuration.label = "ScriptureIndex"
+        return ScriptureIndex(index: try DatabaseQueue(path: file.path, configuration: configuration))
+    }
+
+    private struct Reference: Sendable {
+        let comments: Bool
+        let unitID: Int
+        let first: Int
+        let last: Int
+        let at: Int
+    }
+
+    private struct Unit {
+        let title: String?
+        let sequence: Int
+        let sourceID: Int
+        let work: String
+        let author: String?
+        let type: String
+    }
+
+    /// The works in `corpus` on `verse`, by group: commentaries on it, then
+    /// the works that cite it, a work appearing once.
+    public func lookUp(_ verse: VerseKey, in corpus: any DatabaseReader) async throws -> [WorkMentions] {
+        let references = try await index.read { db in
+            try Row.fetchAll(db, sql: """
+                SELECT kind, unit_id, first, last, at FROM passage_refs
+                WHERE chapter = ? AND ((first <= ? AND last >= ?) OR first = 0)
+                ORDER BY kind, unit_id, first, last
+                """, arguments: [verse.chapterKey, verse.verse, verse.verse]).map { row in
+                Reference(comments: (row["kind"] as Int) == 0, unitID: row["unit_id"],
+                          first: row["first"], last: row["last"], at: row["at"])
+            }
+        }
+        guard !references.isEmpty else { return [] }
+        // One read, so the works and their excerpts are of one library even
+        // while a pack is being merged.
+        return try await corpus.read { db in try Self.works(references, in: db) }
+    }
+
+    private static func works(_ references: [Reference], in db: Database) throws -> [WorkMentions] {
+        let units = try Self.units(Set(references.map(\.unitID)), in: db)
+
+        // Source id to its rows. A work that treats the verse is a commentary
+        // on it even where it also cites it.
+        var byWork: [Int: [Reference]] = [:]
+        var commenting: Set<Int> = []
+        for reference in references {
+            guard let unit = units[reference.unitID] else { continue }
+            if reference.comments { commenting.insert(unit.sourceID) }
+            byWork[unit.sourceID, default: []].append(reference)
+        }
+
+        var works: [(work: WorkMentions, type: String)] = []
+        for (source, all) in byWork {
+            let isCommentary = commenting.contains(source)
+            var sections: [Int: VerseMention] = [:]
+            for reference in all where reference.comments == isCommentary {
+                let mention = VerseMention(unitID: reference.unitID, unitTitle: units[reference.unitID]?.title,
+                                           first: reference.first, last: reference.last, at: reference.at)
+                if let other = sections[reference.unitID], !mention.isCloser(than: other) { continue }
+                sections[reference.unitID] = mention
+            }
+            let ordered = sections.values.sorted {
+                (units[$0.unitID]?.sequence ?? 0, $0.unitID) < (units[$1.unitID]?.sequence ?? 0, $1.unitID)
+            }
+            guard var best = ordered.first else { continue }
+            for mention in ordered.dropFirst() where mention.isCloser(than: best) { best = mention }
+            guard let unit = units[best.unitID] else { continue }
+
+            let group: MentionGroup = if isCommentary {
+                .commentaries
+            } else if standards.contains(unit.type) {
+                .standards
+            } else if unit.type == "father" {
+                .fathers
+            } else {
+                .others
+            }
+            let excerpt = try Self.excerpt(of: best, commentary: isCommentary, in: db)
+            works.append((WorkMentions(group: group, sourceID: source, title: unit.work, author: unit.author,
+                                       sections: ordered, best: best, excerpt: excerpt), unit.type))
+        }
+        return works.sorted(by: precedes).map(\.work)
+    }
+
+    private static func units(_ ids: Set<Int>, in db: Database) throws -> [Int: Unit] {
+        var units: [Int: Unit] = [:]
+        for some in Array(ids).chunks(ofCount: 500) {
+            let rows = try Row.fetchAll(db, sql: """
+                SELECT u.id, u.title, u.sequence, u.source_id, s.title AS work,
+                       s.author, COALESCE(t.slug, '') AS type
+                FROM content_units u
+                JOIN sources s ON s.id = u.source_id
+                LEFT JOIN source_types t ON t.id = s.source_type_id
+                WHERE u.id IN (\(SQLList.marks(some.count)))
+                """, arguments: StatementArguments(some))
+            for row in rows {
+                guard let id = row.lenientInt("id"), let source = row.lenientInt("source_id") else { continue }
+                units[id] = Unit(title: row.lenientString("title"), sequence: row.lenientInt("sequence") ?? 0,
+                                 sourceID: source, work: row.lenientString("work") ?? "",
+                                 author: row.lenientString("author"), type: row.lenientString("type") ?? "")
+            }
+        }
+        return units
+    }
+
+    /// The source types that speak for a church, in the order shown.
+    private static let standards = ["creed", "confession", "catechism", "council"]
+
+    private static func precedes(_ a: (work: WorkMentions, type: String),
+                                 _ b: (work: WorkMentions, type: String)) -> Bool {
+        let one = a.work, two = b.work
+        if one.group != two.group {
+            return place(of: one.group) < place(of: two.group)
+        }
+        switch one.group {
+        case .commentaries:
+            break
+        case .standards:
+            let first = standards.firstIndex(of: a.type) ?? 0, second = standards.firstIndex(of: b.type) ?? 0
+            if first != second { return first < second }
+        case .fathers, .others:
+            if one.sections.count != two.sections.count { return one.sections.count > two.sections.count }
+        }
+        // By UTF-16 code unit, as Dart compares strings.
+        if one.title.utf16.elementsEqual(two.title.utf16) { return one.sourceID < two.sourceID }
+        return one.title.utf16.lexicographicallyPrecedes(two.title.utf16)
+    }
+
+    private static func place(of group: MentionGroup) -> Int {
+        MentionGroup.allCases.firstIndex(of: group) ?? 0
+    }
+
+    private static let before = 140, length = 320
+
+    /// The words at a mention: a commentary from where it takes up the verse,
+    /// a citation with what leads up to it. SQLite counts characters where
+    /// `at` counts UTF-16 units, which differ only after an emoji or a rare
+    /// script's letter, and then by a few characters of an excerpt.
+    private static func excerpt(of mention: VerseMention, commentary: Bool, in db: Database) throws -> String {
+        let start = commentary ? mention.at : max(0, mention.at - before)
+        guard let row = try Row.fetchOne(db, sql: """
+            SELECT substr(content, ?, ?) AS words, length(content) AS size
+            FROM content_units WHERE id = ?
+            """, arguments: [start + 1, length, mention.unitID]) else { return "" }
+        // Scalars, not Characters: a space before a combining mark, or the
+        // "\r\n" Swift reads as one, must split here as they do in Dart.
+        var words = (row.lenientString("words") ?? "").unicodeScalars[...]
+        let more = start + length < (row.lenientInt("size") ?? 0)
+        let cutStart = !commentary && start > 0
+        if cutStart, let space = words.firstIndex(of: " ") {
+            words = words[words.index(after: space)...]
+        }
+        if more, let space = words.lastIndex(of: " "), space > words.startIndex {
+            words = words[..<space]
+        }
+        let joined = words.split { $0 == " " || $0 == "\t" || $0 == "\r" || $0 == "\n" }
+            .map { String($0) }
+            .joined(separator: " ")
+        return (cutStart ? "\u{2026}" : "") + joined + (more ? "\u{2026}" : "")
+    }
+}
+
+extension Library {
+    /// Whether `sourceID` is a Bible the verse sheet's index numbers fit
+    /// (`ScriptureIndex.kjvNumberedBibles`).
+    public func isKJVNumbered(source sourceID: Int) async throws -> Bool {
+        let slug = try await database.read { db in
+            try String.fetchOne(db, sql: "SELECT slug FROM sources WHERE id = ?", arguments: [sourceID])
+        }
+        return slug.map(ScriptureIndex.kjvNumberedBibles.contains) ?? false
+    }
+}

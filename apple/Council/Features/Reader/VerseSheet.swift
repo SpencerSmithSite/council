@@ -1,0 +1,217 @@
+import CouncilCore
+import SwiftUI
+
+/// About this verse: its words, and what the library says about it. The
+/// commentaries that treat it, then the creeds, the Fathers and the other
+/// works that cite it (`ScriptureIndex`). The native counterpart of
+/// lib/src/widgets/verse_sheet.dart.
+///
+/// A work opens inside the sheet, in a stack of its own, so Back returns to
+/// the verse and closing the sheet returns to the Bible page where it was
+/// left. The bars, the close button and the sheet itself are the system's
+/// Liquid Glass; the list between them is Quiet's.
+struct VerseSheet: View {
+    let verse: VerseKey
+    let words: String
+
+    private enum Phase {
+        case loading
+        case loaded([WorkMentions])
+        case failed
+    }
+
+    /// How many works a group shows before "Show All": enough to see what is
+    /// there without John 3:16's hundred burying the group below.
+    private static let shown = 4
+
+    @Environment(AppModel.self) private var model
+    @Environment(WindowRouter.self) private var router: WindowRouter?
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.councilPalette) private var palette
+    @State private var phase: Phase = .loading
+    @State private var opened: Set<MentionGroup> = []
+    @State private var path = NavigationPath()
+    /// Requests made from inside the sheet (a work's Ask). They are the
+    /// window's to carry out, but behind this sheet: it closes first.
+    @State private var requests = WindowRouter()
+    #if os(iOS)
+    @State private var detent: PresentationDetent = .medium
+    #endif
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            list
+                .navigationTitle(verse.display)
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                #endif
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close", systemImage: "xmark", role: .close) { dismiss() }
+                    }
+                }
+                .councilScreenBackground(grouped: true)
+                .readingDestinations()
+        }
+        .environment(requests)
+        .onChange(of: requests.pendingAsk) { _, request in
+            guard let request else { return }
+            requests.pendingAsk = nil
+            dismiss()
+            router?.pendingAsk = request
+        }
+        // Again when a pack changes: its works may have joined the library.
+        .task(id: model.contentRevision) { await load() }
+        #if os(macOS)
+        .frame(minWidth: 560, minHeight: 600)
+        #else
+        .presentationDetents([.medium, .large], selection: $detent)
+        // A work is for reading: give it the whole height.
+        .onChange(of: path.isEmpty) { _, empty in
+            if !empty { detent = .large }
+        }
+        #endif
+    }
+
+    private func load() async {
+        do {
+            phase = .loaded(try await model.mentions(of: verse))
+        } catch is CancellationError {
+            return
+        } catch {
+            phase = .failed
+        }
+    }
+
+    private var list: some View {
+        List {
+            Text(words)
+                .font(.councilReading())
+                .foregroundStyle(palette.text)
+                .lineSpacing(4)
+                .padding(.vertical, QuietSpace.xs)
+                .quietListRow()
+
+            switch phase {
+            case .loading:
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            case .failed:
+                quiet("Council couldn’t look this verse up.")
+            case .loaded(let works) where works.isEmpty:
+                quiet("Nothing in the works you have downloaded comments on this verse or cites it. More collections are in Library.")
+            case .loaded(let works):
+                ForEach(MentionGroup.allCases) { group in
+                    section(group, works: works.filter { $0.group == group })
+                }
+            }
+        }
+    }
+
+    private func quiet(_ message: LocalizedStringKey) -> some View {
+        Text(message)
+            .font(.quietSecondary)
+            .foregroundStyle(palette.secondaryLabel)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+
+    @ViewBuilder
+    private func section(_ group: MentionGroup, works: [WorkMentions]) -> some View {
+        if !works.isEmpty {
+            // One more than the limit is shown rather than hidden behind a
+            // button as tall as it is.
+            let all = opened.contains(group) || works.count <= Self.shown + 1
+            Section {
+                ForEach(all ? works : Array(works.prefix(Self.shown))) { work in
+                    WorkRow(work: work)
+                    if work.sections.count > 1 {
+                        MorePlaces(work: work)
+                    }
+                }
+                if !all {
+                    Button("Show All \(works.count)") {
+                        withAnimation(.smooth) { _ = opened.insert(group) }
+                    }
+                    .buttonStyle(.plain)
+                    .font(.quietSecondary.weight(.medium))
+                    .foregroundStyle(palette.accent)
+                    .quietListRow()
+                }
+            } header: {
+                QuietLabel(verbatim: group.heading)
+                    .quietListHeader()
+            }
+        }
+    }
+}
+
+extension WorkMentions {
+    fileprivate func route(to section: VerseMention) -> ReadingRoute {
+        .source(id: sourceID, title: title, unitID: section.unitID, offset: section.at)
+    }
+}
+
+/// A work, the section nearest the verse, and its words there.
+private struct WorkRow: View {
+    @Environment(\.councilPalette) private var palette
+    let work: WorkMentions
+
+    var body: some View {
+        NavigationLink(value: work.route(to: work.best)) {
+            VStack(alignment: .leading, spacing: QuietSpace.xs) {
+                Text(work.title)
+                    .font(.quietRowTitle)
+                    .foregroundStyle(palette.text)
+                    .lineLimit(2)
+                if !place.isEmpty {
+                    Text(place)
+                        .font(.quietMeta)
+                        .foregroundStyle(palette.secondaryLabel)
+                        .lineLimit(1)
+                }
+                Text(work.excerpt)
+                    .font(.councilReading(size: 15, relativeTo: .subheadline))
+                    .foregroundStyle(palette.text)
+                    .lineLimit(3)
+                    .padding(.top, QuietSpace.xxs)
+            }
+            .padding(.vertical, QuietSpace.xxs)
+        }
+        .quietListRow()
+    }
+
+    /// "John Calvin · Romans 3:21-31".
+    private var place: String {
+        [work.author, work.best.unitTitle].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+}
+
+/// The work's other sections on the verse, folded away.
+private struct MorePlaces: View {
+    @Environment(\.councilPalette) private var palette
+    let work: WorkMentions
+
+    var body: some View {
+        let others = work.sections.filter { $0.unitID != work.best.unitID }
+        DisclosureGroup {
+            ForEach(others) { section in
+                NavigationLink(value: work.route(to: section)) {
+                    Text(section.unitTitle ?? work.title)
+                        .font(.quietSecondary)
+                        .foregroundStyle(palette.text)
+                        .lineLimit(2)
+                }
+                .councilListRow()
+            }
+        } label: {
+            Text(others.count == 1 ? "1 more place" : "\(others.count) more places")
+                .font(.quietSecondary)
+                .foregroundStyle(palette.accent)
+                .accessibilityHint(work.title)
+        }
+        .quietListRow()
+    }
+}

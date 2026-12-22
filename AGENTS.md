@@ -171,7 +171,8 @@ python3 tools/prune_unprovenanced.py
 python3 tools/build_packs.py --write
 ```
 
-Then, where they apply: `build_daily_catechism.py` (Home's question),
+Then, where they apply: `build_scripture_index.py` (the verse sheet, before an
+app release), `build_daily_catechism.py` (Home's question),
 `export_catalogue.py` for the website, and a check of each pack's description
 so it doesn't claim coverage it lacks.
 

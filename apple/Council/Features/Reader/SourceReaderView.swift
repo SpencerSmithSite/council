@@ -21,6 +21,9 @@ struct SourceReaderView: View {
     /// The search this was opened from: its words are marked in the opening
     /// section, and the first is scrolled into view.
     var find: SearchHits?
+    /// Where in the opening section to open, in UTF-16 units: the place a
+    /// verse sheet's row points to.
+    var initialOffset: Int?
 
     @Environment(AppModel.self) private var model
     @Environment(ReaderStyle.self) private var style
@@ -42,6 +45,8 @@ struct SourceReaderView: View {
     @State private var foundInTitle: [Range<Int>] = []
     @State private var reveal = FindReveal()
     @State private var follow = SpeakingFollow()
+    /// Whether this is a Bible the verse sheet can answer for.
+    @State private var isKJVNumbered = false
     /// The reading plans through this work, so the last section of a day's
     /// portion can offer to mark it read.
     @State private var plans: [ReadingPlan] = []
@@ -49,11 +54,13 @@ struct SourceReaderView: View {
     /// and what to say there.
     @State private var marked: (sectionID: Int, plan: ReadingPlan, day: Int, text: String)?
 
-    init(sourceID: Int, title: String, initialUnitID: Int? = nil, find: SearchHits? = nil) {
+    init(sourceID: Int, title: String, initialUnitID: Int? = nil, find: SearchHits? = nil,
+         initialOffset: Int? = nil) {
         self.sourceID = sourceID
         self.title = title
         self.initialUnitID = initialUnitID
         self.find = find
+        self.initialOffset = initialOffset
         _reader = State(initialValue: SourceReaderModel(sourceID: sourceID, title: title, initialUnitID: initialUnitID))
     }
 
@@ -118,6 +125,7 @@ struct SourceReaderView: View {
                 await reader.load(library: library, annotations: model.annotations, positions: model.readingPositions,
                                   revision: model.contentRevision)
                 contentsIndex = ContentsIndex(titles: reader.sections.map(\.title))
+                isKJVNumbered = (try? await library.isKJVNumbered(source: sourceID)) ?? false
                 if let find, let unitID = initialUnitID, let unit = reader.loaded[unitID]?.unit {
                     found = find.ranges(in: unit.content)
                     foundInTitle = find.ranges(in: unit.title ?? "")
@@ -208,10 +216,11 @@ struct SourceReaderView: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(reader.sections) { section in
                     ReaderSection(header: section, loaded: reader.loaded[section.id],
-                                  sourceTitle: title, selection: selection,
+                                  sourceTitle: title, isKJVNumbered: isKJVNumbered, selection: selection,
                                   store: model.annotations,
                                   found: section.id == initialUnitID ? found : [],
                                   foundInTitle: section.id == initialUnitID ? foundInTitle : [],
+                                  anchor: section.id == initialUnitID ? anchor : nil,
                                   reveal: reveal,
                                   speaking: speaking(in: section.id),
                                   onSpeaking: { follow.keepInView($0, reader: reader, geometry: reveal.geometry) },
@@ -256,6 +265,13 @@ struct SourceReaderView: View {
         }
     }
 
+    /// `initialOffset` as a range long enough to hold a word past any verse
+    /// number or blank line it begins with. None for the section's own start,
+    /// where the reader opens anyway.
+    private var anchor: Range<Int>? {
+        initialOffset.flatMap { $0 > 0 ? $0..<($0 + 40) : nil }
+    }
+
     /// How far below the top of the visible area a section must reach to be
     /// the one being read: a hair, so a heading that has just gone under
     /// the bar has taken over.
@@ -270,7 +286,7 @@ struct SourceReaderView: View {
     /// below the section's top. Waits up to a second for the section's text
     /// to lay out and report.
     private func revealFound() async {
-        guard !found.isEmpty else { return }
+        guard !found.isEmpty || anchor != nil else { return }
         for _ in 0..<20 {
             guard !reader.scrolledSinceJump else { return }
             if let mark = reveal.mark, let top = reveal.textTop, let geometry = reveal.geometry {
@@ -448,10 +464,12 @@ private struct ReaderSection: View {
     let header: SectionHeader
     let loaded: LoadedSection?
     let sourceTitle: String
+    let isKJVNumbered: Bool
     let selection: PassageSelection
     let store: AnnotationStore?
     let found: [Range<Int>]
     let foundInTitle: [Range<Int>]
+    let anchor: Range<Int>?
     let reveal: FindReveal
     let speaking: Range<Int>?
     let onSpeaking: (CGRect) -> Void
@@ -507,7 +525,8 @@ private struct ReaderSection: View {
         let source = PassageSource(unitID: loaded.unit.id,
                                    unitTitle: loaded.unit.title ?? header.title,
                                    sourceTitle: loaded.unit.sourceTitle ?? sourceTitle,
-                                   passage: loaded.passage)
+                                   passage: loaded.passage,
+                                   isKJVNumbered: isKJVNumbered)
         return PassageText(
             passage: loaded.passage,
             highlights: loaded.highlights,
@@ -521,12 +540,13 @@ private struct ReaderSection: View {
             },
             copy: selection.copyCommand,
             found: found,
-            onFoundLayout: found.isEmpty ? nil : { reveal.mark = $0 },
+            onFoundLayout: found.isEmpty && anchor == nil ? nil : { reveal.mark = $0 },
+            anchor: anchor,
             speaking: speaking,
             onSpeakingLayout: speaking == nil ? nil : onSpeaking
         )
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { top in
-            if !found.isEmpty { reveal.textTop = top }
+            if !found.isEmpty || anchor != nil { reveal.textTop = top }
             if speaking != nil { follow.textTop = top }
         }
     }

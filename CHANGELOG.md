@@ -9,6 +9,14 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### New
 
+- **See what the library says about a verse.** Select one verse of the King
+  James, World English or American Standard Bible and choose *About this
+  verse*. A sheet shows the commentaries on it, the creeds, confessions and
+  catechisms that cite it, and where the Fathers and other writers in your
+  library take it up, each with the words around it. Open one to read on
+  from there. It works offline, and covers the collections you have
+  downloaded.
+
 - **Widgets for iPhone, iPad and Mac.** Put your reading on the Home
   Screen, the Lock Screen, StandBy and the Mac's desktop: your streak and a
   season of days read, today's portions with *Mark today read* right on the

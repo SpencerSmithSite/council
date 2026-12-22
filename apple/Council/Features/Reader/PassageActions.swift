@@ -55,6 +55,10 @@ private struct PassageActionsModifier: ViewModifier {
                     #endif
                 }
             }
+            .sheet(item: $selection.studying) { study in
+                VerseSheet(verse: study.verse, words: study.words)
+                    .councilSheet()
+            }
             .sheet(item: $selection.editingNote) { note in
                 NoteSheet(noteID: note.id)
                     .councilTextScale()
@@ -63,16 +67,33 @@ private struct PassageActionsModifier: ViewModifier {
 }
 
 /// Copy, Share, Highlight, Note, Ask: the same actions, in the same order, as
-/// the context menu.
+/// the context menu. One verse of a Bible has About This Verse first; on an
+/// iPhone, whose bar has room for five, it takes Copy's place, since Copy is
+/// also in the share sheet and in the context menu.
 private struct PassageActionButtons: View {
     let selection: PassageSelection
     let store: AnnotationStore?
     let ask: @MainActor (PinnedPassage) -> Void
     @Environment(\.colorScheme) private var colorScheme
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    private var isNarrow: Bool { sizeClass == .compact }
+    #else
+    private let isNarrow = false
+    #endif
 
     var body: some View {
-        Button("Copy", systemImage: "doc.on.doc") {
-            selection.copy()
+        let canStudy = selection.studyVerse != nil
+        if canStudy {
+            Button("About This Verse", systemImage: "text.book.closed") {
+                selection.study()
+            }
+        }
+
+        if !(canStudy && isNarrow) {
+            Button("Copy", systemImage: "doc.on.doc") {
+                selection.copy()
+            }
         }
 
         ShareLink(item: selection.shareText,

@@ -163,6 +163,9 @@ Around the library:
 - **Search or Ask within one author or work** with the "Whole Library"
   control, or from a work's menu on the shelf. Search puts a line typed as
   written first, and marks each result Exact or Close.
+- **About this verse**: select a Bible verse to see the commentaries on it
+  and the creeds, confessions, catechisms, Fathers and sermons that cite it,
+  from the collections you have downloaded.
 - **Is this quote real?** Put a quotation in quote marks in Search and
   Council says whether the library has it word for word, nearly, in part or
   not at all, and who actually wrote it.
