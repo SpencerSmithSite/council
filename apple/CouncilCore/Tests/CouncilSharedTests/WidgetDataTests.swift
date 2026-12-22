@@ -50,6 +50,18 @@ import Testing
     }
 }
 
+extension WidgetTimesTests {
+    @Test func midnightsComeBackToMidnightAfterASkippedOne() {
+        // Chile's clocks go forward at midnight on 6 September 2026, so that
+        // day starts at 1 AM; the 7th still starts at midnight.
+        let santiago = calendar("America/Santiago")
+        let changes = WidgetTimes.changes(after: date(2026, 9, 5, 20, in: santiago), through: 3, calendar: santiago)
+        let midnights = changes.filter { santiago.component(.hour, from: $0) < 2 && santiago.component(.minute, from: $0) == 0 }
+        #expect(midnights.contains(date(2026, 9, 7, 0, in: santiago)))
+        #expect(midnights.contains(date(2026, 9, 8, 0, in: santiago)))
+    }
+}
+
 @Suite struct WidgetMirrorTests {
     @Test func theMirrorRoundTripsAndSaysWhenItChanged() {
         let suite = ScratchDefaults()
@@ -175,5 +187,52 @@ import Testing
         #expect(BibleBookAbbreviation.shorten("John 7") == "John 7")
         #expect(BibleBookAbbreviation.shorten("Song of Solomon 2") == "Song 2")
         #expect(BibleBookAbbreviation.shorten("Chapter I. Of the Holy Scripture") == "Chapter I. Of the Holy Scripture")
+    }
+}
+
+/// What the Today widget's "Mark today read" may change.
+@Suite struct WidgetMarkTests {
+    let scratch = ScratchDefaults()
+
+    private func plan() -> ReadingPlan {
+        ReadingPlan(id: "p", name: "Genesis", sourceID: 1, title: "The Holy Bible", first: 0, count: 10, days: 5,
+                    readDays: [0, 1], lastDone: date(2026, 12, 16), lastDay: 1)
+    }
+
+    @Test func aMarkDrawnBeforeARestartMarksNothing() throws {
+        let store = ReadingPlanStore(defaults: scratch.defaults)
+        store.add(plan())
+        let drawn = try #require(store.plans().first).revision
+        store.restart("p", at: date(2026, 12, 17))
+        #expect(!store.markRead("p", day: 2, revision: drawn))
+        #expect(try #require(store.plans().first).readDays.isEmpty)
+    }
+
+    @Test func aMarkStillCurrentMarksTheDay() throws {
+        let store = ReadingPlanStore(defaults: scratch.defaults)
+        store.add(plan())
+        let drawn = try #require(store.plans().first).revision
+        #expect(store.markRead("p", day: 2, revision: drawn))
+        #expect(try #require(store.plans().first).readDays == [0, 1, 2])
+    }
+
+    @Test func aPlanThatIsGoneMarksNothing() {
+        let store = ReadingPlanStore(defaults: scratch.defaults)
+        store.add(plan())
+        store.remove("p")
+        #expect(!store.markRead("p", day: 2))
+        #expect(store.plans().isEmpty)
+    }
+
+    @Test func marksFromManyThreadsAreAllKept() async {
+        let store = ReadingPlanStore(defaults: scratch.defaults)
+        store.add(ReadingPlan(id: "p", name: "Psalms", sourceID: 1, title: "The Holy Bible", first: 0, count: 150,
+                              days: 150, readDays: []))
+        await withTaskGroup(of: Void.self) { group in
+            for day in 0..<40 {
+                group.addTask { store.markRead("p", day: day) }
+            }
+        }
+        #expect(store.plans().first?.readDays.count == 40)
     }
 }

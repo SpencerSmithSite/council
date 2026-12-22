@@ -12,7 +12,11 @@ public enum WidgetTimes {
         var midnights: [Date] = []
         var day = calendar.startOfDay(for: now)
         for _ in 0..<max(days, 1) {
-            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            // Back to the day's start each time: where a midnight is skipped
+            // by a clock change (Santiago, September) the day starts at 1 AM,
+            // and the next must start at midnight again, not 1 AM.
+            guard let added = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            let next = calendar.startOfDay(for: added)
             midnights.append(next)
             day = next
         }

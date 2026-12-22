@@ -96,6 +96,9 @@ struct SourceReaderView: View {
                 if let contentsIndex {
                     ContentsSheet(index: contentsIndex, current: reader.currentIndex) { index in
                         selection.clear()
+                        // A jump, even to the next chapter, isn't reading the
+                        // one before to its end.
+                        lastIndex = nil
                         Task { await reader.jump(to: index) }
                     }
                     .councilTextScale()

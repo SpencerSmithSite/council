@@ -86,6 +86,8 @@ final class AppModel {
     /// Set by a widget's "Tap for the answer": Home shows today's catechism
     /// answer, then clears it.
     var revealCatechismAnswer = false
+    /// Counts the read-aloud control's presses (`readAloudFromControl`).
+    @ObservationIgnored private var controlRequest = 0
 
     /// The AI backend and its status: see `InferenceModel`. Started with the
     /// app, independently of the corpus, so the Ask tab knows what it is
@@ -288,6 +290,11 @@ final class AppModel {
     /// Action button: pause, carry on, or begin reading what was last open,
     /// or today's Spurgeon when nothing has been.
     func readAloudFromControl(_ play: Bool) async {
+        // Each press takes over from any before it: a start still waiting for
+        // the library gives way to a later pause, or to reading begun in the
+        // app meanwhile.
+        controlRequest += 1
+        let request = controlRequest
         guard play else {
             readAloud.pause()
             return
@@ -298,8 +305,10 @@ final class AppModel {
         }
         // Launched in the background for the control: the library first.
         guard let library = await openedLibrary() else { return }
+        func stillWanted() -> Bool { request == controlRequest && !readAloud.isActive }
         if let last = recentReading.entries().first,
            let sections = try? await library.sections(ofSource: last.sourceID), !sections.isEmpty {
+            guard stillWanted() else { return }
             readAloud.play(sourceID: last.sourceID, title: last.title, sections: sections,
                            start: min(max(last.index, 0), sections.count - 1), library: library)
             return
@@ -308,6 +317,7 @@ final class AppModel {
         if let reading = DailyDevotionals.bundled?.reading(for: .now, choice: choice == DailyDevotionals.off ? nil : choice),
            let sections = try? await library.sections(ofSource: reading.sourceID),
            let start = sections.firstIndex(where: { $0.id == reading.unitID }) {
+            guard stillWanted() else { return }
             readAloud.play(sourceID: reading.sourceID, title: reading.sourceTitle, sections: sections,
                            start: start, library: library)
         }

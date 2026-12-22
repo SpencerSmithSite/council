@@ -235,9 +235,19 @@ struct RootView: View {
         case .home, .plan:
             otherPaths[.home] = NavigationPath()
         case .planDays(let id):
+            // On a cold launch the list needs the library for its readings,
+            // and doesn't look again once the library opens.
+            otherPaths[.home] = NavigationPath()
+            guard await model.openedLibrary() != nil else { return }
             otherPaths[.home] = NavigationPath([ReadingRoute.planDays(id: id)])
-        case .reader(let sourceID, let title, let unitID):
-            otherPaths[.home] = NavigationPath([ReadingRoute.source(id: sourceID, title: title, unitID: unitID)])
+        case .reader(let sourceID, _, let unitID):
+            // The work's own title, never the link's: a link is only an
+            // address, and the reader saves the title it opens with.
+            otherPaths[.home] = NavigationPath()
+            guard let library = await model.openedLibrary(),
+                  let source = try? await library.source(id: sourceID)
+            else { return }
+            otherPaths[.home] = NavigationPath([ReadingRoute.source(id: sourceID, title: source.title, unitID: unitID)])
         case .catechismAnswer:
             otherPaths[.home] = NavigationPath()
             model.revealCatechismAnswer = true

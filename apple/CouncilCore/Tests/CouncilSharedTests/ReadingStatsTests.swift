@@ -113,6 +113,22 @@ import Testing
         // Someone back after a long while is told so plainly.
         #expect(stats([200]).seasonSentence.hasPrefix("You read on 0 of the last"))
     }
+
+    @Test func aDayLoggedAheadOfTodayIsNotReadToday() {
+        // Logged just before midnight, then flown west: the only day is
+        // tomorrow, so today is not yet read.
+        #expect(stats([-1]).seasonSentence == "Your reading starts here.")
+    }
+
+    @Test func daysAreGregorianWhateverTheSystemCalendar() {
+        var buddhist = Calendar(identifier: .buddhist)
+        buddhist.timeZone = TimeZone(identifier: "Asia/Bangkok")!
+        let noon = date(2026, 12, 17, 12, in: calendar("Asia/Bangkok"))
+        #expect(CalendarDay.number(of: noon, calendar: buddhist) == today)
+        #expect(CalendarDay.weekday(of: CalendarDay.number(of: noon, calendar: buddhist)) == 4)
+        #expect(CalendarDay.start(of: today, calendar: buddhist)
+                == date(2026, 12, 17, 0, in: calendar("Asia/Bangkok")))
+    }
 }
 
 /// The log's store: one entry a day, kept as dates.

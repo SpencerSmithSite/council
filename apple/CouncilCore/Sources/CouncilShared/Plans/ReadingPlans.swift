@@ -75,6 +75,17 @@ public struct ReadingPlan: Sendable, Hashable, Identifiable {
 
     public func isRead(_ day: Int) -> Bool { readDays.contains(day) }
 
+    /// Changes whenever the plan's progress does in a way that moves which
+    /// day comes next: a day marked or unmarked, a restart, going by the
+    /// date. A widget's "Mark today read" carries the revision it was drawn
+    /// with, so a button left on screen after the plan was begun again in
+    /// the app marks nothing rather than a day the reader didn't choose.
+    public var revision: String {
+        let last = lastDone.map { Int($0.timeIntervalSince1970 * 1000) } ?? 0
+        let one = dayOne.map { Int($0.timeIntervalSince1970 * 1000) } ?? 0
+        return "\(readDays.count)-\(lastDay ?? -1)-\(last)-\(one)"
+    }
+
     /// The first day not yet read, or nil once every day is.
     public var nextUnread: Int? { (0..<days).first { !readDays.contains($0) } }
 
@@ -210,21 +221,31 @@ public struct ReadingPlanStore: Sendable {
 
     /// Adds `plan` at the end.
     public func add(_ plan: ReadingPlan) {
-        save(plans().filter { $0.id != plan.id } + [plan])
+        AppGroup.withLock { save(plans().filter { $0.id != plan.id } + [plan]) }
     }
 
     public func remove(_ id: String) {
-        save(plans().filter { $0.id != id })
+        AppGroup.withLock { save(plans().filter { $0.id != id }) }
     }
 
     /// Marks day `day` read at `now`, or the first unread day when nil.
-    public func markRead(_ id: String, day: Int? = nil, at now: Date = .now) {
+    /// Returns whether a day of a plan that still exists was marked; with
+    /// `revision`, only if the plan is still as it was then
+    /// (`ReadingPlan.revision`).
+    @discardableResult
+    public func markRead(_ id: String, day: Int? = nil, at now: Date = .now,
+                         revision: String? = nil) -> Bool {
+        var marked = false
         update(id) { plan in
-            guard let day = day ?? plan.nextUnread, (0..<plan.days).contains(day) else { return }
+            guard revision == nil || revision == plan.revision,
+                  let day = day ?? plan.nextUnread, (0..<plan.days).contains(day)
+            else { return }
             plan.readDays.insert(day)
             plan.lastDone = now
             plan.lastDay = day
+            marked = true
         }
+        return marked
     }
 
     /// Ticks or unticks day `day`, from the list of every day.
@@ -276,13 +297,18 @@ public struct ReadingPlanStore: Sendable {
         }
     }
 
+    /// Reads, changes and writes the plans under the App Group's lock, so
+    /// the app and a widget marking days at the same moment can't each save
+    /// over the other's mark.
     private func update(_ id: String, _ change: (inout ReadingPlan) -> Void) {
-        save(plans().map { plan in
-            guard plan.id == id else { return plan }
-            var changed = plan
-            change(&changed)
-            return changed
-        })
+        AppGroup.withLock {
+            save(plans().map { plan in
+                guard plan.id == id else { return plan }
+                var changed = plan
+                change(&changed)
+                return changed
+            })
+        }
     }
 
     private func save(_ plans: [ReadingPlan]) {

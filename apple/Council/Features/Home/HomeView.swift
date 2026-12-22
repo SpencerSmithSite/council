@@ -203,9 +203,11 @@ struct HomeView: View {
             today = .now
             verse = Self.verses?.verse(for: today)
         }
-        // The Lock Screen's catechism was tapped for its answer.
+        // The Lock Screen's catechism was tapped for its answer. On a cold
+        // launch the question isn't loaded yet: the task below turns it over
+        // once it is, so loading it doesn't hide the answer again.
         .onChange(of: model.revealCatechismAnswer, initial: true) { _, reveal in
-            guard reveal else { return }
+            guard reveal, question != nil else { return }
             model.revealCatechismAnswer = false
             answerShown = true
         }
@@ -218,6 +220,10 @@ struct HomeView: View {
             let next = DailyCatechisms.bundled?.question(for: today, choice: catechismChoice)
             if next != question { answerShown = false }
             question = next
+            if model.revealCatechismAnswer, next != nil {
+                model.revealCatechismAnswer = false
+                answerShown = true
+            }
             if let question, let library = model.library {
                 catechismInstalled = (try? await library.source(id: question.sourceID)) != nil
             } else {

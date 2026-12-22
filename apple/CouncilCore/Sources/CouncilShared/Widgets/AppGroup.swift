@@ -51,6 +51,28 @@ public enum AppGroup {
         }
     }
 
+    /// Runs `body` holding a lock the app and the widget extension share
+    /// (an advisory `flock` on a file in the group's container), so a read,
+    /// change and write of the shared preferences by one process never
+    /// interleaves with another's. Without a group it locks a file in the
+    /// process's own temporary folder, which still orders its own threads.
+    /// Calls must not nest.
+    public static func withLock<T>(_ body: () throws -> T) rethrows -> T {
+        let descriptor = open(lockPath, O_RDWR | O_CREAT | O_CLOEXEC, 0o644)
+        guard descriptor >= 0 else { return try body() }
+        defer { close(descriptor) }
+        while flock(descriptor, LOCK_EX) != 0 && errno == EINTR {}
+        defer { flock(descriptor, LOCK_UN) }
+        return try body()
+    }
+
+    private static let lockPath: String = {
+        let folder = identifier.flatMap {
+            FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)
+        } ?? FileManager.default.temporaryDirectory
+        return folder.appendingPathComponent("shared-preferences.lock").path
+    }()
+
     /// The name of the Darwin notification either side posts after writing
     /// the shared preferences, so the other reads them again: the widget
     /// marking a day read while the app is open on the Mac's desktop.

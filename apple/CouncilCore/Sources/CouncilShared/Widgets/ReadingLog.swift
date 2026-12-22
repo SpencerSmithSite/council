@@ -13,9 +13,21 @@ public enum CalendarDay {
 
     private static let epoch = utc.date(from: DateComponents(year: 2000, month: 1, day: 1))!
 
-    /// The day `date` falls on in `calendar`.
+    /// The Gregorian calendar in `calendar`'s time zone. Days are always
+    /// counted by the Gregorian date where the reader is, so a reader whose
+    /// system calendar is, say, Buddhist or Japanese logs the same days.
+    package static func gregorian(_ calendar: Calendar) -> Calendar {
+        guard calendar.identifier != .gregorian else { return calendar }
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        gregorian.locale = calendar.locale
+        gregorian.firstWeekday = calendar.firstWeekday
+        return gregorian
+    }
+
+    /// The day `date` falls on where the reader is (`calendar`'s time zone).
     public static func number(of date: Date, calendar: Calendar = .current) -> Int {
-        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        let parts = gregorian(calendar).dateComponents([.year, .month, .day], from: date)
         return number(year: parts.year ?? 2000, month: parts.month ?? 1, day: parts.day ?? 1)
     }
 
@@ -34,6 +46,7 @@ public enum CalendarDay {
     /// The start of day `number` in `calendar`.
     public static func start(of number: Int, calendar: Calendar = .current) -> Date {
         let (year, month, day) = components(of: number)
+        let calendar = gregorian(calendar)
         let date = calendar.date(from: DateComponents(year: year, month: month, day: day)) ?? epoch
         return calendar.startOfDay(for: date)
     }
@@ -96,12 +109,14 @@ public struct ReadingLogStore: Sendable {
     /// Logs `date`'s day as read. Returns whether it was new.
     @discardableResult
     public func record(_ date: Date = .now, calendar: Calendar = .current) -> Bool {
-        var log = log()
         let day = CalendarDay.number(of: date, calendar: calendar)
-        guard !log.contains(day) else { return false }
-        log.insert(day)
-        save(log)
-        return true
+        return AppGroup.withLock {
+            var log = log()
+            guard !log.contains(day) else { return false }
+            log.insert(day)
+            save(log)
+            return true
+        }
     }
 
     func save(_ log: ReadingLog) {

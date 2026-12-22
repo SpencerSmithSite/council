@@ -119,7 +119,7 @@ public struct ReadingStats: Sendable, Hashable {
     /// The season's count as a sentence, for a reader on their first day too.
     public var seasonSentence: String {
         let count = seasonCount
-        if log.days.isEmpty { return "Your reading starts here." }
+        if log.days.isEmpty || count.read == 0 && count.of == 1 { return "Your reading starts here." }
         if count.of == 1 { return "You read today." }
         return "You read on \(count.read) of the last \(count.of) days."
     }

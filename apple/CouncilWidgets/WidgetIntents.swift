@@ -16,16 +16,24 @@ struct MarkTodayReadIntent: AppIntent {
     @Parameter(title: "Day")
     var day: Int
 
+    /// The plan as the widget drew it (`ReadingPlan.revision`).
+    @Parameter(title: "Revision")
+    var revision: String
+
     init() {}
 
-    init(planID: String, day: Int) {
+    init(planID: String, day: Int, revision: String) {
         self.planID = planID
         self.day = day
+        self.revision = revision
     }
 
     func perform() async throws -> some IntentResult {
-        ReadingPlanStore(defaults: AppGroup.defaults).markRead(planID, day: day)
-        ReadingLogStore().record()
+        // Only a day actually marked counts as read: a button left on screen
+        // for a plan stopped or begun again in the app marks nothing.
+        if ReadingPlanStore(defaults: AppGroup.defaults).markRead(planID, day: day, revision: revision) {
+            ReadingLogStore().record()
+        }
         AppGroup.postChanged()
         // The tracker's streak and dots move too, not only this widget.
         WidgetCenter.shared.reloadAllTimelines()
