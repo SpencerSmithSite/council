@@ -478,7 +478,7 @@ class ChatScreenState extends State<ChatScreen> {
       conversation = await _storeQuestion(asked, text);
     } catch (e) {
       debugPrint('[chat] could not store a question: $e');
-      if (!waiting()) return;
+      if (!mounted || !waiting()) return;
       // Back to the composer rather than lost: nothing was sent.
       setState(() {
         _messages.remove(asking);

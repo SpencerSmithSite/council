@@ -55,8 +55,11 @@ class NotesScreenState extends State<NotesScreen>
   Future<void> reload() => _load();
 
   Future<void> _load() async {
-    final notes = await _annotations.allNotes(unplaced: false);
-    final highlights = await _annotations.allHighlights(unplaced: false);
+    // All of them. A list that stopped at some number would look like the
+    // older ones had been lost.
+    final notes = await _annotations.allNotes(unplaced: false, limit: -1);
+    final highlights =
+        await _annotations.allHighlights(unplaced: false, limit: -1);
     final unplacedNotes =
         await _annotations.allNotes(unplaced: true, limit: -1);
     final unplacedHighlights =

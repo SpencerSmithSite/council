@@ -48,9 +48,14 @@ class DailyVerses {
     return _cached = loaded;
   }
 
-  /// 1 for 1 January.
+  /// 1 for 1 January. Counted in calendar days, not lengths of 24 hours: in
+  /// summer time the first hour of a day is only 23 hours after the last one
+  /// began, and would show yesterday's verse.
   static int dayOfYear(DateTime date) =>
-      date.difference(DateTime(date.year)).inDays + 1;
+      DateTime.utc(date.year, date.month, date.day)
+          .difference(DateTime.utc(date.year))
+          .inDays +
+      1;
 
   DailyVerse forDate(DateTime date) {
     final v = verses[(dayOfYear(date) - 1) % verses.length];
