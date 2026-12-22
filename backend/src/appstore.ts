@@ -77,7 +77,8 @@ async function checkedTransaction(env: Env, deps: Deps, signed: string): Promise
     throw new HttpError(400, "bad_transaction", "That purchase could not be checked with Apple.");
   }
   if (tx.bundleId !== env.APPLE_BUNDLE_ID) throw new HttpError(400, "bad_transaction", "That purchase is for another app.");
-  if (tx.environment && !list(env.APPSTORE_ENVIRONMENTS).includes(tx.environment)) {
+  // Apple always names the environment, so one that names none is refused too.
+  if (!tx.environment || !list(env.APPSTORE_ENVIRONMENTS).includes(tx.environment)) {
     throw new HttpError(400, "bad_transaction", "Purchases from that App Store environment are not accepted.");
   }
   return tx;

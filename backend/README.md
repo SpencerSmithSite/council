@@ -55,16 +55,29 @@ You need Node 22 and npm 11 (npm 10 fails on this dependency tree; use
    - Give Council AI and AI and Sync a one-week free trial (introductory
      offer). Apple allows one per person per group.
    - Add the three tips as consumable in-app purchases.
-   - Set App Store Server Notifications (Version 2) for both Production and
-     Sandbox to `<worker address>/v1/appstore/notifications`.
+   - Set App Store Server Notifications (Version 2) for Production to
+     `<worker address>/v1/appstore/notifications`. Leave Sandbox empty: its
+     notices are refused (*Practice purchases*, below).
    - Enrol in the App Store Small Business Program if you haven't (15%).
 6. **Sign-in.** Turn on the Sign in with Apple capability for the app's
    bundle id in the Apple developer portal. For Google,
    create OAuth client ids (iOS, Android, desktop) and list them in
    `GOOGLE_AUDIENCES` in `wrangler.jsonc`.
 
-Before the App Store release, change `APPSTORE_ENVIRONMENTS` to `Production`
-only if you no longer want TestFlight (Sandbox) purchases to count.
+### Practice purchases
+
+Only real purchases give a plan. TestFlight testers and Apple's test accounts
+buy in Apple's Sandbox, which charges nobody, so `APPSTORE_ENVIRONMENTS` lists
+`Production` alone and a Sandbox purchase is refused, sent by the app or in a
+notice from Apple (Captain, 2026-12-22: testers shouldn't get the paid plan for
+free). To try purchases against a Worker of your own, list `Sandbox` in that
+Worker's settings, never in the live one.
+
+**Settle before the app is submitted:** Apple's reviewers buy in Sandbox too
+([TN2413](https://developer.apple.com/library/archive/technotes/tn2413/_index.html):
+"The App Review team reviews apps in the sandbox"). As it stands a reviewer's
+purchase would be refused, and an app whose purchases don't work can be turned
+down. Nothing here makes an exception for them yet.
 
 ## API
 

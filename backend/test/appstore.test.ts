@@ -242,6 +242,21 @@ describe("App Store purchases", () => {
     expect(await attempt(await other.sign(transaction(), ([leaf]) => [leaf, signer.x5c[1], signer.x5c[2]]))).toBe("bad_transaction");
   });
 
+  it("gives no plan for a practice purchase, from the app or in a notice", async () => {
+    // TestFlight and Apple's test accounts buy in Sandbox, which charges nobody.
+    for (const environment of ["Sandbox", "Xcode", "LocalTesting", "", undefined]) {
+      const tx = transaction({ environment });
+      const r = await post(tx);
+      expect([r.status, r.body.error?.code], String(environment)).toEqual([400, "bad_transaction"]);
+      const noticed = await call(deps, "POST", "/v1/appstore/notifications", {
+        body: { signedPayload: await signer.sign({ notificationType: "SUBSCRIBED", data: { bundleId: tx.bundleId, environment, signedTransactionInfo: await signer.sign(tx) } }) },
+      });
+      expect(noticed.status, String(environment)).toBe(400);
+      const kept = await env.DB.prepare("SELECT COUNT(*) AS n FROM subscriptions WHERE original_id = ?").bind(tx.originalTransactionId).first("n");
+      expect(kept, String(environment)).toBe(0);
+    }
+  });
+
   it("ignores lapsed subscriptions", async () => {
     const r = await post(transaction({ expiresDate: clock.now - 1000 }));
     expect(r.body.plan.ai).toBe(false);

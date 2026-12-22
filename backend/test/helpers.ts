@@ -141,7 +141,7 @@ export function transaction(overrides: Record<string, unknown> = {}) {
     originalTransactionId: `otx-${Date.now()}-${counter}`,
     transactionId: `tx-${counter}`,
     expiresDate: Date.parse("2027-01-13T00:00:00Z"),
-    environment: "Sandbox",
+    environment: "Production",
     type: "Auto-Renewable Subscription",
     ...overrides,
   };

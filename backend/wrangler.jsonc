@@ -30,8 +30,8 @@
     "GOOGLE_AUDIENCES": "",
     // App Store purchases must come from this app.
     "APPLE_BUNDLE_ID": "site.spencersmith.council",
-    // "Production" only in the live app; Sandbox and Xcode purchases are
-    // accepted when this lists them (TestFlight uses Sandbox).
-    "APPSTORE_ENVIRONMENTS": "Production,Sandbox"
+    // Real purchases only. TestFlight's are Sandbox ones, which cost testers
+    // nothing, so they give no plan. See "Practice purchases" in README.md.
+    "APPSTORE_ENVIRONMENTS": "Production"
   }
 }
