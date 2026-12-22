@@ -8,8 +8,9 @@ import SwiftUI
 ///
 /// A work opens inside the sheet, in a stack of its own, so Back returns to
 /// the verse and closing the sheet returns to the Bible page where it was
-/// left. The bars, the close button and the sheet itself are the system's
-/// Liquid Glass; the list between them is Quiet's.
+/// left. The bars and the buttons are the system's Liquid Glass, and so is the
+/// sheet itself wherever the system draws it so (`councilGlassPage`); the list
+/// between them is Quiet's.
 struct VerseSheet: View {
     let study: PassageSelection.StudyVerse
 
@@ -48,7 +49,7 @@ struct VerseSheet: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { closeItem }
                 #endif
-                .councilGlassPage()
+                .councilGlassPage(isFullHeight: isFullHeight)
                 .readingDestinations()
         }
         #if os(macOS)
@@ -74,6 +75,14 @@ struct VerseSheet: View {
         .onChange(of: path.isEmpty) { _, empty in
             if !empty { detent = .large }
         }
+        #endif
+    }
+
+    private var isFullHeight: Bool {
+        #if os(iOS)
+        detent == .large
+        #else
+        false
         #endif
     }
 
