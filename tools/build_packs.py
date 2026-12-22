@@ -600,12 +600,12 @@ def read_ledger():
 
 
 def vanished_sources(before, after):
-    """Works the last build had and this one has neither kept nor replaced:
-    [(source id, title)]. A withdrawal looks like this, and so does a load that
+    """Works the last build had and this one has neither kept nor replaced
+    (one whose replacement can't be told counts too): [(source id, title)]. A withdrawal looks like this, and so does a load that
     went wrong, so it has to be said which it is."""
     replaced = replacement_sources(before["sources"], after["sources"])
     return [(key, entry["title"]) for key, entry in before["sources"].items()
-            if key not in after["sources"] and key not in replaced]
+            if key not in after["sources"] and replaced.get(key) is None]
 
 
 def check_id_space(conn, assignment=None):
@@ -729,12 +729,36 @@ def report_vanished(before, after, removed):
     return bool(gone)
 
 
+def unwithdrawn_fragments(by_fragment, withdrawn):
+    """Fragments the last build published that hold nothing now and aren't
+    withdrawn. The apps keep a fragment that is merely missing, so its text would
+    stay on readers' devices for good."""
+    if not CATALOGUE_PATH.exists():
+        return []
+    published = baseline(CATALOGUE_PATH).get("fragments", {})
+    return sorted(set(published) - {f for f, held in by_fragment.items() if held}
+                  - {w["id"] for w in withdrawn})
+
+
+def regrouped_sources(before, after):
+    """Works that went from one fragment to another."""
+    return [key for key, entry in after["sources"].items()
+            if (old := before["sources"].get(key)) and "fragment" in old
+            and old["fragment"] != entry.get("fragment")]
+
+
 def prepare_migrations(conn, before, after, id_space, previous_path):
+    """The transition the apps need out of the last id space, if any.
+
+    One with no moves in it is still needed when works changed fragment: it is
+    what makes an app put its library back to the bundled one. Without that, a
+    reader who has the old fragment is given the same rows twice by the new one.
+    """
     if before is None:
         return None
     replacements = replacement_sources(before["sources"], after["sources"])
     if not replacements:
-        return None
+        return add_transition(before, id_space, []) if regrouped_sources(before, after) else None
     if previous_path is None:
         sys.exit("Reassigned unit ids need --previous-db pointing to the corpus matching the published ledger")
     with sqlite3.connect(previous_path.resolve().as_uri() + "?mode=ro", uri=True) as previous:
@@ -749,6 +773,10 @@ def prepare_migrations(conn, before, after, id_space, previous_path):
                                         before["maxUnitId"])
         except ValueError as error:
             sys.exit(str(error))
+    return add_transition(before, id_space, entries)
+
+
+def add_transition(before, id_space, entries):
     data = baseline(MIGRATIONS_PATH)
     start = before.get("idSpace", ID_SPACE_START)
     transition = {"fromIdSpace": start, "toIdSpace": id_space, "units": entries}
@@ -814,6 +842,9 @@ def main():
         print()
         _, now = check_id_space(conn, assignment)
         report_vanished(read_ledger(), now, args.removed)
+        for fragment in unwithdrawn_fragments(by_fragment, withdrawn):
+            print(f"\n{fragment} holds nothing now: list it under `withdrawn` in "
+                  f"packs.json.")
         print("\nDry run. Pass --write to build.")
         return
 
@@ -822,6 +853,11 @@ def main():
     id_space, ledger = check_id_space(conn, assignment)
     if report_vanished(previous, ledger, args.removed):
         sys.exit("Nothing was built.")
+    emptied = unwithdrawn_fragments(by_fragment, withdrawn)
+    if emptied:
+        sys.exit(f"{', '.join(emptied)} were published and hold nothing now. The "
+                 f"apps only remove a fragment listed under `withdrawn` in "
+                 f"packs.json. Nothing was built.")
     migrations = prepare_migrations(conn, previous, ledger, id_space, args.previous_db)
 
     DIST.mkdir(parents=True, exist_ok=True)

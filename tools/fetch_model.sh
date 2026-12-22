@@ -23,8 +23,9 @@ echo "fetching all-MiniLM-L6-v2 (quantized) -> $DIR"
 digest() {
   { sha256sum "$1" 2>/dev/null || shasum -a 256 "$1"; } | cut -d' ' -f1
 }
-# Fetched beside its place and moved in when whole and checked: half a file
-# under the real name is taken for the model by everything that looks for it.
+# Fetched beside its place, and both moved in once both are whole and checked:
+# half a file under the real name is taken for the model by everything that
+# looks for it, and a model beside another's tokenizer gives wrong vectors.
 fetch() {
   curl -fsSL -o "$DIR/$2.part" "$BASE/$1"
   if [ "$(digest "$DIR/$2.part")" != "$3" ]; then
@@ -32,8 +33,10 @@ fetch() {
     echo "REFUSED: $2 isn't the file this repository was built with." >&2
     exit 1
   fi
-  mv "$DIR/$2.part" "$DIR/$2"
 }
 fetch onnx/model_quantized.onnx model_quantized.onnx "$MODEL_SHA"
 fetch tokenizer.json tokenizer.json "$TOKENIZER_SHA"
+for file in model_quantized.onnx tokenizer.json; do
+  mv "$DIR/$file.part" "$DIR/$file"
+done
 ls -lh "$DIR"

@@ -37,7 +37,7 @@ Parsed here already, in the units files on this branch:
 
 | Work | Change |
 |---|---|
-| Council of Trent | The last passage ends where the decrees do. 28 passages after it (the list of those present, the index and the publisher's catalogue) go |
+| Council of Trent | The last passage ends where the decrees do. 28 passages after it (the list of those present, the index and the publisher's catalogue) go. The 18 before it keep their text, and their titles count 19 parts instead of 47 |
 | Council of Trent: Session 22, On the Sacrifice of the Mass | New: 6 passages. The scan misprints its heading, so it was never found |
 | Second Helvetic Confession | Chapter XII gets back a line it had lost. Chapter XXX loses an editor's note |
 | Reformed Episcopal Articles | Articles XX and XXI, which stand in one passage, are both named in its title. Article XXXV loses the introduction to another document |
@@ -64,8 +64,10 @@ python3 -c "import json; print(json.load(open('tools/data/id_ledger.json'))['max
 # 1. Parse again what couldn't be parsed here. A parse that finds fewer
 #    passages than the file has is refused. If the ones missing are only notes
 #    and catalogues, run it again with ALLOW_FEWER=1 in front.
+#    A new checkout has no kept pages, so all of them are fetched afresh.
 for s in gutenberg brethren standards scots summa; do
-  python3 tools/ingest_$s.py fetch && python3 tools/ingest_$s.py parse
+  python3 tools/ingest_$s.py fetch && python3 tools/ingest_$s.py parse || {
+    echo "STOP: $s failed"; break; }
 done
 git diff --stat tools/data
 

@@ -159,7 +159,12 @@ def cut_end_matter(body):
     is on, and cutting there would lose the rest of the work.
     """
     found = END_MATTER.search(body, len(body) * 4 // 5)
-    return ORNAMENT.sub("\n", body[:found.start()]) if found else body
+    if not found:
+        return body
+    cut = body[found.start():]
+    print(f"  left out, after the work: {len(cut):,} characters from "
+          f"{' '.join(cut.split())[:60]!r}")
+    return ORNAMENT.sub("\n", body[:found.start()])
 
 
 def assert_public_domain(text, work_id):

@@ -73,13 +73,17 @@ def backfill_provenance(conn):
 
     Only those. A loader that read its text from a stated edition has already
     said where it is from, and knows better than a guess from the wording.
+
+    Returns what was stated already and what is labelled now, each as
+    {unit id: provenance}.
     """
-    verdicts = classify(load_units(conn))
-    conn.executemany(
-        "UPDATE content_units SET provenance = ? WHERE id = ? AND provenance IS NULL",
-        [(verdict, uid) for uid, (verdict, _) in verdicts.items()],
-    )
-    return verdicts
+    stated = dict(tuple(row) for row in conn.execute(
+        "SELECT id, provenance FROM content_units WHERE provenance IS NOT NULL"))
+    labelled = {uid: verdict for uid, (verdict, _) in classify(load_units(conn)).items()
+                if uid not in stated}
+    conn.executemany("UPDATE content_units SET provenance = ? WHERE id = ?",
+                     [(verdict, uid) for uid, verdict in labelled.items()])
+    return stated, labelled
 
 
 def parse_years(author_dates):
@@ -258,9 +262,11 @@ def main():
     added = ensure_provenance_column(conn)
     print(f"provenance column: {'added' if added else 'already present'}")
 
-    verdicts = backfill_provenance(conn)
-    generated = [uid for uid, (v, _) in verdicts.items() if v != PRIMARY]
-    print(f"backfilled {len(verdicts)} existing units ({len(generated)} not primary)")
+    stated, labelled = backfill_provenance(conn)
+    verdicts = {**stated, **labelled}
+    generated = [uid for uid, v in verdicts.items() if v != PRIMARY]
+    print(f"backfilled {len(labelled)} existing units; {len(generated)} of "
+          f"{len(verdicts)} are not primary")
 
     tag_ids = {r["slug"]: r["id"] for r in conn.execute("SELECT id, slug FROM tags")}
     new = not_held(conn, works)
@@ -274,10 +280,11 @@ def main():
         # Per-unit classification has false negatives — generated text still
         # surfaces as the top FTS hit for "incarnation". Judge at source level
         # too: a source that is a quarter generated was produced by the
-        # generator, and its remaining units are not trustworthy either.
+        # generator, and its remaining units are not trustworthy either, unless
+        # the loader that read them had said where they are from.
         doomed_units = set(generated)
         by_source = {}
-        for uid, (verdict, _) in verdicts.items():
+        for uid, verdict in verdicts.items():
             sid = conn.execute(
                 "SELECT source_id FROM content_units WHERE id = ?", (uid,)
             ).fetchone()[0]
@@ -294,7 +301,8 @@ def main():
                 f"SELECT id FROM content_units WHERE source_id IN ({marks})",
                 doomed_sources,
             ):
-                doomed_units.add(uid)
+                if stated.get(uid) != PRIMARY:
+                    doomed_units.add(uid)
 
         units_list = list(doomed_units)
         marks = ",".join("?" * len(units_list))

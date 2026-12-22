@@ -43,23 +43,28 @@ def lost(before, after):
             if new.get((url, title), 0) < count]
 
 
+def fewer_allowed():
+    return os.environ.get("ALLOW_FEWER") == "1"
+
+
 def write(path, records, **options):
     """Writes the units file at `path`, whole or not at all.
 
     Refuses to put fewer works, or fewer units of one, in place of what is
     there. Where that is the point (a note cut out, a work withdrawn or given
-    another title) say so with ALLOW_FEWER=1.
+    another title) say so with ALLOW_FEWER=1. What goes is listed either way.
     """
-    if path.exists() and not os.environ.get("ALLOW_FEWER"):
+    if path.exists():
         fewer = lost(json.loads(path.read_text(encoding="utf-8")), records)
         if fewer:
-            print(f"\nNOT WRITTEN. {path.name} already has more of "
-                  f"{len(fewer)} work(s):", file=sys.stderr)
+            print(f"\n{'Written' if fewer_allowed() else 'NOT WRITTEN'}. "
+                  f"{path.name} had more of {len(fewer)} work(s):", file=sys.stderr)
             for line in fewer[:20]:
                 print(f"    {line}", file=sys.stderr)
             if len(fewer) > 20:
                 print(f"    … and {len(fewer) - 20} more", file=sys.stderr)
-            sys.exit("If that is intended, run it again with ALLOW_FEWER=1.")
+            if not fewer_allowed():
+                sys.exit("If that is intended, run it again with ALLOW_FEWER=1.")
     options.setdefault("indent", 2)
     path.parent.mkdir(parents=True, exist_ok=True)
     part = path.with_name(path.name + ".part")

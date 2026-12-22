@@ -35,6 +35,7 @@ own words including italicised additions (`\\add … \\add*`) and words of Jesus
 """
 
 import argparse
+import html
 import re
 import sys
 import zipfile
@@ -236,9 +237,14 @@ def parse_book(usfm):
 def states_public_domain(page):
     """Whether a licence page gives its text to the public domain. A page that
     only names it ("not in the public domain") doesn't."""
-    words = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", page)).lower()
-    return any(not re.search(r"\b(?:not|never|nor) (?!copyright)(?:[a-z]+ ){0,4}$", words[:m.start()])
-               for m in re.finditer(r"public domain", words))
+    words = html.unescape(re.sub(r"<[^>]+>", " ", page)).replace("\u2019", "'")
+    words = re.sub(r"\s+", " ", words).lower()
+    # "It is not copyrighted, and is in the public domain" denies nothing.
+    words = re.sub(r"\b(?:not|no|never|without|nor)(?: \w+){0,2} copyright\w*", " ", words)
+    return any("public domain" in sentence and not re.search(
+                   r"\b(?:no|not|never|nor|none|neither|cannot|without)\b|n't\b",
+                   sentence[:sentence.index("public domain")])
+               for sentence in re.split(r"[.!?;]", words))
 
 
 def check_licence(zf):

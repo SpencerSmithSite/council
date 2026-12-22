@@ -75,6 +75,17 @@ class CorrectingInPlace(unittest.TestCase):
         self.assertEqual([row[0] for row, _ in pairs], [100, 101])
         self.assertEqual([row[0] for row in removed], [102])
 
+    def test_short_answers_need_to_be_nearly_the_same(self):
+        jesus = "What means the name Jesus? Saviour."
+        given = "By whom was the name Jesus first given? By the Angel Gabriel."
+        self.assertIsNone(correct_in_place.pair_units(rows(jesus), units(given)))
+        for fixed in (jesus.replace("means", "meaneth"), jesus + " End of the book."):
+            self.assertIsNotNone(correct_in_place.pair_units(rows(jesus), units(fixed)))
+
+    def test_two_units_joined_into_one_are_refused(self):
+        self.assertIsNone(correct_in_place.pair_units(
+            rows(FAITH, SIN, THANKS), units(FAITH + " " + SIN, THANKS)))
+
     def test_a_unit_put_in_the_middle_is_refused(self):
         self.assertIsNone(correct_in_place.pair_units(
             rows(FAITH, THANKS), units(FAITH, SIN, THANKS)))
@@ -104,6 +115,9 @@ class UnitsFile(unittest.TestCase):
         with mock.patch.dict(os.environ, {"ALLOW_FEWER": "1"}):
             units_file.write(self.path, [self.record("Creed", 1)])
         self.assertEqual(len(json.loads(self.path.read_text())[0]["units"]), 1)
+        with mock.patch.dict(os.environ, {"ALLOW_FEWER": "0"}), \
+                mock.patch("sys.stderr"), self.assertRaises(SystemExit):
+            units_file.write(self.path, [])
 
     def test_a_failed_download_leaves_nothing(self):
         part_way = [sys.executable, "-c",
@@ -180,7 +194,9 @@ class KeepingToTheText(unittest.TestCase):
         for refused in (
                 archive(GEN_usfm="x"),
                 archive(copr_htm="Creative Commons Attribution-ShareAlike"),
-                archive(copr_htm="This translation is not in the public domain.")):
+                archive(copr_htm="This translation is not in the public domain."),
+                archive(copr_htm="This isn&#8217;t in the public domain."),
+                archive(copr_htm="No part of it is in the public domain.")):
             with self.assertRaises(SystemExit):
                 ingest_usfm.check_licence(refused)
 
@@ -282,6 +298,29 @@ class Packs(unittest.TestCase):
         with mock.patch("builtins.print"):
             self.assertTrue(build_packs.report_vanished(self.before, after, set()))
             self.assertFalse(build_packs.report_vanished(self.before, after, {"2"}))
+
+    def test_a_work_whose_replacement_cannot_be_told_has_vanished(self):
+        # Two volumes at one address, and only one there now, under a new title.
+        self.conn.execute("UPDATE sources SET source_url = 'https://example.test/summa'")
+        self.before = build_packs.current_ledger(self.conn)
+        self.conn.execute("DELETE FROM content_units WHERE source_id = 2")
+        self.assertEqual(self.vanished(), [("2", "Canons")])
+
+    def test_a_work_in_another_fragment_needs_a_transition(self):
+        after = build_packs.current_ledger(self.conn)
+        for ledger, fragment in ((self.before, "f-old"), (after, "f-new")):
+            ledger["sources"]["1"]["fragment"] = fragment
+        with mock.patch.object(build_packs, "baseline", return_value={"transitions": []}):
+            self.assertEqual(
+                build_packs.prepare_migrations(self.conn, self.before, after, 5, None),
+                {"transitions": [{"fromIdSpace": 4, "toIdSpace": 5, "units": []}]})
+
+    def test_a_fragment_left_empty_has_to_be_withdrawn(self):
+        with mock.patch.object(build_packs, "baseline",
+                               return_value={"fragments": {"f-a": {}, "f-b": {}}}):
+            held = {"f-a": [1], "f-b": []}
+            self.assertEqual(build_packs.unwithdrawn_fragments(held, []), ["f-b"])
+            self.assertEqual(build_packs.unwithdrawn_fragments(held, [{"id": "f-b"}]), [])
 
     def test_a_work_put_in_place_of_another_has_not_vanished(self):
         self.conn.execute("UPDATE sources SET id = 3 WHERE id = 2")

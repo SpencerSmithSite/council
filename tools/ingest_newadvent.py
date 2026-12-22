@@ -507,14 +507,16 @@ def parse_work(work, body, minimum=MIN_WORK_CHARS):
 
 def parse_multipart(work, parts, absent):
     """Assemble a hub work from its fetched parts into one record. The parts
-    that weren't fetched are added to `absent`."""
+    that weren't fetched are added to `absent`, and without them there is no
+    record: the rest would read as the whole work."""
     units, provenance = [], {}
+    missing = [part for part in parts if not (CACHE / f"{part['id']}.html").exists()]
+    if missing:
+        absent.extend(f"{work['title']}, {part['title']}" for part in missing)
+        return None
 
     for part in sorted(parts, key=lambda p: p["order"]):
         path = CACHE / f"{part['id']}.html"
-        if not path.exists():
-            absent.append(f"{work['title']}, {part['title']}")
-            continue
         record = parse_work(
             part, path.read_text(encoding="utf-8"), minimum=MIN_PART_CHARS
         )
@@ -606,6 +608,9 @@ def parse_all():
         print(f"{len(absent)} pages not fetched, and so not here:")
         for title in absent[:20]:
             print(f"    {title}")
+        if not units_file.fewer_allowed():
+            sys.exit("Nothing was written. Run `fetch` again, or, if the site no "
+                     "longer has them, parse with ALLOW_FEWER=1.")
     units_file.write(UNITS, parsed)
 
     total_units = sum(len(r["units"]) for r in parsed)

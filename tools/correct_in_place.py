@@ -98,14 +98,17 @@ def same_passage(old, new):
     page's footer) or add it, so what counts is how much of the shorter text
     is in the longer. Spacing is ignored, as everywhere here, and runs of five
     letters are short enough to survive the odd misread letter while two
-    different passages share few of them.
+    different passages share few of them. A short answer has too few to count,
+    so it has to be nearly the same, or the other with something at one end.
     """
     old, new = squeeze(old).lower(), squeeze(new).lower()
     if old == new:
         return True
     short, long = sorted((old, new), key=len)
     if len(short) < 40:
-        return difflib.SequenceMatcher(None, old, new, autojunk=False).ratio() >= 0.5
+        if len(short) >= 8 and (long.startswith(short) or long.endswith(short)):
+            return True
+        return difflib.SequenceMatcher(None, old, new, autojunk=False).ratio() >= 0.75
     runs = {short[i:i + 5] for i in range(len(short) - 4)}
     kept = sum(run in long for run in runs)
     return kept / len(runs) >= 0.6
@@ -129,7 +132,12 @@ def pair_units(old, new):
             removed.extend(old[i1:i2])
         elif op == "replace" and i2 - i1 >= j2 - j1 and all(
                 same_passage(row[3], unit["content"])
-                for row, unit in zip(old[i1:i2], new[j1:j2])):
+                for row, unit in zip(old[i1:i2], new[j1:j2])) and not any(
+                # Not gone but joined to the one before, which would put its
+                # notes on nothing.
+                squeeze(row[3]) in squeeze(unit["content"])
+                or len(squeeze(row[3])) >= 40 and same_passage(row[3], unit["content"])
+                for row in old[i1 + j2 - j1:i2] for unit in new[j1:j2]):
             # A unit that lost its end, and the ones after it gone with it.
             pairs.extend(zip(old[i1:i2], new[j1:j2]))
             removed.extend(old[i1 + j2 - j1:i2])

@@ -833,14 +833,27 @@ def root_of(page):
 def fetch():
     CACHE.mkdir(parents=True, exist_ok=True)
     wanted = list(dict.fromkeys(all_pages()))
-    # A page kept with no licence is asked for again: it may be one whose
-    # licence request failed.
-    pending = [p for p in wanted if not path_for(p).exists() or not load(p)["licence"]]
+    # A page kept with no licence, or with no author where the work claims one,
+    # is asked for again: it may be one whose request for them failed.
+    claims = {p for work in WORKS if work.get("author") and not work.get("author_override")
+              for p in work["pages"]}
+
+    def whole(page):
+        kept = load(page)
+        return kept and kept["licence"] and (
+            page not in claims or kept.get("declared_author"))
+
+    pending = [p for p in wanted if not whole(p)]
     print(f"{len(wanted)} pages, {len(pending)} to fetch "
           f"({len(wanted) - len(pending)} cached)\n")
-    licences, headers = {}, {}
+    licences, headers, silent = {}, {}, set()
 
     for i, title in enumerate(pending, 1):
+        root = root_of(title)
+        if root in silent:
+            print(f"  [{i}/{len(pending)}] SKIPPED  {title}: no answer about "
+                  f"its licence or author", file=sys.stderr, flush=True)
+            continue
         html = page_html(title)
         if html is None:
             print(f"  [{i}/{len(pending)}] FAILED   {title}", file=sys.stderr,
@@ -856,11 +869,11 @@ def fetch():
                   f"{title}", file=sys.stderr, flush=True)
             continue
 
-        root = root_of(title)
         if root not in licences:
             try:
                 licence, header = licence_of(root), root_wikitext(root)
             except NoAnswer:
+                silent.add(root)
                 print(f"  [{i}/{len(pending)}] FAILED   {title}: no answer about "
                       f"its licence or author", file=sys.stderr, flush=True)
                 continue
