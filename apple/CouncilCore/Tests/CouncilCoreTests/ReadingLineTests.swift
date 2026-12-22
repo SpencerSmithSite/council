@@ -69,3 +69,48 @@ import Testing
         #expect(await wait.value == nil)
     }
 }
+
+/// When reading on counts as finishing a chapter (the widgets' streak).
+@Suite struct ChapterReadingTests {
+    @Test func readingOnIntoTheNextChapterCounts() {
+        var chapters = ChapterReading()
+        #expect(!chapters.settled(at: 4))  // where the reader opened
+        #expect(chapters.settled(at: 5))
+        #expect(!chapters.settled(at: 5))
+        #expect(!chapters.settled(at: 3))  // back a chapter
+        #expect(chapters.settled(at: 4))
+    }
+
+    @Test func aJumpToTheNextChapterDoesNotCount() {
+        var chapters = ChapterReading()
+        _ = chapters.settled(at: 4)
+        chapters.jumpBegan()
+        // The wait begun before the jump ends while the jump is still
+        // fetching: it neither counts nor becomes the baseline.
+        #expect(!chapters.settled(at: 4))
+        #expect(!chapters.settled(at: 5))
+        chapters.jumpLanded(at: 5)
+        #expect(!chapters.settled(at: 5))
+        #expect(chapters.settled(at: 6))
+    }
+
+    @Test func aJumpThatSettlesBeforeItReturnsStillCountsTheNextChapter() {
+        var chapters = ChapterReading()
+        _ = chapters.settled(at: 4)
+        chapters.jumpBegan()
+        #expect(!chapters.settled(at: 9))  // the target settled first
+        chapters.jumpLanded(at: 9)
+        // The page stays put until the reader reads on: that counts.
+        #expect(chapters.settled(at: 10))
+    }
+
+    @Test func overlappingJumpsMeasureFromTheLastLanding() {
+        var chapters = ChapterReading()
+        chapters.jumpBegan()
+        chapters.jumpBegan()
+        chapters.jumpLanded(at: 2)
+        #expect(!chapters.settled(at: 3))
+        chapters.jumpLanded(at: 7)
+        #expect(chapters.settled(at: 8))
+    }
+}

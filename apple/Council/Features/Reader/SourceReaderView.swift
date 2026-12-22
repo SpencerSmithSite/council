@@ -29,9 +29,8 @@ struct SourceReaderView: View {
     @State private var selection = PassageSelection()
     /// The section last saved as the place, to tell reading on into the
     /// next section from a jump.
-    @State private var lastIndex: Int?
-    /// A jump from the contents is under way (see the contents sheet).
-    @State private var jumping = false
+    /// Whether reading on finished a chapter (`ChapterReading`).
+    @State private var chapters = ChapterReading()
     @State private var contentsIndex: ContentsIndex?
     @State private var showingContents = false
     @State private var showingControls = false
@@ -99,14 +98,12 @@ struct SourceReaderView: View {
                     ContentsSheet(index: contentsIndex, current: reader.currentIndex) { index in
                         selection.clear()
                         // A jump, even to the next chapter, isn't reading the
-                        // one before to its end: no position settling while it
-                        // runs counts, nor the first after it lands.
-                        lastIndex = nil
-                        jumping = true
+                        // one before to its end: nothing settling while it runs
+                        // counts, and reading on is measured from where it lands.
+                        chapters.jumpBegan()
                         Task {
                             await reader.jump(to: index)
-                            lastIndex = nil
-                            jumping = false
+                            chapters.jumpLanded(at: index)
                         }
                     }
                     .councilTextScale()
@@ -170,8 +167,7 @@ struct SourceReaderView: View {
                 // Read on into the next section: the one before was read to
                 // its end, and today counts as a day read (the widgets'
                 // streak). A jump from the contents doesn't count.
-                if !jumping, let previous = lastIndex, index == previous + 1 { model.noteChapterRead() }
-                lastIndex = jumping ? nil : index
+                if chapters.settled(at: index) { model.noteChapterRead() }
                 model.readingPositions.setPosition(index, forSource: sourceID)
                 model.noteReading(sourceID: sourceID, title: title, author: reader.author,
                                   section: reader.sections.indices.contains(index) ? reader.sections[index].title : nil,
