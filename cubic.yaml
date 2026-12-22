@@ -17,7 +17,10 @@ version: 1
 
 reviews:
   enabled: true
-  sensitivity: medium
+  # High (Captain, 2026-12-22), because the review of PR 201 that won cubic the
+  # job ran on high and found three important bugs. It costs some false alarms;
+  # if they get in the way, medium is the next step down.
+  sensitivity: high
 
   # Drafts are not reviewed. A pull request is reviewed when it is marked ready,
   # and after that only the new changes in each push, so no line is paid for
