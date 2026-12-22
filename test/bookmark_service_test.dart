@@ -55,6 +55,15 @@ void main() {
         reason: 'the two readable bookmarks survive the unreadable one');
   });
 
+  test('a bookmark can be added where the stored list is unreadable', () async {
+    for (final stored in ['not json', '{"a": 1}']) {
+      SharedPreferences.setMockInitialValues({'bookmarks': stored});
+      final service = BookmarkService();
+      await service.addBookmark(contentId: 1, title: 'Book I', source: 'A');
+      expect((await service.getBookmarks()).single.title, 'Book I');
+    }
+  });
+
   test('a missing required field costs only its own entry', () async {
     await store([
       good(1, 'Book I', '01'),

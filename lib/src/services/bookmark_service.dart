@@ -24,10 +24,11 @@ class BookmarkService {
     final List<dynamic> decoded;
     try {
       final parsed = jsonDecode(json);
-      if (parsed is! List) return const [];
+      // Growable, since adding a bookmark adds to what this returns.
+      if (parsed is! List) return [];
       decoded = parsed;
     } catch (_) {
-      return const [];
+      return [];
     }
 
     final bookmarks = <Bookmark>[];

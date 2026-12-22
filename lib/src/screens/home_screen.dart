@@ -134,8 +134,16 @@ class HomeScreenState extends State<HomeScreen> {
     final store = ReadingPlanStore();
     await change(store);
     final plans = await store.load();
+    // A plan just begun may be the first to follow the calendar, which isn't
+    // read until one does.
+    final mcheyne = plans.any((p) => p.schedule != null)
+        ? await ReadingSchedule.loadMcheyne()
+        : null;
     if (!mounted) return;
-    setState(() => _plans = plans);
+    setState(() {
+      _plans = plans;
+      _mcheyne = mcheyne;
+    });
     await _loadDetails(_recent ?? const []);
   }
 

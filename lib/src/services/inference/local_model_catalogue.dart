@@ -197,7 +197,17 @@ class LocalModelCatalogue {
 
     keep(stored?['retired']);
     final previous = stored?['catalogue'];
-    if (previous is Map) keep(previous['models']);
+    final models = previous is Map ? previous['models'] : null;
+    if (models is List) {
+      // Only what this build could once have downloaded. An entry it never
+      // understood has left nothing on the device to keep track of.
+      keep([
+        for (final m in models)
+          if (m is Map<String, dynamic> &&
+              _model(m, appVersion: appVersion) != null)
+            m,
+      ]);
+    }
     return out.values.toList();
   }
 
