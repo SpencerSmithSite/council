@@ -4053,12 +4053,12 @@
           "author": "Hippolytus"
         },
         {
-          "title": "The Apology",
-          "author": "Aristides the Philosopher"
-        },
-        {
           "title": "Apology",
           "author": "Rufinus"
+        },
+        {
+          "title": "The Apology",
+          "author": "Aristides the Philosopher"
         },
         {
           "title": "Apology for himself against the Books of Rufinus",
@@ -4085,12 +4085,12 @@
           "author": "Methodius"
         },
         {
-          "title": "The Canonical Epistle",
-          "author": "Peter of Alexandria"
-        },
-        {
           "title": "Canonical Epistle",
           "author": "Gregory Thaumaturgus"
+        },
+        {
+          "title": "The Canonical Epistle",
+          "author": "Peter of Alexandria"
         },
         {
           "title": "Canticle on Edessa",
@@ -4314,14 +4314,6 @@
         },
         {
           "title": "Fragments",
-          "author": "Papias"
-        },
-        {
-          "title": "Fragments",
-          "author": "Caius"
-        },
-        {
-          "title": "Fragments",
           "author": "Tatian"
         },
         {
@@ -4330,7 +4322,15 @@
         },
         {
           "title": "Fragments",
+          "author": "Papias"
+        },
+        {
+          "title": "Fragments",
           "author": "Methodius"
+        },
+        {
+          "title": "Fragments",
+          "author": "Caius"
         },
         {
           "title": "Fragments from the Lost Writings of Irenaeus",
@@ -4394,11 +4394,11 @@
         },
         {
           "title": "Letters",
-          "author": "Jerome"
+          "author": "Leo the Great, Pope"
         },
         {
           "title": "Letters",
-          "author": "Leo the Great, Pope"
+          "author": "Gregory Nazianzen"
         },
         {
           "title": "Letters",
@@ -4406,11 +4406,11 @@
         },
         {
           "title": "Letters",
-          "author": "Basil the Great"
+          "author": "Jerome"
         },
         {
           "title": "Letters",
-          "author": "Gregory Nazianzen"
+          "author": "Basil the Great"
         },
         {
           "title": "The Life and Passion of Cyprian",
@@ -4562,11 +4562,11 @@
         },
         {
           "title": "On the Trinity",
-          "author": "Hilary of Poitiers"
+          "author": "Gregory Thaumaturgus"
         },
         {
           "title": "On the Trinity",
-          "author": "Gregory Thaumaturgus"
+          "author": "Hilary of Poitiers"
         },
         {
           "title": "On the Workmanship of God",
@@ -4950,7 +4950,7 @@
         "creation": 220,
         "eschatology": 225,
         "eucharist": 4,
-        "faith": 798,
+        "faith": 797,
         "grace": 1002,
         "holy-spirit": 179,
         "incarnation": 65,
@@ -4960,7 +4960,7 @@
         "sacraments": 130,
         "salvation": 546,
         "sanctification": 113,
-        "scripture": 836,
+        "scripture": 835,
         "sin": 1110,
         "trinity": 71,
         "worship": 300
@@ -6209,12 +6209,12 @@
       "tags": {
         "angels": 73,
         "baptism": 44,
-        "church": 139,
+        "church": 138,
         "creation": 34,
         "eschatology": 56,
         "eucharist": 2,
         "faith": 116,
-        "grace": 136,
+        "grace": 135,
         "holy-spirit": 25,
         "incarnation": 9,
         "justification": 2,
@@ -6224,9 +6224,9 @@
         "salvation": 68,
         "sanctification": 16,
         "scripture": 114,
-        "sin": 198,
+        "sin": 197,
         "trinity": 40,
-        "worship": 44
+        "worship": 43
       },
       "traditions": [
         "Eastern Orthodox"
@@ -6695,12 +6695,12 @@
       "tags": {
         "angels": 1495,
         "baptism": 999,
-        "church": 5659,
+        "church": 5658,
         "creation": 866,
         "eschatology": 991,
         "eucharist": 358,
-        "faith": 3845,
-        "grace": 3747,
+        "faith": 3844,
+        "grace": 3746,
         "holy-spirit": 977,
         "incarnation": 400,
         "last-judgment": 1738,
@@ -6708,10 +6708,10 @@
         "sacraments": 1253,
         "salvation": 2175,
         "sanctification": 476,
-        "scripture": 3181,
-        "sin": 4994,
+        "scripture": 3180,
+        "sin": 4993,
         "trinity": 588,
-        "worship": 1388,
+        "worship": 1387,
         "christology": 34,
         "justification": 640
       },
@@ -8945,7 +8945,7 @@
         "creation": 1552,
         "eschatology": 1744,
         "eucharist": 56,
-        "faith": 10064,
+        "faith": 10063,
         "grace": 10734,
         "holy-spirit": 2248,
         "incarnation": 328,
@@ -8955,7 +8955,7 @@
         "sacraments": 903,
         "salvation": 6211,
         "sanctification": 917,
-        "scripture": 7669,
+        "scripture": 7668,
         "sin": 13137,
         "trinity": 428,
         "worship": 4379,
@@ -9377,12 +9377,12 @@
       "tags": {
         "angels": 562,
         "baptism": 205,
-        "church": 803,
+        "church": 802,
         "creation": 325,
         "eschatology": 448,
         "eucharist": 5,
         "faith": 959,
-        "grace": 1060,
+        "grace": 1059,
         "holy-spirit": 206,
         "incarnation": 55,
         "justification": 25,
@@ -9392,9 +9392,9 @@
         "salvation": 544,
         "sanctification": 59,
         "scripture": 691,
-        "sin": 1199,
+        "sin": 1198,
         "trinity": 70,
-        "worship": 201
+        "worship": 200
       },
       "traditions": [
         "Early Church",

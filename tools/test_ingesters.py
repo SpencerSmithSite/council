@@ -973,6 +973,203 @@ def test_gutenberg_library_parser():
     check("Gutenberg's header and footer are gone", library.BOILERPLATE.search(text), None)
 
 
+LEFTOVER = re.compile(r"\[blank page\]|\[tr\. ?note|^stereotyped by|^transcriber.s changes|"
+                      r"^footnote \d+ amended|crown 8vo\. price", re.I | re.M)
+
+
+def test_gutenberg_library_leftovers():
+    """What a book's printer or transcriber set round it is not the work.
+
+    Found in the first load (2026-12-21), before it was published: a title-page
+    line that became the start of 195 headings, a bookseller's proposal and an
+    index of first lines that had become units, and transcribers' asides. Each
+    sample is the shape of the book's own page, read with that work's settings.
+    """
+    print("Project Gutenberg library: leftovers")
+    words = "A sentence of the author's own stands here at some length. " * 40
+
+    def parsed(number, body):
+        work = next(w for w in library.WORKS if number in library.ids_of(w))
+        kept = library.source_text
+        library.source_text = lambda _: (
+            "*** START OF THE PROJECT GUTENBERG EBOOK A SAMPLE ***\n\n\n" + body +
+            "\n\n\n\n*** END OF THE PROJECT GUTENBERG EBOOK A SAMPLE ***\n")
+        try:
+            return library.parse_work(work)["units"]
+        finally:
+            library.source_text = kept
+
+    # The series and publisher's pages come first, so the title page's last lines
+    # are past the few divisions that are taken for one without being told.
+    units = parsed(30410, f"""CLARK'S FOREIGN THEOLOGICAL LIBRARY
+
+
+
+
+SECOND SERIES.
+VOL. I.
+
+
+
+
+Hengstenberg's Christology of the Old Testament.
+VOL. I.
+
+
+
+
+EDINBURGH:
+T. & T. CLARK, 38, GEORGE STREET.
+
+
+
+
+MURRAY AND GIBB, EDINBURGH,
+PRINTERS TO HER MAJESTY'S STATIONERY OFFICE.
+
+
+
+
+CHRISTOLOGY
+
+
+
+BY
+E. W. HENGSTENBERG,
+DR. AND PROF. OF THEOL. IN BERLIN.
+
+
+
+SECOND EDITION, GREATLY IMPROVED.
+
+
+
+Translated from the German,
+BY THE
+REV. THEODORE MEYER.
+
+MDCCCLXVIII.
+
+[Pg 4]
+[Blank page]
+
+
+
+LIST OF CONTENTS.
+
+Translator's Preface,                    7
+
+
+
+TRANSLATOR'S PREFACE.
+
+
+{words}
+
+[Pg 8]
+[Blank page]
+
+
+
+THE PROPHET HOSEA.
+
+
+{words}
+""")
+    check("Hengstenberg I: no title-page line in a heading",
+          [u["title"] for u in units if re.search("edition|hengstenberg", u["title"], re.I)], [])
+    check("Hengstenberg I: the headings themselves are kept",
+          [any(name in u["title"] for u in units) for name in ("Preface", "Hosea")], [True, True])
+    check("Hengstenberg I: no mark for a blank page",
+          [u["title"] for u in units if "Blank page" in u["content"]], [])
+
+    units = parsed(64185, f"""1815
+
+
+
+
+Quest. CXXXIV. What is the sixth Commandment?
+
+
+{words}
+
+END OF THE THIRD VOLUME.
+
+
+
+
+DR. SCOTT\u2019S
+
+ANSWER TO THE BISHOP OF LINCOLN.
+
+
+PROPOSALS
+
+BY W. W. WOODWARD, PHILADELPHIA,
+
+_FOR PUBLISHING BY SUBSCRIPTION_,
+
+{words.replace("author", "bookseller")}
+""")
+    text = "\n".join(u["title"] + u["content"] for u in units)
+    check("Ridgley III: the last question is kept, the proposal after it is not",
+          ["author's own" in text, bool(re.search("Woodward|bookseller", text, re.I))], [True, False])
+
+    units = parsed(31157, f"""MCMIV
+
+
+
+
+PREFACE
+
+
+{words}
+
+
+
+
+Stichera
+
+
+All hail, life-bearing Cross,
+The trophy of the good,
+{words}
+
+
+
+
+INDEX OF FIRST LINES
+
+
+
+
+All hail, Life-bearing Cross,                                        29
+All human things decay,                                              17
+At early dawn with pious thought,                                    45
+Before Thy Cross we take our place,                                  26
+Blessed art Thou, O Christ our God,                                  36
+Come let us sing with joyful mirth,                                  69
+
+
+
+
+BY THE SAME AUTHOR
+
+_Recently Published. Crown 8vo. Price 1s. 6d. net._
+
+
+
+
+Hymns of the Holy Eastern Church.
+
+{words.replace("author", "bookseller")}
+""")
+    text = "\n".join(u["title"] + u["content"] for u in units)
+    check("Brownlie: the hymn is kept, the index and the advertisement are not",
+          ["trophy of the good" in text, bool(re.search("All human things|bookseller|Recently", text))],
+          [True, False])
+
+
 def test_gutenberg_library_units():
     """Every work's size against tools/data/gutenberg_library_counts.json. Two
     units files are too large for git; they are checked where they have been
@@ -1006,6 +1203,9 @@ def test_gutenberg_library_units():
               [t for t, u in units if not re.search(r"\w", u["content"]) or not u["title"].strip()], [])
         check(f"{group}: nothing of Gutenberg's",
               [(t, u["title"]) for t, u in units if printed.search(u["content"]) or printed.search(u["title"])], [])
+        check(f"{group}: no transcriber's aside, printer's line or edition line",
+              [(t, u["title"]) for t, u in units if LEFTOVER.search(u["content"])
+               or re.search(r"^Second Edition|for publishing by subscription", u["title"], re.I)], [])
         check(f"{group}: numbered in order",
               [w["title"] for w in works if [u["number"] for u in w["units"]] != list(range(1, len(w["units"]) + 1))], [])
         check(f"{group}: every work says why it is free",
@@ -1099,7 +1299,8 @@ def main():
                  test_anglican_catechism, test_baltimore_three, test_schaff_confessions,
                  test_eebo_formularies, test_loading_keeps_readers_ids,
                  test_wesley_notes, test_catechism_explanations,
-                 test_gutenberg_library_parser, test_gutenberg_library_units):
+                 test_gutenberg_library_parser, test_gutenberg_library_leftovers,
+                 test_gutenberg_library_units):
         test()
 
     print()

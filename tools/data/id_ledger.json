@@ -1,6 +1,6 @@
 {
  "format": 2,
- "maxUnitId": 215402,
+ "maxUnitId": 215400,
  "sources": {
   "553": {
    "url": "https://www.newadvent.org/fathers/0622.htm",
@@ -5990,1287 +5990,1287 @@
    "url": "https://www.gutenberg.org/ebooks/31157",
    "title": "Hymns from the Greek Office Books",
    "min": 190193,
-   "max": 190245,
-   "count": 53,
-   "hash": "c99b61f1d84222fb"
+   "max": 190244,
+   "count": 52,
+   "hash": "38d4b93c2e7ccfa3"
   },
   "1640": {
    "url": "https://www.gutenberg.org/ebooks/50040",
    "title": "The Rule of St. Benedict",
-   "min": 190246,
-   "max": 190320,
+   "min": 190245,
+   "max": 190319,
    "count": 75,
    "hash": "8ac5fbef26633525"
   },
   "1641": {
    "url": "https://www.gutenberg.org/ebooks/38116",
    "title": "Letters from Rome on the Council",
-   "min": 190321,
-   "max": 190493,
+   "min": 190320,
+   "max": 190492,
    "count": 173,
    "hash": "7c72d66eeeede9a6"
   },
   "1642": {
    "url": "https://www.gutenberg.org/ebooks/77359",
    "title": "Letters of John Huss Written During His Exile and Imprisonment",
-   "min": 190494,
-   "max": 190579,
+   "min": 190493,
+   "max": 190578,
    "count": 86,
    "hash": "0909fea375b6cd8c"
   },
   "1643": {
    "url": "https://www.gutenberg.org/ebooks/48193",
    "title": "Commentary on Genesis, Vol. I: Luther on the Creation",
-   "min": 190580,
-   "max": 190736,
+   "min": 190579,
+   "max": 190735,
    "count": 157,
    "hash": "d72eebb49fc7c373"
   },
   "1644": {
    "url": "https://www.gutenberg.org/ebooks/27978",
    "title": "Commentary on Genesis, Vol. II: Luther on Sin and the Flood",
-   "min": 190737,
-   "max": 190875,
+   "min": 190736,
+   "max": 190874,
    "count": 139,
    "hash": "27c53f3f2bfea95e"
   },
   "1645": {
    "url": "https://www.gutenberg.org/ebooks/1549",
    "title": "Commentary on the Epistle to the Galatians",
-   "min": 190876,
-   "max": 191104,
+   "min": 190875,
+   "max": 191103,
    "count": 229,
    "hash": "ca7ba563d6ecdc62"
   },
   "1646": {
    "url": "https://www.gutenberg.org/ebooks/28464",
    "title": "Epistle Sermons, Vol. II: Epiphany, Easter and Pentecost",
-   "min": 191105,
-   "max": 191246,
+   "min": 191104,
+   "max": 191245,
    "count": 142,
    "hash": "b76db68488b61b55"
   },
   "1647": {
    "url": "https://www.gutenberg.org/ebooks/30619",
    "title": "Epistle Sermons, Vol. III: Trinity Sunday to Advent",
-   "min": 191247,
-   "max": 191424,
+   "min": 191246,
+   "max": 191423,
    "count": 178,
    "hash": "b6a606cd5a673e28"
   },
   "1648": {
    "url": "https://www.gutenberg.org/ebooks/29678",
    "title": "The Epistles of St. Peter and St. Jude Preached and Explained",
-   "min": 191425,
-   "max": 191502,
+   "min": 191424,
+   "max": 191501,
    "count": 78,
    "hash": "7b4add103b534ca5"
   },
   "1649": {
    "url": "https://www.gutenberg.org/ebooks/75892",
    "title": "A Manual of the Book of Psalms",
-   "min": 191503,
-   "max": 191670,
+   "min": 191502,
+   "max": 191669,
    "count": 168,
    "hash": "61d855bd743276fd"
   },
   "1650": {
    "url": "https://www.gutenberg.org/ebooks/45423",
    "title": "Letters of John Calvin, Vol. I",
-   "min": 191671,
-   "max": 191876,
+   "min": 191670,
+   "max": 191875,
    "count": 206,
-   "hash": "7a65d51a0f1463e2"
+   "hash": "69e4222fc004c85d"
   },
   "1651": {
    "url": "https://www.gutenberg.org/ebooks/45463",
    "title": "Letters of John Calvin, Vol. II",
-   "min": 191877,
-   "max": 192098,
+   "min": 191876,
+   "max": 192097,
    "count": 222,
    "hash": "b0db34fa276b8979"
   },
   "1652": {
    "url": "https://www.gutenberg.org/ebooks/40886",
    "title": "The Works of John Knox, Vol. 2 (of 6)",
-   "min": 192099,
-   "max": 192326,
+   "min": 192098,
+   "max": 192325,
    "count": 228,
    "hash": "2dc1080421fca4b7"
   },
   "1653": {
    "url": "https://www.gutenberg.org/ebooks/654",
    "title": "Grace Abounding to the Chief of Sinners",
-   "min": 192327,
-   "max": 192377,
+   "min": 192326,
+   "max": 192376,
    "count": 51,
    "hash": "d6f0cc2d18e7fd8b"
   },
   "1654": {
    "url": "https://www.gutenberg.org/ebooks/41633",
    "title": "A Christian Directory, Part 1: Christian Ethics",
-   "min": 192378,
-   "max": 192848,
+   "min": 192377,
+   "max": 192847,
    "count": 471,
    "hash": "90ea8483fa6f2e83"
   },
   "1655": {
    "url": "https://www.gutenberg.org/ebooks/43800",
    "title": "A Christian Directory, Part 2: Christian Economics",
-   "min": 192849,
-   "max": 193031,
+   "min": 192848,
+   "max": 193030,
    "count": 183,
    "hash": "1be74b17342fbc17"
   },
   "1656": {
    "url": "https://www.gutenberg.org/ebooks/44655",
    "title": "A Christian Directory, Part 3: Christian Ecclesiastics",
-   "min": 193032,
-   "max": 193259,
+   "min": 193031,
+   "max": 193258,
    "count": 228,
    "hash": "1180a86b7429d109"
   },
   "1657": {
    "url": "https://www.gutenberg.org/ebooks/43967",
    "title": "A Christian Directory, Part 4: Christian Politics",
-   "min": 193260,
-   "max": 193514,
+   "min": 193259,
+   "max": 193513,
    "count": 255,
    "hash": "3fe15f2bebbd9d29"
   },
   "1658": {
    "url": "https://www.gutenberg.org/ebooks/34736",
    "title": "True Christianity",
-   "min": 193515,
-   "max": 193830,
+   "min": 193514,
+   "max": 193829,
    "count": 316,
    "hash": "5fc4019ee5eabf84"
   },
   "1659": {
    "url": "https://www.gutenberg.org/ebooks/35110",
    "title": "An Essay on the Development of Christian Doctrine",
-   "min": 193831,
-   "max": 194098,
+   "min": 193830,
+   "max": 194097,
    "count": 268,
    "hash": "6a13679e50e15426"
   },
   "1660": {
    "url": "https://www.gutenberg.org/ebooks/22088",
    "title": "Apologia Pro Vita Sua",
-   "min": 194099,
-   "max": 194225,
+   "min": 194098,
+   "max": 194224,
    "count": 127,
    "hash": "db2ae7902604bb56"
   },
   "1661": {
    "url": "https://www.gutenberg.org/ebooks/34022",
    "title": "An Essay in Aid of a Grammar of Assent",
-   "min": 194226,
-   "max": 194348,
+   "min": 194225,
+   "max": 194347,
    "count": 123,
    "hash": "99f77d8519afdc30"
   },
   "1662": {
    "url": "https://www.gutenberg.org/ebooks/24256",
    "title": "Parochial and Plain Sermons, Vol. VII",
-   "min": 194349,
-   "max": 194406,
+   "min": 194348,
+   "max": 194405,
    "count": 58,
    "hash": "b37358a804a79515"
   },
   "1663": {
    "url": "https://www.gutenberg.org/ebooks/24284",
    "title": "Parochial and Plain Sermons, Vol. VIII",
-   "min": 194407,
-   "max": 194468,
+   "min": 194406,
+   "max": 194467,
    "count": 62,
    "hash": "76f8888bdaf48c19"
   },
   "1664": {
    "url": "https://www.gutenberg.org/ebooks/8120",
    "title": "The Life of St. Teresa of Jesus",
-   "min": 194469,
-   "max": 194644,
+   "min": 194468,
+   "max": 194643,
    "count": 176,
    "hash": "ffc39607d3929fcb"
   },
   "1665": {
    "url": "https://www.gutenberg.org/ebooks/16772",
    "title": "The Story of a Soul",
-   "min": 194645,
-   "max": 194785,
+   "min": 194644,
+   "max": 194784,
    "count": 141,
    "hash": "91532bc6e62db162"
   },
   "1666": {
    "url": "https://www.gutenberg.org/ebooks/7403",
    "title": "Letters of Catherine Benincasa",
-   "min": 194786,
-   "max": 194906,
+   "min": 194785,
+   "max": 194905,
    "count": 121,
    "hash": "272108bc2df986c8"
   },
   "1667": {
    "url": "https://www.gutenberg.org/ebooks/72411",
    "title": "The Glories of Mary",
-   "min": 194907,
-   "max": 195149,
+   "min": 194906,
+   "max": 195148,
    "count": 243,
    "hash": "729be5373f4f409a"
   },
   "1668": {
    "url": "https://www.gutenberg.org/ebooks/38326",
    "title": "The Ecclesiastical History of the English People",
-   "min": 195150,
-   "max": 195338,
+   "min": 195149,
+   "max": 195337,
    "count": 189,
    "hash": "cce51095ea9cf9c6"
   },
   "1669": {
    "url": "https://www.gutenberg.org/ebooks/25761",
    "title": "The Life of St. Malachy of Armagh",
-   "min": 195339,
-   "max": 195411,
+   "min": 195338,
+   "max": 195410,
    "count": 73,
    "hash": "82f95eeab3753f03"
   },
   "1670": {
    "url": "https://www.gutenberg.org/ebooks/58783",
    "title": "The Letters of S. Ambrose, Bishop of Milan",
-   "min": 195412,
-   "max": 195617,
+   "min": 195411,
+   "max": 195616,
    "count": 206,
    "hash": "1347d08eb0216618"
   },
   "1671": {
    "url": "https://www.gutenberg.org/ebooks/59133",
    "title": "A Body of Divinity, Vol. I",
-   "min": 195618,
-   "max": 195871,
+   "min": 195617,
+   "max": 195870,
    "count": 254,
    "hash": "b6addf5bebeaa2a6"
   },
   "1672": {
    "url": "https://www.gutenberg.org/ebooks/62149",
    "title": "A Body of Divinity, Vol. II",
-   "min": 195872,
-   "max": 196137,
+   "min": 195871,
+   "max": 196136,
    "count": 266,
    "hash": "b20b025f33315093"
   },
   "1673": {
    "url": "https://www.gutenberg.org/ebooks/64185",
    "title": "A Body of Divinity, Vol. III",
-   "min": 196138,
-   "max": 196384,
-   "count": 247,
-   "hash": "7bf2f9836cea5e40"
+   "min": 196137,
+   "max": 196382,
+   "count": 246,
+   "hash": "baa99e6413873097"
   },
   "1674": {
    "url": "https://www.gutenberg.org/ebooks/65484",
    "title": "A Body of Divinity, Vol. IV",
-   "min": 196385,
-   "max": 196595,
+   "min": 196383,
+   "max": 196593,
    "count": 211,
    "hash": "454e1ce2fb12e994"
   },
   "1675": {
    "url": "https://www.gutenberg.org/ebooks/44035",
    "title": "Systematic Theology, Vol. 1",
-   "min": 196596,
-   "max": 196890,
+   "min": 196594,
+   "max": 196888,
    "count": 295,
    "hash": "96e49aead0188568"
   },
   "1676": {
    "url": "https://www.gutenberg.org/ebooks/44555",
    "title": "Systematic Theology, Vol. 2",
-   "min": 196891,
-   "max": 197205,
+   "min": 196889,
+   "max": 197203,
    "count": 315,
    "hash": "bd3a992027ab826b"
   },
   "1677": {
    "url": "https://www.gutenberg.org/ebooks/45283",
    "title": "Systematic Theology, Vol. 3",
-   "min": 197206,
-   "max": 197431,
+   "min": 197204,
+   "max": 197429,
    "count": 226,
    "hash": "2c198886e99d8513"
   },
   "1678": {
    "url": "https://www.gutenberg.org/ebooks/26909",
    "title": "Historical Introductions to the Symbolical Books of the Evangelical Lutheran Church",
-   "min": 197432,
-   "max": 197756,
+   "min": 197430,
+   "max": 197754,
    "count": 325,
-   "hash": "53e76b6c343d5496"
+   "hash": "b45962b3d0798bf7"
   },
   "1679": {
    "url": "https://www.gutenberg.org/ebooks/14554",
    "title": "An Explanation of the Baltimore Catechism of Christian Doctrine",
-   "min": 197757,
-   "max": 198135,
+   "min": 197755,
+   "max": 198133,
    "count": 379,
    "hash": "0c18214f682ae724"
   },
   "1680": {
    "url": "https://www.gutenberg.org/ebooks/53465",
    "title": "Lessons in the Small Catechism of Dr. Martin Luther",
-   "min": 198136,
-   "max": 198196,
+   "min": 198134,
+   "max": 198194,
    "count": 61,
-   "hash": "e140e99b9f6428fd"
+   "hash": "47955b63518aff2c"
   },
   "1681": {
    "url": "https://www.gutenberg.org/ebooks/13652",
    "title": "Exposition of the Apostles' Creed",
-   "min": 198197,
-   "max": 198237,
+   "min": 198195,
+   "max": 198235,
    "count": 41,
-   "hash": "688d0953dac604fe"
+   "hash": "3693508271247585"
   },
   "1682": {
    "url": "https://www.gutenberg.org/ebooks/53884",
    "title": "A Biblical and Theological Dictionary",
-   "min": 198238,
-   "max": 200129,
+   "min": 198236,
+   "max": 200127,
    "count": 1892,
    "hash": "5e661e6696c4ac94"
   },
   "1683": {
    "url": "https://www.gutenberg.org/ebooks/74523",
    "title": "A Church Dictionary",
-   "min": 200130,
-   "max": 201636,
+   "min": 200128,
+   "max": 201634,
    "count": 1507,
    "hash": "2bc6edab182a7be6"
   },
   "1684": {
    "url": "https://www.gutenberg.org/ebooks/30888",
    "title": "The American Church Dictionary and Cyclopedia",
-   "min": 201637,
-   "max": 202159,
+   "min": 201635,
+   "max": 202157,
    "count": 523,
    "hash": "d1338869c2cb09ef"
   },
   "1685": {
    "url": "https://www.gutenberg.org/ebooks/73117",
    "title": "Names and Places in the Old and New Testament and Apocrypha",
-   "min": 202160,
-   "max": 202252,
+   "min": 202158,
+   "max": 202250,
    "count": 93,
    "hash": "ca8b5d901df602cb"
   },
   "1686": {
    "url": "https://www.gutenberg.org/ebooks/41140",
    "title": "Bible Atlas: A Manual of Biblical Geography and History",
-   "min": 202253,
-   "max": 202348,
+   "min": 202251,
+   "max": 202346,
    "count": 96,
    "hash": "89dd6f23dbfcbaf6"
   },
   "1687": {
    "url": "https://www.gutenberg.org/ebooks/36264",
    "title": "A Harmony of the Gospels for Students of the Life of Christ",
-   "min": 202349,
-   "max": 202573,
+   "min": 202347,
+   "max": 202571,
    "count": 225,
    "hash": "2494825da3850bbd"
   },
   "1688": {
    "url": "https://www.gutenberg.org/ebooks/30410",
    "title": "Christology of the Old Testament, Vol. I",
-   "min": 202574,
-   "max": 202768,
+   "min": 202572,
+   "max": 202766,
    "count": 195,
-   "hash": "f1c14594054a48e9"
+   "hash": "aef63ca9129af8f4"
   },
   "1689": {
    "url": "https://www.gutenberg.org/ebooks/30608",
    "title": "Christology of the Old Testament, Vol. II",
-   "min": 202769,
-   "max": 202950,
+   "min": 202767,
+   "max": 202948,
    "count": 182,
    "hash": "2bd88caed7931d85"
   },
   "1690": {
    "url": "https://www.gutenberg.org/ebooks/50857",
    "title": "St. Paul's Epistles to the Colossians and to Philemon",
-   "min": 202951,
-   "max": 203193,
+   "min": 202949,
+   "max": 203191,
    "count": 243,
    "hash": "2d570a2dcfe65669"
   },
   "1691": {
    "url": "https://www.gutenberg.org/ebooks/22237",
    "title": "Messages from the Epistle to the Hebrews",
-   "min": 203194,
-   "max": 203219,
+   "min": 203192,
+   "max": 203217,
    "count": 26,
    "hash": "afacf9f18870eb88"
   },
   "1692": {
    "url": "https://www.gutenberg.org/ebooks/25221",
    "title": "Philippian Studies",
-   "min": 203220,
-   "max": 203268,
+   "min": 203218,
+   "max": 203266,
    "count": 49,
    "hash": "3bb9bf7462dc84be"
   },
   "1693": {
    "url": "https://www.gutenberg.org/ebooks/32016",
    "title": "St. Paul's Epistle to the Ephesians: A Practical Exposition",
-   "min": 203269,
-   "max": 203332,
+   "min": 203267,
+   "max": 203330,
    "count": 64,
    "hash": "470c07285800c0fd"
   },
   "1694": {
    "url": "https://www.gutenberg.org/ebooks/32673",
    "title": "St. Paul's Epistle to the Romans: A Practical Exposition, Vol. I",
-   "min": 203333,
-   "max": 203398,
+   "min": 203331,
+   "max": 203396,
    "count": 66,
    "hash": "d02022a9977bddd4"
   },
   "1695": {
    "url": "https://www.gutenberg.org/ebooks/32674",
    "title": "St. Paul's Epistle to the Romans: A Practical Exposition, Vol. II",
-   "min": 203399,
-   "max": 203456,
+   "min": 203397,
+   "max": 203454,
    "count": 58,
    "hash": "dbd384f5a456ec5a"
   },
   "1696": {
    "url": "https://www.gutenberg.org/ebooks/26881",
    "title": "The Gospel of Luke: An Exposition",
-   "min": 203457,
-   "max": 203546,
+   "min": 203455,
+   "max": 203544,
    "count": 90,
    "hash": "c7708ecc04f1cf72"
   },
   "1697": {
    "url": "https://www.gutenberg.org/ebooks/72645",
    "title": "An Analytical Exposition of Both the Epistles of the Apostle Peter",
-   "min": 203547,
-   "max": 203632,
+   "min": 203545,
+   "max": 203630,
    "count": 86,
    "hash": "bfd77f98808db850"
   },
   "1698": {
    "url": "https://www.gutenberg.org/ebooks/31604",
    "title": "Prefaces to His Works, 1539 and 1545",
-   "min": 203633,
-   "max": 203634,
+   "min": 203631,
+   "max": 203632,
    "count": 2,
    "hash": "ad67ac5a7ae594f7"
   },
   "1699": {
    "url": "https://www.gutenberg.org/ebooks/31604",
    "title": "A Treatise on the Holy Sacrament of Baptism",
-   "min": 203635,
-   "max": 203642,
+   "min": 203633,
+   "max": 203640,
    "count": 8,
    "hash": "506c429dae5484d1"
   },
   "1700": {
    "url": "https://www.gutenberg.org/ebooks/31604",
    "title": "A Discussion of Confession",
-   "min": 203643,
-   "max": 203657,
+   "min": 203641,
+   "max": 203655,
    "count": 15,
    "hash": "290c35dc2e64362d"
   },
   "1701": {
    "url": "https://www.gutenberg.org/ebooks/31604",
    "title": "The Fourteen of Consolation",
-   "min": 203658,
-   "max": 203681,
+   "min": 203656,
+   "max": 203679,
    "count": 24,
    "hash": "4a65acb056f33319"
   },
   "1702": {
    "url": "https://www.gutenberg.org/ebooks/31604",
    "title": "A Treatise on the New Testament, That Is, the Holy Mass",
-   "min": 203682,
-   "max": 203693,
+   "min": 203680,
+   "max": 203691,
    "count": 12,
    "hash": "531c0fee77dfa05b"
   },
   "1703": {
    "url": "https://www.gutenberg.org/ebooks/31604",
    "title": "The Papacy at Rome",
-   "min": 203694,
-   "max": 203715,
+   "min": 203692,
+   "max": 203713,
    "count": 22,
    "hash": "b8970824a02b9f4d"
   },
   "1704": {
    "url": "https://www.gutenberg.org/ebooks/34904",
    "title": "A Treatise Concerning the Blessed Sacrament and Concerning the Brotherhoods",
-   "min": 203716,
-   "max": 203724,
+   "min": 203714,
+   "max": 203722,
    "count": 9,
    "hash": "03a21693efe0eefb"
   },
   "1705": {
    "url": "https://www.gutenberg.org/ebooks/34904",
    "title": "A Treatise Concerning the Ban",
-   "min": 203725,
-   "max": 203731,
+   "min": 203723,
+   "max": 203729,
    "count": 7,
    "hash": "429bf029ce861c6f"
   },
   "1706": {
    "url": "https://www.gutenberg.org/ebooks/34904",
    "title": "A Brief Explanation of the Ten Commandments, the Creed, and the Lord's Prayer",
-   "min": 203732,
-   "max": 203748,
+   "min": 203730,
+   "max": 203746,
    "count": 17,
    "hash": "800016b5fff3eb1a"
   },
   "1707": {
    "url": "https://www.gutenberg.org/ebooks/34904",
    "title": "The Eight Wittenberg Sermons",
-   "min": 203749,
-   "max": 203763,
+   "min": 203747,
+   "max": 203761,
    "count": 15,
    "hash": "098701acfce1c7d8"
   },
   "1708": {
    "url": "https://www.gutenberg.org/ebooks/34904",
    "title": "That Doctrines of Men Are to Be Rejected",
-   "min": 203764,
-   "max": 203773,
+   "min": 203762,
+   "max": 203771,
    "count": 10,
    "hash": "48bbe1a62d193bcb"
   },
   "1709": {
    "url": "https://www.gutenberg.org/ebooks/31604",
    "title": "Letters on the Ninety-five Theses",
-   "min": 203774,
-   "max": 203777,
+   "min": 203772,
+   "max": 203775,
    "count": 4,
    "hash": "12927bbb54b901ea"
   },
   "1710": {
    "url": "https://www.gutenberg.org/ebooks/39395",
    "title": "The Expositor's Bible: The Book of Genesis",
-   "min": 203778,
-   "max": 203900,
+   "min": 203776,
+   "max": 203898,
    "count": 123,
    "hash": "22aa5d77c83b6938"
   },
   "1711": {
    "url": "https://www.gutenberg.org/ebooks/33420",
    "title": "The Expositor's Bible: The Book of Exodus",
-   "min": 203901,
-   "max": 204038,
+   "min": 203899,
+   "max": 204036,
    "count": 138,
    "hash": "688f505e9f9a3e1b"
   },
   "1712": {
    "url": "https://www.gutenberg.org/ebooks/42334",
    "title": "The Expositor's Bible: The Book of Leviticus",
-   "min": 204039,
-   "max": 204214,
+   "min": 204037,
+   "max": 204212,
    "count": 176,
    "hash": "07b441b5552f7f34"
   },
   "1713": {
    "url": "https://www.gutenberg.org/ebooks/42639",
    "title": "The Expositor's Bible: The Book of Numbers",
-   "min": 204215,
-   "max": 204331,
+   "min": 204213,
+   "max": 204329,
    "count": 117,
    "hash": "20672a9a05bb4af5"
   },
   "1714": {
    "url": "https://www.gutenberg.org/ebooks/49045",
    "title": "The Expositor's Bible: The Book of Deuteronomy",
-   "min": 204332,
-   "max": 204470,
+   "min": 204330,
+   "max": 204468,
    "count": 139,
    "hash": "a7dbada3161b21c0"
   },
   "1715": {
    "url": "https://www.gutenberg.org/ebooks/42319",
    "title": "The Expositor's Bible: The Book of Joshua",
-   "min": 204471,
-   "max": 204584,
+   "min": 204469,
+   "max": 204582,
    "count": 114,
    "hash": "c30178f131744947"
   },
   "1716": {
    "url": "https://www.gutenberg.org/ebooks/39727",
    "title": "The Expositor's Bible: Judges and Ruth",
-   "min": 204585,
-   "max": 204698,
+   "min": 204583,
+   "max": 204696,
    "count": 114,
    "hash": "eb5e8e38d2dbf101"
   },
   "1717": {
    "url": "https://www.gutenberg.org/ebooks/39394",
    "title": "The Expositor's Bible: The First Book of Samuel",
-   "min": 204699,
-   "max": 204810,
+   "min": 204697,
+   "max": 204808,
    "count": 112,
    "hash": "c5062680c8c860cd"
   },
   "1718": {
    "url": "https://www.gutenberg.org/ebooks/44619",
    "title": "The Expositor's Bible: The Second Book of Samuel",
-   "min": 204811,
-   "max": 204914,
+   "min": 204809,
+   "max": 204912,
    "count": 104,
    "hash": "c31785eb24278c3e"
   },
   "1719": {
    "url": "https://www.gutenberg.org/ebooks/42891",
    "title": "The Expositor's Bible: The First Book of Kings",
-   "min": 204915,
-   "max": 205053,
+   "min": 204913,
+   "max": 205051,
    "count": 139,
    "hash": "da2a15bd815da3d1"
   },
   "1720": {
    "url": "https://www.gutenberg.org/ebooks/42027",
    "title": "The Expositor's Bible: The Second Book of Kings",
-   "min": 205054,
-   "max": 205194,
+   "min": 205052,
+   "max": 205192,
    "count": 141,
    "hash": "0c1dc0f9611b6d3c"
   },
   "1721": {
    "url": "https://www.gutenberg.org/ebooks/40235",
    "title": "The Expositor's Bible: The Books of Chronicles",
-   "min": 205195,
-   "max": 205314,
+   "min": 205193,
+   "max": 205312,
    "count": 120,
    "hash": "0d80877549fa383d"
   },
   "1722": {
    "url": "https://www.gutenberg.org/ebooks/39956",
    "title": "The Expositor's Bible: Ezra, Nehemiah, and Esther",
-   "min": 205315,
-   "max": 205419,
+   "min": 205313,
+   "max": 205417,
    "count": 105,
    "hash": "73b83ad6d4e4eaaa"
   },
   "1723": {
    "url": "https://www.gutenberg.org/ebooks/40470",
    "title": "The Expositor's Bible: The Book of Job",
-   "min": 205420,
-   "max": 205525,
+   "min": 205418,
+   "max": 205523,
    "count": 106,
    "hash": "394d8015e821871a"
   },
   "1724": {
    "url": "https://www.gutenberg.org/ebooks/42445",
    "title": "The Expositor's Bible: The Psalms, Vol. 1",
-   "min": 205526,
-   "max": 205633,
+   "min": 205524,
+   "max": 205631,
    "count": 108,
    "hash": "1a81c3c5cfbe4c3c"
   },
   "1725": {
    "url": "https://www.gutenberg.org/ebooks/42488",
    "title": "The Expositor's Bible: The Psalms, Vol. 2",
-   "min": 205634,
-   "max": 205773,
+   "min": 205632,
+   "max": 205771,
    "count": 140,
    "hash": "67e61598c5e7f77b"
   },
   "1726": {
    "url": "https://www.gutenberg.org/ebooks/44027",
    "title": "The Expositor's Bible: The Psalms, Vol. 3",
-   "min": 205774,
-   "max": 205900,
+   "min": 205772,
+   "max": 205898,
    "count": 127,
    "hash": "54365c7bfa99633a"
   },
   "1727": {
    "url": "https://www.gutenberg.org/ebooks/42189",
    "title": "The Expositor's Bible: The Book of Proverbs",
-   "min": 205901,
-   "max": 206009,
+   "min": 205899,
+   "max": 206007,
    "count": 109,
    "hash": "6980b635dfc5c47f"
   },
   "1728": {
    "url": "https://www.gutenberg.org/ebooks/39913",
    "title": "The Expositor's Bible: The Book of Ecclesiastes",
-   "min": 206010,
-   "max": 206078,
+   "min": 206008,
+   "max": 206076,
    "count": 69,
    "hash": "1e54381dede2514e"
   },
   "1729": {
    "url": "https://www.gutenberg.org/ebooks/39941",
    "title": "The Expositor's Bible: The Song of Solomon and the Lamentations of Jeremiah",
-   "min": 206079,
-   "max": 206166,
+   "min": 206077,
+   "max": 206164,
    "count": 88,
    "hash": "59761b9cc5523ade"
   },
   "1730": {
    "url": "https://www.gutenberg.org/ebooks/39767",
    "title": "The Expositor's Bible: The Book of Isaiah, Vol. 1",
-   "min": 206167,
-   "max": 206299,
+   "min": 206165,
+   "max": 206297,
    "count": 133,
    "hash": "f6e0726268185c5c"
   },
   "1731": {
    "url": "https://www.gutenberg.org/ebooks/43672",
    "title": "The Expositor's Bible: The Book of Isaiah, Vol. 2",
-   "min": 206300,
-   "max": 206435,
+   "min": 206298,
+   "max": 206433,
    "count": 136,
    "hash": "6eb3565f604baf26"
   },
   "1732": {
    "url": "https://www.gutenberg.org/ebooks/42601",
    "title": "The Expositor's Bible: The Prophecies of Jeremiah",
-   "min": 206436,
-   "max": 206548,
+   "min": 206434,
+   "max": 206546,
    "count": 113,
    "hash": "30715d85c863b554"
   },
   "1733": {
    "url": "https://www.gutenberg.org/ebooks/41893",
    "title": "The Expositor's Bible: The Book of Jeremiah, Chapters XXI to LII",
-   "min": 206549,
-   "max": 206650,
+   "min": 206547,
+   "max": 206648,
    "count": 102,
    "hash": "567ca9a7923f55f1"
   },
   "1734": {
    "url": "https://www.gutenberg.org/ebooks/46975",
    "title": "The Expositor's Bible: The Book of Ezekiel",
-   "min": 206651,
-   "max": 206802,
+   "min": 206649,
+   "max": 206800,
    "count": 152,
    "hash": "ca522146167ebba6"
   },
   "1735": {
    "url": "https://www.gutenberg.org/ebooks/44103",
    "title": "The Expositor's Bible: The Book of Daniel",
-   "min": 206803,
-   "max": 206898,
+   "min": 206801,
+   "max": 206896,
    "count": 96,
    "hash": "6f651f2a8a608e12"
   },
   "1736": {
    "url": "https://www.gutenberg.org/ebooks/43847",
    "title": "The Expositor's Bible: The Book of the Twelve Prophets, Vol. 1",
-   "min": 206899,
-   "max": 207027,
+   "min": 206897,
+   "max": 207025,
    "count": 129,
    "hash": "cb251383e2228390"
   },
   "1737": {
    "url": "https://www.gutenberg.org/ebooks/50747",
    "title": "The Expositor's Bible: The Book of the Twelve Prophets, Vol. 2",
-   "min": 207028,
-   "max": 207188,
+   "min": 207026,
+   "max": 207186,
    "count": 161,
    "hash": "ce010eb0fce1b14c"
   },
   "1738": {
    "url": "https://www.gutenberg.org/ebooks/40811",
    "title": "The Expositor's Bible: The Gospel of St. Matthew",
-   "min": 207189,
-   "max": 207325,
+   "min": 207187,
+   "max": 207323,
    "count": 137,
    "hash": "9b510144d7974b21"
   },
   "1739": {
    "url": "https://www.gutenberg.org/ebooks/37120",
    "title": "The Expositor's Bible: The Gospel According to St. Mark",
-   "min": 207326,
-   "max": 207466,
+   "min": 207324,
+   "max": 207464,
    "count": 141,
    "hash": "e2545f327fa1a547"
   },
   "1740": {
    "url": "https://www.gutenberg.org/ebooks/39856",
    "title": "The Expositor's Bible: The Gospel According to St. Luke",
-   "min": 207467,
-   "max": 207573,
+   "min": 207465,
+   "max": 207571,
    "count": 107,
    "hash": "4bbb0d247cf86436"
   },
   "1741": {
    "url": "https://www.gutenberg.org/ebooks/33151",
    "title": "The Expositor's Bible: The Gospel of St. John, Vol. 1",
-   "min": 207574,
-   "max": 207670,
+   "min": 207572,
+   "max": 207668,
    "count": 97,
    "hash": "844e4487ba6119d8"
   },
   "1742": {
    "url": "https://www.gutenberg.org/ebooks/33288",
    "title": "The Expositor's Bible: The Gospel of St. John, Vol. 2",
-   "min": 207671,
-   "max": 207773,
+   "min": 207669,
+   "max": 207771,
    "count": 103,
    "hash": "b062f43905b7cd02"
   },
   "1743": {
    "url": "https://www.gutenberg.org/ebooks/42258",
    "title": "The Expositor's Bible: The Acts of the Apostles, Vol. 1",
-   "min": 207774,
-   "max": 207894,
+   "min": 207772,
+   "max": 207892,
    "count": 121,
    "hash": "c86b693bf44b8d83"
   },
   "1744": {
    "url": "https://www.gutenberg.org/ebooks/42303",
    "title": "The Expositor's Bible: The Acts of the Apostles, Vol. 2",
-   "min": 207895,
-   "max": 208038,
+   "min": 207893,
+   "max": 208036,
    "count": 144,
    "hash": "30bd35add20b9ec8"
   },
   "1745": {
    "url": "https://www.gutenberg.org/ebooks/48858",
    "title": "The Expositor's Bible: The Epistle of St. Paul to the Romans",
-   "min": 208039,
-   "max": 208162,
+   "min": 208037,
+   "max": 208160,
    "count": 124,
    "hash": "d250e59234745715"
   },
   "1746": {
    "url": "https://www.gutenberg.org/ebooks/42354",
    "title": "The Expositor's Bible: The First Epistle to the Corinthians",
-   "min": 208163,
-   "max": 208262,
+   "min": 208161,
+   "max": 208260,
    "count": 100,
    "hash": "cdf2516a60636bab"
   },
   "1747": {
    "url": "https://www.gutenberg.org/ebooks/41850",
    "title": "The Expositor's Bible: The Second Epistle to the Corinthians",
-   "min": 208263,
-   "max": 208365,
+   "min": 208261,
+   "max": 208363,
    "count": 103,
    "hash": "d1c06c78b9feec8e"
   },
   "1748": {
    "url": "https://www.gutenberg.org/ebooks/42645",
    "title": "The Expositor's Bible: The Epistle to the Galatians",
-   "min": 208366,
-   "max": 208491,
+   "min": 208364,
+   "max": 208489,
    "count": 126,
    "hash": "51618548289efe48"
   },
   "1749": {
    "url": "https://www.gutenberg.org/ebooks/39196",
    "title": "The Expositor's Bible: The Epistle to the Ephesians",
-   "min": 208492,
-   "max": 208611,
+   "min": 208490,
+   "max": 208609,
    "count": 120,
    "hash": "8c6978c70bb803b8"
   },
   "1750": {
    "url": "https://www.gutenberg.org/ebooks/39788",
    "title": "The Expositor's Bible: The Epistle to the Philippians",
-   "min": 208612,
-   "max": 208690,
+   "min": 208610,
+   "max": 208688,
    "count": 79,
    "hash": "2769c98238af300e"
   },
   "1751": {
    "url": "https://www.gutenberg.org/ebooks/37345",
    "title": "The Expositor's Bible: The Epistles of St. Paul to the Colossians and Philemon",
-   "min": 208691,
-   "max": 208818,
+   "min": 208689,
+   "max": 208816,
    "count": 128,
    "hash": "5ae9ea116a7ea997"
   },
   "1752": {
    "url": "https://www.gutenberg.org/ebooks/42753",
    "title": "The Expositor's Bible: The Epistles to the Thessalonians",
-   "min": 208819,
-   "max": 208893,
+   "min": 208817,
+   "max": 208891,
    "count": 75,
    "hash": "7903aa320fb76c7a"
   },
   "1753": {
    "url": "https://www.gutenberg.org/ebooks/39628",
    "title": "The Expositor's Bible: The Pastoral Epistles",
-   "min": 208894,
-   "max": 209009,
+   "min": 208892,
+   "max": 209007,
    "count": 116,
    "hash": "1d7cd3504b4b1253"
   },
   "1754": {
    "url": "https://www.gutenberg.org/ebooks/32968",
    "title": "The Expositor's Bible: The Epistle to the Hebrews",
-   "min": 209010,
-   "max": 209076,
+   "min": 209008,
+   "max": 209074,
    "count": 67,
    "hash": "06eb26fadb2496c2"
   },
   "1755": {
    "url": "https://www.gutenberg.org/ebooks/47337",
    "title": "The Expositor's Bible: The General Epistles of St. James and St. Jude",
-   "min": 209077,
-   "max": 209205,
+   "min": 209075,
+   "max": 209203,
    "count": 129,
    "hash": "f3c0a9be4d62ac7a"
   },
   "1756": {
    "url": "https://www.gutenberg.org/ebooks/42273",
    "title": "The Expositor's Bible: The Epistles of St. Peter",
-   "min": 209206,
-   "max": 209296,
+   "min": 209204,
+   "max": 209294,
    "count": 91,
    "hash": "d8188ad29ef2044a"
   },
   "1757": {
    "url": "https://www.gutenberg.org/ebooks/40775",
    "title": "The Expositor's Bible: The Epistles of St. John",
-   "min": 209297,
-   "max": 209414,
+   "min": 209295,
+   "max": 209412,
    "count": 118,
    "hash": "b2178244419163e5"
   },
   "1758": {
    "url": "https://www.gutenberg.org/ebooks/42251",
    "title": "The Expositor's Bible: The Book of Revelation",
-   "min": 209415,
-   "max": 209522,
+   "min": 209413,
+   "max": 209520,
    "count": 108,
    "hash": "4fa1a9fdda912007"
   },
   "1759": {
    "url": "https://www.gutenberg.org/ebooks/7069",
    "title": "Expositions of Holy Scripture: Genesis, Exodus, Leviticus and Numbers",
-   "min": 209523,
-   "max": 209757,
+   "min": 209521,
+   "max": 209755,
    "count": 235,
    "hash": "154bd7b2f9cc86cd"
   },
   "1760": {
    "url": "https://www.gutenberg.org/ebooks/8068",
    "title": "Expositions of Holy Scripture: Deuteronomy to 2 Kings 7",
-   "min": 209758,
-   "max": 210009,
+   "min": 209756,
+   "max": 210007,
    "count": 252,
    "hash": "b6e0faa6844e6816"
   },
   "1761": {
    "url": "https://www.gutenberg.org/ebooks/7883",
    "title": "Expositions of Holy Scripture: 2 Kings 8 to Ecclesiastes",
-   "min": 210010,
-   "max": 210263,
+   "min": 210008,
+   "max": 210261,
    "count": 254,
    "hash": "f45432b0fc1b377c"
   },
   "1762": {
    "url": "https://www.gutenberg.org/ebooks/7925",
    "title": "Expositions of Holy Scripture: The Psalms",
-   "min": 210264,
-   "max": 210486,
+   "min": 210262,
+   "max": 210484,
    "count": 223,
    "hash": "db8ca65a73336230"
   },
   "1763": {
    "url": "https://www.gutenberg.org/ebooks/8069",
    "title": "Expositions of Holy Scripture: Isaiah and Jeremiah",
-   "min": 210487,
-   "max": 210716,
+   "min": 210485,
+   "max": 210714,
    "count": 230,
    "hash": "0b61418a06a2433e"
   },
   "1764": {
    "url": "https://www.gutenberg.org/ebooks/15836",
    "title": "Expositions of Holy Scripture: Ezekiel to Malachi, and Matthew 1 to 8",
-   "min": 210717,
-   "max": 210962,
+   "min": 210715,
+   "max": 210960,
    "count": 246,
    "hash": "318961e31dc57b25"
   },
   "1765": {
    "url": "https://www.gutenberg.org/ebooks/7351",
    "title": "Expositions of Holy Scripture: St. Matthew, Chapters 9 to 28",
-   "min": 210963,
-   "max": 211199,
+   "min": 210961,
+   "max": 211197,
    "count": 237,
    "hash": "c23d106722720a7c"
   },
   "1766": {
    "url": "https://www.gutenberg.org/ebooks/8071",
    "title": "Expositions of Holy Scripture: St. Mark",
-   "min": 211200,
-   "max": 211396,
+   "min": 211198,
+   "max": 211394,
    "count": 197,
    "hash": "bede80f1bdaf164d"
   },
   "1767": {
    "url": "https://www.gutenberg.org/ebooks/8200",
    "title": "Expositions of Holy Scripture: St. Luke",
-   "min": 211397,
-   "max": 211639,
+   "min": 211395,
+   "max": 211637,
    "count": 243,
    "hash": "66792674a5abbcf6"
   },
   "1768": {
    "url": "https://www.gutenberg.org/ebooks/8070",
    "title": "Expositions of Holy Scripture: St. John, Chapters 1 to 14",
-   "min": 211640,
-   "max": 211866,
+   "min": 211638,
+   "max": 211864,
    "count": 227,
    "hash": "fb686748d485cecb"
   },
   "1769": {
    "url": "https://www.gutenberg.org/ebooks/8381",
    "title": "Expositions of Holy Scripture: St. John, Chapters 15 to 21",
-   "min": 211867,
-   "max": 211987,
+   "min": 211865,
+   "max": 211985,
    "count": 121,
    "hash": "e9619014428a77bf"
   },
   "1770": {
    "url": "https://www.gutenberg.org/ebooks/8397",
    "title": "Expositions of Holy Scripture: The Acts of the Apostles",
-   "min": 211988,
-   "max": 212227,
+   "min": 211986,
+   "max": 212225,
    "count": 240,
    "hash": "0e8893de0b7574c7"
   },
   "1771": {
    "url": "https://www.gutenberg.org/ebooks/13601",
    "title": "Expositions of Holy Scripture: Romans to 2 Corinthians 5",
-   "min": 212228,
-   "max": 212474,
+   "min": 212226,
+   "max": 212472,
    "count": 247,
    "hash": "a822ea97ce636988"
   },
   "1772": {
    "url": "https://www.gutenberg.org/ebooks/21190",
    "title": "Expositions of Holy Scripture: 2 Corinthians 7 to 1 Timothy",
-   "min": 212475,
-   "max": 212709,
+   "min": 212473,
+   "max": 212707,
    "count": 235,
    "hash": "b824e866a1c97803"
   },
   "1773": {
    "url": "https://www.gutenberg.org/ebooks/24674",
    "title": "Expositions of Holy Scripture: Ephesians, the Epistles of Peter, and John",
-   "min": 212710,
-   "max": 212940,
+   "min": 212708,
+   "max": 212938,
    "count": 231,
    "hash": "d9ae3169cb78e139"
   },
   "1774": {
    "url": "https://www.gutenberg.org/ebooks/73833",
    "title": "An Earnest Appeal and A Farther Appeal to Men of Reason and Religion",
-   "min": 212941,
-   "max": 213033,
+   "min": 212939,
+   "max": 213031,
    "count": 93,
    "hash": "7e6ea80cc7edf5d3"
   },
   "1775": {
    "url": "https://www.gutenberg.org/ebooks/77550",
    "title": "A Plain Account of the People Called Methodists",
-   "min": 213034,
-   "max": 213041,
+   "min": 213032,
+   "max": 213039,
    "count": 8,
    "hash": "50f4222a6fb88c44"
   },
   "1776": {
    "url": "https://www.gutenberg.org/ebooks/77550",
    "title": "The Nature, Design, and General Rules of the United Societies",
-   "min": 213042,
-   "max": 213042,
+   "min": 213040,
+   "max": 213040,
    "count": 1,
    "hash": "d271f2754bfc0e60"
   },
   "1777": {
    "url": "https://www.gutenberg.org/ebooks/77550",
    "title": "Minutes of Some Late Conversations",
-   "min": 213043,
-   "max": 213052,
+   "min": 213041,
+   "max": 213050,
    "count": 10,
    "hash": "f160d9528c5923db"
   },
   "1778": {
    "url": "https://www.gutenberg.org/ebooks/77550",
    "title": "Minutes of Several Conversations",
-   "min": 213053,
-   "max": 213069,
+   "min": 213051,
+   "max": 213067,
    "count": 17,
    "hash": "81356f0c988957cf"
   },
   "1779": {
    "url": "https://www.gutenberg.org/ebooks/77550",
    "title": "The Character of a Methodist",
-   "min": 213070,
-   "max": 213073,
+   "min": 213068,
+   "max": 213071,
    "count": 4,
    "hash": "19dc6e309b717b53"
   },
   "1780": {
    "url": "https://www.gutenberg.org/ebooks/77550",
    "title": "A Short History of Methodism",
-   "min": 213074,
-   "max": 213075,
+   "min": 213072,
+   "max": 213073,
    "count": 2,
    "hash": "163382deca620d79"
   },
   "1781": {
    "url": "https://www.gutenberg.org/ebooks/79413",
    "title": "Advice to the People Called Methodists",
-   "min": 213076,
-   "max": 213078,
+   "min": 213074,
+   "max": 213076,
    "count": 3,
    "hash": "2c62dd27e18d3b31"
   },
   "1782": {
    "url": "https://www.gutenberg.org/ebooks/79413",
    "title": "The Principles of a Methodist",
-   "min": 213079,
-   "max": 213084,
+   "min": 213077,
+   "max": 213082,
    "count": 6,
    "hash": "0febddf53cb6ac6d"
   },
   "1783": {
    "url": "https://www.gutenberg.org/ebooks/79413",
    "title": "An Answer to Mr. Church's Remarks",
-   "min": 213085,
-   "max": 213099,
+   "min": 213083,
+   "max": 213097,
    "count": 15,
    "hash": "622b39cbce4ee674"
   },
   "1784": {
    "url": "https://www.gutenberg.org/ebooks/79413",
    "title": "The Principles of a Methodist Farther Explained",
-   "min": 213100,
-   "max": 213124,
+   "min": 213098,
+   "max": 213122,
    "count": 25,
    "hash": "c37630526e496210"
   },
   "1785": {
    "url": "https://www.gutenberg.org/ebooks/79413",
    "title": "A Letter to the Bishop of London",
-   "min": 213125,
-   "max": 213129,
+   "min": 213123,
+   "max": 213127,
    "count": 5,
    "hash": "a4e9c03174fb481a"
   },
   "1786": {
    "url": "https://www.gutenberg.org/ebooks/79413",
    "title": "A Letter to a Clergyman",
-   "min": 213130,
-   "max": 213130,
+   "min": 213128,
+   "max": 213128,
    "count": 1,
    "hash": "ce798830e4e74db6"
   },
   "1787": {
    "url": "https://www.gutenberg.org/ebooks/79413",
    "title": "Letters to the Author of The Enthusiasm of Methodists and Papists Compared",
-   "min": 213131,
-   "max": 213152,
+   "min": 213129,
+   "max": 213150,
    "count": 22,
    "hash": "b4e900ac6609b280"
   },
   "1788": {
    "url": "https://www.gutenberg.org/ebooks/68320",
    "title": "Advice to the People Called Methodists, with Regard to Dress",
-   "min": 213153,
-   "max": 213157,
+   "min": 213151,
+   "max": 213155,
    "count": 5,
    "hash": "71e6f6b3bc3112b7"
   },
   "1789": {
    "url": "https://www.gutenberg.org/ebooks/73419",
    "title": "A Word to a Sabbath-Breaker, and Other Short Tracts",
-   "min": 213158,
-   "max": 213174,
+   "min": 213156,
+   "max": 213172,
    "count": 17,
    "hash": "2707b6d7e8d99336"
   },
   "1790": {
    "url": "https://www.gutenberg.org/ebooks/73519",
    "title": "Serious Thoughts Occasioned by the Earthquake at Lisbon",
-   "min": 213175,
-   "max": 213179,
+   "min": 213173,
+   "max": 213177,
    "count": 5,
    "hash": "431104444b923f9b"
   },
   "1791": {
    "url": "https://www.gutenberg.org/ebooks/73519",
    "title": "Forms of Prayer for Every Day in the Week, and Prayers for Families",
-   "min": 213180,
-   "max": 213208,
+   "min": 213178,
+   "max": 213206,
    "count": 29,
    "hash": "0c40f2f9e245c7d8"
   },
   "1792": {
    "url": "https://www.gutenberg.org/ebooks/73519",
    "title": "An Address to the Clergy",
-   "min": 213209,
-   "max": 213216,
+   "min": 213207,
+   "max": 213214,
    "count": 8,
    "hash": "24e313dd9460893e"
   },
   "1793": {
    "url": "https://www.gutenberg.org/ebooks/68976",
    "title": "The Works of George Whitefield, Volume 1: Letters, 1734-1742",
-   "min": 213217,
-   "max": 213714,
+   "min": 213215,
+   "max": 213712,
    "count": 498,
    "hash": "f21c76badf4c0a5b"
   },
   "1794": {
    "url": "https://www.gutenberg.org/ebooks/71140",
    "title": "The Works of George Whitefield, Volume 2: Letters, 1742-1753",
-   "min": 213715,
-   "max": 214183,
+   "min": 213713,
+   "max": 214181,
    "count": 469,
    "hash": "41f123944ec0c19d"
   },
   "1795": {
    "url": "https://www.gutenberg.org/ebooks/73012",
    "title": "The Works of George Whitefield, Volume 3: Letters, 1753-1770, and Accounts of the Orphan-House in Georgia",
-   "min": 214184,
-   "max": 214717,
+   "min": 214182,
+   "max": 214715,
    "count": 534,
    "hash": "96c56767b8bc8c2b"
   },
   "1796": {
    "url": "https://www.gutenberg.org/ebooks/73267",
    "title": "The Works of George Whitefield, Volume 4: Tracts and Prayers",
-   "min": 214718,
-   "max": 214881,
+   "min": 214716,
+   "max": 214879,
    "count": 164,
    "hash": "6a466bd98da145dd"
   },
   "1797": {
    "url": "https://www.gutenberg.org/ebooks/77041",
    "title": "The Works of George Whitefield, Volume 6: Two Sermons First Printed from His Manuscripts",
-   "min": 214882,
-   "max": 214892,
+   "min": 214880,
+   "max": 214890,
    "count": 11,
    "hash": "04ecc841dd6bf582"
   },
   "1798": {
    "url": "https://www.gutenberg.org/ebooks/9912",
    "title": "An Explanation of Luther's Small Catechism",
-   "min": 214893,
-   "max": 214970,
+   "min": 214891,
+   "max": 214968,
    "count": 78,
    "hash": "eee25205f1ea34c2"
   },
   "1799": {
    "url": "https://www.gutenberg.org/ebooks/36081",
    "title": "Luther's Small Catechism Explained in Questions and Answers",
-   "min": 214971,
-   "max": 215402,
+   "min": 214969,
+   "max": 215400,
    "count": 432,
    "hash": "3d8f5a433c286e29"
   }

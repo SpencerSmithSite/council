@@ -981,7 +981,7 @@ These are the things it found wrong or missing in the app as it stands.
   packs of their own under a *Commentaries* heading, not part of the
   Reformed, Anglican and Baptist packs. Loaded and packed on 2026-12-21 with
   Stump's and Sverdrup's explanations of the Small Catechism: 167 works,
-  26,180 units, ids 189223 to 215402, id space 4 unchanged. Not published yet.
+  26,178 units, ids 189223 to 215400, id space 4 unchanged. Not published yet.
   Captain decided on 2026-12-22 that Hurlbut's *Bible Atlas* and Armstrong's
   *Names and Places*, which belong to no tradition, are a *Bible Reference*
   pack of their own rather than part of the bundled core.

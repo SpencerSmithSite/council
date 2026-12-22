@@ -105,6 +105,9 @@ for number, name, year, printed in (
     lib(number, name, "John Brownlie", str(year), "Eastern Orthodox", "Hymnal", year,
         translator="John Brownlie", printed=printed, first_line=True, flat=True,
         drop=r"press notices|index|hymnological works|crown 8vo",
+        # Its index of first lines, at the back, and the list of his other books.
+        # In two of the others that index stands in front, before the hymns.
+        stop=r"^index of first lines" if number == 31157 else None,
         notes="English hymns by a Church of Scotland minister, translated or "
               "suggested from the service books of the Greek Church.")
 
@@ -165,11 +168,14 @@ PHILADELPHIA = dict(basis="this translation copyright 1915", printed=["Copyright
 OWN_WORK = "From the Works of Martin Luther, Philadelphia Edition, vol. {}. The editors' " \
            "introduction and notes are kept; their marginal summaries are not."
 
+# A volunteer's asides on the printing, set inside the author's sentences.
+TRANSCRIBER = [(r"\s*\[tr\.\s+note:[^\]]*\]", "")]
 CALVIN = dict(translator="David Constable", basis="this translation published 1858",
               printed=["in the year 1858"], drop=r"^calvin.s letters\W*$",
               rename=[(r"^(?=[IVXLC]+\. — )", "Letter ")])
 lib(45423, "Letters of John Calvin, Vol. I", "John Calvin", "1528-1545", "Reformed",
-    "Letters", 1858, notes="Compiled and annotated by Jules Bonnet.", **CALVIN)
+    "Letters", 1858, notes="Compiled and annotated by Jules Bonnet.",
+    replace=[(r"^ *_STEREOTYPED BY_[^\n]*\n[^\n]*$", "")], **CALVIN)
 lib(45463, "Letters of John Calvin, Vol. II", "John Calvin", "1545-1553", "Reformed",
     "Letters", 1858, notes="Compiled and annotated by Jules Bonnet.", **CALVIN)
 lib(40886, "The Works of John Knox, Vol. 2 (of 6)", "John Knox", "1559-1567", "Reformed",
@@ -264,6 +270,7 @@ for number, vol, printed in ((59133, "I", ["1814"]), (62149, "II", ["1814"]),
         "Catechism Exposition", 1815, basis="written 1731 to 1733, this edition 1814 to 1815",
         rename=[(r"^Quest\.? [^—]* — (?=Quest)", ""), (r"^Quest\.? [^—]* — QUEST", "Quest"), (r"^QUEST", "Quest")],
         parents="next", define=("word",), drop=r"^now in press|^_?district of|^index",
+        stop=r"^dr\. scott.s\b",     # vol. III's back page sells another book
         notes="Lectures on the Westminster Larger Catechism, with the American editor James P. "
               "Wilson's notes.")
 
@@ -275,7 +282,7 @@ for number, vol in ((44035, "1"), (44555, "2"), (45283, "3")):
 lib(26909, "Historical Introductions to the Symbolical Books of the Evangelical Lutheran Church",
     "F. Bente", "1921", "Lutheran", "Introduction", 1921,
     basis="published in the Concordia Triglotta, 1921",
-    head=r"^(?:[IVX]+\. .{3,120}|\d+\. .{3,140}\.)$", parent=r"^[IVX]+\. ")
+    head=r"^(?:[IVX]+\. .{3,120}|\d+\. .{3,140}\.)$", parent=r"^[IVX]+\. ", replace=TRANSCRIBER)
 lib(14554, "An Explanation of the Baltimore Catechism of Christian Doctrine", "Thomas L. Kinkead",
     "1891", "Catholic", "Catechism Exposition", 1921, basis="approved 1891, this printing 1921",
     printed=["September 5, 1891"], gap=3, items=r"^\*?(\d+) Q\. (.+?)(?= A\. |$)", drop=r"^nihil|^general index",
@@ -283,10 +290,12 @@ lib(14554, "An Explanation of the Baltimore Catechism of Christian Doctrine", "T
           "and answers, each followed by an explanation.")
 lib(53465, "Lessons in the Small Catechism of Dr. Martin Luther", "George Mezger", "1923",
     "Lutheran", "Catechism Exposition", 1923, printed=["1923."], head=r"^LESSON \d+\.$",
-    start=r"^lesson 1\.")
+    start=r"^lesson 1\.", replace=TRANSCRIBER)
 lib(13652, "Exposition of the Apostles' Creed", "James Dodds", "1896", "Reformed",
     "Creed Exposition", 1896, printed=["February_ 1896"], drop=r"^some books|^though i am",
-    start=r"^editorial note")
+    start=r"^editorial note",
+    # The list stands between the appendix and the author's own footnotes.
+    replace=[(r"^TRANSCRIBER'S CHANGES:--\s+(?:^Footnote \d+ amended from [^\n]*\n\s*)+", "")])
 
 lib(53884, "A Biblical and Theological Dictionary", "Richard Watson", "1831", "Methodist",
     "Dictionary", 1832, basis="published 1831, this edition 1832", printed=["in the year 1832"],
@@ -320,10 +329,10 @@ lib(36264, "A Harmony of the Gospels for Students of the Life of Christ", "A. T.
           "after another under each section.")
 
 HENGSTENBERG = dict(translator="Theodore Meyer", pages="pg", head_gap=2,
-                    gap=3, stop=r"^works published|^\.{5,}|^prospectus", head=r"^THE PROPHET [A-Z]+\.?$|^THE PROPHECY OF [A-Z]+\.?$", drop=r"^list of contents|^translated from the german")
+                    gap=3, stop=r"^works published|^\.{5,}|^prospectus", head=r"^THE PROPHET [A-Z]+\.?$|^THE PROPHECY OF [A-Z]+\.?$", drop=r"^list of contents|^translated from the german|^second edition, greatly improved|^by e\. w\. hengstenberg")
 lib(30410, "Christology of the Old Testament, Vol. I", "Ernst Wilhelm Hengstenberg", "1854-1857",
     "Lutheran", "Commentary", 1868, basis="this translation 1854, this printing 1868",
-    printed=["MDCCCLXVIII"], **HENGSTENBERG)
+    printed=["MDCCCLXVIII"], replace=[(r"^\[Blank page\]$", "")], **HENGSTENBERG)
 lib(30608, "Christology of the Old Testament, Vol. II", "Ernst Wilhelm Hengstenberg", "1854-1857",
     "Lutheran", "Commentary", 1861, basis="this translation 1856, this printing 1861",
     printed=["MDCCCLXI"], **HENGSTENBERG)

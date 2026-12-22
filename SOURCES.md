@@ -1300,7 +1300,7 @@ resolution of 1593.
 ## The Project Gutenberg library — 2026-12-21
 
 Captain asked for all forty entries on the Project Gutenberg shortlist. They
-are parsed, 165 works and 25,670 units, and were **loaded into the full
+are parsed, 165 works and 25,668 units, and were **loaded into the full
 corpus on 2026-12-21; the packs are not published yet**. `tools/ingest_gutenberg_library.py` fetches and parses them;
 `tools/gutenberg_library_works.py` lists every work with its Gutenberg number,
 its date and the ground for its public-domain claim; the size of each is in
@@ -1308,7 +1308,7 @@ its date and the ground for its public-domain claim; the size of each is in
 
 | units file in `tools/data/` | works | units |
 |---|---|---|
-| `gutenberg_library_units.json` (official teaching, pivotal figures, study aids) | 77 | 14,555 |
+| `gutenberg_library_units.json` (official teaching, pivotal figures, study aids) | 77 | 14,553 |
 | `expositors_bible_units.json` | 49 | 5,745 |
 | `maclaren_expositions_units.json` | 15 | 3,418 |
 | `wesley_works_units.json` | 19 | 276 |
