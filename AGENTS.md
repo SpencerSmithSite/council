@@ -284,6 +284,7 @@ agent's.
 
   Otherwise, leave the merge to Captain. Both cases cover merging only, never
   a release (see *Never*).
+  How to get CodeRabbit's review is under *Asking CodeRabbit for a review*.
 - Commit messages: `Area: what changed`, for example `Corpus: ...`,
   `Packs: ...`, `TODO: ...`, `Changelog: ...`, `Rules: ...`.
 - PR descriptions: a **Before:** paragraph and an **After:** paragraph in
@@ -296,6 +297,29 @@ agent's.
   PR description instead and say so; it is added when the PR merges.
 - New works also need their source recorded in `SOURCES.md`, and a removed or
   refused work gets its reason recorded in `TODO.md` so it isn't re-added.
+
+### Asking CodeRabbit for a review
+
+CodeRabbit never starts by itself on this repository, and the free plan allows
+about one review an hour across all of Captain's open pull requests. Its
+settings are in `.coderabbit.yaml`. The agent that opened the pull request asks
+for the review (Captain, 2026-12-22):
+
+1. Finish the work first, and any review by a second agent. Mark the pull
+   request ready for review and let the checks pass.
+2. Comment `@coderabbitai review`, on a line of its own with nothing else on
+   that line. It covers the commits CodeRabbit hasn't seen yet.
+3. Deal with every finding: fix it, or reply in its thread and say why not.
+   Push the fixes together in one go, then ask once more, because a new commit
+   is not reviewed until someone asks.
+4. If CodeRabbit answers that the limit is reached, wait for the time it gives
+   and ask again. `@coderabbitai rate limit`, as a comment by itself, shows
+   when the next review is available and doesn't use one up. Never merge
+   without the review because of the limit.
+
+**A green or skipped CodeRabbit check is not a review.** It also passes when the
+review was skipped or refused by the limit. The review is in only when
+CodeRabbit has posted one that names the pull request's current head commit.
 
 ## Style
 
