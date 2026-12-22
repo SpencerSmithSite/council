@@ -13,10 +13,12 @@ Each case here is one that was actually got wrong, and the comment says how.
     python3 tools/test_ingesters.py
 """
 
+import gzip
 import json
 import re
 import sqlite3
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -958,14 +960,14 @@ def test_berean_bible():
         r"\s1 As the Deer Pants", r"\r (\ref Psalm 43|PSA 43\ref*)",
         r"\d \v 1 A Maskil.\f + \fr 42:1 \ft Or \fqa a song\f*", r"\q1 As the deer pants,",
         r"\s2 The Friends", r"\qa ALEPH", r"\qr declares the LORD.",
-        r"\q1 \v 2 one \add in purpose \add*, and.\f + \ft x\f*Then",
+        r"\q1 \v 2 one \add in purpose \add*, “ \add and\add*.\f + \ft x\f*Then",
     ))
     chapters = dict(usfm.parse_book(usfm.without_headings(book)))
     check("a heading after a verse isn't its words", chapters[41], "13. Blessed be the LORD.")
     check("the psalm's title and poetry stay",
           chapters[42].split("\n")[0], "1. A Maskil. As the deer pants, declares the LORD.")
     check("spacing", usfm.LOOSE_SPACE_RE.sub("", chapters[42].split("\n")[1]),
-          "2. one in purpose, and. Then")
+          "2. one in purpose, \u201cand. Then")
     check("both kinds of file name", [usfm.book_code("02-GENeng-web.usfm"), usfm.book_code("1CO.usfm")],
           ["GEN", "1CO"])
 
@@ -975,10 +977,16 @@ def test_berean_bible():
     check("every chapter, in order", titles,
           [f"{b['name']} {c}" for b in books for c in range(1, b["chapters"] + 1)])
     text = "\n".join(u["content"] for u in document["units"])
+    with tempfile.TemporaryDirectory() as folder:
+        core = Path(folder) / "core.db"
+        core.write_bytes(gzip.decompress(scripture_index.CORE_GZ.read_bytes()))
+        conn = sqlite3.connect(core)
+        counts = scripture_index.verse_counts(conn)
+        conn.close()
     gaps = []
-    for unit in document["units"]:
+    for unit, expected in zip(document["units"], counts.values()):
         numbers = [int(n) for n in re.findall(r"(?m)^(\d+)\. ", unit["content"])]
-        gaps += [f"{unit['title']}:{n}" for n in range(1, numbers[-1]) if n not in numbers]
+        gaps += [f"{unit['title']}:{n}" for n in range(1, expected + 1) if n not in numbers]
         if numbers != sorted(set(numbers)):
             gaps.append(unit["title"])
     # Left out by the translation itself, which has them in its footnotes.
@@ -1108,7 +1116,8 @@ def test_scripture_index():
               ["From Verse\tTo Verse\tVotes\t#www.openbible.info",
                "Rom.3.28\tGal.2.16\t10", "Rom.3.28\tJas.2.24-Jas.2.26\t12",
                "Rom.3.28\tEph.2.9\t0", "Rom.3.28\tRom.3.27-Rom.3.30\t50",
-               "Rom.3.28\tRom.3.99\t50"], counts),
+               "Rom.3.28\tRom.3.99\t50",
+               "Rom.3.28\tActs.28.1-Rom.1.2\t50"], counts),
           [(45003028, 0, 59002024, 59002026), (45003028, 1, 48002016, 48002016)])
 
     # The file in the app and both readers agree on its version.

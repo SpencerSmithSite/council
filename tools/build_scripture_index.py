@@ -542,8 +542,10 @@ def verse_links(lines, counts):
         first, _, last = target.partition("-")
         source, first = link_verse(source, counts), link_verse(first, counts)
         last = link_verse(last, counts) if last else first
-        # A verse's own place in a longer run says nothing new about it.
-        if not (source and first and last) or first > last or first <= source <= last:
+        # A verse's own place in a longer run says nothing new about it, and a
+        # run from one book into the next can't be named as one reference.
+        if not (source and first and last) or first > last or first <= source <= last \
+                or first // 1000000 != last // 1000000:
             continue
         links[source].append((-int(votes), first, last))
     return [(source, rank, first, last)

@@ -143,8 +143,9 @@ MARKER_RE = re.compile(r"\\[a-z0-9]+\*?")
 # and the "\d Psalms 42-72" under each, parallel passages, acrostic letters.
 # (Not `\qr`, a right-hand line of poetry: "declares the LORD".)
 HEADING_RE = re.compile(r"(?m)^\\(?:(?:s\d?|ms\d?|mr|r|qa|sp)(?:\s[^\n]*)?|d Psalms \d+\W\d+\s*)$")
-# "one \add in purpose \add*, and" sets a space before the comma.
-LOOSE_SPACE_RE = re.compile(r"(?<=\w) (?=[,;:?!]|\.(?! ?\.))|(?<=[,.?!]) (?=\u201d )")
+# "one \add in purpose \add*, and" sets a space before the comma, and "“ \add It
+# is\add*" one after the quotation mark.
+LOOSE_SPACE_RE = re.compile(r"(?<=\w) (?=[,;:?!]|\.(?! ?\.))|(?<=[,.?!]) (?=\u201d )|(?<=[\u201c\u2018(]) ")
 # "into the web.\f ... \f*Then" sets none after the full stop.
 TIGHT_NOTE_RE = re.compile(r"(?<=[.?!])(\\f .*?\\f\*)(?=(?:\\add )?[A-Z\u201c])", re.S)
 

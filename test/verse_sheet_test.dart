@@ -184,6 +184,14 @@ void main() {
     await tapVerse('And the earth');
     expect(find.byTooltip('About this verse'), findsNothing);
     await tapVerse('And the earth');
+    // Every action fits the narrowest phone.
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byTooltip('Clear selection')).left,
+        greaterThanOrEqualTo(0));
+    expect(tester.getRect(find.byTooltip('Ask about this passage')).right,
+        lessThanOrEqualTo(320));
     await tester.tap(find.byTooltip('About this verse'));
     await tester.pumpAndSettle();
     expect(asked, [(1, 'In the beginning.')]);

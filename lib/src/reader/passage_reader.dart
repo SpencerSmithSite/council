@@ -228,16 +228,24 @@ class _PassageReaderState extends State<PassageReader> {
             widget.toolbarBottomInset,
         child: Center(
           child: _toolbarVisible
-              ? PassageActionBar(
-                  count: _selected.length,
-                  noun: _passage.noun(_selected.length),
-                  onDismiss: _clearSelection,
-                  onCopy: _copy,
-                  onShare: _share,
-                  onNote: _note,
-                  onAsk: _ask,
-                  onHighlight: _pickHighlight,
-                  onStudy: _studyVerse == null ? null : _study,
+              // Seven actions are wider than a small phone: shrink them a
+              // little rather than lose the last one off its edge.
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: PassageActionBar(
+                      count: _selected.length,
+                      noun: _passage.noun(_selected.length),
+                      onDismiss: _clearSelection,
+                      onCopy: _copy,
+                      onShare: _share,
+                      onNote: _note,
+                      onAsk: _ask,
+                      onHighlight: _pickHighlight,
+                      onStudy: _studyVerse == null ? null : _study,
+                    ),
+                  ),
                 )
               : const SizedBox.shrink(),
         ),

@@ -122,10 +122,12 @@ struct SourceReaderView: View {
             // and it waited on its spinner for good.
             .task(id: model.library != nil) {
                 guard let library = model.library else { return }
+                // Before the text is up: a verse picked first would be kept
+                // without its Bible, and offer no verse sheet.
+                isKJVNumbered = (try? await library.isKJVNumbered(source: sourceID)) ?? false
                 await reader.load(library: library, annotations: model.annotations, positions: model.readingPositions,
                                   revision: model.contentRevision)
                 contentsIndex = ContentsIndex(titles: reader.sections.map(\.title))
-                isKJVNumbered = (try? await library.isKJVNumbered(source: sourceID)) ?? false
                 if let find, let unitID = initialUnitID, let unit = reader.loaded[unitID]?.unit {
                     found = find.ranges(in: unit.content)
                     foundInTitle = find.ranges(in: unit.title ?? "")

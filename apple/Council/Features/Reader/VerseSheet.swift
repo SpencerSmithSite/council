@@ -76,6 +76,8 @@ struct VerseSheet: View {
     private func load() async {
         do {
             let found = try await model.study(study.verse, bible: study.bible.id)
+            // A pack change has started a newer look-up; this one is stale.
+            guard !Task.isCancelled else { return }
             phase = .loaded(found.related, found.works)
         } catch is CancellationError {
             return
