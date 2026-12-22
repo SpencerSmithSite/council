@@ -240,6 +240,10 @@ void main() {
       db.invalidateRecogniser();
       expect(await authors('what does Loyola say about grace?'),
           containsAll(['John Calvin', 'Thomas Aquinas']));
+      // By meaning too, which the words alone would miss.
+      db.semantic = _Meaning([100]);
+      expect(await authors('what does Loyola say about habits?'),
+          {'John Calvin'});
     });
   });
 

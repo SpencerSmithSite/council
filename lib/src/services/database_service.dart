@@ -688,14 +688,12 @@ class DatabaseService {
     // question be answered by passages that share its meaning but not its
     // words — "how is a person saved?" against confessional language about
     // justification, which lexical search structurally cannot reach.
-    List<int> semanticUnits = const [];
-    if (semantic != null) {
-      semanticUnits = await semantic!.rankedUnits(
-        query,
-        limit: limit * 4,
-        allowedUnitIds: scoped ? await _unitsInScope(scope) : null,
-      );
-    }
+    Future<List<int>> meaning(Set<int>? allowed) async =>
+        await semantic?.rankedUnits(query,
+            limit: limit * 4, allowedUnitIds: allowed) ??
+        const [];
+    var semanticUnits = await meaning(
+        scoped && semantic != null ? await _unitsInScope(scope) : null);
 
     // A named scope should narrow the answer, not empty it, so where it holds
     // nothing for the question the whole library answers: a tradition none of
@@ -708,6 +706,7 @@ class DatabaseService {
         semanticUnits.isEmpty) {
       ftsResults = await search(query, limit: limit * 2);
       tagResults = await tagged(null);
+      semanticUnits = await meaning(null);
       proximityScope = null;
     }
     if (!scoped) proximityScope = null;

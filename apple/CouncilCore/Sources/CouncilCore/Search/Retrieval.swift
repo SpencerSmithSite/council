@@ -474,6 +474,10 @@ public actor Retrieval {
             lexicalCalls += unscoped.calls
             ftsResults = unscoped.rows
             tagResults = tags.isEmpty ? [] : try await searchByTags(tags, limit: limit)
+            if let semantic {
+                allowedUnitIds = nil
+                semanticUnits = try await semantic.rankedUnits(for: query, limit: semanticLimit, allowedUnitIds: nil)
+            }
             proximityScope = nil
         }
         if !isScoped { proximityScope = nil }
