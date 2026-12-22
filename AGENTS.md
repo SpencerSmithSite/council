@@ -341,8 +341,12 @@ settings are in `cubic.yaml`, which it reads from `main` only.
   thread and say why not.
 - **Its review does not replace CodeRabbit's** in the merge rules above. Only
   Captain can change that.
-- If a push wasn't reviewed, comment `@cubic-dev-ai incremental review`. Don't
-  ask it for a full review again, which counts every line a second time.
+- **It waits to be asked** for pull requests from outside contributors and those
+  over 10,000 changed lines (`cubic.yaml`). For one of Captain's own that is too
+  long, comment `@cubic-dev-ai review this PR`. Outside pull requests are
+  Captain's to have reviewed.
+- If a later push wasn't reviewed, comment `@cubic-dev-ai incremental review`.
+  Don't ask for a full review again, which counts every line a second time.
 
 ## Style
 
