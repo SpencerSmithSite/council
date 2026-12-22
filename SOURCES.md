@@ -937,6 +937,14 @@ by 1930, the *Expositor's Bible*, Alexander Maclaren's *Expositions*, and
 Bengel's *Gnomon*. All public domain by date. Several have keyed texts on CCEL
 or Wikisource, which should be found before any scan is considered.
 
+**Keyed cross references**, for the verse sheet's *Related verses*:
+[OpenBible.info](https://www.openbible.info/labs/cross-references/)'s, kept as
+downloaded from <https://a.openbible.info/data/cross-references.zip> in
+`tools/data/cross-references.zip` (dated 2026-12-21). The file's own first line
+gives the licence, CC BY, so the sheet credits it wherever they are shown. It is
+data about the Bible, not a work in the library: the words shown are always
+those of the Bible being read.
+
 ### 4. Writers from the 1800s and early 1900s
 
 B. B. Warfield, Abraham Kuyper (the 1898 Stone Lectures and other English
@@ -1128,6 +1136,16 @@ the app. What other included traditions hold as scripture and the app lacks:
 | **Testament of Our Lord** | Cooper and Maclean, 1902 | Ethiopian Tewahedo | |
 | **Ethiopic Didascalia** | T. P. Platt, 1834 | Ethiopian Tewahedo | |
 | **3 Corinthians** | M. R. James, *The Apocryphal New Testament*, 1924 | Armenian Apostolic | |
+
+**Berean Standard Bible** (2023), a modern translation: ingested 2026-12-22
+from the publisher's own USFM, <https://bereanbible.com/bsb_usfm.zip>
+(`tools/ingest_usfm.py bsb`). The publisher's terms,
+<https://berean.bible/terms.htm>, say: "The Berean Bible and Majority Bible texts
+are officially dedicated to the public domain as of April 30, 2023." The
+publisher's section headings, parallel references and footnotes are left out:
+they are the edition's apparatus, not Scripture. Sixteen verses that the
+translation itself puts in its footnotes (Matthew 17:21 to Romans 16:24) are
+absent, as in the printed book.
 
 **No public-domain English found** for the Peshitta Old Testament, Meqabyan
 (1–3), the Ethiopic Josippon or the Ethiopic Clement.

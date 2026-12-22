@@ -234,7 +234,8 @@ is listed under *Wanted, with no clean text anywhere* above.
 ## Have — verified primary text
 
 - **Scripture** — KJV, ASV, World English Bible, Douay-Rheims (Challoner),
-  Brenton's Septuagint.
+  Brenton's Septuagint. The Berean Standard Bible is ingested and waits for the
+  next corpus load (`docs/handoff-2026-12-22-berean-bible.md`, issue 306).
 - **Early Church** — the New Advent patristic corpus, ~389 works in the Schaff
   Ante-Nicene / Nicene and Post-Nicene translations, with translator and
   edition recorded per work.

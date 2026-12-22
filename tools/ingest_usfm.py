@@ -12,6 +12,14 @@ ebible aggregates freely-licensed texts; each of these three is public domain
 (Challoner Douay-Rheims, Brenton 1851, WEB is dedicated to the public domain).
 The zip's `copr.htm` records the licence and is checked.
 
+The Berean Standard Bible comes from its own publisher instead
+(bereanbible.com), whose zip has no licence file: the public-domain dedication
+is on https://berean.bible/terms.htm, which `--fetch` checks and keeps. Its
+USFM sets the publisher's section headings, parallel references and Hebrew
+letters among the verses; those are the edition's apparatus, not Scripture, and
+are dropped. A psalm's own title is Scripture and stays, in verse 1, where the
+publisher puts it.
+
 Units are **chapters**, matching the KJV already in the corpus: a verse is too
 small to embed or cite, a chapter (~3,600 chars) sits where the rest of the
 corpus sits and chunks the same way. Verse numbers are kept inline ("1. …\n2. …")
@@ -64,6 +72,18 @@ EDITIONS = {
         "author": "American Standard Version",
         "date": "1901",
         "rights": "Public domain (ASV, 1901; PD-old)",
+    },
+    "bsb": {
+        "title": "The Holy Bible: Berean Standard Bible",
+        "author": "Berean Standard Bible",
+        "date": "2023",
+        "rights": "Public domain (dedicated to the public domain on "
+                  "30 April 2023, https://berean.bible/terms.htm)",
+        "zip": "https://bereanbible.com/bsb_usfm.zip",
+        "terms": "https://berean.bible/terms.htm",
+        "url": "https://berean.bible/",
+        "collection": "bereanbible.com (bsb)",
+        "headings": True,
     },
     # Douay-Rheims: the ebible id is resolved at fetch time from a small set of
     # known aliases, because ebible has renamed it across releases.
@@ -119,11 +139,26 @@ CHAR_PAIR_RE = re.compile(r"\\\+?(add|wj|nd|qs|bk|it|em|tl|sc|pn|wh|k|w)\*?")
 # Anything else beginning with a backslash marker on its own (paragraph/poetry
 # markers \p \q \m \b \li …, and leftover standalone markers).
 MARKER_RE = re.compile(r"\\[a-z0-9]+\*?")
+# A publisher's headings, one to a line: section titles, the books of the Psalms
+# and the "\d Psalms 42-72" under each, parallel passages, acrostic letters.
+# (Not `\qr`, a right-hand line of poetry: "declares the LORD".)
+HEADING_RE = re.compile(r"(?m)^\\(?:(?:s\d?|ms\d?|mr|r|qa|sp)(?:\s[^\n]*)?|d Psalms \d+\W\d+\s*)$")
+# "one \add in purpose \add*, and" sets a space before the comma.
+LOOSE_SPACE_RE = re.compile(r"(?<=\w) (?=[,;:?!]|\.(?! ?\.))|(?<=[,.?!]) (?=\u201d )")
+# "into the web.\f ... \f*Then" sets none after the full stop.
+TIGHT_NOTE_RE = re.compile(r"(?<=[.?!])(\\f .*?\\f\*)(?=(?:\\add )?[A-Z\u201c])", re.S)
 
 
 def fetch(ebible_id):
     import subprocess
     CACHE.mkdir(parents=True, exist_ok=True)
+    meta = EDITIONS[ebible_id]
+    if "terms" in meta:
+        terms = subprocess.run(["curl", "-fsSL", "--max-time", "60", "-A", USER_AGENT,
+                                meta["terms"]], capture_output=True).stdout
+        if b"dedicated to the public domain" not in terms:
+            sys.exit(f"REFUSED: {meta['terms']} no longer says the text is public domain.")
+        (CACHE / f"{ebible_id}_terms.htm").write_bytes(terms)
     # ebible has shipped the Douay-Rheims under a few ids; try them in turn.
     aliases = {
         "eng-dra": ["eng-dra", "engDRA", "eng-drav", "eng-Douay"],
@@ -133,7 +168,7 @@ def fetch(ebible_id):
         if path.exists():
             print(f"  cached {path.name}")
             return
-        url = f"https://ebible.org/Scriptures/{alias}_usfm.zip"
+        url = meta.get("zip") or f"https://ebible.org/Scriptures/{alias}_usfm.zip"
         print(f"  trying {url}")
         r = subprocess.run(["curl", "-fsSL", "--max-time", "120", "-A",
                             USER_AGENT, url, "-o", str(path)],
@@ -149,9 +184,10 @@ def book_code(filename):
     """The 3-letter book code embedded in an ebible USFM filename.
 
     Names look like "02-GENeng-web.usfm" or "40-MATeng-Brenton.usfm": a two- or
-    three-digit order, a hyphen, the code, then the edition id.
+    three-digit order, a hyphen, the code, then the edition id. The Berean
+    Bible's are the code alone, "GEN.usfm".
     """
-    m = re.match(r"\d+-([A-Z0-9]{3})", filename)
+    m = re.match(r"(?:\d+-)?([A-Z0-9]{3})", filename)
     return m.group(1) if m else None
 
 
@@ -168,6 +204,10 @@ def clean(text):
     # USFM uses ~ for a non-breaking space and // for a discretionary line break.
     text = text.replace("~", " ").replace("//", " ")
     return re.sub(r"\s+", " ", text).strip()
+
+
+def without_headings(usfm):
+    return TIGHT_NOTE_RE.sub(r"\1 ", HEADING_RE.sub("", usfm))
 
 
 def parse_book(usfm):
@@ -211,15 +251,27 @@ def build(ebible_id):
     units = []
     sequence = 0
     with zipfile.ZipFile(zip_path) as zf:
-        pd = check_licence(zf)
-        for name in sorted(zf.namelist()):
+        pd = (CACHE / f"{ebible_id}_terms.htm").exists() if "terms" in meta \
+            else check_licence(zf)
+        order = list(BOOKS)
+
+        def place(name):
+            code = book_code(Path(name).name)
+            numbered = Path(name).name[:1].isdigit() and "-" in Path(name).name[:4]
+            return (0, name) if numbered or code not in BOOKS else (order.index(code), name)
+
+        for name in sorted(zf.namelist(), key=place):
             if not name.endswith(".usfm"):
                 continue
             code = book_code(Path(name).name)
             if code not in BOOKS:
                 continue  # front matter, glossary, unknown book code
             usfm = zf.read(name).decode("utf-8", "replace")
+            if meta.get("headings"):
+                usfm = without_headings(usfm)
             for number, text in parse_book(usfm):
+                if meta.get("headings"):
+                    text = LOOSE_SPACE_RE.sub("", text)
                 if len(text) < 40:
                     continue
                 sequence += 1
@@ -241,9 +293,9 @@ def build(ebible_id):
         "date": meta["date"],
         "tradition": "Scripture",
         "kind": "Scripture",
-        "url": f"https://ebible.org/{ebible_id}/",
+        "url": meta.get("url", f"https://ebible.org/{ebible_id}/"),
         "rights": meta["rights"],
-        "collection": f"ebible.org ({ebible_id})",
+        "collection": meta.get("collection", f"ebible.org ({ebible_id})"),
         "author": meta["author"],
         "editor": "",
         "units": units,

@@ -31,6 +31,7 @@ import load_ccel  # noqa: E402
 import ingest_reformation as reformation  # noqa: E402
 import ingest_orthodox as orthodox  # noqa: E402
 import ingest_treasury as treasury  # noqa: E402
+import ingest_usfm as usfm  # noqa: E402
 import ingest_wesley_notes as wesley_notes  # noqa: E402
 
 FAILURES = []
@@ -949,6 +950,45 @@ def test_catechism_explanations():
 
 # --- The verse sheet's index --------------------------------------------------
 
+def test_berean_bible():
+    print("\ningest_usfm, the Berean Standard Bible")
+    book = "\n".join((
+        r"\c 41", r"\q1 \v 13 Blessed be the LORD.",
+        r"\c 42", r"\ms BOOK II", r"\d Psalms 42\u201372".replace(r"\u2013", "\u2013"),
+        r"\s1 As the Deer Pants", r"\r (\ref Psalm 43|PSA 43\ref*)",
+        r"\d \v 1 A Maskil.\f + \fr 42:1 \ft Or \fqa a song\f*", r"\q1 As the deer pants,",
+        r"\s2 The Friends", r"\qa ALEPH", r"\qr declares the LORD.",
+        r"\q1 \v 2 one \add in purpose \add*, and.\f + \ft x\f*Then",
+    ))
+    chapters = dict(usfm.parse_book(usfm.without_headings(book)))
+    check("a heading after a verse isn't its words", chapters[41], "13. Blessed be the LORD.")
+    check("the psalm's title and poetry stay",
+          chapters[42].split("\n")[0], "1. A Maskil. As the deer pants, declares the LORD.")
+    check("spacing", usfm.LOOSE_SPACE_RE.sub("", chapters[42].split("\n")[1]),
+          "2. one in purpose, and. Then")
+    check("both kinds of file name", [usfm.book_code("02-GENeng-web.usfm"), usfm.book_code("1CO.usfm")],
+          ["GEN", "1CO"])
+
+    document = json.loads((usfm.DATA / "bsb_units.json").read_text())[0]
+    titles = [u["title"] for u in document["units"]]
+    books = json.loads(scripture_index.REFERENCES.read_text())["books"]
+    check("every chapter, in order", titles,
+          [f"{b['name']} {c}" for b in books for c in range(1, b["chapters"] + 1)])
+    text = "\n".join(u["content"] for u in document["units"])
+    gaps = []
+    for unit in document["units"]:
+        numbers = [int(n) for n in re.findall(r"(?m)^(\d+)\. ", unit["content"])]
+        gaps += [f"{unit['title']}:{n}" for n in range(1, numbers[-1]) if n not in numbers]
+        if numbers != sorted(set(numbers)):
+            gaps.append(unit["title"])
+    # Left out by the translation itself, which has them in its footnotes.
+    check("only the verses it leaves out are missing", gaps, [
+        "Matthew 17:21", "Matthew 18:11", "Matthew 23:14", "Mark 7:16", "Mark 9:44",
+        "Mark 9:46", "Mark 11:26", "Mark 15:28", "Luke 17:36", "Luke 23:17", "John 5:4",
+        "Acts 8:37", "Acts 15:34", "Acts 24:7", "Acts 28:29", "Romans 16:24"])
+    check("no markup left", re.findall(r"[\\|*]|\bBOOK I|\bALEPH\b", text), [])
+
+
 def test_scripture_index():
     print("\nbuild_scripture_index")
     books = json.loads(scripture_index.REFERENCES.read_text())["books"]
@@ -993,9 +1033,10 @@ def test_scripture_index():
     check("the habit is seen", bible.uses_commas(["John 14, 23. " * 20]), True)
     check("and not assumed", bible.uses_commas(["John 14, 23. " * 20 + "John 3:16 " * 9]), False)
 
+    rules_file = json.loads(scripture_index.COMMENTARIES.read_text())["works"]
+
     def treats(slug, title, content):
-        rules = json.loads(scripture_index.COMMENTARIES.read_text())["works"]
-        work = scripture_index.Commentary(bible, scripture_index.rule_for(slug, rules))
+        work = scripture_index.Commentary(bible, scripture_index.rule_for(slug, rules_file))
         return [(at, key, first, last) for at, key, first, last in work.rows(title, content)]
 
     # "St. John the Divine" put Revelation's notes under John's Gospel.
@@ -1020,11 +1061,55 @@ def test_scripture_index():
                  "Homily 7 \u2014 1", "Matthew 2:4-5.\n\nAnd when he had gathered"),
           [(0, 40002, 4, 5)])
 
+    # The Expositor's Bible numbers its own chapters, so only a named book counts.
+    expositor = "the-expositor-s-bible-"
+    check("a passage named in a chapter's title",
+          treats(expositor + "the-book-of-genesis",
+                 "IV \u2014 Cain's Line, and Enoch. Genesis iv. 12-24 (1 of 3)", "Text"),
+          [(0, 1004, 12, 24)])
+    check("a chapter of its own isn't the Bible's",
+          treats(expositor + "the-book-of-exodus", "Chapter IX \u2014 The Fifth Plague", "Text"), [])
+    check("a run over chapters",
+          treats(expositor + "the-epistle-to-the-hebrews",
+                 "Chapter II \u2014 The Son and the Angels. Hebrews I. 4-Ii. 18", "Text"),
+          [(0, 58001, 4, counts[(58, 1)]), (0, 58002, 1, 18)])
+    check("several whole chapters",
+          treats(expositor + "the-book-of-job", "VIII \u2014 Job Speaks. Chaps. vi., vii (1 of 5)", "Text"),
+          [(0, 18006, 0, 0), (0, 18007, 0, 0)])
+    check("the part a section is about",
+          treats(expositor + "the-book-of-isaiah-vol-1",
+                 "Chapter II \u2014 Isaiah Ii.-Iv. (740 B.C.): I. The Idealist (ii. 1-5)", "Text"),
+          [(0, 23002, 1, 5)])
+    check("the words a chapter opens with",
+          treats(expositor + "the-epistle-to-the-galatians", "Chapter XXV \u2014 The Fruit of the Spirit",
+                 '"But the fruit of the Spirit is love."--GAL. v. 22, 23.\n\nThe tree'),
+          [(0, 48005, 22, 22), (0, 48005, 23, 23)])
+    check("but not another book's",
+          treats(expositor + "the-epistle-to-the-ephesians", "Chapter XXV \u2014 Christian Marriage",
+                 '"The head of every man is Christ."--1 COR. xi. 3.\n\nText'), [])
+    galatians = scripture_index.Commentary(bible, scripture_index.rule_for(
+        "commentary-on-the-epistle-to-the-galatians", rules_file))
+    check("verse titles that never say the chapter",
+          [galatians.rows(title, "") for title in (
+              "VERSE 23. But they had heard", "VERSE 1. Then fourteen years after",
+              "VERSE 1 \u2014 VERSES 2, 3. And I went up", "PREFACE")],
+          [[(0, 48001, 23, 23)], [(0, 48002, 1, 1)], [(0, 48002, 2, 3)], []])
+
     # Offsets are UTF-16, as both apps count.
     rows = scripture_index.index_source(
         bible, None, [(7, "", "\U0001d538 Rom. iii. 28")])
     check("offsets count UTF-16 units", rows,
           [(45003, 28, 28, scripture_index.CITATION, 7, 3)])
+
+    # Related verses: strongest first, none voted away, none the King James
+    # hasn't got, and not the verse itself inside a longer run.
+    check("related verses",
+          scripture_index.verse_links(
+              ["From Verse\tTo Verse\tVotes\t#www.openbible.info",
+               "Rom.3.28\tGal.2.16\t10", "Rom.3.28\tJas.2.24-Jas.2.26\t12",
+               "Rom.3.28\tEph.2.9\t0", "Rom.3.28\tRom.3.27-Rom.3.30\t50",
+               "Rom.3.28\tRom.3.99\t50"], counts),
+          [(45003028, 0, 59002024, 59002026), (45003028, 1, 48002016, 48002016)])
 
     # The file in the app and both readers agree on its version.
     dart = (scripture_index.ROOT / "lib/src/services/scripture_index.dart").read_text()
@@ -1041,7 +1126,7 @@ def main():
                  test_anglican_catechism, test_baltimore_three, test_schaff_confessions,
                  test_eebo_formularies, test_loading_keeps_readers_ids,
                  test_wesley_notes, test_catechism_explanations,
-                 test_daily_quotes, test_scripture_index):
+                 test_daily_quotes, test_scripture_index, test_berean_bible):
         test()
 
     print()

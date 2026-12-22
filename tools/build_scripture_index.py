@@ -281,6 +281,19 @@ TITLE_CHAPTER = re.compile(r"\bCHAP(?:TER|\.)?\s*([IVXLC]+|\d{1,3})\b(?:[\s\-]*V
 PART = re.compile(r"\((\d+) of \d+\)")
 PARAGRAPH_VERSE = re.compile(r"(?:^|\n)(?:Verses?|Vers?\.)\s+(\d{1,3})(?:\s?[-\u2013,]\s?(\d{1,3}))?\b")
 PARAGRAPH_NUMBER = re.compile(r"(?:^|\n)(\d{1,3})\.?(?:\s?[-\u2013]\s?(\d{1,3})\.)?\s+(?=[\"'\u201c\u2018A-Z])")
+PARAGRAPH_V = re.compile(r"(?:^|\n)V\.\s(\d{1,3})(?:\s?[-\u2013]\s?(\d{1,3}))?\b")
+TITLE_VERSE = re.compile(r"\bVERSES?\s+(\d{1,3})(?:(?:,| and)\s+(\d{1,3}))?", re.I)
+# How the works of `passages: reference` point at their text. A chapter number
+# alone may be the book's own ("Chapter IX. The Fifth Plague"), so each rule's
+# `chapters` says which of these spellings means the Bible's.
+OWN_CHAPTERS = {
+    "any": r"\b(?:Chapters?|Chaps?\.?|Chs?\.)\s+",
+    "abbreviated": r"\bCh(?:ap)?s?\.\s+",
+    "lowercase": r"\bChapters?\s+(?=[ivxlc]+\b)",
+}
+HYPHENS = "[-\u2010\u2011\u2013]"
+OVER_CHAPTERS = re.compile(r"(?<=\d)\s?" + HYPHENS + r"\s?([IVXLCivxlc]+)\.\s?(?=\d)")
+EPIGRAPH = re.compile(r"[\"\u201d]\s*(?:--|\u2014)\s*(?:ST\.\s)?(?=[1-3A-Z])")
 INLINE_VERSE = re.compile(r"\b(?:ver|v)\.\s(\d{1,3})(?:\s?[-\u2013]\s?(\d{1,3})|,\s(\d{1,3}))?\b")
 SPELLED = {"first": "1 ", "second": "2 ", "third": "3 "}
 
@@ -293,6 +306,11 @@ class Commentary:
         self.rule = rule
         self.book = bible.names.index(rule["book"]) + 1 if rule.get("book") else None
         self.seen_chapters = set()
+        self.verse = self.chapter = None
+        roman_numeral = r"[IVXLCivxlc]+"
+        self.whole = re.compile(
+            r"(?<!\w)" + bible.book + r"[.,]?\s+(?P<c1>" + roman_numeral + r")\b"
+            r"(?:\.?\s?" + HYPHENS + r"\s?(?P<c2>" + roman_numeral + r")\b)?(?P<more>(?:\.?, (?!vv?\. ?\d)" + roman_numeral + r"\b)*)(?!\.?\s?\d)(?!')")
 
     def title_book(self, title):
         """The book a title names: "Firstsamuel", "THE FIRST EPISTLE OF PAUL
@@ -315,6 +333,76 @@ class Commentary:
             if at >= 0 and (best is None or at > best[0]):
                 best = (at, number)
         return best[1] if best else None
+
+    def references(self, text):
+        """Passages the text names outright, whole chapters included:
+        "Genesis iv. 12-24", "Exodus i. 8-ii. 10", "Ezra ix"."""
+        within = re.search(r"\((?:Chap\.\s+)?(?=[ivxlcIVXLC]+\.(?:\)| \d))", text)
+        outer = within and (self.bible.first.search(text) or self.whole.search(text))
+        if outer and outer.start() < within.start() and outer["book"]:
+            # "Isaiah ii.-iv.: The Idealist (ii. 1-5)" is about the latter.
+            text = f"{outer['ord'] or ''} {outer['book']} {text[within.end():]}".strip()
+        text = OVER_CHAPTERS.sub(lambda m: f"-{roman(m[1])}:" if roman(m[1]) else m[0], text)
+        found = list(dict.fromkeys(row[1:] for row in self.bible.citations(text)))
+        if found:
+            return found
+        match = self.whole.search(text)
+        book = match and self.bible.number(match["book"], match["ord"])
+        if not book:
+            return []
+        first = roman(match["c1"])
+        last = roman(match["c2"]) if match["c2"] else first
+        if not first or not last or last - first > 10:
+            return []
+        chapters = [*range(first, last + 1), *map(roman, re.findall(r"[IVXLCivxlc]+", match["more"]))]
+        return [(book * 1000 + chapter, 0, 0) for chapter in chapters
+                if (book, chapter) in self.bible.verses]
+
+    def reference_passages(self, title, content):
+        """For works whose sections have titles of their own: the passage is
+        named in the title, or under the words of it that open the section."""
+        own = OWN_CHAPTERS.get(self.rule.get("chapters"))
+        # Titles run from the part of the book down to the section, so the last
+        # to name a passage is the closest.
+        for segment in reversed(title.split(" \u2014 ")):
+            if own:
+                name = self.bible.names[self.book - 1]
+                bare = re.search(r"\((?=[IVX]+\. \d)", segment)
+                segment = f"{name} {segment[bare.end():]}" if bare else \
+                    re.sub(own, name + " ", segment)
+                segment = re.sub(r"(\d) to (?=\d+:\d)", r"\1-", segment)
+                segment = re.sub(r"\.,? (?:[Vv]v?|Ver)\. (?=\d)", ". ", segment)
+                segment = re.sub(rf"(\d),? to (?:{name} )?(?=[IVXLC]+\. \d)", r"\1-", segment)
+            passages = self.references(segment)
+            if passages:
+                return passages
+        books = [self.bible.names.index(name) + 1 for name in self.rule.get("opening", ())]
+        part = PART.search(title)
+        if not books or part and part[1] != "1":
+            return []
+        lead = re.sub(r"^(?:[^\n]{1,80}\n\n)?ST\. ", "", content[:2500])
+        heads = [lead.split("\n")[0]] if len(lead.split("\n")[0]) < 60 else []
+        epigraph = EPIGRAPH.search(lead)
+        if epigraph:
+            heads.append(lead[epigraph.end():].split("\n")[0][:40])
+        for head in heads:
+            passages = self.references(head)
+            if passages and all(p[0] // 1000 in books for p in passages):
+                return passages
+        return []
+
+    def verse_title(self, title):
+        """For a work whose sections are titled "VERSE 9. ..." and never say
+        the chapter: a verse lower than the last begins the next one."""
+        # "VERSE 1 \u2014 VERSE 3. ..." is verse 3, filed under the verse before.
+        match = TITLE_VERSE.match(title.split(" \u2014 ")[-1])
+        if not match:
+            return []
+        first, last = int(match[1]), int(match[2] or match[1])
+        if self.verse is None or first < self.verse:
+            self.chapter = (self.chapter or 0) + 1
+        self.verse = first
+        return self.bible.spans(self.book, self.chapter, first, None, last)
 
     def title_passages(self, title):
         """[(chapter key, first, last)], first 0 for a whole chapter."""
@@ -366,7 +454,12 @@ class Commentary:
                 break
             return []
 
-        passages = self.title_passages(title)
+        if self.rule["passages"] == "verses":
+            return [(0, *p) for p in self.verse_title(title)]
+        if self.rule["passages"] == "reference":
+            passages = self.reference_passages(title, content)
+        else:
+            passages = self.title_passages(title)
         if not passages:
             return []
         rows = []
@@ -397,7 +490,7 @@ class Commentary:
     def headings(self, content):
         kind = self.rule.get("headings", "none")
         pattern = {"verse": PARAGRAPH_VERSE, "number": PARAGRAPH_NUMBER,
-                   "inline": INLINE_VERSE}.get(kind)
+                   "inline": INLINE_VERSE, "v": PARAGRAPH_V}.get(kind)
         if not pattern:
             return
         for match in pattern.finditer(content):
