@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		03EE9040525D5DD9AD65CB29 /* ReadAloudIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 961997C1D76021160698CBEE /* ReadAloudIntent.swift */; };
+		05A2A3B04D7C634298BB8AF3 /* scripture_index.db.gz in Resources */ = {isa = PBXBuildFile; fileRef = DFEAD6FCF6BA44D5F3E2BA59 /* scripture_index.db.gz */; };
 		072229E6B5623084B7860ADF /* SourceReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 127FDA63DFDA67F85E0434E7 /* SourceReaderView.swift */; };
 		07E29850462560B64428E580 /* LocalModelSettingsSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD2896EBB7EB55423AF3D4EF /* LocalModelSettingsSections.swift */; };
 		0D78C3801F0F63091E120A24 /* WidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49266E5BD7D9A979364FA8B4 /* WidgetBridge.swift */; };
@@ -80,6 +81,7 @@
 		BCF2434DB7ADCC35B2EA7E90 /* CouncilPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED29726AF5384DCFB30ECD89 /* CouncilPalette.swift */; };
 		C3D70083DE3B248B802E73DF /* ReadAloudIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 961997C1D76021160698CBEE /* ReadAloudIntent.swift */; };
 		C4A24B935AC3F583B52ED193 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 066E5E76D74A2D95F1D1857C /* SearchView.swift */; };
+		C4FCD6BFDF94F3EE5F70E212 /* VerseSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73A17BF9994764D974915F37 /* VerseSheet.swift */; };
 		C62D1DA7A9601DAEE27AAB30 /* CouncilShared in Frameworks */ = {isa = PBXBuildFile; productRef = A015AF4B85E0931D40E93F4F /* CouncilShared */; };
 		CAE7E455C603B95DC5A42A2E /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BED31F1E72458E2B157DC194 /* LibraryView.swift */; };
 		CBDE9B5CAF8D804CD327B528 /* ReadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F82E202F5B39DBA13CB0D13E /* ReadView.swift */; };
@@ -181,6 +183,7 @@
 		70A1C6A895D641721D12E9CA /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		71E4DD101AF420919803A89E /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
 		72CF660234F894F9493DDC0A /* ContentDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentDetailView.swift; sourceTree = "<group>"; };
+		73A17BF9994764D974915F37 /* VerseSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerseSheet.swift; sourceTree = "<group>"; };
 		73B9B0400BAC0E65125AA051 /* CloudSettingsSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSettingsSections.swift; sourceTree = "<group>"; };
 		74848A9DFE92B8DC4CDA7DC0 /* ReaderStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderStyle.swift; sourceTree = "<group>"; };
 		7A9C8E9ED26EAE46F8AAE5B3 /* CouncilWidgets-iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "CouncilWidgets-iOS.entitlements"; sourceTree = "<group>"; };
@@ -215,6 +218,7 @@
 		D49113E0C3D7FB4401D5BC5E /* ThemeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeStore.swift; sourceTree = "<group>"; };
 		D66D946F93E612943BA22ADE /* WindowRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowRouter.swift; sourceTree = "<group>"; };
 		DC68D7699B4EECB7C72841B4 /* InstrumentSerif-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "InstrumentSerif-Regular.ttf"; path = "../../../assets/fonts/InstrumentSerif-Regular.ttf"; sourceTree = "<group>"; };
+		DFEAD6FCF6BA44D5F3E2BA59 /* scripture_index.db.gz */ = {isa = PBXFileReference; lastKnownFileType = archive.gzip; name = scripture_index.db.gz; path = ../../../assets/scripture_index.db.gz; sourceTree = "<group>"; };
 		E103FFA10E1734EE439D339E /* BookmarksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarksView.swift; sourceTree = "<group>"; };
 		E3A6B61C0853B1505CDAE599 /* WidgetIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetIntents.swift; sourceTree = "<group>"; };
 		E41474782007DB35760C8924 /* CouncilWidgets-macOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "CouncilWidgets-macOS.entitlements"; sourceTree = "<group>"; };
@@ -401,6 +405,7 @@
 				315F91315372F3F454CC503E /* model_quantized.onnx */,
 				59114313F5FE4B21923B14AD /* pack_catalogue.json */,
 				27CDB57F5612A40553E950A6 /* reading_mcheyne.json */,
+				DFEAD6FCF6BA44D5F3E2BA59 /* scripture_index.db.gz */,
 				36725FC7C2932C5653F330F7 /* theology.db.gz */,
 				336F19C3773C9A9C90B96BA3 /* unit_id_migrations.json */,
 				308BE16BED3349CB214A1ADA /* vocab.txt */,
@@ -517,6 +522,7 @@
 				E9F19CE28AD65C5CAAB081CA /* ReadingControlsView.swift */,
 				CB8B09909859307EA380FA13 /* SourceReaderModel.swift */,
 				127FDA63DFDA67F85E0434E7 /* SourceReaderView.swift */,
+				73A17BF9994764D974915F37 /* VerseSheet.swift */,
 			);
 			path = Reader;
 			sourceTree = "<group>";
@@ -689,6 +695,7 @@
 				F37C247657394E5FA75026BA /* model_quantized.onnx in Resources */,
 				F927A378B7918D4E43DB2EA8 /* pack_catalogue.json in Resources */,
 				EDF345B31C0C63F1F086E979 /* reading_mcheyne.json in Resources */,
+				05A2A3B04D7C634298BB8AF3 /* scripture_index.db.gz in Resources */,
 				91E5B5AC7406F53CCD282306 /* theology.db.gz in Resources */,
 				D5452A512D2BB0DB6BDF1B49 /* unit_id_migrations.json in Resources */,
 				9F0C06637780C111C70C90D1 /* vocab.txt in Resources */,
@@ -814,6 +821,7 @@
 				DC68BA8F649B19E1AE0CF4CD /* UpdateModel.swift in Sources */,
 				8901E9A928B8613D69B0B970 /* UpdateSettingsSection.swift in Sources */,
 				86E45B957A38FD1A7880FA68 /* UpdateSheet.swift in Sources */,
+				C4FCD6BFDF94F3EE5F70E212 /* VerseSheet.swift in Sources */,
 				0D78C3801F0F63091E120A24 /* WidgetBridge.swift in Sources */,
 				123F2C9F23A9683F08AC27AB /* WindowRouter.swift in Sources */,
 			);
