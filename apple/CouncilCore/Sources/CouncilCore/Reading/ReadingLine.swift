@@ -44,8 +44,6 @@ public enum ReadingLine {
     }
 }
 
-/// When the reader's place is saved: once the page has stayed on a section
-/// a moment, so a fling past fifty chapters doesn't write fifty times.
 /// Whether the reader read a chapter to its end: the page settled on the
 /// section after the one it last settled on, by reading on, not by a jump
 /// from the contents. The widgets' streak counts such a day as read.
@@ -78,6 +76,8 @@ public struct ChapterReading: Sendable {
     }
 }
 
+/// When the reader's place is saved: once the page has stayed on a section
+/// a moment, so a fling past fifty chapters doesn't write fifty times.
 public enum ReadingPlace {
     /// Waits `pause`, then gives the section the page is on *now*
     /// (`current`), not the one it was on when the wait began; nil if the

@@ -27,8 +27,6 @@ struct SourceReaderView: View {
 
     @State private var reader: SourceReaderModel
     @State private var selection = PassageSelection()
-    /// The section last saved as the place, to tell reading on into the
-    /// next section from a jump.
     /// Whether reading on finished a chapter (`ChapterReading`).
     @State private var chapters = ChapterReading()
     @State private var contentsIndex: ContentsIndex?
