@@ -87,6 +87,18 @@ class UpdateSheet extends StatelessWidget {
                 ],
               ),
             ],
+            if (updates.notes != null) ...[
+              const SizedBox(height: 12),
+              // Its own scroll, so long notes never push the buttons off a
+              // short screen.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(context).size.height * 0.3),
+                child: SingleChildScrollView(
+                  child: Text(updates.notes!, style: theme.textTheme.bodyMedium),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             _Body(release: release, updates: updates),
             const SizedBox(height: 20),

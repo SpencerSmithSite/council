@@ -153,6 +153,57 @@ void main() {
     expect(engine.said.last, 'Psalms 2');
   });
 
+  test('text that arrives after the reader has moved on is dropped', () async {
+    final slow = Completer<void>();
+    player.play(
+      sourceId: 9,
+      title: 'Psalms',
+      sections: _sections,
+      start: 0,
+      fetch: (id) async {
+        if (id == 1) await slow.future;
+        return _fetch(id);
+      },
+    );
+    await pumpEventQueue();
+    player.nextSection();
+    await pumpEventQueue();
+    expect(engine.said, ['Psalms 2']);
+
+    slow.complete();
+    await pumpEventQueue();
+    await engine.finish();
+    expect(engine.said.last, 'Why do the heathen rage?');
+    expect(player.position?.unitId, 2);
+  });
+
+  test('before the text arrives, skipping waits and pausing keeps the verse',
+      () async {
+    final slow = Completer<void>();
+    player.play(
+      sourceId: 9,
+      title: 'Psalms',
+      sections: _sections,
+      start: 0,
+      segment: 1,
+      fetch: (id) async {
+        await slow.future;
+        return _fetch(id);
+      },
+    );
+    await pumpEventQueue();
+    player.skipForward();
+    player.pause();
+    slow.complete();
+    await pumpEventQueue();
+    expect(engine.said, isEmpty);
+    expect(player.status, ReadAloudStatus.paused);
+
+    player.resume();
+    await pumpEventQueue();
+    expect(engine.said, ['But his delight is in the law.']);
+  });
+
   test('changing speed while reading says the line again at the new speed',
       () async {
     play();

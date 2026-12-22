@@ -311,10 +311,13 @@ class _CloudVoiceGroupsState extends State<_CloudVoiceGroups> {
   Future<void> _save(String value) async {
     try {
       await widget.engine.setElevenLabsKey(value);
+      // The reader may have gone back while the key was being saved.
+      if (!mounted) return;
       _key.clear();
       _failure = null;
       await widget.player.loadVoices();
     } catch (e) {
+      if (!mounted) return;
       setState(() => _failure = e.toString());
     }
   }

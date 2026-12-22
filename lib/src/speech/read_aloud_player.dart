@@ -56,7 +56,9 @@ class ReadAloudPlayer extends ChangeNotifier {
       _rate = rate;
       notifyListeners();
     });
-    onDevice?.onVoicesChanged = loadVoices;
+    onDevice
+      ?..onVoicesChanged = loadVoices
+      ..onRemoving = _letGoOfOnDeviceVoice;
   }
 
   final List<SpeechEngine> _engines;
@@ -99,6 +101,10 @@ class ReadAloudPlayer extends ChangeNotifier {
   ReadAloudFetch? _fetch;
   List<ReadAloudSection> _sections = const [];
   int _sectionIndex = 0;
+
+  /// The segment asked for in a section that hasn't loaded yet. Kept here, so
+  /// pausing before the text arrives doesn't lose the verse.
+  int? _startSegment;
   bool _loaded = false;
   List<SpeechUtterance> _script = const [];
   int _line = 0;
@@ -182,7 +188,8 @@ class ReadAloudPlayer extends ChangeNotifier {
     _script = const [];
     _line = 0;
     sectionTitle = sections[start].title ?? '';
-    _run(segment);
+    _startSegment = segment;
+    _run();
   }
 
   void pause() {
@@ -197,7 +204,14 @@ class ReadAloudPlayer extends ChangeNotifier {
     if (status != ReadAloudStatus.paused && status != ReadAloudStatus.failed) {
       return;
     }
-    _run(null);
+    _run();
+  }
+
+  /// The natural voices are being deleted: pause rather than go on asking a
+  /// model that has gone for the next line. Resuming uses whichever voice is
+  /// chosen by then.
+  void _letGoOfOnDeviceVoice() {
+    if (voice?.kind == SpeechVoiceKind.onDevice) pause();
   }
 
   void togglePlayback() => isPlaying ? pause() : resume();
@@ -216,7 +230,9 @@ class ReadAloudPlayer extends ChangeNotifier {
 
   /// On to the next verse or paragraph, or the next section after the last.
   void skipForward() {
-    if (!isActive) return;
+    // With no lines yet there is no verse to skip, and going by the count of
+    // them would skip the whole section.
+    if (!isActive || !_loaded) return;
     final current = _line < _script.length ? _script[_line].segment : null;
     var next = _line + 1;
     while (current != null &&
@@ -271,12 +287,13 @@ class ReadAloudPlayer extends ChangeNotifier {
     final wasPlaying = isPlaying;
     _cancelRun();
     _sectionIndex = index;
+    _startSegment = null;
     _loaded = false;
     _script = const [];
     _line = 0;
     sectionTitle = _sections[index].title ?? '';
     if (wasPlaying) {
-      _run(null);
+      _run();
     } else {
       status = ReadAloudStatus.paused;
       position = ReadAloudPosition(
@@ -287,7 +304,7 @@ class ReadAloudPlayer extends ChangeNotifier {
 
   void _restart() {
     _cancelRun();
-    _run(null);
+    _run();
   }
 
   void _restartOrMark() {
@@ -306,7 +323,7 @@ class ReadAloudPlayer extends ChangeNotifier {
     return Future.wait([for (final engine in _engines) engine.stop()]);
   }
 
-  Future<void> _run(int? segment) async {
+  Future<void> _run() async {
     _generation++;
     final generation = _generation;
     previewing = null;
@@ -325,18 +342,10 @@ class ReadAloudPlayer extends ChangeNotifier {
       return;
     }
 
-    var startSegment = segment;
     try {
       while (generation == _generation) {
         if (!_loaded) {
-          await _loadSection();
-          if (generation != _generation) return;
-          if (startSegment != null) {
-            final at =
-                _script.indexWhere((u) => (u.segment ?? -1) >= startSegment!);
-            _line = at < 0 ? 0 : at;
-          }
-          startSegment = null;
+          if (!await _loadSection(generation)) return;
         }
         if (_line >= _script.length) {
           if (_sectionIndex + 1 >= _sections.length) {
@@ -365,16 +374,22 @@ class ReadAloudPlayer extends ChangeNotifier {
     }
   }
 
-  Future<void> _loadSection() async {
+  /// Fetches the section to read. False when run [generation] was stopped or
+  /// replaced while it waited: the text is then for a section the reader has
+  /// left, and is dropped.
+  Future<bool> _loadSection(int generation) async {
     final section = _sections[_sectionIndex];
     sectionTitle = section.title ?? '';
     final unit = await _fetch?.call(section.id);
+    if (generation != _generation) return false;
     _loaded = true;
     _line = 0;
+    final from = _startSegment;
+    _startSegment = null;
     if (unit == null) {
       // A section that has gone (a pack change): read on past it.
       _script = const [];
-      return;
+      return true;
     }
     final content = unit.content;
     _script = speechScript(
@@ -382,6 +397,11 @@ class ReadAloudPlayer extends ChangeNotifier {
       content: content,
       passage: segmentPassage(content),
     );
+    if (from != null) {
+      final at = _script.indexWhere((u) => (u.segment ?? -1) >= from);
+      _line = at < 0 ? 0 : at;
+    }
+    return true;
   }
 
   void _finish() {

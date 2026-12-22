@@ -14,6 +14,10 @@ class SystemSpeechEngine extends SpeechEngine {
 
   FlutterTts? _tts;
 
+  /// Bumped by [stop], so a line still choosing its voice and speed knows it
+  /// was stopped before it was ever said.
+  int _token = 0;
+
   static bool get isSupported =>
       Platform.isAndroid ||
       Platform.isWindows ||
@@ -76,7 +80,9 @@ class SystemSpeechEngine extends SpeechEngine {
 
   @override
   Future<void> speak(String text, SpeechVoice voice, double rate) async {
+    final token = _token;
     final tts = await _engine();
+    if (token != _token) return;
     final parts = voice.id.substring(_prefix.length).split('|');
     await tts.setVoice({
       'name': parts.first,
@@ -84,11 +90,13 @@ class SystemSpeechEngine extends SpeechEngine {
     });
     // flutter_tts makes 0.5 every platform's natural pace.
     await tts.setSpeechRate((0.5 * rate).clamp(0.1, 1.0));
+    if (token != _token) return;
     await tts.speak(text);
   }
 
   @override
   Future<void> stop() async {
+    _token++;
     await _tts?.stop();
   }
 }

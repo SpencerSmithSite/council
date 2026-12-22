@@ -97,6 +97,19 @@ void main() {
           throwsA(isA<CloudSpeechException>()));
     });
 
+    test('an answer that is not sound is refused, not played', () {
+      final page = Uint8List.fromList(utf8.encode('<html>Sign in</html>'));
+      expect(() => CloudSpeechRequest.decode(page, CloudVoiceProvider.xai),
+          throwsA(isA<CloudSpeechException>()));
+      for (final rate in [1, 4000000000]) {
+        expect(
+            () => CloudSpeechRequest.decode(
+                wavBytes(Float32List(4), rate), CloudVoiceProvider.xai),
+            throwsA(isA<CloudSpeechException>()),
+            reason: 'at $rate samples a second');
+      }
+    });
+
     test('refusals say what to do', () {
       final e = CloudSpeechRequest.failure(
           401,
@@ -175,6 +188,58 @@ void main() {
       expect(voices.map((v) => v.name), ['Adam', 'Rachel']);
       expect(voices.last.id, 'cloud:elevenlabs:v2');
       expect(voices.last.detail, 'ElevenLabs · american, female');
+    });
+
+    test('a voice list that could not be fetched is asked for again', () async {
+      var online = false;
+      final engine = CloudSpeechEngine(
+        readKey: (a) async => a == 'api_key_elevenlabs' ? 'e' : null,
+        writeKey: (_, __) async {},
+        client: MockClient((_) async => online
+            ? http.Response(
+                jsonEncode({
+                  'voices': [
+                    {'voice_id': 'v1', 'name': 'Adam', 'labels': {}},
+                  ]
+                }),
+                200)
+            : http.Response('', 503)),
+        cacheDirectory: () async => cache,
+      );
+      expect(await engine.voices(), isEmpty);
+      online = true;
+      expect(await engine.voices(), hasLength(1));
+    });
+
+    test('a saved line that was cut short is fetched again', () async {
+      const voice = SpeechVoice(
+        id: 'cloud:xai:eve',
+        name: 'Eve',
+        detail: '',
+        kind: SpeechVoiceKind.cloud,
+        language: 'en-US',
+      );
+      final whole = wavBytes(Float32List(400), 24000);
+      final saved =
+          File('${cache.path}/${CloudSpeechEngine.cacheName('cloud:xai:eve|1.0|Amen.')}');
+      saved.writeAsBytesSync(whole.sublist(0, 200));
+      var fetched = 0;
+      final engine = CloudSpeechEngine(
+        readKey: (a) async => a == 'api_key_xai' ? 'x' : null,
+        writeKey: (_, __) async {},
+        client: MockClient((_) async {
+          fetched++;
+          return http.Response.bytes(whole, 200);
+        }),
+        cacheDirectory: () async => cache,
+      );
+      engine.prepare('Amen.', voice, 1);
+      for (var i = 0; i < 100 && saved.lengthSync() != whole.length; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(fetched, 1);
+      expect(saved.readAsBytesSync(), whole);
+      expect(cache.listSync(), hasLength(1), reason: 'no part file left');
     });
 
     test('the cache keeps the newest lines', () async {

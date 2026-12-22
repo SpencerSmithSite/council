@@ -140,6 +140,12 @@ class SupertonicStore {
 
   static const markerName = 'council-model.json';
 
+  /// How long the server may say nothing before the download is called
+  /// interrupted. What has arrived is kept, so trying again carries on.
+  static const stall = Duration(minutes: 1);
+  static const _interrupted = SupertonicDownloadException(
+      'the download was interrupted. Try again to continue where it stopped');
+
   static Future<SupertonicStore> standard() async {
     final support = await getApplicationSupportDirectory();
     return SupertonicStore(
@@ -242,7 +248,9 @@ class SupertonicStore {
     if (offset < file.bytes) {
       final request = http.Request('GET', SupertonicModel.url(file));
       if (offset > 0) request.headers['Range'] = 'bytes=$offset-';
-      final response = await _client.send(request);
+      final response = await _client
+          .send(request)
+          .timeout(stall, onTimeout: () => throw _interrupted);
       final IOSink sink;
       if (response.statusCode == 206 && offset > 0) {
         sink = part.openWrite(mode: FileMode.append);
@@ -256,7 +264,10 @@ class SupertonicStore {
       }
       var lastReported = offset;
       try {
-        await for (final chunk in response.stream) {
+        await for (final chunk in response.stream.timeout(stall,
+            onTimeout: (sink) => sink
+              ..addError(_interrupted)
+              ..close())) {
           if (isCancelled?.call() ?? false) throw const SupertonicCancelled();
           sink.add(chunk);
           offset += chunk.length;
@@ -273,8 +284,7 @@ class SupertonicStore {
       }
     }
     if (offset != file.bytes) {
-      throw const SupertonicDownloadException(
-          'the download was interrupted. Try again to continue where it stopped');
+      throw _interrupted;
     }
     final digest = await sha256.bind(part.openRead()).first;
     if (digest.toString() != file.sha256) {
