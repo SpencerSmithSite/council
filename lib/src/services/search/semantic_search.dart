@@ -62,14 +62,12 @@ class SemanticSearch {
 
     // Ask for more chunks than units wanted: several chunks of one long work
     // routinely occupy the top of the list, and they collapse to a single unit.
-    final matches = _index.search(vector, limit: limit * 6);
+    final matches =
+        _index.search(vector, limit: limit * 6, allowedUnitIds: allowedUnitIds);
 
     final units = <int>[];
     final seen = <int>{};
     for (final match in matches) {
-      if (allowedUnitIds != null && !allowedUnitIds.contains(match.contentUnitId)) {
-        continue;
-      }
       if (seen.add(match.contentUnitId)) {
         units.add(match.contentUnitId);
         if (units.length >= limit) break;

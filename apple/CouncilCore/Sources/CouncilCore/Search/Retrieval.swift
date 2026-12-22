@@ -346,9 +346,9 @@ public actor Retrieval {
     /// alone ties almost everything and `cu.id` decides which units survive
     /// the limit.
     ///
-    /// `withinSources` keeps the units to those sources (a chosen scope).
+    /// `within` keeps the units to a scope, chosen or named in the question.
     public nonisolated func searchByTags(_ tags: [String], limit: Int = 20,
-                                         withinSources: [Int]? = nil) async throws -> [ContentUnitRow] {
+                                         within: RecognisedEntities? = nil) async throws -> [ContentUnitRow] {
         // The Dart code never calls this with no tags; SQLite would accept the
         // empty `IN ()` and match nothing, which this says without a query.
         if tags.isEmpty { return [] }
@@ -362,7 +362,7 @@ public actor Retrieval {
                 DartText.lowercased(tag).unicodeScalars.map { $0 == " " ? "-" : $0 }))
             arguments += [slug]
         }
-        let filter = Self.sourceFilter(withinSources)
+        let filter = Self.scopeFilter(within)
         arguments += filter.arguments
         arguments += [limit]
         return try await database.read { [arguments] db in
@@ -405,6 +405,10 @@ public actor Retrieval {
     /// searched, and a thin result stays thin rather than falling back to the
     /// whole library. A question naming works inside it ("what does the
     /// Institutes say…" while kept to Calvin) narrows it further.
+    ///
+    /// A scope the question names holds for every ranking alike, so that
+    /// "what did Augustine say about baptism?" is answered from Augustine. The
+    /// whole library answers only when none of them finds anything in it.
     public func retrieve(_ query: String, limit: Int = 5, within: LibraryScope? = nil) async throws -> RAGRetrieval {
         // When a question names an author, work or tradition, that is a
         // constraint rather than another term to match. Without this, "what
@@ -425,34 +429,55 @@ public actor Retrieval {
         var proximityTerms = terms
         var proximityScope: RecognisedEntities? = scope
 
+        let isScoped = within != nil || !scope.isEmpty
         var lexicalCalls: [LexicalCall] = []
         var ftsResults: [ContentUnitRow]
-        if within != nil {
-            // Chosen, so no fallback: an empty answer from Calvin is the
-            // honest one when the reader asked for only Calvin.
+        if isScoped {
             let scoped = try await searchScoped(scopedMatch, scope: scope, limit: limit * 4)
             if let scoped { lexicalCalls.append(scoped) }
             ftsResults = scoped?.rows ?? []
-        } else if !scope.isEmpty {
-            let scoped = try await searchScoped(scopedMatch, scope: scope, limit: limit * 4)
-            if let scoped { lexicalCalls.append(scoped) }
-            ftsResults = scoped?.rows ?? []
-            // A scope the corpus can barely satisfy should narrow the answer,
-            // not empty it: fall back rather than returning nothing.
-            if ftsResults.count < 2 {
-                let unscoped = try await lexicalSearch(query, limit: limit * 2)
-                lexicalCalls += unscoped.calls
-                ftsResults = unscoped.rows
-                proximityTerms = QueryShaping.ftsTerms(query)
-                proximityScope = nil
-            }
         } else {
             let unscoped = try await lexicalSearch(query, limit: limit * 2)
             lexicalCalls += unscoped.calls
             ftsResults = unscoped.rows
-            proximityTerms = QueryShaping.ftsTerms(query)
+        }
+
+        let tags = QueryShaping.extractTags(query)
+        var tagResults = tags.isEmpty
+            ? [] : try await searchByTags(tags, limit: limit, within: isScoped ? scope : nil)
+
+        // Semantic ranking, when the model is available. This is what lets a
+        // question be answered by passages that share its meaning but not its
+        // words: "how is a person saved?" against confessional language about
+        // justification, which lexical search structurally can't reach.
+        //
+        // A scope that admits no units is not the same as no scope: it is an
+        // empty set, and semantic search returns nothing for it. In the core
+        // corpus that is every tradition but Scripture.
+        let semantic = self.semantic
+        let semanticLimit = limit * 4
+        var allowedUnitIds: Set<Int>?
+        var semanticUnits: [Int] = []
+        if let semantic {
+            allowedUnitIds = !isScoped ? nil : try await unitsInScope(scope)
+            semanticUnits = try await semantic.rankedUnits(
+                for: query, limit: semanticLimit, allowedUnitIds: allowedUnitIds)
+        }
+
+        // A named scope should narrow the answer, not empty it, so where it
+        // holds nothing for the question the whole library answers: a
+        // tradition none of whose works is on the device, say. Not so a chosen
+        // one: an empty answer from Calvin is the honest one when the reader
+        // asked for only Calvin.
+        if isScoped, within == nil, ftsResults.isEmpty, tagResults.isEmpty, semanticUnits.isEmpty {
+            let unscoped = try await lexicalSearch(query, limit: limit * 2)
+            lexicalCalls += unscoped.calls
+            ftsResults = unscoped.rows
+            tagResults = tags.isEmpty ? [] : try await searchByTags(tags, limit: limit)
             proximityScope = nil
         }
+        if !isScoped { proximityScope = nil }
+        if proximityScope == nil { proximityTerms = QueryShaping.ftsTerms(query) }
 
         // Passages holding two of the question's words close together: what
         // finds the line a question paraphrases (`proximityMatchQuery`).
@@ -468,31 +493,6 @@ public actor Retrieval {
             }
         }
         let proximityRows = proximityCall?.rows ?? []
-
-        let tags = QueryShaping.extractTags(query)
-        var tagResults: [ContentUnitRow] = []
-        if !tags.isEmpty {
-            tagResults = try await searchByTags(tags, limit: limit,
-                                                withinSources: within == nil ? nil : scope.sourceIds)
-        }
-
-        // Semantic ranking, when the model is available. This is what lets a
-        // question be answered by passages that share its meaning but not its
-        // words: "how is a person saved?" against confessional language about
-        // justification, which lexical search structurally can't reach.
-        //
-        // A scope that admits no units is not the same as no scope: it is an
-        // empty set, and semantic search returns nothing for it. In the core
-        // corpus that is every tradition but Scripture.
-        let semantic = self.semantic
-        let semanticLimit = limit * 4
-        var allowedUnitIds: Set<Int>?
-        var semanticUnits: [Int] = []
-        if let semantic {
-            allowedUnitIds = scope.isEmpty ? nil : try await unitsInScope(scope)
-            semanticUnits = try await semantic.rankedUnits(
-                for: query, limit: semanticLimit, allowedUnitIds: allowedUnitIds)
-        }
 
         // Fuse the rankings by reciprocal rank. BM25 and cosine sit on
         // incomparable scales, so rank position is what can be combined
@@ -652,25 +652,27 @@ public actor Retrieval {
                                           limit: Int,
                                           kind: LexicalCall.Kind = .ftsScoped) async throws -> LexicalCall? {
         if match.isEmpty { return nil }
-        // Callers only scope when something was recognised; an empty clause
-        // would be `AND ()`, a syntax error.
-        precondition(!scope.isEmpty, "searchScoped needs a non-empty scope")
+        // A scope with no works in it admits nothing, rather than everything.
+        if scope.isEmpty { return nil }
+        let rows = try await searchFTS(match, filter: Self.scopeFilter(scope), limit: limit)
+        return LexicalCall(kind: kind, limit: limit, rows: rows)
+    }
 
+    /// ` AND (…)` for a scope and its arguments, or nothing for no scope.
+    private static func scopeFilter(_ scope: RecognisedEntities?) -> (sql: String, arguments: StatementArguments) {
+        guard let scope else { return ("", []) }
+        if scope.isEmpty { return ("\n  AND 0", []) }
         var clauses: [String] = []
         var arguments: StatementArguments = []
         if !scope.sourceIds.isEmpty {
-            clauses.append("s.id IN (\(Self.marks(scope.sourceIds.count)))")
+            clauses.append("s.id IN (\(marks(scope.sourceIds.count)))")
             arguments += StatementArguments(scope.sourceIds)
         }
         if !scope.traditionIds.isEmpty {
-            clauses.append("s.tradition_id IN (\(Self.marks(scope.traditionIds.count)))")
+            clauses.append("s.tradition_id IN (\(marks(scope.traditionIds.count)))")
             arguments += StatementArguments(scope.traditionIds)
         }
-        let scopeClause = clauses.joined(separator: " OR ")
-
-        let rows = try await searchFTS(match,
-            filter: (sql: "\n  AND (\(scopeClause))", arguments: arguments), limit: limit)
-        return LexicalCall(kind: kind, limit: limit, rows: rows)
+        return ("\n  AND (\(clauses.joined(separator: " OR ")))", arguments)
     }
 
     /// The content unit ids a recognised scope admits.

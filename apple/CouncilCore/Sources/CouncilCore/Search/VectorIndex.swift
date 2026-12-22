@@ -154,7 +154,11 @@ public struct VectorIndex: Sendable {
     /// Insertion into the top list is stable — a later chunk with an equal
     /// score goes after the earlier one — and a chunk is admitted while the
     /// list is short or when it strictly beats the current last place.
-    public func search(query: [Float], limit: Int = 20) -> [ChunkMatch] {
+    ///
+    /// `allowedUnitIds` is applied before the cut to `limit`, not after: the
+    /// nearest chunks of the whole library can all be outside a narrow scope,
+    /// and that is no sign that nothing inside it is near.
+    public func search(query: [Float], limit: Int = 20, allowedUnitIds: Set<Int>? = nil) -> [ChunkMatch] {
         precondition(query.count == Self.dims, "query must be \(Self.dims)-dimensional")
         // Dart throws on an empty list here (`best.last`); nothing asked for
         // is a valid answer.
@@ -176,6 +180,7 @@ public struct VectorIndex: Sendable {
         vectors.withUnsafeBufferPointer { vectors in
             q.withUnsafeBufferPointer { q in
                 for i in 0..<chunkIds.count {
+                    if let allowedUnitIds, !allowedUnitIds.contains(Int(unitIds[i])) { continue }
                     let base = i * dims
                     var dot = 0.0
                     for d in 0..<dims {
@@ -214,7 +219,7 @@ public struct VectorIndex: Sendable {
     /// returning Carthage and Nicaea. An empty set is a scope that admits
     /// nothing, and returns nothing; `nil` is no scope.
     public func rankedUnits(query: [Float], limit: Int = 30, allowedUnitIds: Set<Int>? = nil) -> [Int] {
-        Self.rankedUnits(from: search(query: query, limit: limit * 6),
+        Self.rankedUnits(from: search(query: query, limit: limit * 6, allowedUnitIds: allowedUnitIds),
                          limit: limit, allowedUnitIds: allowedUnitIds)
     }
 

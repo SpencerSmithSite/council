@@ -212,8 +212,10 @@ void main() {
     expect(find.text('Found in Augustine of Hippo, not Martin Luther.'),
         findsOneWidget);
     expect(find.text('Augustine of Hippo · The Confessions'), findsOneWidget);
-    // Augustine's passage and Spurgeon's both hold it; Luther's doesn't.
-    expect(find.text('Exact'), findsNWidgets(2));
+    // The question names Luther, so the rest is his, and his doesn't hold it.
+    // Augustine's is there because the line was looked for everywhere.
+    expect(find.text('Exact'), findsOneWidget);
+    expect(find.text('Sermons'), findsNothing);
     expect(find.text('Close'), findsNothing);
 
     // The model was given Augustine's words.

@@ -1,8 +1,26 @@
 import 'package:council/src/services/database_service.dart';
 import 'package:council/src/services/search/entity_recogniser.dart';
 import 'package:council/src/services/search/library_scope.dart';
+import 'package:council/src/services/search/semantic_search.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// Ranks the units it is given, those the scope allows.
+class _Meaning implements SemanticSearch {
+  _Meaning(this.ranking);
+  final List<int> ranking;
+
+  @override
+  Future<List<int>> rankedUnits(String query,
+          {int limit = 30, Set<int>? allowedUnitIds}) async =>
+      [
+        for (final id in ranking)
+          if (allowedUnitIds == null || allowedUnitIds.contains(id)) id,
+      ];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 /// Keeping Search and Ask inside one author or work.
 ///
@@ -185,6 +203,46 @@ void main() {
     });
   });
 
+  group('Ask when the question names someone', () {
+    Future<Set<String?>> authors(String question) async => {
+          for (final row in await db.searchForRAG(question, limit: 6))
+            row['source_author'] as String?,
+        };
+
+    test('passages on the subject come from them alone', () async {
+      // Calvin's unit 100 carries the tag too, and used to come in by it.
+      expect(await authors('what does Thomas Aquinas say about grace?'),
+          {'Thomas Aquinas'});
+      expect(await authors('what does Calvin say about grace?'),
+          {'John Calvin'});
+    });
+
+    test('and from a tradition alone, when that is what is named', () async {
+      expect(await authors('what do Catholics teach about grace?'),
+          {'Thomas Aquinas'});
+    });
+
+    test('and what shares the meaning, not the words, does too', () async {
+      db.semantic = _Meaning([100, 200, 201]);
+      final rows = await db
+          .searchForRAG('what does Aquinas say about habits?', limit: 6);
+      expect(rows.map((r) => r['id']).toSet(), {200, 201});
+    });
+
+    test('the whole library answers when there is nothing of theirs',
+        () async {
+      await corpus.insert('sources', {
+        'id': 40,
+        'title': 'Letters',
+        'author': 'Ignatius Loyola',
+        'tradition_id': 2,
+      });
+      db.invalidateRecogniser();
+      expect(await authors('what does Loyola say about grace?'),
+          containsAll(['John Calvin', 'Thomas Aquinas']));
+    });
+  });
+
   group('Ask within a scope', () {
     test('answers only from the chosen author', () async {
       final calvin = LibraryScope.forAuthor('John Calvin', shelf())!;
@@ -232,7 +290,7 @@ void main() {
     test('tag matches are kept inside the scope', () async {
       final calvin = LibraryScope.forAuthor('John Calvin', shelf())!;
       final rows = await db
-          .searchByTags(['grace'], limit: 10, withinSources: calvin.sourceIds);
+          .searchByTags(['grace'], limit: 10, within: RecognisedEntities(sourceIds: calvin.sourceIds.toSet()));
       expect(rows.map((r) => r['id']), [100]);
       final all = await db.searchByTags(['grace'], limit: 10);
       expect(all.map((r) => r['id']), [100, 200]);

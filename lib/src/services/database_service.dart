@@ -522,11 +522,11 @@ class DatabaseService {
   /// Nearly every tagged unit matches exactly one tag, so `tag_matches` alone
   /// ties almost everything and `cu.id` decides which units survive the limit.
   ///
-  /// [withinSources] keeps the units to those sources (a chosen scope).
+  /// [within] keeps the units to a scope, chosen or named in the question.
   Future<List<Map<String, dynamic>>> searchByTags(List<String> tags,
-      {int limit = 20, Iterable<int>? withinSources}) async {
+      {int limit = 20, RecognisedEntities? within}) async {
     final placeholders = tags.map((_) => '?').join(',');
-    final filter = _sourceFilter(withinSources);
+    final filter = _scopeFilter(within);
     final results = await database.rawQuery('''
       SELECT $_contentUnitColumns, COUNT(ct.tag_id) as tag_matches
       FROM content_units cu
@@ -614,31 +614,30 @@ class DatabaseService {
     RecognisedEntities scope, {
     int limit = 20,
   }) async {
-    if (match.isEmpty) return const [];
+    if (match.isEmpty || scope.isEmpty) return const [];
+    return _searchFts(match, _scopeFilter(scope), limit: limit);
+  }
 
-    final clauses = <String>[];
-    final args = <Object?>[match];
-
-    if (scope.sourceIds.isNotEmpty) {
-      final marks = List.filled(scope.sourceIds.length, '?').join(',');
-      clauses.add('s.id IN ($marks)');
-      args.addAll(scope.sourceIds);
-    }
-    if (scope.traditionIds.isNotEmpty) {
-      final marks = List.filled(scope.traditionIds.length, '?').join(',');
-      clauses.add('s.tradition_id IN ($marks)');
-      args.addAll(scope.traditionIds);
-    }
-    args.add(limit);
-
-    // Sources OR traditions: naming both ("what does the Belgic Confession
-    // say, and Reformed teaching generally") should widen the scope, not
-    // demand a passage satisfy both at once.
-    final scopeClause = clauses.join(' OR ');
-
-    return _searchFts(match,
-        (sql: '\n  AND ($scopeClause)', args: args.sublist(1, args.length - 1)),
-        limit: limit);
+  /// ` AND (…)` for a scope and its arguments, or nothing for no scope.
+  ///
+  /// Sources OR traditions: naming both ("what does the Belgic Confession
+  /// say, and Reformed teaching generally") should widen the scope, not demand
+  /// a passage satisfy both at once.
+  static ({String sql, List<Object?> args}) _scopeFilter(
+      RecognisedEntities? scope) {
+    if (scope == null) return (sql: '', args: const []);
+    // An empty scope admits nothing, rather than everything.
+    if (scope.isEmpty) return (sql: '\n  AND 0', args: const []);
+    String marks(Set<int> ids) => List.filled(ids.length, '?').join(',');
+    final clauses = [
+      if (scope.sourceIds.isNotEmpty) 's.id IN (${marks(scope.sourceIds)})',
+      if (scope.traditionIds.isNotEmpty)
+        's.tradition_id IN (${marks(scope.traditionIds)})',
+    ];
+    return (
+      sql: '\n  AND (${clauses.join(' OR ')})',
+      args: [...scope.sourceIds, ...scope.traditionIds],
+    );
   }
 
   /// Combined search: FTS5 + tag-based for best RAG results
@@ -648,6 +647,10 @@ class DatabaseService {
   /// searched, and a thin result stays thin rather than falling back to the
   /// whole library. A question naming works inside it ("what does the
   /// Institutes say…" while kept to Calvin) narrows it further.
+  ///
+  /// A scope the question names holds for every ranking alike, so that "what
+  /// did Augustine say about baptism?" is answered from Augustine. The whole
+  /// library answers only when none of them finds anything in it.
   Future<List<Map<String, dynamic>>> searchForRAG(String query,
       {int limit = 5, LibraryScope? within}) async {
     // When a question names an author, work or tradition, that is a constraint
@@ -668,25 +671,47 @@ class DatabaseService {
     var proximityTerms = terms;
     RecognisedEntities? proximityScope = scope;
 
-    List<Map<String, dynamic>> ftsResults;
-    if (within != null) {
-      // Chosen, so no fallback: an empty answer from Calvin is the honest one
-      // when the reader asked for only Calvin.
-      ftsResults = await _searchScoped(scopedMatch, scope, limit: limit * 4);
-    } else if (scope.isNotEmpty) {
-      ftsResults = await _searchScoped(scopedMatch, scope, limit: limit * 4);
-      // A scope the corpus can barely satisfy should narrow the answer, not
-      // empty it — fall back rather than returning nothing.
-      if (ftsResults.length < 2) {
-        ftsResults = await search(query, limit: limit * 2);
-        proximityTerms = _ftsTerms(query);
-        proximityScope = null;
-      }
-    } else {
+    final scoped = within != null || scope.isNotEmpty;
+    var ftsResults = scoped
+        ? await _searchScoped(scopedMatch, scope, limit: limit * 4)
+        : await search(query, limit: limit * 2);
+
+    // Extract potential tags from query, and the units that carry them.
+    final queryTags = extractTags(query);
+    Future<List<Map<String, dynamic>>> tagged(RecognisedEntities? inside) async =>
+        queryTags.isEmpty
+            ? const []
+            : await searchByTags(queryTags, limit: limit, within: inside);
+    var tagResults = await tagged(scoped ? scope : null);
+
+    // Semantic ranking, when the model is available. This is what lets a
+    // question be answered by passages that share its meaning but not its
+    // words — "how is a person saved?" against confessional language about
+    // justification, which lexical search structurally cannot reach.
+    List<int> semanticUnits = const [];
+    if (semantic != null) {
+      semanticUnits = await semantic!.rankedUnits(
+        query,
+        limit: limit * 4,
+        allowedUnitIds: scoped ? await _unitsInScope(scope) : null,
+      );
+    }
+
+    // A named scope should narrow the answer, not empty it, so where it holds
+    // nothing for the question the whole library answers: a tradition none of
+    // whose works is on the device, say. Not so a chosen one: an empty answer
+    // from Calvin is the honest one when the reader asked for only Calvin.
+    if (scoped &&
+        within == null &&
+        ftsResults.isEmpty &&
+        tagResults.isEmpty &&
+        semanticUnits.isEmpty) {
       ftsResults = await search(query, limit: limit * 2);
-      proximityTerms = _ftsTerms(query);
+      tagResults = await tagged(null);
       proximityScope = null;
     }
+    if (!scoped) proximityScope = null;
+    if (proximityScope == null) proximityTerms = _ftsTerms(query);
 
     // Passages holding two of the question's words close together: what
     // finds the line a question paraphrases ([proximityMatchQuery]).
@@ -698,30 +723,6 @@ class DatabaseService {
                 limit: limit * 4)
             : await _searchScoped(proximityMatch, proximityScope,
                 limit: limit * 4);
-
-    // Extract potential tags from query
-    final queryTags = extractTags(query);
-    
-    // Get tag-based results if we have tags
-    List<Map<String, dynamic>> tagResults = [];
-    if (queryTags.isNotEmpty) {
-      tagResults = await searchByTags(queryTags,
-          limit: limit,
-          withinSources: within == null ? null : scope.sourceIds);
-    }
-    
-    // Semantic ranking, when the model is available. This is what lets a
-    // question be answered by passages that share its meaning but not its
-    // words — "how is a person saved?" against confessional language about
-    // justification, which lexical search structurally cannot reach.
-    List<int> semanticUnits = const [];
-    if (semantic != null) {
-      semanticUnits = await semantic!.rankedUnits(
-        query,
-        limit: limit * 4,
-        allowedUnitIds: scope.isNotEmpty ? await _unitsInScope(scope) : null,
-      );
-    }
 
     // Fuse the two rankings by reciprocal rank. BM25 and cosine sit on
     // incomparable scales, so rank position is what can be combined without

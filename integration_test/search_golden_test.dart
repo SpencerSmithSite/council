@@ -332,10 +332,18 @@ Map<String, Object?> _ragStages(
         '\n${unclassified.first.sql}');
   }
 
-  const lexicalKinds = {'ftsScoped', 'phrase', 'near', 'fts', 'like'};
-  final lexicalCalls = before.where((c) => lexicalKinds.contains(c.kind));
-  final tagCalls = before.where((c) => c.kind == 'tags').toList();
-  final proximityCalls = before.where((c) => c.kind == 'proximity').toList();
+  // Every ranking looks inside the scope a question names. Only when none of
+  // them finds anything there do FTS and the tags run again
+  // over the whole library, after semantic search. A scoped query after it is
+  // a named tradition's (`namedTraditionCalls`).
+  const wholeLibrary = {'phrase', 'near', 'fts', 'like'};
+  final lexicalCalls = [
+    ...before
+        .where((c) => c.kind == 'ftsScoped' || wholeLibrary.contains(c.kind)),
+    ...after.where((c) => wholeLibrary.contains(c.kind)),
+  ];
+  final tagCalls = calls.where((c) => c.kind == 'tags').toList();
+  final proximityCalls = calls.where((c) => c.kind == 'proximity').toList();
   final proximity = proximityCalls.isEmpty ? null : proximityCalls.single;
   final semantic = calls[semanticAt];
 
@@ -348,7 +356,7 @@ Map<String, Object?> _ragStages(
       : lexicalCalls.last.kind == 'ftsScoped'
           ? lexicalCalls.last.ids
           : unscopedIds;
-  final tags = tagCalls.isEmpty ? <int>[] : tagCalls.single.ids;
+  final tags = tagCalls.isEmpty ? <int>[] : tagCalls.last.ids;
 
   return {
     'lexicalCalls': [

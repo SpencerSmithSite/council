@@ -134,6 +134,58 @@ private func fixture() throws -> DatabaseQueue {
         #expect(try await retrieval.search("grace", within: nothing).isEmpty)
     }
 
+    // MARK: Ask, when the question names someone
+
+    private func authors(_ question: String, _ retrieval: Retrieval) async throws -> Set<String> {
+        Set(try await retrieval.searchForRAG(question, limit: 6).compactMap(\.sourceAuthor))
+    }
+
+    @Test func aQuestionNamingAnAuthorIsAnsweredFromThemAlone() async throws {
+        let retrieval = Retrieval(database: try fixture())
+        // Calvin's unit 100 carries the tag too, and used to come in by it.
+        #expect(try await authors("what does Thomas Aquinas say about grace?", retrieval) == ["Thomas Aquinas"])
+        #expect(try await authors("what does Calvin say about grace?", retrieval) == ["John Calvin"])
+        #expect(try await authors("what do Catholics teach about grace?", retrieval) == ["Thomas Aquinas"])
+    }
+
+    @Test func theWholeLibraryAnswersWhenThereIsNothingOfTheirs() async throws {
+        let database = try fixture()
+        try await database.write { db in
+            try db.execute(sql: """
+                INSERT INTO sources (id, title, author, tradition_id) VALUES (40, 'Letters', 'Ignatius Loyola', 2)
+                """)
+        }
+        let found = try await authors("what does Loyola say about grace?", Retrieval(database: database))
+        #expect(found.isSuperset(of: ["John Calvin", "Thomas Aquinas"]))
+    }
+
+    /// Before the nearest are cut to a number, not after: the best of a small
+    /// work stay findable however many of the rest of the library are nearer.
+    @Test func meaningIsRankedInsideTheScope() throws {
+        let database = try DatabaseQueue()
+        let chunks: [(id: Int, nearness: UInt8)] = (1...50).map { ($0, 127) } + [(98, 60), (99, 90)]
+        try database.write { db in
+            try db.execute(sql: """
+                CREATE TABLE chunk_embeddings (chunk_id INTEGER PRIMARY KEY, vector BLOB);
+                CREATE TABLE content_chunks (id INTEGER PRIMARY KEY, content_unit_id INTEGER,
+                    char_start INTEGER, char_end INTEGER);
+                """)
+            for (id, nearness) in chunks {
+                var vector = Data(count: VectorIndex.dims)
+                vector[0] = nearness
+                try db.execute(sql: "INSERT INTO chunk_embeddings VALUES (?, ?)", arguments: [id, vector])
+                try db.execute(sql: "INSERT INTO content_chunks VALUES (?, ?, 0, 1)", arguments: [id, id])
+            }
+        }
+        let index = try database.read { try VectorIndex.load(from: $0) }
+        var question = [Float](repeating: 0, count: VectorIndex.dims)
+        question[0] = 1
+        #expect(index.search(query: question, limit: 10, allowedUnitIds: [98, 99]).map(\.contentUnitId) == [99, 98])
+        #expect(index.rankedUnits(query: question, limit: 1, allowedUnitIds: [98]) == [98])
+        #expect(index.search(query: question, limit: 10, allowedUnitIds: []).isEmpty)
+        #expect(index.search(query: question, limit: 10).count == 10)
+    }
+
     // MARK: Ask
 
     @Test func answersOnlyFromTheChosenAuthor() async throws {
@@ -176,7 +228,8 @@ private func fixture() throws -> DatabaseQueue {
     @Test func tagMatchesAreKeptInsideTheScope() async throws {
         let retrieval = Retrieval(database: try fixture())
         let calvin = try #require(LibraryScope.author("John Calvin", in: shelf))
-        #expect(try await retrieval.searchByTags(["grace"], limit: 10, withinSources: calvin.sourceIds).map(\.id)
+        #expect(try await retrieval.searchByTags(["grace"], limit: 10,
+                                                 within: RecognisedEntities(sourceIds: calvin.sourceIds)).map(\.id)
             == [100])
         #expect(try await retrieval.searchByTags(["grace"], limit: 10).map(\.id) == [100, 200])
     }
