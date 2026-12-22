@@ -22,6 +22,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = Path(__file__).resolve().parent.parent
 
 import build_daily_quotes  # noqa: E402
 import build_packs  # noqa: E402
@@ -29,6 +30,7 @@ import build_scripture_index as scripture_index  # noqa: E402
 import html_text  # noqa: E402
 import ingest_catechisms as catechisms  # noqa: E402
 import ingest_ccel as ccel  # noqa: E402
+import ingest_gutenberg_library as library  # noqa: E402
 import load_ccel  # noqa: E402
 import ingest_reformation as reformation  # noqa: E402
 import ingest_orthodox as orthodox  # noqa: E402
@@ -350,6 +352,60 @@ def test_ledger_keys():
           ledger["sources"]["3"]["count"], 1)
     check("the format is stamped so an old ledger cannot be misread",
           ledger["format"], build_packs.LEDGER_FORMAT)
+    conn.close()
+
+
+def test_pack_assignment():
+    """A series by many hands goes to its own pack by title, ahead of authors.
+
+    The Expositor's Bible has some thirty authors across six traditions, and
+    Maclaren's Expositions would otherwise fall into the Baptist pack. Captain
+    asked (2026-12-21) for both as their own downloads under Commentaries, so
+    their fragments match a title prefix and sit before every author and
+    tradition fragment. Checked against the real packs.json, not a copy, so a
+    reordering that lets an author fragment claim them first fails here.
+    """
+    packs = json.loads((ROOT / "tools" / "data" / "packs.json").read_text())["fragments"]
+    conn = sqlite3.connect(":memory:")
+    conn.executescript("""
+        CREATE TABLE traditions (id INTEGER PRIMARY KEY, slug TEXT);
+        CREATE TABLE sources (id INTEGER PRIMARY KEY, title TEXT, author TEXT,
+                              tradition_id INTEGER);
+        INSERT INTO traditions VALUES (1, 'baptist'), (2, 'reformed'), (3, 'anglican'),
+                                      (4, 'universal');
+        INSERT INTO sources VALUES
+          (1, 'The Expositor''s Bible: The Psalms, Vol. 1', 'Alexander Maclaren', 1),
+          (2, 'The Expositor''s Bible: The Gospel of St. John', 'Marcus Dods', 2),
+          (3, 'Expositions of Holy Scripture: Genesis', 'Alexander Maclaren', 1),
+          (4, 'Sermons Preached in Manchester', 'Alexander Maclaren', 1),
+          (5, 'Morning and Evening', 'Charles Haddon Spurgeon', 1),
+          (6, 'The Book of Common Prayer', NULL, 3),
+          (7, NULL, NULL, NULL),
+          (8, 'Bible Atlas: A Manual of Biblical Geography and History', 'Jesse Lyman Hurlbut', 4),
+          (9, 'Names and Places in the Old and New Testament and Apocrypha', 'George Armstrong', 4),
+          (10, 'The Holy Bible: King James Version', NULL, 4);
+    """)
+    assignment = build_packs.assign_sources(conn, packs)
+    check("pack assignment by title prefix, then author, then tradition",
+          [assignment[i] for i in range(1, 8)],
+          ["f-expositors-bible", "f-expositors-bible", "f-maclaren-expositions",
+           "f-baptist", "f-spurgeon", "f-anglican", "core"])
+    # Filed under Universal, as the bundled King James is, so nothing but their
+    # titles keeps them out of core (Captain, 2026-12-22: a pack of their own).
+    check("Bible reference works go to their own pack, and the KJV stays in core",
+          [assignment[i] for i in (8, 9, 10)],
+          ["f-bible-reference", "f-bible-reference", "core"])
+    commentaries = [c for c in json.loads(
+        (ROOT / "tools" / "data" / "packs.json").read_text())["collections"]
+        if c["kind"] == "commentary"]
+    check("each commentary series is its own collection",
+          [c["fragments"] for c in commentaries],
+          [["f-expositors-bible"], ["f-maclaren-expositions"]])
+    check("Bible Reference is a collection of its own",
+          [(c["kind"], c["fragments"]) for c in json.loads(
+              (ROOT / "tools" / "data" / "packs.json").read_text())["collections"]
+           if c["id"] == "bible-reference"],
+          [("other", ["f-bible-reference"])])
     conn.close()
 
 
@@ -836,6 +892,331 @@ def test_wesley_notes():
           refused, True)
 
 
+# --- the Project Gutenberg library -------------------------------------------
+
+LIBRARY_SAMPLE = """\ufeffThe Project Gutenberg eBook of A Sample
+
+This eBook is for the use of anyone anywhere in the United States.
+
+*** START OF THE PROJECT GUTENBERG EBOOK A SAMPLE ***
+
+Produced by A. Volunteer and the Online Distributed Proofreading Team
+at https://www.pgdp.net
+
+
+A SAMPLE
+
+LONDON
+1890
+
+
+
+
+CONTENTS
+
+CHAPTER I. The First                1
+CHAPTER II. The Second              9
+
+
+
+
+CHAPTER I
+
+THE FIRST
+
+{first}
+
+[Illustration: A plate.]
+
+\u2666 It closes[1] with a marked word that the printer set wrongly, and which
+the volunteer put right.
+
+    \u2666 \u201cwrnogly\u201d replaced with \u201cwrongly\u201d
+
+[1] The author's own note.
+
+
+
+
+CHAPTER II
+
+THE SECOND
+
+{second}
+
+
+*** END OF THE PROJECT GUTENBERG EBOOK A SAMPLE ***
+
+Updated editions will replace the previous one.
+"""
+
+
+def test_gutenberg_library_parser():
+    """A volunteer's mark at the start of a line once took the paragraph with
+    it, and a note belongs at the end of the unit that calls it."""
+    print("Project Gutenberg library: one book")
+    words = "The first chapter says a plain thing at some length. " * 40
+    sample = LIBRARY_SAMPLE.replace("{first}", words).replace("{second}", words.replace("first", "second"))
+    work = {"group": "sample", "id": 1, "title": "A Sample", "author": "A. Writer", "date": "1890",
+            "tradition": "Anglican", "kind": "Treatise", "published": 1890}
+    kept = library.source_text
+    library.source_text = lambda number: sample
+    try:
+        record = library.parse_work(work)
+    finally:
+        library.source_text = kept
+    text = "\n".join(u["content"] for u in record["units"])
+    check("a unit to a chapter", len(record["units"]), 2)
+    check("chapters keep their names", ["First" in record["units"][0]["title"],
+                                        "Second" in record["units"][1]["title"]], [True, True])
+    check("the text after a volunteer's mark is kept", "It closes" in text and "\u2666" not in text, True)
+    check("the volunteer's correction is not", "replaced with" in text, False)
+    check("a note ends the unit that calls it",
+          record["units"][0]["content"].rstrip().endswith("The author's own note."), True)
+    check("plates, contents and credits are gone",
+          [w for w in ("Illustration", "CONTENTS", "Produced by", "pgdp", "LONDON") if w in text], [])
+    check("Gutenberg's header and footer are gone", library.BOILERPLATE.search(text), None)
+
+
+LEFTOVER = re.compile(r"\[blank page\]|\[tr\. ?note|^stereotyped by|^transcriber.s changes|"
+                      r"^footnote \d+ amended|crown 8vo\. price", re.I | re.M)
+
+
+def test_gutenberg_library_leftovers():
+    """What a book's printer or transcriber set round it is not the work.
+
+    Found in the first load (2026-12-21), before it was published: a title-page
+    line that became the start of 195 headings, a bookseller's proposal and an
+    index of first lines that had become units, and transcribers' asides. Each
+    sample is the shape of the book's own page, read with that work's settings.
+    """
+    print("Project Gutenberg library: leftovers")
+    words = "A sentence of the author's own stands here at some length. " * 40
+
+    def parsed(number, body):
+        work = next(w for w in library.WORKS if number in library.ids_of(w))
+        kept = library.source_text
+        library.source_text = lambda _: (
+            "*** START OF THE PROJECT GUTENBERG EBOOK A SAMPLE ***\n\n\n" + body +
+            "\n\n\n\n*** END OF THE PROJECT GUTENBERG EBOOK A SAMPLE ***\n")
+        try:
+            return library.parse_work(work)["units"]
+        finally:
+            library.source_text = kept
+
+    # The series and publisher's pages come first, so the title page's last lines
+    # are past the few divisions that are taken for one without being told.
+    units = parsed(30410, f"""CLARK'S FOREIGN THEOLOGICAL LIBRARY
+
+
+
+
+SECOND SERIES.
+VOL. I.
+
+
+
+
+Hengstenberg's Christology of the Old Testament.
+VOL. I.
+
+
+
+
+EDINBURGH:
+T. & T. CLARK, 38, GEORGE STREET.
+
+
+
+
+MURRAY AND GIBB, EDINBURGH,
+PRINTERS TO HER MAJESTY'S STATIONERY OFFICE.
+
+
+
+
+CHRISTOLOGY
+
+
+
+BY
+E. W. HENGSTENBERG,
+DR. AND PROF. OF THEOL. IN BERLIN.
+
+
+
+SECOND EDITION, GREATLY IMPROVED.
+
+
+
+Translated from the German,
+BY THE
+REV. THEODORE MEYER.
+
+MDCCCLXVIII.
+
+[Pg 4]
+[Blank page]
+
+
+
+LIST OF CONTENTS.
+
+Translator's Preface,                    7
+
+
+
+TRANSLATOR'S PREFACE.
+
+
+{words}
+
+[Pg 8]
+[Blank page]
+
+
+
+THE PROPHET HOSEA.
+
+
+{words}
+""")
+    check("Hengstenberg I: no title-page line in a heading",
+          [u["title"] for u in units if re.search("edition|hengstenberg", u["title"], re.I)], [])
+    check("Hengstenberg I: the headings themselves are kept",
+          [any(name in u["title"] for u in units) for name in ("Preface", "Hosea")], [True, True])
+    check("Hengstenberg I: no mark for a blank page",
+          [u["title"] for u in units if "Blank page" in u["content"]], [])
+
+    units = parsed(64185, f"""1815
+
+
+
+
+Quest. CXXXIV. What is the sixth Commandment?
+
+
+{words}
+
+END OF THE THIRD VOLUME.
+
+
+
+
+DR. SCOTT\u2019S
+
+ANSWER TO THE BISHOP OF LINCOLN.
+
+
+PROPOSALS
+
+BY W. W. WOODWARD, PHILADELPHIA,
+
+_FOR PUBLISHING BY SUBSCRIPTION_,
+
+{words.replace("author", "bookseller")}
+""")
+    text = "\n".join(u["title"] + u["content"] for u in units)
+    check("Ridgley III: the last question is kept, the proposal after it is not",
+          ["author's own" in text, bool(re.search("Woodward|bookseller", text, re.I))], [True, False])
+
+    units = parsed(31157, f"""MCMIV
+
+
+
+
+PREFACE
+
+
+{words}
+
+
+
+
+Stichera
+
+
+All hail, life-bearing Cross,
+The trophy of the good,
+{words}
+
+
+
+
+INDEX OF FIRST LINES
+
+
+
+
+All hail, Life-bearing Cross,                                        29
+All human things decay,                                              17
+At early dawn with pious thought,                                    45
+Before Thy Cross we take our place,                                  26
+Blessed art Thou, O Christ our God,                                  36
+Come let us sing with joyful mirth,                                  69
+
+
+
+
+BY THE SAME AUTHOR
+
+_Recently Published. Crown 8vo. Price 1s. 6d. net._
+
+
+
+
+Hymns of the Holy Eastern Church.
+
+{words.replace("author", "bookseller")}
+""")
+    text = "\n".join(u["title"] + u["content"] for u in units)
+    check("Brownlie: the hymn is kept, the index and the advertisement are not",
+          ["trophy of the good" in text, bool(re.search("All human things|bookseller|Recently", text))],
+          [True, False])
+
+
+def test_gutenberg_library_units():
+    """Every work's size against tools/data/gutenberg_library_counts.json. Two
+    units files are too large for git; they are checked where they have been
+    built, and the declarations are checked everywhere."""
+    print("Project Gutenberg library: units")
+    counts = json.loads((library.DATA / "gutenberg_library_counts.json").read_text(encoding="utf-8"))
+    check("every declared work has a count, and no other",
+          sorted((w["group"], w["title"]) for w in library.WORKS),
+          sorted((g, t) for g, titles in counts.items() for t in titles))
+    taken = {n for w in library.WORKS for n in library.ids_of(w)}
+    check("every tradition is one the loader knows",
+          sorted({w["tradition"] for w in library.WORKS} - {f["name"] for f in json.loads(
+              (library.DATA / "traditions.json").read_text(encoding="utf-8"))["families"]}), [])
+    check("nothing is both taken and left out", sorted(taken & set(library.LEFT_OUT)), [])
+    printed = re.compile(r"START OF TH(?:E|IS) PROJECT|Project Gutenberg|Produced by [A-Z]\w+ .*(?:Team|Proofread)|"
+                         r"Transcriber.s Note|\[Illustration", re.I)
+    for group, titles in counts.items():
+        path = library.DATA / f"{group}_units.json"
+        if not path.exists():
+            print(f"  --    {path.name} is not built here: `parse --group {group}`")
+            continue
+        works = json.loads(path.read_text(encoding="utf-8"))
+        units = [(w["title"], u) for w in works for u in w["units"]]
+        check(f"{group}: the works", [w["title"] for w in works], list(titles))
+        check(f"{group}: units and characters within 5%",
+              [w["title"] for w in works for got, want in
+               [((len(w["units"]), sum(len(u["content"]) for u in w["units"])), titles[w["title"]])]
+               if any(abs(a - b) > max(b * 0.05, 2) for a, b in zip(got, want))], [])
+        check(f"{group}: no unit too long", [t for t, u in units if len(u["content"]) > library.MAX], [])
+        check(f"{group}: no unit empty or untitled",
+              [t for t, u in units if not re.search(r"\w", u["content"]) or not u["title"].strip()], [])
+        check(f"{group}: nothing of Gutenberg's",
+              [(t, u["title"]) for t, u in units if printed.search(u["content"]) or printed.search(u["title"])], [])
+        check(f"{group}: no transcriber's aside, printer's line or edition line",
+              [(t, u["title"]) for t, u in units if LEFTOVER.search(u["content"])
+               or re.search(r"^Second Edition|for publishing by subscription", u["title"], re.I)], [])
+        check(f"{group}: numbered in order",
+              [w["title"] for w in works if [u["number"] for u in w["units"]] != list(range(1, len(w["units"]) + 1))], [])
+        check(f"{group}: every work says why it is free",
+              [w["title"] for w in works if not w["rights"].startswith("Public domain in the US: ")], [])
+
+
 def test_daily_quotes():
     """The quote widget's lines are whole sentences of the corpus's own text:
     the sentence holding the words looked for, found whatever the case, the
@@ -1130,12 +1511,14 @@ def main():
     for test in (test_creators, test_public_domain, test_display_matter,
                  test_titles, test_containment, test_reference_apparatus,
                  test_front_matter, test_psalm_pages,
-                 test_ledger_keys, test_ledger_shape, test_unit_id_migration_build, test_inline_tags,
+                 test_ledger_keys, test_ledger_shape, test_pack_assignment, test_unit_id_migration_build, test_inline_tags,
                  test_ccel_footnote_lines, test_web_edition_leftovers,
                  test_anglican_catechism, test_baltimore_three, test_schaff_confessions,
                  test_eebo_formularies, test_loading_keeps_readers_ids,
                  test_wesley_notes, test_catechism_explanations,
-                 test_daily_quotes, test_scripture_index, test_berean_bible):
+                 test_daily_quotes, test_scripture_index, test_berean_bible,
+                 test_gutenberg_library_parser,
+                 test_gutenberg_library_leftovers, test_gutenberg_library_units):
         test()
 
     print()

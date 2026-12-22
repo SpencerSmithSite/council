@@ -25,9 +25,8 @@ publisher's file puts it. The other Bibles in the library have no psalm titles.
 
 ## Left to do, on the Mac
 
-Merge pull request 202 first. Its works are in `corpus-v21` and hold ids
-189223 to 215400; `id_ledger.json` on `main` doesn't know that until it merges,
-and loading this before then would give the same ids out twice.
+Start from `main` with pull request 202 in it (merged 2026-12-22): its works
+hold ids up to 215400, and the ledger now says so.
 
 ```bash
 python3 tools/load_ccel.py --units tools/data/bsb_units.json --write   # first new id: 215401

@@ -157,7 +157,7 @@ import Testing
 
     @Test func theLibraryGroupsByKindInFluttersOrder() {
         // `_grouped` in browse_screen.dart: essentials, Scripture, periods,
-        // traditions, authors, the rest; manifest order within a group; no
+        // traditions, authors, commentaries, the rest; manifest order within a group; no
         // empty groups.
         let collections = [
             PackCollection(id: "a1", name: "Augustine", kind: .author, fragments: []),
@@ -165,10 +165,11 @@ import Testing
             PackCollection(id: "e1", name: "Creeds", kind: .essential, fragments: []),
             PackCollection(id: "a2", name: "Aquinas", kind: .author, fragments: []),
             PackCollection(id: "p1", name: "Nicene", kind: .era, fragments: []),
+            PackCollection(id: "c1", name: "Expositor's Bible", kind: .commentary, fragments: []),
         ]
         let groups = CollectionGroup.grouping(collections)
-        #expect(groups.map(\.kind) == [.essential, .era, .author, .other])
-        #expect(groups.map(\.heading) == ["Start here", "By period", "By author", "More"])
+        #expect(groups.map(\.kind) == [.essential, .era, .author, .commentary, .other])
+        #expect(groups.map(\.heading) == ["Start here", "By period", "By author", "Commentaries", "More"])
         #expect(groups[2].collections.map(\.id) == ["a1", "a2"])
         #expect(CollectionGroup.grouping([]).isEmpty)
     }

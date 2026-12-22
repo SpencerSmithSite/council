@@ -35,7 +35,15 @@ class Fragment {
 }
 
 /// How collections are grouped in the library.
-enum CollectionKind { essential, era, author, tradition, scripture, other }
+enum CollectionKind {
+  essential,
+  era,
+  author,
+  tradition,
+  scripture,
+  commentary,
+  other,
+}
 
 CollectionKind _kindOf(String raw) => switch (raw) {
       'essential' => CollectionKind.essential,
@@ -43,6 +51,7 @@ CollectionKind _kindOf(String raw) => switch (raw) {
       'author' => CollectionKind.author,
       'tradition' => CollectionKind.tradition,
       'scripture' => CollectionKind.scripture,
+      'commentary' => CollectionKind.commentary,
       _ => CollectionKind.other,
     };
 

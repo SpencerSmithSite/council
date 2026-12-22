@@ -27,7 +27,7 @@ release is the library's content packs, which the app downloads from.
 
 ## What it does
 
-Council ships with the King James Version — 1,189 chapters — and everything else is downloaded on request, starting with the creeds, councils, catechisms and confessions. That keeps the install small while the full library runs to **742 works and 487 million characters**.
+Council ships with the King James Version — 1,189 chapters — and everything else is downloaded on request, starting with the creeds, councils, catechisms and confessions. That keeps the install small while the full library runs to **909 works and 607 million characters**.
 
 Bundled: the King James Version, complete.
 

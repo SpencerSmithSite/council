@@ -18,8 +18,12 @@
     "Adding a way to browse the corpus therefore costs a few lines here and no",
     "extra bytes anywhere.",
     "",
-    "Fragment selection is by tradition slug and/or exact author name; first",
-    "match wins, in declaration order. Anything unclaimed falls into 'core'.",
+    "Fragment selection is by title prefix, exact author name and/or tradition",
+    "slug; first match wins, in declaration order. Anything unclaimed falls into 'core'.",
+    "",
+    "f-bible-reference names its two works in full: they are filed under no",
+    "tradition, and unclaimed they would fall into core, which holds only the",
+    "King James Version (Captain, 2026-12-22).",
     "",
     "WITHDRAWN fragments are traditions taken out of the library on purpose.",
     "build_packs.py refuses to build while the corpus still holds a source one",
@@ -55,6 +59,25 @@
       "id": "f-bible-dra",
       "authors": [
         "Richard Challoner"
+      ]
+    },
+    {
+      "id": "f-expositors-bible",
+      "title_prefixes": [
+        "The Expositor's Bible:"
+      ]
+    },
+    {
+      "id": "f-maclaren-expositions",
+      "title_prefixes": [
+        "Expositions of Holy Scripture"
+      ]
+    },
+    {
+      "id": "f-bible-reference",
+      "title_prefixes": [
+        "Names and Places in the Old and New Testament and Apocrypha",
+        "Bible Atlas: A Manual of Biblical Geography and History"
       ]
     },
     {
@@ -352,7 +375,7 @@
       "id": "creeds-and-confessions",
       "kind": "essential",
       "name": "Creeds & Confessions",
-      "description": "The creeds and confessions of the major traditions: the canons of the early councils, the Augsburg Confession, Trent and the First Vatican Council, the Westminster Standards, Heidelberg, Dordt, the Belgic Confession, the Thirty-Nine Articles, the London Baptist Confessions and the Confession of Dositheus.",
+      "description": "The creeds and confessions of the major traditions: the canons of the early councils, the Augsburg Confession, Trent and the First Vatican Council, the Westminster Standards, Heidelberg, Dordt, the Belgic Confession, the Thirty-Nine Articles, the London Baptist Confessions and the Confession of Dositheus. Many other works of those traditions come with them: catechisms, commentaries, sermons, letters, dictionaries and hymn-books.",
       "fragments": [
         "f-ecumenical",
         "f-lutheran",
@@ -368,7 +391,7 @@
       "id": "church-fathers",
       "kind": "era",
       "name": "Church Fathers",
-      "description": "The writings of the early church fathers, from Clement of Rome and Ignatius to Augustine, Chrysostom and John of Damascus.",
+      "description": "The writings of the early church fathers, from Clement of Rome and Ignatius to Augustine, Chrysostom and John of Damascus, with the Apostolic Tradition of Hippolytus and Bede's Ecclesiastical History of the English People.",
       "fragments": [
         "f-chrysostom",
         "f-augustine",
@@ -481,7 +504,7 @@
       "id": "author-calvin",
       "kind": "author",
       "name": "John Calvin",
-      "description": "The Institutes of the Christian Religion, Calvin's commentaries on the Old and New Testaments, and the Genevan Catechism in its 1556 English translation.",
+      "description": "The Institutes of the Christian Religion, Calvin's commentaries on the Old and New Testaments, two volumes of his letters (1528 to 1553), and the Genevan Catechism in its 1556 English translation.",
       "fragments": [
         "f-calvin"
       ]
@@ -517,7 +540,7 @@
       "id": "author-luther",
       "kind": "author",
       "name": "Martin Luther",
-      "description": "The Ninety-five Theses, On Christian Liberty, A Treatise on Good Works, the Large Catechism and the Table Talk.",
+      "description": "The Ninety-five Theses, On Christian Liberty, A Treatise on Good Works, the Large Catechism, the Table Talk, and shorter treatises and letters of 1517 to 1522. Also his commentaries on Genesis 1 to 9, Galatians, and the Epistles of Peter and Jude, his summaries of the Psalms, and two volumes of sermons on the Epistles.",
       "fragments": [
         "f-luther"
       ]
@@ -526,7 +549,7 @@
       "id": "author-bunyan",
       "kind": "author",
       "name": "John Bunyan",
-      "description": "The Pilgrim's Progress, The Holy War and a volume of shorter pieces.",
+      "description": "The Pilgrim's Progress, The Holy War, Grace Abounding to the Chief of Sinners and a volume of shorter pieces.",
       "fragments": [
         "f-bunyan"
       ]
@@ -535,7 +558,7 @@
       "id": "author-baxter",
       "kind": "author",
       "name": "Richard Baxter",
-      "description": "The Saints' Everlasting Rest and The Reformed Pastor.",
+      "description": "The Saints' Everlasting Rest, The Reformed Pastor and A Christian Directory, in four parts.",
       "fragments": [
         "f-baxter"
       ]
@@ -562,7 +585,7 @@
       "id": "tradition-catholic",
       "kind": "tradition",
       "name": "Catholic",
-      "description": "The Council of Trent, the First Vatican Council, Leo XIII's encyclicals and The Imitation of Christ, with Aquinas's Summa and the works of Augustine, Ambrose and Tertullian.",
+      "description": "The Council of Trent, the First Vatican Council, the Baltimore Catechism, Leo XIII's encyclicals, the Rule of St. Benedict and The Imitation of Christ, with Aquinas's Summa and the works of Augustine, Ambrose and Tertullian. Also works by John Henry Newman, Teresa of \u00c1vila, Th\u00e9r\u00e8se of Lisieux, Catherine of Siena, Alphonsus Liguori and Bernard of Clairvaux.",
       "fragments": [
         "f-catholic",
         "f-leo-xiii",
@@ -576,7 +599,7 @@
       "id": "tradition-lutheran",
       "kind": "tradition",
       "name": "Lutheran",
-      "description": "The Augsburg Confession and its Apology, the Smalcald Articles, Luther's Small and Large Catechisms, and Luther's principal treatises.",
+      "description": "The Augsburg Confession and its Apology, the Smalcald Articles, Luther's Small and Large Catechisms with later explanations of the Small Catechism, and Luther's treatises, commentaries and sermons. Also Arndt's True Christianity, Bente's Historical Introductions to the Lutheran confessions, Hengstenberg's Christology of the Old Testament (Volumes I and II) and a Missouri Synod hymn-book.",
       "fragments": [
         "f-lutheran",
         "f-luther"
@@ -586,7 +609,7 @@
       "id": "tradition-reformed",
       "kind": "tradition",
       "name": "Reformed & Presbyterian",
-      "description": "The Westminster Standards and Directory for Public Worship, the Savoy Declaration, the Cambridge Platform, the Heidelberg Catechism, the Canons of Dordt and the Belgic, Scots and Second Helvetic Confessions, with Calvin, Owen, Edwards, Hodge, Matthew Henry and other Reformed writers.",
+      "description": "The Westminster Standards and Directory for Public Worship, the Savoy Declaration, the Cambridge Platform, the Heidelberg Catechism, the Canons of Dordt and the Belgic, Scots and Second Helvetic Confessions, with Ridgley's Body of Divinity on the Larger Catechism, and works by Calvin, Owen, Edwards, Hodge, Matthew Henry and other Reformed writers.",
       "fragments": [
         "f-reformed",
         "f-calvin",
@@ -607,7 +630,7 @@
       "id": "tradition-anglican",
       "kind": "tradition",
       "name": "Anglican",
-      "description": "The Thirty-Nine Articles, the Book of Common Prayer (1662), the Books of Homilies, the Canons of 1604 and Jewel's Apology, with works by J. C. Ryle, William Law and John Newton, and Lightfoot's Apostolic Fathers.",
+      "description": "The Thirty-Nine Articles, the Book of Common Prayer (1662), the Books of Homilies, the Canons of 1604 and Jewel's Apology, with works by J. C. Ryle, William Law and John Newton, and Lightfoot's Apostolic Fathers. Also commentaries on Paul's epistles and Hebrews by Lightfoot, Moule and Gore, and the church dictionaries of Hook and Miller.",
       "fragments": [
         "f-anglican",
         "f-ryle",
@@ -625,7 +648,7 @@
         "f-bunyan",
         "f-gill"
       ],
-      "description": "The First and Second London Baptist Confessions (1644 and 1689) and the Standard Confession (1660), with Spurgeon's sermons and writings, Bunyan, and John Gill's Body of Divinity."
+      "description": "The First and Second London Baptist Confessions (1644 and 1689) and the Standard Confession (1660), with Spurgeon's sermons and writings, Bunyan, John Gill's Body of Divinity, A. H. Strong's Systematic Theology and A. T. Robertson's Harmony of the Gospels."
     },
     {
       "id": "tradition-brethren",
@@ -649,7 +672,7 @@
       "id": "tradition-orthodox",
       "kind": "tradition",
       "name": "Eastern Orthodox",
-      "description": "Philaret's Longer Catechism, the Confession of Dositheus and the Book of Needs, with the Greek fathers Athanasius, Gregory of Nyssa and John Chrysostom.",
+      "description": "Philaret's Longer Catechism, the Confession of Dositheus and the Book of Needs, with the Greek fathers Athanasius, Gregory of Nyssa and John Chrysostom. Also four collections of English hymns that John Brownlie translated or drew from the Greek service books.",
       "fragments": [
         "f-orthodox",
         "f-chrysostom",
@@ -679,7 +702,7 @@
       "id": "tradition-methodist",
       "kind": "tradition",
       "name": "Methodist & Wesleyan",
-      "description": "John Wesley's Sermons on Several Occasions and Explanatory Notes upon the New Testament, Adam Clarke's Entire Sanctification and George Whitefield's sermons.",
+      "description": "John Wesley's Sermons on Several Occasions, Explanatory Notes upon the New Testament, Appeals, conference Minutes and shorter works, with George Whitefield's sermons, letters and tracts. Also Adam Clarke's Entire Sanctification, Richard Watson's Biblical and Theological Dictionary and the Discipline of the Colored Methodist Episcopal Church (1918).",
       "fragments": [
         "f-methodist",
         "f-whitefield"
@@ -698,7 +721,7 @@
       "id": "tradition-moravian",
       "kind": "tradition",
       "name": "Moravian & Hussite",
-      "description": "Jan Hus's De Ecclesia and John Amos Comenius's The Labyrinth of the World and the Paradise of the Heart.",
+      "description": "Jan Hus's De Ecclesia and the letters of his exile and imprisonment, and John Amos Comenius's The Labyrinth of the World and the Paradise of the Heart.",
       "fragments": [
         "f-moravian"
       ]
@@ -707,7 +730,7 @@
       "id": "tradition-old-catholic",
       "kind": "tradition",
       "name": "Old Catholic",
-      "description": "The Declaration of Utrecht (1889), the doctrinal basis of the Old Catholic Union of Utrecht.",
+      "description": "The Declaration of Utrecht (1889), the doctrinal basis of the Old Catholic Union of Utrecht, and Letters from Rome on the Council, published under the name Quirinus during the First Vatican Council (1869 to 1870).",
       "fragments": [
         "f-old-catholic"
       ]
@@ -728,6 +751,33 @@
       "description": "The Discipline of the Pentecostal Holiness Church (1917) and the Church of God's Book of Doctrines (1922).",
       "fragments": [
         "f-pentecostal"
+      ]
+    },
+    {
+      "id": "commentary-expositors-bible",
+      "kind": "commentary",
+      "name": "The Expositor's Bible",
+      "description": "The Expositor's Bible (1887 to 1896), edited by W. Robertson Nicoll: expositions of the books of the Bible in 49 volumes, by Marcus Dods, George Adam Smith, F. W. Farrar, Alexander Maclaren, H. C. G. Moule, James Denney and others.",
+      "fragments": [
+        "f-expositors-bible"
+      ]
+    },
+    {
+      "id": "commentary-maclaren",
+      "kind": "commentary",
+      "name": "Maclaren's Expositions of Holy Scripture",
+      "description": "Alexander Maclaren's Expositions of Holy Scripture (1904 to 1910): his sermons and expositions on the Bible from Genesis to the Epistles of John, in 15 volumes.",
+      "fragments": [
+        "f-maclaren-expositions"
+      ]
+    },
+    {
+      "id": "bible-reference",
+      "kind": "other",
+      "name": "Bible Reference",
+      "description": "Two reference works on the places of the Bible: Jesse Lyman Hurlbut's Bible Atlas (1910), as text without its maps, and George Armstrong's Names and Places in the Old and New Testament and Apocrypha (1889).",
+      "fragments": [
+        "f-bible-reference"
       ]
     },
     {

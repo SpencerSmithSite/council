@@ -302,9 +302,9 @@ class _UpdatesNotice extends StatelessWidget {
 }
 
 /// Collections in a deliberate order: the comparative baseline first, then
-/// broad periods, then traditions, then individual authors. Someone opening
-/// this for the first time should meet "Creeds & Confessions" before a list of
-/// twenty patristic writers.
+/// broad periods, then traditions, then individual authors, then the
+/// commentary series. Someone opening this for the first time should meet
+/// "Creeds & Confessions" before a list of twenty patristic writers.
 List<MapEntry<String, List<Collection>>> _grouped(List<Collection> all) {
   const order = {
     CollectionKind.essential: 'Start here',
@@ -312,6 +312,7 @@ List<MapEntry<String, List<Collection>>> _grouped(List<Collection> all) {
     CollectionKind.era: 'By period',
     CollectionKind.tradition: 'By tradition',
     CollectionKind.author: 'By author',
+    CollectionKind.commentary: 'Commentaries',
     CollectionKind.other: 'More',
   };
   final groups = <MapEntry<String, List<Collection>>>[];
