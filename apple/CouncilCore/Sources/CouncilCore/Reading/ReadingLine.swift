@@ -43,3 +43,56 @@ public enum ReadingLine {
         return across?.id ?? above?.id
     }
 }
+
+/// Whether the reader read a chapter to its end: the page settled on the
+/// section after the one it last settled on, by reading on, not by a jump
+/// from the contents. The widgets' streak counts such a day as read.
+public struct ChapterReading: Sendable {
+    private var last: Int?
+    private var jumps = 0
+
+    public init() {}
+
+    /// A jump from the contents has begun: nothing that settles until it
+    /// lands counts, even the next chapter.
+    public mutating func jumpBegan() {
+        jumps += 1
+        last = nil
+    }
+
+    /// The jump has landed on `index`, which becomes where reading on is
+    /// measured from, whether or not the page settled there first. Nil when
+    /// the reader scrolled away before it landed: reading on is then
+    /// measured from wherever the page next settles.
+    public mutating func jumpLanded(at index: Int?) {
+        jumps = max(jumps - 1, 0)
+        if jumps == 0 { last = index }
+    }
+
+    /// The page settled on `index`. Returns whether a chapter was read to
+    /// its end to get there.
+    public mutating func settled(at index: Int) -> Bool {
+        guard jumps == 0 else { return false }
+        defer { last = index }
+        return last.map { index == $0 + 1 } ?? false
+    }
+}
+
+/// When the reader's place is saved: once the page has stayed on a section
+/// a moment, so a fling past fifty chapters doesn't write fifty times.
+public enum ReadingPlace {
+    /// Waits `pause`, then gives the section the page is on *now*
+    /// (`current`), not the one it was on when the wait began; nil if the
+    /// wait was cancelled.
+    ///
+    /// A reader opened from a link reported the sections the lazy stack
+    /// passed on the way (October) and the one it landed on (20 December)
+    /// in the same frame. The wait begun for October was the one that ran,
+    /// and the landing changed nothing after it, so October was saved as
+    /// the place, and Read Aloud began there.
+    @MainActor
+    public static func settled(after pause: Duration, current: () -> Int?) async -> Int? {
+        do { try await Task.sleep(for: pause) } catch { return nil }
+        return current()
+    }
+}

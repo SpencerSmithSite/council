@@ -27,6 +27,8 @@ struct SourceReaderView: View {
 
     @State private var reader: SourceReaderModel
     @State private var selection = PassageSelection()
+    /// Whether reading on finished a chapter (`ChapterReading`).
+    @State private var chapters = ChapterReading()
     @State private var contentsIndex: ContentsIndex?
     @State private var showingContents = false
     @State private var showingControls = false
@@ -93,7 +95,15 @@ struct SourceReaderView: View {
                 if let contentsIndex {
                     ContentsSheet(index: contentsIndex, current: reader.currentIndex) { index in
                         selection.clear()
-                        Task { await reader.jump(to: index) }
+                        // A jump, even to the next chapter, isn't reading the
+                        // one before to its end: nothing settling while it runs
+                        // counts, and reading on is measured from where it lands.
+                        chapters.jumpBegan()
+                        Task {
+                            await reader.jump(to: index)
+                            // Unless the reader scrolled away before it landed.
+                            chapters.jumpLanded(at: reader.scrolledSinceJump ? nil : index)
+                        }
                     }
                     .councilTextScale()
                 }
@@ -136,10 +146,18 @@ struct SourceReaderView: View {
             }
             // Read-aloud moved on to another section: bring it on screen,
             // unless the reader has scrolled away to read elsewhere.
-            .onChange(of: model.readAloud.position?.unitID) { _, unitID in
+            .onChange(of: model.readAloud.position?.unitID) { previous, unitID in
                 guard let unitID, model.readAloud.sourceID == sourceID, follow.isFollowing,
                       unitID != reader.currentID, let index = reader.index(of: unitID) else { return }
-                Task { await reader.jump(to: index) }
+                // Read Aloud moving on from the section before has read that
+                // one to its end. Starting somewhere else is a jump, as from
+                // the contents, and finishes nothing.
+                let movedOn = previous.flatMap { reader.index(of: $0) } == index - 1
+                if !movedOn { chapters.jumpBegan() }
+                Task {
+                    await reader.jump(to: index)
+                    if !movedOn { chapters.jumpLanded(at: reader.scrolledSinceJump ? nil : index) }
+                }
             }
             .task(id: model.readingPlansRevision) {
                 plans = model.readingPlans.plans().filter { $0.sourceID == sourceID }
@@ -150,8 +168,13 @@ struct SourceReaderView: View {
             .task(id: reader.currentIndex) {
                 // Throttled: a fling past fifty chapters shouldn't write fifty
                 // times. Cancelled and restarted by each new position.
-                guard let index = reader.currentIndex else { return }
-                do { try await Task.sleep(for: .milliseconds(600)) } catch { return }
+                guard reader.currentIndex != nil,
+                      let index = await ReadingPlace.settled(after: .milliseconds(600), current: { reader.currentIndex })
+                else { return }
+                // Read on into the next section: the one before was read to
+                // its end, and today counts as a day read (the widgets'
+                // streak). A jump from the contents doesn't count.
+                if chapters.settled(at: index) { model.noteChapterRead() }
                 model.readingPositions.setPosition(index, forSource: sourceID)
                 model.noteReading(sourceID: sourceID, title: title, author: reader.author,
                                   section: reader.sections.indices.contains(index) ? reader.sections[index].title : nil,

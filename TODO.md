@@ -1193,6 +1193,10 @@ see; the Mac's came off.
 - **Submit Council to the App Store.** [#229](https://github.com/SpencerSmithSite/council/issues/229)
 
 - **Widgets on iPhone, iPad and Mac.** [#230](https://github.com/SpencerSmithSite/council/issues/230)
+  Decided (Captain, 2026-12-21): the Morning and Evening widget turns to
+  Evening at 5 PM, when Home does on its own, not the 6 PM first asked for.
+  (Home can still be switched to the other reading by hand; the widget
+  goes by the clock.)
 
 - **Load the Project Gutenberg library.** [#231](https://github.com/SpencerSmithSite/council/issues/231)
 
