@@ -69,10 +69,14 @@ def ensure_provenance_column(conn):
 
 
 def backfill_provenance(conn):
-    """Label the pre-existing corpus using the audit classifier."""
+    """Label the units that have no label yet, using the audit classifier.
+
+    Only those. A loader that read its text from a stated edition has already
+    said where it is from, and knows better than a guess from the wording.
+    """
     verdicts = classify(load_units(conn))
     conn.executemany(
-        "UPDATE content_units SET provenance = ? WHERE id = ?",
+        "UPDATE content_units SET provenance = ? WHERE id = ? AND provenance IS NULL",
         [(verdict, uid) for uid, (verdict, _) in verdicts.items()],
     )
     return verdicts
@@ -96,6 +100,13 @@ def tags_for(text, tag_ids):
         if slug in tag_ids and re.search(rf"\b{re.escape(keyword)}(s|es)?\b", lower):
             found.add(tag_ids[slug])
     return found
+
+
+def not_held(conn, works):
+    """`works` less those the corpus already has. Run a second time, this would
+    otherwise add every one of them again under new ids."""
+    held = {tuple(row) for row in conn.execute("SELECT source_url, title FROM sources")}
+    return [w for w in works if (w["url"], w["title"]) not in held]
 
 
 def insert_works(conn, works, tag_ids):
@@ -252,7 +263,11 @@ def main():
     print(f"backfilled {len(verdicts)} existing units ({len(generated)} not primary)")
 
     tag_ids = {r["slug"]: r["id"] for r in conn.execute("SELECT id, slug FROM tags")}
-    s, u, t = insert_works(conn, works, tag_ids)
+    new = not_held(conn, works)
+    if len(new) < len(works):
+        print(f"{len(works) - len(new)} works are here already and were left alone "
+              f"(correct_in_place.py corrects them)")
+    s, u, t = insert_works(conn, new, tag_ids)
     print(f"inserted {s} sources, {u} units, {t} tag associations")
 
     if args.drop_generated:

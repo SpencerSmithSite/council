@@ -15,6 +15,15 @@ BASE="https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/main"
 
 mkdir -p "$DIR"
 echo "fetching all-MiniLM-L6-v2 (quantized) -> $DIR"
-curl -fsSL -o "$DIR/model_quantized.onnx" "$BASE/onnx/model_quantized.onnx"
-curl -fsSL -o "$DIR/tokenizer.json"       "$BASE/tokenizer.json"
+# Fetched beside its place and moved in when whole: half a file under the real
+# name is taken for the model by everything that looks for it.
+fetch() {
+  curl -fsSL -o "$DIR/$2.part" "$BASE/$1"
+  mv "$DIR/$2.part" "$DIR/$2"
+}
+fetch onnx/model_quantized.onnx model_quantized.onnx
+fetch tokenizer.json tokenizer.json
 ls -lh "$DIR"
+curl -fsSI "$BASE/tokenizer.json" | grep -i '^x-repo-commit' || true
+(cd "$DIR" && { sha256sum model_quantized.onnx tokenizer.json 2>/dev/null ||
+  shasum -a 256 model_quantized.onnx tokenizer.json; })
