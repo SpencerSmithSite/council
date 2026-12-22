@@ -32,8 +32,8 @@ them so tests can check each AI plan's cap against what it earns.
   subscription, so deleting the account and restoring the purchase doesn't start
   it again.
 - Tips are one-time purchases (`tip.small`, `tip.medium`, `tip.large` at
-  $2.99, $4.99, $9.99). The app
-  doesn't send them here, and the server refuses one that is sent.
+  $2.99, $4.99, $9.99). The app doesn't send them here, and the server refuses
+  one that is sent.
 
 ## Setting it up
 
