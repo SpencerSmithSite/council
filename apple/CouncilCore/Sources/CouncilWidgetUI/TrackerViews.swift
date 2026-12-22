@@ -242,7 +242,7 @@ struct SeasonGridView: View {
             VStack(alignment: .leading, spacing: 4) {
                 ZStack(alignment: .topLeading) {
                     ForEach(grid.months, id: \.column) { label in
-                        Text(calendar.shortMonthSymbols[(label.month - 1) % 12])
+                        Text(monthNames[(label.month - 1) % 12])
                             .font(.system(size: 9, weight: .medium))
                             .foregroundStyle(palette.secondary)
                             .fixedSize()
@@ -262,7 +262,33 @@ struct SeasonGridView: View {
             }
         } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Eighteen weeks of reading")
+        .accessibilityLabel(summary)
+    }
+
+    /// The grid's months are the Gregorian calendar's, as the log's days
+    /// are, named in the reader's language whatever calendar the system uses.
+    private var monthNames: [String] {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.locale = calendar.locale ?? .current
+        return gregorian.shortMonthSymbols
+    }
+
+    /// What VoiceOver reads for the grid: "Read on 23 of the last 122 days.
+    /// Today not yet read."
+    private var summary: String {
+        var read = 0, past = 0
+        var today: Bool?
+        for day in grid.columns.joined() {
+            switch day {
+            case .read: read += 1; past += 1
+            case .unread: past += 1
+            case .today(let done): today = done; past += 1; if done { read += 1 }
+            case .future: break
+            }
+        }
+        let days = "Read on \(read) of the last \(past) \(past == 1 ? "day" : "days")."
+        guard let today else { return days }
+        return days + (today ? " Today read." : " Today not yet read.")
     }
 
     @ViewBuilder

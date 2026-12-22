@@ -43,9 +43,11 @@ public struct PlanDay: Sendable, Hashable {
         doneToday = done
         // Self-paced, a day marked today moves Home on to the next; the
         // widget keeps naming the day just read, with the next as tomorrow's.
+        // Once that was the last day, Home says the plan is finished, and so
+        // does the widget.
         let day: Int?
         let following: Int?
-        if done, !plan.byDate {
+        if done, !plan.byDate, showing != nil {
             day = plan.lastDay ?? showing
             following = showing
         } else {

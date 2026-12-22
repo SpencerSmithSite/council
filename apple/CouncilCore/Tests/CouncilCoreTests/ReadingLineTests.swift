@@ -126,4 +126,17 @@ import Testing
         let r13 = chapters.settled(at: 8)
         #expect(r13)
     }
+
+    @Test func aJumpTheReaderScrolledAwayFromMeasuresFromWhereThePageSettles() {
+        var chapters = ChapterReading()
+        _ = chapters.settled(at: 4)
+        chapters.jumpBegan()
+        // The reader took over before the jump to 9 landed; the page settles
+        // on 20. Neither 10 (after the unseen target) nor 20 counts.
+        chapters.jumpLanded(at: nil)
+        let r14 = chapters.settled(at: 20)
+        #expect(!r14)
+        let r15 = chapters.settled(at: 21)
+        #expect(r15)
+    }
 }

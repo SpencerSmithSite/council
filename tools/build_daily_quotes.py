@@ -88,7 +88,9 @@ def sentence_around(text: str, find: str) -> str | None:
         if not re.search(r"[.!?][\"'\u201d\u2019)\]]*$", sentence):
             return None
         return sentence if len(sentence) >= MIN_LENGTH else None
-    # Too long: the clause holding the words, ended as a sentence.
+    # Too long: the clause holding the words, where it ends a sentence of
+    # its own. One that ends in a semicolon or a colon is passed over: a
+    # full stop put in its place would be a word of ours in the text.
     offset = at - start
     pieces = re.split(r"(?<=[;:])\s+", sentence)
     position = 0
@@ -97,8 +99,8 @@ def sentence_around(text: str, find: str) -> str | None:
             clause = piece.rstrip(";: ")
             if not clause[:1].isupper():
                 return None
-            if not re.search(r"[.!?]$", clause):
-                clause += "."
+            if not re.search(r"[.!?][\"'\u201d\u2019)\]]*$", clause):
+                return None
             return clause if MIN_LENGTH <= len(clause) <= MAX_LENGTH else None
         position += len(piece) + 1
     return None

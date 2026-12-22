@@ -30,8 +30,11 @@ struct MarkTodayReadIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         // Only a day actually marked counts as read: a button left on screen
-        // for a plan stopped or begun again in the app marks nothing.
-        if ReadingPlanStore(defaults: AppGroup.defaults).markRead(planID, day: day, revision: revision) {
+        // for a plan stopped or begun again in the app marks nothing, and
+        // nor does one drawn before midnight, whose day is no longer today's.
+        let store = ReadingPlanStore(defaults: AppGroup.defaults)
+        if store.plans().first(where: { $0.id == planID })?.day(on: .now) == day,
+           store.markRead(planID, day: day, revision: revision) {
             ReadingLogStore().record()
         }
         AppGroup.postChanged()

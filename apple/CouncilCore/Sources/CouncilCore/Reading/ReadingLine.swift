@@ -61,8 +61,10 @@ public struct ChapterReading: Sendable {
     }
 
     /// The jump has landed on `index`, which becomes where reading on is
-    /// measured from, whether or not the page settled there first.
-    public mutating func jumpLanded(at index: Int) {
+    /// measured from, whether or not the page settled there first. Nil when
+    /// the reader scrolled away before it landed: reading on is then
+    /// measured from wherever the page next settles.
+    public mutating func jumpLanded(at index: Int?) {
         jumps = max(jumps - 1, 0)
         if jumps == 0 { last = index }
     }

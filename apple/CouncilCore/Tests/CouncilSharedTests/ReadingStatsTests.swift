@@ -22,6 +22,15 @@ import Testing
         #expect(CalendarDay.parse("yesterday") == nil)
     }
 
+    @Test func aDayTheMonthDoesntHaveIsNoDay() {
+        #expect(CalendarDay.parse("2026-02-29") == nil)
+        #expect(CalendarDay.parse("2026-04-31") == nil)
+        #expect(CalendarDay.parse("2028-02-29") == day(2028, 2, 29))  // a leap year
+        // A log with one in it counts only the real days, not 1 March.
+        let log = ReadingLogStore.decode(#"["2026-02-28","2026-02-29"]"#)
+        #expect(log.days == [day(2026, 2, 28)])
+    }
+
     @Test func aDayIsTheReadersCalendarDayWhateverTheHour() {
         let london = calendar()
         #expect(CalendarDay.number(of: date(2026, 12, 17, 0, 0), calendar: london) == today)

@@ -174,6 +174,16 @@ extension WidgetTimesTests {
         #expect(day.dayToMark == nil)
     }
 
+    @Test func markingTheLastDayFinishesThePlanAtOnce() {
+        // As Home does: no "Day 5 of 5, done for today" until tomorrow.
+        let day = PlanDay(plan: plan(read: Set(0..<5), lastDone: date(2026, 12, 17, 7), lastDay: 4), titles: titles,
+                          unitIDs: nil, schedule: nil, on: date(2026, 12, 17, 21), calendar: london)
+        #expect(day.doneToday)
+        #expect(day.isFinished)
+        #expect(day.readings.isEmpty)
+        #expect(day.next == nil)
+    }
+
     @Test func withoutTheWorksTitlesThereIsNothingToName() {
         let day = PlanDay(plan: plan(read: []), titles: nil, unitIDs: nil, schedule: nil,
                           on: date(2026, 12, 17), calendar: london)

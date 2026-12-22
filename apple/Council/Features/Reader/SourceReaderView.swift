@@ -101,7 +101,8 @@ struct SourceReaderView: View {
                         chapters.jumpBegan()
                         Task {
                             await reader.jump(to: index)
-                            chapters.jumpLanded(at: index)
+                            // Unless the reader scrolled away before it landed.
+                            chapters.jumpLanded(at: reader.scrolledSinceJump ? nil : index)
                         }
                     }
                     .councilTextScale()
@@ -145,10 +146,18 @@ struct SourceReaderView: View {
             }
             // Read-aloud moved on to another section: bring it on screen,
             // unless the reader has scrolled away to read elsewhere.
-            .onChange(of: model.readAloud.position?.unitID) { _, unitID in
+            .onChange(of: model.readAloud.position?.unitID) { previous, unitID in
                 guard let unitID, model.readAloud.sourceID == sourceID, follow.isFollowing,
                       unitID != reader.currentID, let index = reader.index(of: unitID) else { return }
-                Task { await reader.jump(to: index) }
+                // Read Aloud moving on from the section before has read that
+                // one to its end. Starting somewhere else is a jump, as from
+                // the contents, and finishes nothing.
+                let movedOn = previous.flatMap { reader.index(of: $0) } == index - 1
+                if !movedOn { chapters.jumpBegan() }
+                Task {
+                    await reader.jump(to: index)
+                    if !movedOn { chapters.jumpLanded(at: reader.scrolledSinceJump ? nil : index) }
+                }
             }
             .task(id: model.readingPlansRevision) {
                 plans = model.readingPlans.plans().filter { $0.sourceID == sourceID }

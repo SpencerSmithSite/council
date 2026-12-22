@@ -66,7 +66,12 @@ public enum CalendarDay {
     public static func parse(_ text: String) -> Int? {
         let parts = text.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3, (1...12).contains(parts[1]), (1...31).contains(parts[2]) else { return nil }
-        return number(year: parts[0], month: parts[1], day: parts[2])
+        let day = number(year: parts[0], month: parts[1], day: parts[2])
+        // A day the month doesn't have (2026-02-29) would roll over into
+        // the next month's and count a day that wasn't read.
+        let back = components(of: day)
+        guard back.year == parts[0], back.month == parts[1], back.day == parts[2] else { return nil }
+        return day
     }
 }
 

@@ -179,10 +179,11 @@ import UniformTypeIdentifiers
         let directory = URL(filePath: folder, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appending(path: "\(name).png")
-        guard let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)
-        else { return }
+        // Asked for and not written is a failure, not a pass with no PNG.
+        let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString,
+                                                                       1, nil))
         CGImageDestinationAddImage(destination, image, nil)
-        CGImageDestinationFinalize(destination)
+        #expect(CGImageDestinationFinalize(destination), "Couldn't write \(url.path())")
     }
 }
 

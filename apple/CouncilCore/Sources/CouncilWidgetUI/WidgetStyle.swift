@@ -78,7 +78,7 @@ public struct WidgetPalette: Sendable {
             separator = .primary.opacity(0.25)
             track = .primary.opacity(0.22)
             emptyDot = .primary.opacity(0.45)
-            self.accent = renderingMode == .fullColor ? Color(hex: accent.hex.dark) : .primary
+            self.accent = renderingMode == .fullColor ? Color(hex: dark ? accent.hex.dark : accent.hex.light) : .primary
             control = .primary.opacity(0.18)
         }
     }
@@ -252,7 +252,8 @@ struct ProgressBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(palette.track)
                 Capsule().fill(palette.accent)
-                    .frame(width: max(height, proxy.size.width * min(1, max(0, fraction))))
+                    // Nothing read shows an empty track, not a dot of progress.
+                    .frame(width: fraction > 0 ? max(height, proxy.size.width * min(1, fraction)) : 0)
                     .widgetAccentable()
             }
         }
