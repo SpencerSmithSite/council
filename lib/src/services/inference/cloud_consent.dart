@@ -166,7 +166,9 @@ bool isOwnNetworkAddress(String address) {
     return RegExp(r'^(fe[89ab]|f[cd])').hasMatch(host);
   }
   final parts = host.split('.').map(int.tryParse).toList();
-  if (parts.length != 4 || parts.any((p) => p == null)) return false;
+  if (parts.length != 4 || parts.any((p) => p == null || p < 0 || p > 255)) {
+    return false;
+  }
   final a = parts[0]!, b = parts[1]!;
   return a == 127 ||
       a == 10 ||
