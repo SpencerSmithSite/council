@@ -49,6 +49,10 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   they move to a line of their own, and at the largest text sizes one sits
   above the other.
 
+- **The reader names the right chapter on the Mac.** Opening a
+  work far from its beginning could leave another chapter's name in the title
+  bar and save that as your place: Romans 3 could reopen at 1 Corinthians 11.
+
 ## [2026.12.21+15] - 2026-12-21
 
 ### New
