@@ -86,15 +86,23 @@ enum DiskImage {
     /// mount point.
     static func attach(_ image: URL, under root: URL) async throws -> URL {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        let result = try await ProcessRunner.run("/usr/bin/hdiutil", [
-            "attach", "-nobrowse", "-readonly", "-noautoopen", "-plist",
-            "-mountrandom", root.path, image.path,
-        ])
+        let result: ProcessRunner.Result
+        do {
+            result = try await ProcessRunner.run("/usr/bin/hdiutil", [
+                "attach", "-nobrowse", "-readonly", "-noautoopen", "-plist",
+                "-mountrandom", root.path, image.path,
+            ])
+        } catch {
+            // Given up on, but it may have got as far as mounting.
+            await detachAll(under: root)
+            throw error
+        }
         guard result.status == 0 else {
             throw Failure(description: "hdiutil attach failed (\(result.status)): \(result.errorText)")
         }
         guard let plist = try? PropertyListSerialization.propertyList(from: result.output, format: nil) as? [String: Any],
               let entities = plist["system-entities"] as? [[String: Any]] else {
+            await detachAll(under: root)
             throw Failure(description: "hdiutil attach gave no description of what it mounted")
         }
         let mounts = entities.compactMap { $0["mount-point"] as? String }
@@ -109,6 +117,17 @@ enum DiskImage {
             throw Failure(description: "the disk image holds \(mounts.count) volumes, not one")
         }
         return URL(filePath: mount, directoryHint: .isDirectory)
+    }
+
+    /// Unmounts whatever is mounted in `root`, for an attach that ended without
+    /// saying where. Only the updater mounts anything there, one at a time.
+    private static func detachAll(under root: URL) async {
+        let entries = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
+        for entry in entries {
+            await detach(entry)
+            // The empty folder it was mounted on; `rmdir` refuses any other.
+            rmdir(entry.path)
+        }
     }
 
     /// Unmounts, forcing it if a plain detach is refused (Spotlight or

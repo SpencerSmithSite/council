@@ -319,6 +319,7 @@ private func good(_ id: Int, _ title: String, _ day: String) -> String {
         let cleared = ["dark_mode", "theme_choice", "theme_mode", "theme_id", "quiet_accent",
                        "font_size", "show_citations", "auto_check_updates", "privacy_notices_dismissed", "daily_catechism", "daily_devotional",
                        "reading_reminder", "reading_reminder_minutes", "read_aloud_rate", "read_aloud_voice",
+                       "window_translucency_scope", "window_transparency", "window_blur",
                        "reader_font", "reader_line_spacing",
                        "reader_margins", "reader_justified"]
         for key in cleared {

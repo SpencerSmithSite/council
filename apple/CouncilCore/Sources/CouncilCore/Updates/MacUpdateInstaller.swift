@@ -151,15 +151,19 @@ public struct MacUpdateInstaller: Sendable {
             break
         }
 
+        let previous: URL
         do {
-            try Self.swap(incoming, runningApp, asidePrefix: leftoverPrefix)
+            previous = try Self.swap(incoming, runningApp, asidePrefix: leftoverPrefix)
         } catch {
-            try? FileManager.default.removeItem(at: incoming)
+            // Only with the old app in its place. If even putting that back
+            // failed, this copy is the one that could still be opened.
+            if FileManager.default.fileExists(atPath: runningApp.path) {
+                try? FileManager.default.removeItem(at: incoming)
+            }
             Self.logger.error("Swap failed: \(String(describing: error), privacy: .public)")
             return .manual(reason: String(localized: "The new version couldn't be moved into place."))
         }
-        // After the swap the old app is at `incoming`.
-        return .replaced(app: runningApp, previous: incoming)
+        return .replaced(app: runningApp, previous: previous)
     }
 
     /// Copies the app out of the mounted image to `destination` and checks
@@ -219,9 +223,11 @@ public struct MacUpdateInstaller: Sendable {
 
     /// Exchanges `incoming` and `installed` atomically where the volume can
     /// (`RENAME_SWAP`, APFS); elsewhere moves the old one aside and the new
-    /// one in, putting the old one back if the second move fails.
-    static func swap(_ incoming: URL, _ installed: URL, asidePrefix: String) throws {
-        if renamex_np(incoming.path, installed.path, UInt32(RENAME_SWAP)) == 0 { return }
+    /// one in, putting the old one back if the second move fails. Returns
+    /// where the old one is.
+    @discardableResult
+    static func swap(_ incoming: URL, _ installed: URL, asidePrefix: String) throws -> URL {
+        if renamex_np(incoming.path, installed.path, UInt32(RENAME_SWAP)) == 0 { return incoming }
         let code = errno
         guard code == ENOTSUP || code == EINVAL else { throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO) }
         let aside = installed.deletingLastPathComponent()
@@ -232,8 +238,7 @@ public struct MacUpdateInstaller: Sendable {
             _ = rename(aside.path, installed.path)
             throw POSIXError(POSIXErrorCode(rawValue: failure) ?? .EIO)
         }
-        // Leave the old app where the caller expects it.
-        guard rename(aside.path, incoming.path) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        return aside
     }
 
     // MARK: - Relaunch

@@ -219,6 +219,20 @@ import Testing
         #expect(!transport.requests.contains { $0.path == "config.json" })
     }
 
+    @Test func aFileDamagedSinceItArrivedIsFetchedAgain() async throws {
+        let (first, _) = store(.dropsOnceAfter(30_000))
+        _ = try? await drain(first.download(fake.model))
+        let arrived = first.stagingDirectory(for: fake.model).appending(path: "config.json")
+        #expect(try Data(contentsOf: arrived) == fake.files["config.json"])
+        try Data(repeating: 0, count: 120).write(to: arrived)
+
+        let (second, transport) = store()
+        try await drain(second.download(fake.model))
+        #expect(transport.requests.contains { $0.path == "config.json" })
+        #expect(try Data(contentsOf: second.directory(for: fake.model).appending(path: "config.json"))
+            == fake.files["config.json"])
+    }
+
     @Test func aServerThatIgnoresRangeIsStartedAgainNotAppended() async throws {
         let (first, _) = store(.dropsOnceAfter(30_000))
         _ = try? await drain(first.download(fake.model))

@@ -12,8 +12,8 @@ import Synchronization
 /// The order keeps the reader answered throughout: the old model stays chosen
 /// and on disk while the new one downloads, the new one is loaded and asked
 /// one short question, and only then is it chosen and the old one deleted.
-/// Anything that fails leaves things as they were, and that successor isn't
-/// tried again.
+/// Anything that fails leaves things as they were. A successor that can't
+/// answer isn't tried again; one whose download was only cut off is.
 ///
 /// A successor is whatever names the reader's model in its `replaces`, so a
 /// reader who chose the small model gets the next small model, not a jump to
@@ -25,7 +25,7 @@ extension InferenceModel {
         // Unset means the choice already follows the published list's
         // recommendation, so there is nothing to move on.
         guard let currentID = settings.localModelID,
-              let next = LocalModelUpgrade.successor(of: currentID, in: LocalModel.catalogue)
+              let next = LocalModelUpgrade.successor(of: currentID, in: LocalModel.catalogue + LocalModelCatalogue.superseded)
         else { return }
         let current = LocalModel.byID(currentID)
 
@@ -49,16 +49,33 @@ extension InferenceModel {
         let alreadyThere = nextDisk?.downloaded == true
         guard alreadyThere || nextDisk?.diskCheck.fits == true else { return }
 
-        var ok = alreadyThere
-        if !ok { ok = await downloads.downloadAndWait(next) }
-        if ok { ok = await Self.answers(next, store: localModels) }
-        guard ok else {
-            Self.upgradeLogger.error("Upgrade to \(next.id, privacy: .public) abandoned")
-            try? await downloads.delete(next)
+        func remember() {
             defaults.set((defaults.stringArray(forKey: LocalModelUpgrade.failedKey) ?? []) + [next.id],
                          forKey: LocalModelUpgrade.failedKey)
+        }
+        // Only what this upgrade fetched is its own to delete again. A reader
+        // may have downloaded the newer model themselves, or be doing so now.
+        let ours = !alreadyThere && !downloads.isRunning(next)
+        if !alreadyThere, await !downloads.downloadAndWait(next) {
+            Self.upgradeLogger.error("Upgrade: \(next.id, privacy: .public) did not download")
+            // No reason recorded means the reader stopped it. Anything else,
+            // a lost connection most often, is tried again next time.
+            if downloads.failures[next.id] == nil { remember() }
             return
         }
+        // The download can take an hour. A reader who has picked another
+        // model by then keeps their pick.
+        guard settings.localModelID == currentID else {
+            if ours { try? await downloads.delete(next) }
+            return
+        }
+        guard await Self.answers(next, store: localModels) else {
+            Self.upgradeLogger.error("Upgrade: \(next.id, privacy: .public) failed its first question")
+            remember()
+            if ours { try? await downloads.delete(next) }
+            return
+        }
+        guard settings.localModelID == currentID else { return }
 
         settings.setLocalModel(next.id)
         try? await downloads.delete(current)
