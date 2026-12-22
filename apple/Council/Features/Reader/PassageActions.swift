@@ -56,7 +56,7 @@ private struct PassageActionsModifier: ViewModifier {
                 }
             }
             .sheet(item: $selection.studying) { study in
-                VerseSheet(verse: study.verse, words: study.words)
+                VerseSheet(study: study)
                     .councilSheet()
             }
             .sheet(item: $selection.editingNote) { note in

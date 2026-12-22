@@ -7,13 +7,18 @@ import '../services/scripture_index.dart';
 import '../theme/app_theme.dart';
 import '../theme/quiet_widgets.dart';
 
-/// Opens the verse sheet over the reader: [verse], its [words], and what the
-/// library says about it. A tap on a work closes the sheet and opens the work
-/// there; the system's back returns to the verse.
+/// The Bible the reader is in, which related verses are shown from.
+typedef BibleWork = ({int id, String title});
+
+/// Opens the verse sheet over the reader: [verse], its [words], the verses
+/// related to it, and what the library says about it. A tap on any of them
+/// closes the sheet and opens the work there; the system's back returns to
+/// the verse.
 Future<void> showVerseSheet(
   BuildContext context, {
   required VerseKey verse,
   required String words,
+  required BibleWork bible,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -28,6 +33,21 @@ Future<void> showVerseSheet(
       builder: (_, controller) => VerseSheet(
         verse: verse,
         words: words,
+        bible: bible,
+        onOpenVerse: (related) {
+          Navigator.pop(context);
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => SourceReaderScreen(
+                sourceId: bible.id,
+                title: bible.title,
+                initialUnitId: related.unitId,
+                initialVerses: related.reference.versesInFirstChapter,
+              ),
+            ),
+          );
+        },
         controller: controller,
         onOpen: (work, section) {
           Navigator.pop(context);
@@ -63,6 +83,8 @@ class VerseMentionReader extends StatelessWidget {
 class VerseSheet extends StatefulWidget {
   final VerseKey verse;
   final String words;
+  final BibleWork bible;
+  final void Function(RelatedVerse verse) onOpenVerse;
   final ScrollController? controller;
   final void Function(WorkMentions work, VerseMention section) onOpen;
 
@@ -73,6 +95,8 @@ class VerseSheet extends StatefulWidget {
     super.key,
     required this.verse,
     required this.words,
+    required this.bible,
+    required this.onOpenVerse,
     required this.onOpen,
     this.controller,
     this.index,
@@ -88,6 +112,8 @@ class _VerseSheetState extends State<VerseSheet> {
   static const int _shown = 4;
 
   List<WorkMentions>? _works;
+  List<RelatedVerse> _related = const [];
+  bool _allRelated = false;
   bool _failed = false;
   final Set<MentionGroup> _open = {};
   final Set<int> _openWorks = {};
@@ -102,8 +128,14 @@ class _VerseSheetState extends State<VerseSheet> {
     final db = context.read<DatabaseService>();
     try {
       final index = await (widget.index ?? ScriptureIndex.bundled());
+      final related = await index.related(db.database, widget.verse,
+          bible: widget.bible.id);
       final works = await index.lookUp(db.database, widget.verse);
-      if (mounted) setState(() => _works = works);
+      if (!mounted) return;
+      setState(() {
+        _related = related;
+        _works = works;
+      });
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -137,16 +169,70 @@ class _VerseSheetState extends State<VerseSheet> {
             padding: EdgeInsets.all(24),
             child: CircularProgressIndicator(),
           ))
-        else if (works.isEmpty)
-          const _Quiet('Nothing in the works you have downloaded comments on '
-              'this verse or cites it. More collections are in Library.')
-        else
-          for (final group in MentionGroup.values)
-            ..._group(theme, group,
-                [for (final w in works) if (w.group == group) w]),
+        else ...[
+          ..._relatedVerses(theme),
+          if (works.isEmpty)
+            const _Quiet('Nothing in the works you have downloaded comments '
+                'on this verse or cites it. More collections are in Library.')
+          else
+            for (final group in MentionGroup.values)
+              ..._group(theme, group,
+                  [for (final w in works) if (w.group == group) w]),
+        ],
       ],
     );
   }
+
+  List<Widget> _relatedVerses(ThemeData theme) {
+    if (_related.isEmpty) return const [];
+    final all = _allRelated || _related.length <= _shown + 1;
+    return [
+      const QuietLabel('Related verses'),
+      for (final verse in all ? _related : _related.take(_shown)) ...[
+        InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => widget.onOpenVerse(verse),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(verse.reference.display,
+                    style: theme.textTheme.titleSmall),
+                const SizedBox(height: 4),
+                Text(
+                  verse.words,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                      fontFamily: kReadingFontFamily, height: 1.45),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const Divider(height: 0.5, thickness: 0.5),
+      ],
+      if (!all) _showAll(_related.length, () => _allRelated = true),
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        // The licence asks for the credit wherever they are shown.
+        child: Text('Related verses from OpenBible.info (CC BY)',
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      ),
+      const SizedBox(height: 24),
+    ];
+  }
+
+  Widget _showAll(int count, VoidCallback open) => Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton(
+          style: TextButton.styleFrom(padding: EdgeInsets.zero),
+          onPressed: () => setState(open),
+          child: Text('Show all $count'),
+        ),
+      );
 
   List<Widget> _group(
       ThemeData theme, MentionGroup group, List<WorkMentions> works) {
@@ -155,15 +241,7 @@ class _VerseSheetState extends State<VerseSheet> {
     return [
       QuietLabel(group.heading),
       for (final work in all ? works : works.take(_shown)) _work(theme, work),
-      if (!all)
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
-            style: TextButton.styleFrom(padding: EdgeInsets.zero),
-            onPressed: () => setState(() => _open.add(group)),
-            child: Text('Show all ${works.length}'),
-          ),
-        ),
+      if (!all) _showAll(works.length, () => _open.add(group)),
       const SizedBox(height: 24),
     ];
   }

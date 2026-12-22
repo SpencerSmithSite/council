@@ -54,6 +54,12 @@
       "title": "Zeal",
       "author": "Anon",
       "type": "sermon"
+    },
+    {
+      "id": 10,
+      "title": "The Holy Bible",
+      "author": null,
+      "type": "scripture"
     }
   ],
   "units": [
@@ -140,6 +146,34 @@
       "sequence": 1,
       "title": "I",
       "content": "Rom. iii. 28."
+    },
+    {
+      "id": 101,
+      "source": 10,
+      "sequence": 1,
+      "title": "Galatians 2",
+      "content": "15. We who are Jews by nature,\n16. Knowing that a man is not justified by the works of the law."
+    },
+    {
+      "id": 102,
+      "source": 10,
+      "sequence": 2,
+      "title": "James 2",
+      "content": "23. Verse 23, and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel.\n24. Verse 24, and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel.\n25. Verse 25, and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel.\n26. Verse 26, and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel."
+    },
+    {
+      "id": 103,
+      "source": 10,
+      "sequence": 3,
+      "title": "Hebrews 6",
+      "content": "19. Which hope we have.\n20. Whither the forerunner is for us entered."
+    },
+    {
+      "id": 104,
+      "source": 10,
+      "sequence": 4,
+      "title": "Jude 1",
+      "content": "3. Beloved, when I gave all diligence.\n5. I will therefore put you in remembrance."
     }
   ],
   "refs": [
@@ -270,6 +304,50 @@
       1,
       21,
       0
+    ]
+  ],
+  "links": [
+    [
+      45003028,
+      1,
+      48002016,
+      48002016
+    ],
+    [
+      45003028,
+      0,
+      59002024,
+      59002026
+    ],
+    [
+      45003028,
+      2,
+      58006020,
+      58007003
+    ],
+    [
+      45003028,
+      3,
+      49002009,
+      49002009
+    ],
+    [
+      45003028,
+      4,
+      65001005,
+      65001005
+    ],
+    [
+      45003028,
+      5,
+      65001004,
+      65001004
+    ],
+    [
+      1001001,
+      0,
+      48002015,
+      48002016
     ]
   ],
   "titles": [
@@ -664,6 +742,71 @@
         1,
         1
       ],
+      "expected": []
+    }
+  ],
+  "related": [
+    {
+      "key": [
+        45,
+        3,
+        28
+      ],
+      "bible": 10,
+      "expected": [
+        {
+          "reference": "James 2:24–26",
+          "unit": 102,
+          "words": "Verse 24, and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel. Verse 25, and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel and the word of the truth of the gospel.…"
+        },
+        {
+          "reference": "Galatians 2:16",
+          "unit": 101,
+          "words": "Knowing that a man is not justified by the works of the law."
+        },
+        {
+          "reference": "Hebrews 6:20–7:3",
+          "unit": 103,
+          "words": "Whither the forerunner is for us entered."
+        },
+        {
+          "reference": "Jude 5",
+          "unit": 104,
+          "words": "I will therefore put you in remembrance."
+        }
+      ]
+    },
+    {
+      "key": [
+        1,
+        1,
+        1
+      ],
+      "bible": 10,
+      "expected": [
+        {
+          "reference": "Galatians 2:15–16",
+          "unit": 101,
+          "words": "We who are Jews by nature, Knowing that a man is not justified by the works of the law."
+        }
+      ]
+    },
+    {
+      "key": [
+        45,
+        3,
+        28
+      ],
+      "bible": 1,
+      "expected": []
+    },
+    {
+      "key": [
+        2,
+        1,
+        1
+      ],
+      "bible": 10,
       "expected": []
     }
   ]

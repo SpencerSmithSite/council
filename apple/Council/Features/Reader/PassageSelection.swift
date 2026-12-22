@@ -14,9 +14,14 @@ struct PassageSource: Equatable {
     let unitTitle: String?
     let sourceTitle: String?
     let passage: SegmentedPassage
-    /// Whether this is a chapter of a Bible the verse sheet can answer for
-    /// (`Library.isKJVNumbered`).
-    var isKJVNumbered = false
+    /// The Bible this is a chapter of, when the verse sheet can answer for it
+    /// (`Library.isKJVNumbered`); nil for everything else.
+    var bible: Bible?
+
+    struct Bible: Hashable {
+        let id: Int
+        let title: String
+    }
 }
 
 /// The segments the reader has picked, and everything that can be done with
@@ -51,6 +56,7 @@ final class PassageSelection {
     struct StudyVerse: Identifiable {
         let verse: VerseKey
         let words: String
+        let bible: PassageSource.Bible
         var id: VerseKey { verse }
     }
 
@@ -223,11 +229,11 @@ final class PassageSelection {
 
     /// The one verse selected, when the verse sheet can open on it.
     var studyVerse: StudyVerse? {
-        guard let source, source.isKJVNumbered, source.passage.kind == .verse, indices.count == 1,
+        guard let source, let bible = source.bible, source.passage.kind == .verse, indices.count == 1,
               let segment = segments.first, let number = segment.number,
               let verse = VerseKey(unitTitle: source.unitTitle, verse: number)
         else { return nil }
-        return StudyVerse(verse: verse, words: segment.text)
+        return StudyVerse(verse: verse, words: segment.text, bible: bible)
     }
 
     /// Opens the verse sheet on the selected verse and ends the selection.

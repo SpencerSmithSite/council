@@ -28,6 +28,11 @@ that exist in the King James Version; whole-chapter references and bare "ver.
 5" are not indexed as citations. Psalms cited by the Greek and Latin numbering
 are not converted, since nothing in the text says which numbering is meant.
 
+**Related verses.** The file also carries Bible-to-Bible links (issue 264):
+OpenBible.info's cross references, CC BY, kept as downloaded in
+tools/data/cross-references.zip. Readers there vote on each pair; a verse keeps
+its LINKS_KEPT strongest, and a pair voted to zero or below is left out.
+
     python3 tools/build_scripture_index.py --db assets/theology.db
     python3 tools/build_scripture_index.py --packs DIR --write
 
@@ -44,7 +49,8 @@ import re
 import sqlite3
 import sys
 import tempfile
-from collections import Counter
+import zipfile
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -52,6 +58,15 @@ CORE_GZ = ROOT / "assets" / "theology.db.gz"
 OUT_GZ = ROOT / "assets" / "scripture_index.db.gz"
 REFERENCES = ROOT / "shared" / "golden" / "references" / "references.json"
 COMMENTARIES = ROOT / "tools" / "data" / "commentaries.json"
+LINKS = ROOT / "tools" / "data" / "cross-references.zip"   # a.openbible.info/data/
+LINKS_KEPT = 20
+
+# OpenBible.info's book names, in the King James order.
+LINK_BOOKS = """Gen Exod Lev Num Deut Josh Judg Ruth 1Sam 2Sam 1Kgs 2Kgs 1Chr
+2Chr Ezra Neh Esth Job Ps Prov Eccl Song Isa Jer Lam Ezek Dan Hos Joel Amos
+Obad Jonah Mic Nah Hab Zeph Hag Zech Mal Matt Mark Luke John Acts Rom 1Cor 2Cor
+Gal Eph Phil Col 1Thess 2Thess 1Tim 2Tim Titus Phlm Heb Jas 1Pet 2Pet 1John
+2John 3John Jude Rev""".split()
 
 KJV_SLUG = "the-holy-bible-king-james-version"
 SCRIPTURE_TYPE = "scripture"
@@ -412,6 +427,42 @@ def verse_counts(conn):
     return counts
 
 
+def link_verse(text, counts):
+    """"1Cor.13.4" as book * 1000000 + chapter * 1000 + verse, or None for one
+    the King James doesn't have."""
+    book, chapter, verse = text.split(".")
+    book, chapter, verse = LINK_BOOKS.index(book) + 1, int(chapter), int(verse)
+    if not 1 <= verse <= counts.get((book, chapter), 0):
+        return None
+    return book * 1000000 + chapter * 1000 + verse
+
+
+def verse_links(lines, counts):
+    """Rows (verse, rank, first, last), the most voted for first."""
+    links = defaultdict(list)
+    for line in lines:
+        if line.startswith("From Verse") or not line.strip():
+            continue
+        source, target, votes = line.split("\t")[:3]
+        if int(votes) <= 0:
+            continue
+        first, _, last = target.partition("-")
+        source, first = link_verse(source, counts), link_verse(first, counts)
+        last = link_verse(last, counts) if last else first
+        # A verse's own place in a longer run says nothing new about it.
+        if not (source and first and last) or first > last or first <= source <= last:
+            continue
+        links[source].append((-int(votes), first, last))
+    return [(source, rank, first, last)
+            for source, found in links.items()
+            for rank, (_, first, last) in enumerate(sorted(found)[:LINKS_KEPT])]
+
+
+def read_links(counts):
+    with zipfile.ZipFile(LINKS) as archive:
+        return verse_links(archive.read("cross_references.txt").decode().splitlines(), counts)
+
+
 def utf16(text, offset):
     head = text[:offset]
     return offset + sum(1 for c in head if ord(c) > 0xFFFF) if not head.isascii() else offset
@@ -480,7 +531,7 @@ def databases(args, scratch):
     return paths
 
 
-def write_index(rows, path):
+def write_index(rows, links, path):
     path.unlink(missing_ok=True)
     conn = sqlite3.connect(path)
     # Chapter first: a verse is looked up by its chapter, then its span. Every
@@ -496,11 +547,19 @@ def write_index(rows, path):
           at INTEGER NOT NULL,
           PRIMARY KEY (chapter, kind, unit_id, first, last)
         ) WITHOUT ROWID;
+        CREATE TABLE verse_links (
+          verse INTEGER NOT NULL,
+          rank INTEGER NOT NULL,
+          first INTEGER NOT NULL,
+          last INTEGER NOT NULL,
+          PRIMARY KEY (verse, rank)
+        ) WITHOUT ROWID;
         PRAGMA user_version = {INDEX_VERSION};
     """)
     conn.executemany(
         "INSERT INTO passage_refs (chapter, first, last, kind, unit_id, at) "
         "VALUES (?, ?, ?, ?, ?, ?)", sorted(rows))
+    conn.executemany("INSERT INTO verse_links VALUES (?, ?, ?, ?)", sorted(links))
     conn.commit()
     conn.execute("VACUUM")
     conn.close()
@@ -549,10 +608,12 @@ def main():
             print(f"  not in this corpus: {', '.join(unused)}")
 
         target = Path(args.out) if args.out else scratch / "scripture_index.db"
-        write_index(rows, target)
+        links = read_links(counts)
+        write_index(rows, links, target)
         data = gzip.compress(target.read_bytes(), 9, mtime=0)
         print(f"  {totals[COMMENTARY]:,} commentary rows from {works[COMMENTARY]} works, "
               f"{totals[CITATION]:,} citations from {works[CITATION]} works")
+        print(f"  {len(links):,} related verses for {len({r[0] for r in links}):,}")
         print(f"  {target.stat().st_size / 1e6:.1f} MB, {len(data) / 1e6:.1f} MB compressed")
         if args.write:
             OUT_GZ.write_bytes(data)

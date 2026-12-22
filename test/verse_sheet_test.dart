@@ -39,6 +39,8 @@ void main() {
     await refs.execute('CREATE TABLE passage_refs (chapter INTEGER, '
         'first INTEGER, last INTEGER, kind INTEGER, unit_id INTEGER, '
         'at INTEGER)');
+    await refs.execute('CREATE TABLE verse_links (verse INTEGER, '
+        'rank INTEGER, first INTEGER, last INTEGER)');
     await corpus.insert('source_types', {'id': 1, 'slug': 'sermon'});
     db = DatabaseService()..useForTesting(corpus);
   });
@@ -76,6 +78,8 @@ void main() {
           body: VerseSheet(
             verse: const VerseKey(45, 3, 28),
             words: 'Therefore we conclude that a man is justified by faith.',
+            bible: (id: 90, title: 'The Holy Bible'),
+            onOpenVerse: (verse) => opened.add((90, verse.unitId)),
             index: Future.value(ScriptureIndex(refs)),
             onOpen: (work, section) =>
                 opened.add((work.sourceId, section.unitId)),
@@ -108,6 +112,26 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sermons part 2'));
     expect(opened.last, (2, 202));
+  });
+
+  testWidgets('shows the related verses, with their credit', (tester) async {
+    await tester.runAsync(() async {
+      await corpus.insert('sources', {'id': 90, 'title': 'The Holy Bible'});
+      await corpus.insert('content_units', {
+        'id': 9000,
+        'source_id': 90,
+        'sequence': 1,
+        'title': 'Galatians 2',
+        'content': '16. Knowing that a man is not justified by the works.',
+      });
+      await refs.rawInsert('INSERT INTO verse_links VALUES (?,?,?,?)',
+          [45003028, 0, 48002016, 48002016]);
+    });
+    final opened = await pump(tester);
+    expect(find.text('RELATED VERSES'), findsOneWidget);
+    expect(find.textContaining('OpenBible.info (CC BY)'), findsOneWidget);
+    await tester.tap(find.text('Galatians 2:16'));
+    expect(opened, [(90, 9000)]);
   });
 
   testWidgets('a long group is cut until asked for', (tester) async {

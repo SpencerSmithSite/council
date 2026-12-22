@@ -32,6 +32,7 @@ public struct VerseKey: Sendable, Hashable {
     }
 
     var chapterKey: Int { book * 1000 + chapter }
+    var verseKey: Int { chapterKey * 1000 + verse }
 
     /// "Romans 3:28".
     public var display: String {
@@ -94,6 +95,17 @@ public struct WorkMentions: Sendable, Hashable, Identifiable {
     public var id: Int { sourceID }
 }
 
+/// A verse, or a run of them, related to the one asked about.
+public struct RelatedVerse: Sendable, Hashable, Identifiable {
+    public let reference: ScriptureReference
+    /// The chapter's unit in the Bible it was looked up in.
+    public let unitID: Int
+    /// Its words there, without verse numbers.
+    public let words: String
+
+    public var id: ScriptureReference { reference }
+}
+
 /// What the library says about a verse: the commentaries that treat it and
 /// the works that cite it.
 ///
@@ -116,6 +128,7 @@ public struct ScriptureIndex: Sendable {
         ScripturePassage.kjvSourceSlug,
         "the-holy-bible-world-english-bible",
         "the-holy-bible-american-standard-version",
+        "the-holy-bible-berean-standard-bible",
     ]
 
     private let index: any DatabaseReader
@@ -182,6 +195,64 @@ public struct ScriptureIndex: Sendable {
         // One read, so the works and their excerpts are of one library even
         // while a pack is being merged.
         return try await corpus.read { db in try Self.works(references, in: db) }
+    }
+
+    /// The verses related to `verse`, strongest first, in the words of the
+    /// Bible whose source id is `bible`. One that Bible hasn't got is left out.
+    ///
+    /// From OpenBible.info's cross references, which must be credited (CC BY)
+    /// wherever they are shown.
+    public func related(to verse: VerseKey, in corpus: any DatabaseReader, bible: Int) async throws
+        -> [RelatedVerse] {
+        let references = try await index.read { db in
+            try Row.fetchAll(db, sql: "SELECT first, last FROM verse_links WHERE verse = ? ORDER BY rank",
+                             arguments: [verse.verseKey])
+                .compactMap { Self.reference(first: $0["first"], last: $0["last"]) }
+        }
+        guard !references.isEmpty else { return [] }
+        let titles = Array(Set(references.map(\.chapterTitle)))
+        return try await corpus.read { db in
+            var chapters: [String: (id: Int, content: String)] = [:]
+            let rows = try Row.fetchAll(db, sql: """
+                SELECT id, title, content FROM content_units
+                WHERE source_id = ? AND title IN (\(SQLList.marks(titles.count)))
+                ORDER BY id
+                """, arguments: StatementArguments([bible]) + StatementArguments(titles))
+            for row in rows {
+                guard let id = row.lenientInt("id"), let title = row.lenientString("title"),
+                      chapters[title] == nil else { continue }
+                chapters[title] = (id, row.lenientString("content") ?? "")
+            }
+            return references.compactMap { reference in
+                guard let chapter = chapters[reference.chapterTitle],
+                      let verses = reference.versesInFirstChapter else { return nil }
+                let words = Self.words(ScripturePassage.verseLines(in: chapter.content, first: verses.first,
+                                                                   last: verses.last))
+                return words.isEmpty ? nil : RelatedVerse(reference: reference, unitID: chapter.id, words: words)
+            }
+        }
+    }
+
+    private static func reference(first: Int, last: Int) -> ScriptureReference? {
+        let book = first / 1_000_000 - 1
+        guard BibleBook.all.indices.contains(book) else { return nil }
+        let chapter = first / 1000 % 1000, endChapter = last / 1000 % 1000
+        return ScriptureReference(book: BibleBook.all[book], chapter: chapter, verse: first % 1000,
+                                  endChapter: endChapter == chapter ? nil : endChapter,
+                                  endVerse: last == first ? nil : last % 1000)
+    }
+
+    /// Whole verses, until there are enough for a list.
+    private static func words(_ lines: String) -> String {
+        var words = ""
+        for line in lines.components(separatedBy: "\n") {
+            let text = line.drop { $0 != "." }.dropFirst().trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.isEmpty { continue }
+            if words.utf16.count >= 240 { return words + "\u{2026}" }
+            if !words.isEmpty { words += " " }
+            words += text
+        }
+        return words
     }
 
     private static func works(_ references: [Reference], in db: Database) throws -> [WorkMentions] {

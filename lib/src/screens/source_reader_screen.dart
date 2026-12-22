@@ -475,7 +475,12 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   Future<void> _studyVerse(int number, String words) async {
     final verse = VerseKey.of(_current?['title'] as String?, number);
     if (verse == null) return;
-    await showVerseSheet(context, verse: verse, words: words);
+    await showVerseSheet(
+      context,
+      verse: verse,
+      words: words,
+      bible: (id: widget.sourceId, title: widget.title),
+    );
   }
 
   /// A jump list, because 1,189 chapters cannot be paged through.

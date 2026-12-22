@@ -216,7 +216,9 @@ struct SourceReaderView: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(reader.sections) { section in
                     ReaderSection(header: section, loaded: reader.loaded[section.id],
-                                  sourceTitle: title, isKJVNumbered: isKJVNumbered, selection: selection,
+                                  sourceTitle: title,
+                                  bible: isKJVNumbered ? .init(id: sourceID, title: title) : nil,
+                                  selection: selection,
                                   store: model.annotations,
                                   found: section.id == initialUnitID ? found : [],
                                   foundInTitle: section.id == initialUnitID ? foundInTitle : [],
@@ -464,7 +466,7 @@ private struct ReaderSection: View {
     let header: SectionHeader
     let loaded: LoadedSection?
     let sourceTitle: String
-    let isKJVNumbered: Bool
+    let bible: PassageSource.Bible?
     let selection: PassageSelection
     let store: AnnotationStore?
     let found: [Range<Int>]
@@ -526,7 +528,7 @@ private struct ReaderSection: View {
                                    unitTitle: loaded.unit.title ?? header.title,
                                    sourceTitle: loaded.unit.sourceTitle ?? sourceTitle,
                                    passage: loaded.passage,
-                                   isKJVNumbered: isKJVNumbered)
+                                   bible: bible)
         return PassageText(
             passage: loaded.passage,
             highlights: loaded.highlights,

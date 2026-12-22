@@ -47,9 +47,23 @@ private struct GoldenIndex: Decodable {
         let excerpt: String
     }
 
+    struct Related: Decodable {
+        struct Verse: Decodable, Equatable {
+            let reference: String
+            let unit: Int
+            let words: String
+        }
+
+        let key: [Int]
+        let bible: Int
+        let expected: [Verse]
+    }
+
     let sources: [Source]
     let units: [Unit]
     let refs: [[Int]]
+    let links: [[Int]]
+    let related: [Related]
     let titles: [Title]
     let lookups: [LookUp]
 
@@ -68,8 +82,8 @@ private struct GoldenIndex: Decodable {
         }
     }
 
-    @Test func lookUps() async throws {
-        let golden = try GoldenIndex.load()
+    /// The fixture's library, and its index.
+    private func library(_ golden: GoldenIndex) async throws -> (corpus: DatabaseQueue, index: ScriptureIndex) {
         let corpus = try DatabaseQueue(configuration: Corpus.configuration())
         try await corpus.write { db in
             try db.execute(sql: """
@@ -95,15 +109,37 @@ private struct GoldenIndex: Decodable {
         try await references.write { db in
             try db.execute(sql: """
                 CREATE TABLE passage_refs (chapter INTEGER, first INTEGER, last INTEGER, kind INTEGER,
-                                           unit_id INTEGER, at INTEGER)
+                                           unit_id INTEGER, at INTEGER);
+                CREATE TABLE verse_links (verse INTEGER, rank INTEGER, first INTEGER, last INTEGER);
                 """)
             for reference in golden.refs {
                 try db.execute(sql: "INSERT INTO passage_refs VALUES (?, ?, ?, ?, ?, ?)",
                                arguments: StatementArguments(reference))
             }
+            for link in golden.links {
+                try db.execute(sql: "INSERT INTO verse_links VALUES (?, ?, ?, ?)",
+                               arguments: StatementArguments(link))
+            }
         }
+        return (corpus, ScriptureIndex(index: references))
+    }
 
-        let index = ScriptureIndex(index: references)
+    @Test func relatedVerses() async throws {
+        let golden = try GoldenIndex.load()
+        let (corpus, index) = try await library(golden)
+        #expect(!golden.related.isEmpty)
+        for related in golden.related {
+            let verse = VerseKey(book: related.key[0], chapter: related.key[1], verse: related.key[2])
+            let verses = try await index.related(to: verse, in: corpus, bible: related.bible).map {
+                GoldenIndex.Related.Verse(reference: $0.reference.display, unit: $0.unitID, words: $0.words)
+            }
+            #expect(verses == related.expected, "\(related.key) in \(related.bible)")
+        }
+    }
+
+    @Test func lookUps() async throws {
+        let golden = try GoldenIndex.load()
+        let (corpus, index) = try await library(golden)
         #expect(!golden.lookups.isEmpty)
         for lookUp in golden.lookups {
             let verse = VerseKey(book: lookUp.key[0], chapter: lookUp.key[1], verse: lookUp.key[2])
@@ -143,6 +179,12 @@ private struct GoldenIndex: Decodable {
         let verse = try #require(VerseKey(unitTitle: "Romans 3", verse: 28))
         let works = try await index.lookUp(verse, in: GoldenCorpus.database)
         #expect(works.isEmpty)
+        let bible = try #require(try await GoldenCorpus.database.read {
+            try Int.fetchOne($0, sql: "SELECT id FROM sources WHERE slug = ?",
+                             arguments: [ScripturePassage.kjvSourceSlug])
+        })
+        let related = try await index.related(to: verse, in: GoldenCorpus.database, bible: bible)
+        #expect(related.contains { $0.reference.display == "Galatians 2:16" })
     }
 
     @Test func onlyBiblesNumberedAsTheKingJamesAre() async throws {

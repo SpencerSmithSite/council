@@ -65,6 +65,11 @@ void main() {
       await refs.rawInsert(
           'INSERT INTO passage_refs VALUES (?, ?, ?, ?, ?, ?)', r);
     }
+    await refs.execute('CREATE TABLE verse_links (verse INTEGER, '
+        'rank INTEGER, first INTEGER, last INTEGER)');
+    for (final l in (golden['links'] as List).cast<List<dynamic>>()) {
+      await refs.rawInsert('INSERT INTO verse_links VALUES (?, ?, ?, ?)', l);
+    }
     index = ScriptureIndex(refs);
   });
 
@@ -102,12 +107,31 @@ void main() {
     };
   }
 
+  Future<Map<String, Object?>> related(Map<String, dynamic> r) async {
+    final k = (r['key'] as List).cast<int>();
+    final verses = await index.related(corpus, VerseKey(k[0], k[1], k[2]),
+        bible: r['bible'] as int);
+    return {
+      'key': k,
+      'bible': r['bible'],
+      'expected': [
+        for (final v in verses)
+          {
+            'reference': v.reference.display,
+            'unit': v.unitId,
+            'words': v.words,
+          },
+      ],
+    };
+  }
+
   if (update) {
     test('rewrite $path', () async {
       final out = {
         ...golden,
         'titles': [for (final t in list('titles')) title(t)],
         'lookups': [for (final l in list('lookups')) await lookUp(l)],
+        'related': [for (final r in list('related')) await related(r)],
       };
       File(path).writeAsStringSync(
           '${const JsonEncoder.withIndent('  ').convert(out)}\n');
@@ -128,6 +152,13 @@ void main() {
     }
   });
 
+  test('related verses', () async {
+    for (final r in list('related')) {
+      expect(r.containsKey('expected'), isTrue);
+      expect(await related(r), r, reason: '${r['key']}');
+    }
+  });
+
   test('the bundled index is the version the app expects', () async {
     final folder = await Directory.systemTemp.createTemp('scripture-index');
     addTearDown(() => folder.delete(recursive: true));
@@ -141,6 +172,9 @@ void main() {
     final books = await db
         .rawQuery('SELECT COUNT(DISTINCT chapter / 1000) AS n FROM passage_refs');
     expect(books.single['n'], 66);
+    final linked = await db.rawQuery(
+        'SELECT COUNT(DISTINCT verse / 1000000) AS n FROM verse_links');
+    expect(linked.single['n'], 66);
     await db.close();
   });
 }

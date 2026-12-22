@@ -11,7 +11,7 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 - **See what the library says about a verse.** Select one verse of the King
   James, World English or American Standard Bible and choose *About this
-  verse*. A sheet shows the commentaries on it, the creeds, confessions and
+  verse*. A sheet shows the verses related to it, the commentaries on it, the creeds, confessions and
   catechisms that cite it, and where the Fathers and other writers in your
   library take it up, each with the words around it. Open one to read on
   from there. It works offline, and covers the collections you have

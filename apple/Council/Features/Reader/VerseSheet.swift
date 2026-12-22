@@ -1,8 +1,8 @@
 import CouncilCore
 import SwiftUI
 
-/// About this verse: its words, and what the library says about it. The
-/// commentaries that treat it, then the creeds, the Fathers and the other
+/// About this verse: its words, the verses related to it, and what the
+/// library says about it. The commentaries that treat it, then the creeds, the Fathers and the other
 /// works that cite it (`ScriptureIndex`). The native counterpart of
 /// lib/src/widgets/verse_sheet.dart.
 ///
@@ -11,12 +11,11 @@ import SwiftUI
 /// left. The bars, the close button and the sheet itself are the system's
 /// Liquid Glass; the list between them is Quiet's.
 struct VerseSheet: View {
-    let verse: VerseKey
-    let words: String
+    let study: PassageSelection.StudyVerse
 
     private enum Phase {
         case loading
-        case loaded([WorkMentions])
+        case loaded([RelatedVerse], [WorkMentions])
         case failed
     }
 
@@ -30,6 +29,7 @@ struct VerseSheet: View {
     @Environment(\.councilPalette) private var palette
     @State private var phase: Phase = .loading
     @State private var opened: Set<MentionGroup> = []
+    @State private var allRelated = false
     @State private var path = NavigationPath()
     /// Requests made from inside the sheet (a work's Ask). They are the
     /// window's to carry out, but behind this sheet: it closes first.
@@ -41,7 +41,7 @@ struct VerseSheet: View {
     var body: some View {
         NavigationStack(path: $path) {
             list
-                .navigationTitle(verse.display)
+                .navigationTitle(study.verse.display)
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
                 #endif
@@ -75,7 +75,8 @@ struct VerseSheet: View {
 
     private func load() async {
         do {
-            phase = .loaded(try await model.mentions(of: verse))
+            let found = try await model.study(study.verse, bible: study.bible.id)
+            phase = .loaded(found.related, found.works)
         } catch is CancellationError {
             return
         } catch {
@@ -85,7 +86,7 @@ struct VerseSheet: View {
 
     private var list: some View {
         List {
-            Text(words)
+            Text(study.words)
                 .font(.councilReading())
                 .foregroundStyle(palette.text)
                 .lineSpacing(4)
@@ -100,9 +101,11 @@ struct VerseSheet: View {
                     .listRowSeparator(.hidden)
             case .failed:
                 quiet("Council couldn’t look this verse up.")
-            case .loaded(let works) where works.isEmpty:
-                quiet("Nothing in the works you have downloaded comments on this verse or cites it. More collections are in Library.")
-            case .loaded(let works):
+            case .loaded(let related, let works):
+                relatedVerses(related)
+                if works.isEmpty {
+                    quiet("Nothing in the works you have downloaded comments on this verse or cites it. More collections are in Library.")
+                }
                 ForEach(MentionGroup.allCases) { group in
                     section(group, works: works.filter { $0.group == group })
                 }
@@ -119,6 +122,54 @@ struct VerseSheet: View {
     }
 
     @ViewBuilder
+    private func relatedVerses(_ verses: [RelatedVerse]) -> some View {
+        if !verses.isEmpty {
+            let all = allRelated || verses.count <= Self.shown + 1
+            Section {
+                ForEach(all ? verses : Array(verses.prefix(Self.shown))) { verse in
+                    NavigationLink(value: ReadingRoute.source(id: study.bible.id, title: study.bible.title,
+                                                              unitID: verse.unitID,
+                                                              find: SearchHits(reference: verse.reference))) {
+                        VStack(alignment: .leading, spacing: QuietSpace.xs) {
+                            Text(verse.reference.display)
+                                .font(.quietRowTitle)
+                                .foregroundStyle(palette.text)
+                            Text(verse.words)
+                                .font(.councilReading(size: 15, relativeTo: .subheadline))
+                                .foregroundStyle(palette.text)
+                                .lineLimit(3)
+                        }
+                        .padding(.vertical, QuietSpace.xxs)
+                    }
+                    .quietListRow()
+                }
+                if !all {
+                    showAll(verses.count) { allRelated = true }
+                }
+            } header: {
+                QuietLabel("Related verses")
+                    .quietListHeader()
+            } footer: {
+                // The licence asks for the credit wherever they are shown.
+                Text("Related verses from OpenBible.info (CC BY)")
+                    .font(.quietMeta)
+                    .foregroundStyle(palette.secondaryLabel)
+                    .quietListHeader()
+            }
+        }
+    }
+
+    private func showAll(_ count: Int, open: @escaping () -> Void) -> some View {
+        Button("Show All \(count)") {
+            withAnimation(.smooth) { open() }
+        }
+        .buttonStyle(.plain)
+        .font(.quietSecondary.weight(.medium))
+        .foregroundStyle(palette.accent)
+        .quietListRow()
+    }
+
+    @ViewBuilder
     private func section(_ group: MentionGroup, works: [WorkMentions]) -> some View {
         if !works.isEmpty {
             // One more than the limit is shown rather than hidden behind a
@@ -132,13 +183,7 @@ struct VerseSheet: View {
                     }
                 }
                 if !all {
-                    Button("Show All \(works.count)") {
-                        withAnimation(.smooth) { _ = opened.insert(group) }
-                    }
-                    .buttonStyle(.plain)
-                    .font(.quietSecondary.weight(.medium))
-                    .foregroundStyle(palette.accent)
-                    .quietListRow()
+                    showAll(works.count) { opened.insert(group) }
                 }
             } header: {
                 QuietLabel(verbatim: group.heading)

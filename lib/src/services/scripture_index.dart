@@ -28,6 +28,7 @@ const Set<String> kjvNumberedBibles = {
   kjvSourceSlug,
   'the-holy-bible-world-english-bible',
   'the-holy-bible-american-standard-version',
+  'the-holy-bible-berean-standard-bible',
 };
 
 /// One verse, as the index counts them.
@@ -54,6 +55,7 @@ class VerseKey {
   }
 
   int get chapterKey => book * 1000 + chapter;
+  int get verseKey => chapterKey * 1000 + verse;
 
   /// "Romans 3:28".
   String get display =>
@@ -117,6 +119,19 @@ class WorkMentions {
     required this.best,
     required this.excerpt,
   });
+}
+
+/// A verse, or a run of them, related to the one asked about.
+class RelatedVerse {
+  final ScriptureReference reference;
+
+  /// The chapter's unit in the Bible it was looked up in.
+  final int unitId;
+
+  /// Its words there, without verse numbers.
+  final String words;
+
+  const RelatedVerse(this.reference, this.unitId, this.words);
 }
 
 class ScriptureIndex {
@@ -264,6 +279,68 @@ class ScriptureIndex {
       return order != 0 ? order : one.sourceId.compareTo(two.sourceId);
     });
     return [for (final (work, _) in works) work];
+  }
+
+  /// The verses related to [verse], strongest first, in the words of the
+  /// Bible whose source id is [bible]. One that Bible hasn't got is left out.
+  ///
+  /// From OpenBible.info's cross references, which must be credited (CC BY)
+  /// wherever they are shown.
+  Future<List<RelatedVerse>> related(DatabaseExecutor corpus, VerseKey verse,
+      {required int bible}) async {
+    final links = await _index.rawQuery(
+        'SELECT first, last FROM verse_links WHERE verse = ? ORDER BY rank',
+        [verse.verseKey]);
+    if (links.isEmpty) return const [];
+    final references = [
+      for (final link in links)
+        _reference(link['first'] as int, link['last'] as int),
+    ];
+    final titles = {for (final r in references) r.chapterTitle}.toList();
+    final rows = await corpus.rawQuery('''
+      SELECT id, title, content FROM content_units
+      WHERE source_id = ? AND title IN (${List.filled(titles.length, '?').join(',')})
+      ORDER BY id
+    ''', [bible, ...titles]);
+    final chapters = <String, Map<String, Object?>>{};
+    for (final row in rows) {
+      chapters.putIfAbsent(row['title'] as String, () => row);
+    }
+    final found = <RelatedVerse>[];
+    for (final reference in references) {
+      final chapter = chapters[reference.chapterTitle];
+      if (chapter == null) continue;
+      final verses = reference.versesInFirstChapter!;
+      final words = _words(scriptureVerseLines(
+          chapter['content'] as String, verses.first, verses.last));
+      if (words.isEmpty) continue;
+      found.add(RelatedVerse(reference, chapter['id'] as int, words));
+    }
+    return found;
+  }
+
+  static ScriptureReference _reference(int first, int last) {
+    final chapter = first ~/ 1000 % 1000, endChapter = last ~/ 1000 % 1000;
+    return ScriptureReference(
+      bibleBooks[first ~/ 1000000 - 1],
+      chapter,
+      verse: first % 1000,
+      endChapter: endChapter == chapter ? null : endChapter,
+      endVerse: last == first ? null : last % 1000,
+    );
+  }
+
+  /// Whole verses, until there are enough for a list.
+  static String _words(String lines) {
+    final words = StringBuffer();
+    for (final line in lines.split('\n')) {
+      final text = line.substring(line.indexOf('.') + 1).trim();
+      if (text.isEmpty) continue;
+      if (words.length >= 240) return '$words\u2026';
+      if (words.isNotEmpty) words.write(' ');
+      words.write(text);
+    }
+    return words.toString();
   }
 
   /// The source types that speak for a church, in the order shown.
