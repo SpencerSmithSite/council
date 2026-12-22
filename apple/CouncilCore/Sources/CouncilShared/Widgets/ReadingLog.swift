@@ -110,7 +110,7 @@ public struct ReadingLogStore: Sendable {
     @discardableResult
     public func record(_ date: Date = .now, calendar: Calendar = .current) -> Bool {
         let day = CalendarDay.number(of: date, calendar: calendar)
-        return AppGroup.withLock {
+        return AppGroup.withLock(defaults) {
             var log = log()
             guard !log.contains(day) else { return false }
             log.insert(day)

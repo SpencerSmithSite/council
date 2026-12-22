@@ -221,11 +221,11 @@ public struct ReadingPlanStore: Sendable {
 
     /// Adds `plan` at the end.
     public func add(_ plan: ReadingPlan) {
-        AppGroup.withLock { save(plans().filter { $0.id != plan.id } + [plan]) }
+        AppGroup.withLock(defaults) { save(plans().filter { $0.id != plan.id } + [plan]) }
     }
 
     public func remove(_ id: String) {
-        AppGroup.withLock { save(plans().filter { $0.id != id }) }
+        AppGroup.withLock(defaults) { save(plans().filter { $0.id != id }) }
     }
 
     /// Marks day `day` read at `now`, or the first unread day when nil.
@@ -301,7 +301,7 @@ public struct ReadingPlanStore: Sendable {
     /// the app and a widget marking days at the same moment can't each save
     /// over the other's mark.
     private func update(_ id: String, _ change: (inout ReadingPlan) -> Void) {
-        AppGroup.withLock {
+        AppGroup.withLock(defaults) {
             save(plans().map { plan in
                 guard plan.id == id else { return plan }
                 var changed = plan

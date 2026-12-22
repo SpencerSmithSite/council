@@ -54,15 +54,28 @@ public enum AppGroup {
     /// Runs `body` holding a lock the app and the widget extension share
     /// (an advisory `flock` on a file in the group's container), so a read,
     /// change and write of the shared preferences by one process never
-    /// interleaves with another's. Without a group it locks a file in the
-    /// process's own temporary folder, which still orders its own threads.
-    /// Calls must not nest.
-    public static func withLock<T>(_ body: () throws -> T) rethrows -> T {
+    /// interleaves with another's. `defaults` is brought up to date with
+    /// what the other process wrote before `body` reads, and what `body`
+    /// wrote is handed on before the lock goes, since preferences are
+    /// otherwise passed between processes in their own time. Without a group
+    /// it locks a file in the process's own temporary folder, which still
+    /// orders its own threads. Calls must not nest.
+    ///
+    /// Should the lock itself fail (the file can't be opened, or `flock`
+    /// errs), `body` runs anyway: refusing would throw away the reader's
+    /// mark for a race that needs two writers in the same instant.
+    public static func withLock<T>(_ defaults: UserDefaults? = nil, _ body: () throws -> T) rethrows -> T {
         let descriptor = open(lockPath, O_RDWR | O_CREAT | O_CLOEXEC, 0o644)
-        guard descriptor >= 0 else { return try body() }
-        defer { close(descriptor) }
-        while flock(descriptor, LOCK_EX) != 0 && errno == EINTR {}
-        defer { flock(descriptor, LOCK_UN) }
+        defer { if descriptor >= 0 { close(descriptor) } }
+        var locked = false
+        if descriptor >= 0 {
+            var result: Int32
+            repeat { result = flock(descriptor, LOCK_EX) } while result != 0 && errno == EINTR
+            locked = result == 0
+        }
+        defer { if locked { flock(descriptor, LOCK_UN) } }
+        defaults?.synchronize()
+        defer { defaults?.synchronize() }
         return try body()
     }
 
