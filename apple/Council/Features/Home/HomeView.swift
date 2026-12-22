@@ -45,7 +45,7 @@ struct HomeView: View {
     /// The reading plans, and their works' sections (by source id) to name
     /// and open each day's portion. A plan whose work isn't installed has none.
     @State private var plans: [ReadingPlan] = []
-    @State private var planSections: [Int: [SectionHeader]] = [:]
+    @State private var planSections: [Int: [SectionHeader]]?
     @State private var showingPlanPicker = false
     /// The plan whose every day is showing, from its menu.
     @State private var daysPlanID: String?
@@ -104,7 +104,8 @@ struct HomeView: View {
                     }
                     .padding(.bottom, QuietSpace.m)
                     .padding(.top, QuietSpace.section)
-                    PlanToday(plan: plan, sections: planSections[plan.sourceID], today: today)
+                    PlanToday(plan: plan, sections: planSections?[plan.sourceID],
+                              loading: planSections == nil, today: today)
                 }
                 if plans.isEmpty, model.library != nil {
                     Button {
@@ -370,7 +371,7 @@ struct HomeView: View {
                 found[plan.sourceID] = sections
             }
         }
-        planSections = found
+        if !Task.isCancelled { planSections = found }
     }
 
     /// What the plans are shown for: a change to them, a pack change (a
@@ -708,6 +709,8 @@ private struct PlanToday: View {
     let plan: ReadingPlan
     /// The work's sections, or nil when it isn't installed.
     let sections: [SectionHeader]?
+    /// Whether it isn't known yet that the work is missing.
+    let loading: Bool
     let today: Date
 
     var body: some View {
@@ -850,7 +853,7 @@ private struct PlanToday: View {
                     .monospacedDigit()
                     .foregroundStyle(palette.secondaryLabel)
             }
-            if titles == nil {
+            if titles == nil, !loading {
                 note("Install this work again to carry on.")
             } else if let name, name.more > 0 {
                 note(name.more == 1 ? "and the next section" : "and \(name.more) more sections")
@@ -1000,11 +1003,20 @@ struct ReadingPlanDaysView: View {
             .task(id: model.readingPlansRevision) {
                 plan = model.readingPlans.plans().first { $0.id == planID }
             }
-            .task(id: model.contentRevision) {
+            .task(id: SectionsKey(source: plan?.sourceID, content: model.contentRevision,
+                                  libraryReady: model.library != nil)) {
                 guard let plan, let library = model.library else { return }
                 let found = try? await library.sections(ofSource: plan.sourceID)
                 sections = found?.isEmpty == false ? found : nil
             }
+    }
+
+    /// What the sections are read for: the plan being found, a pack change, or
+    /// the library opening.
+    private struct SectionsKey: Equatable {
+        let source: Int?
+        let content: Int
+        let libraryReady: Bool
     }
 
     @ViewBuilder
@@ -1178,7 +1190,7 @@ struct ReadingPlanPicker: View {
                 }
                 .councilScreenBackground(grouped: true)
         }
-        .task(id: model.contentRevision) { await load() }
+        .task(id: LibraryKey(content: model.contentRevision, ready: model.library != nil)) { await load() }
         .presentationDetents([.large])
         #if os(macOS)
         .frame(minWidth: 440, idealWidth: 480, minHeight: 520, idealHeight: 620)
@@ -1295,9 +1307,16 @@ struct ReadingPlanPicker: View {
                 // M'Cheyne's calendar, where the Bible has all its readings.
                 calendar = ReadingSchedule.mcheyne.flatMap { $0.fits(titles) ? $0 : nil }
             }
+            failed = false
         } catch {
-            failed = true
+            if !Task.isCancelled { failed = true }
         }
+    }
+
+    /// What the works are listed for: the library opening, or changing.
+    private struct LibraryKey: Equatable {
+        let content: Int
+        let ready: Bool
     }
 }
 

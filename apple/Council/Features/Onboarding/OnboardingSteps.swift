@@ -276,13 +276,21 @@ struct OnboardingDownloadsStep: View {
         model.inference.downloads.progress.values.sorted { $0.modelID < $1.modelID }
     }
     private var done: Bool { !gate.isInstalling && modelDownloads.isEmpty }
+    private var anyFailed: Bool {
+        gate.queued.contains { collection in
+            if case .failed = gate.installs[collection.id] { true } else { false }
+        }
+    }
 
     var body: some View {
         OnboardingPage(
-            systemImage: done ? "checkmark.circle" : "arrow.down.circle",
-            title: done ? "Your Library Is Ready" : "Downloading Your Library",
+            systemImage: !done ? "arrow.down.circle" : anyFailed ? "exclamationmark.circle" : "checkmark.circle",
+            title: !done ? "Downloading Your Library"
+                : anyFailed ? "Some Downloads Didn’t Finish" : "Your Library Is Ready",
             subtitle: done
-                ? "Everything you chose has been added. The rest of the library is always in Browse."
+                ? anyFailed
+                    ? "You can start reading now, and add what is missing from Browse at any time."
+                    : "Everything you chose has been added. The rest of the library is always in Browse."
                 : "You can start reading now. Downloads keep going in the background, and you can follow them in Browse.",
             primaryTitle: "Start Reading",
             primary: { flow.onFinish() },

@@ -292,6 +292,8 @@ import Testing
     }
 
     @Test func orderedJSONReadsEscapesAndNumbers() throws {
+        let deep = Data((String(repeating: "[", count: 100_000) + String(repeating: "]", count: 100_000)).utf8)
+        #expect(throws: OrderedJSON.ParseError.self) { try OrderedJSON.parse(deep) }
         let json = try OrderedJSON.parse(Data(#"{"b": [1, -2.5e1, true, null, "a\"é😀\n"], "a": {}}"#.utf8))
         #expect(json.keys == ["b", "a"])
         #expect(json["b"] == .array([.int(1), .double(-25), .bool(true), .null, .string("a\"é😀\n")]))

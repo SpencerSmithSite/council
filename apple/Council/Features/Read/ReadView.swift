@@ -431,7 +431,7 @@ struct ReadView: View {
         Binding {
             !collapsed.contains(tradition)
         } set: { expanded in
-            var next = collapsed
+            var next = model.shelf.collapsed()
             if expanded { next.remove(tradition) } else { next.insert(tradition) }
             collapsed = next
             model.shelf.setCollapsed(next)
@@ -446,15 +446,22 @@ struct ReadView: View {
     // and revert on the next launch.
 
     private func togglePin(_ id: Int) {
-        let next = pinned.symmetricDifference([id])
+        let next = toggled(id, in: pinned, stored: model.shelf.pinned())
         pinned = next
         model.shelf.setPinned(next)
     }
 
     private func toggleStar(_ id: Int) {
-        let next = starred.symmetricDifference([id])
+        let next = toggled(id, in: starred, stored: model.shelf.starred())
         starred = next
         model.shelf.setStarred(next)
+    }
+
+    /// What to store once `id` is turned on, or off if this window shows it on.
+    /// Added to what is stored rather than to what this window last read,
+    /// because another window may have changed the shelf since.
+    private func toggled(_ id: Int, in shown: Set<Int>, stored: Set<Int>) -> Set<Int> {
+        shown.contains(id) ? stored.subtracting([id]) : stored.union([id])
     }
 
     /// Collapse everything, or expand everything if it is all collapsed.

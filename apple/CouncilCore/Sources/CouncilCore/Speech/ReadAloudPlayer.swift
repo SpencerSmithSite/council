@@ -69,6 +69,9 @@ public final class ReadAloudPlayer {
     @ObservationIgnored private var loaded = false
     @ObservationIgnored private var script: [SpeechUtterance] = []
     @ObservationIgnored private var line = 0
+    /// The segment asked for in a section that hasn't loaded yet. Kept here,
+    /// so pausing before the text arrives doesn't lose the verse.
+    @ObservationIgnored private var startSegment: Int?
     @ObservationIgnored private var task: Task<Void, Never>?
     /// Bumped whenever a run is replaced, so a run that was cancelled can't
     /// write over the state of the one that followed it.
@@ -82,6 +85,7 @@ public final class ReadAloudPlayer {
         onDevice?.onVoicesChanged = { [weak self] in
             Task { await self?.loadVoices() }
         }
+        onDevice?.onRemoving = { [weak self] in self?.letGoOfOnDeviceVoice() }
     }
 
     /// The natural voices' engine, for Settings to download and delete them.
@@ -158,7 +162,8 @@ public final class ReadAloudPlayer {
         script = []
         line = 0
         sectionTitle = sections[start].title ?? ""
-        run(from: segment)
+        startSegment = segment
+        run()
     }
 
     public func pause() {
@@ -170,7 +175,15 @@ public final class ReadAloudPlayer {
 
     public func resume() {
         guard isActive, status == .paused || isFailed else { return }
-        run(from: nil)
+        run()
+    }
+
+    /// The natural voices are being deleted: pause rather than go on asking a
+    /// model that has gone for the next line. Resuming uses whichever voice is
+    /// chosen by then.
+    private func letGoOfOnDeviceVoice() {
+        if voice?.kind == .onDevice { pause() }
+        if let previewing, voices.first(where: { $0.id == previewing })?.kind == .onDevice { stopPreview() }
     }
 
     public func togglePlayback() {
@@ -191,7 +204,9 @@ public final class ReadAloudPlayer {
 
     /// On to the next verse or paragraph, or the next section after the last.
     public func skipForward() {
-        guard isActive else { return }
+        // With no lines yet there is no verse to skip, and going by the count
+        // of them would skip the whole section.
+        guard isActive, loaded else { return }
         let current = script.indices.contains(line) ? script[line].segment : nil
         var next = line + 1
         while script.indices.contains(next), script[next].segment == current, current != nil {
@@ -246,9 +261,10 @@ public final class ReadAloudPlayer {
         loaded = false
         script = []
         line = 0
+        startSegment = nil
         sectionTitle = sections[index].title ?? ""
         if wasPlaying || status == .idle {
-            run(from: nil)
+            run()
         } else {
             status = .paused
             position = Position(sourceID: sourceID ?? 0, unitID: sections[index].id, range: nil, segment: nil)
@@ -258,7 +274,7 @@ public final class ReadAloudPlayer {
 
     private func restart() {
         cancelRun()
-        run(from: nil)
+        run()
     }
 
     /// After a skip: say the new line if reading, else just move the mark.
@@ -276,9 +292,9 @@ public final class ReadAloudPlayer {
         task = nil
     }
 
-    /// Reads from the current line (or from `segment` once the section is
+    /// Reads from the current line (or from `startSegment` once the section is
     /// fetched) to the end of the work.
-    private func run(from segment: Int?) {
+    private func run() {
         task?.cancel()
         previewing = nil
         generation += 1
@@ -293,16 +309,10 @@ public final class ReadAloudPlayer {
                 status = .failed(String(localized: "No voice is available. Choose one in Settings ▸ Read Aloud."))
                 return
             }
-            var startSegment = segment
             while generation == self.generation {
                 do {
                     if !loaded {
-                        try await loadSection()
-                        guard generation == self.generation else { return }
-                        if let startSegment {
-                            line = script.firstIndex { ($0.segment ?? -1) >= startSegment } ?? 0
-                        }
-                        startSegment = nil
+                        guard try await loadSection(generation) else { return }
                     }
                     if line >= script.count {
                         guard sectionIndex + 1 < sections.count else {
@@ -325,6 +335,11 @@ public final class ReadAloudPlayer {
                     guard generation == self.generation else { return }
                     line += 1
                 } catch is CancellationError {
+                    // The voice stopped of its own accord, with nothing having
+                    // replaced this run: paused, not still playing.
+                    guard generation == self.generation else { return }
+                    status = .paused
+                    updateNowPlaying()
                     return
                 } catch {
                     guard generation == self.generation else { return }
@@ -336,25 +351,34 @@ public final class ReadAloudPlayer {
         }
     }
 
-    private func loadSection() async throws {
+    /// Fetches the section to read. False when run `generation` was stopped or
+    /// replaced while it waited: the text is then for a section the reader has
+    /// left, and is dropped.
+    private func loadSection(_ generation: Int) async throws -> Bool {
         guard let library, sections.indices.contains(sectionIndex) else { throw CancellationError() }
         let header = sections[sectionIndex]
         sectionTitle = header.title ?? ""
-        guard let row = try await library.contentUnits(ids: [header.id])[header.id] else {
+        let found = try await library.contentUnits(ids: [header.id])[header.id]
+        guard generation == self.generation else { return false }
+        guard let row = found else {
             // A section that has gone (a pack change): read on past it.
             loaded = true
             script = []
             line = 0
-            return
+            startSegment = nil
+            return true
         }
         let title = row.title ?? header.title
         let content = row.content
         let built = await Task.detached(priority: .userInitiated) {
             SpeechScript.utterances(title: title, content: content, passage: SegmentedPassage(content))
         }.value
+        guard generation == self.generation else { return false }
         loaded = true
         script = built
-        line = 0
+        line = startSegment.flatMap { from in built.firstIndex { ($0.segment ?? -1) >= from } } ?? 0
+        startSegment = nil
+        return true
     }
 
     private func finish() {
