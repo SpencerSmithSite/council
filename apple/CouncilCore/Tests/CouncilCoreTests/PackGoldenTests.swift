@@ -239,6 +239,48 @@ extension PackGoldenTests {
         #expect(leftovers.isEmpty, "temporary files left in the workspace")
     }
 
+    /// "A download that fails partway is searched, and cleared up later" in
+    /// test/pack_golden_test.dart. The second fragment fails its checksum, so
+    /// the first is merged with no collection recorded.
+    @Test func aDownloadThatFailsPartwayIsSearchedAndClearedUpLater() async throws {
+        let harness = try await Harness()
+        let changes = ChangeCounter()
+        func serve(_ dir: String) async throws -> (PackService, PackManifest) {
+            let release = FixtureRelease(dir: dir)
+            let service = PackService(
+                database: harness.database,
+                workspace: harness.workspace,
+                fetcher: release,
+                manifestURL: release.manifestURL,
+                onContentChanged: { await changes.bump() }
+            )
+            return (service, try await service.fetchManifest())
+        }
+
+        let (broken, brokenList) = try await serve("negative/checksum-mismatch")
+        let all = try #require(brokenList.collection("golden-all"))
+        await #expect(throws: PackError.checksumMismatch) {
+            try await broken.install(all, from: brokenList, idSpace: Self.appIdSpace)
+        }
+        #expect(await changes.count == 1, "semantic search hears about what did arrive")
+
+        // Never tried again. It goes with the next collection removed, since
+        // no other collection has a claim on it.
+        let (service, manifest) = try await serve(".")
+        let beta = try #require(manifest.collection("golden-beta"))
+        try await service.install(beta, from: manifest, idSpace: Self.appIdSpace)
+        #expect(try await service.installedFragments() == ["f-alpha", "f-beta"])
+        try await service.uninstall("golden-beta")
+        #expect(try await service.installedFragments().isEmpty)
+    }
+
+    @Test func onlyPlainNamesBecomeFiles() {
+        for name in ["f-alpha", "f-alpha.db.gz", "F_1.db"] { #expect(PackService.isPlainName(name)) }
+        for name in ["../elsewhere", "/tmp/x", #"..\x"#, "..", "", "a/b", "f alpha", "é"] {
+            #expect(!PackService.isPlainName(name), "\(name)")
+        }
+    }
+
     /// The test of that name in test/pack_golden_test.dart. A withdrawn
     /// tradition's name rides in every fragment's vocabulary, so it is
     /// deleted outright, but only once nothing on the device is filed under

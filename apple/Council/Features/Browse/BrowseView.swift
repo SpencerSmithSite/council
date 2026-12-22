@@ -693,6 +693,17 @@ struct PackDetailView: View {
     @ViewBuilder
     private var sections: some View {
         let groups = groups
+        if let error = library.error {
+            Section {
+                Label {
+                    Text(error).foregroundStyle(palette.error)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(palette.error)
+                }
+                .font(.quietSecondary)
+            }
+            .quietListRow()
+        }
         Section {
             VStack(alignment: .leading, spacing: QuietSpace.m) {
                 if !collection.description.isEmpty {

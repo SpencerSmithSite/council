@@ -268,6 +268,10 @@ public final class PackService: Sendable {
             wanted.append(fragment)
         }
 
+        guard wanted.allSatisfy({ Self.isPlainName($0.id) && Self.isPlainName($0.file) }) else {
+            throw PackError.unusableName
+        }
+
         let total = wanted.reduce(0) { $0 + $1.bytes }
         var done = 0
 
@@ -277,8 +281,16 @@ public final class PackService: Sendable {
             // content the reader already has should never be able to end with
             // them holding neither.
             let base = done
-            try await ensureFragment(fragment) { received in
-                onProgress?(base + received, total)
+            do {
+                try await ensureFragment(fragment) { received in
+                    onProgress?(base + received, total)
+                }
+            } catch {
+                // The ones before it are merged and stay, so that trying again
+                // only fetches the rest. Search has to be told about them all
+                // the same.
+                if base > 0 { await onContentChanged?() }
+                throw error
             }
             done += fragment.bytes
             // A fragment fetched for another collection reports no bytes here.
@@ -313,10 +325,6 @@ public final class PackService: Sendable {
             }
         }
 
-        // Only when every fragment succeeded, as in Dart. A collection that
-        // fails part-way has still merged its earlier fragments, which this
-        // therefore does not announce; the next successful install or uninstall
-        // does.
         // After the merge, because every fragment carries the whole tradition
         // list: one built before a withdrawal brings the withdrawn names back.
         let purged = try await database.write { db in
@@ -324,6 +332,23 @@ public final class PackService: Sendable {
         }
 
         if !wanted.isEmpty || purged { await onContentChanged?() }
+    }
+
+    /// Whether `name` is letters, digits, dots, hyphens and underscores only,
+    /// starting with a letter or digit. A fragment's id and file become the
+    /// names of files in the workspace, and nothing with a path in it is
+    /// accepted for one. `_checkNames` in Dart.
+    static func isPlainName(_ name: String) -> Bool {
+        guard let first = name.utf8.first, isAlphanumeric(first) else { return false }
+        return name.utf8.allSatisfy { isAlphanumeric($0) || [".", "_", "-"].contains(UnicodeScalar($0)) }
+    }
+
+    private static func isAlphanumeric(_ byte: UInt8) -> Bool {
+        switch byte {
+        case UInt8(ascii: "a")...UInt8(ascii: "z"), UInt8(ascii: "A")...UInt8(ascii: "Z"),
+             UInt8(ascii: "0")...UInt8(ascii: "9"): true
+        default: false
+        }
     }
 
     /// Deletes the traditions named by `slugs` once no source is filed under
@@ -569,8 +594,11 @@ public final class PackService: Sendable {
                 arguments: [collectionID]
             ))
 
-            let doomed = ownFragments.subtracting(stillNeeded)
+            // Fragments no installed collection needs, this one's and any that
+            // a download left behind when it failed partway and was never
+            // tried again: nothing else would ever remove those.
             let present = Set(try String.fetchAll(db, sql: "SELECT id FROM installed_fragments"))
+            let doomed = ownFragments.union(present).subtracting(stillNeeded)
 
             for fragment in doomed where present.contains(fragment) {
                 try Self.deleteFragment(db, fragmentID: fragment)
