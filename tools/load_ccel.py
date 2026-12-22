@@ -20,13 +20,13 @@ import json
 import re
 import shutil
 import sqlite3
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = ROOT / "assets" / "theology.db"
 UNITS = ROOT / "tools" / "data" / "ccel_units.json"
 LEDGER = ROOT / "tools" / "data" / "id_ledger.json"
+PACKS = ROOT / "tools" / "data" / "packs.json"
 
 
 def slugify(text, taken):
@@ -77,10 +77,15 @@ def ensure_source_types(conn, records):
 # source that has simply gone, so the loader refuses that itself.
 
 def published_mark(path=None):
-    """The highest content-unit id any published pack has carried, or 0."""
+    """The highest content-unit id any published pack has carried.
+
+    Stops without the ledger. Taking its absence to mean that nothing was ever
+    published would switch off both guards above at once.
+    """
     path = path or LEDGER
     if not path.exists():
-        return 0
+        raise SystemExit(f"no {path}: it says which ids readers may hold, and "
+                         f"nothing can be loaded safely without it")
     return json.loads(path.read_text(encoding="utf-8")).get("maxUnitId", 0)
 
 
@@ -90,6 +95,42 @@ def first_free_id(conn, mark):
     handed to new text."""
     top = conn.execute("SELECT coalesce(max(id), 0) FROM content_units").fetchone()[0]
     return max(top, mark) + 1
+
+
+def withdrawn_traditions(path=None):
+    """The slugs of the traditions taken out of the library on purpose."""
+    config = json.loads((path or PACKS).read_text(encoding="utf-8"))
+    return {slug for entry in config.get("withdrawn", [])
+            for slug in entry.get("traditions", [])}
+
+
+def without_withdrawn(records, withdrawn):
+    """`records` less any filed under a withdrawn tradition, saying which. Some
+    units files still carry them beside works that are in."""
+    kept = [r for r in records
+            if re.sub(r"[^a-z0-9]+", "-", r["tradition"].lower()) not in withdrawn]
+    for record in records:
+        if record not in kept:
+            print(f"  left out {record['title']}: {record['tradition']} works were "
+                  f"withdrawn (packs.json)")
+    return kept
+
+
+def delete_source(conn, source_id):
+    """Deletes a source, its units, and everything made from them."""
+    have = {r[0] for r in conn.execute("SELECT name FROM sqlite_master")}
+    units = "SELECT id FROM content_units WHERE source_id = ?"
+    chunks = f"SELECT id FROM content_chunks WHERE content_unit_id IN ({units})"
+    for table, column, within in (
+            ("chunk_embeddings", "chunk_id", chunks),
+            ("search_embedding_inputs", "chunk_id", chunks),
+            ("content_chunks", "content_unit_id", units),
+            ("content_tags", "content_unit_id", units)):
+        if table in have and (within is units or "content_chunks" in have):
+            conn.execute(f"DELETE FROM {table} WHERE {column} IN ({within})",
+                         (source_id,))
+    conn.execute("DELETE FROM content_units WHERE source_id = ?", (source_id,))
+    conn.execute("DELETE FROM sources WHERE id = ?", (source_id,))
 
 
 def published_replacements(conn, records, mark):
@@ -120,7 +161,10 @@ def main():
              "highlights and notes on it will no longer be found")
     args = parser.parse_args()
 
-    records = json.loads(args.units.read_text(encoding="utf-8"))
+    records = without_withdrawn(
+        json.loads(args.units.read_text(encoding="utf-8")), withdrawn_traditions())
+    if not records:
+        raise SystemExit("nothing to load")
     total = sum(len(r["units"]) for r in records)
     print(f"{len(records)} documents, {total} units")
     for record in records:
@@ -176,16 +220,12 @@ def main():
         titles = [record["title"], *record.get("supersedes", [])]
         marks = ",".join("?" * len(titles))
         stale = conn.execute(
-            f"SELECT id, title FROM sources WHERE title IN ({marks})", titles
+            f"SELECT id, title, slug FROM sources WHERE title IN ({marks})", titles
         ).fetchall()
-        for source_id, stale_title in stale:
-            conn.execute(
-                """DELETE FROM content_tags WHERE content_unit_id IN
-                   (SELECT id FROM content_units WHERE source_id = ?)""",
-                (source_id,),
-            )
-            conn.execute("DELETE FROM content_units WHERE source_id = ?", (source_id,))
-            conn.execute("DELETE FROM sources WHERE id = ?", (source_id,))
+        for source_id, stale_title, slug in stale:
+            delete_source(conn, source_id)
+            # The work that replaces it can have its name.
+            taken.discard(slug)
             print(f"  replaced stale source {source_id} ({stale_title})")
 
         origin = record["url"].split("/")[2] if "//" in record["url"] else "unknown"
@@ -240,12 +280,14 @@ def main():
             next_unit_id += 1
             inserted_units += 1
 
-    conn.commit()
+    # With the units, not after them: interrupted between the two, search would
+    # go on finding text that has gone.
     conn.execute("INSERT INTO content_fts(content_fts) VALUES('rebuild')")
     conn.commit()
 
     print(f"inserted {inserted_sources} sources, {inserted_units} units")
-    print("now re-run: build_chunks.py --write && build_embeddings.py --write")
+    print("now re-run: tag_units.py --write && build_chunks.py --write && "
+          "build_embeddings.py --incremental --write")
     conn.close()
 
 

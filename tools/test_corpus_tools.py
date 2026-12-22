@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Checks on the tools that load, correct and pack the corpus.
+
+    python3 tools/test_corpus_tools.py
+
+Like test_ingesters.py: stdlib only, no corpus and no network. What is covered
+here is what goes wrong without a crash. A note that ends up on the passage next
+door, a transcriber's remark kept as scripture's commentary, a work missing from
+a pack because one page did not download: none of them stops a build.
+"""
+
+import json
+import os
+import sqlite3
+import sys
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_corpus  # noqa: E402
+import build_packs  # noqa: E402
+import correct_in_place  # noqa: E402
+import gutenberg_structure  # noqa: E402
+import ingest_archive  # noqa: E402
+import ingest_ccel  # noqa: E402
+import ingest_gutenberg  # noqa: E402
+import ingest_schaff  # noqa: E402
+import load_ccel  # noqa: E402
+import units_file  # noqa: E402
+
+FAITH = ("What is your only comfort in life and death? That I with body and soul, "
+         "both in life and death, am not my own.")
+SIN = ("How many things are necessary for thee to know? Three: the first, how great "
+       "my sins and miseries are.")
+THANKS = ("Whence knowest thou thy misery? Out of the law of God, which Christ "
+          "teaches us briefly in the Gospel.")
+
+
+def rows(*texts):
+    return [(100 + i, i + 1, f"Unit {i + 1}", text) for i, text in enumerate(texts)]
+
+
+def units(*texts):
+    return [{"title": f"Unit {i + 1}", "content": text} for i, text in enumerate(texts)]
+
+
+class CorrectingInPlace(unittest.TestCase):
+    """A reader's note is on a unit id: the id must keep its passage."""
+
+    def test_corrected_words_stay_on_their_unit(self):
+        fixed = FAITH.replace("comfort", "consolation")
+        pairs, removed = correct_in_place.pair_units(
+            rows(FAITH, SIN), units(fixed, SIN))
+        self.assertEqual([(row[0], unit["content"]) for row, unit in pairs],
+                         [(100, fixed), (101, SIN)])
+        self.assertEqual(removed, [])
+
+    def test_as_many_units_but_other_passages_is_refused(self):
+        # One gone from the front and one new at the end: every id would move on
+        # to the passage beside it, and the notes with it.
+        self.assertIsNone(correct_in_place.pair_units(
+            rows(FAITH, SIN), units(SIN, THANKS)))
+
+    def test_text_that_ran_on_is_cut_and_the_units_after_it_go(self):
+        index = "INDEX. Absolution, 93. Baptism, 53. Bishops, 170."
+        pairs, removed = correct_in_place.pair_units(
+            rows(FAITH, SIN + " THE NAMES of the Fathers follow.", index),
+            units(FAITH, SIN))
+        self.assertEqual([row[0] for row, _ in pairs], [100, 101])
+        self.assertEqual([row[0] for row in removed], [102])
+
+    def test_a_unit_put_in_the_middle_is_refused(self):
+        self.assertIsNone(correct_in_place.pair_units(
+            rows(FAITH, THANKS), units(FAITH, SIN, THANKS)))
+
+
+class UnitsFile(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.path = self.folder / "work_units.json"
+
+    def record(self, title, count):
+        return {"title": title, "url": "https://example.test", "units": [{}] * count}
+
+    def test_a_shorter_parse_does_not_replace_a_fuller_one(self):
+        both = [self.record("Creed", 3), self.record("Canons", 2)]
+        units_file.write(self.path, both)
+        for fewer in ([self.record("Creed", 3)],
+                      [self.record("Creed", 2), self.record("Canons", 2)]):
+            with mock.patch("sys.stderr"), self.assertRaises(SystemExit):
+                units_file.write(self.path, fewer)
+            self.assertEqual(json.loads(self.path.read_text()), both)
+
+    def test_fewer_can_be_asked_for(self):
+        units_file.write(self.path, [self.record("Creed", 3)])
+        with mock.patch.dict(os.environ, {"ALLOW_FEWER": "1"}):
+            units_file.write(self.path, [self.record("Creed", 1)])
+        self.assertEqual(len(json.loads(self.path.read_text())[0]["units"]), 1)
+
+    def test_a_failed_download_leaves_nothing(self):
+        part_way = [sys.executable, "-c",
+                    "import sys; open(sys.argv[2], 'w').write('half'); sys.exit(18)"]
+        result = units_file.download(part_way, self.folder / "page.txt")
+        self.assertEqual(result.returncode, 18)
+        self.assertEqual(list(self.folder.iterdir()), [])
+
+    def test_a_whole_download_is_kept(self):
+        whole = [sys.executable, "-c",
+                 "import sys; open(sys.argv[2], 'w').write('all of it')"]
+        units_file.download(whole, self.folder / "page.txt")
+        self.assertEqual([p.name for p in self.folder.iterdir()], ["page.txt"])
+
+
+class KeepingToTheText(unittest.TestCase):
+    def test_transcribers_notes_after_a_work_are_cut(self):
+        body = "The last chapter.\n" * 200
+        self.assertEqual(
+            ingest_gutenberg.cut_end_matter(
+                body + "\n* * * * *\n\nTranscriber's Notes:\n\nTypos were corrected."),
+            body)
+
+    def test_a_note_in_the_middle_cuts_nothing(self):
+        body = ("A chapter.\n" * 50 + "\nTranscriber's note:\nA page is torn here.\n\n"
+                + "The next chapter.\n" * 200)
+        self.assertEqual(ingest_gutenberg.cut_end_matter(body), body)
+
+    def test_an_unclosed_bracket_takes_only_its_own_line(self):
+        text = "Before.\n[Illustration: A church\nThe chapter goes on.\n"
+        kept = gutenberg_structure.drop_bracketed(text, "Illustration")
+        self.assertIn("The chapter goes on.", kept)
+        self.assertNotIn("A church", kept)
+
+    def test_a_work_whose_opening_is_not_found_has_none(self):
+        self.assertIsNone(ingest_archive.opening_at(["Title page", "Text"], "Preface"))
+        self.assertEqual(ingest_archive.opening_at(["Preface 5", "PREFACE"], "Preface"), 1)
+
+    def test_two_articles_printed_together_stay_together(self):
+        joined = ingest_schaff.join([
+            {"number": 19, "title": "Article XIX — Of Sin", "content": "a"},
+            {"number": 20, "title": "Article XX — Of Works", "content": "b"},
+            {"number": 21, "title": "Article XXI — Of Grace", "content": "c"},
+            {"number": 22, "title": "Article XXII — Of Hope", "content": "d"},
+        ], 20, 21)
+        self.assertEqual([u["number"] for u in joined], [19, 20, 22])
+        self.assertEqual(joined[1]["title"],
+                         "Articles XX and XXI — Of Works; Of Grace")
+        self.assertIn("Article XXI — Of Grace\n\nc", joined[1]["content"])
+
+    def test_naming_the_next_work_does_not_cut_a_document_short(self):
+        text = ("Contents\nFirst Creed\nSecond Creed\n\n"
+                f"First Creed\nQuestion 1\n{FAITH}\nQuestion 2\n{SIN}\n\n"
+                f"Second Creed\nQuestion 1\n{THANKS}\nEND")
+        document = {"start": "First Creed", "unit_re": r"^Question (\d+)$"}
+        carved = ingest_ccel.carve(text, document, "Second Creed", "END")
+        self.assertEqual([u["title"] for u in carved], ["Question 1", "Question 2"])
+        self.assertNotIn("misery", carved[1]["content"].split("miseries")[1])
+
+
+class Loading(unittest.TestCase):
+    def test_no_ledger_is_not_an_empty_one(self):
+        with self.assertRaises(SystemExit):
+            load_ccel.published_mark(Path("/nowhere/id_ledger.json"))
+
+    def test_withdrawn_traditions_are_left_out(self):
+        kept = {"title": "Dordrecht Confession", "tradition": "Anabaptist"}
+        out = {"title": "An Apology", "tradition": "Quaker"}
+        withdrawn = load_ccel.withdrawn_traditions()
+        with mock.patch("builtins.print"):
+            self.assertEqual(load_ccel.without_withdrawn([kept, out], withdrawn), [kept])
+
+    def test_a_deleted_source_leaves_nothing_behind(self):
+        conn = sqlite3.connect(":memory:")
+        conn.executescript("""
+            CREATE TABLE sources(id INTEGER PRIMARY KEY);
+            CREATE TABLE content_units(id INTEGER PRIMARY KEY, source_id INTEGER);
+            CREATE TABLE content_tags(content_unit_id INTEGER);
+            CREATE TABLE content_chunks(id INTEGER PRIMARY KEY, content_unit_id INTEGER);
+            CREATE TABLE chunk_embeddings(chunk_id INTEGER);
+            CREATE TABLE search_embedding_inputs(chunk_id INTEGER);
+            INSERT INTO sources VALUES (1), (2);
+            INSERT INTO content_units VALUES (10, 1), (20, 2);
+            INSERT INTO content_tags VALUES (10), (20);
+            INSERT INTO content_chunks VALUES (100, 10), (200, 20);
+            INSERT INTO chunk_embeddings VALUES (100), (200);
+            INSERT INTO search_embedding_inputs VALUES (100), (200);
+        """)
+        load_ccel.delete_source(conn, 1)
+        for table in ("sources", "content_units", "content_tags", "content_chunks",
+                      "chunk_embeddings", "search_embedding_inputs"):
+            left = conn.execute(f"SELECT * FROM {table}").fetchall()
+            self.assertEqual(len(left), 1, table)
+            self.assertIn(left[0][0], (2, 20, 200), table)
+        conn.close()
+
+    def test_a_second_build_adds_nothing(self):
+        conn = sqlite3.connect(":memory:")
+        conn.execute("CREATE TABLE sources(source_url TEXT, title TEXT)")
+        conn.execute("INSERT INTO sources VALUES ('u', 'Creed')")
+        works = [{"url": "u", "title": "Creed"}, {"url": "u", "title": "Canons"}]
+        self.assertEqual(build_corpus.not_held(conn, works), works[1:])
+        conn.close()
+
+
+class Packs(unittest.TestCase):
+    def setUp(self):
+        self.conn = sqlite3.connect(":memory:")
+        self.addCleanup(self.conn.close)
+        self.conn.executescript("""
+            CREATE TABLE sources(id INTEGER PRIMARY KEY, source_url TEXT, title TEXT);
+            CREATE TABLE content_units(id INTEGER PRIMARY KEY, source_id INTEGER,
+                                       content TEXT);
+            INSERT INTO sources VALUES (1, 'https://example.test/a', 'Creed'),
+                                       (2, 'https://example.test/b', 'Canons');
+            INSERT INTO content_units VALUES (10, 1, 'one'), (20, 2, 'two');
+        """)
+        self.before = build_packs.current_ledger(self.conn) | {
+            "idSpace": 4, "maxUnitId": 20}
+
+    def vanished(self):
+        return build_packs.vanished_sources(
+            self.before, build_packs.current_ledger(self.conn))
+
+    def test_a_work_gone_from_the_corpus_is_named(self):
+        self.assertEqual(self.vanished(), [])
+        self.conn.execute("DELETE FROM content_units WHERE source_id = 2")
+        self.assertEqual(self.vanished(), [("2", "Canons")])
+        after = build_packs.current_ledger(self.conn)
+        with mock.patch("builtins.print"):
+            self.assertTrue(build_packs.report_vanished(self.before, after, set()))
+            self.assertFalse(build_packs.report_vanished(self.before, after, {"2"}))
+
+    def test_a_work_put_in_place_of_another_has_not_vanished(self):
+        self.conn.execute("UPDATE sources SET id = 3 WHERE id = 2")
+        self.conn.execute("UPDATE content_units SET id = 30, source_id = 3 WHERE id = 20")
+        self.assertEqual(self.vanished(), [])
+
+    def test_a_work_moved_to_another_fragment_changes_the_id_space(self):
+        for key, fragment in (("1", "f-core"), ("2", "f-rest")):
+            self.before["sources"][key]["fragment"] = fragment
+        with mock.patch.object(build_packs, "read_ledger", lambda: self.before), \
+                mock.patch("builtins.print"):
+            same, ledger = build_packs.check_id_space(
+                self.conn, {1: "f-core", 2: "f-rest"})
+            moved, _ = build_packs.check_id_space(
+                self.conn, {1: "f-rest", 2: "f-rest"})
+        self.assertEqual((same, moved), (4, 5))
+        self.assertEqual(ledger["sources"]["2"]["fragment"], "f-rest")
+
+
+if __name__ == "__main__":
+    unittest.main()
