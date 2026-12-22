@@ -430,7 +430,12 @@ void _restraint(
       );
       if (suggestions.isNotEmpty) warned++;
     }
-    expect(warned, lessThan(3),
+    // Three of the ten since the Gutenberg library (2026-12-22): with Reformed
+    // alone, 80% of baptism, 92% of eucharist and 81% of Trinity passages are
+    // elsewhere. Those notices are true, and Reformed is still the
+    // single pack that quiets the most (Baptist ties; every other leaves five
+    // or more). The limit was two before.
+    expect(warned, lessThan(4),
         reason: 'after the big pack, only genuinely thin subjects should warn');
   });
 

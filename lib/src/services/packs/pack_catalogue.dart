@@ -537,6 +537,16 @@ class PackCatalogue {
         if (byFocus != 0) return byFocus;
         return _worksIn(b.packId).compareTo(_worksIn(a.packId));
       }
+      // A named author goes to the collection with the most of their own
+      // writing, and only then the narrowest. Narrowest alone sent "What did
+      // Wesley teach?" to Holiness, which holds one of his works, once the
+      // Gutenberg library made Methodist (22 of them) the larger pack
+      // (2026-12-22).
+      if (a.reason == SuggestionReason.namesAuthor && a.detail == b.detail) {
+        final byAuthor = _worksBy(b.packId, b.detail)
+            .compareTo(_worksBy(a.packId, a.detail));
+        if (byAuthor != 0) return byAuthor;
+      }
       return _worksIn(a.packId).compareTo(_worksIn(b.packId));
     });
 
@@ -547,6 +557,10 @@ class PackCatalogue {
   }
 
   int _worksIn(String packId) => packs[packId]?.titles.length ?? 0;
+
+  /// How many of [author]'s works [packId] holds.
+  int _worksBy(String packId, String author) =>
+      worksIn(packId).where((w) => w.author == author).length;
 
   /// How many traditions a collection spans. One means it is *about* a
   /// tradition rather than merely containing some of it.

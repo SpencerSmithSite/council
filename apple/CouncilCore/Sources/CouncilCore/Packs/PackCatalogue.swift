@@ -594,10 +594,24 @@ public struct PackCatalogue: Sendable {
             if byFocus != 0 { return byFocus }
             return worksCount(b.packID) - worksCount(a.packID)
         }
+        // A named author goes to the collection with the most of their own
+        // writing, and only then the narrowest. Narrowest alone sent "What did
+        // Wesley teach?" to Holiness, which holds one of his works, once the
+        // Gutenberg library made Methodist (22 of them) the larger pack
+        // (2026-12-22).
+        if a.reason == .namesAuthor, a.detail == b.detail {
+            let byAuthor = worksCount(b.packID, by: b.detail) - worksCount(a.packID, by: a.detail)
+            if byAuthor != 0 { return byAuthor }
+        }
         return worksCount(a.packID) - worksCount(b.packID)
     }
 
     private func worksCount(_ packID: String) -> Int { packs[packID]?.titles.count ?? 0 }
+
+    /// How many of `author`'s works `packID` holds. (`_worksBy` in Dart.)
+    private func worksCount(_ packID: String, by author: String) -> Int {
+        works(in: packID).filter { $0.author == author }.count
+    }
 
     /// How many traditions a collection spans. One means it is *about* a
     /// tradition rather than merely containing some of it.
