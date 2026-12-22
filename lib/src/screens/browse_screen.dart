@@ -468,18 +468,24 @@ class _PackActions extends StatelessWidget {
       );
     }
     if (installed) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
+      // Side by side when both fit, one above the other when they don't.
+      // This was a Row, which could overflow the card at large text sizes on
+      // a narrow phone: the OverflowBar around it moves the pair under the
+      // count but can't make the pair itself narrower. Changed 2026-12-21
+      // with the same fix in the Apple app, where the squeezed buttons
+      // wrapped "Re-move" on an iPhone.
+      return OverflowBar(
+        spacing: 8,
+        overflowSpacing: 8,
+        overflowAlignment: OverflowBarAlignment.end,
         children: [
           // Newer text for what the reader already has: see [_UpdatesNotice].
-          if (packs.bytesToUpdate(pack) > 0) ...[
+          if (packs.bytesToUpdate(pack) > 0)
             FilledButton.tonalIcon(
               onPressed: downloadBlocked ? null : () => packs.install(pack),
               icon: const Icon(Icons.download),
               label: Text('Update · ${formatBytes(packs.bytesToUpdate(pack))}'),
             ),
-            const SizedBox(width: 8),
-          ],
           TextButton.icon(
             onPressed:
                 removeBlocked ? null : () => _confirmRemove(context, packs),
