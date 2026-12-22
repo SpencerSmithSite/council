@@ -20,6 +20,15 @@ letters among the verses; those are the edition's apparatus, not Scripture, and
 are dropped. A psalm's own title is Scripture and stays, in verse 1, where the
 publisher puts it.
 
+Young, Darby, Webster and the Geneva Bible (`plain` below) come from ebible.org
+with small marks of the printed page left in the text, which are taken out the
+same way: the Hebrew letters over the parts of Psalm 119, Darby's asterisks on
+"word" there (they point to a footnote), and the brackets that stand for Young's
+italics, since the words other translations supply aren't marked here either.
+Young's longer brackets stay: they hold verses he thought doubtful. So do all of
+Darby's, which are in his printed text. Darby's psalm titles stand before verse 1
+in the file, and go into it, as they do in the others.
+
 Units are **chapters**, matching the KJV already in the corpus: a verse is too
 small to embed or cite, a chapter (~3,600 chars) sits where the rest of the
 corpus sits and chunks the same way. Verse numbers are kept inline ("1. …\n2. …")
@@ -84,6 +93,34 @@ EDITIONS = {
         "url": "https://berean.bible/",
         "collection": "bereanbible.com (bsb)",
         "headings": True,
+    },
+    "engylt": {
+        "title": "The Holy Bible: Young's Literal Translation",
+        "author": "Robert Young",
+        "date": "1898",
+        "rights": "Public domain (Robert Young, 1862, revised 1887 and 1898; PD-old)",
+        "plain": True,
+    },
+    "engDBY": {
+        "title": "The Holy Bible: Darby Translation",
+        "author": "John Nelson Darby",
+        "date": "1890",
+        "rights": "Public domain (J. N. Darby, 1890; PD-old)",
+        "plain": True,
+    },
+    "engwebster": {
+        "title": "The Holy Bible: Webster's Revision",
+        "author": "Noah Webster",
+        "date": "1833",
+        "rights": "Public domain (Noah Webster, 1833; PD-old)",
+        "plain": True,
+    },
+    "enggnv": {
+        "title": "The Holy Bible: Geneva Bible (1599)",
+        "author": "Geneva Bible",
+        "date": "1599",
+        "rights": "Public domain (1599; PD-old)",
+        "plain": True,
     },
     # Douay-Rheims: the ebible id is resolved at fetch time from a small set of
     # known aliases, because ebible has renamed it across releases.
@@ -152,6 +189,17 @@ MISSING_SPACE_RE = re.compile(r"(?<=[A-Za-z][,;:])(?=[A-Za-z])")
 # "into the web.\f ... \f*Then" sets none after the full stop.
 TIGHT_NOTE_RE = re.compile(r"(?<=[.?!])(\\f .*?\\f\*)(?=(?:\\add )?[A-Z\u201c])", re.S)
 
+# Psalm 119's Hebrew letters: "1. [Aleph.] O the happiness", "1. ALEPH. Blessed".
+LETTER_RE = re.compile(r"(?m)^(\d+\. )\[?[A-Z][A-Za-z]{1,6}\.\]? (?=\S)")
+# Words Young's italics mark as supplied: "darkness [is] on the face". What he
+# doubted runs longer: "[he who is confessing the Son hath the Father also.]".
+SUPPLIED_RE = re.compile(r"\[((?:[^\s\].;]+ ?){1,5}|[^\s\]]+(?: [^\s\]]+)?)\]")
+# "I will confess thee , O Jehovah", where bold or italic type ended.
+LOOSE_STOP_RE = re.compile(r"(?<=[\w)\]]) (?=[,;:?!)]|\.(?!\.))|(?<=\() ")
+# "pass from me \u2014 ;but, not my will" and "into My rest \u2014 ;' and".
+LOOSE_DASH_RE = re.compile(r"\u2014 ;('?) ?(?=(\S?))")
+PSALM_TITLE_RE = re.compile(r"(?m)^\\d ([^\n]*)\n((?:\\[pq]\d?\s*\n)*)(\\v 1\s)")
+
 
 def fetch(ebible_id):
     import subprocess
@@ -214,6 +262,16 @@ def without_headings(usfm):
     return TIGHT_NOTE_RE.sub(r"\1 ", HEADING_RE.sub("", usfm))
 
 
+def plain(ebible_id, title, text):
+    """A chapter without the marks of the printed page described at the top."""
+    if ebible_id == "engylt":
+        text = SUPPLIED_RE.sub(r"\1", text)
+        text = LOOSE_DASH_RE.sub(lambda m: "\u2014;" + m[1] + (" " if m[2] else ""), text)
+    if title == "Psalms 119":
+        text = LETTER_RE.sub(r"\1", text).replace("*", "")
+    return LOOSE_STOP_RE.sub("", text).replace("toAsaph", "to Asaph")
+
+
 def parse_book(usfm):
     """Yield (chapter_number, chapter_text) for one book's USFM."""
     # Split on chapter markers, keeping the number.
@@ -273,9 +331,13 @@ def build(ebible_id):
             usfm = zf.read(name).decode("utf-8", "replace")
             if meta.get("headings"):
                 usfm = without_headings(usfm)
+            if meta.get("plain"):
+                usfm = PSALM_TITLE_RE.sub(r"\2\3\1 ", usfm)
             for number, text in parse_book(usfm):
                 if meta.get("headings"):
                     text = MISSING_SPACE_RE.sub(" ", LOOSE_SPACE_RE.sub("", text))
+                if meta.get("plain"):
+                    text = plain(ebible_id, f"{BOOKS[code]} {number}", text)
                 if len(text) < 40:
                     continue
                 sequence += 1

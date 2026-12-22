@@ -1137,6 +1137,26 @@ they are the edition's apparatus, not Scripture. Sixteen verses that the
 translation itself puts in its footnotes (Matthew 17:21 to Romans 16:24) are
 absent, as in the printed book.
 
+**Four more English Bibles**, ingested 2026-12-22 from ebible.org's USFM, whose
+licence page in each file says "Public Domain" (`tools/ingest_usfm.py <id>`):
+
+| Bible | id | first published | the file |
+|---|---|---|---|
+| Young's Literal Translation | `engylt` | 1862, revised 1887 and 1898 | doesn't say which edition; dated 1898 here as the last (inferred) |
+| Darby Translation | `engDBY` | New Testament 1867, whole Bible 1890 | leaves out Matthew 23:14, Acts 8:37 and Acts 15:34 |
+| Webster's Revision | `engwebster` | 1833 | every verse of the King James |
+| Geneva Bible | `enggnv` | 1560 | ebible.org dates it 1599. Its New Testament is Laurence Tomson's revision, first printed in 1576: John 1:1 reads "that Word was with God" (inferred from that wording). The text alone, without notes or Apocrypha, in its original spelling |
+
+The words are the files' own, in their order. What is taken out is marks of the
+printed page: footnotes, the Hebrew letters over the parts of Psalm 119, Darby's
+asterisks there, and the brackets that stand for Young's italics. One slip is
+mended, "toAsaph" in the Geneva's Psalm 75.
+
+**Clementine Vulgate:** ebible.org's `latVUC` is a complete text (73 books), but
+it would be the library's first work that isn't in English. Search by meaning and
+Ask read only English, so it waits until original-language texts are settled
+(issue 308). **Geneva 1560** needs another witness; see issue 265 for the notes.
+
 **No public-domain English found** for the Peshitta Old Testament, Meqabyan
 (1–3), the Ethiopic Josippon or the Ethiopic Clement.
 

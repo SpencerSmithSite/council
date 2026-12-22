@@ -1333,6 +1333,28 @@ def test_catechism_explanations():
 
 # --- The verse sheet's index --------------------------------------------------
 
+def bible_gaps(name):
+    """A units file's text, and the King James verses that it has no number for."""
+    document = json.loads((usfm.DATA / name).read_text())[0]
+    titles = [u["title"] for u in document["units"]]
+    books = json.loads(scripture_index.REFERENCES.read_text())["books"]
+    check(f"{name}: every chapter, in order", titles,
+          [f"{b['name']} {c}" for b in books for c in range(1, b["chapters"] + 1)])
+    with tempfile.TemporaryDirectory() as folder:
+        core = Path(folder) / "core.db"
+        core.write_bytes(gzip.decompress(scripture_index.CORE_GZ.read_bytes()))
+        conn = sqlite3.connect(core)
+        counts = scripture_index.verse_counts(conn)
+        conn.close()
+    gaps = []
+    for unit, expected in zip(document["units"], counts.values()):
+        numbers = [int(n) for n in re.findall(r"(?m)^(\d+)\. ", unit["content"])]
+        gaps += [f"{unit['title']}:{n}" for n in range(1, expected + 1) if n not in numbers]
+        if numbers != sorted(set(numbers)):
+            gaps.append(unit["title"])
+    return "\n".join(u["content"] for u in document["units"]), gaps
+
+
 def test_berean_bible():
     print("\ningest_usfm, the Berean Standard Bible")
     book = "\n".join((
@@ -1355,30 +1377,47 @@ def test_berean_bible():
     check("both kinds of file name", [usfm.book_code("02-GENeng-web.usfm"), usfm.book_code("1CO.usfm")],
           ["GEN", "1CO"])
 
-    document = json.loads((usfm.DATA / "bsb_units.json").read_text())[0]
-    titles = [u["title"] for u in document["units"]]
-    books = json.loads(scripture_index.REFERENCES.read_text())["books"]
-    check("every chapter, in order", titles,
-          [f"{b['name']} {c}" for b in books for c in range(1, b["chapters"] + 1)])
-    text = "\n".join(u["content"] for u in document["units"])
-    with tempfile.TemporaryDirectory() as folder:
-        core = Path(folder) / "core.db"
-        core.write_bytes(gzip.decompress(scripture_index.CORE_GZ.read_bytes()))
-        conn = sqlite3.connect(core)
-        counts = scripture_index.verse_counts(conn)
-        conn.close()
-    gaps = []
-    for unit, expected in zip(document["units"], counts.values()):
-        numbers = [int(n) for n in re.findall(r"(?m)^(\d+)\. ", unit["content"])]
-        gaps += [f"{unit['title']}:{n}" for n in range(1, expected + 1) if n not in numbers]
-        if numbers != sorted(set(numbers)):
-            gaps.append(unit["title"])
+    text, gaps = bible_gaps("bsb_units.json")
     # Left out by the translation itself, which has them in its footnotes.
     check("only the verses it leaves out are missing", gaps, [
         "Matthew 17:21", "Matthew 18:11", "Matthew 23:14", "Mark 7:16", "Mark 9:44",
         "Mark 9:46", "Mark 11:26", "Mark 15:28", "Luke 17:36", "Luke 23:17", "John 5:4",
         "Acts 8:37", "Acts 15:34", "Acts 24:7", "Acts 28:29", "Romans 16:24"])
     check("no markup left", re.findall(r"[\\|*]|\bBOOK I|\bALEPH\b", text), [])
+
+
+def test_plain_bibles():
+    print("\ningest_usfm, Young, Darby, Webster and Geneva")
+    young = lambda text, title="Luke 13": usfm.plain("engylt", title, text)
+    check("Young's italics", young("2. darkness [is] on the face, saying [,"),
+          "2. darkness is on the face, saying [,")
+    check("half a word supplied", young("5. god[dess] of the Zidonians"),
+          "5. goddess of the Zidonians")
+    check("a verse he doubted keeps its brackets",
+          young("23. [he who is confessing the Son hath the Father also.]"),
+          "23. [he who is confessing the Son hath the Father also.]")
+    check("a stop after a dash", young("9. bear fruit \u2014 ;and if. My rest \u2014 ;' and"),
+          "9. bear fruit \u2014; and if. My rest \u2014;' and")
+    check("Psalm 119's letters", young("1. [Aleph.] O the happiness\n2. O the", "Psalms 119"),
+          "1. O the happiness\n2. O the")
+    check("only there", usfm.plain("enggnv", "Psalms 118", "1. Amen. Prayse"), "1. Amen. Prayse")
+    check("Darby's asterisk and brackets",
+          usfm.plain("engDBY", "Psalms 119", "38. Establish thy *word, who is [devoted] , (thou )"),
+          "38. Establish thy word, who is [devoted], (thou)")
+    psalm = "\\c 3  \n\\d A Psalm of David. \n\\q1\n\\v 1  Jehovah, how many\n\\q1\n\\v 2 Many"
+    check("Darby's psalm title goes into verse 1",
+          dict(usfm.parse_book(usfm.PSALM_TITLE_RE.sub(r"\2\3\1 ", psalm)))[3],
+          "1. A Psalm of David. Jehovah, how many\n2. Many")
+
+    for name, missing in (("engylt", []), ("engwebster", []),
+                          ("engDBY", ["Matthew 23:14", "Acts 8:37", "Acts 15:34"])):
+        text, gaps = bible_gaps(f"{name}_units.json")
+        check(f"{name}: numbered as the King James", gaps, missing)
+        check(f"{name}: no markup left", re.findall(r"[\\|*]|(?<!\u2014) [,;:?!]|(?i:\baleph\b)", text), [])
+    text, gaps = bible_gaps("enggnv_units.json")
+    # It divides some chapters elsewhere, so the verse sheet is not offered in it.
+    check("the Geneva's own numbering", len(gaps), 39)
+    check("enggnv: no markup left", re.findall(r"[\\|*]|(?<!\u2014) [,;:?!]|(?i:\baleph\b)", text), [])
 
 
 def test_scripture_index():
@@ -1529,6 +1568,7 @@ def main():
                  test_eebo_formularies, test_loading_keeps_readers_ids,
                  test_wesley_notes, test_catechism_explanations,
                  test_daily_quotes, test_scripture_index, test_berean_bible,
+                 test_plain_bibles,
                  test_gutenberg_library_parser,
                  test_gutenberg_library_leftovers, test_gutenberg_library_units):
         test()
