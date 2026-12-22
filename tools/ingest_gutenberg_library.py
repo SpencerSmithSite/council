@@ -20,7 +20,6 @@ division is too long to read as one passage.
 
 import argparse
 import difflib
-import json
 import re
 import subprocess
 import sys
@@ -34,6 +33,7 @@ import gutenberg_structure as structure  # noqa: E402
 import ingest_gutenberg as gutenberg  # noqa: E402
 from gutenberg_library_works import GROUPS, LEFT_OUT, WORKS  # noqa: E402,F401
 from gutenberg_structure import MAX, SMALL, TOKEN  # noqa: E402
+import units_file  # noqa: E402
 
 CACHE = gutenberg.ROOT / ".cache" / "gutenberg-library"
 DATA = gutenberg.ROOT / "tools" / "data"
@@ -533,7 +533,7 @@ def parse(groups):
             print(f"  {ids_of(work)[0]:<6} {record['title'][:62]:<64} {len(record['units']):>5} units "
                   f"{sum(len(u['content']) for u in record['units']):>10,} chars")
         path = DATA / f"{group}_units.json"
-        path.write_text(json.dumps(records, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        units_file.write(path, records, ensure_ascii=False)
         print(f"-> {path.name}: {len(records)} works, "
               f"{sum(len(r['units']) for r in records):,} units, "
               f"{path.stat().st_size / 1e6:.1f} MB\n")

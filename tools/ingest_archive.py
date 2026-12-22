@@ -53,6 +53,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import ingest_reformation as ccel  # noqa: E402
+import units_file  # noqa: E402
 
 CACHE = ROOT / ".cache" / "archive"
 UNITS = ROOT / "tools" / "data" / "archive_units.json"
@@ -166,9 +167,8 @@ WORKS = [
 
 def curl(url, out=None):
     args = ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, url]
-    if out:
-        args += ["-o", str(out)]
-    result = subprocess.run(args, capture_output=True)
+    result = (units_file.download(args, out) if out
+              else subprocess.run(args, capture_output=True))
     time.sleep(DELAY_SECONDS)
     return result.stdout if result.returncode == 0 else None
 
@@ -507,8 +507,7 @@ def parse():
         for identifier, why in skipped:
             print(f"    {identifier:<28} {why}")
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

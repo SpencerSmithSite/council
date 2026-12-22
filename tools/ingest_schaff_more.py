@@ -32,13 +32,13 @@ authoritative Confession of Faith", and the Quaker confession of 1675.
 """
 
 import argparse
-import json
 import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ingest_schaff as schaff  # noqa: E402
+import units_file  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 UNITS = ROOT / "tools" / "data" / "schaff_more_units.json"
@@ -282,8 +282,7 @@ def parse(text):
         })
         print(f"  {doc['id']:22} {len(units):>3} units "
               f"{sum(len(u['content']) for u in units):>8,} chars")
-    UNITS.write_text(json.dumps(records, indent=2, ensure_ascii=False) + "\n",
-                     encoding="utf-8")
+    units_file.write(UNITS, records, ensure_ascii=False)
     print(f"\n-> {UNITS.relative_to(ROOT)}")
 
 

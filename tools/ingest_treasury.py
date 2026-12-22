@@ -52,7 +52,6 @@ is the same defect as a scripture index standing in for a commentary.
 """
 
 import argparse
-import json
 import re
 import shutil
 import statistics
@@ -63,6 +62,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ingest_reformation as reformation  # noqa: E402
+import units_file  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "treasury"
@@ -344,10 +344,8 @@ def fetch():
             continue
         pdf_path = CACHE / f"{name}.pdf"
         url = f"{BASE}/Spurgeon-Treasury-{name}.pdf"
-        result = subprocess.run(
-            ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, url,
-             "-o", str(pdf_path)],
-            capture_output=True)
+        result = units_file.download(
+            ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, url], pdf_path)
         if result.returncode != 0:
             pdf_path.unlink(missing_ok=True)
             print(f"  FAILED   {name}: curl exit {result.returncode}",
@@ -365,10 +363,8 @@ def fetch():
             print(f"  cached   {identifier}")
             continue
         url = f"https://archive.org/download/{identifier}/{identifier}_djvu.txt"
-        result = subprocess.run(
-            ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, url,
-             "-o", str(path)],
-            capture_output=True)
+        result = units_file.download(
+            ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, url], path)
         if result.returncode != 0:
             path.unlink(missing_ok=True)
             print(f"  FAILED   {identifier}: curl exit {result.returncode}",
@@ -493,8 +489,7 @@ def parse():
     print(f"\n  {len(records)} records  {total_units:,} units  "
           f"{total_chars/1e6:.2f} M chars  median containment {median:.0%}")
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

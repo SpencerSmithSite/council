@@ -19,12 +19,13 @@ standard English text, and old enough to be unambiguously public domain.
 """
 
 import argparse
-import json
 import re
 import subprocess
 import sys
 import time
 from pathlib import Path
+
+import units_file
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "gutenberg"
@@ -276,8 +277,7 @@ def parse():
         print(f"  {record['title']:<42} {len(record['units']):>4} units  "
               f"{chars:>8,} chars  ({record['translator'] or 'translator not stated'})")
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

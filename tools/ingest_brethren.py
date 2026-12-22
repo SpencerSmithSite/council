@@ -41,7 +41,6 @@ digitised anywhere found.
 """
 
 import argparse
-import json
 import re
 import subprocess
 import sys
@@ -53,6 +52,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import ingest_gutenberg as pg  # noqa: E402
 import ingest_reformation as ccel  # noqa: E402
+import units_file  # noqa: E402
 
 CACHE = ROOT / ".cache" / "brethren"
 UNITS = ROOT / "tools" / "data" / "brethren_units.json"
@@ -252,8 +252,7 @@ def parse():
         for work_id, title, why in skipped:
             print(f"    {work_id:<8} {title[:40]:<42} {why}")
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

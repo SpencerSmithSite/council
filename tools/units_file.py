@@ -1,0 +1,67 @@
+"""Downloads and units files that are either whole or not there.
+
+Every ingester keeps what it fetched and writes what it parsed, and trusts
+both later because the file exists. So a download that stopped halfway must
+not leave a file behind, and a parse that skipped works (one page not fetched,
+one check not passed) must not take the place of a fuller one: the corpus is
+corrected from these files, and a work that is only missing looks the same
+there as one that was meant to go.
+"""
+
+import json
+import os
+import subprocess
+import sys
+
+
+def download(command, path):
+    """Runs the curl `command`, saving to `path` only once it has succeeded.
+
+    Returns the finished process, as `subprocess.run` does.
+    """
+    part = path.with_name(path.name + ".part")
+    result = subprocess.run([*command, "-o", str(part)], capture_output=True)
+    if result.returncode == 0 and part.exists():
+        part.replace(path)
+    else:
+        part.unlink(missing_ok=True)
+    return result
+
+
+def lost(before, after):
+    """What `after` has less of than `before`: one line for each work."""
+    def counts(records):
+        works = {}
+        for record in records:
+            key = (record.get("url") or "", record["title"])
+            works[key] = works.get(key, 0) + len(record["units"])
+        return works
+
+    old, new = counts(before), counts(after)
+    return [f"{title}: {count} units -> {new.get((url, title), 0) or 'not there'}"
+            for (url, title), count in old.items()
+            if new.get((url, title), 0) < count]
+
+
+def write(path, records, **options):
+    """Writes the units file at `path`, whole or not at all.
+
+    Refuses to put fewer works, or fewer units of one, in place of what is
+    there. Where that is the point (a note cut out, a work withdrawn or given
+    another title) say so with ALLOW_FEWER=1.
+    """
+    if path.exists() and not os.environ.get("ALLOW_FEWER"):
+        fewer = lost(json.loads(path.read_text(encoding="utf-8")), records)
+        if fewer:
+            print(f"\nNOT WRITTEN. {path.name} already has more of "
+                  f"{len(fewer)} work(s):", file=sys.stderr)
+            for line in fewer[:20]:
+                print(f"    {line}", file=sys.stderr)
+            if len(fewer) > 20:
+                print(f"    … and {len(fewer) - 20} more", file=sys.stderr)
+            sys.exit("If that is intended, run it again with ALLOW_FEWER=1.")
+    options.setdefault("indent", 2)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(path.name + ".part")
+    part.write_text(json.dumps(records, **options) + "\n", encoding="utf-8")
+    part.replace(path)

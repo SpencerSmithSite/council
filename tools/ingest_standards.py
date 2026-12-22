@@ -31,12 +31,12 @@ all. The Confession stays unprovenanced until a clean edition is found.
 """
 
 import argparse
-import json
 import re
-import subprocess
 import sys
 import time
 from pathlib import Path
+
+import units_file
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache"
@@ -134,11 +134,9 @@ def fetch(source):
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     print(f"  fetching {source['title']}")
-    result = subprocess.run(
+    result = units_file.download(
         ["curl", "-fsSL", "--max-time", "180", "-A", USER_AGENT,
-         source["url"], "-o", str(path)],
-        capture_output=True,
-    )
+         source["url"]], path)
     if result.returncode != 0:
         sys.exit(f"FAILED {source['title']}: curl exit {result.returncode}")
     time.sleep(DELAY_SECONDS)
@@ -306,10 +304,7 @@ def main():
             "units": units,
         })
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    with open(UNITS, "w") as handle:
-        json.dump(documents, handle, indent=2)
-        handle.write("\n")
+    units_file.write(UNITS, documents)
     print(f"\nWrote {UNITS}")
 
 
