@@ -343,6 +343,11 @@ cubic is slow, down or over its limit.
 - Plain, specific prose. Docs record why a decision was made, with the date,
   because the reason is what stops it being undone later.
 - Say what was checked and what wasn't. Mark anything inferred as inferred.
+- **Write about Council, not about other apps** (Captain, 2026-12-22). This
+  repository is public, and so are its issues, pull requests, branch names and
+  commit messages. Say what Council should do and why its readers need it,
+  never where the idea was seen. Crediting the source or licence of a text,
+  dataset or software library Council uses is fine, and required.
 
 ## Never
 
@@ -351,6 +356,8 @@ cubic is slow, down or over its limit.
 - Replace a published source, renumber ids, or rewrite unit text except
   through `correct_in_place.py` / `apply_errata.py`.
 - Put generated, summarised or unprovenanced text into the library.
+- Name, describe, compare with or show a screenshot of another Bible or study
+  app anywhere public (see *Style*).
 - Skip a pipeline step (tagging and `--incremental` embeddings are the ones
   that have been missed).
 - Edit golden fixtures by hand, or change ranking in one app only.

@@ -1712,8 +1712,7 @@ see; the Mac's came off.
       three: Apple `quietQuotationMark()` (`QuietViews.swift`), Flutter
       `QuietQuoted` (`quiet_widgets.dart`). The mark's ink is set about one
       and a half lines of the passage tall, its top level with the first
-      line's. Idea 3's reference was drawn in plain caps, not small caps,
-      which a friend's app uses.
+      line's. Idea 3's reference was drawn in plain caps, not small caps.
 - [x] **Windows: asking a local model a question crashes the app.**
       **Fixed 2026-12-11** (PR #139). The GPU path was the cause: LiteRT-LM
       0.14's WebGPU-on-Dawn backend takes the process down on Windows instead
@@ -1934,15 +1933,9 @@ see; the Mac's came off.
       unmatched quotes, and repeated startup. Renumbering still ships
       with an app release. See the ID-space steps in `RELEASING.md`.
 
-### Features seen elsewhere that Council lacks — added 2026-12-09
+### New features — added 2026-12-09
 
-Found by looking at other projects in the same space: an open library of
-historic Christian books that AI assistants can search, a Reformed reading
-app for iPhone, and (later the same day) an AI study and sermon tool built
-around three Reformation-era voices. They were used to see what is missing, not as a model. Every
-item below is described the way Council would do it, and none of it copies
-their wording, design or code. Sources they hold that Council does not are in
-SOURCES.md, under *Found by comparison*.
+Sources that would feed these are in SOURCES.md, under *Candidate sources*.
 
 - **"Is this quote real?"** [#241](https://github.com/SpencerSmithSite/council/issues/241)
 
@@ -2032,10 +2025,9 @@ SOURCES.md, under *Found by comparison*.
 
 - **Notes, highlights and bookmarks on every device.** [#246](https://github.com/SpencerSmithSite/council/issues/246)
 
-Added later on 2026-12-09, from the AI study and sermon tool. Council
-already holds the primary texts of all three of the voices it is built on
-(Luther, Calvin and Wesley; see SOURCES.md), so the gap is in what the app
-does with them, not in the library:
+Added later on 2026-12-09. Council already holds the primary texts of Luther,
+Calvin and Wesley (see SOURCES.md), so the gap is in what the app does with
+them, not in the library:
 
 - [x] **Ask one author.** Choose an author in Ask (Luther, Calvin, Wesley,
       Owen, Augustine, anyone with works installed) and the answer is built
@@ -2059,12 +2051,12 @@ does with them, not in the library:
 
 - **Read further, under each answer.** [#251](https://github.com/SpencerSmithSite/council/issues/251)
 
-Seen and left out, on purpose: answers written in a historical figure's
+Left out, on purpose: answers written in a historical figure's
 voice ("in the cadence of Luther"), since a quotation-first library should
 not put new words in a dead author's mouth; AI-drafted sermon manuscripts;
 group study that needs accounts; and early-access pricing.
 
-Seen and left out, on purpose, from the first two: a private document service sold to churches
+Also left out, on purpose: a private document service sold to churches
 and denominations (a different business from a reading app); profiles,
 friends and shared counts on the daily verse (needs accounts and moderation,
 and Council is private and offline by design); a paid tier. Audiobooks are
@@ -2217,15 +2209,8 @@ devices each one uses Liquid Glass where it has any interface of its own.
 
 - **Ask Council through Siri and Apple Intelligence.** [#262](https://github.com/SpencerSmithSite/council/issues/262)
 
-### Seen in another Bible reading app — added 2026-12-20
+### Reader additions — added 2026-12-20
 
-From a screenshot of another Bible reading app that Captain shared on
-2026-12-20. It was used to see what Council lacks, not as a model: none of
-its wording, design or layout is copied. Most of what it showed Council
-already has (five highlight colours, the passage action bar, Read Aloud,
-font size, going to a reference from Search) or already plans (*Read
-translations side by side*, and the verse sheet with its lexicon under
-*Tap a verse to see where the library cites it*). These six were missing.
 Captain chose all six on 2026-12-20, the streak in its gentle form.
 
 Red letters, cross references and the planned Strong's lexicon all need to

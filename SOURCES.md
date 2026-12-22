@@ -268,7 +268,7 @@ Checked and **not usable**:
 
 | archive | status | note |
 |---|---|---|
-| quod.lib.umich.edu (EEBO) | 403 | Institutional access required. **Out of date as a verdict on EEBO-TCP's texts**, which are now open; see *Found by comparison* below |
+| quod.lib.umich.edu (EEBO) | 403 | Institutional access required. **Out of date as a verdict on EEBO-TCP's texts**, which are now open; see *Candidate sources* below |
 | gameo.org (Mennonite encyclopedia) | 403 | Blocks automated access; approach for permission |
 | anglican.net | no response | Dead or blocking |
 | wesley.nnu.edu | live again 2026-12-17 | Same e-text as CCEL's Notes, with cross-reference chapter numbers cut and "All Rights Reserved". **CCEL stays the source** — see the Methodist section |
@@ -591,11 +591,11 @@ The missing English formularies were the main gap after the Thirty-Nine
 Articles were properly sourced. The EEBO-TCP build below now addresses them.
 
 - **Book of Common Prayer 1662** — the liturgy is built from EEBO-TCP in
-  draft PR #187, pending publication. See EEBO-TCP under *Found by comparison*.
+  draft PR #187, pending publication. See EEBO-TCP under *Candidate sources*.
 - **Hooker**, *Of the Laws of Ecclesiastical Polity*.
 - **The Homilies** (1547, 1571) — referenced by Article 35 and previously
   absent. Built from EEBO-TCP in draft PR #187, pending publication. See
-  EEBO-TCP under *Found by comparison*.
+  EEBO-TCP under *Candidate sources*.
 - **Newman**, *Apologia* and the Tracts.
 
 ### 6. Reformed — finish what is started
@@ -828,38 +828,32 @@ rebuild, not a code change.
 
 ---
 
-## Found by comparison — 2026-12-09
+## Candidate sources — 2026-12-09
 
-Two other projects were looked at for what they hold that Council does not: an
-open library of about 9,300 historic Christian works that AI assistants can
-search, and a Reformed reading app for iPhone. The comparison was by author
-and title, so treat the gaps below as candidates, not a verified list; each
-still goes through the usual checks (`audit_corpus.py`, provenance, rights per
-work).
+Works and archives Council does not have yet. The gaps were found by author
+and title, so treat them as candidates, not a verified list; each still goes
+through the usual checks (`audit_corpus.py`, provenance, rights per work).
 
 **Take every work from the archive that holds it, never from another
-project's files.** The open library's own compiled files carry its own terms,
-which require a written licence for use in an app, and its keyed or
-corrected texts are its work. The originals below are public domain or
+project's files.** A compiled copy can carry its compiler's own terms even
+when the work is public domain. The originals below are public domain or
 openly licensed at their source, and that source is where Council's copy has
 to come from, with its own provenance line.
 
-**More than a third of the open library is uncorrected OCR from
-archive.org scans,** which this corpus refuses. So its size is not the measure of the gap.
-The groups that matter are these.
+**Uncorrected OCR from archive.org scans is refused,** as everywhere in this
+corpus. The groups that matter are these.
 
 ### 1. EEBO-TCP: the largest opening, and this file had it marked closed
 
-About 2,450 of the open library's works are early English printed books
-(1473–1700) from the Text Creation Partnership. These are **keyed by hand, not
-OCR**, so they meet this corpus's text standard. The 403 recorded under
+The Text Creation Partnership (TCP) holds early English printed books
+(1473–1700). These are **keyed by hand, not OCR**, so they meet this corpus's text standard. The 403 recorded under
 *Archives* was the University of Michigan's reading interface, not the texts:
 Phase 1 (about 25,000 texts) was released under a Creative Commons public
 domain dedication in January 2015, and Phase 2 became freely available in
 2020. Check the licence statement on each file as it is ingested, and
 download from the TCP's public releases rather than the Michigan interface.
 
-What it holds that Council lacks is most of the Puritans and the English
+What Council lacks from it is most of the Puritans and the English
 Reformers: Perkins, Sibbes, Thomas Goodwin, Jeremiah Burroughs, Rutherford,
 Thomas Brooks, John Preston, William Bridge, John Cotton, Thomas
 Hooker, Thomas Shepard, Increase and Cotton Mather, Lancelot Andrewes, John
@@ -870,8 +864,7 @@ landed in PR #189 on 2026-12-18, using spelling table version 3.
 
 **Nine official texts are built and checked in draft PR #187** (2026-12-18,
 `tools/ingest_eebo.py`, units in `tools/data/eebo_units.json`). Each was taken
-from the TCP's own GitHub repository for the text, not from the open library's
-copy, and each file's `<availability>` carries the CC0 1.0 waiver, which the
+from the TCP's own GitHub repository for the text, and each file's `<availability>` carries the CC0 1.0 waiver, which the
 ingester refuses to run without. Only glyphs are modernised (long s, the old
 *v*-shaped *u*); spelling stays as printed. The unreadable places the keyers
 marked use one `·` per missing letter when the count is known. Other gaps
@@ -961,7 +954,7 @@ public domain, but the English *Reformed Dogmatics* (2003–08) is in copyright.
 **A. W. Pink:** he wrote until 1952, so check each title's first publication
 date rather than his name.
 
-Single works the iPhone app shows that Council lacks: Charnock's *Existence
+Single works to add: Charnock's *Existence
 and Attributes of God*, Gill's *The Cause of God and Truth*, Benjamin Keach's
 *Baptist Catechism* (1693) and *Tropologia*, Beddome's exposition of the
 Baptist Catechism (1752), Calvin's Genevan Catechism (1542; the 1556 English
@@ -996,16 +989,13 @@ Bogatzky. Reference: Strong's *Concordance* (1890), Brown–Driver–Briggs
 *Cyclopaedia*, and the *Catholic Encyclopedia* (1907–14), which would also feed
 author pages and the lexicon on the verse sheet.
 
-**Left out:** the open library's Jewish texts (Mishnah translations, Philo,
-Josephus, Abarbanel), Plato, Nietzsche, Hindu philosophy and most of its
-fiction and poetry. They are outside the scope at the top of this file.
+**Left out:** Jewish texts (Mishnah translations, Philo, Josephus,
+Abarbanel), Plato, Nietzsche, Hindu philosophy, and most fiction and poetry. They are outside the scope at the top of this file.
 
 ### 8. Commentaries and sermons for comparing Luther, Calvin and Wesley
 
-Found the same day, from an AI tool built around those three voices. It names
-no sources of its own, so this is what Council would need to set the three
-side by side on one verse (see *Compare side by side* in `TODO.md`). Calvin
-is covered: the *Institutes* and 45 volumes of commentary are in.
+What Council would need to set the three side by side on one verse (see
+*Compare side by side* in `TODO.md`). Calvin is covered: the *Institutes* and 45 volumes of commentary are in.
 
 - **Wesley's *Explanatory Notes*** on the New Testament (1755), already
   marked "next" under the Methodist section above, and on the **Old
@@ -1254,7 +1244,7 @@ transcription is complete before planning around it. Companions:
 - Ursinus, *Commentary on the Heidelberg Catechism* (1888 printing,
   archive.org `commentaryofzach00ursiuoft`).
 - Beza's Confession (scan marked CC0; old spelling).
-- The Cambridge Platform (1648). *(Keyed by EEBO-TCP; `tools/ingest_eebo.py` has it built in draft PR #187, pending publication. See EEBO-TCP under* Found by comparison*.)*
+- The Cambridge Platform (1648). *(Keyed by EEBO-TCP; `tools/ingest_eebo.py` has it built in draft PR #187, pending publication. See EEBO-TCP under* Candidate sources*.)*
 - The 1855 Edinburgh volume of the Westminster standards (archive.org
   `confessionoffait00chur_0`), for what the app lacks of them: the Directory
   for Public Worship (built from EEBO-TCP in draft PR #187, pending publication), the Form of Church Government, the Directory for
@@ -1267,7 +1257,7 @@ transcription is complete before planning around it. Companions:
 - The Prayer Books: US 1928, Canadian 1918, Irish 1926 and the English
   proposed book of 1928, all on `justus.anglican.org` (check that each is
   complete; that host refused this toolchain's TLS in the 2026-08-30 audit).
-- Jewel, *An Apology of the Church of England* *(Keyed by EEBO-TCP; `tools/ingest_eebo.py` has it built in draft PR #187, pending publication. See EEBO-TCP under* Found by comparison*.)*; Cranmer in the Parker
+- Jewel, *An Apology of the Church of England* *(Keyed by EEBO-TCP; `tools/ingest_eebo.py` has it built in draft PR #187, pending publication. See EEBO-TCP under* Candidate sources*.)*; Cranmer in the Parker
   Society volumes.
 - No modern public-domain text found for the Canons of 1604; the 1678
   printing keyed by EEBO-TCP is built in draft PR #187, pending publication.
