@@ -118,6 +118,7 @@ class LocalModelBackend implements InferenceBackend {
       // Nothing crashed: the engine said no. Not evidence against the
       // graphics chip, so the guard is stood down rather than tripped.
       await LocalModelAccelerator.instance.finished(succeeded: false);
+      if (e is InferenceException) rethrow;
       // Loading sat outside the try below, so anything the engine threw while
       // opening the weights reached the reader verbatim.
       throw InferenceException('The downloaded model could not be loaded: $e');
@@ -207,6 +208,49 @@ class LocalModelBackend implements InferenceBackend {
 
   @override
   void dispose() {}
+}
+
+/// The model files as flutter_gemma keeps them, by the calls Council makes.
+class LocalModelFiles {
+  const LocalModelFiles();
+
+  static InferenceInstallationBuilder _builder(LocalModelChoice choice) =>
+      FlutterGemma.installModel(
+              modelType: choice.modelType, fileType: choice.fileType)
+          .fromNetwork(choice.url);
+
+  /// As the package names it: the file, less its extension.
+  static InferenceModelSpec _spec(LocalModelChoice choice) =>
+      InferenceModelSpec.fromLegacyUrl(
+        name: p.basenameWithoutExtension(choice.fileName),
+        modelUrl: choice.url,
+        modelType: choice.modelType,
+        fileType: choice.fileType,
+      );
+
+  Future<bool> isOnDevice(LocalModelChoice choice) =>
+      FlutterGemma.isModelInstalled(choice.fileName);
+
+  Future<Map<String, String>?> paths(LocalModelChoice choice) =>
+      FlutterGemmaPlugin.instance.modelManager.getModelFilePaths(_spec(choice));
+
+  /// Fetches the file, unless one of its name is already here.
+  Future<void> download(LocalModelChoice choice, void Function(int) onProgress,
+      CancelToken? cancelToken) async {
+    var builder = _builder(choice).withProgress(onProgress);
+    if (cancelToken != null) builder = builder.withCancelToken(cancelToken);
+    await builder.install();
+  }
+
+  /// Makes a file that is already here the one the next model is made from.
+  Future<void> activate(LocalModelChoice choice) => _builder(choice).install();
+
+  /// The file the next model would be made from.
+  String? get active => FlutterGemmaPlugin
+      .instance.modelManager.activeInferenceModel?.files.firstOrNull?.filename;
+
+  Future<void> remove(LocalModelChoice choice) =>
+      FlutterGemma.uninstallModel(choice.fileName);
 }
 
 /// Loads the model once and keeps it.
@@ -526,37 +570,82 @@ class LocalModelChoice {
   String get url =>
       'https://huggingface.co/$repository/resolve/$revision/$fileName';
 
-  /// Whether the model is here and is known to be the one published. False
-  /// while a download is being checked, and after one that Council was closed
-  /// in the middle of checking: downloading it again only checks it then.
-  Future<bool> isInstalled() async =>
-      await isOnDevice() && !(await _unchecked()).contains(fileName);
+  /// What keeps the files: flutter_gemma, or a stand-in for it in tests.
+  @visibleForTesting
+  static LocalModelFiles files = const LocalModelFiles();
+
+  /// Whether the model is here and is known to be the one published.
+  ///
+  /// Known because its file was checked and passed, never because nothing was
+  /// said against it. One that no check is on record for (downloaded by a
+  /// version that didn't make them, or Council was closed in the middle of
+  /// one) is checked now, which takes some seconds for each gigabyte, once.
+  Future<bool> isInstalled() async {
+    if (!await isOnDevice()) return false;
+    return (await _checked()).contains(_checkedAs) || await _problem() == null;
+  }
 
   /// Whether the model's file is here, checked or not.
   Future<bool> isOnDevice() async {
     try {
-      return await FlutterGemma.isModelInstalled(fileName);
+      return await files.isOnDevice(this);
     } catch (_) {
       return false;
     }
   }
 
-  /// The files of downloads that have started and not yet passed their check.
-  static const _uncheckedKey = 'local_models_unchecked';
+  /// The files that have passed their check, each with the checksum it was
+  /// checked against: a name can be published again with other contents.
+  static const checkedKey = 'local_models_checked';
+  String get _checkedAs => '$fileName:$sha256';
 
-  static Future<Set<String>> _unchecked() async {
+  static Future<Set<String>> _checked() async {
     final prefs = await SharedPreferences.getInstance();
-    return (prefs.getStringList(_uncheckedKey) ?? const []).toSet();
+    return (prefs.getStringList(checkedKey) ?? const []).toSet();
   }
 
-  Future<void> _setChecked(bool checked) async {
-    final prefs = await SharedPreferences.getInstance();
-    final files = (prefs.getStringList(_uncheckedKey) ?? const []).toSet();
-    if (checked ? !files.remove(fileName) : !files.add(fileName)) return;
-    if (!await prefs.setStringList(_uncheckedKey, files.toList())) {
-      throw StateError('Could not record the check of $fileName.');
+  /// Not essential to keep: without it the file is only checked once more.
+  Future<void> _record({required bool checked}) async {
+    try {
+      final passed = await _checked();
+      if (checked ? !passed.add(_checkedAs) : !passed.remove(_checkedAs)) return;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(checkedKey, passed.toList());
+    } catch (e) {
+      debugPrint('[local_model] could not record the check of $fileName: $e');
     }
   }
+
+  /// The checks made or under way since Council was opened, so that everyone
+  /// who asks waits for the same one.
+  static final Map<String, Future<String?>> _checks = {};
+
+  /// What is wrong with the file here, as [problemWith] says it, or null once
+  /// it has passed.
+  Future<String?> _problem() => _checks[_checkedAs] ??= () async {
+        Map<String, String>? paths;
+        try {
+          paths = await files.paths(this);
+        } catch (e) {
+          debugPrint('[local_model] no paths for $fileName: $e');
+        }
+        final problem = await problemWith(paths);
+        if (problem == null) await _record(checked: true);
+        // Looked for again the next time anyone asks. A damaged file isn't:
+        // it takes seconds to read, and won't mend itself.
+        if (problem == _notChecked) unawaited(_checks.remove(_checkedAs));
+        return problem;
+      }();
+
+  /// Forgets that this file ever passed, before another takes its place.
+  Future<void> _forget() async {
+    _checks.remove(_checkedAs)?.ignore();
+    await _record(checked: false);
+  }
+
+  /// Forgets checks made, for a test that starts afresh.
+  @visibleForTesting
+  static void forgetChecks() => _checks.clear();
 
   /// Points the engine at this model's weights.
   ///
@@ -566,13 +655,18 @@ class LocalModelChoice {
   /// upgrade that downloaded its successor, or (seen on the emulator) a
   /// cancelled download that the system finished anyway. Installing an
   /// installed model downloads nothing and only makes it the active one.
-  /// Does nothing when the weights aren't here, so it can never start a
-  /// download.
+  /// Throws when the weights aren't here or aren't the ones published, so it
+  /// can never start a download, and never leaves whichever model was active
+  /// before to answer in this one's name.
   Future<void> makeActive() async {
-    if (!await isInstalled()) return;
-    await FlutterGemma.installModel(modelType: modelType, fileType: fileType)
-        .fromNetwork(url)
-        .install();
+    if (!await isInstalled()) {
+      throw InferenceException('$name is not on this device, or its file is '
+          'damaged. Download it again in the AI settings.');
+    }
+    await files.activate(this);
+    if (files.active != fileName) {
+      throw InferenceException('$name could not be loaded. Try again.');
+    }
   }
 
   /// Delete the downloaded weights.
@@ -584,8 +678,8 @@ class LocalModelChoice {
     // Unloaded first: the runtime holds the file open, and on Windows deleting
     // it underneath a live handle fails outright rather than quietly.
     await _LocalModelRuntime.instance.unload(id);
-    await FlutterGemma.uninstallModel(fileName);
-    await _setChecked(true);
+    await _forget();
+    await files.remove(this);
   }
 
   /// Download and install, reporting progress 0-100.
@@ -598,21 +692,19 @@ class LocalModelChoice {
     final progress = StreamController<int>();
     () async {
       try {
-        var builder = FlutterGemma.installModel(
-                modelType: modelType, fileType: fileType)
-            .fromNetwork(url)
-            .withProgress(progress.add);
-        if (cancelToken != null) builder = builder.withCancelToken(cancelToken);
-        await _setChecked(false);
-        final installed = await builder.install();
-        final problem = await problemWith(await FlutterGemmaPlugin
-            .instance.modelManager
-            .getModelFilePaths(installed.spec));
+        // A file that is here and isn't the one published would be taken for
+        // the download, and nothing fetched.
+        if (!await isInstalled()) {
+          await isOnDevice() ? await uninstall() : await _forget();
+        }
+        await files.download(this, progress.add, cancelToken);
+        final problem = (await _checked()).contains(_checkedAs)
+            ? null
+            : await _problem();
         if (problem != null) {
           await uninstall();
           throw InferenceException(problem);
         }
-        await _setChecked(true);
         if (!progress.isClosed) progress.add(100);
       } catch (e) {
         if (kDebugMode) debugPrint('[local_model] install failed: $e');
@@ -652,9 +744,12 @@ class LocalModelChoice {
     } catch (e) {
       debugPrint('[local_model] $fileName could not be read: $e');
     }
-    return 'The download of $name could not be checked, so it was removed. '
-        'Try again.';
+    return _notChecked;
   }
+
+  String get _notChecked =>
+      'The download of $name could not be checked, so it was removed. '
+      'Try again.';
 
   /// The SHA-256 of the file at [path] in lowercase hex, read off the main
   /// isolate: the larger models are gigabytes.

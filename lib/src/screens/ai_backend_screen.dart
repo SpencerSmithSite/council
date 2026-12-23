@@ -761,8 +761,8 @@ class _CloudSettingsState extends State<_CloudSettings> {
     } catch (e) {
       debugPrint('[ai] could not save the address: $e');
       if (mounted) {
-        setState(() => _addressError = 'The key saved for the old address '
-            'could not be removed, so the address was not changed. Try again.');
+        setState(() => _addressError = 'The address could not be changed. '
+            'Check that your key is still saved, and try again.');
       }
       return false;
     }

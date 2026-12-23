@@ -4,12 +4,33 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../preference_writes.dart';
 import 'cloud_backend.dart';
 import 'inference_backend.dart';
 import 'local_model_backend.dart';
 import 'local_model_upgrade.dart';
 import 'ollama_backend.dart';
 import 'platform_llm_backend.dart';
+
+/// A saved key and, for a custom service, the server it was entered for
+/// ([CloudProvider.customOrigin]).
+typedef CustomKey = ({String? origin, String key});
+
+/// A custom service's key as it is stored: the server on the first line, the
+/// key on the next, in one secret, so that neither can be there without the
+/// other. The Apple app's `CustomKey` is the same.
+@visibleForTesting
+String storedCustomKey(String origin, String key) => '$origin\n$key';
+
+/// What [storedCustomKey] made, or null for a key saved alone, before the
+/// server was kept with it.
+@visibleForTesting
+CustomKey? customKeyFrom(String stored) {
+  final end = stored.indexOf('\n');
+  return end < 0
+      ? null
+      : (origin: stored.substring(0, end), key: stored.substring(end + 1));
+}
 
 /// Owns the user's choice of inference backend and its configuration.
 ///
@@ -26,7 +47,8 @@ class InferenceProvider extends ChangeNotifier {
   static const _customBaseUrlKey = 'cloud_custom_url';
   static const _customModelKey = 'cloud_custom_model';
 
-  /// Set when a custom key may be stored that no address is known for.
+  /// Set when a custom key saved without its server ([CustomKey]) may be
+  /// stored that no address is known for.
   static const _customKeyUnplacedKey = 'cloud_custom_key_unplaced';
   static const _localModelKey = 'local_model';
 
@@ -56,6 +78,9 @@ class InferenceProvider extends ChangeNotifier {
   CloudProvider _cloudProvider = CloudProvider.anthropic;
   String _cloudModel = CloudProvider.anthropic.defaultModel;
   String _cloudKey = '';
+
+  /// The server [_cloudKey] was entered for, when it is a custom service's.
+  String? _cloudKeyOrigin;
   String _customBaseUrl = '';
   String _customModel = '';
   String _localModelId = LocalModelChoice.recommended().id;
@@ -76,7 +101,15 @@ class InferenceProvider extends ChangeNotifier {
   /// The address of the reader's OpenAI-compatible service, as typed.
   String get customBaseUrl => _customBaseUrl;
   String get customModel => _customModel;
-  bool get hasCloudKey => _cloudKey.isNotEmpty;
+  bool get hasCloudKey => _usableKey.isNotEmpty;
+
+  /// The key to send with a question. For a custom service it is compared with
+  /// the address each time, so no order of changes can put one service's key
+  /// beside another's address.
+  String get _usableKey => _cloudProvider != CloudProvider.custom ||
+          _cloudKeyOrigin == CloudProvider.customOrigin(_customBaseUrl)
+      ? _cloudKey
+      : '';
   LocalModelChoice get localModel => LocalModelChoice.byId(_localModelId);
   BackendStatus? get status => _status;
   bool get isLoaded => _isLoaded;
@@ -131,7 +164,7 @@ class InferenceProvider extends ChangeNotifier {
         return CloudBackend(
           provider: _cloudProvider,
           model: cloudModel,
-          apiKey: _cloudKey,
+          apiKey: _usableKey,
           baseUrl:
               _cloudProvider == CloudProvider.custom ? _customBaseUrl : '',
         );
@@ -159,7 +192,7 @@ class InferenceProvider extends ChangeNotifier {
         prefs.getString(_cloudModelKey) ?? _cloudProvider.defaultModel;
     _customBaseUrl = prefs.getString(_customBaseUrlKey) ?? '';
     _customModel = prefs.getString(_customModelKey) ?? '';
-    _cloudKey = await _readKey(_cloudProvider);
+    _useKey(await _readKey(_cloudProvider));
     // Only when the reader has not chosen: an explicit pick is theirs to keep,
     // including a smaller model than the device could manage. Otherwise the
     // recommendation is made from what this machine can actually hold, so a
@@ -220,18 +253,41 @@ class InferenceProvider extends ChangeNotifier {
     return id;
   }
 
-  Future<String> _readKey(CloudProvider provider) async {
-    if (provider == CloudProvider.custom) {
-      final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool(_customKeyUnplacedKey) ?? false) return '';
-    }
+  /// The key saved for [provider], or an empty one: when there is none, or for
+  /// a custom service when it was entered for another server than the one at
+  /// the saved address. The address is an ordinary preference, which a restore
+  /// or a failed write can leave behind the key.
+  Future<CustomKey> _readKey(CloudProvider provider) async {
     try {
-      return await _secureRead(_keyName(provider)) ?? '';
+      final stored = await _secureRead(_keyName(provider)) ?? '';
+      if (provider != CloudProvider.custom || stored.isEmpty) {
+        return (origin: null, key: stored);
+      }
+      final origin = CloudProvider.customOrigin(_customBaseUrl);
+      var saved = customKeyFrom(stored);
+      if (saved == null) {
+        // Saved alone, by an earlier version: for the address saved now, the
+        // only one it can have been for. Not used until that is written down.
+        final prefs = await SharedPreferences.getInstance();
+        if (origin == null || (prefs.getBool(_customKeyUnplacedKey) ?? false)) {
+          return _noKey;
+        }
+        saved = (origin: origin, key: stored);
+        await _secureWrite(_keyName(provider), storedCustomKey(origin, stored));
+      }
+      return saved.origin == origin ? saved : _noKey;
     } catch (_) {
       // Keychain can be unavailable (locked device, unsupported platform);
       // treat that as "no key" rather than crashing the app.
-      return '';
+      return _noKey;
     }
+  }
+
+  static const CustomKey _noKey = (origin: null, key: '');
+
+  void _useKey(CustomKey key) {
+    _cloudKey = key.key;
+    _cloudKeyOrigin = key.origin;
   }
 
   Future<void> setBackend(String id) async {
@@ -263,10 +319,11 @@ class InferenceProvider extends ChangeNotifier {
   /// change isn't used after it.
   int _keyChanges = 0;
 
-  Future<String> _currentKey(CloudProvider provider) async {
+  Future<CustomKey> _currentKey(CloudProvider provider) async {
     while (true) {
       final changes = _keyChanges;
-      final key = await _readKey(provider);
+      // In turn, since reading a key saved alone writes it again.
+      final key = await _inTurn(() => _readKey(provider));
       if (changes == _keyChanges) return key;
     }
   }
@@ -279,7 +336,7 @@ class InferenceProvider extends ChangeNotifier {
     if (switching != _providerSwitch) return;
     _cloudProvider = provider;
     _cloudModel = provider.defaultModel;
-    _cloudKey = key;
+    _useKey(key);
     _statusCheck++;
     notifyListeners();
 
@@ -314,12 +371,11 @@ class InferenceProvider extends ChangeNotifier {
   /// saved key.
   ///
   /// A key belongs to the service it was entered for, so moving to a different
-  /// server ([CloudProvider.customOrigin]) removes it rather than sending it
-  /// somewhere the reader never meant it to go. A different path on the same
-  /// server keeps it. So does a key saved with no address go: nothing says
-  /// which service it was for, so the first one entered doesn't get it. The
-  /// key goes first: if it can't be removed this throws, and the address stays
-  /// as it was.
+  /// server ([CloudProvider.customOrigin]) removes it. A different path on the
+  /// same server keeps it. A key saved alone, before its server was kept with
+  /// it, goes too if there was no address to say which that was. The key goes
+  /// first: if it can't be removed, or the address can't be saved, this throws
+  /// and the address stays as it was.
   Future<bool> setCustomBaseUrl(String url) async {
     final removed = await _inTurn(() => _moveCustom(url.trim()));
     _statusCheck++;
@@ -329,20 +385,23 @@ class InferenceProvider extends ChangeNotifier {
   }
 
   /// Saves the custom service's address and the [key] entered for it, with
-  /// nothing able to come between the two. The address is stored first, so a
-  /// failure partway leaves the new address with no key, never the new key
-  /// with the old address. Throws if either can't be stored.
+  /// nothing able to come between the two. The key is stored with the server it
+  /// is for, so a failure partway leaves an address with no key, never one with
+  /// another's. Throws if either can't be stored.
   Future<void> setCustomService(String url, String key) async {
     final value = key.trim();
     const custom = CloudProvider.custom;
     try {
       await _inTurn(() async {
+        final origin = CloudProvider.customOrigin(url);
+        if (origin == null && value.isNotEmpty) throw _noServer;
         await _moveCustom(url.trim());
-        await _secureWrite(_keyName(custom), value.isEmpty ? null : value);
+        await _secureWrite(_keyName(custom),
+            origin == null || value.isEmpty ? null : storedCustomKey(origin, value));
         final prefs = await SharedPreferences.getInstance();
         await prefs.remove(_customKeyUnplacedKey);
         _keyChanges++;
-        if (_cloudProvider == custom) _cloudKey = value;
+        if (_cloudProvider == custom) _useKey((origin: origin, key: value));
       });
     } finally {
       _statusCheck++;
@@ -356,25 +415,34 @@ class InferenceProvider extends ChangeNotifier {
   Future<bool> _moveCustom(String address) async {
     const custom = CloudProvider.custom;
     final before = CloudProvider.customOrigin(_customBaseUrl);
+    final origin = CloudProvider.customOrigin(address);
     var removed = false;
     final prefs = await SharedPreferences.getInstance();
-    if (before == null || before != CloudProvider.customOrigin(address)) {
+    if (before == null || before != origin) {
       try {
-        removed = (await _secureRead(_keyName(custom)) ?? '').isNotEmpty;
+        final stored = await _secureRead(_keyName(custom)) ?? '';
+        // Unless it is already for the server being moved to.
+        removed = stored.isNotEmpty && customKeyFrom(stored)?.origin != origin;
         if (removed) await _secureWrite(_keyName(custom), null);
       } catch (_) {
         if (before != null) rethrow;
         // A device with no working key store can still use a service that
         // needs no key. Should there be a key after all, it isn't used.
-        await prefs.setBool(_customKeyUnplacedKey, true);
+        await prefs.store((prefs) => prefs.setBool(_customKeyUnplacedKey, true));
       }
       _keyChanges++;
-      if (_cloudProvider == custom) _cloudKey = '';
+      if (_cloudProvider == custom) _useKey(_noKey);
     }
+    await prefs.store((prefs) => prefs.setString(_customBaseUrlKey, address));
     _customBaseUrl = address;
-    await prefs.setString(_customBaseUrlKey, address);
+    if (!removed && _cloudProvider == custom && _cloudKey.isEmpty) {
+      _useKey(await _readKey(custom));
+    }
     return removed;
   }
+
+  static final _noServer =
+      StateError('A key needs the address of the service it is for.');
 
   /// The last change to a key or to the address one belongs to.
   Future<void> _keyChange = Future.value();
@@ -395,9 +463,21 @@ class InferenceProvider extends ChangeNotifier {
     provider ??= _cloudProvider;
     final value = key.trim();
     final name = _keyName(provider);
+    String? origin;
     await _inTurn(() async {
-      await _secureWrite(name, value.isEmpty ? null : value);
-      if (provider == CloudProvider.custom) {
+      final custom = provider == CloudProvider.custom;
+      if (custom && value.isNotEmpty) {
+        origin = CloudProvider.customOrigin(_customBaseUrl);
+        if (origin == null) throw _noServer;
+      }
+      await _secureWrite(
+          name,
+          value.isEmpty
+              ? null
+              : custom
+                  ? storedCustomKey(origin!, value)
+                  : value);
+      if (custom) {
         final prefs = await SharedPreferences.getInstance();
         await prefs.remove(_customKeyUnplacedKey);
       }
@@ -405,7 +485,7 @@ class InferenceProvider extends ChangeNotifier {
     _keyChanges++;
     // The reader may have gone on to another provider while it was stored.
     if (_cloudProvider == provider) {
-      _cloudKey = value;
+      _useKey((origin: origin, key: value));
       _statusCheck++;
       notifyListeners();
       await refreshStatus();
