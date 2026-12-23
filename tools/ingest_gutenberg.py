@@ -56,6 +56,10 @@ END_MATTER = re.compile(
 # once that is gone.
 ORNAMENT = re.compile(r"(?:\s|\*|_{3,}|\[Illustration[^\]]*\])+\Z")
 
+# Control characters no text has a use for. Where a file has them, they are
+# Windows-1252 bytes that were read as Latin-1: 0x92 was an apostrophe.
+CONTROL = re.compile(r"[\x80-\x9f]")
+
 CHUNK_TARGET = 2200
 
 # A display unit larger than this is not a citable passage. The Apology's
@@ -150,6 +154,28 @@ def body_of(text, work_id):
         # The licence is after it, and so is the end of a download cut short.
         raise SystemExit(f"{work_id}: no Gutenberg end marker — refusing to ingest")
     return text[start.end():end.start()]
+
+
+def repair_control_characters(text, work):
+    """`text` with each character from U+0080 to U+009F as the one it was in
+    Windows-1252: an apostrophe, a quotation mark, a dash.
+
+    One character for one, so nothing after it moves, and nothing else changes.
+    Five of the 32 mean nothing there. One of those has another cause, so it is
+    refused and not guessed at.
+    """
+    def repaired(match):
+        try:
+            return bytes([ord(match.group())]).decode("cp1252")
+        except UnicodeDecodeError:
+            at = match.start()
+            around = " ".join(text[max(0, at - 40):at + 40].split())
+            raise SystemExit(
+                f"{work}: U+{ord(match.group()):04X} on line "
+                f"{text.count(chr(10), 0, at) + 1} is no Windows-1252 character "
+                f"({around!r}): refusing to ingest") from None
+
+    return CONTROL.sub(repaired, text)
 
 
 def cut_end_matter(body):

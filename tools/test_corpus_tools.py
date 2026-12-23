@@ -29,6 +29,7 @@ import build_packs  # noqa: E402
 import correct_in_place  # noqa: E402
 import gutenberg_structure  # noqa: E402
 import ingest_archive  # noqa: E402
+import ingest_brethren  # noqa: E402
 import ingest_ccel  # noqa: E402
 import ingest_gutenberg  # noqa: E402
 import ingest_orthodox  # noqa: E402
@@ -283,6 +284,49 @@ class KeepingToTheText(unittest.TestCase):
         body = ("A chapter.\n" * 50 + "\nTranscriber's note:\nA page is torn here.\n\n"
                 + "The next chapter.\n" * 200)
         self.assertEqual(ingest_gutenberg.cut_end_matter(body), body)
+
+    def test_control_characters_become_what_they_were_in_windows_1252(self):
+        repair = ingest_gutenberg.repair_control_characters
+        for broken, whole in (
+                ("the Lord\x92s day", "the Lord\u2019s day"),
+                ("He has said, \x91I will never leave thee",
+                 "He has said, \u2018I will never leave thee"),
+                ("in John i. 11\x9713", "in John i. 11\u201413"),
+                # The hyphen beside a dash is the file's own, and stays.
+                ("the work;\x97-most", "the work;\u2014-most")):
+            self.assertEqual(repair(broken, "A Work"), whole)
+            self.assertEqual(len(broken), len(whole))
+
+    def test_text_without_control_characters_is_left_alone(self):
+        text = ("George M\u00fcller had \u00a35 and 2\u00bd d., \u2018no more\u2019; "
+                "\"it's enough\" -- he said.\r\n\tAmen.\u00a0")
+        self.assertEqual(ingest_gutenberg.repair_control_characters(text, "A Work"), text)
+
+    def test_a_control_character_with_no_meaning_is_refused(self):
+        for char in "\x81\x8d\x8f\x90\x9d":
+            with self.assertRaises(SystemExit) as refused:
+                ingest_gutenberg.repair_control_characters(
+                    f"The first line.\nHis enemies.{char}", "99 A Work")
+            for said in ("99 A Work", f"U+{ord(char):04X}", "line 2", "His enemies."):
+                self.assertIn(said, str(refused.exception))
+
+    def test_the_brethren_are_repaired_before_they_are_parsed(self):
+        line = "The Lord\x92s dealings with me, and what I gave: \u00a35.\n\n"
+        with TemporaryDirectory() as folder:
+            cache, path = Path(folder), Path(folder) / "units.json"
+            (cache / "22034.txt").write_text(
+                "This text is in the public domain.\n"
+                "*** START OF THE PROJECT GUTENBERG EBOOK A NARRATIVE ***\n"
+                + line * 200 +
+                "*** END OF THE PROJECT GUTENBERG EBOOK A NARRATIVE ***\n",
+                encoding="utf-8")
+            with mock.patch.multiple(ingest_brethren, CACHE=cache, UNITS=path), \
+                    mock.patch("builtins.print"):
+                ingest_brethren.parse()
+            text = path.read_text(encoding="utf-8")
+            content = json.loads(text)[0]["units"][0]["content"]
+        self.assertTrue(content.startswith(
+            "The Lord\u2019s dealings with me, and what I gave: \u00a35."), content[:60])
 
     def test_an_unclosed_bracket_takes_nothing_and_is_reported(self):
         for text in ("Before.\n[Illustration: A church\nThe chapter goes on.\n",

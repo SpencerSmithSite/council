@@ -194,7 +194,10 @@ def parse():
             skipped.append((work_id, title, "not fetched"))
             continue
 
-        text = path.read_text(encoding="utf-8", errors="replace")
+        # Parts 2 to 4 of Müller's Narrative have their apostrophes and dashes as
+        # control characters, which a reader sees as nothing at all.
+        text = pg.repair_control_characters(
+            path.read_text(encoding="utf-8", errors="replace"), f"{work_id} {title}")
         author = AUTHOR_OF[work_id]
         rights = rights_for(author, text, work_id)
         body = trimmed(pg.body_of(text, work_id))
