@@ -24,6 +24,31 @@ class _FakePathProvider extends PathProviderPlatform {
   Future<String?> getApplicationSupportPath() async => root;
 }
 
+/// A server that serves [manifest], if there is one, and never finishes
+/// anything else: it either sends no answer or answers and then sends nothing.
+/// Counts the requests the app itself ended.
+class _Transport extends http.BaseClient {
+  _Transport(this.manifest, {required this.answered});
+  final String? manifest;
+  final bool answered;
+  final asked = Completer<void>();
+  int aborted = 0;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final list = manifest;
+    if (list != null && request.url.path.endsWith('updates.json')) {
+      return http.StreamedResponse(Stream.value(utf8.encode(list)), 200);
+    }
+    if (request case http.Abortable(:final abortTrigger?)) {
+      unawaited(abortTrigger.then((_) => aborted++));
+    }
+    if (!asked.isCompleted) asked.complete();
+    if (!answered) return Completer<http.StreamedResponse>().future;
+    return http.StreamedResponse(StreamController<List<int>>().stream, 200);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -261,6 +286,42 @@ void main() {
       await expectLater(
           download.timeout(const Duration(seconds: 5)),
           throwsA(isA<UpdateCancelled>()));
+    });
+
+    test('stopping a download ends the request, answered or not', () async {
+      for (final answered in [true, false]) {
+        final client = _Transport(manifestJson(), answered: answered);
+        final service = serviceOn(client);
+        final release = (await service.check())!;
+        final download = service.download(release);
+        await client.asked.future;
+        service.cancel();
+        await expectLater(download.timeout(const Duration(seconds: 5)),
+            throwsA(isA<UpdateCancelled>()));
+        expect(client.aborted, 1, reason: 'answered: $answered');
+      }
+    });
+
+    testWidgets('a check that is given up on ends its request', (tester) async {
+      final client = _Transport(null, answered: false);
+      final service = serviceOn(client);
+      for (var tries = 1; tries <= 2; tries++) {
+        final check = service.fetchManifest();
+        await tester.pump(UpdateService.checkTimeout);
+        expect(await check, isNull);
+        expect(client.aborted, tries);
+      }
+    });
+
+    test('an installer is stored under a name the system can take', () {
+      const same = 'Council-2026.8.2-setup.exe';
+      expect(UpdateService.storableName(same), same);
+      expect(UpdateService.storableName('CON.exe'), 'Council-update.exe');
+      expect(UpdateService.storableName('lpt1'), 'Council-update');
+      expect(UpdateService.storableName('Console.exe'), 'Console.exe');
+      expect(UpdateService.storableName('${'a' * 300}.exe'),
+          'Council-update.exe');
+      expect(UpdateService.storableName('a.${'b' * 300}'), 'Council-update');
     });
 
     test('a cancel from an abandoned attempt does not kill the next one',

@@ -92,15 +92,21 @@ class UpdateService {
   /// — or a site being redeployed — should see nothing at all rather than an
   /// error about a thing they did not ask for.
   Future<ReleaseManifest?> fetchManifest() async {
+    // Giving up ends the request too, rather than leaving it open behind
+    // whatever comes next.
+    final abort = Completer<void>();
     try {
       final response = await _client
-          .get(Uri.parse(manifestUrl))
+          .send(http.AbortableRequest('GET', Uri.parse(manifestUrl),
+              abortTrigger: abort.future))
+          .then(http.Response.fromStream)
           .timeout(checkTimeout);
       if (response.statusCode != 200) return null;
       final decoded = json.decode(response.body);
       if (decoded is! Map<String, dynamic>) return null;
       return ReleaseManifest.fromJson(decoded);
     } catch (e) {
+      abort.complete();
       debugPrint('Update check failed: $e');
       return null;
     }
@@ -201,6 +207,9 @@ class UpdateService {
 
     // From the first moment, since Cancel is on screen from the first moment.
     final cancelled = _cancel = Completer<void>();
+    // Ends the request itself, however the download is given up. Not reading
+    // the rest isn't enough: the server would go on sending it.
+    final abort = Completer<void>();
     File? destination;
     IOSink? sink;
     try {
@@ -222,7 +231,7 @@ class UpdateService {
       }
 
       destination = file;
-      final response = await _start(release, cancelled);
+      final response = await _start(release, cancelled, abort.future);
       if (response.statusCode != 200) {
         throw UpdateException('Download failed (HTTP ${response.statusCode}).');
       }
@@ -255,6 +264,7 @@ class UpdateService {
       await _verify(release, file);
       return file;
     } catch (e) {
+      abort.complete();
       try {
         await sink?.close();
       } catch (_) {
@@ -275,14 +285,31 @@ class UpdateService {
     }
   }
 
+  /// The published name, if every system this runs on can store a file under
+  /// it. Windows keeps some names for devices, whatever their extension, and
+  /// no system takes one of any length, so those become a plain name with the
+  /// same extension: that is what the system goes by to open the file.
+  @visibleForTesting
+  static String storableName(String published) {
+    final device =
+        RegExp(r'^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)', caseSensitive: false);
+    if (published.length <= 120 &&
+        !device.hasMatch(published) &&
+        !published.endsWith('.')) {
+      return published;
+    }
+    final extension = p.extension(published);
+    return 'Council-update${extension.length > 1 && extension.length <= 10 ? extension : ''}';
+  }
+
   /// Where [release] is staged: under its own name, unless Council is running
   /// from the file that has it, which must not be written over.
   Future<File> _destination(PlatformRelease release) async {
-    final file =
-        File(p.join((await stagingDirectory()).path, release.fileName));
+    final file = File(p.join(
+        (await stagingDirectory()).path, storableName(release.fileName)));
     final running = Platform.environment['APPIMAGE'];
     if (running == null || !p.equals(file.path, running)) return file;
-    return File(p.join(file.parent.path, 'new-${release.fileName}'));
+    return File(p.join(file.parent.path, 'new-${p.basename(file.path)}'));
   }
 
   /// Whether [file] is [release] already, fetched before Council was closed.
@@ -305,9 +332,10 @@ class UpdateService {
       'The download was not the size it should be and was discarded. Check '
       'your connection and try again.');
 
-  Future<http.StreamedResponse> _start(
-      PlatformRelease release, Completer<void> cancelled) async {
-    final sending = _client.send(http.Request('GET', release.url));
+  Future<http.StreamedResponse> _start(PlatformRelease release,
+      Completer<void> cancelled, Future<void> abort) async {
+    final sending = _client.send(
+        http.AbortableRequest('GET', release.url, abortTrigger: abort));
     try {
       return await _orCancelled(sending.timeout(checkTimeout), cancelled);
     } catch (e) {
