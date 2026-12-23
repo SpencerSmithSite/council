@@ -177,7 +177,7 @@ struct EntityRecogniserTests {
         "What do Luther and the Westminster Confession say about free will?",
         "What do the Westminster Confession and Martin Luther say on free will?",
         "How does Luther differ from the Westminster Confession on infant baptism?",
-        "What does Luther say about infant baptism compared with the Westminster Confession?",
+        "How does Luther on infant baptism differ from the Westminster Confession?",
         "Luther versus the Westminster Confession on free will",
     ])
     func aWorkSetBesideTheAuthorIsASecondVoice(question: String) {
@@ -209,6 +209,11 @@ struct EntityRecogniserTests {
         ("What did Luther think of Augustine's view of grace?", [1, 2], "augustine's"),
         ("Luther on Augustine", [1, 2], "augustine"),
         ("Was Augustine condemned by Luther?", [1, 2], "augustine"),
+        // Nor does being one of several things.
+        ("What does Luther say about grace and Augustine's view of free will?", [1, 2], "augustine's"),
+        ("What does Luther say about grace and Augustine’s view of free will?", [1, 2], "augustine"),
+        ("What is Luther's view of Aquinas and Augustine?", [1, 2], "augustine"),
+        ("Luther on Aquinas and Augustine", [1, 2], "augustine"),
     ])
     func aNameInWhatAnAuthorIsAskedAboutIsAWordToSearchFor(question: String, sources: [Int], subject: String) {
         // Given in full, a name is still what they are asked about.
@@ -221,15 +226,18 @@ struct EntityRecogniserTests {
 
     @Test(arguments: [
         ("How do Luther and Hannah Whitall Smith differ on holiness?", [1, 2, 13]),
-        ("Compare Calvin with Robert Young on translation", [15, 16]),
-        ("Did Luther agree with Noah Webster about Hannah?", [1, 2, 14]),
+        ("Did Luther agree with William Law about Hannah?", [1, 2, 8]),
         ("What do Aquinas, Luther and Calvin say about Noah?", [1, 2, 6, 16]),
         ("How does Luther's view of grace differ from Augustine's?", [1, 2, 3, 4]),
-        ("What does Luther say about grace compared with Augustine?", [1, 2, 3, 4]),
+        ("Luther's view of grace compared with Augustine's", [1, 2, 3, 4]),
+        ("What do Luther and Calvin teach on grace?", [1, 2, 16]),
+        ("What are the views of Luther and Calvin on grace?", [1, 2, 16]),
         ("What did Luther teach about grace and what did Calvin teach?", [1, 2, 16]),
         ("Unlike Calvin, did Luther think grace could be lost?", [1, 2, 16]),
         ("Compare Luther on grace with Augustine", [1, 2, 3, 4]),
         ("Is Luther closer to Augustine or to Calvin on predestination?", [1, 2, 3, 4, 16]),
+        // As a phone types it.
+        ("Luther’s and Augustine’s views of grace", [1, 2, 3, 4]),
     ])
     func aNameGivenInFullIsASecondVoiceWhereItIsSetBesideOne(question: String, sources: [Int]) {
         let found = Self.shelf.recognise(question)
@@ -248,6 +256,14 @@ struct EntityRecogniserTests {
         "Compare Luther on grace with free will",
         "What does Luther say about grace and free will?",
         "Did Luther think works matter more than infant baptism?",
+        // Whatever else it names, one side of it is a topic.
+        "What did Luther say about justification by faith versus Catholic teaching?",
+        "What did Luther say about the gospel versus the Catholic tradition?",
+        "What did Luther say about how grace differs from Catholic teaching?",
+        "Luther on grace versus the Catholic church",
+        "What did Luther teach about grace versus the Westminster Confession?",
+        "What does Luther say about grace compared with Augustine?",
+        // Somebody else's comparison.
         "What did Luther say about Augustine compared with Calvin?",
         "What did Luther say about the difference between Augustine and Calvin?",
     ])
@@ -262,12 +278,35 @@ struct EntityRecogniserTests {
         "Compare Luther with the Westminster Confession",
         "Compare the Westminster Confession with Luther",
         "How does the Westminster Confession differ from Luther on grace?",
-        "What did Luther teach about grace versus the Westminster Confession?",
+        "How does Luther's teaching on grace differ from the Westminster Confession?",
+        "Luther's teaching on grace versus the Westminster Confession's teaching",
     ])
     func aWorkComparedWithTheAuthorIsASecondVoice(question: String) {
         let found = Self.shelf.recognise(question)
         #expect(found.sourceIds.sorted() == [1, 2, 7])
         #expect(found.authorSourceIds.sorted() == [1, 2])
+    }
+
+    @Test(arguments: [
+        ("What did Luther say about the Webster Bible?", nil),
+        ("What did Luther think of Young's Literal Translation?", nil),
+        ("What did Luther say about Webster compared with Robert Young?", nil),
+        ("Compare Luther with Robert Young on translation", 15),
+        ("Did Luther agree with Noah Webster about Hannah?", 14),
+        ("How do Luther and the Webster Bible put John 1?", 14),
+        ("How does the Webster Bible differ from Luther on faith?", 14),
+    ] as [(String, Int?)])
+    func aBibleBesideTheAuthorCountsWhereItIsJoinedOrCompared(question: String, bible: Int?) {
+        let found = Self.shelf.recognise(question)
+        #expect(found.sourceIds.sorted() == [1, 2] + [bible].compactMap { $0 })
+        // The answer is still Luther's to give.
+        #expect(found.authorSourceIds.sorted() == [1, 2])
+    }
+
+    @Test func aBibleAskedAboutAnAuthorIsTheOneThatAnswers() {
+        let webster = Self.shelf.recognise("What does the Webster Bible say about Luther?")
+        #expect(webster.sourceIds == [14])
+        #expect(webster.authors.isEmpty)
     }
 
     @Test func aTitleWithAndInItIsOneWork() {
@@ -283,6 +322,11 @@ struct EntityRecogniserTests {
         #expect(catholics.traditionIds == [1])
         #expect(catholics.sourceIds.isEmpty)
         #expect(!catholics.nameWords.contains("luther"))
+
+        // All of a list is what they are asked about.
+        let list = Self.shelf.recognise("What do Catholics say about Martin Luther and John Calvin?")
+        #expect(list.traditionIds == [1])
+        #expect(list.sourceIds.isEmpty)
 
         let trent = Self.shelf.recognise("What does the Council of Trent say about Luther?")
         #expect(trent.sourceIds == [18])
@@ -414,6 +458,81 @@ struct EntityRecogniserTests {
         let result = recogniser.recognise("Augustine On the Trinity, Book 1")
         #expect(result.sourceIds == [1, 2, 3, 4, 5, 6])
         #expect(result.labels.first == "Augustine of Hippo")
+    }
+
+    static let kjv = EntityRecogniser.SourceRow(
+        id: 970, title: "The Holy Bible: King James Version", author: "Anonymous")
+    static let bibles: [EntityRecogniser.SourceRow] = [
+        kjv,
+        .init(id: 1100, title: "The Holy Bible: World English Bible", author: "World English Bible"),
+        .init(id: 1101, title: "The Holy Bible: American Standard Version", author: "American Standard Version"),
+        .init(id: 1102, title: "The Holy Bible: Douay-Rheims (Challoner Revision)", author: "Richard Challoner"),
+        .init(id: 1800, title: "The Holy Bible: Berean Standard Bible", author: "Berean Standard Bible"),
+        .init(id: 1801, title: "The Holy Bible: Young's Literal Translation", author: "Robert Young"),
+        .init(id: 1802, title: "The Holy Bible: Darby Translation", author: "John Nelson Darby"),
+        .init(id: 1803, title: "The Holy Bible: Webster's Revision", author: "Noah Webster"),
+        .init(id: 1804, title: "The Holy Bible: Geneva Bible (1599)", author: "Geneva Bible"),
+    ]
+
+    @Test(arguments: [
+        "Why did Noah build the ark?",
+        "What did God promise Noah?",
+        "Where in the Bible is Noah?",
+        "What should young people do?",
+        "What does the Bible say to young people?",
+        "Should we read the Bible as literal?",
+        "What does the Bible teach about grace?",
+        "What did Calvin do in Geneva?",
+        "Did Robert write to John?",
+        "Who was James, and which king killed him?",
+        "Is the English Bible a good translation?",
+        "What is the standard for an elder?",
+    ])
+    func ordinaryQuestionNamesNoBible(question: String) {
+        for bible in Self.bibles {
+            let one = EntityRecogniser(sources: [Self.kjv, bible], traditions: [])
+            #expect(one.recognise(question).isEmpty)
+        }
+        #expect(EntityRecogniser(sources: Self.bibles, traditions: []).recognise(question).isEmpty)
+    }
+
+    @Test(arguments: [
+        ("What does the King James Bible say about grace?", 970),
+        ("faith in the World English Bible", 1100),
+        ("the American Standard Version on hope", 1101),
+        ("Tobit in the Douay-Rheims", 1102),
+        ("What does the Berean Bible say about grace?", 1800),
+        ("Romans 3 in Young's Literal Translation", 1801),
+        ("Romans 3 in Young’s translation", 1801),
+        ("How did Robert Young put John 1?", 1801),
+        ("What did Darby say about the church?", 1802),
+        ("love in Darby's Bible", 1802),
+        ("the John Nelson Darby translation", 1802),
+        ("What did Noah Webster change?", 1803),
+        ("What did Webster change?", 1803),
+        ("Webster's Revision on marriage", 1803),
+        ("What does the Geneva Bible say about bishops?", 1804),
+    ])
+    func bibleNamedByNameOrTranslator(question: String, id: Int) {
+        let library = EntityRecogniser(sources: Self.bibles, traditions: [])
+        #expect(library.recognise(question).sourceIds == [id])
+    }
+
+    @Test func wordsThatNamedABibleAreNotSearchedFor() {
+        let library = EntityRecogniser(sources: Self.bibles, traditions: [])
+        #expect(library.recognise("What did Noah Webster say of the ark?").nameWords == ["noah", "webster"])
+        #expect(library.recognise("the ark in Webster").nameWords == ["webster"])
+        #expect(library.recognise("grace in the King James Bible").nameWords.isEmpty)
+    }
+
+    @Test func translatorWithOtherWorksIsStillTheirAuthor() {
+        let library = EntityRecogniser(sources: Self.bibles + [
+            .init(id: 5, title: "Synopsis", author: "John Nelson Darby"),
+            .init(id: 6, title: "Sermons", author: "Daniel Webster"),
+        ], traditions: [])
+        #expect(Set(library.recognise("What did Darby say?").sourceIds) == [5, 1802])
+        // Two Websters now, so the surname alone is the other one's.
+        #expect(library.recognise("What did Webster say?").sourceIds == [6])
     }
 }
 

@@ -251,8 +251,8 @@ void main() {
         'What do Luther and the Westminster Confession say about free will?',
         'What do the Westminster Confession and Martin Luther say on free will?',
         'How does Luther differ from the Westminster Confession on infant baptism?',
-        'What does Luther say about infant baptism compared with the '
-            'Westminster Confession?',
+        'How does Luther on infant baptism differ from the Westminster '
+            'Confession?',
         'Luther versus the Westminster Confession on free will',
       ]) {
         final found = shelf.recognise(question);
@@ -285,6 +285,13 @@ void main() {
             "augustine's"),
         ('Luther on Augustine', luther, 'augustine'),
         ('Was Augustine condemned by Luther?', luther, 'augustine'),
+        // Nor does being one of several things.
+        ("What does Luther say about grace and Augustine's view of free will?",
+            luther, "augustine's"),
+        ('What does Luther say about grace and Augustine’s view of free will?',
+            luther, 'augustine'),
+        ("What is Luther's view of Aquinas and Augustine?", luther, 'augustine'),
+        ('Luther on Aquinas and Augustine', luther, 'augustine'),
       ]) {
         only(question, author);
         expect(shelf.recognise(question).nameWords, isNot(contains(subject)),
@@ -297,22 +304,49 @@ void main() {
       for (final (question, authors) in [
         ('How do Luther and Hannah Whitall Smith differ on holiness?',
             {1, 2, 13}),
-        ('Compare Calvin with Robert Young on translation', {15, 16}),
-        ('Did Luther agree with Noah Webster about Hannah?', {1, 2, 14}),
+        ('Did Luther agree with William Law about Hannah?', {1, 2, 8}),
         ('What do Aquinas, Luther and Calvin say about Noah?', {1, 2, 6, 16}),
         ("How does Luther's view of grace differ from Augustine's?",
             {1, 2, 3, 4}),
-        ('What does Luther say about grace compared with Augustine?',
-            {1, 2, 3, 4}),
+        ("Luther's view of grace compared with Augustine's", {1, 2, 3, 4}),
+        ('What do Luther and Calvin teach on grace?', {1, 2, 16}),
+        ('What are the views of Luther and Calvin on grace?', {1, 2, 16}),
         ('What did Luther teach about grace and what did Calvin teach?',
             {1, 2, 16}),
         ('Unlike Calvin, did Luther think grace could be lost?', {1, 2, 16}),
         ('Compare Luther on grace with Augustine', {1, 2, 3, 4}),
         ('Is Luther closer to Augustine or to Calvin on predestination?',
             {1, 2, 3, 4, 16}),
+        // As a phone types it.
+        ('Luther’s and Augustine’s views of grace', {1, 2, 3, 4}),
       ]) {
         only(question, authors);
       }
+    });
+
+    test('a Bible beside them counts where it is joined or compared', () {
+      for (final question in [
+        'What did Luther say about the Webster Bible?',
+        "What did Luther think of Young's Literal Translation?",
+        'What did Luther say about Webster compared with Robert Young?',
+      ]) {
+        only(question, luther);
+      }
+      for (final (question, bible) in [
+        ('Compare Luther with Robert Young on translation', 15),
+        ('Did Luther agree with Noah Webster about Hannah?', 14),
+        ('How do Luther and the Webster Bible put John 1?', 14),
+        ('How does the Webster Bible differ from Luther on faith?', 14),
+      ]) {
+        final found = shelf.recognise(question);
+        expect(found.sourceIds, {...luther, bible}, reason: question);
+        // The answer is still Luther's to give.
+        expect(found.authorSourceIds, luther, reason: question);
+      }
+      // Asked about him, a Bible is the one that answers.
+      final webster = shelf.recognise('What does the Webster Bible say about Luther?');
+      expect(webster.sourceIds, {14});
+      expect(webster.authors, isEmpty);
     });
 
     test('comparing ideas is not comparing authors', () {
@@ -326,6 +360,13 @@ void main() {
         'Compare Luther on grace with free will',
         'What does Luther say about grace and free will?',
         'Did Luther think works matter more than infant baptism?',
+        // Whatever else it names, one side of it is a topic.
+        'What did Luther say about justification by faith versus Catholic teaching?',
+        'What did Luther say about the gospel versus the Catholic tradition?',
+        'What did Luther say about how grace differs from Catholic teaching?',
+        'Luther on grace versus the Catholic church',
+        'What did Luther teach about grace versus the Westminster Confession?',
+        'What does Luther say about grace compared with Augustine?',
         // Somebody else's comparison.
         'What did Luther say about Augustine compared with Calvin?',
         'What did Luther say about the difference between Augustine and Calvin?',
@@ -336,7 +377,8 @@ void main() {
         'Compare Luther with the Westminster Confession',
         'Compare the Westminster Confession with Luther',
         'How does the Westminster Confession differ from Luther on grace?',
-        'What did Luther teach about grace versus the Westminster Confession?',
+        "How does Luther's teaching on grace differ from the Westminster Confession?",
+        "Luther's teaching on grace versus the Westminster Confession's teaching",
       ]) {
         final found = shelf.recognise(question);
         expect(found.sourceIds, {1, 2, 7}, reason: question);
@@ -359,6 +401,12 @@ void main() {
       expect(catholics.traditionIds, {1});
       expect(catholics.sourceIds, isEmpty);
       expect(catholics.nameWords, isNot(contains('luther')));
+
+      // All of a list is what they are asked about.
+      final list = shelf.recognise(
+          'What do Catholics say about Martin Luther and John Calvin?');
+      expect(list.traditionIds, {1});
+      expect(list.sourceIds, isEmpty);
 
       final trent = shelf.recognise(
           'What does the Council of Trent say about Luther?');
@@ -405,6 +453,126 @@ void main() {
       // "Law" is a subject until the rest of the name is beside it.
       expect(shelf.recognise('What is the law?').authors, isEmpty);
       only('What does William Law say about infant baptism?', {8});
+    });
+  });
+
+  group('Bibles', () {
+    const kjv = {
+      'id': 970,
+      'title': 'The Holy Bible: King James Version',
+      'author': 'Anonymous',
+    };
+    const web = {
+      'id': 1100,
+      'title': 'The Holy Bible: World English Bible',
+      'author': 'World English Bible',
+    };
+    const asv = {
+      'id': 1101,
+      'title': 'The Holy Bible: American Standard Version',
+      'author': 'American Standard Version',
+    };
+    const berean = {
+      'id': 1800,
+      'title': 'The Holy Bible: Berean Standard Bible',
+      'author': 'Berean Standard Bible',
+    };
+    const young = {
+      'id': 1801,
+      'title': "The Holy Bible: Young's Literal Translation",
+      'author': 'Robert Young',
+    };
+    const darby = {
+      'id': 1802,
+      'title': 'The Holy Bible: Darby Translation',
+      'author': 'John Nelson Darby',
+    };
+    const webster = {
+      'id': 1803,
+      'title': "The Holy Bible: Webster's Revision",
+      'author': 'Noah Webster',
+    };
+    const geneva = {
+      'id': 1804,
+      'title': 'The Holy Bible: Geneva Bible (1599)',
+      'author': 'Geneva Bible',
+    };
+    const douay = {
+      'id': 1102,
+      'title': 'The Holy Bible: Douay-Rheims (Challoner Revision)',
+      'author': 'Richard Challoner',
+    };
+    const all = [kjv, web, asv, douay, berean, young, darby, webster, geneva];
+    EntityRecogniser of(List<Map<String, Object?>> sources) =>
+        EntityRecogniser.build(sources: sources, traditions: const []);
+
+    test('an ordinary question names none, with one installed or all', () {
+      final libraries = [
+        for (final bible in all) of([kjv, bible]),
+        of(all),
+      ];
+      for (final question in [
+        'Why did Noah build the ark?',
+        'What did God promise Noah?',
+        'Where in the Bible is Noah?',
+        'What should young people do?',
+        'What does the Bible say to young people?',
+        'Should we read the Bible as literal?',
+        'What does the Bible teach about grace?',
+        'What did Calvin do in Geneva?',
+        'Did Robert write to John?',
+        'Who was James, and which king killed him?',
+        'Is the English Bible a good translation?',
+        'What is the standard for an elder?',
+      ]) {
+        for (final library in libraries) {
+          expect(library.recognise(question).isEmpty, isTrue, reason: question);
+        }
+      }
+    });
+
+    test('its name or its translator names it', () {
+      final library = of(all);
+      const named = {
+        'What does the King James Bible say about grace?': 970,
+        'faith in the World English Bible': 1100,
+        'the American Standard Version on hope': 1101,
+        'Tobit in the Douay-Rheims': 1102,
+        'What does the Berean Bible say about grace?': 1800,
+        "Romans 3 in Young's Literal Translation": 1801,
+        'Romans 3 in Young’s translation': 1801,
+        'How did Robert Young put John 1?': 1801,
+        'What did Darby say about the church?': 1802,
+        "love in Darby's Bible": 1802,
+        'the John Nelson Darby translation': 1802,
+        'What did Noah Webster change?': 1803,
+        'What did Webster change?': 1803,
+        "Webster's Revision on marriage": 1803,
+        'What does the Geneva Bible say about bishops?': 1804,
+      };
+      for (final MapEntry(key: question, value: id) in named.entries) {
+        expect(library.recognise(question).sourceIds, {id}, reason: question);
+      }
+    });
+
+    test('the words that named it are not searched for', () {
+      final library = of(all);
+      expect(library.recognise('What did Noah Webster say of the ark?').nameWords,
+          {'noah', 'webster'});
+      expect(library.recognise('the ark in Webster').nameWords, {'webster'});
+      expect(
+          library.recognise('grace in the King James Bible').nameWords, isEmpty);
+    });
+
+    test('a translator with other works is still their author', () {
+      final library = of([
+        ...all,
+        {'id': 5, 'title': 'Synopsis', 'author': 'John Nelson Darby'},
+        {'id': 6, 'title': 'Sermons', 'author': 'Daniel Webster'},
+      ]);
+      expect(library.recognise('What did Darby say?').sourceIds, {5, 1802});
+      // Two Websters now, so the surname alone is the other one's.
+      expect(library.recognise('What did Webster say?').sourceIds, {6});
     });
   });
 

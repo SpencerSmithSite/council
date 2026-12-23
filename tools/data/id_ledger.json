@@ -1,6 +1,6 @@
 {
  "format": 2,
- "maxUnitId": 216589,
+ "maxUnitId": 221345,
  "sources": {
   "553": {
    "url": "https://www.newadvent.org/fathers/0622.htm",
@@ -7281,6 +7281,38 @@
    "max": 216589,
    "count": 1189,
    "hash": "ee44d204e348ea78"
+  },
+  "1801": {
+   "url": "https://ebible.org/engylt/",
+   "title": "The Holy Bible: Young's Literal Translation",
+   "min": 216590,
+   "max": 217778,
+   "count": 1189,
+   "hash": "e96d5c91731db59a"
+  },
+  "1802": {
+   "url": "https://ebible.org/engDBY/",
+   "title": "The Holy Bible: Darby Translation",
+   "min": 217779,
+   "max": 218967,
+   "count": 1189,
+   "hash": "b5b948ea85ff64b5"
+  },
+  "1803": {
+   "url": "https://ebible.org/engwebster/",
+   "title": "The Holy Bible: Webster's Revision",
+   "min": 218968,
+   "max": 220156,
+   "count": 1189,
+   "hash": "f3c3afeb3869d84e"
+  },
+  "1804": {
+   "url": "https://ebible.org/enggnv/",
+   "title": "The Holy Bible: Geneva Bible (1599)",
+   "min": 220157,
+   "max": 221345,
+   "count": 1189,
+   "hash": "69413d60e0f72249"
   }
  },
  "tables": {

@@ -1,4 +1,100 @@
+import 'dart:math' as math;
+
 import 'package:sqflite/sqflite.dart';
+
+/// One English Bible, and the ways a question names it.
+///
+/// A Bible is not found by single words, as an author or a work is. Its
+/// credits and title are made of ordinary ones: with Webster's Bible installed,
+/// "Why did Noah build the ark?" named Noah Webster and was answered from his
+/// Bible alone, and "What should young people do?" named Robert Young. So a
+/// question names a Bible by consecutive words of its name ("Geneva Bible",
+/// "Robert Young", "Young's Literal", "King James"), or by its translator's
+/// surname, where that is no ordinary word.
+class _Bible {
+  static const _titlePrefix = 'The Holy Bible: ';
+
+  /// Words that name no Bible by themselves.
+  static const _ordinary = {'bible', 'version', 'young'};
+
+  /// What may follow the first word of its name: "Darby version".
+  static const _kinds = ['bible', 'translation', 'version', 'revision'];
+
+  /// First words that say nothing even then: "the American Bible Society".
+  static const _vague = {'american', 'world'};
+
+  final int id;
+
+  /// Whether the question's words for it are left out of the search, as an
+  /// author's name is. Not for the King James, which credits nobody: it is
+  /// named by its title alone, and a title's words stay.
+  final bool credited;
+
+  /// Runs of words that name it, without a possessive's 's.
+  final List<List<String>> names;
+
+  const _Bible(this.id, this.credited, this.names);
+
+  static bool isOne(String? title) => title?.startsWith(_titlePrefix) ?? false;
+
+  static String _plain(String word) =>
+      word.endsWith("'s") ? word.substring(0, word.length - 2) : word;
+
+  factory _Bible.of(int id, String title, String author,
+      {required bool Function(String word) namesAnother}) {
+    List<String> words(String text) =>
+        EntityRecogniser._tokenise(text).map(_plain).toList();
+    final edition = words(title.substring(_titlePrefix.length));
+    final credited = !_uncredited(author);
+    final credit = credited ? words(author) : const <String>[];
+    final names = <List<String>>[
+      for (final name in [edition, credit])
+        for (var length = 2; length <= name.length; length++)
+          name.sublist(0, length),
+      // "Nelson Darby", but not the "English Bible" of the World English.
+      if (credit.length > 2 && !_ordinary.contains(credit.last))
+        credit.sublist(credit.length - 2),
+    ];
+    if (edition.isNotEmpty && !_vague.contains(edition.first)) {
+      for (final kind in _kinds) {
+        // "Young Bible readers" are not reading Robert Young's.
+        if (kind == 'bible' && _ordinary.contains(edition.first)) continue;
+        names.add([edition.first, kind]);
+      }
+    }
+    if (credit.length > 1 &&
+        !_ordinary.contains(credit.last) &&
+        !namesAnother(credit.last)) {
+      names.add([credit.last]);
+    }
+    return _Bible(id, credited, names);
+  }
+
+  /// Where [question], as every word of it, names this Bible. The words of a
+  /// name follow one another but for those that names leave out ("the", "of").
+  List<_Span> namedIn(List<String> question) {
+    final at = [
+      for (var i = 0; i < question.length; i++)
+        if (EntityRecogniser._isTelling(question[i])) i,
+    ];
+    return [
+      for (final name in names)
+        for (var first = 0; first + name.length <= at.length; first++)
+          if ([
+            for (var i = 0; i < name.length; i++)
+              _plain(question[at[first + i]]) == name[i],
+          ].every((same) => same))
+            (start: at[first], end: at[first + name.length - 1] + 1),
+    ];
+  }
+}
+
+/// Whether [author] is a placeholder rather than somebody's name.
+bool _uncredited(String author) =>
+    author.isEmpty ||
+    author == 'Anonymous' ||
+    author == 'Miscellaneous' ||
+    author == 'Apocrypha';
 
 /// What a question named, resolved to rows in the database.
 class RecognisedEntities {
@@ -43,6 +139,9 @@ class RecognisedEntities {
   bool get isEmpty => sourceIds.isEmpty && traditionIds.isEmpty;
   bool get isNotEmpty => !isEmpty;
 }
+
+/// Words of a question, from [start] up to [end].
+typedef _Span = ({int start, int end});
 
 /// One naming of an author in a question: its words from [start] up to [end].
 class _Naming {
@@ -94,17 +193,16 @@ class EntityRecogniser {
 
   /// Words of an author's name that name no person.
   ///
-  /// The catalogue's authors include churches, councils and Bible versions, so
+  /// The catalogue's authors include churches and councils, so
   /// "Westminster" and "general" each match exactly one. They can bring that
   /// author in, but don't settle whose answer the question wants: they don't
   /// keep it to that author, and beside a person who *is* named they are the
   /// subject.
   static const _notAPerson = {
-    // Churches, councils and translations.
-    'american', 'anonymous', 'assembly', 'baptists', 'berean', 'colored',
-    'councils', 'english', 'episcopal', 'evangelical', 'general', 'liturgies',
-    'miscellaneous', 'national', 'other', 'plenary', 'states', 'union',
-    'version', 'westminster', 'world',
+    // Churches and councils.
+    'anonymous', 'assembly', 'baptists', 'colored', 'councils', 'episcopal',
+    'evangelical', 'general', 'liturgies', 'miscellaneous', 'national',
+    'other', 'plenary', 'states', 'union', 'westminster',
     // Places.
     'antioch', 'baltimore', 'caesarea', 'cambridge', 'carthage', 'damascus',
     'ireland', 'missouri', 'moscow', 'ohio', 'wales',
@@ -114,9 +212,8 @@ class EntityRecogniser {
   /// anyone at all: "other churches" are not the Missouri Synod's "Other
   /// States".
   static const _vague = {
-    'american', 'anonymous', 'assembly', 'colored', 'english', 'evangelical',
-    'general', 'miscellaneous', 'national', 'other', 'states', 'union',
-    'version', 'world',
+    'anonymous', 'assembly', 'colored', 'evangelical', 'general',
+    'miscellaneous', 'national', 'other', 'states', 'union',
   };
 
   /// As [_vague], but these name a person with another word of the name beside
@@ -176,6 +273,8 @@ class EntityRecogniser {
   final Map<String, String> _authorTokens;
   final Map<String, Set<int>> _authorSources;
 
+  final List<_Bible> _bibles;
+
   EntityRecogniser._(
     this._sourceTokens,
     this._sourceNames,
@@ -185,6 +284,7 @@ class EntityRecogniser {
     this._traditionPhrases,
     this._authorTokens,
     this._authorSources,
+    this._bibles,
   );
 
   /// Words that say one voice agrees with another or differs from it.
@@ -353,17 +453,20 @@ class EntityRecogniser {
   ///    is named, unless they are only spoken about: Luther in "Luther on
   ///    Augustine";
   ///  * whoever is joined to a voice: "Luther and Calvin";
-  ///  * whoever a voice is set against: "differ from", "compared with";
+  ///  * whoever a voice is set against: "differ from", "compared with". What
+  ///    a voice speaks about can be compared too, and then brings in nobody;
   ///  * a tradition or a work that speaks for itself: "what do Catholics say
   ///    about Luther?".
   ///
   /// A joined or compared work has to be named as one, by a word such as
-  /// "confession" or "council", since the title of a treatise is its topic.
+  /// "confession" or "council", since the title of a treatise is its topic. A
+  /// Bible is named as one wherever [_Bible] finds it, in [bibles].
   /// Anything this doesn't follow stays with the voices it has found.
   ///
   /// The answer holds the words of the voices, and null when the question
   /// names no person and every name in it counts.
-  Set<String>? _voices(List<String> question, List<_Naming> namings) {
+  Set<String>? _voices(
+      List<String> question, List<_Naming> namings, List<_Span> bibles) {
     final people = [
       for (final naming in namings)
         if (naming.isPerson) naming,
@@ -375,8 +478,11 @@ class EntityRecogniser {
     final words = <String>{};
     final voices = <_Naming>[];
 
-    void addWords(int start, int end) =>
-        words.addAll(question.sublist(start, end));
+    void addWords(int start, int end) {
+      for (final word in question.sublist(start, end)) {
+        words.addAll([word, _plain(word)]);
+      }
+    }
     void addVoice(_Naming naming) {
       if (voices.contains(naming)) return;
       voices.add(naming);
@@ -388,6 +494,11 @@ class EntityRecogniser {
     /// Where the tradition or work named at [at] ends, and null when the words
     /// there name neither. [anyTitle] takes a work by its title alone.
     int? source(int at, {bool anyTitle = false}) {
+      final bible = [
+        for (final named in bibles)
+          if (named.start == at) named.end,
+      ];
+      if (bible.isNotEmpty) return bible.reduce(math.max);
       var end = at;
       while (isTradition(end)) {
         end++;
@@ -445,21 +556,75 @@ class EntityRecogniser {
       return i;
     }
 
+    /// Whether the word at [at] is said of somebody: "taught", and not the
+    /// noun in "Luther's teaching".
+    bool isSpeaking(int at) =>
+        _doing.contains(word(at)) &&
+        !_abouts.contains(word(at)) &&
+        _isPlain(word(at - 1));
+
+    /// Where what is spoken about begins, looking from [at] on: at "about", or
+    /// at "of" in "think of" and "Luther's view of". Everything named from
+    /// there on is what somebody says something of, however long the list.
+    int subject(int at) {
+      var i = at;
+      while (i < question.length &&
+          !_abouts.contains(word(i)) &&
+          !(word(i) == 'of' && _doing.contains(word(i - 1)))) {
+        i++;
+      }
+      return i;
+    }
+
     /// Whether anything between a voice and [at] is named and isn't a voice:
     /// "Zwingli" in "what did Luther say about Zwingli compared with Calvin?".
     /// The comparison is then theirs. Null when no voice comes before it.
     bool? isInterrupted(int at) {
       final before = voices.where((n) => n.end <= at);
       if (before.isEmpty) return null;
-      final from = before.map((n) => n.end).reduce((a, b) => a > b ? a : b);
+      final from = before.map((n) => n.end).reduce(math.max);
       return people.any((n) =>
               n.start >= from && n.end <= at && !voices.contains(n)) ||
+          bibles.any((n) =>
+              n.start >= from &&
+              n.end <= at &&
+              !words.contains(word(n.start))) ||
           [for (var i = from; i < at; i++) i]
               .any((i) => isTradition(i) && !words.contains(word(i)));
     }
 
+    /// Whether the comparison at [at] sets a voice against something, and not
+    /// two of the things a voice speaks about: "grace versus Catholic merit".
+    /// [against] is where the other side starts. Null when no voice comes
+    /// before it.
+    bool? isOfVoice(int at, int against) {
+      final interrupted = isInterrupted(at);
+      if (interrupted == null) return null;
+      if (interrupted) return false;
+      final from = voices
+          .where((n) => n.end <= at)
+          .map((n) => n.end)
+          .reduce(math.max);
+      final between = [for (var i = from; i < at; i++) i];
+      if (between.any(isSpeaking)) return false;
+      // "Luther's view of grace differs from", but in "Luther on grace versus"
+      // the nearer word is what is compared, unless the other is somebody's.
+      if (_comparing.contains(word(at)) && word(at) != 'compared') return true;
+      if (!between.any((i) => _abouts.contains(word(i)) || word(i) == 'of') ||
+          people.any((n) => n.start == against && !_isPlain(word(n.end - 1)))) {
+        return true;
+      }
+      // "Luther's view of grace versus the Catholic view."
+      final end = source(against);
+      return end != null &&
+          _doing.contains(word(end)) &&
+          _doing.contains(word(from)) &&
+          !_isPlain(word(from - 1));
+    }
+
     // Traditions and works that say something before anybody is named.
     final first = people.first;
+    var spoken = 0;
     for (var i = 0; i < first.start; i++) {
       if (!_doing.contains(word(i)) || _abouts.contains(word(i))) continue;
       var start = clause(i);
@@ -468,10 +633,13 @@ class EntityRecogniser {
       }
       if (start >= i || _abouts.contains(word(start - 1))) continue;
       final end = source(start);
-      if (end != null && end <= i) addWords(start, end);
+      if (end != null && end <= i) {
+        addWords(start, end);
+        spoken = end;
+      }
       break;
     }
-    final spokenFor = words.isNotEmpty;
+    final spokenFor = spoken > 0;
 
     // People who are given the words. "Compare Calvin with Luther on grace"
     // gives them to both.
@@ -482,37 +650,27 @@ class EntityRecogniser {
     for (final naming in people) {
       if (comparesAll) break;
       final before = _wordBefore(question, naming.start);
-      final after = word(naming.end);
       final asked = _asking.contains(before);
       if (voices.isEmpty && !spokenFor) {
         if (asked ||
-            _doing.contains(after) &&
-                !_abouts.contains(after) &&
-                word(naming.end + 1) != 'by' ||
+            isSpeaking(naming.end) && word(naming.end + 1) != 'by' ||
             before == 'by' ||
             (before == 'to' && question.contains('according'))) {
           addVoice(naming);
         }
       } else if (asked ||
           (_joiners.contains(before) &&
-              _doing.contains(after) &&
-              !_abouts.contains(after) &&
+              isSpeaking(naming.end) &&
               isInterrupted(naming.start) == false)) {
         addVoice(naming);
       }
     }
     if (voices.isEmpty) {
-      bool isSpokenAbout(_Naming n) {
-        final before = _wordBefore(question, n.start);
-        return _abouts.contains(before) || before == 'of';
-      }
-
-      // "Luther on Augustine" asks Luther.
-      final about = comparesAll
-          ? -1
-          : question.indexWhere(_abouts.contains, first.end);
-      final others = people.where((n) =>
-          !isSpokenAbout(n) && (about < 0 || n.start < about));
+      // "Luther on Augustine and Calvin" asks Luther, and "what do Catholics
+      // say about Luther and Calvin?" asks neither.
+      final about =
+          comparesAll ? question.length : subject(spokenFor ? spoken : first.end);
+      final others = people.where((n) => n.start < about);
       (others.isEmpty && !spokenFor ? people : others).toList()
           .forEach(addVoice);
     }
@@ -567,8 +725,11 @@ class EntityRecogniser {
           _ => null,
         };
         if (after == null) continue;
-        final interrupted = isInterrupted(at);
-        if (interrupted ?? question[at] != 'unlike') continue;
+        var against = after;
+        while (_leadIns.contains(word(against))) {
+          against++;
+        }
+        if (!(isOfVoice(at, against) ?? question[at] == 'unlike')) continue;
         operand(after,
             anyTitle: _setting.contains(question[at]) &&
                 voices.any((n) => n.end == at));
@@ -589,6 +750,11 @@ class EntityRecogniser {
     }
     return words;
   }
+
+  /// The words of a question, "Luther’s" one of them however the reader's
+  /// phone types the apostrophe.
+  static List<String> _questionWords(String query) =>
+      _words(query.replaceAll(RegExp('[\u2018\u2019]'), "'"));
 
   static List<String> _words(String text) => text
       .toLowerCase()
@@ -613,8 +779,11 @@ class EntityRecogniser {
   static List<String> _tokenise(String text) => text
       .toLowerCase()
       .split(RegExp(r"[^a-z0-9']+"))
-      .where((t) => t.length > 2 && !_stopwords.contains(t))
+      .where(_isTelling)
       .toList();
+
+  static bool _isTelling(String word) =>
+      word.length > 2 && !_stopwords.contains(word);
 
   static Future<EntityRecogniser> load(Database db) async {
     return build(
@@ -645,6 +814,7 @@ class EntityRecogniser {
       final author = row['author'] as String? ?? '';
 
       sourceNames[id] = title;
+      if (_Bible.isOne(title)) continue;
       final tokens = {..._tokenise(title), ..._tokenise(author)};
       sourceTokenCounts[id] = tokens.length;
       for (final token in tokens) {
@@ -657,6 +827,7 @@ class EntityRecogniser {
     // while "chrysostom" names exactly one.
     final authorSources = <String, Set<int>>{};
     for (final row in sources) {
+      if (_Bible.isOne(row['title'] as String?)) continue;
       final author = (row['author'] as String? ?? '').trim();
       if (author.isEmpty || author == 'Miscellaneous' || author == 'Apocrypha') {
         continue;
@@ -676,6 +847,21 @@ class EntityRecogniser {
       for (final entry in tokenAuthors.entries)
         if (entry.value.length == 1) entry.key: entry.value.first,
     };
+
+    final bibles = [
+      for (final row in sources)
+        if (_Bible.isOne(row['title'] as String?))
+          () {
+            final author = (row['author'] as String? ?? '').trim();
+            return _Bible.of(
+              row['id'] as int,
+              row['title'] as String,
+              author,
+              namesAnother: (word) =>
+                  tokenAuthors[word]?.any((other) => other != author) ?? false,
+            );
+          }(),
+    ];
 
     final traditionTokens = <String, int>{};
     final traditionNames = <int, String>{};
@@ -730,6 +916,7 @@ class EntityRecogniser {
       traditionPhrases,
       authorTokens,
       authorSources,
+      bibles,
     );
   }
 
@@ -783,9 +970,11 @@ class EntityRecogniser {
 
     // Whose answer the question wants, when it names a person. Everything else
     // it seems to name is then its subject, and brings nobody else's works in.
-    final words = _words(query);
+    final words = _questionWords(query);
     final namings = _namings(words);
-    final voices = _voices(words, namings);
+    final bibles = [for (final bible in _bibles) (bible, bible.namedIn(words))];
+    final voices = _voices(
+        words, namings, [for (final (_, named) in bibles) ...named]);
     bool isVoice(String token) => voices == null || voices.contains(token);
 
     // A name given in full wins its words: "Eastern Catholic" is one
@@ -814,7 +1003,9 @@ class EntityRecogniser {
     for (final naming in namings) {
       if (!naming.isAnyone) continue;
       final own = words.sublist(naming.start, naming.end);
-      if (!own.every((word) => isVoice(word) || !tokens.contains(word))) {
+      if (!own.every((word) =>
+          isVoice(word) ||
+          !tokens.contains(word) && !tokens.contains(_plain(word)))) {
         continue;
       }
       final author = naming.author;
@@ -830,6 +1021,18 @@ class EntityRecogniser {
         authors.add(author);
         authorSourceIds.addAll(_authorSources[author]!);
       }
+    }
+    for (final (bible, spans) in bibles) {
+      final named = {
+        for (final span in spans)
+          if (words.sublist(span.start, span.end).every(isVoice))
+            for (final word in words.sublist(span.start, span.end))
+              ...[word, _plain(word)].where(tokens.contains),
+      };
+      if (named.isEmpty) continue;
+      if (bible.credited) nameWords.addAll(named);
+      sourceIds.add(bible.id);
+      labels.add(_sourceNames[bible.id]!);
     }
     final namedAuthor = sourceIds.isNotEmpty;
 
