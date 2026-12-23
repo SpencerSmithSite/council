@@ -444,8 +444,10 @@ void main() {
   });
 
   /// The published catalogue with each of [fragments] listed in its place.
-  PackManifest listing(Map<String, List<String>> fragments) {
+  PackManifest listing(Map<String, List<String>> fragments,
+      {List<String> withdrawn = const []}) {
     final published = _readJson('manifest.json') as Map<String, dynamic>;
+    published['withdrawn'] = withdrawn;
     for (final collection in published['collections'] as List) {
       final other = fragments[(collection as Map)['id']];
       if (other != null) collection['fragments'] = other;
@@ -481,6 +483,29 @@ void main() {
     expect(packs.collectionsToUpdate, isEmpty);
     await packs.uninstall(named('golden-beta'));
     expect(packs.error, isNull);
+    expect(await service.installedFragments(), {'f-alpha'});
+  });
+
+  test('a collection given other text as its own is withdrawn keeps that',
+      () async {
+    var catalogue = listing({});
+    final (packs, service) = browsing(() => catalogue);
+    await packs.refresh();
+    Collection named(String id) =>
+        packs.manifest!.collections.firstWhere((c) => c.id == id);
+    await packs.install(named('golden-alpha'));
+    await packs.install(named('golden-beta'));
+    catalogue = listing({
+      'golden-all': ['f-alpha'],
+      'golden-beta': ['f-alpha'],
+    }, withdrawn: [
+      'f-beta'
+    ]);
+    await packs.refresh();
+    expect(packs.error, isNull);
+    expect(await service.installedCollections(),
+        {'golden-alpha', 'golden-beta'});
+    await packs.uninstall(named('golden-alpha'));
     expect(await service.installedFragments(), {'f-alpha'});
   });
 

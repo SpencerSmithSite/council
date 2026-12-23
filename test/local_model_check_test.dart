@@ -6,6 +6,7 @@ import 'package:flutter_gemma/flutter_gemma.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 /// A downloaded model is used only once its own file has been found and is
 /// the one that was published.
@@ -148,6 +149,36 @@ void main() {
       expect(await model.isInstalled(), isFalse);
     });
 
+    test('keeps its place while its record cannot be cleared', () async {
+      final store = _RefusingStore();
+      SharedPreferencesStorePlatform.instance = store;
+      SharedPreferences.resetStatic();
+      await write('m.litertlm', 'abc');
+      expect(await model.isInstalled(), isTrue);
+
+      // Another file in its place would be trusted on the old one's record.
+      store.refuses = true;
+      await expectLater(model.uninstall(), throwsStateError);
+      expect(await model.isOnDevice(), isTrue);
+
+      // The same if the file has gone by itself: nothing is fetched.
+      await File(p.join(temp.path, 'm.litertlm')).delete();
+      files.published = 'abd';
+      await expectLater(model.install(), emitsThrough(emitsError(anything)));
+      expect(await model.isOnDevice(), isFalse);
+
+      // Cleared at last, and Council closed before the new file is checked.
+      store.refuses = false;
+      await write('m.litertlm', 'abc');
+      await model.uninstall();
+      await files.download(model, (_) {}, null);
+      SharedPreferences.resetStatic();
+      relaunch();
+      files.looked = 0;
+      expect(await model.isInstalled(), isFalse);
+      expect(files.looked, 1);
+    });
+
     test('is the one that answers, or none does', () async {
       await write('m.litertlm', 'abc');
       await write('o.litertlm', 'abc');
@@ -211,4 +242,15 @@ class _Files extends LocalModelFiles {
 
   @override
   Future<void> remove(LocalModelChoice choice) => _file(choice).delete();
+}
+
+/// Preferences that can stop taking what they are given.
+class _RefusingStore extends InMemorySharedPreferencesStore {
+  _RefusingStore() : super.empty();
+
+  bool refuses = false;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async =>
+      !refuses && await super.setValue(valueType, key, value);
 }

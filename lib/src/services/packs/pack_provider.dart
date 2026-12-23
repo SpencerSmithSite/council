@@ -225,7 +225,7 @@ class PackProvider extends ChangeNotifier {
     _catalogueWaits = false;
     try {
       if (await _service.removeWithdrawn(manifest.withdrawn,
-          traditions: manifest.withdrawnTraditions)) {
+          traditions: manifest.withdrawnTraditions, manifest: manifest)) {
         await _loadLocal();
       }
     } catch (error) {

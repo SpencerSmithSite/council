@@ -734,13 +734,19 @@ class PackService {
   /// The [traditions] they were filed under go too, once nothing is filed
   /// under them ([_purgeTraditions]).
   ///
+  /// With the catalogue to hand ([manifest]) each collection is first recorded
+  /// as holding what it lists now. One whose text has been withdrawn can have
+  /// been given other text the reader already has, and isn't empty then.
+  ///
   /// Returns whether anything was removed. Safe to call on every refresh:
   /// once nothing withdrawn is left on the device it changes nothing.
   Future<bool> removeWithdrawn(
     Set<String> withdrawn, {
     Set<String> traditions = const {},
+    PackManifest? manifest,
   }) async {
     if (withdrawn.isEmpty && traditions.isEmpty) return false;
+    if (manifest != null) await reconcileFragments(manifest);
     final doomed = (await installedFragments()).intersection(withdrawn);
 
     final byCollection = <String, Set<String>>{};
