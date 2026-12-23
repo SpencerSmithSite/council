@@ -203,6 +203,7 @@ class PackProvider extends ChangeNotifier {
     // Works taken out of the library leave the reader's device too. Runs
     // whenever the catalogue is fetched, which is at every launch; not while
     // a download is merging into the same tables.
+    final manifest = _manifest;
     final withdrawn = _manifest?.withdrawn ?? const <String>{};
     final traditions = _manifest?.withdrawnTraditions ?? const <String>{};
     try {
@@ -212,6 +213,15 @@ class PackProvider extends ChangeNotifier {
       }
     } catch (error) {
       _error = 'Could not remove content withdrawn from the library. $error';
+    }
+
+    // What the catalogue has added to an installed collection and the reader
+    // already holds. Not said if it fails: nothing they asked for did, and it
+    // runs again at the next refresh.
+    try {
+      if (!busy && manifest != null) await _service.adoptFragments(manifest);
+    } catch (error) {
+      debugPrint('Could not record what the collections hold: $error');
     } finally {
       _loading = false;
       notifyListeners();

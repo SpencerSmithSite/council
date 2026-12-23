@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -222,7 +223,13 @@ class PackService {
     final wanted = <Fragment>[];
     for (final id in collection.fragments) {
       final fragment = manifest.fragment(id);
-      if (fragment == null) continue;
+      if (fragment == null) {
+        // Said before anything is downloaded, not passed over: the collection
+        // would be recorded as installed with part of it never fetched, and
+        // nothing would offer to repair it.
+        throw PackException('The library catalogue does not list everything '
+            '${collection.name} needs. Try again later.');
+      }
       // A null checksum (installed before they were recorded) differs too.
       if (installed[id] != fragment.sha256) {
         wanted.add(fragment);
@@ -259,24 +266,30 @@ class PackService {
     }
 
     // Recorded even when every fragment was already present: the collection is
-    // what the reader chose, and it has to be removable later.
-    await db.insert(
-      'installed_collections',
-      {
-        'id': collection.id,
-        'name': collection.name,
-        'corpus_version': idSpace,
-        'installed_at': DateTime.now().toIso8601String(),
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-    for (final id in collection.fragments) {
-      await db.insert(
-        'collection_fragments',
-        {'collection_id': collection.id, 'fragment_id': id},
-        conflictAlgorithm: ConflictAlgorithm.ignore,
+    // what the reader chose, and it has to be removable later. All of it or
+    // none: a collection recorded with only some of its fragments would let
+    // removing another one take the rest.
+    await db.transaction((txn) async {
+      await txn.insert(
+        'installed_collections',
+        {
+          'id': collection.id,
+          'name': collection.name,
+          'corpus_version': idSpace,
+          'installed_at': DateTime.now().toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
       );
-    }
+      // What it no longer lists goes from its record, unless the text is still
+      // on the device: this collection brought it, so it stays until this
+      // collection is removed, not until some other one is.
+      await txn.rawDelete('''
+        DELETE FROM collection_fragments
+        WHERE collection_id = ?
+          AND fragment_id NOT IN (SELECT id FROM installed_fragments)
+      ''', [collection.id]);
+      await _link(txn, collection.id, collection.fragments);
+    });
 
     // After the merge, because every fragment carries the whole tradition
     // list: one built before a withdrawal brings the withdrawn names back.
@@ -284,6 +297,42 @@ class PackService {
         (txn) => _purgeTraditions(txn, manifest.withdrawnTraditions));
 
     if (wanted.isNotEmpty || purged) await onContentChanged?.call();
+  }
+
+  static Future<void> _link(
+      Transaction txn, String collection, Iterable<String> fragments) async {
+    for (final id in fragments) {
+      await txn.insert(
+        'collection_fragments',
+        {'collection_id': collection, 'fragment_id': id},
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+  }
+
+  /// Records, for every installed collection, the fragments [manifest] now
+  /// lists in it that are already on the device.
+  ///
+  /// The catalogue can add to a collection a fragment the reader already has
+  /// from another. There is nothing to download, so no update is offered and
+  /// [install] never runs; without this, removing that other collection would
+  /// take text the first one shows as its own. Only ever adds: what a
+  /// collection holds is taken from its record by [install] or
+  /// [removeWithdrawn], never by a refresh.
+  Future<void> adoptFragments(PackManifest manifest) async {
+    await db.transaction((txn) async {
+      Future<Set<String>> ids(String table) async =>
+          (await txn.query(table, columns: ['id']))
+              .map((row) => row['id'] as String)
+              .toSet();
+      final collections = await ids('installed_collections');
+      final present = await ids('installed_fragments');
+      for (final collection in manifest.collections) {
+        if (!collections.contains(collection.id)) continue;
+        await _link(
+            txn, collection.id, collection.fragments.where(present.contains));
+      }
+    });
   }
 
   static final RegExp _plainName = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]*$');
@@ -429,6 +478,14 @@ class PackService {
     }
   }
 
+  /// The longest a download of [bytes] is given in all, on top of the wait
+  /// for each piece of it. By size, at 4 KB a second, so that a large pack on
+  /// a poor connection still arrives and only one that is going nowhere, a
+  /// byte now and then, is given up on.
+  @visibleForTesting
+  static Duration deadlineFor(int bytes) =>
+      downloadTimeout + Duration(seconds: bytes ~/ 4096);
+
   Future<void> _download(
     Fragment fragment,
     File destination,
@@ -453,6 +510,8 @@ class PackService {
     // then its expanded copy as well is avoidable on a phone.
     final sink = destination.openWrite();
     var received = 0;
+    final waited = Stopwatch()..start();
+    final deadline = deadlineFor(fragment.bytes);
     try {
       // Bounded too. A connection that opens and then stalls mid-body would
       // otherwise hang on "Downloading…" as indefinitely as the catalogue
@@ -460,6 +519,16 @@ class PackService {
       await for (final chunk in response.stream.timeout(downloadTimeout)) {
         sink.add(chunk);
         received += chunk.length;
+        // Stopped as soon as it is known to be wrong, not once a server that
+        // never stops sending has filled the disk.
+        if (received > fragment.bytes) {
+          throw const PackException('A download was larger than it should be '
+              'and was discarded. Try again later.');
+        }
+        if (waited.elapsed > deadline) {
+          throw const PackException('The download was too slow to finish. '
+              'Check your connection and try again.');
+        }
         onProgress?.call(received, fragment.bytes);
       }
     } finally {
