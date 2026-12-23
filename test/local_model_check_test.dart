@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:council/src/services/inference/inference_backend.dart';
@@ -81,6 +82,25 @@ void main() {
       fileType: ModelFileType.litertlm,
     );
     late _Files files;
+
+    /// Another file published under the same name.
+    LocalModelChoice revision(String sha256) => LocalModelChoice(
+          id: 'm',
+          name: 'Model M',
+          fileName: model.fileName,
+          repository: model.repository,
+          revision: 'next',
+          sha256: sha256,
+          approximateSize: '1 MB',
+          downloadMb: 1,
+          ramMb: 1,
+          minDeviceRamMb: 1,
+          maxTokens: 1,
+          contextBudgetChars: 1,
+          note: '',
+          modelType: ModelType.qwen3,
+          fileType: ModelFileType.litertlm,
+        );
 
     /// As Council being closed and opened: what was written down stays.
     void relaunch() => LocalModelChoice.forgetChecks();
@@ -179,6 +199,76 @@ void main() {
       expect(files.looked, 1);
     });
 
+    test('is known only as the revision whose file it is', () async {
+      final next = revision(
+          'a52d159f262b2c6ddb724a61840befc36eb30c88877a4030b65cbe86298449c9');
+      files.published = 'abc';
+      await model.install().drain<void>();
+      expect(await model.isInstalled(), isTrue);
+      files.published = 'abd';
+      await next.install().drain<void>();
+      expect(await next.isInstalled(), isTrue);
+
+      // The catalogue goes back to the one before, in this launch or another.
+      for (final again in [false, true]) {
+        if (again) {
+          SharedPreferences.resetStatic();
+          relaunch();
+        }
+        expect(await model.isInstalled(), isFalse, reason: 'again: $again');
+        expect(await next.isInstalled(), isTrue, reason: 'again: $again');
+      }
+      expect(
+          (await SharedPreferences.getInstance())
+              .getStringList(LocalModelChoice.checkedKey),
+          hasLength(1));
+
+      files.published = 'abc';
+      await model.install().drain<void>();
+      expect(await model.isInstalled(), isTrue);
+      expect(await next.isInstalled(), isFalse);
+    });
+
+    test('is not vouched for by a check of the one before it', () async {
+      final next = revision(
+          'a52d159f262b2c6ddb724a61840befc36eb30c88877a4030b65cbe86298449c9');
+      await write('m.litertlm', 'abc');
+      // Its check is still under way as the file is replaced.
+      files.holding = Completer<void>();
+      final checking = model.isInstalled();
+      await pumpEventQueue();
+      final held = files.holding!;
+      files.holding = null;
+      await next.uninstall();
+      files.published = 'abd';
+      // What it had begun to read is still the file that has gone.
+      await Directory(p.join(temp.path, 'read')).create();
+      files.pathWhenHeld = await write('read/m.litertlm', 'abc');
+      await next.install().drain<void>();
+      held.complete();
+      expect(await checking, isFalse);
+      SharedPreferences.resetStatic();
+      relaunch();
+      expect(await model.isInstalled(), isFalse);
+      expect(await next.isInstalled(), isTrue);
+    });
+
+    test('keeps every record of its name while one cannot be cleared',
+        () async {
+      final store = _RefusingStore();
+      SharedPreferencesStorePlatform.instance = store;
+      SharedPreferences.resetStatic();
+      final next = revision(
+          'a52d159f262b2c6ddb724a61840befc36eb30c88877a4030b65cbe86298449c9');
+      await write('m.litertlm', 'abc');
+      expect(await model.isInstalled(), isTrue);
+      store.refuses = true;
+      files.published = 'abd';
+      await expectLater(next.install(), emitsThrough(emitsError(anything)));
+      expect(await File(p.join(temp.path, 'm.litertlm')).readAsString(), 'abc');
+      expect(await model.isInstalled(), isTrue);
+    });
+
     test('is the one that answers, or none does', () async {
       await write('m.litertlm', 'abc');
       await write('o.litertlm', 'abc');
@@ -211,6 +301,10 @@ class _Files extends LocalModelFiles {
   bool stuck = false;
   int looked = 0;
 
+  /// Holds up whoever asks for the paths, and what they are then told.
+  Completer<void>? holding;
+  String? pathWhenHeld;
+
   File _file(LocalModelChoice choice) =>
       File(p.join(folder.path, choice.fileName));
 
@@ -223,6 +317,11 @@ class _Files extends LocalModelFiles {
   @override
   Future<Map<String, String>?> paths(LocalModelChoice choice) async {
     looked++;
+    final held = holding;
+    if (held != null) {
+      await held.future;
+      return {'k': pathWhenHeld!};
+    }
     return unreadable ? null : {'k': _file(choice).path};
   }
 
