@@ -20,6 +20,11 @@ public struct NoteDraft: Codable, Sendable, Equatable {
     /// anything else by now, someone has written in it since, and these don't
     /// replace it. Nil to replace whatever is there.
     public let base: String?
+    /// The editor's own earlier words that were still being saved when these
+    /// were kept. If the note says one of those by now, nobody else wrote it:
+    /// the write got there and the reader had already taken it back, by typing
+    /// on or by clearing the note. Nil in a draft from before this was kept.
+    let passing: [String]?
 
     let contentUnitId: Int?
     let unplaced: Int
@@ -30,11 +35,13 @@ public struct NoteDraft: Codable, Sendable, Equatable {
     let unitTitle: String?
     let reference: String?
 
-    public init(id: String = UUID().uuidString, note: Note, body: String, base: String?) {
+    public init(id: String = UUID().uuidString, note: Note, body: String, base: String?,
+                passing: [String] = []) {
         self.id = id
         noteID = note.id
         self.body = body
         self.base = base
+        self.passing = passing.isEmpty ? nil : passing
         contentUnitId = note.contentUnitId
         unplaced = note.unplaced ? 1 : note.needsPlacement ? 2 : 0
         charStart = note.charStart
@@ -43,6 +50,11 @@ public struct NoteDraft: Codable, Sendable, Equatable {
         sourceTitle = note.sourceTitle
         unitTitle = note.unitTitle
         reference = note.reference
+    }
+
+    /// Whether these words were typed over `stored`, so may take its place.
+    func follows(_ stored: String) -> Bool {
+        base == nil || base == stored || passing?.contains(stored) == true
     }
 }
 
@@ -149,7 +161,7 @@ extension AnnotationStore {
             }
             let stored = note.body.trimmingCharacters(in: .whitespacesAndNewlines)
             if stored == draft.body { return note }
-            if let base = draft.base, stored != base { return nil }
+            guard draft.follows(stored) else { return nil }
             try db.execute(sql: "UPDATE notes SET body = ?, updated_at = ? WHERE id = ?",
                            arguments: [draft.body, stamp, note.id])
             return try read(note.id)
