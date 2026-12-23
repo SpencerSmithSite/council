@@ -16,9 +16,10 @@ Loaded and packed on Captain's Mac the same day, and **published 2026-12-23
 - Each is 1,189 chapters, in the same units, titles and order as the King James.
 - `tools/data/packs.json`: a fragment and a collection each. The fragments claim
   their work by title, so another work by Darby or Webster isn't drawn in.
-- *About this verse* is offered in Young, Darby and Webster from the next app
-  release (`kjvNumberedBibles`, both apps). Not in the Geneva, which divides
-  parts of Job and a few other chapters differently.
+- *About this verse* is offered in Webster from the next app release
+  (`kjvNumberedBibles`, both apps). Not in the Geneva, which divides parts of Job
+  and a few other chapters differently, nor in Young or Darby, which have the King
+  James's numbers but not always its verses (see *After the review*).
 - What was taken out of the text, and what is inferred about the editions:
   *Scripture* in `SOURCES.md`.
 
@@ -79,11 +80,42 @@ found.
 - Merge the website's catalogue (914 works), a pull request in the website
   repository. The verse sheet's index needs no rebuild: Bibles have no rows in it.
 
+- **The Geneva's corrections** (*After the review*, below) go out with the text
+  corrections that follow, in the same build and app release.
 - **The text corrections** (`docs/handoff-2026-12-22-text-corrections.md`, on
   pull request 317) come next. They start from a copy of this corpus
   (`~/Programming/council/more-bibles/assets/theology.db`) and this id ledger, so
   their first new id is 221346. They change published text, so they need an app
   release.
+
+## After the review, 2026-12-23
+
+A second reviewer read this work after the packs were published. What it found,
+and what changed:
+
+| Finding | What was done | Readers have it now? |
+|---|---|---|
+| The Geneva has lost letters | 828 corrections, each read in print (`tools/data/enggnv_corrections.json`; see `SOURCES.md`) | yes, in `corpus-v23` |
+| Fourteen notes on where a letter was written sat in its last verse | taken out by `tools/ingest_usfm.py` | yes, in `corpus-v23` |
+| *About this verse* could show another verse's commentaries in Young and Darby | no longer offered in either; issue 323 for mapping the verses, and for a few in Bibles already offered | no, the sheet isn't released |
+| "Noah", "young" or "Geneva" in a question named a Bible | a Bible is named by consecutive words of its name or by its translator's surname (`EntityRecogniser`, both apps) | yes, in the released app |
+| A passage named with a Bible comes from the King James | issue 324; it was so before this work | yes |
+| The tests passed empty and surplus verses | `bible_gaps` reports both, and the Geneva's own numbers are pinned | no |
+| The README's totals were old | taken from the `corpus-v23` manifest | no |
+
+**Publishing the corrected Geneva.** `enggnv_units.json` is ahead of the published
+pack. The change rewrites published text under its own ids, so:
+
+1. On a copy of the corpus, with the text corrections:
+   `python3 tools/correct_in_place.py --units tools/data/enggnv_units.json`, read
+   the report (1,189 units, none added or removed), then again with `--write`.
+   Then the remaining steps of *Publishing a corpus change* in `TODO.md`.
+2. `build_packs.py` will ask for a new id space (4 to 5). The packs ship with an
+   app release that has it, and only on Captain's approval.
+3. **Before that release, issue 325:** every highlight of one, two or three
+   neighbouring verses in the changed chapters was made on the old text and
+   looked for in the new. All but 16 of 43,557 come back on their own verses. The
+   16 have corrections at both ends of a short quote.
 
 ## Tested
 
@@ -105,8 +137,8 @@ found.
 ## Not tested
 
 - Reading them on a real device, in the Mac app or in the Flutter app.
-- The Geneva's words against a printed copy: its old spelling hides slips from
-  the check used on the other three.
+- The Geneva's words against a printed copy, beyond the corrections described
+  next.
 
 ## Left open
 

@@ -10,8 +10,8 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 ### New
 
 - **See what the library says about a verse.** Select one verse of the King
-  James, World English, American Standard, Berean Standard, Young's, Darby or
-  Webster's Bible and choose *About this verse*. A sheet shows the verses related to it, the commentaries
+  James, World English, American Standard, Berean Standard or Webster's Bible
+  and choose *About this verse*. A sheet shows the verses related to it, the commentaries
   on it, the creeds, confessions and catechisms that cite it, and where the Fathers and other writers in your
   library take it up, each with the words around it. Open one to read on
   from there. It works offline, and covers the collections you have
@@ -50,6 +50,12 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   Places*.
 
 ### Fixes
+
+- **Asking about Noah no longer means Noah Webster.** With Webster's, Young's,
+  Darby's, the Geneva or the Berean Bible downloaded, an ordinary word such as
+  "Noah", "young" or "Geneva" could make Search and Ask look in that Bible
+  alone. They now do so only when you name it: "the Geneva Bible", "Young's
+  Literal Translation", "Noah Webster".
 
 - **Collection buttons fit on iPhone.** Update and Remove no longer squeeze
   onto the line beside a collection's works count, where "Remove" broke as

@@ -238,7 +238,9 @@ is listed under *Wanted, with no clean text anywhere* above.
   on 2026-12-22 in `corpus-v22` (`docs/handoff-2026-12-22-berean-bible.md`,
   issue 306). Young's Literal Translation, Darby, Webster and the Geneva Bible
   of 1599 were added in corpus-v23 on 2026-12-23
-  (`docs/handoff-2026-12-22-more-bibles.md`, issue 214).
+  (`docs/handoff-2026-12-22-more-bibles.md`, issue 214). The Geneva's pack
+  there has lost letters: the corrected text is in `enggnv_units.json` and waits
+  for the next id space (same handoff, *After the review*).
 - **Early Church** — the New Advent patristic corpus, ~389 works in the Schaff
   Ante-Nicene / Nicene and Post-Nicene translations, with translator and
   edition recorded per work.

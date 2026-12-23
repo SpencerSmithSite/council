@@ -27,11 +27,11 @@ release is the library's content packs, which the app downloads from.
 
 ## What it does
 
-Council ships with the King James Version — 1,189 chapters — and everything else is downloaded on request, starting with the creeds, councils, catechisms and confessions. That keeps the install small while the full library runs to **909 works and 607 million characters**.
+Council ships with the King James Version — 1,189 chapters — and everything else is downloaded on request, starting with the creeds, councils, catechisms and confessions. That keeps the install small while the full library runs to **914 works and 628 million characters**.
 
 Bundled: the King James Version, complete.
 
-First download — **Creeds & Confessions**, 9.8 MB:
+First download — **Creeds & Confessions**, 39.2 MB:
 
 - Ecumenical creeds and councils — the acts themselves, not summaries: the
   creeds, canons and synodal letters of all seven ecumenical councils and
@@ -46,34 +46,66 @@ content:
 
 | Collection | Works | Download |
 |---|---|---|
-| Old Catholic | 1 | 0.02 MB |
-| Pentecostal | 2 | 0.2 MB |
-| Brethren | 17 | 5.6 MB |
+| Creeds & Confessions | 135 | 39.2 MB |
+| Brenton's Septuagint | 1 | 2.4 MB |
+| Berean Standard Bible | 1 | 2.4 MB |
+| Webster's Revision | 1 | 2.5 MB |
+| Young's Literal Translation | 1 | 2.5 MB |
+| American Standard Version | 1 | 2.5 MB |
+| Darby Translation | 1 | 2.5 MB |
+| Geneva Bible (1599) | 1 | 2.5 MB |
+| Douay-Rheims (Challoner) | 1 | 2.8 MB |
+| World English Bible | 1 | 3.0 MB |
 | Restorationist | 2 | 0.1 MB |
-| Moravian & Hussite | 2 | 0.6 MB |
+| Oriental Orthodox | 1 | 0.1 MB |
+| Pentecostal | 2 | 0.2 MB |
 | Church of the East | 1 | 0.3 MB |
-| Leo XIII | 30 | 0.8 MB |
+| Old Catholic | 2 | 0.7 MB |
+| Moravian & Hussite | 3 | 0.8 MB |
 | Holiness | 11 | 3.8 MB |
 | Anabaptist | 10 | 4.3 MB |
-| Methodist & Wesleyan | 5 | 4.7 MB |
-| Creeds & Confessions | 63 | 9.8 MB |
-| Eastern Orthodox | 74 | 11.8 MB |
-| Catholic | 133 | 26.3 MB |
+| Brethren | 17 | 5.6 MB |
+| Lutheran | 37 | 9.7 MB |
+| Anglican | 27 | 10.2 MB |
+| Eastern Orthodox | 78 | 12.0 MB |
+| Methodist & Wesleyan | 31 | 12.3 MB |
+| Catholic | 146 | 32.0 MB |
+| Baptist | 89 | 101.8 MB |
+| Reformed & Presbyterian | 167 | 119.4 MB |
+| Ante-Nicene Writers | 46 | 5.3 MB |
+| Medieval Theology | 5 | 7.9 MB |
+| Nicene & Post-Nicene Writers | 131 | 26.1 MB |
+| Church Fathers | 360 | 50.5 MB |
+| Leo XIII | 30 | 0.8 MB |
+| John Bunyan | 4 | 0.9 MB |
+| Athanasius | 20 | 1.4 MB |
+| Gregory of Nyssa | 15 | 1.4 MB |
+| Origen | 8 | 1.9 MB |
+| Tertullian | 33 | 2.2 MB |
+| Martin Luther | 25 | 4.7 MB |
+| Richard Baxter | 6 | 5.1 MB |
+| Thomas Aquinas | 5 | 7.9 MB |
+| John Chrysostom | 36 | 8.5 MB |
+| Jonathan Edwards | 7 | 10.1 MB |
 | Augustine of Hippo | 48 | 12.8 MB |
 | John Owen | 31 | 13.8 MB |
 | Matthew Henry | 6 | 24.0 MB |
-| John Calvin | 49 | 29.8 MB |
-| Church Fathers | 357 | 49.1 MB |
+| John Calvin | 52 | 31.1 MB |
 | Charles Spurgeon | 74 | 93.1 MB |
-| Reformed & Presbyterian | 149 | 108.3 MB |
+| Maclaren's Expositions of Holy Scripture | 15 | 12.4 MB |
+| The Expositor's Bible | 49 | 22.1 MB |
+| Bible Reference | 2 | 0.5 MB |
 
-Forty-one collections over fifty-two shared fragments, 303 MB in
-all. The same collections as standalone files would be 588 MB — no work is
+Forty-nine collections over sixty shared fragments, 394 MB in
+all. The same collections as standalone files would be 720 MB — no work is
 downloaded twice, however many collections it belongs to, which is why the
 big authors have a fragment each rather than sitting inside their tradition's.
 
 The full library spans:
 
+- Ten English Bibles: the King James, Geneva (1599), Douay-Rheims, Webster's
+  Revision, Brenton's Septuagint, Young's Literal, Darby, the American Standard,
+  the World English and the Berean Standard
 - Early Church Fathers (Athanasius, Augustine, Chrysostom, Origen, and more)
 - Medieval scholastics (Aquinas)
 - Reformation (Calvin's *Institutes* and commentaries, Luther, Knox)
@@ -164,7 +196,7 @@ Around the library:
   control, or from a work's menu on the shelf. Search puts a line typed as
   written first, and marks each result Exact or Close.
 - **About this verse**: select a verse in the King James, World English,
-  American Standard, Berean Standard, Young's, Darby or Webster's Bible to see
+  American Standard, Berean Standard or Webster's Bible to see
   the verses related to it, the commentaries on it, and the creeds, confessions,
   catechisms, Fathers and sermons that cite it, from the collections you have
   downloaded.

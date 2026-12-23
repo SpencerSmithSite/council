@@ -1145,12 +1145,15 @@ licence page in each file says "Public Domain" (`tools/ingest_usfm.py <id>`):
 | Young's Literal Translation | `engylt` | 1862, revised 1887 and 1898 | doesn't say which edition; dated 1898 here as the last (inferred) |
 | Darby Translation | `engDBY` | New Testament 1867, whole Bible 1890 | leaves out Matthew 23:14, Acts 8:37 and Acts 15:34 |
 | Webster's Revision | `engwebster` | 1833 | every verse of the King James |
-| Geneva Bible | `enggnv` | 1560 | ebible.org dates it 1599. Its New Testament is Laurence Tomson's revision, first printed in 1576: John 1:1 reads "that Word was with God" (inferred from that wording). The text alone, without notes or Apocrypha, in its original spelling |
+| Geneva Bible | `enggnv` | 1560 | ebible.org dates it 1599. Its New Testament is Laurence Tomson's revision, first printed in 1576: John 1:1 reads "that Word was with God", as a 1599 copy does. The text alone, without notes or Apocrypha, in its original spelling |
 
 The words are the files' own, in their order. What is taken out is marks of the
 printed page: footnotes, the Hebrew letters over the parts of Psalm 119, Darby's
 asterisks there, and the brackets that stand for Young's italics. A missing
-space is mended in the Geneva's Psalm 75 ("toAsaph").
+space is mended in the Geneva's Psalm 75 ("toAsaph"). The notes that the Geneva
+prints under fourteen letters ("Written from Rome vnto the Ephesians...") are
+taken out too: they aren't Scripture, the print sets them apart from the text,
+and the file ran them into the last verse.
 
 **Slips corrected against the printed books** (2026-12-22). 93 suspicious words in
 the first three were looked up in scans on archive.org. In 16 the print differs,
@@ -1158,13 +1161,33 @@ and the text now follows it (`MISPRINTS` in `tools/ingest_usfm.py`): "Koran" is
 Korah in Darby's Numbers 16:27, for example, and Young's Romans 8:39 has "God",
 not "god". In the other 77 the print has the same word as the file, however odd,
 so it stays: Young's "Zebab" (Judges 8:12), Darby's "Saraiah" (Ezra 2:2),
-Webster's "Pharoah" (Deuteronomy 6:21). The Geneva wasn't checked this way.
+Webster's "Pharoah" (Deuteronomy 6:21).
+
+**The Geneva's lost letters** (2026-12-23). Old printers saved room by dropping
+an n or m and putting a stroke over the vowel before it. ebible.org's file has
+lost the letter wherever its copy had the stroke: "whe" for "when", "lad" for
+"land", "the" for "them". That made nonsense, or another word, in some 770
+verses. 828 corrections are listed place by place in
+`tools/data/enggnv_corrections.json`, and every one was read in a printed copy:
+
+- They were found by looking for words that the rest of the Geneva never or
+  seldom has there and that an n or m makes right, with the King James verse
+  beside them, so a few in unusual words may be left.
+- Most print the full word; 17 print the stroke itself. In 31 the copy read has
+  the full word in another spelling ("number" for "nomber"), because it is
+  another setting of the book: there the file's own spelling is kept.
+- Five were taken back because the prints have the file's own word: "eate" in
+  Genesis 27:33, "golde rings" in Exodus 39:16, "trode vpon" in Isaiah 59:5,
+  "bidde" in Matthew 22:3 and "a golde ring" in James 2:2.
+- The few that aren't a lost n or m ("form the and of saul" in Psalm 18) are
+  typing slips in the same verses.
 
 | Bible | scan (archive.org id) |
 |---|---|
 | Young | `holybibleconsist00youn`: Revised Edition, G. A. Young & Co., Edinburgh, 1898. The file agrees with it in 43 odd spellings, which supports the date given above |
 | Darby | `the-holy-bible-darby-translation`: G. Morrish, London, with a notice dated November 1889. New Testament also in `compiled-the-gospels-acts-epistles-and-book-of-revelation-commonly-called-the-new-testament` (Morrish, 1884) |
 | Webster | `TheHolyBible_201607`: Durrie & Peck, New Haven, 1833. Its text stops at Revelation 4, so "Isachar" (Revelation 7:7) rests on `cu31924029309725`, the New Testament of 1839 (S. Babcock, New Haven) |
+| Geneva | `biblethatisholys00bz`: the Deputies of Christopher Barker, London, 1599, with Tomson's New Testament. Fifteen places on leaves it has lost were read in `biblethatisholys00toms` (the same printers, 1595). Neither is the setting the file was typed from |
 
 **Clementine Vulgate:** ebible.org's `latVUC` is a complete text (73 books), but
 it would be the library's first work that isn't in English. Search by meaning and
