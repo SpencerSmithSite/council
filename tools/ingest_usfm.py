@@ -202,8 +202,8 @@ PSALM_TITLE_RE = re.compile(r"(?m)^\\d ([^\n]*)\n((?:\\[pq]\d?\s*\n)*)(\\v 1\s)"
 
 # Slips in ebible.org's files: chapter and verse, the file's words, the right
 # ones. Each was read in a scan of the printed book (see *Scripture* in
-# SOURCES.md), except the Geneva's, which is only a missing space. Odd spellings that the print has too are left alone (Young's "Zebab", Judges
-# 8:12).
+# SOURCES.md), except the Geneva's, which is only a missing space. Odd spellings
+# that the print has too are left alone (Young's "Zebab", Judges 8:12).
 MISPRINTS = {
     "engylt": [
         ("1 Samuel 26:7", "and abner", "and Abner"),

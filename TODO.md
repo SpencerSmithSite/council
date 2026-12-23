@@ -237,7 +237,7 @@ is listed under *Wanted, with no clean text anywhere* above.
   Brenton's Septuagint, Berean Standard Bible. The Berean was published
   on 2026-12-22 in `corpus-v22` (`docs/handoff-2026-12-22-berean-bible.md`,
   issue 306). Young's Literal Translation, Darby, Webster and the Geneva Bible
-  of 1599 are ingested and wait for the next corpus load
+  of 1599 were added in corpus-v23 on 2026-12-23
   (`docs/handoff-2026-12-22-more-bibles.md`, issue 214).
 - **Early Church** — the New Advent patristic corpus, ~389 works in the Schaff
   Ante-Nicene / Nicene and Post-Nicene translations, with translator and
@@ -634,8 +634,8 @@ Ordered by how badly the absence distorts an answer.
 - ([#213](https://github.com/SpencerSmithSite/council/issues/213)) **Gregory of Nyssa, *Life of Moses*** — removed as misattributed, and
       **blocked**: the Ferguson–Malherbe translation is 1978 and there is no
       public-domain English edition.
-- ([#214](https://github.com/SpencerSmithSite/council/issues/214)) **More Bible versions** — ~~YLT, Darby, Webster, Geneva~~ (ingested
-      2026-12-22), Vulgate, and the Geneva text of 1560. ebible.org's Geneva is
+- ([#214](https://github.com/SpencerSmithSite/council/issues/214)) **More Bible versions** — ~~YLT, Darby, Webster, Geneva~~ (in
+      corpus-v23, 2026-12-23), Vulgate, and the Geneva text of 1560. ebible.org's Geneva is
       a later edition; see *Scripture* in `SOURCES.md`.
 
 Fuller acquisition notes, per archive and per document, are in `SOURCES.md`
