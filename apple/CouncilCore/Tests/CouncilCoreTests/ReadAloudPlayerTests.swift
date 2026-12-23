@@ -98,6 +98,44 @@ struct ReadAloudPlayerTests {
         player.allow(request)
         #expect(player.status == .idle)
         #expect(cloud.said == 0)
+
+        // Nor is it kept for the next time.
+        player.play(sourceID: Self.kjv, title: "Bible", sections: try await genesis(), start: 0, library: library)
+        try await eventually({ player.consentNeeded != nil })
+        #expect(cloud.said == 0)
+        player.stop()
+    }
+
+    /// The same question on screen in two windows, answered in both.
+    @Test func onlyTheFirstAnswerToAQuestionCounts() async throws {
+        for allowFirst in [false, true] {
+            let scratch = ScratchDefaults()
+            let cloud = TestVoice(id: "cloud:xai:eve")
+            let player = ReadAloudPlayer(engines: [cloud], defaults: scratch.defaults)
+            await player.loadVoices()
+            player.select(cloud.voice)
+            player.play(sourceID: Self.kjv, title: "Bible", sections: try await genesis(), start: 0, library: library)
+            try await eventually({ player.consentNeeded != nil && player.status == .paused })
+            let request = try #require(player.consentNeeded)
+            if allowFirst {
+                player.allow(request)
+                player.refuse(request)
+                try await eventually({ player.status == .playing && cloud.isSpeaking })
+            } else {
+                player.refuse(request)
+                player.allow(request)
+                #expect(player.status == .paused)
+                #expect(cloud.said == 0)
+                // Asked again, and the old answer is not an answer to that.
+                player.resume()
+                try await eventually({ player.consentNeeded != nil })
+                player.allow(request)
+                #expect(player.consentNeeded != nil)
+                #expect(cloud.said == 0)
+            }
+            player.stop()
+            withExtendedLifetime(scratch) {}
+        }
     }
 
     @Test func skippingBeforeTheTextArrivesKeepsTheSection() async throws {

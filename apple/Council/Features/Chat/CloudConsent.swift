@@ -82,12 +82,11 @@ private struct CloudVoiceConsent: ViewModifier {
         return request
     }
 
+    /// Ends when the request does. Closing by itself says nothing: only the
+    /// buttons answer, since an answer to a request already answered (by the
+    /// closing, or in another window) counts for nothing.
     private var shown: Binding<Bool> {
-        Binding {
-            request != nil
-        } set: { shown in
-            if !shown, let request { player.refuse(request) }
-        }
+        Binding { request != nil } set: { _ in }
     }
 
     func body(content: Content) -> some View {

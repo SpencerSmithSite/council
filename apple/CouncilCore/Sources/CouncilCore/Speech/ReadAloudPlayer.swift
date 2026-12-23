@@ -62,7 +62,8 @@ public final class ReadAloudPlayer {
         /// The voice being tried, or nil for a reading.
         let sample: SpeechVoice?
         let generation: Int
-        public var id: Int { generation }
+        /// Of this one time of asking: the same question put again is another.
+        public let id = UUID()
     }
 
     public var rate: Double {
@@ -175,12 +176,16 @@ public final class ReadAloudPlayer {
         return false
     }
 
-    /// The reader's yes: kept for good, and what was waiting for it starts,
-    /// unless something else has been done with the player since.
+    /// The reader's yes: kept for good, and what was waiting for it starts.
+    ///
+    /// Only an answer to the question being asked now counts, and only once.
+    /// One that comes after the reader has said no in another window, stopped,
+    /// or gone on to another voice allows nothing: they are asked again when
+    /// it next matters.
     public func allow(_ request: ConsentRequest) {
+        guard consentNeeded == request else { return }
+        consentNeeded = nil
         SharingConsent.allow(request.provider.consentKey, in: defaults)
-        // Another voice may be waiting for a yes of its own by now.
-        if consentNeeded == request { consentNeeded = nil }
         guard request.generation == generation else { return }
         if let sample = request.sample {
             preview(sample)
