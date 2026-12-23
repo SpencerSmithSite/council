@@ -91,9 +91,12 @@ found.
 ## After the review, 2026-12-23
 
 A second reviewer read this work after the packs were published. What it found,
-and what changed:
+and what changed. **None of these changes has reached readers.** The corrected
+Geneva is only in `tools/data/enggnv_units.json`, and the app changes wait for the
+next release. The last column says who has the fault meanwhile. What was checked
+above, in the simulator and against the source file, was the text as published.
 
-| Finding | What was done | Readers have it now? |
+| Finding | What was done | Do readers have the fault today? |
 |---|---|---|
 | The Geneva has lost letters | 828 corrections, each read in print (`tools/data/enggnv_corrections.json`; see `SOURCES.md`) | yes, in `corpus-v23` |
 | Fourteen notes on where a letter was written sat in its last verse | taken out by `tools/ingest_usfm.py` | yes, in `corpus-v23` |
@@ -108,7 +111,8 @@ pack. The change rewrites published text under its own ids, so:
 
 1. On a copy of the corpus, with the text corrections:
    `python3 tools/correct_in_place.py --units tools/data/enggnv_units.json`, read
-   the report (1,189 units, none added or removed), then again with `--write`.
+   the report (the text of 494 of the 1,189 chapters changes, and none is added or
+   removed), then again with `--write`.
    Then the remaining steps of *Publishing a corpus change* in `TODO.md`.
 2. `build_packs.py` will ask for a new id space (4 to 5). The packs ship with an
    app release that has it, and only on Captain's approval.

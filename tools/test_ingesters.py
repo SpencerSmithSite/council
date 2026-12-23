@@ -1483,9 +1483,19 @@ def test_plain_bibles():
     check("the Geneva's space in Psalm 75",
           "committed to Asaph" in verse_of("enggnv_units.json", "Psalms 75:1"), True)
     corrected = usfm.misprints("enggnv")
+    # The right words may stand elsewhere in the verse too (Genesis 19:33 has
+    # "when she" twice), so finding them isn't enough: the wrong ones, which the
+    # file has once, may be left only as part of the right ("whe" in "when").
+    def uncorrected(verse, wrong, right):
+        return right not in verse or verse.count(wrong) != right.count(wrong)
     check("enggnv: slips corrected",
           [place for place, wrong, right in corrected
-           if right not in verse_of("enggnv_units.json", place)], [])
+           if uncorrected(verse_of("enggnv_units.json", place), wrong, right)], [])
+    check("a slip put back is seen, whichever words it hides behind",
+          [place for place, wrong, right in corrected
+           for verse in [verse_of("enggnv_units.json", place)]
+           for at in re.finditer(re.escape(right), verse)
+           if not uncorrected(verse[:at.start()] + wrong + verse[at.end():], wrong, right)], [])
     check("Romans ends with its last verse",
           verse_of("enggnv_units.json", "Romans 16:27"),
           "27. To God, I say, only wise, be praise through Iesus Christ for euer. Amen.")
