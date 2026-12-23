@@ -70,11 +70,14 @@ public final class PassageAnchors {
     }
 
     /// Where the annotation stored at `start..<end` with `quote` belongs now.
-    /// `reference` is the citation stored with it, if there is one.
+    /// `reference` is the citation stored with it and `title` the title of the
+    /// passage it was made on, if there are any. A reference that is only the
+    /// title names no verses, even when the title ends in some ("Ps. 62:5").
     ///
     /// A quote with no letters in it can't be looked for. Its offsets are kept
     /// while they still fall within the passage and cover a segment.
-    public func locate(start: Int, end: Int, quote: String?, reference: String? = nil) -> AnnotationAnchor {
+    public func locate(start: Int, end: Int, quote: String?, reference: String? = nil,
+                       title: String? = nil) -> AnnotationAnchor {
         let pieces = Self.pieces(quote ?? "")
         if pieces.isEmpty {
             let valid = start >= 0 && start < end && end <= units.count
@@ -90,7 +93,8 @@ public final class PassageAnchors {
         if exact, passage.segments.contains(where: { $0.number == nil && $0.start >= start && $0.end <= end }) {
             return .inPlace
         }
-        var found = byVerse(reference, pieces)
+        let onlyTheTitle = reference == title?.trimmingCharacters(in: .whitespacesAndNewlines)
+        var found = onlyTheTitle ? nil : byVerse(reference, pieces)
         if found == nil {
             if exact { return .inPlace }
             found = search(oldStart: start, oldEnd: end, pieces).flatMap { snap($0.start, $0.end) }
@@ -505,7 +509,8 @@ extension AnnotationStore {
             var shown: [Highlight] = []
             for highlight in storedHighlights[id] ?? [] {
                 let result = anchors.locate(start: highlight.charStart, end: highlight.charEnd,
-                                            quote: highlight.quote, reference: highlight.reference)
+                                            quote: highlight.quote, reference: highlight.reference,
+                                            title: highlight.unitTitle)
                 if highlight.needsPlacement { highlightPlacement[highlight.id] = result != .lost }
                 switch result {
                 case .inPlace:
@@ -520,7 +525,10 @@ extension AnnotationStore {
             for note in storedNotes[id] ?? [] {
                 // A note without offsets belongs to the whole unit.
                 let result = note.charStart.flatMap { start in
-                    note.charEnd.map { anchors.locate(start: start, end: $0, quote: note.quote, reference: note.reference) }
+                    note.charEnd.map {
+                        anchors.locate(start: start, end: $0, quote: note.quote, reference: note.reference,
+                                       title: note.unitTitle)
+                    }
                 }
                 if note.needsPlacement { notePlacement[note.id] = result != .lost }
                 if case let .moved(start, end)? = result {

@@ -46,8 +46,9 @@ here. To add a case, add its inputs by hand and run the update test.
 
 `cases` is a list of `{id, why, content, annotations}`. `content` is the
 passage as it reads now. Each annotation is `{start, end, quote, reference,
-result}`: `start`, `end`, `quote` and `reference` as stored (`quote` may be
-`null`, as a note's can be, and `reference` is left out where there is none), and `result` one of
+title, result}`: `start`, `end`, `quote` and `reference` as stored (`quote` may be
+`null`, as a note's can be, and `reference` is left out where there is none, as is `title`, the title of the
+passage), and `result` one of
 
 | `result` | Meaning |
 |---|---|
@@ -75,7 +76,9 @@ result}`: `start`, `end`, `quote` and `reference` as stored (`quote` may be
    lies within `start..<end`: such a mark has only a title for a reference.
    Otherwise rule 4 comes first, because words that read the same can have come to
    stand exactly there, and this holds only if rule 4 says nothing.
-4. **Verses.** The reference names verses when it is, or ends after its last `:`
+4. **Verses.** A reference equal to the title (its outer white space trimmed)
+   names none: that is what a mark taking in a segment without a number gets, and
+   any numbers in it are the title's own. Otherwise it names verses when it is, or ends after its last `:`
    in, a list of numbers as `referenceFor` writes them: one to three ASCII digits,
    or two such numbers joined by an en dash (every number from the first to the
    last), set apart by a comma and a space, and always counting up. A list with a

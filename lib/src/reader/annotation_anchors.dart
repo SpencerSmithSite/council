@@ -290,12 +290,15 @@ class PassageAnchors {
   _Letters get _all => _letters ??= _Letters.of(content);
 
   /// Where the annotation stored at [start]–[end] with [quote] belongs now.
-  /// [reference] is the citation stored with it, if there is one.
+  /// [reference] is the citation stored with it and [title] the title of the
+  /// passage it was made on, if there are any. A reference that is only the
+  /// title names no verses, even when the title ends in some ("Ps. 62:5").
   ///
   /// A quote with no letters in it can't be looked for. Its offsets are kept
   /// while they still fall within the passage and cover a segment, as they
   /// were before any of this existed.
-  Anchor locate(int start, int end, String? quote, {String? reference}) {
+  Anchor locate(int start, int end, String? quote,
+      {String? reference, String? title}) {
     final pieces = _pieces(quote ?? '');
     if (pieces.isEmpty) {
       final valid = start >= 0 &&
@@ -315,7 +318,8 @@ class PassageAnchors {
             .any((s) => s.number == null && s.start >= start && s.end <= end)) {
       return const AnchorInPlace();
     }
-    var snapped = _byVerse(reference, pieces);
+    var snapped =
+        reference == title?.trim() ? null : _byVerse(reference, pieces);
     if (snapped == null) {
       if (exact) return const AnchorInPlace();
       final region = _search(start, end, pieces);
@@ -541,7 +545,7 @@ Future<List<Highlight>> anchoredHighlights(
   for (final highlight in highlights) {
     final result = anchors.locate(
         highlight.charStart, highlight.charEnd, highlight.quote,
-        reference: highlight.reference);
+        reference: highlight.reference, title: highlight.unitTitle);
     if (highlight.needsPlacement) {
       highlightPlacement[highlight.id] = result is! AnchorLost;
     }
@@ -562,7 +566,8 @@ Future<List<Highlight>> anchoredHighlights(
     final (start, end) = (note.charStart, note.charEnd);
     // A note without offsets belongs to the whole unit.
     final result = start != null && end != null
-        ? anchors.locate(start, end, note.quote, reference: note.reference)
+        ? anchors.locate(start, end, note.quote,
+            reference: note.reference, title: note.unitTitle)
         : null;
     if (note.needsPlacement) notePlacement[note.id] = result is! AnchorLost;
     if (result case AnchorMoved(:final start, :final end)) {

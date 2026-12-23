@@ -16,9 +16,10 @@ struct GoldenAnchorCase: Decodable, Sendable, CustomTestStringConvertible {
         let end: Int
         let quote: String?
         let reference: String?
+        let title: String?
         let result: AnnotationAnchor
 
-        enum CodingKeys: String, CodingKey { case start, end, quote, reference, result }
+        enum CodingKeys: String, CodingKey { case start, end, quote, reference, title, result }
 
         /// `result` is `"inPlace"`, `"lost"` or `[start, end]`.
         init(from decoder: Decoder) throws {
@@ -27,6 +28,7 @@ struct GoldenAnchorCase: Decodable, Sendable, CustomTestStringConvertible {
             end = try container.decode(Int.self, forKey: .end)
             quote = try container.decodeIfPresent(String.self, forKey: .quote)
             reference = try container.decodeIfPresent(String.self, forKey: .reference)
+            title = try container.decodeIfPresent(String.self, forKey: .title)
             if let word = try? container.decode(String.self, forKey: .result) {
                 switch word {
                 case "inPlace": result = .inPlace
@@ -93,7 +95,7 @@ struct AnchorsGoldenTests {
         let anchors = PassageAnchors(passage: SegmentedPassage(golden.content), content: golden.content)
         for (i, annotation) in golden.annotations.enumerated() {
             let actual = anchors.locate(start: annotation.start, end: annotation.end, quote: annotation.quote,
-                                        reference: annotation.reference)
+                                        reference: annotation.reference, title: annotation.title)
             #expect(actual == annotation.result, "\(golden.id) annotation \(i): \(actual) != \(annotation.result)")
         }
     }

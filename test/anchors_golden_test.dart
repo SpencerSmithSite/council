@@ -52,6 +52,7 @@ void main() {
                     'end': a['end'],
                     'quote': a['quote'],
                     if (a.containsKey('reference')) 'reference': a['reference'],
+                    if (a.containsKey('title')) 'title': a['title'],
                     'result': _result(c['content'] as String, a),
                   },
               ],
@@ -126,14 +127,16 @@ void main() {
           final end = a['end'] as int;
           final quote = a['quote'] as String?;
           final reference = a['reference'] as String?;
-          final result =
-              anchors.locate(start, end, quote, reference: reference);
+          final title = a['title'] as String?;
+          final result = anchors.locate(start, end, quote,
+              reference: reference, title: title);
           // Whatever it settles on is whole segments, so a second look finds
           // it in place and writes nothing.
           if (result case AnchorMoved(start: final s, end: final e)) {
             expect(passage.segments.any((g) => g.start == s), isTrue);
             expect(passage.segments.any((g) => g.end == e), isTrue);
-            expect(anchors.locate(s, e, quote, reference: reference),
+            expect(
+                anchors.locate(s, e, quote, reference: reference, title: title),
                 isA<AnchorInPlace>(),
                 reason: '${c['id']}: moved to $s–$e, then not in place there');
           }
@@ -148,7 +151,8 @@ Object _result(String content, Map<String, dynamic> annotation) {
   final anchors = PassageAnchors(segmentPassage(content), content);
   return switch (anchors.locate(annotation['start'] as int,
       annotation['end'] as int, annotation['quote'] as String?,
-      reference: annotation['reference'] as String?)) {
+      reference: annotation['reference'] as String?,
+      title: annotation['title'] as String?)) {
     AnchorInPlace() => 'inPlace',
     AnchorLost() => 'lost',
     AnchorMoved(:final start, :final end) => [start, end],

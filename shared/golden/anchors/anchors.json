@@ -5438,7 +5438,7 @@
     },
     {
       "id": "verses-numbers-in-the-title",
-      "why": "A section titled by the verses it explains, which it quotes with their numbers. A mark on its own words has the title for a reference; the numbers in it are not of the segments marked, and the offsets still hold.",
+      "why": "A section titled by the verses it explains, which it quotes with their numbers. A mark that takes in its own words has the title for a reference, and the numbers in it are not those of the segments marked: the offsets hold where they are right, and the quote decides where they aren't.",
       "content": "Hee calleth blessed the poore in spirit, and them that mourne.\n3. Blessed are the poore in spirit, for theirs is the kingdome of heauen.\n4. Blessed are they that mourne, for they shall bee comforted.\n5. Blessed are the meeke, for they shall inherite the earth.",
       "annotations": [
         {
@@ -5447,6 +5447,17 @@
           "quote": "Hee calleth blessed the poore in spirit, and them that mourne.",
           "reference": "Matthew 5:3–5",
           "result": "inPlace"
+        },
+        {
+          "start": 7,
+          "end": 143,
+          "quote": "Hee calleth blessed the poore in spirit, and them that mourne. Blessed are the poore in spirit, for theirs is the kingdome of heauen.",
+          "reference": "Matthew 5:3",
+          "title": " Matthew 5:3 ",
+          "result": [
+            0,
+            136
+          ]
         }
       ]
     },
