@@ -7,6 +7,7 @@ import 'dart:isolate';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../device_memory.dart';
@@ -525,11 +526,35 @@ class LocalModelChoice {
   String get url =>
       'https://huggingface.co/$repository/resolve/$revision/$fileName';
 
-  Future<bool> isInstalled() async {
+  /// Whether the model is here and is known to be the one published. False
+  /// while a download is being checked, and after one that Council was closed
+  /// in the middle of checking: downloading it again only checks it then.
+  Future<bool> isInstalled() async =>
+      await isOnDevice() && !(await _unchecked()).contains(fileName);
+
+  /// Whether the model's file is here, checked or not.
+  Future<bool> isOnDevice() async {
     try {
       return await FlutterGemma.isModelInstalled(fileName);
     } catch (_) {
       return false;
+    }
+  }
+
+  /// The files of downloads that have started and not yet passed their check.
+  static const _uncheckedKey = 'local_models_unchecked';
+
+  static Future<Set<String>> _unchecked() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getStringList(_uncheckedKey) ?? const []).toSet();
+  }
+
+  Future<void> _setChecked(bool checked) async {
+    final prefs = await SharedPreferences.getInstance();
+    final files = (prefs.getStringList(_uncheckedKey) ?? const []).toSet();
+    if (checked ? !files.remove(fileName) : !files.add(fileName)) return;
+    if (!await prefs.setStringList(_uncheckedKey, files.toList())) {
+      throw StateError('Could not record the check of $fileName.');
     }
   }
 
@@ -560,6 +585,7 @@ class LocalModelChoice {
     // it underneath a live handle fails outright rather than quietly.
     await _LocalModelRuntime.instance.unload(id);
     await FlutterGemma.uninstallModel(fileName);
+    await _setChecked(true);
   }
 
   /// Download and install, reporting progress 0-100.
@@ -577,12 +603,16 @@ class LocalModelChoice {
             .fromNetwork(url)
             .withProgress(progress.add);
         if (cancelToken != null) builder = builder.withCancelToken(cancelToken);
-        await builder.install();
-        if (!await _isAsPublished()) {
+        await _setChecked(false);
+        final installed = await builder.install();
+        final problem = await problemWith(await FlutterGemmaPlugin
+            .instance.modelManager
+            .getModelFilePaths(installed.spec));
+        if (problem != null) {
           await uninstall();
-          throw InferenceException('The download of $name arrived damaged, so '
-              'it was removed. Try again.');
+          throw InferenceException(problem);
         }
+        await _setChecked(true);
         if (!progress.isClosed) progress.add(100);
       } catch (e) {
         if (kDebugMode) debugPrint('[local_model] install failed: $e');
@@ -600,22 +630,30 @@ class LocalModelChoice {
     return progress.stream;
   }
 
-  /// Whether the file just installed is the one that was published.
+  /// What to tell the reader is wrong with the file just installed at one of
+  /// [paths], or null when it is the one that was published.
   ///
-  /// True when the engine won't say where it put it: nothing is known to be
-  /// wrong then, and refusing every download would be worse.
-  Future<bool> _isAsPublished() async {
-    final manager = FlutterGemmaPlugin.instance.modelManager;
-    final spec = manager.activeInferenceModel;
-    final paths = spec == null ? null : await manager.getModelFilePaths(spec);
+  /// A file that can't be found or read is not taken as good: it would be run
+  /// without anyone knowing what it was, and most likely fail at the first
+  /// question instead of here.
+  @visibleForTesting
+  Future<String?> problemWith(Map<String, String>? paths) async {
     final path = paths?.values
-        .where((path) => path.endsWith(fileName))
+        .where((path) => p.basename(path) == fileName)
         .firstOrNull;
-    if (path == null) {
-      debugPrint('[local_model] $fileName could not be checked');
-      return true;
+    try {
+      if (path != null) {
+        return await sha256OfFile(path) == sha256
+            ? null
+            : 'The download of $name arrived damaged, so it was removed. '
+                'Try again.';
+      }
+      debugPrint('[local_model] no path for $fileName in $paths');
+    } catch (e) {
+      debugPrint('[local_model] $fileName could not be read: $e');
     }
-    return await sha256OfFile(path) == sha256;
+    return 'The download of $name could not be checked, so it was removed. '
+        'Try again.';
   }
 
   /// The SHA-256 of the file at [path] in lowercase hex, read off the main
@@ -938,7 +976,7 @@ class LocalModelChoice {
   static Future<List<LocalModelChoice>> installedHere() async {
     final found = <LocalModelChoice>[];
     for (final model in known) {
-      if (await model.isInstalled()) found.add(model);
+      if (await model.isOnDevice()) found.add(model);
     }
     return found;
   }
