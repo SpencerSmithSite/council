@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -137,6 +139,101 @@ void main() {
     await back(tester);
     expect(find.text('Write'), findsOneWidget);
     expect((await stored(tester)).single.body, 'Compare with Trent.');
+  });
+
+  /// Keeps every write to the reader's database waiting until the returned
+  /// function is called.
+  Future<Future<void> Function()> holdWrites(WidgetTester tester) async {
+    final release = Completer<void>();
+    late Future<void> held;
+    await tester.runAsync(() async {
+      final started = Completer<void>();
+      held = userDb.transaction((_) async {
+        started.complete();
+        await release.future;
+      });
+      await started.future;
+    });
+    // A test that fails first must not leave the database held.
+    addTearDown(() {
+      if (!release.isCompleted) release.complete();
+    });
+    return () async {
+      release.complete();
+      await tester.runAsync(() => held);
+      await settle(tester);
+    };
+  }
+
+  testWidgets('words taken back while they are being saved are not kept',
+      (tester) async {
+    await openNew(tester);
+    await tester.enterText(find.byType(TextField), 'original');
+    await tester.pump();
+    await tester.tap(find.text('Open passage'));
+    await settle(tester);
+    await back(tester);
+    expect((await stored(tester)).single.body, 'original');
+
+    await tester.enterText(find.byType(TextField), 'intermediate');
+    await tester.pump();
+    final release = await holdWrites(tester);
+    await tester.tap(find.text('Open passage'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'original');
+    await tester.pump();
+    await back(tester);
+    expect(find.byType(NoteEditorScreen), findsOneWidget,
+        reason: 'the write under way could still store the other words');
+    await release();
+    expect((await stored(tester)).single.body, 'original');
+  });
+
+  testWidgets('a note put back in place of a missing one is made once',
+      (tester) async {
+    await openNew(tester);
+    await tester.runAsync(() => userDb.delete('notes'));
+    await tester.enterText(find.byType(TextField), 'Compare with Trent.');
+    await tester.pump();
+    final release = await holdWrites(tester);
+    await tester.tap(find.text('Open passage'));
+    await settle(tester);
+    await tester.tap(find.text('Open passage'));
+    await settle(tester);
+    await back(tester);
+    await release();
+    expect(await stored(tester), hasLength(1));
+    // One passage was opened, and the note is under it.
+    expect(find.text('Open passage'), findsNothing);
+    await back(tester);
+    expect(find.text('Open passage'), findsOneWidget);
+    await back(tester);
+    expect(find.text('Write'), findsOneWidget);
+    expect((await stored(tester)).single.body, 'Compare with Trent.');
+  });
+
+  testWidgets('a note that cannot be deleted stays open and says so',
+      (tester) async {
+    await openNew(tester);
+    await tester.enterText(find.byType(TextField), 'Compare with Trent.');
+    await tester.pump();
+    await tester.runAsync(() => userDb.execute(
+        "CREATE TRIGGER locked BEFORE DELETE ON notes "
+        "BEGIN SELECT RAISE(ABORT, 'locked'); END"));
+    await tester.tap(find.byTooltip('Delete'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await settle(tester);
+    expect(find.text('The note could not be deleted.'), findsOneWidget);
+    expect(find.text('Compare with Trent.'), findsOneWidget);
+
+    await tester.runAsync(() => userDb.execute('DROP TRIGGER locked'));
+    await tester.tap(find.text('Try again'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await settle(tester);
+    expect(find.text('Write'), findsOneWidget);
+    expect(await stored(tester), isEmpty);
   });
 
   testWidgets('a note put back keeps where it stood', (tester) async {

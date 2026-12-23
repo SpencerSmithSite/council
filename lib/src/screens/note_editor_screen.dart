@@ -46,7 +46,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// said when the screen opened.
   late String _saved = widget.note.body;
 
-  bool get _unsaved => _body.text.trim() != _saved;
+  /// The write under way, if one is. There is only ever one: two at once would
+  /// each make a new note if the row had gone, and the slower could store words
+  /// the reader has since taken back.
+  Future<bool>? _writing;
+
+  /// Whether the database could still end up with something other than what is
+  /// on screen. While a write is under way it always could, whatever the field
+  /// says now.
+  bool get _unsaved => _writing != null || _body.text.trim() != _saved;
 
   /// Whether the last build let the back gesture through; see [build].
   late bool _couldPop = !_unsaved;
@@ -67,13 +75,34 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     super.dispose();
   }
 
-  /// Stores what is written so far, and says whether it is safe.
-  ///
-  /// [_saved] moves only once the write has succeeded, so a write that fails
-  /// is still owed and the screen still knows it.
+  /// Stores what is written so far, and says whether it is safe: the write
+  /// under way first, then whatever the field holds that it didn't have.
   Future<bool> _save() async {
-    final body = _body.text.trim();
-    if (_deleted || body == _saved) return true;
+    while (true) {
+      final writing = _writing;
+      if (writing != null) {
+        if (!await writing) return false;
+        if (!mounted) return true;
+        continue;
+      }
+      final body = _body.text.trim();
+      if (_deleted || body == _saved) return true;
+      final write = _write(body).whenComplete(() => _writing = null);
+      setState(() {
+        _writing = write;
+      });
+      final stored = await write;
+      if (mounted) setState(() {});
+      if (!stored) return false;
+      // Once more for anything typed, or taken back, meanwhile. Not once the
+      // screen has gone, when there is no field to read.
+      if (!mounted) return true;
+    }
+  }
+
+  /// Writes [body]. [_saved] moves only once that has succeeded, so a write
+  /// that fails is still owed and the screen still knows it.
+  Future<bool> _write(String body) async {
     try {
       if (!await _annotations.updateNoteBody(_noteId, body)) {
         final note = widget.note;
@@ -92,7 +121,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         _noteId = stored.id;
       }
       _saved = body;
-      if (mounted) setState(() {});
       return true;
     } catch (e) {
       debugPrint('[notes] could not save note $_noteId: $e');
@@ -103,10 +131,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// Saves, and if that fails asks whether to go on without saving. True when
   /// the reader can leave what they wrote behind.
   Future<bool> _saveOrAsk() async {
-    // Again for anything typed while the last write was going through.
-    while (await _save()) {
-      if (_deleted || !mounted || !_unsaved) return true;
-    }
+    if (await _save()) return true;
     if (!mounted) return false;
     final leave = await showDialog<bool>(
       context: context,
@@ -131,17 +156,25 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   bool _leaving = false;
 
-  /// The back gesture, held until the note is stored. A second one while it
-  /// is waits for the first, rather than closing the screen underneath too.
-  Future<void> _saveAndLeave() async {
+  /// Goes [on] once the note is stored. A second way out while the first is
+  /// waiting does nothing, rather than closing the screen underneath too or
+  /// opening the passage twice.
+  Future<void> _leaveBy(void Function() on) async {
     if (_leaving) return;
     _leaving = true;
     try {
-      if (await _saveOrAsk() && mounted) Navigator.pop(context);
+      if (await _saveOrAsk() && mounted) on();
     } finally {
       _leaving = false;
     }
   }
+
+  void _openPassage(int contentId) => _leaveBy(() => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ContentDetailScreen(contentId: contentId),
+        ),
+      ));
 
   /// Removes a note that was created by the act of opening this screen and
   /// never written in.
@@ -160,6 +193,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   Future<void> _delete() async {
+    if (_leaving) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -178,11 +212,25 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
 
-    await _annotations.deleteNote(_noteId);
-    _deleted = true;
-    if (mounted) Navigator.pop(context);
+    _leaving = true;
+    try {
+      // A write under way would put the note back after it had gone.
+      await _writing;
+      await _annotations.deleteNote(_noteId);
+      _deleted = true;
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      debugPrint('[notes] could not delete note $_noteId: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: const Text('The note could not be deleted.'),
+        action: SnackBarAction(label: 'Try again', onPressed: _delete),
+      ));
+    } finally {
+      _leaving = false;
+    }
   }
 
   @override
@@ -201,7 +249,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         if (didPop) {
           _discardIfNeverWritten();
         } else {
-          _saveAndLeave();
+          _leaveBy(() => Navigator.pop(context));
         }
       },
       child: Scaffold(
@@ -272,18 +320,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                             ),
                             if (!note.unplaced && note.contentUnitId != null)
                               TextButton(
-                                onPressed: () async {
-                                  if (!await _saveOrAsk()) return;
-                                  if (!context.mounted) return;
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => ContentDetailScreen(
-                                        contentId: note.contentUnitId!,
-                                      ),
-                                    ),
-                                  );
-                                },
+                                onPressed: () =>
+                                    _openPassage(note.contentUnitId!),
                                 child: const Text('Open passage'),
                               ),
                           ],
