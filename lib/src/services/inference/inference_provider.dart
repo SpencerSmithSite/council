@@ -25,11 +25,30 @@ class InferenceProvider extends ChangeNotifier {
   static const _cloudModelKey = 'cloud_model';
   static const _customBaseUrlKey = 'cloud_custom_url';
   static const _customModelKey = 'cloud_custom_model';
+
+  /// Set when a custom key may be stored that no address is known for.
+  static const _customKeyUnplacedKey = 'cloud_custom_key_unplaced';
   static const _localModelKey = 'local_model';
 
   static const _secure = FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
   );
+
+  /// [readKey] and [writeKey] stand in for the platform's key store in tests.
+  /// Writing null deletes.
+  InferenceProvider({
+    Future<String?> Function(String name)? readKey,
+    Future<void> Function(String name, String? value)? writeKey,
+  })  : _secureRead = readKey ?? ((name) => _secure.read(key: name)),
+        _secureWrite = writeKey ??
+            ((name, value) => value == null
+                ? _secure.delete(key: name)
+                : _secure.write(key: name, value: value));
+
+  final Future<String?> Function(String name) _secureRead;
+  final Future<void> Function(String name, String? value) _secureWrite;
+
+  static String _keyName(CloudProvider provider) => 'api_key_${provider.id}';
 
   String _backendId = 'none';
   String _ollamaHost = OllamaBackend.defaultHost;
@@ -152,9 +171,11 @@ class InferenceProvider extends ChangeNotifier {
     _isLoaded = true;
     notifyListeners();
     unawaited(refreshStatus());
+    final chosen = _localModelId;
     unawaited(LocalModelUpgrade.run(
-      currentId: _localModelId,
+      currentId: chosen,
       inUse: _backendId == LocalModelBackend.backendId,
+      chosenId: () => _localModelId,
       select: setLocalModel,
       onChange: notifyListeners,
     ));
@@ -200,8 +221,12 @@ class InferenceProvider extends ChangeNotifier {
   }
 
   Future<String> _readKey(CloudProvider provider) async {
+    if (provider == CloudProvider.custom) {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_customKeyUnplacedKey) ?? false) return '';
+    }
     try {
-      return await _secure.read(key: 'api_key_${provider.id}') ?? '';
+      return await _secureRead(_keyName(provider)) ?? '';
     } catch (_) {
       // Keychain can be unavailable (locked device, unsupported platform);
       // treat that as "no key" rather than crashing the app.
@@ -211,6 +236,7 @@ class InferenceProvider extends ChangeNotifier {
 
   Future<void> setBackend(String id) async {
     _backendId = id;
+    _statusCheck++;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_backendKey, id);
@@ -220,6 +246,7 @@ class InferenceProvider extends ChangeNotifier {
   Future<void> setOllama({String? host, String? model}) async {
     if (host != null) _ollamaHost = host.trim();
     if (model != null) _ollamaModel = model.trim();
+    _statusCheck++;
     notifyListeners();
 
     final prefs = await SharedPreferences.getInstance();
@@ -228,52 +255,161 @@ class InferenceProvider extends ChangeNotifier {
     await refreshStatus();
   }
 
+  /// Which switch of provider is the latest, so that a slower one finishing
+  /// after it changes nothing.
+  int _providerSwitch = 0;
+
+  /// Moves on with every change to a saved key, so that one read before the
+  /// change isn't used after it.
+  int _keyChanges = 0;
+
+  Future<String> _currentKey(CloudProvider provider) async {
+    while (true) {
+      final changes = _keyChanges;
+      final key = await _readKey(provider);
+      if (changes == _keyChanges) return key;
+    }
+  }
+
   Future<void> setCloudProvider(CloudProvider provider) async {
+    final switching = ++_providerSwitch;
+    // Read before anything changes. The provider and its key move together:
+    // one ahead of the other would send one service's key to another.
+    final key = await _currentKey(provider);
+    if (switching != _providerSwitch) return;
     _cloudProvider = provider;
     _cloudModel = provider.defaultModel;
-    _cloudKey = await _readKey(provider);
+    _cloudKey = key;
+    _statusCheck++;
     notifyListeners();
 
     final prefs = await SharedPreferences.getInstance();
+    if (switching != _providerSwitch) return;
     await prefs.setString(_cloudProviderKey, provider.id);
-    await prefs.setString(_cloudModelKey, _cloudModel);
+    await prefs.setString(_cloudModelKey, provider.defaultModel);
     await refreshStatus();
   }
 
   Future<void> setCloudModel(String model) async {
     final prefs = await SharedPreferences.getInstance();
-    if (_cloudProvider == CloudProvider.custom) {
-      _customModel = model.trim();
-      notifyListeners();
-      await prefs.setString(_customModelKey, _customModel);
-      await refreshStatus();
-      return;
-    }
+    if (_cloudProvider == CloudProvider.custom) return setCustomModel(model);
     _cloudModel = model;
     notifyListeners();
     await prefs.setString(_cloudModelKey, model);
   }
 
-  /// Saves the custom service's address, trimmed.
-  Future<void> setCustomBaseUrl(String url) async {
-    _customBaseUrl = url.trim();
+  /// Saves the custom service's model, whichever provider is chosen now: what
+  /// a connection test found belongs to that service even if the reader has
+  /// moved on while it ran.
+  Future<void> setCustomModel(String model) async {
+    _customModel = model.trim();
+    _statusCheck++;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_customBaseUrlKey, _customBaseUrl);
+    await prefs.setString(_customModelKey, _customModel);
     await refreshStatus();
   }
 
-  Future<void> setCloudKey(String key) async {
-    _cloudKey = key.trim();
+  /// Saves the custom service's address, trimmed. True when that removed the
+  /// saved key.
+  ///
+  /// A key belongs to the service it was entered for, so moving to a different
+  /// server ([CloudProvider.customOrigin]) removes it rather than sending it
+  /// somewhere the reader never meant it to go. A different path on the same
+  /// server keeps it. So does a key saved with no address go: nothing says
+  /// which service it was for, so the first one entered doesn't get it. The
+  /// key goes first: if it can't be removed this throws, and the address stays
+  /// as it was.
+  Future<bool> setCustomBaseUrl(String url) async {
+    final removed = await _inTurn(() => _moveCustom(url.trim()));
+    _statusCheck++;
     notifyListeners();
-
-    final name = 'api_key_${_cloudProvider.id}';
-    if (_cloudKey.isEmpty) {
-      await _secure.delete(key: name);
-    } else {
-      await _secure.write(key: name, value: _cloudKey);
-    }
     await refreshStatus();
+    return removed;
+  }
+
+  /// Saves the custom service's address and the [key] entered for it, with
+  /// nothing able to come between the two. The address is stored first, so a
+  /// failure partway leaves the new address with no key, never the new key
+  /// with the old address. Throws if either can't be stored.
+  Future<void> setCustomService(String url, String key) async {
+    final value = key.trim();
+    const custom = CloudProvider.custom;
+    try {
+      await _inTurn(() async {
+        await _moveCustom(url.trim());
+        await _secureWrite(_keyName(custom), value.isEmpty ? null : value);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove(_customKeyUnplacedKey);
+        _keyChanges++;
+        if (_cloudProvider == custom) _cloudKey = value;
+      });
+    } finally {
+      _statusCheck++;
+      notifyListeners();
+      await refreshStatus();
+    }
+  }
+
+  /// Stores [address], first removing the saved key if it isn't known to be
+  /// for the same server. True when that removed one. Run in turn.
+  Future<bool> _moveCustom(String address) async {
+    const custom = CloudProvider.custom;
+    final before = CloudProvider.customOrigin(_customBaseUrl);
+    var removed = false;
+    final prefs = await SharedPreferences.getInstance();
+    if (before == null || before != CloudProvider.customOrigin(address)) {
+      try {
+        removed = (await _secureRead(_keyName(custom)) ?? '').isNotEmpty;
+        if (removed) await _secureWrite(_keyName(custom), null);
+      } catch (_) {
+        if (before != null) rethrow;
+        // A device with no working key store can still use a service that
+        // needs no key. Should there be a key after all, it isn't used.
+        await prefs.setBool(_customKeyUnplacedKey, true);
+      }
+      _keyChanges++;
+      if (_cloudProvider == custom) _cloudKey = '';
+    }
+    _customBaseUrl = address;
+    await prefs.setString(_customBaseUrlKey, address);
+    return removed;
+  }
+
+  /// The last change to a key or to the address one belongs to.
+  Future<void> _keyChange = Future.value();
+
+  /// Runs [change] once the ones before it are done, so removing the old
+  /// address's key can't take a new one saved while it was looking.
+  Future<T> _inTurn<T>(Future<T> Function() change) {
+    final mine = _keyChange.then((_) => change());
+    _keyChange = mine.then((_) {}, onError: (_) {});
+    return mine;
+  }
+
+  /// Saves [key] for [provider], the current one unless another is named;
+  /// empty removes it. Throws, changing
+  /// nothing, when the key store won't take it, so that the app never says a
+  /// key is saved that will be gone at the next launch.
+  Future<void> setCloudKey(String key, {CloudProvider? provider}) async {
+    provider ??= _cloudProvider;
+    final value = key.trim();
+    final name = _keyName(provider);
+    await _inTurn(() async {
+      await _secureWrite(name, value.isEmpty ? null : value);
+      if (provider == CloudProvider.custom) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove(_customKeyUnplacedKey);
+      }
+    });
+    _keyChanges++;
+    // The reader may have gone on to another provider while it was stored.
+    if (_cloudProvider == provider) {
+      _cloudKey = value;
+      _statusCheck++;
+      notifyListeners();
+      await refreshStatus();
+    }
   }
 
   /// Re-ask the platform, for a reader returning from iOS Settings having just
@@ -285,17 +421,26 @@ class InferenceProvider extends ChangeNotifier {
 
   Future<void> setLocalModel(String id) async {
     _localModelId = id;
+    _statusCheck++;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_localModelKey, id);
     await refreshStatus();
   }
 
+  /// Which status check is the latest. An unreachable host can take seconds
+  /// to answer, and its result is no use once the reader has changed backend,
+  /// so every change moves this on before it is stored.
+  int _statusCheck = 0;
+
   Future<void> refreshStatus() async {
+    final check = ++_statusCheck;
     // Construct the backend once so the status check and the warm-up act on the
     // same instance/config.
     final active = backend;
-    _status = await active.checkStatus();
+    final status = await active.checkStatus();
+    if (check != _statusCheck) return;
+    _status = status;
     notifyListeners();
 
     // When Ollama is the reachable backend, warm its model now — on app start,

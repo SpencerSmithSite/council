@@ -50,6 +50,9 @@ class RecentReading {
     if (id is! int || title is! String || index is! int || at is! int) {
       return null;
     }
+    // Further from 1970 than a DateTime can hold: a damaged entry, skipped
+    // like any other rather than failing the list.
+    if (at.abs() > 8640000000000000) return null;
     final section = raw['section'];
     final author = raw['author'];
     return RecentReading(

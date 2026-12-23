@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../reader/passage_segments.dart';
 import 'speech_script.dart';
+import '../services/inference/cloud_consent.dart';
 import 'cloud_speech_engine.dart';
 import 'speech_voice.dart';
 import 'supertonic_engine.dart';
@@ -56,7 +57,9 @@ class ReadAloudPlayer extends ChangeNotifier {
       _rate = rate;
       notifyListeners();
     });
-    onDevice?.onVoicesChanged = loadVoices;
+    onDevice
+      ?..onVoicesChanged = loadVoices
+      ..onRemoving = _letGoOfOnDeviceVoice;
   }
 
   final List<SpeechEngine> _engines;
@@ -81,6 +84,12 @@ class ReadAloudPlayer extends ChangeNotifier {
   /// The voice a reader is trying in Settings, while it speaks.
   String? previewing;
 
+  /// The service the reader has to be asked about before what was started can
+  /// go on: a cloud voice is sent the text it says, and nothing is sent until
+  /// they have allowed it once. [answerConsent] settles it.
+  CloudConsentRequest? get consentNeeded => _waiting?.request;
+  ({CloudConsentRequest request, void Function() start})? _waiting;
+
   double _rate = ReadAloudSettings.defaultRate;
   double get rate => _rate;
   set rate(double value) {
@@ -99,6 +108,10 @@ class ReadAloudPlayer extends ChangeNotifier {
   ReadAloudFetch? _fetch;
   List<ReadAloudSection> _sections = const [];
   int _sectionIndex = 0;
+
+  /// The segment asked for in a section that hasn't loaded yet. Kept here, so
+  /// pausing before the text arrives doesn't lose the verse.
+  int? _startSegment;
   bool _loaded = false;
   List<SpeechUtterance> _script = const [];
   int _line = 0;
@@ -139,6 +152,11 @@ class ReadAloudPlayer extends ChangeNotifier {
     notifyListeners();
     final engine = _engineFor(chosen);
     if (stopping || engine == null) return;
+    final asked = _generation;
+    if (!await _allowed(chosen, () => preview(chosen)) ||
+        asked != _generation) {
+      return;
+    }
     previewing = chosen.id;
     notifyListeners();
     final generation = _generation;
@@ -182,7 +200,8 @@ class ReadAloudPlayer extends ChangeNotifier {
     _script = const [];
     _line = 0;
     sectionTitle = sections[start].title ?? '';
-    _run(segment);
+    _startSegment = segment;
+    _run();
   }
 
   void pause() {
@@ -197,7 +216,14 @@ class ReadAloudPlayer extends ChangeNotifier {
     if (status != ReadAloudStatus.paused && status != ReadAloudStatus.failed) {
       return;
     }
-    _run(null);
+    _run();
+  }
+
+  /// The natural voices are being deleted: pause rather than go on asking a
+  /// model that has gone for the next line. Resuming uses whichever voice is
+  /// chosen by then.
+  void _letGoOfOnDeviceVoice() {
+    if (voice?.kind == SpeechVoiceKind.onDevice) pause();
   }
 
   void togglePlayback() => isPlaying ? pause() : resume();
@@ -216,7 +242,9 @@ class ReadAloudPlayer extends ChangeNotifier {
 
   /// On to the next verse or paragraph, or the next section after the last.
   void skipForward() {
-    if (!isActive) return;
+    // With no lines yet there is no verse to skip, and going by the count of
+    // them would skip the whole section.
+    if (!isActive || !_loaded) return;
     final current = _line < _script.length ? _script[_line].segment : null;
     var next = _line + 1;
     while (current != null &&
@@ -271,12 +299,13 @@ class ReadAloudPlayer extends ChangeNotifier {
     final wasPlaying = isPlaying;
     _cancelRun();
     _sectionIndex = index;
+    _startSegment = null;
     _loaded = false;
     _script = const [];
     _line = 0;
     sectionTitle = _sections[index].title ?? '';
     if (wasPlaying) {
-      _run(null);
+      _run();
     } else {
       status = ReadAloudStatus.paused;
       position = ReadAloudPosition(
@@ -287,7 +316,7 @@ class ReadAloudPlayer extends ChangeNotifier {
 
   void _restart() {
     _cancelRun();
-    _run(null);
+    _run();
   }
 
   void _restartOrMark() {
@@ -303,10 +332,11 @@ class ReadAloudPlayer extends ChangeNotifier {
   /// follows can start a new line, so a stop never lands on the next line.
   Future<void> _cancelRun() {
     _generation++;
+    _waiting = null;
     return Future.wait([for (final engine in _engines) engine.stop()]);
   }
 
-  Future<void> _run(int? segment) async {
+  Future<void> _run() async {
     _generation++;
     final generation = _generation;
     previewing = null;
@@ -325,18 +355,18 @@ class ReadAloudPlayer extends ChangeNotifier {
       return;
     }
 
-    var startSegment = segment;
+    final allowed = await _allowed(chosen, resume);
+    if (generation != _generation) return;
+    if (!allowed) {
+      status = ReadAloudStatus.paused;
+      notifyListeners();
+      return;
+    }
+
     try {
       while (generation == _generation) {
         if (!_loaded) {
-          await _loadSection();
-          if (generation != _generation) return;
-          if (startSegment != null) {
-            final at =
-                _script.indexWhere((u) => (u.segment ?? -1) >= startSegment!);
-            _line = at < 0 ? 0 : at;
-          }
-          startSegment = null;
+          if (!await _loadSection(generation)) return;
         }
         if (_line >= _script.length) {
           if (_sectionIndex + 1 >= _sections.length) {
@@ -365,16 +395,54 @@ class ReadAloudPlayer extends ChangeNotifier {
     }
   }
 
-  Future<void> _loadSection() async {
+  /// Whether [chosen] may be sent text: any voice of the device's, and a cloud
+  /// voice whose service the reader has allowed. When they have yet to be
+  /// asked, [start] is what their yes will do.
+  Future<bool> _allowed(SpeechVoice chosen, void Function() start) async {
+    final request = CloudVoiceProvider.ofVoice(chosen.id)?.consent;
+    if (request == null) return true;
+    final generation = _generation;
+    if (await isCloudConsentGiven(request)) return true;
+    if (generation != _generation) return false;
+    _waiting = (request: request, start: start);
+    notifyListeners();
+    return false;
+  }
+
+  /// The reader's answer about [request]. A yes is kept, and what was waiting
+  /// for it starts; a no leaves it paused, to be asked again next time.
+  ///
+  /// Only an answer to what is being asked now counts, and only once. One that
+  /// comes after the reader has stopped, or gone on to another voice, allows
+  /// nothing: they are asked again when it next matters.
+  Future<void> answerConsent(CloudConsentRequest request, bool allowed) async {
+    final waiting = _waiting;
+    if (waiting == null || waiting.request != request) return;
+    _waiting = null;
+    final generation = _generation;
+    if (allowed) {
+      await giveCloudConsent(request);
+      if (generation == _generation) waiting.start();
+    }
+    notifyListeners();
+  }
+
+  /// Fetches the section to read. False when run [generation] was stopped or
+  /// replaced while it waited: the text is then for a section the reader has
+  /// left, and is dropped.
+  Future<bool> _loadSection(int generation) async {
     final section = _sections[_sectionIndex];
     sectionTitle = section.title ?? '';
     final unit = await _fetch?.call(section.id);
+    if (generation != _generation) return false;
     _loaded = true;
     _line = 0;
+    final from = _startSegment;
+    _startSegment = null;
     if (unit == null) {
       // A section that has gone (a pack change): read on past it.
       _script = const [];
-      return;
+      return true;
     }
     final content = unit.content;
     _script = speechScript(
@@ -382,6 +450,11 @@ class ReadAloudPlayer extends ChangeNotifier {
       content: content,
       passage: segmentPassage(content),
     );
+    if (from != null) {
+      final at = _script.indexWhere((u) => (u.segment ?? -1) >= from);
+      _line = at < 0 ? 0 : at;
+    }
+    return true;
   }
 
   void _finish() {

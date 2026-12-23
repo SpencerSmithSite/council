@@ -78,6 +78,7 @@ class _PassageReaderState extends State<PassageReader> {
   late SegmentedPassage _passage;
   List<TapGestureRecognizer> _recognizers = const [];
   List<Highlight> _highlights = const [];
+  int _highlightLoads = 0;
   final Set<int> _selected = {};
 
   OverlayEntry? _toolbar;
@@ -86,6 +87,10 @@ class _PassageReaderState extends State<PassageReader> {
   /// is an overlay entry, which sits above every route the navigator pushes,
   /// so it has to stand down rather than cover what it opened.
   bool _toolbarVisible = true;
+
+  /// False while anything else is up in front of the page the passage is on,
+  /// such as the screen's own Contents. The toolbar would cover that too.
+  bool _onTop = true;
 
   /// The text, to find where the words being read aloud are laid out.
   final _textKey = GlobalKey();
@@ -109,6 +114,17 @@ class _PassageReaderState extends State<PassageReader> {
     if (widget.markedVerses != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _revealMarked());
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final onTop = ModalRoute.isCurrentOf(context) ?? true;
+    if (onTop == _onTop) return;
+    _onTop = onTop;
+    // The overlay is above this in the tree, so not while the tree is built.
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _toolbar?.markNeedsBuild());
   }
 
   @override
@@ -151,14 +167,41 @@ class _PassageReaderState extends State<PassageReader> {
   }
 
   Future<void> _loadHighlights() async {
-    final highlights = await anchoredHighlights(
-      _annotations,
-      contentUnitId: widget.contentUnitId,
-      passage: _passage,
-      content: widget.content,
-    );
-    if (mounted) setState(() => _highlights = highlights);
+    // The newest read wins: one begun before a mark was made or cleared must
+    // not put the page back as it was.
+    final load = ++_highlightLoads;
+    final unit = widget.contentUnitId;
+    try {
+      final highlights = await anchoredHighlights(
+        _annotations,
+        contentUnitId: unit,
+        passage: _passage,
+        content: widget.content,
+      );
+      if (mounted && load == _highlightLoads) {
+        setState(() => _highlights = highlights);
+      }
+    } catch (e) {
+      // The passage is still there to read; its marks are still stored.
+      debugPrint('Highlights of $unit could not be read: $e');
+      if (!mounted || load != _highlightLoads) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(
+        content: Text("Your highlights here couldn't be shown. They are still "
+            'saved.'),
+      ));
+    }
   }
+
+  /// Where the page shows [highlight], or null when its quote is no longer in
+  /// the passage. Such a mark is left alone by what is done to the words its
+  /// old offsets fall on.
+  (int, int)? _placeOf(Highlight highlight) =>
+      switch (PassageAnchors(_passage, widget.content)
+          .locate(highlight.charStart, highlight.charEnd, highlight.quote)) {
+        AnchorInPlace() => (highlight.charStart, highlight.charEnd),
+        AnchorMoved(:final start, :final end) => (start, end),
+        AnchorLost() => null,
+      };
 
   // ------------------------------------------------------------------ selection
 
@@ -227,7 +270,7 @@ class _PassageReaderState extends State<PassageReader> {
         bottom: MediaQuery.of(overlayContext).padding.bottom +
             widget.toolbarBottomInset,
         child: Center(
-          child: _toolbarVisible
+          child: _toolbarVisible && _onTop
               // Seven actions are wider than a small phone: shrink them a
               // little rather than lose the last one off its edge.
               ? Padding(
@@ -350,46 +393,75 @@ class _PassageReaderState extends State<PassageReader> {
     }
   }
 
+  /// Runs [change], or says [failure] and leaves the selection up to try
+  /// again with. Null means it failed.
+  Future<T?> _change<T extends Object>(
+      Future<T> Function() change, String failure) async {
+    try {
+      return await change();
+    } catch (e) {
+      debugPrint('$failure $e');
+      if (mounted) {
+        _setToolbarVisible(true);
+        _announce(failure);
+      }
+      return null;
+    }
+  }
+
   Future<void> _highlight(HighlightColour colour) async {
     final (start, end) = _selectedRange;
-    await _annotations.addHighlight(
-      contentUnitId: widget.contentUnitId,
-      charStart: start,
-      charEnd: end,
-      colour: colour.id,
-      quote: _quote,
-      sourceTitle: widget.sourceTitle,
-      unitTitle: widget.unitTitle,
-      reference: _reference,
+    final made = await _change(
+      () => _annotations.addHighlight(
+        contentUnitId: widget.contentUnitId,
+        charStart: start,
+        charEnd: end,
+        colour: colour.id,
+        quote: _quote,
+        sourceTitle: widget.sourceTitle,
+        unitTitle: widget.unitTitle,
+        reference: _reference,
+        placeOf: _placeOf,
+      ),
+      'The highlight couldn’t be saved.',
     );
+    if (made == null || !mounted) return;
     _clearSelection();
     await _loadHighlights();
   }
 
   Future<void> _removeHighlight() async {
     final (start, end) = _selectedRange;
-    await _annotations.removeHighlightsIn(
-      contentUnitId: widget.contentUnitId,
-      charStart: start,
-      charEnd: end,
+    final cleared = await _change(
+      () => _annotations.removeHighlightsIn(
+        contentUnitId: widget.contentUnitId,
+        charStart: start,
+        charEnd: end,
+        placeOf: _placeOf,
+      ),
+      'The highlight couldn’t be removed.',
     );
+    if (cleared == null || !mounted) return;
     _clearSelection();
     await _loadHighlights();
   }
 
   Future<void> _note() async {
     final (start, end) = _selectedRange;
-    final note = await _annotations.createNote(
-      contentUnitId: widget.contentUnitId,
-      charStart: start,
-      charEnd: end,
-      quote: _quote,
-      sourceTitle: widget.sourceTitle,
-      unitTitle: widget.unitTitle,
-      reference: _reference,
+    final note = await _change(
+      () => _annotations.createNote(
+        contentUnitId: widget.contentUnitId,
+        charStart: start,
+        charEnd: end,
+        quote: _quote,
+        sourceTitle: widget.sourceTitle,
+        unitTitle: widget.unitTitle,
+        reference: _reference,
+      ),
+      'The note couldn’t be saved.',
     );
+    if (note == null || !mounted) return;
     _clearSelection();
-    if (!mounted) return;
 
     await Navigator.push(
       context,

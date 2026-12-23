@@ -46,6 +46,10 @@ class SupertonicEngine extends SpeechEngine with ChangeNotifier {
   /// Called when the voices on offer change, so the player lists them again.
   VoidCallback? onVoicesChanged;
 
+  /// Called before the model is deleted, while anything using it can still
+  /// stop cleanly.
+  VoidCallback? onRemoving;
+
   bool _cancelDownload = false;
   SupertonicWorker? _worker;
   final _lines = <_Line>[];
@@ -128,13 +132,14 @@ class SupertonicEngine extends SpeechEngine with ChangeNotifier {
   /// Starts the download, or resumes one that was interrupted.
   Future<void> download() async {
     if (progress != null) return;
-    final store = await _ensureStore();
+    // Before anything is waited for: a second press during the wait would
+    // start a second download into the same files.
     _cancelDownload = false;
     failure = null;
     progress = SupertonicProgress(0, SupertonicModel.downloadBytes);
     notifyListeners();
     try {
-      await store.download(
+      await (await _ensureStore()).download(
         onProgress: (update) {
           progress = update;
           notifyListeners();
@@ -161,6 +166,7 @@ class SupertonicEngine extends SpeechEngine with ChangeNotifier {
   /// first.
   Future<void> delete() async {
     _cancelDownload = true;
+    onRemoving?.call();
     await stop();
     _lines.clear();
     _worker?.unload();
@@ -189,6 +195,11 @@ class SupertonicEngine extends SpeechEngine with ChangeNotifier {
     }
     final line = _Line(key);
     line.samples = _make(line, text, style, speed);
+    // A line that failed is made afresh next time. Listening here also means
+    // one made ahead and never played can't fail with nobody to hear it.
+    line.samples.then<void>((_) {}, onError: (Object _) {
+      _lines.remove(line);
+    });
     _lines.add(line);
     while (_lines.length > _cacheLimit) {
       final old = _lines.removeAt(0);

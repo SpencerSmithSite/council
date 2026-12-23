@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -222,47 +223,77 @@ class PackService {
     final wanted = <Fragment>[];
     for (final id in collection.fragments) {
       final fragment = manifest.fragment(id);
-      if (fragment == null) continue;
+      if (fragment == null) {
+        // Said before anything is downloaded, not passed over: the collection
+        // would be recorded as installed with part of it never fetched, and
+        // nothing would offer to repair it.
+        throw PackException('The library catalogue does not list everything '
+            '${collection.name} needs. Try again later.');
+      }
       // A null checksum (installed before they were recorded) differs too.
       if (installed[id] != fragment.sha256) {
         wanted.add(fragment);
       }
     }
 
+    for (final fragment in wanted) {
+      _checkNames(fragment);
+    }
+
     final total = wanted.fold(0, (sum, f) => sum + f.bytes);
     var done = 0;
+    var merged = false;
 
     for (final fragment in wanted) {
       // Torn down inside the same call rather than beforehand, so a download
       // that fails leaves the old copy in place. Replacing content the reader
       // already has should never be able to end with them holding neither.
-      await _ensureFragment(
-        fragment,
-        onProgress: (received, _) => onProgress?.call(done + received, total),
-      );
+      try {
+        await _ensureFragment(
+          fragment,
+          onProgress: (received, _) =>
+              onProgress?.call(done + received, total),
+        );
+      } catch (_) {
+        // The ones before it are merged and stay, so that trying again only
+        // fetches the rest. Search has to be told about them all the same.
+        if (merged) await onContentChanged?.call();
+        rethrow;
+      }
+      merged = true;
       done += fragment.bytes;
       onProgress?.call(done, total);
     }
 
     // Recorded even when every fragment was already present: the collection is
-    // what the reader chose, and it has to be removable later.
-    await db.insert(
-      'installed_collections',
-      {
-        'id': collection.id,
-        'name': collection.name,
-        'corpus_version': idSpace,
-        'installed_at': DateTime.now().toIso8601String(),
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-    for (final id in collection.fragments) {
-      await db.insert(
-        'collection_fragments',
-        {'collection_id': collection.id, 'fragment_id': id},
-        conflictAlgorithm: ConflictAlgorithm.ignore,
+    // what the reader chose, and it has to be removable later. All of it or
+    // none: a collection recorded with only some of its fragments would let
+    // removing another one take the rest.
+    await db.transaction((txn) async {
+      await txn.insert(
+        'installed_collections',
+        {
+          'id': collection.id,
+          'name': collection.name,
+          'corpus_version': idSpace,
+          'installed_at': DateTime.now().toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
       );
-    }
+      // What it no longer lists goes from its record, unless this is the last
+      // installed collection to hold text still on the device: that stays
+      // until this one is removed, not until some unrelated one is.
+      await txn.rawDelete('''
+        DELETE FROM collection_fragments
+        WHERE collection_id = ?1
+          AND (fragment_id NOT IN (SELECT id FROM installed_fragments)
+            OR fragment_id IN (
+              SELECT cf.fragment_id FROM collection_fragments cf
+              JOIN installed_collections ic ON ic.id = cf.collection_id
+              WHERE cf.collection_id != ?1))
+      ''', [collection.id]);
+      await _link(txn, collection.id, collection.fragments);
+    });
 
     // After the merge, because every fragment carries the whole tradition
     // list: one built before a withdrawal brings the withdrawn names back.
@@ -270,6 +301,57 @@ class PackService {
         (txn) => _purgeTraditions(txn, manifest.withdrawnTraditions));
 
     if (wanted.isNotEmpty || purged) await onContentChanged?.call();
+  }
+
+  static Future<void> _link(
+      Transaction txn, String collection, Iterable<String> fragments) async {
+    for (final id in fragments) {
+      await txn.insert(
+        'collection_fragments',
+        {'collection_id': collection, 'fragment_id': id},
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+  }
+
+  /// Records, for every installed collection, the fragments [manifest] now
+  /// lists in it that are already on the device.
+  ///
+  /// The catalogue can add to a collection a fragment the reader already has
+  /// from another. There is nothing to download, so no update is offered and
+  /// [install] never runs; without this, removing that other collection would
+  /// take text the first one shows as its own. Only ever adds: what a
+  /// collection holds is taken from its record by [install] or
+  /// [removeWithdrawn], never by a refresh.
+  Future<void> adoptFragments(PackManifest manifest) async {
+    await db.transaction((txn) async {
+      Future<Set<String>> ids(String table) async =>
+          (await txn.query(table, columns: ['id']))
+              .map((row) => row['id'] as String)
+              .toSet();
+      final collections = await ids('installed_collections');
+      final present = await ids('installed_fragments');
+      for (final collection in manifest.collections) {
+        if (!collections.contains(collection.id)) continue;
+        await _link(
+            txn, collection.id, collection.fragments.where(present.contains));
+      }
+    });
+  }
+
+  static final RegExp _plainName = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]*$');
+
+  /// Refuses a fragment whose id or file is anything but a plain name. Both
+  /// become the names of files in the download folder, and one with a path in
+  /// it would land somewhere else.
+  static void _checkNames(Fragment fragment) {
+    if (_plainName.hasMatch(fragment.id) &&
+        _plainName.hasMatch(fragment.file)) {
+      return;
+    }
+    throw const PackException(
+        'The library catalogue names a file this app will not write. Try '
+        'again later.');
   }
 
   /// Delete the traditions named by [slugs] once no source is filed under
@@ -308,7 +390,10 @@ class PackService {
   /// second to want a fragment waits for the first's copy instead of
   /// downloading it again into the same workspace file names and then failing
   /// to merge rows that are already there.
-  final Map<String, Future<void>> _inFlight = {};
+  ///
+  /// Each with the checksum it is fetching, because the wait only helps a
+  /// collection that wants the same text.
+  final Map<String, (String, Future<void>)> _inFlight = {};
 
   /// The tail of the merge queue. Downloads run side by side, but merges take
   /// turns: each one ATTACHes its fragment as `pack` around a transaction of
@@ -328,7 +413,14 @@ class PackService {
     void Function(int, int)? onProgress,
   }) {
     final running = _inFlight[fragment.id];
-    if (running != null) return running;
+    if (running case (final checksum, final done)) {
+      if (checksum == fragment.sha256) return done;
+      // An older or newer copy of it, asked for from another catalogue. Wait
+      // for that, however it ends, then see to the one asked for here.
+      return done
+          .catchError((_) {})
+          .then((_) => _ensureFragment(fragment, onProgress: onProgress));
+    }
 
     Future<void> run() async {
       final installed = await installedFragmentChecksums();
@@ -348,7 +440,7 @@ class PackService {
     final future = run().whenComplete(() {
       _inFlight.remove(fragment.id);
     });
-    _inFlight[fragment.id] = future;
+    _inFlight[fragment.id] = (fragment.sha256, future);
     return future;
   }
 
@@ -390,6 +482,14 @@ class PackService {
     }
   }
 
+  /// The longest a download of [bytes] is given in all, on top of the wait
+  /// for each piece of it. By size, at 4 KB a second, so that a large pack on
+  /// a poor connection still arrives and only one that is going nowhere, a
+  /// byte now and then, is given up on.
+  @visibleForTesting
+  static Duration deadlineFor(int bytes) =>
+      downloadTimeout + Duration(seconds: bytes ~/ 4096);
+
   Future<void> _download(
     Fragment fragment,
     File destination,
@@ -414,6 +514,8 @@ class PackService {
     // then its expanded copy as well is avoidable on a phone.
     final sink = destination.openWrite();
     var received = 0;
+    final waited = Stopwatch()..start();
+    final deadline = deadlineFor(fragment.bytes);
     try {
       // Bounded too. A connection that opens and then stalls mid-body would
       // otherwise hang on "Downloading…" as indefinitely as the catalogue
@@ -421,6 +523,16 @@ class PackService {
       await for (final chunk in response.stream.timeout(downloadTimeout)) {
         sink.add(chunk);
         received += chunk.length;
+        // Stopped as soon as it is known to be wrong, not once a server that
+        // never stops sending has filled the disk.
+        if (received > fragment.bytes) {
+          throw const PackException('A download was larger than it should be '
+              'and was discarded. Try again later.');
+        }
+        if (waited.elapsed > deadline) {
+          throw const PackException('The download was too slow to finish. '
+              'Check your connection and try again.');
+        }
         onProgress?.call(received, fragment.bytes);
       }
     } finally {
@@ -552,8 +664,11 @@ class PackService {
         .map((r) => r['fragment_id'] as String)
         .toSet();
 
-    final doomed = ownFragments.difference(stillNeeded);
+    // Fragments no installed collection needs, this one's and any that a
+    // download left behind when it failed partway and was never tried again:
+    // nothing else would ever remove those.
     final present = await installedFragments();
+    final doomed = ownFragments.union(present).difference(stillNeeded);
 
     await db.transaction((txn) async {
       for (final fragment in doomed) {

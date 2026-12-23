@@ -89,8 +89,16 @@ class PackProvider extends ChangeNotifier {
   /// already has every fragment "Augustine of Hippo" needs, and quoting a
   /// download that will not happen would be a lie the library tells routinely.
   int bytesToInstall(Collection collection) =>
-      _manifest?.bytesToInstall(collection, _fragments) ?? 0;
+      _manifest?.bytesToInstall(collection, _checksums) ?? 0;
   String? get error => _error;
+
+  /// [error], if it is about [id]'s own download or removal.
+  String? errorFor(String id) => _errors[id];
+
+  /// By collection, since several can be downloading at once and one failure
+  /// mustn't hide another.
+  final Map<String, String> _errors = {};
+
   bool get loading => _loading;
   /// Whether anything is downloading or being removed.
   bool get busy => _progress.isNotEmpty || _removingId != null;
@@ -111,17 +119,36 @@ class PackProvider extends ChangeNotifier {
   bool isInstalled(String id) => _installed.contains(id);
 
   /// Installed fragments the catalogue now offers in a newer version, such as
-  /// corrected text. Nothing replaces them until the reader chooses to:
-  /// `PackService.install` swaps a stale fragment, but an installed collection
-  /// otherwise only offers Remove, so without this a correction never reached
-  /// anyone who already had the text.
+  /// corrected text.
   Set<String> get staleFragments =>
       _manifest?.staleFragments(_checksums) ?? const {};
 
+  /// What this installed collection is missing: text the catalogue now offers
+  /// in a newer version, and text added to the collection since.
+  ///
+  /// Nothing fetches it until the reader chooses to. An installed collection
+  /// otherwise only offers Remove, so without this neither a correction nor an
+  /// addition reached anyone who already had the collection.
+  Set<String> _toUpdate(Collection collection) => isInstalled(collection.id)
+      ? _manifest?.fragmentsToFetch(collection, _checksums) ?? const {}
+      : const {};
+
   /// What updating this installed collection would download now.
-  int bytesToUpdate(Collection collection) => isInstalled(collection.id)
-      ? _manifest?.bytesToUpdate(collection, staleFragments) ?? 0
-      : 0;
+  int bytesToUpdate(Collection collection) =>
+      _manifest?.bytesOf(_toUpdate(collection)) ?? 0;
+
+  /// The installed collections by name, for a screen that has no catalogue to
+  /// list: offline, the reader still sees what they have and can remove it.
+  List<Collection> get installedCollections => [
+        for (final id in _installed)
+          Collection(
+            id: id,
+            name: nameOf(id),
+            description: '',
+            kind: CollectionKind.other,
+            fragments: const [],
+          ),
+      ]..sort((a, b) => a.name.compareTo(b.name));
 
   /// Installed collections with something newer to download.
   List<Collection> get collectionsToUpdate => [
@@ -134,11 +161,9 @@ class PackProvider extends ChangeNotifier {
   int get updateBytes {
     final manifest = _manifest;
     if (manifest == null) return 0;
-    final wanted = <String>{
-      for (final c in collectionsToUpdate)
-        ...c.fragments.where(staleFragments.contains),
-    };
-    return wanted.fold(0, (sum, id) => sum + (manifest.fragment(id)?.bytes ?? 0));
+    return manifest.bytesOf([
+      for (final c in manifest.collections) ..._toUpdate(c),
+    ]);
   }
 
   /// Brings every installed collection up to date, one at a time, stopping at
@@ -163,6 +188,7 @@ class PackProvider extends ChangeNotifier {
   Future<void> refresh() async {
     _loading = true;
     _error = null;
+    _errors.clear();
     notifyListeners();
 
     await _loadLocal();
@@ -177,6 +203,7 @@ class PackProvider extends ChangeNotifier {
     // Works taken out of the library leave the reader's device too. Runs
     // whenever the catalogue is fetched, which is at every launch; not while
     // a download is merging into the same tables.
+    final manifest = _manifest;
     final withdrawn = _manifest?.withdrawn ?? const <String>{};
     final traditions = _manifest?.withdrawnTraditions ?? const <String>{};
     try {
@@ -186,6 +213,15 @@ class PackProvider extends ChangeNotifier {
       }
     } catch (error) {
       _error = 'Could not remove content withdrawn from the library. $error';
+    }
+
+    // What the catalogue has added to an installed collection and the reader
+    // already holds. Not said if it fails: nothing they asked for did, and it
+    // runs again at the next refresh.
+    try {
+      if (!busy && manifest != null) await _service.adoptFragments(manifest);
+    } catch (error) {
+      debugPrint('Could not record what the collections hold: $error');
     } finally {
       _loading = false;
       notifyListeners();
@@ -199,7 +235,15 @@ class PackProvider extends ChangeNotifier {
     final running = _running[collection.id];
     if (running != null) return running;
     final manifest = _manifest;
-    if (manifest == null || _removingId != null) return Future.value();
+    // Said rather than passed over: null means it worked.
+    if (_removingId != null) {
+      return Future.value('Another collection is being removed. Try again '
+          'when that has finished.');
+    }
+    if (manifest == null) {
+      return Future.value('The list of available content has not loaded. '
+          'Check your connection and try again.');
+    }
 
     // A block, not an arrow: remove() returns this very future, and
     // whenComplete would wait for it, forever.
@@ -213,6 +257,7 @@ class PackProvider extends ChangeNotifier {
   Future<String?> _install(Collection collection, PackManifest manifest) async {
     _progress[collection.id] = 0;
     _error = null;
+    _errors.remove(collection.id);
     notifyListeners();
 
     String? failure;
@@ -233,10 +278,16 @@ class PackProvider extends ChangeNotifier {
           }
         },
       );
-      await _loadLocal();
     } catch (error) {
       failure = '$error';
-      _error = failure;
+      _error = _errors[collection.id] = failure;
+    }
+    try {
+      // After a failure too: the fragments merged before it are here to stay.
+      await _loadLocal();
+    } catch (error) {
+      failure ??= '$error';
+      _error = _errors[collection.id] = failure;
     } finally {
       _progress.remove(collection.id);
       notifyListeners();
@@ -248,13 +299,14 @@ class PackProvider extends ChangeNotifier {
     if (busy) return;
     _removingId = collection.id;
     _error = null;
+    _errors.remove(collection.id);
     notifyListeners();
 
     try {
       await _service.uninstall(collection.id);
       await _loadLocal();
     } catch (error) {
-      _error = '$error';
+      _error = _errors[collection.id] = '$error';
     } finally {
       _removingId = null;
       notifyListeners();

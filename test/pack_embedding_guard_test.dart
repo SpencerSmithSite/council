@@ -60,6 +60,10 @@ void main() {
     );
   }
 
+  final failsForWantOfAServer = throwsA(predicate(
+      (e) => !e.toString().contains('Update the app'),
+      'any failure but the compatibility one'));
+
   test('a pack built by a different embedding model is refused', () async {
     await expectLater(
       install('some-other-model-v9'),
@@ -80,26 +84,21 @@ void main() {
       () async {
     // It still fails — there is no server here to download from — but not with
     // the compatibility message, which is what this is checking.
-    try {
-      await install(DatabaseService.embeddingModel);
-    } catch (e) {
-      expect(e.toString(), isNot(contains('Update the app')));
-    }
+    await expectLater(install(DatabaseService.embeddingModel), failsForWantOfAServer);
   });
 
   test('a catalogue with no embedding model at all is still trusted', () async {
     // Older catalogues predate the field, and predate any model change with it.
-    try {
-      await install(null);
-    } catch (e) {
-      expect(e.toString(), isNot(contains('Update the app')));
-    }
+    await expectLater(install(null), failsForWantOfAServer);
   });
 
   test('the guard is checked before anything is downloaded', () async {
     // No client was given to this PackService, so reaching the network at all
     // would be a different error than the one expected.
-    await expectLater(install('mismatched'), throwsA(isA<PackException>()));
+    await expectLater(
+        install('mismatched'),
+        throwsA(isA<PackException>().having(
+            (e) => e.toString(), 'message', contains('Update the app'))));
     final rows = await corpus.query('installed_fragments');
     expect(rows, isEmpty);
   });

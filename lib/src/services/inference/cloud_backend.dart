@@ -95,36 +95,38 @@ enum CloudProvider {
   /// trailing slash, and the full `https://api.example.com/v1/chat/completions`.
   /// Plain http is allowed for a server on this machine or the local network
   /// (Maple's proxy, LM Studio).
-  static Uri? customEndpoint(String base) {
-    final root = _customRoot(base);
-    return root == null ? null : Uri.parse('$root/chat/completions');
-  }
+  ///
+  /// A query in the address (some services want `?api-version=…`) stays at the
+  /// end, after the part added here. A fragment means nothing to a server and
+  /// is dropped.
+  static Uri? customEndpoint(String base) =>
+      _customUrl(base, '/chat/completions');
 
   /// The model list URL for the address a reader typed (`GET …/models`).
-  static Uri? customModelsUrl(String base) {
-    final root = _customRoot(base);
-    return root == null ? null : Uri.parse('$root/models');
+  static Uri? customModelsUrl(String base) => _customUrl(base, '/models');
+
+  /// The server the address names, as `scheme://host:port`, or null if it
+  /// isn't an address. A saved key is only ever sent to the one it was
+  /// entered for.
+  static String? customOrigin(String base) {
+    final uri = _customUrl(base, '');
+    return uri == null ? null : '${uri.scheme}://${uri.host}:${uri.port}';
   }
 
-  static String? _customRoot(String base) {
-    var root = base.trim();
-    while (root.endsWith('/')) {
-      root = root.substring(0, root.length - 1);
-    }
-    const suffix = '/chat/completions';
-    if (root.toLowerCase().endsWith(suffix)) {
-      root = root.substring(0, root.length - suffix.length);
-    }
-    while (root.endsWith('/')) {
-      root = root.substring(0, root.length - 1);
-    }
-    final uri = Uri.tryParse(root);
+  static Uri? _customUrl(String base, String added) {
+    final uri = Uri.tryParse(base.trim());
     if (uri == null ||
         !(uri.scheme == 'http' || uri.scheme == 'https') ||
         uri.host.isEmpty) {
       return null;
     }
-    return root;
+    String trimmed(String path) => path.replaceFirst(RegExp(r'/+$'), '');
+    var path = trimmed(uri.path);
+    const suffix = '/chat/completions';
+    if (path.toLowerCase().endsWith(suffix)) {
+      path = trimmed(path.substring(0, path.length - suffix.length));
+    }
+    return uri.replace(path: '$path$added').removeFragment();
   }
 }
 
@@ -297,9 +299,9 @@ class CloudBackend implements InferenceBackend {
   Uri _uri() {
     if (_isCustom) return CloudProvider.customEndpoint(baseUrl)!;
     if (provider == CloudProvider.gemini) {
-      // Gemini puts the model in the path and the key in the query string.
+      // Gemini puts the model in the path.
       return Uri.parse(
-        '${provider.endpoint}/$model:streamGenerateContent?alt=sse&key=$apiKey',
+        '${provider.endpoint}/$model:streamGenerateContent?alt=sse',
       );
     }
     return Uri.parse(provider.endpoint);
@@ -320,7 +322,9 @@ class CloudBackend implements InferenceBackend {
           headers['Authorization'] = 'Bearer $apiKey';
         }
       case CloudProvider.gemini:
-        break; // key travels in the query string
+        // Never in the address, where Google's examples put it: addresses end
+        // up in error messages and logs, and a key has no business in either.
+        headers['x-goog-api-key'] = apiKey;
     }
     return headers;
   }
@@ -374,13 +378,19 @@ class CloudBackend implements InferenceBackend {
   }
 
   /// Pull the incremental text out of one decoded SSE payload.
-  String? _extractDelta(Map<String, dynamic> data) {
+  ///
+  /// Null for anything of another shape, whatever it is. A custom service can
+  /// send what it likes, and an unexpected event is one to skip rather than a
+  /// type error in the middle of an answer.
+  String? _extractDelta(Object? data) {
+    if (data is! Map) return null;
+    String? text(Object? value) => value is String ? value : null;
     switch (provider) {
       case CloudProvider.anthropic:
         if (data['type'] != 'content_block_delta') return null;
         final delta = data['delta'];
         if (delta is Map && delta['type'] == 'text_delta') {
-          return delta['text'] as String?;
+          return text(delta['text']);
         }
         return null;
 
@@ -389,15 +399,19 @@ class CloudBackend implements InferenceBackend {
       case CloudProvider.custom:
         final choices = data['choices'];
         if (choices is! List || choices.isEmpty) return null;
-        final delta = choices.first['delta'];
-        return delta is Map ? delta['content'] as String? : null;
+        final choice = choices.first;
+        final delta = choice is Map ? choice['delta'] : null;
+        return delta is Map ? text(delta['content']) : null;
 
       case CloudProvider.gemini:
         final candidates = data['candidates'];
         if (candidates is! List || candidates.isEmpty) return null;
-        final parts = candidates.first['content']?['parts'];
+        final candidate = candidates.first;
+        final content = candidate is Map ? candidate['content'] : null;
+        final parts = content is Map ? content['parts'] : null;
         if (parts is! List || parts.isEmpty) return null;
-        return parts.first['text'] as String?;
+        final part = parts.first;
+        return part is Map ? text(part['text']) : null;
     }
   }
 
@@ -487,8 +501,9 @@ class CloudBackend implements InferenceBackend {
     // always more useful than a status code.
     try {
       final decoded = jsonDecode(body);
+      final error = decoded is Map ? decoded['error'] : null;
       final message = decoded is Map
-          ? (decoded['error']?['message'] ?? decoded['message'])
+          ? (error is Map ? error['message'] : null) ?? decoded['message']
           : null;
       if (message is String && message.isNotEmpty) {
         return '$name: $message';

@@ -170,6 +170,10 @@ class AnnotationService {
   /// verse has no meaning the reader could act on, and leaving the old row
   /// behind would make "highlight, change your mind, highlight again" grow the
   /// database without ever changing what is on screen.
+  ///
+  /// [placeOf] says where the page shows a mark, or null for one it doesn't:
+  /// the words may have moved since its offsets were stored, or left the
+  /// passage, when those offsets fall on words it was never made on.
   Future<Highlight> addHighlight({
     required int contentUnitId,
     required int charStart,
@@ -179,28 +183,28 @@ class AnnotationService {
     String? sourceTitle,
     String? unitTitle,
     String? reference,
+    (int, int)? Function(Highlight)? placeOf,
   }) async {
     final db = await _db;
     final now = DateTime.now();
 
-    await db.delete(
-      'highlights',
-      where:
-          'unplaced != 1 AND content_unit_id = ? AND char_start < ? AND ? < char_end',
-      whereArgs: [contentUnitId, charEnd, charStart],
-    );
+    // One transaction, so the old mark goes only if the new one takes its
+    // place: recolouring a verse must never end with no mark at all.
+    final id = await db.transaction((txn) async {
+      await _clear(txn, contentUnitId, charStart, charEnd, placeOf);
 
-    final id = await db.insert('highlights', {
-      'content_unit_id': contentUnitId,
-      'char_start': charStart,
-      'char_end': charEnd,
-      'colour': colour,
-      'quote': quote,
-      'source_title': sourceTitle,
-      'unit_title': unitTitle,
-      'reference': reference,
-      'created_at': now.toIso8601String(),
-      'updated_at': now.toIso8601String(),
+      return txn.insert('highlights', {
+        'content_unit_id': contentUnitId,
+        'char_start': charStart,
+        'char_end': charEnd,
+        'colour': colour,
+        'quote': quote,
+        'source_title': sourceTitle,
+        'unit_title': unitTitle,
+        'reference': reference,
+        'created_at': now.toIso8601String(),
+        'updated_at': now.toIso8601String(),
+      });
     });
 
     return Highlight(
@@ -218,19 +222,33 @@ class AnnotationService {
     );
   }
 
-  /// Clear any highlight touching [charStart]–[charEnd]. Returns how many went.
+  /// Clear any highlight touching [charStart]–[charEnd], going by [placeOf]
+  /// as [addHighlight] does. Returns how many went.
   Future<int> removeHighlightsIn({
     required int contentUnitId,
     required int charStart,
     required int charEnd,
+    (int, int)? Function(Highlight)? placeOf,
   }) async {
     final db = await _db;
-    return db.delete(
-      'highlights',
-      where:
-          'unplaced != 1 AND content_unit_id = ? AND char_start < ? AND ? < char_end',
-      whereArgs: [contentUnitId, charEnd, charStart],
-    );
+    return db.transaction(
+        (txn) => _clear(txn, contentUnitId, charStart, charEnd, placeOf));
+  }
+
+  Future<int> _clear(Transaction txn, int contentUnitId, int charStart,
+      int charEnd, (int, int)? Function(Highlight)? placeOf) async {
+    final rows = await txn.query('highlights',
+        where: 'unplaced != 1 AND content_unit_id = ?',
+        whereArgs: [contentUnitId]);
+    final touching = [
+      for (final h in rows.map(Highlight.fromRow))
+        if (placeOf == null ? (h.charStart, h.charEnd) : placeOf(h)
+            case (final start, final end)
+            when start < charEnd && charStart < end)
+          h.id,
+    ];
+    if (touching.isEmpty) return 0;
+    return txn.delete('highlights', where: 'id IN (${touching.join(', ')})');
   }
 
   /// Store where corrected text has moved highlights and notes to, keyed by
@@ -324,6 +342,8 @@ class AnnotationService {
     String? sourceTitle,
     String? unitTitle,
     String? reference,
+    bool unplaced = false,
+    bool needsPlacement = false,
   }) async {
     final db = await _db;
     final now = DateTime.now();
@@ -333,6 +353,7 @@ class AnnotationService {
       'char_end': charEnd,
       'quote': quote,
       'body': body,
+      if (unplaced || needsPlacement) 'unplaced': unplaced ? 1 : 2,
       'source_title': sourceTitle,
       'unit_title': unitTitle,
       'reference': reference,
@@ -343,14 +364,16 @@ class AnnotationService {
     return Note.fromRow({...values, 'id': id});
   }
 
-  Future<void> updateNoteBody(int id, String body) async {
+  /// Stores [body], and says whether the note was there to store it in.
+  Future<bool> updateNoteBody(int id, String body) async {
     final db = await _db;
-    await db.update(
+    final changed = await db.update(
       'notes',
       {'body': body, 'updated_at': DateTime.now().toIso8601String()},
       where: 'id = ?',
       whereArgs: [id],
     );
+    return changed > 0;
   }
 
   Future<void> deleteNote(int id) async {

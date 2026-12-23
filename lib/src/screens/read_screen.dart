@@ -264,11 +264,26 @@ class _ReadScreenState extends State<ReadScreen> {
     }).toList();
   }
 
+  /// Which search is the latest. Typing, clearing the field, changing the
+  /// scope and searching again all take the next number, and a search that
+  /// finds itself superseded stops there: its results are for something the
+  /// reader is no longer asking.
+  int _latestSearch = 0;
+
+  /// Back to the shelf, dropping any search still running.
+  void _leaveResults() => setState(() {
+        _latestSearch++;
+        _searching = false;
+        _results = null;
+      });
+
   Future<void> _search(String text) async {
     if (text.trim().isEmpty) {
-      setState(() => _results = null);
+      _leaveResults();
       return;
     }
+    final search = ++_latestSearch;
+    bool superseded() => !mounted || _latestSearch != search;
     setState(() {
       _searching = true;
       _searchError = null;
@@ -293,11 +308,11 @@ class _ReadScreenState extends State<ReadScreen> {
           !scope.sourceIds.contains(scripture.sourceId)) {
         scripture = null;
       }
-      if (!mounted) return;
-      if (scripture != null && _query.text == text) _openScripture(scripture);
+      if (superseded()) return;
+      if (scripture != null) _openScripture(scripture);
 
-      var rows = await db.search(text, limit: 40, within: _scope);
-      if (!mounted) return;
+      var rows = await db.search(text, limit: 40, within: scope);
+      if (superseded()) return;
       // Off the main isolate: forty chapters compared word by word.
       final quote = await compute(_checkQuote, (
         query: text,
@@ -313,7 +328,7 @@ class _ReadScreenState extends State<ReadScreen> {
           ...?_packs?.catalogue.authors,
         }.toList(),
       ));
-      if (!mounted || _query.text != text) return;
+      if (superseded()) return;
       // The passage the verdict is about leads, so the card and the first
       // result agree.
       final lead = quote?.offered == true ? quote!.verdict.index : null;
@@ -339,7 +354,7 @@ class _ReadScreenState extends State<ReadScreen> {
         _searching = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (superseded()) return;
       setState(() {
         _results = const [];
         _searching = false;
@@ -369,7 +384,9 @@ class _ReadScreenState extends State<ReadScreen> {
   /// if its results are on screen.
   void _keepWithin(LibraryScope? scope) {
     setState(() => _scope = scope);
-    if (_results != null && _query.text.trim().isNotEmpty) _search(_query.text);
+    if ((_results != null || _searching) && _query.text.trim().isNotEmpty) {
+      _search(_query.text);
+    }
   }
 
   /// A shelf row's long press: search or ask within that work or its author.
@@ -436,12 +453,11 @@ class _ReadScreenState extends State<ReadScreen> {
                 ? 'Search the library'
                 : 'Search within ${_scope!.name}',
             leadingIcon: AppIcons.search,
-            onChanged: (_) => setState(() => _results = null),
+            onChanged: (_) => _leaveResults(),
             onSubmit: () => _search(_query.text),
             onClear: () {
               _query.clear();
-              _search('');
-              setState(() {});
+              _leaveResults();
             },
           ),
         ],

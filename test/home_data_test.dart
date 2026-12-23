@@ -97,6 +97,12 @@ void main() {
       },
       'junk',
       {'sourceId': 'x'},
+      {
+        'sourceId': 971,
+        'title': 'Another work',
+        'index': 0,
+        'at': 9007199254740991,
+      },
     ]));
     expect(entries.length, 1);
     expect(
@@ -108,6 +114,8 @@ void main() {
     expect(DailyVerses.dayOfYear(DateTime(2026, 1, 1)), 1);
     expect(DailyVerses.dayOfYear(DateTime(2026, 12, 31)), 365);
     expect(DailyVerses.dayOfYear(DateTime(2028, 12, 31)), 366);
+    // The first minute of a summer day, wherever this runs.
+    expect(DailyVerses.dayOfYear(DateTime(2026, 7, 1, 0, 1)), 182);
   });
 
   test('every bundled verse names a chapter and has text', () {
