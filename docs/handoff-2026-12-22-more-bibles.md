@@ -98,12 +98,13 @@ above, in the simulator and against the source file, was the text as published.
 
 | Finding | What was done | Do readers have the fault today? |
 |---|---|---|
-| The Geneva has lost letters | 828 corrections, each read in print (`tools/data/enggnv_corrections.json`; see `SOURCES.md`) | yes, in `corpus-v23` |
+| The Geneva has lost letters, and has typing slips | 1,017 corrections in 948 verses, each read in print (`tools/data/enggnv_corrections.json`; see `SOURCES.md`) | yes, in `corpus-v23` |
 | Fourteen notes on where a letter was written sat in its last verse | taken out by `tools/ingest_usfm.py` | yes, in `corpus-v23` |
 | *About this verse* could show another verse's commentaries in Young and Darby | no longer offered in either; issue 323 for mapping the verses, and for a few in Bibles already offered | no, the sheet isn't released |
 | "Noah", "young" or "Geneva" in a question named a Bible | a Bible is named by consecutive words of its name or by its translator's surname (`EntityRecogniser`, both apps) | yes, in the released app |
 | A passage named with a Bible comes from the King James | issue 324; it was so before this work | yes |
 | The tests passed empty and surplus verses | `bible_gaps` reports both, and the Geneva's own numbers are pinned | no |
+| The test missed some corrections being undone | it now sees every one | no |
 | The README's totals were old | taken from the `corpus-v23` manifest | no |
 
 **Publishing the corrected Geneva.** `enggnv_units.json` is ahead of the published
@@ -111,15 +112,16 @@ pack. The change rewrites published text under its own ids, so:
 
 1. On a copy of the corpus, with the text corrections:
    `python3 tools/correct_in_place.py --units tools/data/enggnv_units.json`, read
-   the report (the text of 494 of the 1,189 chapters changes, and none is added or
+   the report (the text of 574 of the 1,189 chapters changes, and none is added or
    removed), then again with `--write`.
    Then the remaining steps of *Publishing a corpus change* in `TODO.md`.
 2. `build_packs.py` will ask for a new id space (4 to 5). The packs ship with an
    app release that has it, and only on Captain's approval.
-3. **Before that release, issue 325:** every highlight of one, two or three
-   neighbouring verses in the changed chapters was made on the old text and
-   looked for in the new. All but 16 of 43,557 come back on their own verses. The
-   16 have corrections at both ends of a short quote.
+3. That release must also have the anchoring by verse number (issue 325, rule 4 in
+   `shared/golden/anchors/README.md`). Every mark on one, two or three
+   neighbouring verses, and on two with a gap, was made on the published text of
+   the changed chapters and looked for in the corrected one: all 65,426 come back
+   on their own verses. By their quotes alone, 372 would not.
 
 ## Tested
 

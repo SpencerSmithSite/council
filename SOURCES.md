@@ -1167,8 +1167,7 @@ Webster's "Pharoah" (Deuteronomy 6:21).
 an n or m and putting a stroke over the vowel before it. ebible.org's file has
 lost the letter wherever its copy had the stroke: "whe" for "when", "lad" for
 "land", "the" for "them". That made nonsense, or another word, in some 770
-verses. 828 corrections are listed place by place in
-`tools/data/enggnv_corrections.json`, and every one was read in a printed copy:
+verses. 828 corrections were made for it, and every one was read in a printed copy:
 
 - They were found by looking for words that the rest of the Geneva never or
   seldom has there and that an n or m makes right, with the King James verse
@@ -1182,12 +1181,26 @@ verses. 828 corrections are listed place by place in
 - The few that aren't a lost n or m ("form the and of saul" in Psalm 18) are
   typing slips in the same verses.
 
+**The Geneva's typing slips** (2026-12-23). A second search, over the whole text,
+looked for words found only once or twice that are a letter or two from a common
+one, words that don't fit beside five other English Bibles, names, and doubled
+words and commas. 503 places were read in the same two copies. 189 were slips and
+are corrected: "Noah, She, Ham" for "Shem", "fingers" for "singers", "thy wise
+Elisabet" for "wife", "vuto", "smelll". The other 314 stay, because a print has
+the file's word or it may be only a spelling of the time ("seperate", "Rabbath"
+beside "Rabbah", "went in in my sight" in Ezekiel 10:2). So don't "correct" those
+again without a print that shows more. A slip that makes another fitting word may
+still be there.
+
+Both sets are listed place by place in `tools/data/enggnv_corrections.json`: 1,017
+corrections in 948 verses.
+
 | Bible | scan (archive.org id) |
 |---|---|
 | Young | `holybibleconsist00youn`: Revised Edition, G. A. Young & Co., Edinburgh, 1898. The file agrees with it in 43 odd spellings, which supports the date given above |
 | Darby | `the-holy-bible-darby-translation`: G. Morrish, London, with a notice dated November 1889. New Testament also in `compiled-the-gospels-acts-epistles-and-book-of-revelation-commonly-called-the-new-testament` (Morrish, 1884) |
 | Webster | `TheHolyBible_201607`: Durrie & Peck, New Haven, 1833. Its text stops at Revelation 4, so "Isachar" (Revelation 7:7) rests on `cu31924029309725`, the New Testament of 1839 (S. Babcock, New Haven) |
-| Geneva | `biblethatisholys00bz`: the Deputies of Christopher Barker, London, 1599, with Tomson's New Testament. Fifteen places on leaves it has lost were read in `biblethatisholys00toms` (the same printers, 1595). Neither is the setting the file was typed from |
+| Geneva | `biblethatisholys00bz`: the Deputies of Christopher Barker, London, 1599, with Tomson's New Testament. Fifteen places on leaves it has lost, and doubtful ones, were read in `biblethatisholys00toms` (the same printers, 1595). Neither is the setting the file was typed from |
 
 **Clementine Vulgate:** ebible.org's `latVUC` is a complete text (73 books), but
 it would be the library's first work that isn't in English. Search by meaning and
