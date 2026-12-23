@@ -85,10 +85,9 @@ public struct BookmarkStore: Sendable {
     /// threw, so a single unreadable entry cost the reader every bookmark they
     /// had, and the next tap on a bookmark icon wrote that empty list back
     /// over the key, which made the loss permanent. One bad entry should cost
-    /// one bookmark. (It is dropped for good on the next write, as in Dart.)
-    /// A value that isn't a string, isn't JSON or isn't a JSON array reads as
-    /// no bookmarks, and is set aside under `unreadableKey` before anything is
-    /// written over it.
+    /// one bookmark. A value that isn't a string, isn't JSON or isn't a JSON
+    /// array reads as no bookmarks. Either way what was stored is set aside
+    /// under `unreadableKey` before anything is written over it.
     public func bookmarks() -> [Bookmark] {
         guard let text = defaults.object(forKey: Self.key) as? String,
               case .array(let entries)? = try? OrderedJSON.parse(Data(text.utf8))
@@ -136,15 +135,24 @@ public struct BookmarkStore: Sendable {
         defaults.set(value, forKey: Self.key)
     }
 
-    /// Where a list that can't be read at all is kept, so that the next
-    /// bookmark starts a new one without destroying it. As in Dart.
+    /// Where a list that can't be read, or not all of it, is kept, so that the
+    /// next change to the bookmarks doesn't destroy it. As in Dart.
     public static let unreadableKey = "bookmarks_unreadable"
+    /// The ones kept after the first, if it happens again.
+    public static let moreUnreadableKey = "bookmarks_unreadable_more"
 
     private func setAsideIfUnreadable() {
-        guard let stored = defaults.object(forKey: Self.key),
-              defaults.object(forKey: Self.unreadableKey) == nil else { return }
-        if let text = stored as? String, case .array? = try? OrderedJSON.parse(Data(text.utf8)) { return }
-        defaults.set(stored, forKey: Self.unreadableKey)
+        guard let stored = defaults.object(forKey: Self.key) else { return }
+        if let text = stored as? String, case .array(let entries)? = try? OrderedJSON.parse(Data(text.utf8)),
+           entries.allSatisfy({ Bookmark(json: $0) != nil }) { return }
+        guard let first = defaults.object(forKey: Self.unreadableKey) else {
+            defaults.set(stored, forKey: Self.unreadableKey)
+            return
+        }
+        let more = defaults.array(forKey: Self.moreUnreadableKey) ?? []
+        func same(_ kept: Any) -> Bool { (kept as? NSObject)?.isEqual(stored) ?? false }
+        guard !same(first), !more.contains(where: same) else { return }
+        defaults.set(more + [stored], forKey: Self.moreUnreadableKey)
     }
 
     private func save(_ list: [Bookmark]) {

@@ -35,6 +35,18 @@ private func good(_ id: Int, _ title: String, _ day: String) -> String {
         #expect(suite.defaults.string(forKey: BookmarkStore.unreadableKey) == #"[{"contentId":1,"#)
     }
 
+    /// Each list that can't be read is kept, not only the first, and one with
+    /// only some unreadable entries is kept whole.
+    @Test func everyUnreadableListIsKept() {
+        let partly = "[\(good(1, "Book I", "01")),42]"
+        for stored in ["first broken", "second broken", partly, "second broken"] {
+            storeRaw(stored)
+            store.add(contentId: 2, title: "Book II", source: "S", preview: nil)
+        }
+        #expect(suite.defaults.string(forKey: BookmarkStore.unreadableKey) == "first broken")
+        #expect(suite.defaults.stringArray(forKey: BookmarkStore.moreUnreadableKey) == ["second broken", partly])
+    }
+
     /// One unreadable entry must cost one bookmark. Each kind of damage the
     /// Dart casts reject, among good entries.
     @Test func oneMalformedEntryCostsOneBookmark() {
