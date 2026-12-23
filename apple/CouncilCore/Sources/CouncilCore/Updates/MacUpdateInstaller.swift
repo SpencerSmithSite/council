@@ -137,8 +137,7 @@ public struct MacUpdateInstaller: Sendable {
         } catch {
             outcome = nil
         }
-        await DiskImage.detach(mount)
-        try? FileManager.default.removeItem(at: mount)
+        await DiskImage.eject(mount)
 
         switch outcome {
         case nil:

@@ -1,5 +1,6 @@
 #if os(macOS)
 import Foundation
+import Synchronization
 import Testing
 @testable import CouncilCore
 
@@ -194,6 +195,41 @@ enum ThrowawayApps {
             Issue.record("expected the Finder fallback, got \(outcome)")
             return
         }
+    }
+
+    /// Two copies of Council updating at once share the folder the images are
+    /// mounted under. One that fails clears up after itself and leaves the
+    /// image the other is copying from.
+    @Test func aFailedMountLeavesAnotherUpdatesAlone() async throws {
+        let mounts = root.appending(path: "mounts", directoryHint: .isDirectory)
+        let detached = Mutex<[String]>([])
+        // Mounts as hdiutil does, in a folder of its own under the one it is
+        // given, then answers with `status`.
+        @Sendable func hdiutil(_ arguments: [String], status: Int32) throws -> ProcessRunner.Result {
+            guard arguments.first == "attach" else {
+                detached.withLock { $0.append(arguments.last ?? "") }
+                return ProcessRunner.Result(status: 0, output: Data(), errorText: "")
+            }
+            let under = URL(filePath: arguments[arguments.firstIndex(of: "-mountrandom")! + 1])
+            let mount = under.appending(path: "dmg.\(status)", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: mount, withIntermediateDirectories: true)
+            let plist = try PropertyListSerialization.data(
+                fromPropertyList: ["system-entities": [["mount-point": mount.path]]], format: .xml, options: 0)
+            return ProcessRunner.Result(status: status, output: plist, errorText: "")
+        }
+        let image = root.appending(path: "any.dmg")
+        let first = try await DiskImage.attach(image, under: mounts) { arguments, _ in
+            try hdiutil(arguments, status: 0)
+        }
+        await #expect(throws: DiskImage.Failure.self) {
+            _ = try await DiskImage.attach(image, under: mounts) { arguments, _ in try hdiutil(arguments, status: 1) }
+        }
+        #expect(FileManager.default.fileExists(atPath: first.path))
+        #expect(detached.withLock { $0.map { URL(filePath: $0).lastPathComponent } } == ["dmg.1"])
+        #expect(folderNames(mounts).count == 1, "the failed one's folder has gone")
+
+        await DiskImage.eject(first) { arguments, _ in try hdiutil(arguments, status: 0) }
+        #expect(noMountsLeft())
     }
 
     @Test func leftoversAreRemovedButNothingElse() throws {
