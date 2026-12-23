@@ -1,8 +1,8 @@
 # Handoff: four more English Bibles, 2026-12-22
 
 Prepared in a cloud session, which doesn't have the full corpus (issue 214).
-Loaded and packed on Captain's Mac the same day. **Not published yet, and the app
-check is not finished:** see *Left to do*.
+Loaded and packed on Captain's Mac the same day, and **published 2026-12-23
+(04:07 UTC) as `corpus-v23`**, the latest release, on Captain's approval.
 
 ## Done
 
@@ -62,29 +62,28 @@ In a separate test copy reading `dist/corpus-v23`:
 
 - all four are offered and install; only their four files were fetched, and no
   installed collection was offered an update;
-- Young's Romans 8:39 and Darby's Numbers 16:27 read right, and search finds
-  both word for word;
-- Darby's Psalm 119, John 1 and Romans 3 look right;
-- About This Verse opens in Young's, and is offered in Darby;
-- a King James highlight made before the install is unchanged in the app's data.
+- Genesis 1, Psalm 3, Psalm 119, John 1 and Romans 3 look right in each (about a
+  screen of each chapter, not every verse);
+- Young's Romans 8:39, Darby's Numbers 16:27, Webster's Luke 5:4 and the Geneva's
+  Psalm 75:1 read right, and a word-for-word search finds a verse in each;
+- About This Verse opens in Young's, Darby and Webster, and is not offered in the
+  Geneva;
+- a King James highlight made before the install is still in place.
 
-Once, search showed results for slightly less than the line typed, with Return
-pressed straight after typing. Typing it again was right. Cause not looked into.
+Once in six tries, search showed results for slightly less than the line typed,
+with Return pressed straight after typing. Typing it again was right. Cause not
+found.
 
 ## Left to do
 
-1. Finish the app check: Webster and the Geneva in the reader and in search,
-   About This Verse shown in Webster and **not** in the Geneva, and Young's
-   Psalm 119 and John 1.
-2. Publish `dist/corpus-v23` as the GitHub release `corpus-v23`, marked latest.
-3. Then the website's catalogue. The verse sheet's index
-   needs no rebuild: Bibles have no rows in it.
+- Merge the website's catalogue (914 works), a pull request in the website
+  repository. The verse sheet's index needs no rebuild: Bibles have no rows in it.
 
 - **The text corrections** (`docs/handoff-2026-12-22-text-corrections.md`, on
-  pull request 317) also add new ids after 216589. Whichever is loaded second
-  must start from the corpus and the id ledger the first one left, and its ids
-  move up. The Bibles only append, so they can be published as packs alone; the
-  corrections need an app release.
+  pull request 317) come next. They start from a copy of this corpus
+  (`~/Programming/council/more-bibles/assets/theology.db`) and this id ledger, so
+  their first new id is 221346. They change published text, so they need an app
+  release.
 
 ## Tested
 
@@ -105,7 +104,7 @@ pressed straight after typing. Typing it again was right. Cause not looked into.
 
 ## Not tested
 
-- Reading them in the Mac app or the Flutter app.
+- Reading them on a real device, in the Mac app or in the Flutter app.
 - The Geneva's words against a printed copy: its old spelling hides slips from
   the check used on the other three.
 
