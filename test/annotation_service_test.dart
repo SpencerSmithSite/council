@@ -115,6 +115,15 @@ void main() {
     ]);
     final note = (await annotations.notesFor(7)).single;
     expect([note.charStart, note.charEnd], [verse.start, verse.end]);
+
+    // Settled: a second read finds both in place and moves nothing.
+    final again = await anchoredHighlights(annotations,
+        contentUnitId: 7, passage: segmentPassage(after), content: after);
+    expect(again.map((h) => [h.id, h.charStart, h.charEnd]), [
+      [highlight.id, verse.start, verse.end]
+    ]);
+    final settled = (await annotations.notesFor(7)).single;
+    expect([settled.charStart, settled.charEnd], [verse.start, verse.end]);
   });
 
   group('highlights', () {

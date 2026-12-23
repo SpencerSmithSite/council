@@ -89,6 +89,10 @@ import Testing
         let movedNote = try #require(try await store.note(id: note.id))
         #expect(movedNote.charStart == verse.start)
         #expect(movedNote.charEnd == verse.end)
+
+        // Settled: a second read finds both in place and writes nothing.
+        #expect(try await store.anchoredHighlights(for: [7: passage])[7] == painted)
+        #expect(try await store.note(id: note.id) == movedNote)
     }
 
     @Test func anchoredHighlightsFollowTheNewPassageOrderOnFirstRead() async throws {

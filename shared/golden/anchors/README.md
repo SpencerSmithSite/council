@@ -32,12 +32,15 @@ by the segmenter on the same unit as it read before them. The v19 cases were cut
 once from the corpus before and after (`assets/theology.pre-v19.db.presafe` and
 `assets/theology.db` on the machine that built it): one short unit from each of
 24 sources whose letters didn't change, and the first ten short units whose
-words did. The `verses-geneva-*` cases are chapters of the Geneva Bible as
-corrected in December 2026, with marks made on the text of corpus v23: the
-sixteen of 43,557 that went to the wrong verse or were lost while only the quote
-was gone by (issue 325), and marks with a gap from the same chapters. With the
-reference, all 57,582 marks of one, two or three neighbouring verses, or of two
-verses with one between them, land on their own. To add a case, add its inputs by hand and run the update test.
+words did. The `verses-geneva-*` cases are chapters
+of the Geneva Bible as corrected in December 2026, with marks made on the text of
+corpus v23 that went to the wrong verse or were lost by an earlier rule: sixteen
+of one, two or three neighbouring verses, from when only the quote was gone by
+(issue 325), marks with a gap from the same chapters, and marks on verses far
+apart in four letters whose end notes were taken out. Their results are also
+checked against the page itself. `test/geneva_marks_test.dart` makes every verse
+and every pair of verses in every corrected chapter, which is too many to keep
+here. To add a case, add its inputs by hand and run the update test.
 
 ## Format
 
@@ -68,22 +71,25 @@ result}`: `start`, `end`, `quote` and `reference` as stored (`quote` may be
    `end`, `0 <= start < end <= length`, and the letters of `start..<end` are
    exactly the pieces: the first at the beginning, the last at the end, each
    middle one at its earliest after the one before and ending no later than
-   where the last begins.
-4. **Verses.** Otherwise the reference is asked. It names verses when it is, or
-   ends after its last `:` in, a list of numbers as `referenceFor` writes them:
-   one to three ASCII digits, or two such numbers joined by an en dash (every
-   number from the first to the last), set apart by a comma and a space. Each
-   number must be that of exactly one segment, and the segments must stand in
-   the order the numbers are named. The letters of those segments,
-   one after another, are compared with the letters of the pieces, one after
-   another. With `shorter` and `longer` the two lengths, `head` the letters they
-   begin with in common and `tail` the letters they end with in common after
-   those, they are the same passage when `shorter >= 12` and
-   `4·(head + tail) >= 3·shorter`, or when one becomes the other in at most
-   `longer / 4` (rounded down) letters put in, taken out or changed. Neither
-   may be empty. Then the result is `[first named segment's start, last named
-   segment's end]`, or `inPlace` if those are the stored offsets. Anything else:
-   the reference says nothing.
+   where the last begins. This settles it at once when a segment without a number
+   lies within `start..<end`: such a mark has only a title for a reference.
+   Otherwise rule 4 comes first, because words that read the same can have come to
+   stand exactly there, and this holds only if rule 4 says nothing.
+4. **Verses.** The reference names verses when it is, or ends after its last `:`
+   in, a list of numbers as `referenceFor` writes them: one to three ASCII digits,
+   or two such numbers joined by an en dash (every number from the first to the
+   last), set apart by a comma and a space, and always counting up. A list with a
+   range or a number that doesn't count up names none. Each number must be that of
+   exactly one segment. The letters of those segments, one after another in the
+   order of the page, are compared with the letters of the pieces, one after
+   another. Of the two, `longer` is cut to its first `2·shorter` letters, or to
+   its last, if it has more than that. They are the same passage when at least
+   half of the runs of three letters in `shorter` are in `longer` as cut, either
+   way: with `runs = shorter - 2`, which must be at least 1, and `shared` the
+   number of its runs that find an equal one not yet taken, `2·shared >= runs`.
+   Then the result is `[start of the first of the segments on the page, end of the
+   last]`, or `inPlace` if those are the stored offsets. Anything else: the
+   reference says nothing.
 5. **Search.** Otherwise every candidate is collected, as letter-index ranges
    in the whole passage: for each occurrence of the first piece, the middle
    pieces each at their earliest after the previous one, then every occurrence
@@ -96,14 +102,16 @@ result}`: `start`, `end`, `quote` and `reference` as stored (`quote` may be
    first in collection order winning ties.
 6. **Edges.** With no candidate, take `edge` = 32 when the quote has 64
    letters or more, else half its letters (rounded down) but at least 12.
+   `span` is the quote's letters, or for a quote of more than one piece the
+   letters between the stored `start` and `end` (`near.end − near.start`) if that
+   is more, since the quote leaves out what was skipped.
    `head` is the first `edge` letters of the first piece (all of it if
    shorter) and `tail` the last `edge` of the last piece. Pairs
    of a head occurrence and a tail occurrence at or after it, spanning between
-   half and twice the quote's total letters (`2·span >= total` and
-   `span <= 2·total`), are candidates chosen between as in 5. If there are none,
-   each head occurrence with the end `total` letters later (capped at the
+   half the quote's total letters and twice `span`, are candidates chosen between
+   as in 5. If there are none, each head occurrence with the end `span` letters later (capped at the
    passage's letters) is; failing that, each tail occurrence with the start
-   `total` letters earlier (floored at 0). Nothing found: `lost`. Collection
+   `span` letters earlier (floored at 0). Nothing found: `lost`. Collection
    order: heads outer, tails inner.
 7. **Snap.** The letter range becomes UTF-16 offsets (first letter's offset,
    one past the last letter's), then the first and last segments overlapping

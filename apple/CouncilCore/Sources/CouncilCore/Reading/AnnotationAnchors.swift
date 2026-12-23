@@ -24,9 +24,10 @@
 //
 // A mark made on numbered verses has something surer. Its reference names them
 // ("John 8:4–6"), and a correction in place never renumbers a verse, so those
-// verses are looked at first and taken if they still read much as the quote
-// does. That finds a verse corrected at both ends, and keeps the mark off a
-// refrain that reads the same a few verses away.
+// verses are looked at before anything else, and taken unless they no longer
+// have even half of the quote in common. However much was corrected, and
+// wherever in the selection, the mark stays on its verses and off a refrain
+// that reads the same a few verses away.
 //
 // Like PassageSegments.swift this works on UTF-16 code units throughout, and
 // decides what a letter is per code unit with no Unicode tables, so that it
@@ -81,9 +82,19 @@ public final class PassageAnchors {
             return valid ? .inPlace : .lost
         }
 
-        if inPlace(start, end, pieces) { return .inPlace }
-        let found = byVerse(reference, pieces)
-            ?? search(oldStart: start, oldEnd: end, pieces).flatMap { snap($0.start, $0.end) }
+        // The reference before the offsets: words that read the same can have
+        // come to stand exactly where the mark was. But a mark that takes in
+        // anything without a number has only a title for a reference, and any
+        // numbers in that are the title's own.
+        let exact = inPlace(start, end, pieces)
+        if exact, passage.segments.contains(where: { $0.number == nil && $0.start >= start && $0.end <= end }) {
+            return .inPlace
+        }
+        var found = byVerse(reference, pieces)
+        if found == nil {
+            if exact { return .inPlace }
+            found = search(oldStart: start, oldEnd: end, pieces).flatMap { snap($0.start, $0.end) }
+        }
         guard let snapped = found else { return .lost }
         if snapped.start == start && snapped.end == end { return .inPlace }
         return .moved(start: snapped.start, end: snapped.end)
@@ -186,27 +197,24 @@ public final class PassageAnchors {
 
     // MARK: Verses
 
-    /// The verses `reference` names, from the first one's start to the last
-    /// one's end, if the passage has each of them once, in the order named, and
-    /// together they still read much as the quote does. In a list whose item 8
-    /// stands before its item 4, "4, 8" doesn't say where the mark starts.
+    /// The verses `reference` names, from the start of the first on the page to
+    /// the end of the last, if the passage has each of them once and together
+    /// they still read as the quote could.
     private func byVerse(_ reference: String?, _ pieces: [[UInt16]]) -> (start: Int, end: Int)? {
-        let numbers = Self.verseNumbers(reference ?? "")
+        let numbers = Set(Self.verseNumbers(reference ?? ""))
         if numbers.isEmpty { return nil }
-        var verses: [PassageSegment] = []
-        for number in numbers {
-            let named = passage.segments.filter { $0.number == number }
-            guard named.count == 1 else { return nil }
-            if let before = verses.last, named[0].start < before.end { return nil }
-            verses.append(named[0])
-        }
+        let verses = passage.segments.filter { segment in segment.number.map(numbers.contains) ?? false }
+        // As many as were named, and none named twice: each once.
+        guard verses.count == numbers.count, Set(verses.map(\.number)).count == numbers.count,
+              let first = verses.first, let last = verses.last else { return nil }
         let now = verses.flatMap { Letters(units, from: $0.start, to: $0.end).units }
         guard Self.reads(now, pieces.flatMap { $0 }) else { return nil }
-        return (verses[0].start, verses[verses.count - 1].end)
+        return (first.start, last.end)
     }
 
     /// The verse numbers a reference ends in, as `PassageCitation.reference`
-    /// writes them (`Genesis 1:4–6, 9`), in order; empty when it names none.
+    /// writes them (`Genesis 1:4–6, 9`); empty when it names none. That only
+    /// ever counts up, so a list that doesn't isn't one of its own.
     /// Dart's `_verseNumbers`, whose pattern this reads by hand: numbers of one
     /// to three ASCII digits, or two of them joined by an en dash, set apart by
     /// a comma and a space.
@@ -235,65 +243,53 @@ public final class PassageAnchors {
                 guard let end = number() else { return [] }
                 last = end
             }
-            if last >= first { numbers.append(contentsOf: first...last) }
+            if last < first { return [] }
+            if let before = numbers.last, first <= before { return [] }
+            numbers.append(contentsOf: first...last)
             if i == units.count { return numbers }
             guard i + 1 < units.count, units[i] == 0x2C, units[i + 1] == 0x20 else { return [] }
             i += 2
         }
     }
 
-    /// Whether `now` is `then` with some of its words corrected: no more than
-    /// a quarter of the letters differ, or one is the other with something cut
-    /// from it or added (three quarters of the shorter, and at least 12
-    /// letters, is what they begin and end with in common).
+    /// Whether `now` could be `then` after corrections: at least half of the
+    /// runs of three letters in the shorter are in the other too.
+    ///
+    /// Counting runs rather than lining the two up means it doesn't matter
+    /// where the corrections are, how many verses apart, or whether a note was
+    /// taken out as well. One wrong letter costs three runs. Measured on the
+    /// Geneva Bible: its corrected verses keep 85% or more, verses with one
+    /// letter in twelve spoilt 76%, and a neighbouring verse has 20% at the
+    /// median.
+    ///
+    /// Any few words have most of their runs somewhere in a long enough text,
+    /// so where one is more than twice the other only that much of its
+    /// beginning, or of its end, is looked at: what a cut or an added note
+    /// would leave.
     static func reads(_ now: [UInt16], _ then: [UInt16]) -> Bool {
-        let shorter = min(now.count, then.count)
-        let longer = max(now.count, then.count)
-        if shorter == 0 { return false }
-        var head = 0
-        while head < shorter && now[head] == then[head] { head += 1 }
-        var tail = 0
-        while tail < shorter - head && now[now.count - 1 - tail] == then[then.count - 1 - tail] {
-            tail += 1
-        }
-        if shorter >= 12 && (head + tail) * 4 >= shorter * 3 { return true }
-        return within(Array(now[head..<(now.count - tail)]), Array(then[head..<(then.count - tail)]),
-                      limit: longer / 4)
+        let (shorter, longer) = now.count < then.count ? (now, then) : (then, now)
+        let most = shorter.count * 2
+        if longer.count <= most { return sharesHalf(shorter[...], longer[...]) }
+        return sharesHalf(shorter[...], longer.prefix(most)) || sharesHalf(shorter[...], longer.suffix(most))
     }
 
-    /// Whether `a` becomes `b` in at most `limit` letters put in, taken out or
-    /// changed. Tried with a narrow band first, since a correction is a few
-    /// letters in a passage of thousands.
-    private static func within(_ a: [UInt16], _ b: [UInt16], limit: Int) -> Bool {
-        if abs(a.count - b.count) > limit { return false }
-        var band = min(16, limit)
-        while true {
-            if distance(a, b, band: band) <= band { return true }
-            if band == limit { return false }
-            band = min(band * 4, limit)
+    private static func sharesHalf(_ shorter: ArraySlice<UInt16>, _ longer: ArraySlice<UInt16>) -> Bool {
+        let runs = shorter.count - 2
+        if runs < 1 { return false }
+        func run(_ of: ArraySlice<UInt16>, _ i: Int) -> UInt64 {
+            let at = of.startIndex + i
+            return UInt64(of[at]) << 32 | UInt64(of[at + 1]) << 16 | UInt64(of[at + 2])
         }
-    }
-
-    /// The letters it takes to make `a` into `b`, when that is at most `band`;
-    /// otherwise something more than `band`.
-    private static func distance(_ a: [UInt16], _ b: [UInt16], band: Int) -> Int {
-        let over = band + 1
-        var above = (0...b.count).map { min($0, over) }
-        var i = 1
-        while i <= a.count {
-            var row = [Int](repeating: over, count: b.count + 1)
-            if i <= band { row[0] = i }
-            var j = max(1, i - band)
-            let to = min(b.count, i + band)
-            while j <= to {
-                let best = min(above[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1), above[j] + 1, row[j - 1] + 1)
-                row[j] = min(best, over)
-                j += 1
-            }
-            above = row
-            i += 1
+        var left: [UInt64: Int] = [:]
+        for i in 0..<(longer.count - 2) { left[run(longer, i), default: 0] += 1 }
+        var shared = 0
+        for i in 0..<runs {
+            let key = run(shorter, i)
+            guard let n = left[key], n > 0 else { continue }
+            left[key] = n - 1
+            shared += 1
         }
-        return above[b.count]
+        return shared * 2 >= runs
     }
 
     // MARK: Matching
@@ -413,10 +409,13 @@ public final class PassageAnchors {
 
     /// The quote found by its opening and closing letters, for text whose
     /// words were corrected inside the quote itself. See the README's rule 6.
+    /// A quote with a gap leaves out what was skipped, so the most it spans is
+    /// judged by the letters its old offsets took in, if that is more.
     private func searchEdges(_ near: (Int, Int), _ pieces: [[UInt16]]) -> (start: Int, end: Int)? {
         let letters = all
         let hay = letters.units
         let length = pieces.reduce(0) { $0 + $1.count }
+        let span = pieces.count > 1 ? max(length, near.1 - near.0) : length
         let firstPiece = pieces[0]
         let lastPiece = pieces[pieces.count - 1]
         let edge = Self.edgeLength(length)
@@ -430,17 +429,17 @@ public final class PassageAnchors {
             for tailAt in tails where tailAt >= headAt {
                 let end = tailAt + tail.count
                 let found = end - headAt
-                if found * 2 >= length && found <= length * 2 {
+                if found * 2 >= length && found <= span * 2 {
                     pairs.append((headAt, end))
                 }
             }
         }
         var chosen = best(pairs, near)
         if chosen == nil {
-            chosen = best(heads.map { ($0, min($0 + length, hay.count)) }, near)
+            chosen = best(heads.map { ($0, min($0 + span, hay.count)) }, near)
         }
         if chosen == nil {
-            chosen = best(tails.map { (max($0 + tail.count - length, 0), $0 + tail.count) }, near)
+            chosen = best(tails.map { (max($0 + tail.count - span, 0), $0 + tail.count) }, near)
         }
         guard let chosen else { return nil }
         return (letters.at[chosen.0], letters.at[chosen.1 - 1] + 1)

@@ -51,8 +51,7 @@ void main() {
                     'start': a['start'],
                     'end': a['end'],
                     'quote': a['quote'],
-                    if (a.containsKey('reference'))
-                      'reference': a['reference'],
+                    if (a.containsKey('reference')) 'reference': a['reference'],
                     'result': _result(c['content'] as String, a),
                   },
               ],
@@ -87,6 +86,28 @@ void main() {
           expect(_result(c['content'] as String, annotations[i]),
               annotations[i]['result'],
               reason: '$id: annotation $i');
+        }
+      });
+    }
+  });
+
+  // Read off the page rather than from the code: a verse starts where its
+  // number does and ends with its line.
+  group('Geneva marks land on the verses their reference names', () {
+    for (final c in cases) {
+      final id = c['id'] as String;
+      if (!id.startsWith('verses-geneva-')) continue;
+      test(id, () {
+        final content = c['content'] as String;
+        for (final a
+            in (c['annotations'] as List).cast<Map<String, dynamic>>()) {
+          final verses = (a['reference'] as String).split(':').last;
+          final numbers = RegExp('[0-9]+').allMatches(verses);
+          final first = '\n$content'.indexOf('\n${numbers.first[0]}. ');
+          final last = '\n$content'.indexOf('\n${numbers.last[0]}. ');
+          final end = content.indexOf('\n', last);
+          expect(a['result'], [first, end < 0 ? content.length : end],
+              reason: a['reference'] as String);
         }
       });
     }
