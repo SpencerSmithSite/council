@@ -692,12 +692,19 @@ public final class PackService: Sendable {
     /// The `traditions` they were filed under go too, once nothing is filed
     /// under them (`purgeTraditions`).
     ///
+    /// With the catalogue to hand (`manifest`) each collection is first
+    /// recorded as holding what it lists now. One whose text has been
+    /// withdrawn can have been given other text the reader already has, and
+    /// isn't empty then.
+    ///
     /// Returns whether anything was removed. Safe to call on every refresh:
     /// once nothing withdrawn is left on the device it changes nothing.
     @discardableResult
-    public func removeWithdrawn(_ withdrawn: Set<String>, traditions: Set<String> = []) async throws -> Bool {
+    public func removeWithdrawn(_ withdrawn: Set<String>, traditions: Set<String> = [],
+                                manifest: PackManifest? = nil) async throws -> Bool {
         guard !withdrawn.isEmpty || !traditions.isEmpty else { return false }
         let (removed, changed) = try await database.write { db -> (Bool, Bool) in
+            if let manifest { try Self.reconcile(db, listed: manifest.collections) }
             let present = Set(try String.fetchAll(db, sql: "SELECT id FROM installed_fragments"))
             let doomed = present.intersection(withdrawn)
 

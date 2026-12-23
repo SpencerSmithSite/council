@@ -232,7 +232,8 @@ final class PackLibrary {
         guard catalogueWaits, let service, let manifest, !busy else { return }
         catalogueWaits = false
         do {
-            if try await service.removeWithdrawn(manifest.withdrawn, traditions: manifest.withdrawnTraditions) {
+            if try await service.removeWithdrawn(manifest.withdrawn, traditions: manifest.withdrawnTraditions,
+                                                 manifest: manifest) {
                 await loadInstalled()
             }
         } catch {
