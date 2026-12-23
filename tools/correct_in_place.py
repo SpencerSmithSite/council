@@ -37,8 +37,11 @@ incremental embedding pass would keep the old ones for the new text.
 The report separates *spacing* changes — identical once whitespace is ignored —
 from changes to the words themselves, and lists every source with the latter,
 so a correction that does more than it says is visible before it is written.
-Every unit that would go is named. `--changes FILE` writes each changed unit
-out whole, as it was and as it would be, for reading in full.
+Every unit that would go is named. `--changes FILE` writes out everything that
+would be written, as it was and as it would be, for reading in full: each unit's
+title, text and number, each work's terms and notes, and the checksum of every
+units file it came from. `--approved FILE` then writes that and nothing else. It
+refuses when anything in it would be different now.
 
 A work whose units file states other terms than the corpus records for it is
 listed too. `--rights` writes the new statement over the old one. One that is
@@ -53,6 +56,7 @@ Dry run by default.
 
 import argparse
 import difflib
+import hashlib
 import json
 import re
 import shutil
@@ -243,9 +247,14 @@ def main():
                         help="write the terms the units files state over the ones "
                              "recorded, where they differ")
     parser.add_argument("--changes", type=Path, metavar="FILE",
-                        help="write every changed and removed unit here, as JSON")
+                        help="write everything that would change here, as JSON")
+    parser.add_argument("--approved", type=Path, metavar="FILE",
+                        help="with --write: refuse unless what would be written is "
+                             "exactly what --changes wrote to this file")
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
+    if args.approved and args.replace:
+        parser.error("--approved doesn't cover what --replace rebuilds")
 
     conn = sqlite3.connect(args.db)
     by_url = {}
@@ -254,14 +263,18 @@ def main():
             by_url.setdefault(url, []).append((sid, title))
 
     updates, deletions, rebuilds = [], [], []
-    terms, changes = [], []
+    terms, changes, new_terms, inputs = [], [], [], []
+    renumbered = 0
     unmatched, spacing_units, text_units = [], 0, 0
     worded = {}          # source title -> units whose words changed
     sources_touched = 0
     shrunk = set()       # sources that lose units, to be resequenced
 
     for path in args.units:
-        for work in json.loads(path.read_text(encoding="utf-8")):
+        # Read once: what is checked and what is written are the same bytes.
+        held = path.read_bytes()
+        inputs.append({"file": path.name, "sha256": hashlib.sha256(held).hexdigest()})
+        for work in json.loads(held.decode("utf-8")):
             source_id = find_source(conn, work, by_url)
             if source_id is None:
                 unmatched.append(f"{work.get('title')}  ({path.name})")
@@ -272,6 +285,11 @@ def main():
             rights = rights_change(conn, source_id, work)
             if rights and (paired is not None or args.replace):
                 terms.append((source_id, work["title"], rights))
+                was = conn.execute("SELECT license, notes FROM sources WHERE id = ?",
+                                   (source_id,)).fetchone()
+                new_terms.append({"work": work["title"], "source": source_id,
+                                  "license": was[0], "notes": was[1],
+                                  "newLicense": rights[0], "newNotes": rights[1]})
             if paired is None:
                 rebuilds.append((source_id, work, len(old)))
                 continue
@@ -283,9 +301,11 @@ def main():
                     continue
                 updates.append((uid, unit))
                 changes.append({"work": work["title"], "id": uid, "change": "corrected",
-                                "title": title, "content": content,
-                                "newTitle": unit["title"], "newContent": unit["content"]})
+                                "number": number, "title": title, "content": content,
+                                "newNumber": unit.get("number"), "newTitle": unit["title"],
+                                "newContent": unit["content"]})
                 touched = True
+                renumbered += number != unit.get("number")
                 if squeeze(title) == squeeze(unit["title"]) and \
                         squeeze(content) == squeeze(unit["content"]):
                     spacing_units += 1
@@ -296,13 +316,16 @@ def main():
                 deletions.extend(row[0] for row in removed)
                 shrunk.add(source_id)
                 changes.extend({"work": work["title"], "id": row[0], "change": "removed",
-                                "title": row[2], "content": row[3]} for row in removed)
+                                "number": row[1], "title": row[2], "content": row[3]}
+                               for row in removed)
                 touched = True
             sources_touched += touched
 
     print(f"{sources_touched} sources to correct in place: {len(updates)} units "
           f"updated ({spacing_units} spacing only, {text_units} with changed "
           f"words), {len(deletions)} removed")
+    if renumbered:
+        print(f"{renumbered} of them get another number in their work")
     if worded:
         print("\nWords changed, not only spacing — check these are intended:")
         for title, units in sorted(worded.items()):
@@ -322,10 +345,12 @@ def main():
               f"recorded{'' if args.rights else ' (pass --rights to write them)'}:")
         for source_id, title, (rights, _) in terms:
             print(f"    {title[:46]:48} {rights}")
+    plan = {"inputs": inputs, "terms": new_terms,
+            "notCorrected": [work["title"] for _, work, _ in rebuilds], "changes": changes}
     if args.changes:
-        args.changes.write_text(json.dumps(changes, indent=1, ensure_ascii=False) + "\n",
+        args.changes.write_text(json.dumps(plan, indent=1, ensure_ascii=False) + "\n",
                                 encoding="utf-8")
-        print(f"\nEvery changed unit, as it was and as it would be -> {args.changes}")
+        print(f"\nEverything that would change, as it was and as it would be -> {args.changes}")
     if rebuilds:
         verb = "rebuilt under fresh ids" if args.replace else \
             "NOT corrected (pass --replace to rebuild them under fresh ids)"
@@ -344,6 +369,13 @@ def main():
               f"check the list above and pass --remove if they should go.")
         if args.write:
             sys.exit("Nothing was written.")
+
+    if args.approved:
+        approved = json.loads(args.approved.read_text(encoding="utf-8"))
+        other = [part for part in plan if approved.get(part) != plan[part]]
+        if other:
+            sys.exit(f"Nothing was written: not what {args.approved} says ({', '.join(other)}). "
+                     f"Report it again, and read it.")
 
     if not args.write:
         print("\ndry run — pass --write to apply")

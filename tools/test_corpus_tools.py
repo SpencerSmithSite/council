@@ -164,10 +164,10 @@ class CorrectingTheCorpus(unittest.TestCase):
         conn.commit()
         conn.close()
 
-    def run_tool(self, *options, replaced=None):
+    def run_tool(self, *options, replaced=None, rights="Edition of 1920", first=1):
         fixed = [text.replace("the first", "the 1st") for text in self.texts[:3]]
-        record = {"url": "u", "title": "Decrees", "rights": "Edition of 1920",
-                  "units": [{"number": i + 1, "title": f"Part {i + 1} of 3", "content": text}
+        record = {"url": "u", "title": "Decrees", "rights": rights,
+                  "units": [{"number": i + first, "title": f"Part {i + 1} of 3", "content": text}
                             for i, text in enumerate(replaced or fixed)]}
         parsed = self.folder / "units.json"
         parsed.write_text(json.dumps([record]), encoding="utf-8")
@@ -188,7 +188,7 @@ class CorrectingTheCorpus(unittest.TestCase):
         report = self.run_tool("--changes", str(changes))
         for i, text in enumerate(self.texts[3:]):
             self.assertRegex(report, rf"{103 + i}  Decrees: Part {4 + i}  .INDEX {i}\.")
-        listed = json.loads(changes.read_text(encoding="utf-8"))
+        listed = json.loads(changes.read_text(encoding="utf-8"))["changes"]
         self.assertEqual([c["id"] for c in listed], list(range(100, 108)))
         self.assertEqual({c["change"] for c in listed[3:]}, {"removed"})
         self.assertIn("the 1st", listed[1]["newContent"])
@@ -203,6 +203,45 @@ class CorrectingTheCorpus(unittest.TestCase):
         self.assertEqual([r[0] for r in self.rows("SELECT id FROM content_units")],
                          [100, 101, 102])
 
+    def test_only_what_was_approved_is_written(self):
+        """Whatever has changed since the report: the terms or a number alone,
+        words, or the corpus itself."""
+        report = str(self.folder / "changes.json")
+        self.run_tool("--changes", report)
+        written = json.loads(Path(report).read_text(encoding="utf-8"))
+        self.assertEqual(written["terms"], [{
+            "work": "Decrees", "source": 1,
+            "license": "Edition of 1947",
+            "notes": "From a library | Rights: Edition of 1947 | Ingested from u",
+            "newLicense": "Edition of 1920",
+            "newNotes": "From a library | Rights: Edition of 1920 | Ingested from u"}])
+        write = ("--remove", "--rights", "--approved", report, "--write")
+        before = self.rows("SELECT * FROM content_units"), self.rows("SELECT * FROM sources")
+        for other, part in (({"rights": "Changed after approval"}, "terms"), ({"first": 41}, "changes"),
+                            ({"replaced": self.texts[:3]}, "changes")):
+            with self.assertRaises(SystemExit) as stop:
+                self.run_tool(*write, **other)
+            self.assertIn(part, str(stop.exception))
+            self.assertEqual(before, (self.rows("SELECT * FROM content_units"),
+                                      self.rows("SELECT * FROM sources")))
+        conn = sqlite3.connect(self.db)
+        conn.execute("UPDATE sources SET notes = notes || ' | Seen since'")
+        conn.commit()
+        with self.assertRaises(SystemExit):
+            self.run_tool(*write)
+        conn.execute("UPDATE sources SET notes = replace(notes, ' | Seen since', '')")
+        conn.commit()
+        conn.close()
+        self.run_tool(*write)
+        self.assertEqual(self.rows("SELECT license FROM sources"), [("Edition of 1920",)])
+        self.assertEqual(len(self.rows("SELECT id FROM content_units")), 3)
+
+    def test_a_number_changed_by_itself_is_reported(self):
+        self.run_tool("--remove", "--write")
+        report = self.folder / "changes.json"
+        self.assertIn("another number", self.run_tool("--changes", str(report), first=41))
+        first = json.loads(report.read_text(encoding="utf-8"))["changes"][0]
+        self.assertEqual((first["number"], first["newNumber"]), (1, 41))
 
     def test_terms_stay_with_a_text_that_is_refused(self):
         other = "Of the invocation of saints, and of sacred images and relics, a decree. " * 3
@@ -495,10 +534,25 @@ class KeepingToTheText(unittest.TestCase):
             copr_htm="<p>This Bible is in the <b>Public\nDomain</b>. "
                      "That means that it is not copyrighted.</p>"))
         ingest_usfm.check_licence(archive(
-            copr_htm="It is not copyrighted and is in the public domain."))
+            copr_htm="This Bible is not copyrighted and is in the public domain."))
         ingest_usfm.check_licence(archive(
             copr_htm="<title>Copyright</title><h1>American Standard Version</h1>"
                      "<p>Public Domain</p>"), ingest_usfm.names_of("eng-asv"))
+        for page in ("Public Domain", "<h1>Copyright</h1><p>Public Domain</p>",
+                     "<h1>Holy Bible</h1><p>Public Domain</p>",
+                     "<h1>American Standard Version</h1><p>Public Domain</p>",
+                     "It is in the public domain.",
+                     *(f"This Bible is in the public domain. {limit}" for limit in (
+                         "This does not apply to this translation.",
+                         "That is not true of this edition.",
+                         "This applies to the original of 1901.",
+                         "It covers only the New Testament.",
+                         "The notes are excluded.", "This page is outdated.",
+                         "You may not copy it without asking for permission.",
+                         "Do not use it outside the United States.",
+                         "If you live in another country, its rights are held there."))):
+            self.assertFalse(ingest_usfm.states_public_domain(
+                page, ingest_usfm.names_of("eng-web")), page)
         for refused in (
                 archive(GEN_usfm="x"),
                 archive(copr_htm="Creative Commons Attribution-ShareAlike"),
@@ -541,6 +595,11 @@ class KeepingToTheText(unittest.TestCase):
             self.assertTrue(ingest_usfm.states_public_domain(page, names), edition)
         self.assertTrue(ingest_usfm.states_public_domain(
             "The World English Bible\u2122 is in the Public Domain.", ingest_usfm.names_of("eng-web")))
+        # What it asks of others is no limit to it.
+        self.assertTrue(ingest_usfm.states_public_domain(
+            "<title>World English Bible</title><p>Public Domain</p><p>You do not need to ask for "
+            "permission to copy it. All we ask is that if you change the actual text in any way, "
+            "you not call the result the World English Bible.</p>", ingest_usfm.names_of("eng-web")))
         self.assertFalse(ingest_usfm.states_public_domain(
             "The World English Bible is in the Public Domain.", ingest_usfm.names_of("eng-asv")))
 
@@ -669,7 +728,6 @@ case "$line" in
   sqlite3*) cat "$ROOT/count";;
   "python3 -c") echo "${LEDGER:-900}";;
   *correct_in_place.py*--write*) echo "900|472|40" > "$ROOT/count";;
-  *correct_in_place.py*) for f; do :; done; echo "${CHANGES:-same}" > "$f";;
   *load_ccel.py*) echo "906|478|41" > "$ROOT/count";;
 esac
 """
@@ -744,6 +802,7 @@ esac
         (tools / "data/id_ledger.json").write_text('{"maxUnitId": 900}')
         for name in ("adventist_holiness", "reformation"):
             for text, ready in (("dumb images, the Lord\x92s day", False),
+                                ("dumb images, in form\u0192", False),
                                 ("dump images, the Lord\u2019s day", False),
                                 ("dumb images, the Lord\u2019s day", True)):
                 (tools / "data" / f"{name}_units.json").write_text(json.dumps(
@@ -753,9 +812,15 @@ esac
     def test_only_the_changes_that_were_read_are_written(self):
         for stage in ("check", "report"):
             self.assertEqual(self.run_stage(stage)[0], 0)
-        code, ran = self.run_stage("write", CHANGES="others")
-        self.assertNotEqual(code, 0)
-        self.assertFalse([line for line in ran if "--write" in line])
+        code, ran = self.run_stage("write")
+        self.assertEqual(code, 0)
+        reported = ".cache/text-corrections/changes.json"
+        written = [line for line in ran if "--write" in line]
+        self.assertEqual(len(written), 1)
+        self.assertIn(f"--approved {reported} ", written[0])
+        # The tool refuses anything else, and the stage stops with it.
+        self.assertNotEqual(self.run_stage("write", fail="*--approved*")[0], 0)
+        self.assertNotEqual(self.run_stage("session-22")[0], 0)
 
     def test_the_bundled_library_goes_back_when_the_build_fails(self):
         for stage in self.STAGES[:5]:

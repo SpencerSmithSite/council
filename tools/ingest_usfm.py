@@ -253,28 +253,51 @@ DENIED = re.compile(r"\b(?:no|not|never|nor|none|neither|cannot|without|if|unles
 RESERVED = re.compile(r"\bcopyrighted\b|\u00a9|\brights (?:\w+ ){0,3}(?:reserved|retained)\b|"
                       r"\b(?:reserves?|retains?) (?:\w+ ){0,3}rights\b|"
                       r"\bcopyright (?:\(c\)|\d{4}|by\b|held\b|holders?\b|belongs\b)")
+# What limits it in a sentence of its own, wherever on the page that stands: "This
+# does not apply to this translation." What else a page asks is no limit: that a
+# changed text not go by the same name.
+SCOPE = re.compile(r"\b(?:appl(?:y|ies|ied|icable)|cover(?:s|ed)?|extends?|includ(?:e[sd]?|ing)|true|"
+                   r"valid|case|so|permi(?:t\w*|ssion)|licen[cs]\w*|rights?|free(?:ly)?|public|"
+                   r"cop(?:y\w*|ied|ies)|reproduc\w+|(?:re)?distribut\w+|(?:re)?publish\w*|sell|"
+                   r"sold|us(?:es?|ed|ing)|outside|countr(?:y|ies))\b")
+LIMITED = re.compile(r"\b(?:except\w*|exclud\w*|other than|apart from|incorrect|untrue|false|"
+                     r"mistaken|wrong|outdated|withdrawn|revoked|superseded)\b|"
+                     r"^(?:this|that|it|which)\b.*\b(?:applie[sd]|refer(?:s|red)|relate[sd]|"
+                     r"cover(?:s|ed)|extend(?:s|ed)|concern(?:s|ed))\b")
+NO_NEED = re.compile(r"\b(?:(?:do not|don't) (?:need|have to)|need not|without asking)"
+                     r"(?: \w+){0,3} permission\b")
 BLOCK_END = re.compile(r"</?(?:p|h\d|div|li|ul|ol|table|tr|t[dh]|title|br|hr|section|blockquote)\b[^>]*>",
                        re.I)
 
 
-def is_own_text(subject, names):
-    """Whether the subject of a sentence is the text itself, by name or as "this
-    translation", and nothing beside it."""
+def is_limit(sentence):
+    """Whether a sentence takes back or narrows what the page says elsewhere."""
+    rest = NO_NEED.sub(" ", sentence)
+    return bool(LIMITED.search(rest) or
+                SCOPE.search(rest) and re.search(rf"{DENIED.pattern}|\bonly\b", rest))
+
+
+def is_own_text(subject, names, by_name=False):
+    """Whether the subject of a sentence is the text itself, by name or (unless
+    `by_name`) as "this translation", and nothing beside it."""
     rest, named = subject, False
     for name in sorted((name.lower() for name in names), key=len, reverse=True):
         rest, found = re.subn(rf"\b{re.escape(name)}\b", " ", rest)
         named = named or found > 0
     words = re.findall(r"[^\W\d]+(?:'\w+)?", rest)
-    return (named or bool(OWN_TEXT.search(subject))) and set(words) <= FILLER
+    known = named or not by_name and bool(OWN_TEXT.search(subject))
+    return known and set(words) <= FILLER
 
 
 def states_public_domain(page, names=()):
     """Whether a licence page gives its own text to the public domain.
 
     One plain statement that the text (one of `names`, or "this Bible") is in it
-    or has been given to it, and nothing on the page that takes that back. A page
-    that only mentions the public domain, says it of something else, or claims
-    rights beside it is refused, whatever it may mean: it is for a person to read.
+    or has been given to it, and nothing on the page that takes that back or
+    limits it. "Public Domain" by itself says so only right under the edition's
+    own name. A page that only mentions the public domain, says it of something
+    else or of nothing named, or claims rights beside it is refused, whatever it
+    may mean: it is for a person to read.
     """
     words = unescape(re.sub(r"<[^>]+>", " ", BLOCK_END.sub(" . ", page)))
     words = re.sub(r"[\u2018\u2019]", "'", words)
@@ -285,20 +308,20 @@ def states_public_domain(page, names=()):
                    r"(?:,? and(?= is\b))?", " ", words)
     if RESERVED.search(words):
         return False
-    stated, before = False, None
+    stated, before = False, ""
     for sentence in (re.sub(r"\s+", " ", s).strip(" ,:") for s in re.split(r"[.!?;]", words)):
         if not sentence:
             continue
-        # A heading, or nothing, is before what the page says of its own text.
-        titled = before is None or is_own_text(before, names) or \
-            re.fullmatch(r"copyright|licen[cs]e|copyright and licen[cs]e", before)
-        before = sentence
+        above, before = before, sentence
+        if is_limit(sentence):
+            return False
         if "public domain" not in sentence:
             continue
         if DENIED.search(sentence):
             return False
-        if re.fullmatch(r"(?:it is )?(?:in the )?public domain", sentence):
-            stated = stated or bool(titled)
+        bare = re.fullmatch(r"(it is )?(?:in the )?public domain", sentence)
+        if bare:
+            stated = stated or is_own_text(above, names, by_name=not bare[1])
             continue
         said = GIVEN.fullmatch(sentence) or IS_ONE.fullmatch(sentence)
         stated = stated or bool(said and is_own_text(said["of"].strip(" ,"), names))

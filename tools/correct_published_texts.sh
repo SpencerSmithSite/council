@@ -63,8 +63,8 @@ live_numbers() {
   IFS='|' read -r LAST PASSAGES WORKS <<< "$numbers"
 }
 
-# Every units file is here, holds no control character where punctuation belongs,
-# and has the errata. A fresh parse of some of them has neither.
+# Every units file is here, holds no control character where punctuation belongs
+# (nor the florin sign that one was once taken for), and has the errata. A fresh parse of some of them has neither.
 repaired_units() {
   [ -f "$REFORMATION" ] \
     || stop "no $REFORMATION; set REFORMATION to the repaired copy, which is not in git"
@@ -73,11 +73,11 @@ import json, re, sys
 bad = False
 for path in sys.argv[2::2]:
     for work in json.load(open(path, encoding="utf-8")):
-        found = sum(len(re.findall("[\x80-\x9f]", f"{unit['title']} {unit['content']}"))
+        found = sum(len(re.findall("[\x80-\x9f\u0192]", f"{unit['title']} {unit['content']}"))
                     for unit in work["units"])
         if found:
             bad = True
-            print(f"{path}: {work['title']} has {found} control characters", file=sys.stderr)
+            print(f"{path}: {work['title']} has {found} characters that stand for others", file=sys.stderr)
 sys.exit(bad)
 PY
   python3 tools/apply_errata.py "${UNITS[@]}" --check \
@@ -125,11 +125,11 @@ case "${1:-}" in
   write)
     begin write
     unchanged_corpus
-    # Only what was read is written: the units files may have changed since.
-    python3 tools/correct_in_place.py --db "$DB" "${UNITS[@]}" --changes "$WORK/again.json" > /dev/null
-    cmp "$WORK/changes.json" "$WORK/again.json" \
-      || stop "the changes are not the ones reported; run \"report\" again and read them"
-    python3 tools/correct_in_place.py --db "$DB" "${UNITS[@]}" --remove --rights --write
+    # Only what was read is written, terms and numbers too. The tool compares and
+    # writes in one go, from one reading of the units files.
+    python3 tools/correct_in_place.py --db "$DB" "${UNITS[@]}" --remove --rights \
+      --approved "$WORK/changes.json" --write \
+      || stop "see above; if the changes are not the ones reported, run \"report\" again and read them"
     finish write
     ;;
 
