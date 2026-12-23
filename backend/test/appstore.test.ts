@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Deps } from "../src/env";
-import { call, makeAppStoreSigner, makeDeps, transaction, uid } from "./helpers";
+import { call, makeAppStoreSigner, makeDeps, testEnvWith, transaction, uid } from "./helpers";
 
 const clock = { now: Date.parse("2026-12-13T12:00:00Z") };
 let signer: Awaited<ReturnType<typeof makeAppStoreSigner>>;
@@ -69,9 +69,35 @@ describe("App Store purchases", () => {
     expect(signedIn.body.user.anonymous).toBe(false);
     expect(signedIn.body.user.id).toBe(anon.body.user.id);
     expect(signedIn.body.plan).toMatchObject({ ai: true, sync: true });
-    // Same account, so the device's earlier session carries on, now as a full account.
-    const me = await call(deps, "GET", "/v1/me", { token: anon.body.token });
-    expect(me.body.user.anonymous).toBe(false);
+    expect((await call(deps, "GET", "/v1/me", { token: signedIn.body.token })).body.user.anonymous).toBe(false);
+  });
+
+  it("leaves nothing that opens the account once the device that signed in signs out", async () => {
+    const tx = transaction({ productId: "site.spencersmith.council.both.monthly" });
+    const before = [(await post(tx)).body.token, (await post(tx)).body.token];
+    const identity_token = `${uid("apple")}|out@example.com`;
+    const signIn = async (token?: string) => (await call(deps, "POST", "/v1/auth/apple", { body: { identity_token }, token })).body.token;
+    const status = async (token: string) => (await call(deps, "GET", "/v1/me", { token })).status;
+    const first = await signIn(before[0]);
+    expect(await Promise.all(before.map(status))).toEqual([401, 401]);
+    // Signing in again on the same device replaces its session too; another device's stays.
+    const other = await signIn();
+    const again = await signIn(first);
+    expect(await Promise.all([first, again, other].map(status))).toEqual([401, 200, 200]);
+    await call(deps, "POST", "/v1/auth/sign-out", { token: again });
+    expect(await Promise.all([...before, first, again].map(status))).toEqual([401, 401, 401, 401]);
+    expect(await status(other)).toBe(200);
+  });
+
+  it("gives nothing for a practice purchase taken while Sandbox was allowed", async () => {
+    const tx = transaction({ environment: "Sandbox", productId: "site.spencersmith.council.both.monthly" });
+    const practice = testEnvWith({ APPSTORE_ENVIRONMENTS: "Production, Sandbox" });
+    const taken = await call(deps, "POST", "/v1/appstore/transactions", { body: { signed_transaction: await signer.sign(tx) }, env: practice });
+    expect(taken.body.plan).toMatchObject({ ai: true, sync: true });
+    const me = await call(deps, "GET", "/v1/me", { token: taken.body.token });
+    expect(me.body.plan).toMatchObject({ ai: false, sync: false, supporter: false, expires_at: null });
+    const question = { messages: [{ role: "user", content: "Who wrote Confessions?" }] };
+    expect((await call(deps, "POST", "/v1/ai/chat/completions", { body: question, token: taken.body.token })).status).toBe(402);
   });
 
   it("asks the other devices with a purchase to sign in once its buyer has", async () => {

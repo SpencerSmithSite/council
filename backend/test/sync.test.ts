@@ -90,6 +90,75 @@ describe("Sync", () => {
     }
   });
 
+  it("tells each retry from a fast clock from each new edit", async () => {
+    const { phone, mac } = await syncAccount();
+    const start = clock.now;
+    const at = (minutes: number) => start + minutes * 60 * 1000;
+    const body = async () => (await sync(mac, 0)).body.items[0].data?.body ?? null;
+    try {
+      const a = note("n1", at(60), "A");
+      const b = note("n1", at(120), "B");
+      await sync(phone, 0, [a]);
+      clock.now = at(1);
+      await sync(phone, 0, [b]);
+      expect(await body()).toBe("B");
+      // Newer than B by the server's clock, though it gives an earlier time.
+      clock.now = at(2);
+      await sync(mac, 0, [note("n1", at(45), "C")]);
+      expect(await body()).toBe("C");
+      for (const minutes of [3, 55, 130, 600]) {
+        clock.now = at(minutes);
+        for (const old of [a, b]) await sync(phone, 0, [old]);
+        expect(await body()).toBe("C");
+      }
+    } finally {
+      clock.now = start;
+    }
+  });
+
+  it("does not bring a deleted note back with a retry, nor delete one twice", async () => {
+    const { phone, mac } = await syncAccount();
+    const start = clock.now;
+    const at = (minutes: number) => start + minutes * 60 * 1000;
+    const row = async () => (await sync(mac, 0)).body.items[0];
+    try {
+      const written = { kind: "note", id: "n1", updated_at: at(60), data: { body: "A", at: { unit: 1, start: 2 } } };
+      const gone = { kind: "note", id: "n1", updated_at: at(90), deleted: true };
+      await sync(phone, 0, [written]);
+      clock.now = at(1);
+      await sync(phone, 0, [gone]);
+      clock.now = at(58);
+      // The same edit, its keys written in another order.
+      await sync(phone, 0, [{ ...written, data: { at: { start: 2, unit: 1 }, body: "A" } }]);
+      expect((await row()).deleted).toBe(true);
+      await sync(mac, 0, [note("n1", at(58) + 1, "again")]);
+      clock.now = at(85);
+      await sync(phone, 0, [gone]);
+      expect((await row()).data).toEqual({ body: "again" });
+    } finally {
+      clock.now = start;
+    }
+  });
+
+  it("remembers a bounded number of edits from a fast clock, and forgets those that can't win", async () => {
+    const { phone, mac } = await syncAccount();
+    const userId = (await call(deps, "GET", "/v1/me", { token: mac })).body.user.id;
+    const held = () => env.DB.prepare("SELECT COUNT(*) AS n FROM sync_ahead WHERE user_id = ?").bind(userId).first("n");
+    const start = clock.now;
+    try {
+      for (let i = 0; i < 55; i++) {
+        clock.now = start + i;
+        await sync(phone, 0, [note("n1", start + 3_600_000 + i, `edit ${i}`)]);
+      }
+      expect(await held()).toBe(50);
+      clock.now = start + 2 * 3_600_000;
+      await sync(phone, 0, [note("n1", clock.now, "later")]);
+      expect(await held()).toBe(0);
+    } finally {
+      clock.now = start;
+    }
+  });
+
   it("treats a clock far in the future as now", async () => {
     const { phone } = await syncAccount();
     const r = await sync(phone, 0, [note("n1", clock.now + 365 * 864e5, "future")]);

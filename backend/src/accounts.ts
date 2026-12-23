@@ -128,8 +128,10 @@ export async function isAnonymous(db: D1Database, userId: string): Promise<boole
  * switches accounts rather than joining the two.
  *
  * Any device with the same purchase can hold a session on the anonymous
- * account. When it becomes someone's full account, only the device that signed
- * in keeps its session; the others are asked to sign in too.
+ * account. When it becomes someone's full account all of those end, and the
+ * device that signed in goes on with the one made here; the others are asked to
+ * sign in too. The session a device signs in with always ends, so that signing
+ * out afterwards leaves nothing behind that still opens the account.
  */
 export async function signIn(
   env: Env,
@@ -168,9 +170,7 @@ export async function signIn(
     .prepare("UPDATE users SET email = COALESCE(email, ?), name = COALESCE(name, ?) WHERE id = ?")
     .bind(claims.email ?? null, claims.name ?? null, userId)
     .run();
-  if (current && current.userId !== userId) {
-    await db.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(current.tokenHash).run();
-  }
+  if (current) await db.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(current.tokenHash).run();
   return { token: await issueSession(db, userId, now), userId, created };
 }
 
@@ -182,7 +182,7 @@ export async function signIn(
 async function promote(db: D1Database, provider: Provider, subject: string, current: Session, now: number) {
   const from = current.userId;
   await db.batch([
-    db.prepare(`DELETE FROM sessions WHERE user_id = ? AND token_hash <> ? AND ${STILL_ANONYMOUS}`).bind(from, current.tokenHash, from),
+    db.prepare(`DELETE FROM sessions WHERE user_id = ? AND ${STILL_ANONYMOUS}`).bind(from, from),
     // The purchase alone no longer opens this account.
     db.prepare(`DELETE FROM identities WHERE user_id = ? AND provider = 'appstore' AND ${STILL_ANONYMOUS}`).bind(from, from),
     db
@@ -227,6 +227,7 @@ export function deleteUserStatements(db: D1Database, userId: string): D1Prepared
   return [
     db.prepare("UPDATE subscriptions SET user_id = NULL WHERE user_id = ?").bind(userId),
     db.prepare("DELETE FROM sync_items WHERE user_id = ?").bind(userId),
+    db.prepare("DELETE FROM sync_ahead WHERE user_id = ?").bind(userId),
     db.prepare("DELETE FROM sync_counters WHERE user_id = ?").bind(userId),
     db.prepare("DELETE FROM ai_usage WHERE user_id = ?").bind(userId),
     db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId),
@@ -246,14 +247,20 @@ export interface Entitlements {
   expiresAt: number | null;
 }
 
-export async function entitlementsFor(db: D1Database, userId: string, now: number): Promise<Entitlements> {
-  const { results } = await db
+/**
+ * What an account's plans give it. An App Store plan counts only while its
+ * environment is one the Worker accepts: a practice purchase taken before
+ * Sandbox was refused gives nothing now.
+ */
+export async function entitlementsFor(env: Env, userId: string, now: number): Promise<Entitlements> {
+  const { results } = await env.DB
     .prepare(
       `SELECT source, original_id, product_id, expires_at, is_trial, ai_period, ai_micro_usd
-       FROM subscriptions WHERE user_id = ? AND revoked = 0 AND expires_at > ?
+       FROM subscriptions WHERE user_id = ?1 AND revoked = 0 AND expires_at > ?2
+         AND (source <> 'appstore' OR environment IN (SELECT value FROM json_each(?3)))
        ORDER BY is_trial, source, original_id`,
     )
-    .bind(userId, now)
+    .bind(userId, now, JSON.stringify(list(env.APPSTORE_ENVIRONMENTS)))
     .all<{
       source: string;
       original_id: string;

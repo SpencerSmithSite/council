@@ -1,7 +1,7 @@
 import { entitlementsFor, isAnonymous, requireSession } from "./accounts";
 import { SYNC_KINDS, SYNC_MAX_CHANGES, SYNC_MAX_ITEM_BYTES, SYNC_MAX_PULL } from "./config";
 import type { Deps, Env } from "./env";
-import { HttpError, byteLength, json, readJson } from "./http";
+import { HttpError, byteLength, json, readJson, sha256Hex } from "./http";
 
 interface Change {
   kind: string;
@@ -13,6 +13,9 @@ interface Change {
 
 /** A device clock this far ahead is treated as now, so one bad clock can't win every edit forever. */
 const MAX_CLOCK_LEAD_MS = 10 * 60 * 1000;
+
+/** Edits from ahead of the clock remembered for each row, the latest to arrive. */
+const MAX_AHEAD = 50;
 
 /**
  * POST /v1/sync. The device sends the rows it changed since its last sync
@@ -29,14 +32,14 @@ export async function sync(request: Request, env: Env, deps: Deps): Promise<Resp
   if (await isAnonymous(db, session.userId)) {
     throw new HttpError(403, "sign_in_required", "Sign in with Apple or Google to sync.");
   }
-  const plan = await entitlementsFor(db, session.userId, now);
+  const plan = await entitlementsFor(env, session.userId, now);
   if (!plan.sync) throw new HttpError(402, "subscription_required", "Sync needs a Council Sync subscription.");
 
   const body = await readJson<{ since?: unknown; changes?: unknown }>(request, 8 * 1024 * 1024);
   const since = typeof body.since === "number" && Number.isFinite(body.since) && body.since >= 0 ? Math.floor(body.since) : 0;
-  const changes = validate(body.changes ?? [], now);
+  const changes = await withEdits(validate(body.changes ?? [], now));
 
-  let refused: ReturnType<typeof validate> = [];
+  let refused: typeof changes = [];
   if (changes.length > 0) {
     const n = changes.length;
     const statements: D1PreparedStatement[] = [
@@ -50,17 +53,16 @@ export async function sync(request: Request, env: Env, deps: Deps): Promise<Resp
         db
           .prepare(
             // An edit from a fast clock is taken as now, so sent again later it
-            // would look newer than what came between. `clamped_from` keeps the
-            // time the device gave, which a retry repeats and a new edit doesn't.
-            `INSERT INTO sync_items (user_id, kind, id, updated_at, deleted, data, seq, clamped_from)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, (SELECT seq FROM sync_counters WHERE user_id = ?1) - ?7, ?8)
+            // would look newer than what came between. Each is remembered as it
+            // was sent, and the same one is not taken twice.
+            `INSERT INTO sync_items (user_id, kind, id, updated_at, deleted, data, seq)
+             SELECT ?1, ?2, ?3, ?4, ?5, ?6, (SELECT seq FROM sync_counters WHERE user_id = ?1) - ?7
+             WHERE NOT EXISTS (SELECT 1 FROM sync_ahead
+                               WHERE user_id = ?1 AND kind = ?2 AND id = ?3 AND edit = ?8)
              ON CONFLICT (user_id, kind, id) DO UPDATE SET
                updated_at = excluded.updated_at, deleted = excluded.deleted,
-               data = excluded.data, seq = excluded.seq,
-               clamped_from = MAX(excluded.clamped_from, sync_items.clamped_from)
-             WHERE excluded.updated_at > sync_items.updated_at
-               AND ?9 <> sync_items.clamped_from
-               AND (excluded.clamped_from = 0 OR excluded.clamped_from > sync_items.clamped_from)`,
+               data = excluded.data, seq = excluded.seq
+             WHERE excluded.updated_at > sync_items.updated_at`,
           )
           .bind(
             session.userId,
@@ -70,11 +72,43 @@ export async function sync(request: Request, env: Env, deps: Deps): Promise<Resp
             change.deleted ? 1 : 0,
             change.data,
             n - 1 - i,
-            change.sent_at > change.updated_at ? change.sent_at : 0,
-            change.sent_at,
+            change.edit,
           ),
       );
     });
+    // Whether it was taken or not: one that lost must not win later either.
+    const ahead = changes.filter((change) => change.sent_at > change.updated_at);
+    for (const change of ahead) {
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO sync_ahead (user_id, kind, id, edit, sent_at) VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT DO NOTHING`,
+          )
+          .bind(session.userId, change.kind, change.id, change.edit, change.sent_at),
+      );
+    }
+    statements.push(
+      // Once a row is as new as the time an edit gave, that edit can't win again.
+      db
+        .prepare(
+          `DELETE FROM sync_ahead WHERE user_id = ?1 AND sent_at <=
+             (SELECT updated_at FROM sync_items s
+              WHERE s.user_id = ?1 AND s.kind = sync_ahead.kind AND s.id = sync_ahead.id)`,
+        )
+        .bind(session.userId),
+    );
+    if (ahead.length > 0) {
+      statements.push(
+        db
+          .prepare(
+            `DELETE FROM sync_ahead WHERE rowid IN (SELECT rowid FROM
+               (SELECT rowid, ROW_NUMBER() OVER (PARTITION BY kind, id ORDER BY rowid DESC) AS n
+                FROM sync_ahead WHERE user_id = ?) WHERE n > ?)`,
+          )
+          .bind(session.userId, MAX_AHEAD),
+      );
+    }
     const outcomes = await db.batch(statements);
     refused = changes.filter((_, i) => outcomes[i + 2].meta.changes === 0);
   }
@@ -123,6 +157,25 @@ async function rowsFor(db: D1Database, userId: string, wanted: { kind: string; i
     .bind(userId, JSON.stringify(missing))
     .all<Row>();
   return results;
+}
+
+/** Each change with a hash of it as the device sent it, which a retry repeats and a new edit doesn't. */
+async function withEdits(changes: ReturnType<typeof validate>) {
+  return Promise.all(
+    changes.map(async (change) => ({
+      ...change,
+      edit: await sha256Hex(JSON.stringify([change.sent_at, change.deleted, change.data === null ? null : sorted(JSON.parse(change.data))])),
+    })),
+  );
+}
+
+/** The same JSON with every object's keys in order, since an app may write them in another one the next time. */
+function sorted(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sorted);
+  if (value === null || typeof value !== "object") return value;
+  return Object.entries(value)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([key, held]) => [key, sorted(held)]);
 }
 
 /** `sent_at` is the time the device gave; `updated_at` what the server takes it as. */

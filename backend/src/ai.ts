@@ -1,7 +1,7 @@
-import { entitlementsFor, requireSession, type Entitlements } from "./accounts";
+import { entitlementsFor, requireSession, type Entitlements, type Session } from "./accounts";
 import { AI_MAX_INPUT_CHARS, AI_MODEL, AI_MONTHLY_CAP_MICRO_USD, TRIAL_QUESTION_CAP } from "./config";
 import type { ChatRequest, ChatStream, Deps, Env } from "./env";
-import { HttpError, monthOf, readJson, startOfNextMonth } from "./http";
+import { HttpError, byteLength, monthOf, readJson, startOfNextMonth } from "./http";
 
 interface OpenAiMessage {
   role: string;
@@ -86,6 +86,9 @@ export async function usageFor(db: D1Database, userId: string, now: number, plan
 /** One question's place under the month's cap (and the trial's), taken before it is asked. */
 interface Hold {
   userId: string;
+  /** The session it was asked with, which has to be there still. */
+  tokenHash: string;
+  now: number;
   period: string;
   plan: AiSubscription;
   trial: boolean;
@@ -95,28 +98,34 @@ interface Hold {
 /**
  * Takes the question's likely cost off the month before asking it, so that
  * questions sent at the same moment can't all pass on the same total. Returns
- * which limit is reached, if one is.
+ * which limit is reached, if one is, or "gone" when the plan is no longer this
+ * account's as it was read: a question can take a while to arrive, and the plan
+ * can end or pass to someone else meanwhile.
  */
-async function takeHold(db: D1Database, hold: Hold): Promise<"month" | "trial" | null> {
-  const { userId, period, plan, trial, microUsd } = hold;
+async function takeHold(db: D1Database, hold: Hold): Promise<"month" | "trial" | "gone" | null> {
+  const { userId, tokenHash, now, period, plan, trial, microUsd } = hold;
+  const stillTheirs = `source = ?1 AND original_id = ?2 AND user_id = ?3 AND revoked = 0 AND expires_at > ?4 AND is_trial = ?5
+         AND EXISTS (SELECT 1 FROM sessions WHERE token_hash = ?6 AND user_id = ?3)`;
+  const asked = [plan.source, plan.originalId, userId, now, trial ? 1 : 0, tokenHash];
   const onPlan = await db
     .prepare(
       `UPDATE subscriptions SET
-         trial_questions = trial_questions + ?1,
-         ai_micro_usd = CASE WHEN ai_period = ?2 THEN ai_micro_usd ELSE 0 END + ?3,
-         ai_period = ?2
-       WHERE source = ?4 AND original_id = ?5
-         AND (?1 = 0 OR trial_questions < ?6)
-         AND (ai_period IS NULL OR ai_period < ?2 OR (ai_period = ?2 AND ai_micro_usd + ?3 <= ?7))`,
+         trial_questions = trial_questions + ?5,
+         ai_micro_usd = CASE WHEN ai_period = ?7 THEN ai_micro_usd ELSE 0 END + ?8,
+         ai_period = ?7
+       WHERE ${stillTheirs}
+         AND (?5 = 0 OR trial_questions < ?9)
+         AND (ai_period IS NULL OR ai_period < ?7 OR (ai_period = ?7 AND ai_micro_usd + ?8 <= ?10))`,
     )
-    .bind(trial ? 1 : 0, period, microUsd, plan.source, plan.originalId, TRIAL_QUESTION_CAP, AI_MONTHLY_CAP_MICRO_USD)
+    .bind(...asked, period, microUsd, TRIAL_QUESTION_CAP, AI_MONTHLY_CAP_MICRO_USD)
     .run();
   if (onPlan.meta.changes === 0) {
     const row = await db
-      .prepare("SELECT trial_questions FROM subscriptions WHERE source = ? AND original_id = ?")
-      .bind(plan.source, plan.originalId)
+      .prepare(`SELECT trial_questions FROM subscriptions WHERE ${stillTheirs}`)
+      .bind(...asked)
       .first<{ trial_questions: number }>();
-    return trial && (row?.trial_questions ?? 0) >= TRIAL_QUESTION_CAP ? "trial" : "month";
+    if (!row) return "gone";
+    return trial && row.trial_questions >= TRIAL_QUESTION_CAP ? "trial" : "month";
   }
   const giveBack = () => planAdjustment(db, hold, -microUsd, trial ? -1 : 0).run();
   const onAccount = await db
@@ -138,6 +147,27 @@ async function takeHold(db: D1Database, hold: Hold): Promise<"month" | "trial" |
     return "month";
   }
   return null;
+}
+
+async function requirePlan(env: Env, userId: string, now: number) {
+  const plan = await entitlementsFor(env, userId, now);
+  if (!plan.ai || !plan.aiSubscription) throw new HttpError(402, "subscription_required", "Council AI needs a Council AI subscription.");
+  return { subscription: plan.aiSubscription, trial: plan.aiTrialOnly };
+}
+
+/** The hold for a question, and the limit that kept it from being taken, if one did. */
+async function holdFor(env: Env, deps: Deps, session: Session, chat: ChatRequest) {
+  for (let tries = 0; ; tries++) {
+    const now = deps.now();
+    const { subscription: plan, trial } = await requirePlan(env, session.userId, now);
+    const hold: Hold = { ...session, now, period: monthOf(now), plan, trial, microUsd: highestCost(chat) };
+    const reached = await takeHold(env.DB, hold);
+    if (reached !== "gone") return { hold, reached };
+    const signedIn = await env.DB.prepare("SELECT 1 FROM sessions WHERE token_hash = ?").bind(session.tokenHash).first();
+    if (!signedIn) throw new HttpError(401, "not_signed_in", "Sign in to Council first.");
+    // The plan changed in between, and the account may have another.
+    if (tries >= 2) throw new HttpError(409, "plan_changed", "Your plan has just changed. Please ask again.");
+  }
 }
 
 /** Replaces the held cost with the real one; null gives the question back. */
@@ -163,39 +193,49 @@ function planAdjustment(db: D1Database, hold: Hold, microUsd: number, questions:
     .bind(questions, hold.period, microUsd, hold.plan.source, hold.plan.originalId);
 }
 
-/** A cautious guess: more tokens than English takes, and the longest answer allowed. */
+/** Tokens the model's own formatting can add, for the request and for each message. */
+const REQUEST_OVERHEAD_TOKENS = 64;
+const MESSAGE_OVERHEAD_TOKENS = 16;
+
+/**
+ * The most the question can cost. A token is at least one byte of the text,
+ * whatever the script, and the answer is at most as long as was allowed. For
+ * English this is three or four times what the text comes to, but the longest
+ * question allowed still holds only about a hundredth of the month.
+ */
+export function highestCost(chat: ChatRequest): number {
+  const bytes = byteLength(chat.system ?? "") + chat.messages.reduce((sum, m) => sum + byteLength(m.content), 0);
+  const overhead = REQUEST_OVERHEAD_TOKENS + MESSAGE_OVERHEAD_TOKENS * chat.messages.length;
+  return costMicroUsd(bytes + overhead, chat.maxTokens);
+}
+
+/** What it likely cost, for one that broke off: more tokens than English takes, and the longest answer. */
 function likelyCost(chat: ChatRequest): number {
   const chars = (chat.system?.length ?? 0) + chat.messages.reduce((sum, m) => sum + m.content.length, 0);
-  return costMicroUsd(Math.ceil(chars / 3), chat.maxTokens);
+  return Math.min(highestCost(chat), costMicroUsd(Math.ceil(chars / 3), chat.maxTokens));
 }
 
 /**
- * POST /v1/ai/chat/completions. Checks the plan, holds the question's likely
- * cost against this month's cap, passes the question to Claude, streams the
+ * POST /v1/ai/chat/completions. Checks the plan, holds the most the question
+ * can cost against this month's cap, passes the question to Claude, streams the
  * answer back as OpenAI-style Server-Sent Events, then puts what it really cost
- * in place of the hold. The hold stands if that can't be told, and is given back
- * if there was no answer at all.
+ * in place of the hold: a fair guess if that can't be told, and nothing if there
+ * was no answer at all.
  */
 export async function chatCompletions(request: Request, env: Env, deps: Deps, ctx: ExecutionContext): Promise<Response> {
   const now = deps.now();
   const session = await requireSession(request, env, now);
   const db = env.DB;
-  const plan = await entitlementsFor(db, session.userId, now);
-  if (!plan.ai || !plan.aiSubscription) throw new HttpError(402, "subscription_required", "Council AI needs a Council AI subscription.");
+  // Before the question is read, so that nobody sends one for nothing.
+  await requirePlan(env, session.userId, now);
   if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "not_configured", "Council AI is not set up yet.");
 
   const body = await readJson<{ messages?: unknown; max_tokens?: unknown; stream?: unknown }>(request);
   const chat = toChatRequest(body);
 
-  const hold: Hold = {
-    userId: session.userId,
-    // Asked again now the question is read, which can take it into a new month.
-    period: monthOf(deps.now()),
-    plan: plan.aiSubscription,
-    trial: plan.aiTrialOnly,
-    microUsd: likelyCost(chat),
-  };
-  const reached = await takeHold(db, hold);
+  // Asked again now the question is read. That can take it into a new month, or
+  // past the end of the plan, and the plan can change once more before the hold.
+  const { hold, reached } = await holdFor(env, deps, session, chat);
   if (reached === "trial") {
     throw new HttpError(429, "trial_limit_reached", "You've used the free trial's questions. Subscribe to keep asking.");
   }
@@ -214,8 +254,8 @@ export async function chatCompletions(request: Request, env: Env, deps: Deps, ct
         cost = costMicroUsd(inputTokens, outputTokens);
       }
     } catch {
-      // It broke off, so what it cost isn't known: let the hold stand.
-      if (answered) return;
+      // It broke off, so what it cost isn't known.
+      if (answered) cost = likelyCost(chat);
     }
     await settle(db, hold, cost).catch((error) => console.error("Council AI use not settled; the hold stands", error));
   };

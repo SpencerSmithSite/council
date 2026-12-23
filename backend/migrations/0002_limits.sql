@@ -5,7 +5,15 @@
 ALTER TABLE subscriptions ADD COLUMN ai_period TEXT;
 ALTER TABLE subscriptions ADD COLUMN ai_micro_usd INTEGER NOT NULL DEFAULT 0;
 
--- The time a device with a fast clock gave its edit, where the server had to
--- take it as now. The same edit sent again carries the same time, which is how
--- a retry is told from a new edit.
-ALTER TABLE sync_items ADD COLUMN clamped_from INTEGER NOT NULL DEFAULT 0;
+-- Edits from a device whose clock is fast, which the server had to take as now.
+-- The same edit sent again is told from a new one by a hash of what was sent:
+-- its time, whether it deletes, and its data. One is forgotten once the row is
+-- as new as the time it gave.
+CREATE TABLE sync_ahead (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  id TEXT NOT NULL,
+  edit TEXT NOT NULL,
+  sent_at INTEGER NOT NULL,
+  UNIQUE (user_id, kind, id, edit)
+);

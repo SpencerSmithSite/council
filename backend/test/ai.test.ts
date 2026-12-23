@@ -1,6 +1,6 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
-import { toChatRequest } from "../src/ai";
+import { costMicroUsd, highestCost, toChatRequest } from "../src/ai";
 import { createApp } from "../src/app";
 import { AI_MONTHLY_CAP_MICRO_USD } from "../src/config";
 import { call, makeAppStoreSigner, makeDeps, testEnvWith, transaction, uid } from "./helpers";
@@ -85,6 +85,70 @@ describe("Council AI", () => {
     expect(asked.filter((r) => r.status === 429)).toHaveLength(5);
     const used = await env.DB.prepare("SELECT micro_usd FROM ai_usage WHERE user_id = ?").bind(s.userId).first<{ micro_usd: number }>();
     expect(used?.micro_usd).toBe(AI_MONTHLY_CAP_MICRO_USD - 1_100);
+  });
+
+  it("does not ask a question that could go past the cap", async () => {
+    // As many tokens as a hard text of 12,000 letters can come to.
+    const s = await subscriber(transaction(), { inputTokens: 10_000, outputTokens: 256 });
+    const asked = { messages: [{ role: "user", content: "x".repeat(12_000) }], max_tokens: 256 };
+    const ask = async (left: number) => {
+      await env.DB.prepare("INSERT OR REPLACE INTO ai_usage (user_id, period, micro_usd, questions) VALUES (?, '2026-12', ?, 600)")
+        .bind(s.userId, AI_MONTHLY_CAP_MICRO_USD - left).run();
+      return (await call(s.deps, "POST", "/v1/ai/chat/completions", { body: asked, token: s.token })).status;
+    };
+    expect(await ask(1_000)).toBe(429);
+    expect(await ask(1_400)).toBe(200);
+    const used = await env.DB.prepare("SELECT micro_usd FROM ai_usage WHERE user_id = ?").bind(s.userId).first<{ micro_usd: number }>();
+    expect(used?.micro_usd).toBeLessThanOrEqual(AI_MONTHLY_CAP_MICRO_USD);
+  });
+
+  it("holds at least a token for every byte, in any script", () => {
+    for (const text of ["Grace", "Χάρις", "恩典", "ἐν ἀρχῇ 🕊️"]) {
+      const cost = highestCost({ system: text, messages: [{ role: "user", content: text }], maxTokens: 256 });
+      expect(cost).toBeGreaterThanOrEqual(costMicroUsd(2 * new TextEncoder().encode(text).byteLength, 256));
+    }
+  });
+
+  it("does not charge a plan that passed to someone else while the question was on its way", async () => {
+    const tx = transaction();
+    const s = await subscriber(tx);
+    const plan = () => env.DB.prepare("SELECT ai_micro_usd, user_id FROM subscriptions WHERE original_id = ?").bind(tx.originalTransactionId).first();
+    /** Asks, and lets `meanwhile` happen once the account has been looked up and half the question has come. */
+    const askSlowly = async (token: string, meanwhile: () => Promise<unknown>) => {
+      const bytes = new TextEncoder().encode(JSON.stringify(question));
+      let half = false;
+      const body = new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          if (!half) {
+            half = true;
+            controller.enqueue(bytes.slice(0, 20));
+            return;
+          }
+          await meanwhile();
+          controller.enqueue(bytes.slice(20));
+          controller.close();
+        },
+      }, { highWaterMark: 0 });
+      const ctx = createExecutionContext();
+      const response = await createApp(s.deps).fetch(
+        new Request("https://council.test/v1/ai/chat/completions", { method: "POST", headers: { authorization: `Bearer ${token}` }, body }),
+        testEnvWith(), ctx);
+      await response.text();
+      await waitOnExecutionContext(ctx);
+      return response.status;
+    };
+
+    const buyer = await call(s.deps, "POST", "/v1/auth/google", { body: { id_token: `${uid("g")}|b@example.com` } });
+    const claimed = async () => call(s.deps, "POST", "/v1/appstore/transactions", { body: { signed_transaction: await signer.sign(tx) }, token: buyer.body.token });
+    expect(await askSlowly(s.token, claimed)).toBe(402);
+    expect(await plan()).toEqual({ ai_micro_usd: 0, user_id: buyer.body.user.id });
+
+    const refunded = async () => env.DB.prepare("UPDATE subscriptions SET revoked = 1 WHERE original_id = ?").bind(tx.originalTransactionId).run();
+    expect(await askSlowly(buyer.body.token, refunded)).toBe(402);
+    await env.DB.prepare("UPDATE subscriptions SET revoked = 0 WHERE original_id = ?").bind(tx.originalTransactionId).run();
+    expect(await askSlowly(buyer.body.token, async () => call(s.deps, "POST", "/v1/auth/sign-out", { token: buyer.body.token }))).toBe(401);
+    expect(await plan()).toMatchObject({ ai_micro_usd: 0 });
+    expect(s.chat.requests).toHaveLength(0);
   });
 
   it("never sets a plan back to a month that has ended", async () => {
