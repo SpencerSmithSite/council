@@ -280,13 +280,17 @@ class PackService {
         },
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
-      // What it no longer lists goes from its record, unless the text is still
-      // on the device: this collection brought it, so it stays until this
-      // collection is removed, not until some other one is.
+      // What it no longer lists goes from its record, unless this is the last
+      // installed collection to hold text still on the device: that stays
+      // until this one is removed, not until some unrelated one is.
       await txn.rawDelete('''
         DELETE FROM collection_fragments
-        WHERE collection_id = ?
-          AND fragment_id NOT IN (SELECT id FROM installed_fragments)
+        WHERE collection_id = ?1
+          AND (fragment_id NOT IN (SELECT id FROM installed_fragments)
+            OR fragment_id IN (
+              SELECT cf.fragment_id FROM collection_fragments cf
+              JOIN installed_collections ic ON ic.id = cf.collection_id
+              WHERE cf.collection_id != ?1))
       ''', [collection.id]);
       await _link(txn, collection.id, collection.fragments);
     });

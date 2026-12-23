@@ -410,6 +410,39 @@ void main() {
     service.dispose();
   });
 
+  // The other way about: golden-all stops listing f-beta.
+  test('text a collection no longer lists goes with the last one that has it',
+      () async {
+    final release = _Release('.');
+    final service = PackService(db,
+        client: release.client, manifestUrl: release.manifestUrl);
+    final manifest = await service.fetchManifest();
+    final published = _readJson('manifest.json') as Map<String, dynamic>;
+    ((published['collections'] as List).last as Map)['fragments'] = ['f-alpha'];
+    final narrower = PackManifest.parse(jsonEncode(published));
+    Collection named(PackManifest m, String id) =>
+        m.collections.firstWhere((c) => c.id == id);
+
+    // Nothing else holds it, so removing another collection leaves it.
+    await service.install(named(manifest, 'golden-all'), manifest,
+        idSpace: appIdSpace);
+    await service.install(named(narrower, 'golden-all'), narrower,
+        idSpace: appIdSpace);
+    await service.install(named(narrower, 'golden-alpha'), narrower,
+        idSpace: appIdSpace);
+    await service.uninstall('golden-alpha');
+    expect(await service.installedFragments(), {'f-alpha', 'f-beta'});
+
+    // golden-beta does now, so it goes with golden-beta.
+    await service.install(named(narrower, 'golden-beta'), narrower,
+        idSpace: appIdSpace);
+    await service.install(named(narrower, 'golden-all'), narrower,
+        idSpace: appIdSpace);
+    await service.uninstall('golden-beta');
+    expect(await service.installedFragments(), {'f-alpha'});
+    service.dispose();
+  });
+
   test('a collection is recorded with all of its fragments or not at all',
       () async {
     final release = _Release('.');
