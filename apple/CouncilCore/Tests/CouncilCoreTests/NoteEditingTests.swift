@@ -197,6 +197,121 @@ import Testing
         #expect(try await bodies() == ["from the other window"])
     }
 
+    // MARK: Taken back while being saved
+
+    /// Lets every change to a note through but the ones to `body`.
+    private func refuseWrites(of body: String?) async throws {
+        try await database.queue.write { db in
+            try db.execute(sql: "DROP TRIGGER IF EXISTS refuse_body")
+            guard let body else { return }
+            try db.execute(sql: """
+                CREATE TRIGGER refuse_body BEFORE UPDATE ON notes WHEN NEW.body = '\(body)'
+                BEGIN SELECT RAISE(ABORT, 'refused'); END
+                """)
+        }
+    }
+
+    /// The words taken back are saved, and the ones put back in their place
+    /// aren't. It is those that are waiting when the note is next opened, or at
+    /// the next launch. `saves` puts them back with a write already asked for.
+    @Test(arguments: [true, false], [true, false])
+    func wordsPutBackAreKeptUntilTheyAreSaved(saves: Bool, atLaunch: Bool) async throws {
+        let note = try await note("old")
+        let editing = await open(note)
+        try await refuseWrites(of: "old")
+        editing.text = "taken back"
+        editing.save()
+        editing.text = "old"
+        if saves { editing.save() }
+        editing.leave()
+        // As if the app went away now, before either write.
+        #expect(drafts.drafts(for: note.id).map(\.body) == ["old"])
+        await editing.settled()
+        #expect(try await bodies() == ["taken back"])
+        #expect(drafts.drafts(for: note.id).map(\.body) == ["old"])
+
+        try await refuseWrites(of: nil)
+        if atLaunch {
+            try await recover()
+        } else {
+            let again = await open(note)
+            #expect(again.text == "old")
+            #expect(again.earlier == nil)
+            again.save()
+            await again.settled()
+        }
+        #expect(try await bodies() == ["old"])
+        #expect(drafts.all().isEmpty)
+    }
+
+    /// The app goes away between the two writes, or before the draft has been
+    /// brought up to date with the first: nothing is lost either way.
+    @Test func wordsPutBackAreStillOfferedAfterTheFirstWrite() async throws {
+        let note = try await note("old")
+        let editing = await open(note)
+        editing.text = "taken back"
+        editing.save()
+        editing.text = "old"
+        editing.setDown()
+        let waiting = drafts.all()
+        await editing.settled()
+        #expect(try await bodies() == ["old"])
+        #expect(drafts.all().isEmpty)
+
+        try await store.updateNoteBody(id: note.id, body: "taken back")
+        for draft in waiting { drafts.keep(draft) }
+        try await recover()
+        let again = await open(note)
+        #expect([again.text, again.earlier].contains("old"))
+    }
+
+    /// The same words on both sides of others: the first time they are saved
+    /// isn't the end of it.
+    @Test func wordsSavedTwiceAreKeptUntilTheSecondTime() async throws {
+        let note = try await note("old")
+        let editing = await open(note)
+        try await database.queue.write { db in
+            try db.execute(sql: """
+                CREATE TRIGGER refuse_body BEFORE UPDATE ON notes WHEN OLD.body = 'between'
+                BEGIN SELECT RAISE(ABORT, 'refused'); END
+                """)
+        }
+        for text in ["mine", "between", "mine"] {
+            editing.text = text
+            editing.save()
+        }
+        editing.leave()
+        await editing.settled()
+        #expect(try await bodies() == ["between"])
+        try await refuseWrites(of: nil)
+        try await recover()
+        #expect(try await bodies() == ["mine"])
+        #expect(drafts.all().isEmpty)
+    }
+
+    /// Words written in a new note, taken back before they were saved, with a
+    /// database that then won't let the note go.
+    @Test(arguments: [true, false])
+    func aNewNoteClearedWhileBeingSavedStaysCleared(begun: Bool) async throws {
+        let editing = await open(try await note())
+        try await database.queue.write { db in
+            try db.execute(sql: """
+                CREATE TRIGGER refuse_body BEFORE DELETE ON notes BEGIN SELECT RAISE(ABORT, 'refused'); END
+                """)
+        }
+        editing.text = "undo me"
+        editing.save()
+        if begun { await Task.yield() }
+        editing.text = ""
+        editing.leave()
+        await editing.settled()
+        #expect(try await store.countNotes() == 1)
+        try await refuseWrites(of: nil)
+        try await recover()
+        #expect(try await bodies() == [""])
+        #expect(drafts.all().isEmpty)
+    }
+
     // MARK: Two windows' drafts
 
     /// The stored words change before either window has seen it. One has typed;

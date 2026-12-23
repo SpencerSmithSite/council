@@ -348,7 +348,8 @@ public struct FlutterMigration {
 
     /// Re-saves every provider's Flutter key under this app's service, unless
     /// this app already has one for it. Returns the provider the reader was
-    /// using when its key couldn't be read at all.
+    /// using when its key couldn't be read at all, or can't be told to be for
+    /// the server at the saved address (`customKey(from:for:unplaced:)`).
     ///
     /// On the Mac the read fails outright: the Flutter app's items are in the
     /// data-protection keychain, which this unsandboxed app has no entitlement
@@ -361,6 +362,7 @@ public struct FlutterMigration {
             ? CloudProvider(id: (preferences[InferenceSettings.Key.cloudProvider] as? String) ?? "")
             : nil
         var unreadable: [CloudProvider] = []
+        var strayed: [CloudProvider] = []
         for provider in CloudProvider.allCases {
             if let saved = try? secrets.secret(for: provider.id), !saved.isEmpty { continue }
             let key: String?
@@ -378,7 +380,12 @@ public struct FlutterMigration {
                     // nowhere it could go.
                     let address = preferences[InferenceSettings.Key.customBaseURL] as? String ?? ""
                     guard CloudProvider.customOrigin(address) != nil else { continue }
-                    try secrets.setCustomKey(CustomKey(stored: key)?.key ?? key, at: address)
+                    let isUnplaced = preferences[Self.customKeyUnplaced] as? Bool ?? false
+                    guard let own = Self.customKey(from: key, for: address, unplaced: isUnplaced) else {
+                        strayed.append(provider)
+                        continue
+                    }
+                    try secrets.setCustomKey(own, at: address)
                 } else {
                     try secrets.setAPIKey(key, for: provider)
                 }
@@ -387,13 +394,26 @@ public struct FlutterMigration {
                 return nil
             }
         }
-        if unreadable.isEmpty {
-            complete(.keychain)
-            return nil
-        }
-        if Self.retriesUnreadableKeys { return nil }
+        if !unreadable.isEmpty, Self.retriesUnreadableKeys { return nil }
         complete(.keychain)
-        return inUse.flatMap { unreadable.contains($0) ? $0 : nil }
+        return inUse.flatMap { (unreadable + strayed).contains($0) ? $0 : nil }
+    }
+
+    /// Flutter's `_customKeyUnplacedKey`: a key saved without its server may be
+    /// there that no address is known for.
+    static let customKeyUnplaced = "cloud_custom_key_unplaced"
+
+    /// The key in `stored` if it is for the server at `address`, and nil when
+    /// it was entered for another or that isn't known.
+    ///
+    /// Flutter's address is an ordinary preference and can be ahead of the key,
+    /// or behind it. Saving the key for whatever address is there would send
+    /// one service's key to another. A key saved alone is from before the
+    /// server was kept with it, when the address was the one it was for, unless
+    /// Flutter has since marked it as belonging to none.
+    private static func customKey(from stored: String, for address: String, unplaced: Bool) -> String? {
+        guard let bound = CustomKey(stored: stored) else { return unplaced ? nil : stored }
+        return bound.origin == CloudProvider.customOrigin(address) ? bound.key : nil
     }
 
     /// Whether an unreadable Flutter key is worth trying again next launch:

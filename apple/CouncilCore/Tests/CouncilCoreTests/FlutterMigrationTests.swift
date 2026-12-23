@@ -178,6 +178,30 @@ import Testing
         #expect(secrets.apiKey(for: .xai) == "")
     }
 
+    /// A custom service's key goes only to the server it was entered for.
+    @Test(arguments: [
+        ("https://a.example:443\nsk", false, true),
+        ("https://b.example:443\nsk", false, false),
+        ("http://a.example:80\nsk", false, false),
+        // Saved alone, by a version that kept no server with it.
+        ("sk", false, true),
+        ("sk", true, false),
+        // The mark is about a key saved alone.
+        ("https://a.example:443\nsk", true, true),
+    ])
+    func aCustomKeyStaysWithItsServer(stored: String, unplaced: Bool, carried: Bool) {
+        setFlutter(["inference_backend": "cloud", "cloud_provider": "custom",
+                    "cloud_custom_url": "https://a.example/v1", "cloud_custom_key_unplaced": unplaced])
+        let secrets = InMemorySecretStore()
+        let migration = phone(flutterSecrets: InMemorySecretStore(["api_key_custom": stored]), secrets: secrets)
+        let outcome = migration.migrateSettings()
+        #expect(secrets.customKey(at: "https://a.example/v1") == (carried ? "sk" : ""))
+        #expect(secrets.customKey(at: "https://b.example") == "")
+        // The reader was using it, so is asked for it.
+        #expect(outcome.keyToReenter == (carried ? nil : .custom))
+        #expect(migration.completedSteps.contains(.keychain))
+    }
+
     /// The Mac: the data-protection keychain refuses this app, so the key the
     /// reader was using has to be entered again.
     @Test func anUnreadableKeyInUseIsReported() throws {

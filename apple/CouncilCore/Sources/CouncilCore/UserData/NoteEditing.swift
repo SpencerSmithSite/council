@@ -58,6 +58,9 @@ public final class NoteEditing {
     /// Counts the writes begun, so each can tell whether it is the latest.
     @ObservationIgnored private var writes = 0
     @ObservationIgnored private var writing: Task<Void, Never>?
+    /// The words last left behind are in this editor's own draft, which has to
+    /// follow each write until the last of them is in the database.
+    @ObservationIgnored private var isKept = false
     /// The draft the field opened with, which an earlier editor may still be
     /// saving.
     @ObservationIgnored private var restored: String?
@@ -187,6 +190,7 @@ public final class NoteEditing {
 
     /// The words in the field are saved, or given up: nothing need keep them.
     private func letGo() {
+        isKept = false
         drafts.remove(id: draftID)
         drafts.remove(takenUp)
         takenUp = []
@@ -209,7 +213,7 @@ public final class NoteEditing {
         let previous = writing
         writing = Task {
             await previous?.value
-            let problem = await self.write(body, to: store, retries: retries, replacing: replacing)
+            let problem = await self.write(body, to: store, turn: turn, retries: retries, replacing: replacing)
             // Unless something newer is on its way, which will say for itself.
             if self.writes == turn {
                 self.pendingBody = nil
@@ -219,7 +223,8 @@ public final class NoteEditing {
     }
 
     /// What went wrong, or nil once the words are in the database.
-    private func write(_ body: String, to store: AnnotationStore, retries: Int, replacing: Bool) async -> Problem? {
+    private func write(_ body: String, to store: AnnotationStore, turn: Int, retries: Int,
+                       replacing: Bool) async -> Problem? {
         for attempt in 0...retries {
             if attempt > 0 { try? await Task.sleep(for: retryPause * attempt) }
             guard !deleted, let note else { return nil }
@@ -228,10 +233,11 @@ public final class NoteEditing {
                 guard let saved = try await store.save(draft) else { return .changedElsewhere }
                 self.note = saved
                 savedBody = body
-                if self.body == body {
+                if self.body == body, turn == writes {
                     letGo()
-                } else if !takenUp.isEmpty || drafts.drafts(for: note.id).contains(where: { $0.id == draftID }) {
-                    // Newer words wait their turn, and were typed over these now.
+                } else if isKept || !takenUp.isEmpty {
+                    // Newer words wait their turn, and were typed over these
+                    // now. They can be the same as these, with others between.
                     keepDraft()
                 }
                 return nil
@@ -252,6 +258,7 @@ public final class NoteEditing {
 
     /// The app is going to the background, perhaps for good.
     public func setDown() {
+        guard phase == .editing else { return }
         keepDraft()
         save()
     }
@@ -264,7 +271,7 @@ public final class NoteEditing {
         guard phase == .editing, let store, let note else { return }
         if body.isEmpty, openedEmpty, earlier == nil, !toPassage, !note.unplaced {
             // Kept as cleared, in case the database won't have it.
-            if isUnsaved { keepDraft() } else { letGo() }
+            if isWaiting { keepDraft() } else { letGo() }
             deleted = true
             phase = .missing
             let previous = writing
@@ -286,8 +293,15 @@ public final class NoteEditing {
         }
     }
 
+    /// Whether the database could still end up with something other than what
+    /// the field says. While a write is under way it always could, even with
+    /// the field back at what is stored: the write may be of words since taken
+    /// back, and the one that puts these back may fail.
+    private var isWaiting: Bool { pendingBody != nil || body != savedBody }
+
     private func keepDraft() {
-        guard isUnsaved, let note else { return }
+        guard isWaiting, let note else { return }
+        isKept = true
         drafts.keep(NoteDraft(id: draftID, note: note, body: body, base: savedBody), replacing: takenUp)
         takenUp = []
     }

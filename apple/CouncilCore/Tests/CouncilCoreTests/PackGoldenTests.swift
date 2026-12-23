@@ -294,6 +294,21 @@ extension PackGoldenTests {
         #expect(try await service.installedFragments() == ["f-alpha"])
     }
 
+    /// golden-beta's own text is withdrawn as it comes to list golden-alpha's:
+    /// "a collection given other text as its own is withdrawn keeps that" in
+    /// Dart.
+    @Test func aCollectionGivenOtherTextAsItsOwnIsWithdrawnKeepsThat() async throws {
+        let harness = try await Harness()
+        let (_, service, manifest) = try await harness.serve(".")
+        for id in ["golden-alpha", "golden-beta"] {
+            try await service.install(try #require(manifest.collection(id)), from: manifest, idSpace: Self.appIdSpace)
+        }
+        #expect(try await service.removeWithdrawn(["f-beta"], manifest: manifest.listing("golden-beta", ["f-alpha"])))
+        #expect(try await service.installedCollections() == ["golden-alpha", "golden-beta"])
+        try await service.uninstall("golden-alpha")
+        #expect(try await service.installedFragments() == ["f-alpha"])
+    }
+
     /// Listed by nobody: it goes with the last that had it, whichever that is.
     @Test func textNoCollectionListsStaysWithAllThatHadIt() async throws {
         let harness = try await Harness()
