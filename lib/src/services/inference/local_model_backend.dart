@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../device_memory.dart';
 import '../device_storage.dart';
+import '../preference_writes.dart';
 import 'inference_backend.dart';
 import 'local_model_catalogue.dart';
 import 'reasoning_filter.dart';
@@ -604,16 +605,13 @@ class LocalModelChoice {
     return (prefs.getStringList(checkedKey) ?? const []).toSet();
   }
 
-  /// Not essential to keep: without it the file is only checked once more.
+  /// Throws when that could not be written down.
   Future<void> _record({required bool checked}) async {
-    try {
-      final passed = await _checked();
-      if (checked ? !passed.add(_checkedAs) : !passed.remove(_checkedAs)) return;
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(checkedKey, passed.toList());
-    } catch (e) {
-      debugPrint('[local_model] could not record the check of $fileName: $e');
-    }
+    final passed = await _checked();
+    if (checked ? !passed.add(_checkedAs) : !passed.remove(_checkedAs)) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs
+        .store((prefs) => prefs.setStringList(checkedKey, passed.toList()));
   }
 
   /// The checks made or under way since Council was opened, so that everyone
@@ -630,7 +628,14 @@ class LocalModelChoice {
           debugPrint('[local_model] no paths for $fileName: $e');
         }
         final problem = await problemWith(paths);
-        if (problem == null) await _record(checked: true);
+        if (problem == null) {
+          try {
+            await _record(checked: true);
+          } catch (e) {
+            // Not essential: the file is only checked once more.
+            debugPrint('[local_model] no record of checking $fileName: $e');
+          }
+        }
         // Looked for again the next time anyone asks. A damaged file isn't:
         // it takes seconds to read, and won't mend itself.
         if (problem == _notChecked) unawaited(_checks.remove(_checkedAs));
@@ -638,6 +643,9 @@ class LocalModelChoice {
       }();
 
   /// Forgets that this file ever passed, before another takes its place.
+  ///
+  /// Throws if it can't, and then the file must stay: whatever took its place
+  /// would be trusted on its record if Council closed before checking it.
   Future<void> _forget() async {
     _checks.remove(_checkedAs)?.ignore();
     await _record(checked: false);
@@ -694,13 +702,11 @@ class LocalModelChoice {
       try {
         // A file that is here and isn't the one published would be taken for
         // the download, and nothing fetched.
-        if (!await isInstalled()) {
-          await isOnDevice() ? await uninstall() : await _forget();
-        }
+        final had = await isInstalled();
+        if (!had) await isOnDevice() ? await uninstall() : await _forget();
         await files.download(this, progress.add, cancelToken);
-        final problem = (await _checked()).contains(_checkedAs)
-            ? null
-            : await _problem();
+        // Whatever was fetched is checked, whatever is on record.
+        final problem = had ? null : await _problem();
         if (problem != null) {
           await uninstall();
           throw InferenceException(problem);
