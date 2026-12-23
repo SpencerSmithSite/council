@@ -9,6 +9,34 @@ extension View {
     }
 }
 
+extension View {
+    /// Tells the reader that their own notes, highlights and chats couldn't be
+    /// opened (`AppModel.userDataUnavailable`), and offers to try again:
+    /// without it the app looks as if they had none, and keeps nothing new.
+    func userDataNotice() -> some View {
+        modifier(UserDataNotice())
+    }
+}
+
+private struct UserDataNotice: ViewModifier {
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        content.alert("Your Notes Couldn’t Be Opened", isPresented: Binding {
+            model.userDataUnavailable && model.announcesUserDataProblem && model.migration.library == nil
+        } set: { _ in }) {
+            Button("Not Now", role: .cancel) { model.announcesUserDataProblem = false }
+            Button("Try Again") {
+                model.announcesUserDataProblem = false
+                Task { await model.retryUserData() }
+            }
+        } message: {
+            Text("Nothing has been deleted, and you can still read and search. Until they open, your highlights, "
+                + "notes and conversations can’t be shown, and new ones can’t be saved.")
+        }
+    }
+}
+
 /// The alerts for `FlutterMigration.Outcome`, most serious first: the earlier
 /// library (the Mac's container wouldn't open or copy), a cloud key to enter
 /// again, then the downloaded model to fetch again. Each clears its part of
@@ -88,6 +116,7 @@ private struct MigrationNotice: ViewModifier {
         switch notice {
         case .library(.unreadable): "Your Earlier Library Couldn't Be Opened"
         case .library(.copyFailed): "Your Earlier Library Couldn't Be Copied"
+        case .library(.separateNotes): "You Have Notes in Both Versions"
         case .key(let provider): "Enter Your \(provider.label) Key Again"
         case .model: "Download the Model Again"
         case nil: ""
@@ -103,6 +132,10 @@ private struct MigrationNotice: ViewModifier {
         case .library(.copyFailed(let reason)):
             "Your notes, highlights, chats and collections from the previous version of Council are still on "
                 + "this Mac, but copying them failed: \(reason) Quit and reopen Council to try again."
+        case .library(.separateNotes):
+            "The previous version of Council on this Mac has notes, highlights or chats that aren't in this one. "
+                + "What you've written in this version is kept, and the two can't be put together. "
+                + "The earlier ones stay on this Mac, and nothing has been deleted."
         case .key(let provider):
             "Council couldn't bring over the \(provider.label) API key saved in the previous version. "
                 + "Answers won't use \(provider.label) until you enter it again."
@@ -116,6 +149,19 @@ private struct MigrationNotice: ViewModifier {
     @ViewBuilder
     private func actions(for notice: Notice) -> some View {
         switch notice {
+        case .library(.separateNotes):
+            Button("Ask Again Next Time", role: .cancel) {
+                model.migration.library = nil
+            }
+            #if os(macOS)
+            Button("Show Earlier Files") {
+                model.migration.library = nil
+                model.showFlutterLibrary()
+            }
+            #endif
+            Button("Go On with This Version") {
+                model.keepThisLibrary()
+            }
         case .library:
             Button("Try Again Next Time", role: .cancel) {
                 model.migration.library = nil

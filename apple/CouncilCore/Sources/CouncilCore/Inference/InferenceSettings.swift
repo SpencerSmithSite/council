@@ -172,6 +172,41 @@ public struct InferenceSettings: Sendable {
         defaults.set(DartText.trimmed(url), forKey: Key.customBaseURL)
     }
 
+    /// Saves the custom service's address. True when that removed the key
+    /// saved in `secrets` for the old one (Flutter's `setCustomBaseUrl`).
+    ///
+    /// A key belongs to the service it was entered for, so moving to a
+    /// different server (`CloudProvider.customOrigin`) removes it rather than
+    /// sending it somewhere the reader never meant it to go. A different path
+    /// on the same server keeps it. So does a key saved with no address go:
+    /// nothing says which service it was for, so the first one entered doesn't
+    /// get it. The key goes first: if it can't be removed this throws, and the
+    /// address stays as it was.
+    ///
+    /// Touches the Keychain: not on the main actor.
+    public func moveCustomService(to url: String, secrets: any SecretStore) throws -> Bool {
+        var removed = false
+        let before = CloudProvider.customOrigin(customBaseURL)
+        if before == nil || before != CloudProvider.customOrigin(url),
+           try secrets.secret(for: CloudProvider.custom.id)?.isEmpty == false {
+            try secrets.setSecret(nil, for: CloudProvider.custom.id)
+            removed = true
+        }
+        setCustomBaseURL(url)
+        return removed
+    }
+
+    /// Saves the custom service's address and the `key` entered for it (Flutter's
+    /// `setCustomService`). The address is stored first, so a failure partway
+    /// leaves the new address with no key, never the new key with the old
+    /// address.
+    ///
+    /// Touches the Keychain: not on the main actor.
+    public func setCustomService(_ url: String, key: String, secrets: any SecretStore) throws {
+        _ = try moveCustomService(to: url, secrets: secrets)
+        try secrets.setAPIKey(key, for: .custom)
+    }
+
     // MARK: - Local model
 
     /// The chosen downloaded model's id, or nil when the reader hasn't chosen.

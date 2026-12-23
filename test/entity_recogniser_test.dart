@@ -157,6 +157,120 @@ void main() {
     });
   });
 
+  group('beside a named author', () {
+    /// Titles and names from the published collections that a question about
+    /// something else also spells.
+    final shelf = EntityRecogniser.build(
+      sources: [
+        {'id': 1, 'title': 'The Bondage of the Will', 'author': 'Martin Luther'},
+        {'id': 2, 'title': 'The Small Catechism', 'author': 'Martin Luther'},
+        {'id': 3, 'title': 'Merits and Remission of Sin, and Infant Baptism',
+         'author': 'Augustine of Hippo'},
+        {'id': 4, 'title': 'Confessions', 'author': 'Augustine of Hippo'},
+        {'id': 5, 'title': 'Concerning Free Will', 'author': 'Methodius'},
+        {'id': 6, 'title': 'Summa Theologica', 'author': 'Thomas Aquinas'},
+        {'id': 7, 'title': 'The Westminster Confession of Faith',
+         'author': 'Westminster Assembly'},
+        {'id': 8, 'title': 'A Serious Call', 'author': 'William Law'},
+        {'id': 9, 'title': 'History of Armenia', 'author': 'Moses of Chorene'},
+        {'id': 10, 'title': 'The Holy Bible', 'author': null},
+        {'id': 11, 'title': 'The Imitation of Christ',
+         'author': 'Thomas à Kempis'},
+        {'id': 12, 'title': 'Brief Statement of the Doctrinal Position',
+         'author': 'Evangelical Lutheran Synod of Missouri, Ohio, and Other States'},
+      ],
+      traditions: [
+        {'id': 1, 'name': 'Catholic'},
+        {'id': 2, 'name': 'Lutheran'},
+        {'id': 3, 'name': 'Reformed'},
+        {'id': 13, 'name': 'Scripture'},
+        {'id': 17, 'name': 'Eastern Catholic'},
+      ],
+    );
+    const luther = {1, 2};
+
+    void only(String question, Set<int> sources) {
+      final found = shelf.recognise(question);
+      expect(found.sourceIds, sources, reason: question);
+      expect(found.traditionIds, isEmpty, reason: question);
+      expect(found.authorSourceIds, sources, reason: question);
+    }
+
+    test('the subject brings in nobody else', () {
+      only('What does Luther say about infant baptism?', luther);
+      only('What did Aquinas say about the free will of man?', {6});
+      // Most of a title, a tradition and another author's surname.
+      only('What does Luther say about the law?', luther);
+      only('what does luther say about the law of moses', luther);
+      only('What did Luther teach about Scripture?', luther);
+      only('What did Luther think of the Catholic mass?', luther);
+      only('What did Luther write on Eastern Catholic rites?', luther);
+      only('Did Luther believe in free will?', luther);
+      only('What does Luther say about sin and infant baptism?', luther);
+      only('What does Luther say about the difference between free will and grace?',
+          luther);
+    });
+
+    test('and stays among the words searched for', () {
+      final found = shelf.recognise('What does Luther say about the law?');
+      expect(found.nameWords, contains('luther'));
+      expect(found.nameWords, isNot(contains('law')));
+    });
+
+    test('a possessive names them too', () {
+      only("What is Luther's view of free will?", luther);
+      only("What was Aquinas' view of infant baptism?", {6});
+    });
+
+    test('a second author is a second voice', () {
+      expect(
+          shelf.recognise('How do Luther and Augustine differ on free will?')
+              .sourceIds,
+          {1, 2, 3, 4});
+      expect(
+          shelf.recognise('Compare Aquinas with Augustine on infant baptism')
+              .authors,
+          unorderedEquals(['Thomas Aquinas', 'Augustine of Hippo']));
+    });
+
+    test('so is a work or a tradition set beside them', () {
+      for (final question in [
+        'What do Luther and the Westminster Confession say about free will?',
+        'What do the Westminster Confession and Martin Luther say on free will?',
+        'How does Luther differ from the Westminster Confession on infant baptism?',
+        'What does Luther say about infant baptism compared with the '
+            'Westminster Confession?',
+        'Luther versus the Westminster Confession on free will',
+      ]) {
+        final found = shelf.recognise(question);
+        expect(found.sourceIds, {1, 2, 7}, reason: question);
+        // The comparison widens the scope, not whose question it is.
+        expect(found.authorSourceIds, luther, reason: question);
+      }
+      for (final question in [
+        'How do Luther and Catholics differ on infant baptism?',
+        'Did Luther agree with the Catholic church about free will?',
+      ]) {
+        final found = shelf.recognise(question);
+        expect(found.sourceIds, luther, reason: question);
+        expect(found.traditionIds, {1}, reason: question);
+      }
+    });
+
+    test('a word that is only sometimes a name keeps nobody out', () {
+      // "Other" is in the Missouri Synod's name, "Lutheran" is a tradition.
+      final other = shelf.recognise('What do other Catholic writers say?');
+      expect(other.traditionIds, {1});
+      expect(other.authors, isEmpty);
+      final lutheran = shelf.recognise('What does the Lutheran church teach?');
+      expect(lutheran.traditionIds, {2});
+      expect(lutheran.authors, isEmpty);
+      // "Law" is a subject until the rest of the name is beside it.
+      expect(shelf.recognise('What is the law?').authors, isEmpty);
+      only('What does William Law say about infant baptism?', {8});
+    });
+  });
+
   test('reports what it understood, for showing the user', () {
     // Silently narrowing a search is worse than saying what was narrowed to.
     final result = recogniser.recognise('What did Augustine say about the Trinity?');

@@ -125,10 +125,9 @@ final class OnboardingFlow {
         guard let manifest = library.manifest else { return 0 }
         var fragments = Set<String>()
         for collection in manifest.collections where chosen.contains(collection.id) {
-            fragments.formUnion(collection.fragments)
+            fragments.formUnion(manifest.fragmentsToFetch(collection, installed: library.installedChecksums))
         }
-        fragments.subtract(library.installedFragments)
-        return fragments.reduce(0) { $0 + (manifest.fragment($1)?.bytes ?? 0) }
+        return manifest.bytes(of: fragments)
     }
 
     /// "2 selected · 3.4 MB to download", under the button on every step

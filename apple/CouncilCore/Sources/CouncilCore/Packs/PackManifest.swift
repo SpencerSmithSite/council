@@ -274,18 +274,36 @@ public struct PackManifest: Equatable, Sendable, Decodable {
         collections.first { $0.id == id }
     }
 
+    /// The fragments of `collection` that installing or updating it would
+    /// download: those not on the device, and those there in another version.
+    /// `fragmentsToFetch` in Dart.
+    ///
+    /// `installed` is `PackService.installedFragmentChecksums()`: fragment id
+    /// to the checksum it was installed from, nil for a copy installed before
+    /// checksums were recorded, which can't be shown to be current and so
+    /// counts as another version. This is the rule `PackService.install`
+    /// follows, so what is quoted is what is fetched. A fragment the catalogue
+    /// doesn't list is left out: there is nothing to fetch it from.
+    public func fragmentsToFetch(_ collection: PackCollection, installed: [String: String?]) -> Set<String> {
+        Set(collection.fragments.filter { id in
+            guard let offered = fragment(id) else { return false }
+            return (installed[id] ?? nil) != offered.sha256
+        })
+    }
+
+    /// The download those fragments come to.
+    public func bytes(of fragmentIDs: Set<String>) -> Int {
+        fragmentIDs.reduce(0) { $0 + (fragment($1)?.bytes ?? 0) }
+    }
+
     /// What installing `collection` would actually cost, given what is already
     /// on the device.
     ///
     /// Not a fixed property of the collection: someone who already has "Church
     /// Fathers" pays nothing for "Augustine of Hippo", and the library should
     /// say so rather than quoting a download it will not perform.
-    public func bytesToInstall(_ collection: PackCollection, installedFragments: Set<String>) -> Int {
-        var total = 0
-        for id in collection.fragments where !installedFragments.contains(id) {
-            total += fragment(id)?.bytes ?? 0
-        }
-        return total
+    public func bytesToInstall(_ collection: PackCollection, installed: [String: String?]) -> Int {
+        bytes(of: fragmentsToFetch(collection, installed: installed))
     }
 
     /// Installed fragments this catalogue now offers in a different version.
@@ -302,12 +320,6 @@ public struct PackManifest: Equatable, Sendable, Decodable {
             if let offered = fragment(id), offered.sha256 != checksum { stale.insert(id) }
         }
         return stale
-    }
-
-    /// What bringing an installed `collection` up to date would download: its
-    /// `stale` fragments, each counted once. `bytesToUpdate` in Dart.
-    public func bytesToUpdate(_ collection: PackCollection, stale: Set<String>) -> Int {
-        Set(collection.fragments).intersection(stale).reduce(0) { $0 + (fragment($1)?.bytes ?? 0) }
     }
 
     /// A size as the library shows it: "10.0 MB", "41 KB", "512 B".

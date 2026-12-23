@@ -327,12 +327,18 @@ struct SettingsView: View {
         themeStore.themeID = ThemeCatalogue.initialThemeID
         themeStore.quietAccent = .slate
         themeStore.mode = .system
+        #if os(macOS)
+        themeStore.windowTranslucency = WindowTranslucencyPreferences.defaultScope
+        themeStore.windowTransparency = WindowTranslucencyPreferences.defaultTransparency
+        themeStore.windowBlur = WindowTranslucencyPreferences.defaultBlur
+        #endif
         readerStyle.fontSize = ReaderPreferences.defaultFontSize
         readerStyle.font = ReaderPreferences.defaultFont
         readerStyle.lineSpacing = ReaderPreferences.defaultLineSpacing
         readerStyle.margins = ReaderPreferences.defaultMargins
         readerStyle.justified = ReaderPreferences.defaultJustified
         model.readAloud.rate = ReadAloudSettings.defaultRate
+        model.updates.autoCheck = UpdatePreferences.defaultAutoCheck
         AppSettings.clearAll()
         Task { await model.readAloud.loadVoices() }
         // The reading-plan reminder is off again: take its notifications away.
@@ -457,6 +463,7 @@ struct VoicePickerView: View {
             await player.loadVoices()
         }
         .onDisappear { player.stopPreview() }
+        .asksBeforeCloudVoice(player, inSettings: true)
     }
 
     @ViewBuilder
@@ -659,8 +666,16 @@ private struct CloudVoicesSections: View {
     private var elevenLabsKeyRows: some View {
         if engine.hasKey(.elevenlabs) {
             Button("Remove ElevenLabs Key", role: .destructive) {
-                try? engine.setElevenLabsKey("")
-                Task { await player.loadVoices() }
+                do {
+                    try engine.setElevenLabsKey("")
+                    keyFailure = nil
+                    Task { await player.loadVoices() }
+                } catch {
+                    keyFailure = error.localizedDescription
+                }
+            }
+            if let keyFailure {
+                Text(keyFailure).font(.councilStyle(.caption)).foregroundStyle(palette.error)
             }
         } else {
             SecureField("ElevenLabs API key", text: $elevenLabsKey)

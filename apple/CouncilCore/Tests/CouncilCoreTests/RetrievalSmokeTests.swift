@@ -46,7 +46,7 @@ private actor LiveSemantic {
 
 /// A spread of query kinds: a reference, a keyword, a pure-meaning question,
 /// a scoped question, and the two whose vectors differ most between the apps'
-/// runtimes (`ent-catholic`, whose scope admits nothing in the core corpus,
+/// runtimes (`ent-catholic`, whose scope gives way to the whole library in the core corpus,
 /// and `edge-long`).
 private let smokeQueryIDs: Set<String> = [
     "ref-john-3-16", "kw-baptism", "sem-person-saved", "ent-kjv-work", "ent-catholic", "edge-long",
@@ -71,7 +71,6 @@ struct RetrievalSmokeTests {
         let rag = try await retrieval.retrieve(golden.query, limit: GoldenSearch.fixture.parameters.ragLimit)
 
         #expect(rag.semanticAvailable)
-        // Empty only where the scope admits nothing (`ent-catholic`).
         #expect(rag.semantic.isEmpty == golden.rag.semantic.isEmpty)
         #expect(!rag.rows.isEmpty)
 
@@ -171,6 +170,47 @@ struct RetrievalSmokeTests {
         #expect(rag.rows.map(\.id) == golden.rag.final)
     }
 
+    /// The engine reads the corpus as it loads. A collection added meanwhile
+    /// must not stay out of it until the app is next opened.
+    @Test func contentThatChangedBeforeTheEngineWasReadyIsReadAgain() async {
+        let retrieval = Retrieval(database: GoldenCorpus.database)
+        let unchanged = CountingRanker()
+        await retrieval.setSemantic(unchanged)
+        #expect(await unchanged.reloads == 0)
+
+        await retrieval.setSemantic(nil)
+        await retrieval.contentDidChange()
+        let ranker = CountingRanker()
+        await retrieval.setSemantic(ranker)
+        #expect(await ranker.reloads == 1)
+        await retrieval.contentDidChange()
+        #expect(await ranker.reloads == 2)
+    }
+
+    /// The units a scope admits are kept from one question to the next, and
+    /// must follow the library when it changes.
+    @Test func aScopeAdmitsWhatIsInstalledNow() async throws {
+        let copy = try DatabaseQueue()
+        try GoldenCorpus.database.backup(to: copy)
+        let ranker = CountingRanker()
+        let retrieval = Retrieval(database: copy, semantic: ranker)
+        let question = try #require(GoldenSearch.queries.first { $0.id == "ent-kjv-work" }).query
+        let before = try #require(try await retrieval.retrieve(question, limit: 5).allowedUnitIds)
+        #expect(!before.isEmpty)
+        #expect(try await retrieval.retrieve(question, limit: 5).allowedUnitIds == before)
+
+        let added = 99_000_001
+        try await copy.write { db in
+            try db.execute(sql: """
+                INSERT INTO content_units (id, source_id, unit_type, unit_number, title, content, sequence)
+                SELECT \(added), source_id, unit_type, 9999, 'Added', content, 9999
+                FROM content_units WHERE id = 23558
+                """)
+        }
+        await retrieval.contentDidChange()
+        #expect(try await retrieval.retrieve(question, limit: 5).allowedUnitIds == before.union([added]))
+    }
+
     @Test func recogniserIsCachedUntilInvalidated() async throws {
         let retrieval = Retrieval(database: GoldenCorpus.database)
         let first = try await retrieval.recogniser()
@@ -182,6 +222,13 @@ struct RetrievalSmokeTests {
         #expect(first.recognise(query) == again.recognise(query))
         #expect(fresh.recognise(query) == first.recognise(query))
     }
+}
+
+/// Ranks nothing, and counts how often it was told to read the corpus again.
+private actor CountingRanker: SemanticRanker {
+    private(set) var reloads = 0
+    func rankedUnits(for query: String, limit: Int, allowedUnitIds: Set<Int>?) async throws -> [Int] { [] }
+    func reload() async throws { reloads += 1 }
 }
 
 // MARK: - Chunk choice

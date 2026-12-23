@@ -37,6 +37,7 @@ public enum UpdateEndpoints {
 /// thread-safe, and this holds nothing else.
 public struct UpdatePreferences: Sendable {
     public static let autoCheckKey = "auto_check_updates"
+    public static let defaultAutoCheck = true
 
     private nonisolated(unsafe) let defaults: UserDefaults
 
@@ -45,7 +46,7 @@ public struct UpdatePreferences: Sendable {
     }
 
     public var autoCheck: Bool {
-        get { defaults.object(forKey: Self.autoCheckKey) as? Bool ?? true }
+        get { defaults.object(forKey: Self.autoCheckKey) as? Bool ?? Self.defaultAutoCheck }
         nonmutating set { defaults.set(newValue, forKey: Self.autoCheckKey) }
     }
 }

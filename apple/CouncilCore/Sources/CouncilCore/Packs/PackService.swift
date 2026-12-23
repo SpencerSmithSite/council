@@ -257,19 +257,28 @@ public final class PackService: Sendable {
         // `f-augustine` would have been told they were up to date and kept the
         // summary. Presence is not currency.
         //
-        // An id the manifest does not list is skipped silently, but still
-        // recorded against the collection below.
+        // An id the manifest does not describe is said before anything is
+        // downloaded, not passed over: the collection would be recorded as
+        // installed with part of it never fetched, and nothing would offer to
+        // repair it.
         let installed = try await installedFragmentChecksums()
         var wanted: [PackFragment] = []
         for id in collection.fragments {
-            guard let fragment = manifest.fragment(id) else { continue }
+            guard let fragment = manifest.fragment(id) else {
+                throw PackError.incompleteCollection(name: collection.name)
+            }
             // Nil (installed before checksums were recorded) differs too.
             if let checksum = installed[id], checksum == fragment.sha256 { continue }
             wanted.append(fragment)
         }
 
+        guard wanted.allSatisfy({ Self.isPlainName($0.id) && Self.isPlainName($0.file) }) else {
+            throw PackError.unusableName
+        }
+
         let total = wanted.reduce(0) { $0 + $1.bytes }
         var done = 0
+        var merged = false
 
         for fragment in wanted {
             // Torn down inside the same call rather than beforehand, so a
@@ -277,9 +286,18 @@ public final class PackService: Sendable {
             // content the reader already has should never be able to end with
             // them holding neither.
             let base = done
-            try await ensureFragment(fragment) { received in
-                onProgress?(base + received, total)
+            do {
+                try await ensureFragment(fragment) { received in
+                    onProgress?(base + received, total)
+                }
+            } catch {
+                // The ones before it are merged and stay, so that trying again
+                // only fetches the rest. Search has to be told about them all
+                // the same.
+                if merged { await onContentChanged?() }
+                throw error
             }
+            merged = true
             done += fragment.bytes
             // A fragment fetched for another collection reports no bytes here.
             onProgress?(done, total)
@@ -293,8 +311,8 @@ public final class PackService: Sendable {
         // installed_fragments, but gets no row here; installing it again later
         // fetches only what is missing.
         //
-        // One transaction here where Dart issues separate statements; the rows
-        // that result are the same.
+        // All of it or none: a collection recorded with only some of its
+        // fragments would let removing another one take the rest.
         let installedAt = Self.timestamp()
         try await database.write { db in
             try db.execute(
@@ -305,18 +323,25 @@ public final class PackService: Sendable {
                 // The id space, in the column named corpus_version.
                 arguments: [collection.id, collection.name, idSpace, installedAt]
             )
-            for id in collection.fragments {
-                try db.execute(
-                    sql: "INSERT OR IGNORE INTO collection_fragments (collection_id, fragment_id) VALUES (?, ?)",
-                    arguments: [collection.id, id]
-                )
-            }
+            // What it no longer lists goes from its record, unless this is the
+            // last installed collection to hold text still on the device: that
+            // stays until this one is removed, not until some unrelated one
+            // is.
+            try db.execute(
+                sql: """
+                    DELETE FROM collection_fragments
+                    WHERE collection_id = :id
+                      AND (fragment_id NOT IN (SELECT id FROM installed_fragments)
+                        OR fragment_id IN (
+                          SELECT cf.fragment_id FROM collection_fragments cf
+                          JOIN installed_collections ic ON ic.id = cf.collection_id
+                          WHERE cf.collection_id != :id))
+                    """,
+                arguments: ["id": collection.id]
+            )
+            try Self.link(db, collection: collection.id, to: collection.fragments)
         }
 
-        // Only when every fragment succeeded, as in Dart. A collection that
-        // fails part-way has still merged its earlier fragments, which this
-        // therefore does not announce; the next successful install or uninstall
-        // does.
         // After the merge, because every fragment carries the whole tradition
         // list: one built before a withdrawal brings the withdrawn names back.
         let purged = try await database.write { db in
@@ -324,6 +349,52 @@ public final class PackService: Sendable {
         }
 
         if !wanted.isEmpty || purged { await onContentChanged?() }
+    }
+
+    private static func link(_ db: Database, collection: String, to fragments: [String]) throws {
+        for id in fragments {
+            try db.execute(
+                sql: "INSERT OR IGNORE INTO collection_fragments (collection_id, fragment_id) VALUES (?, ?)",
+                arguments: [collection, id]
+            )
+        }
+    }
+
+    /// Records, for every installed collection, the fragments `manifest` now
+    /// lists in it that are already on the device.
+    /// `PackService.adoptFragments` in Dart.
+    ///
+    /// The catalogue can add to a collection a fragment the reader already
+    /// has from another. There is nothing to download, so no update is offered
+    /// and `install` never runs; without this, removing that other collection
+    /// would take text the first one shows as its own. Only ever adds: what a
+    /// collection holds is taken from its record by `install` or
+    /// `removeWithdrawn`, never by a refresh.
+    public func adoptFragments(from manifest: PackManifest) async throws {
+        try await database.write { db in
+            let collections = Set(try String.fetchAll(db, sql: "SELECT id FROM installed_collections"))
+            let present = Set(try String.fetchAll(db, sql: "SELECT id FROM installed_fragments"))
+            for collection in manifest.collections where collections.contains(collection.id) {
+                try Self.link(db, collection: collection.id, to: collection.fragments.filter(present.contains))
+            }
+        }
+    }
+
+    /// Whether `name` is letters, digits, dots, hyphens and underscores only,
+    /// starting with a letter or digit. A fragment's id and file become the
+    /// names of files in the workspace, and nothing with a path in it is
+    /// accepted for one. `_checkNames` in Dart.
+    static func isPlainName(_ name: String) -> Bool {
+        guard let first = name.utf8.first, isAlphanumeric(first) else { return false }
+        return name.utf8.allSatisfy { isAlphanumeric($0) || [".", "_", "-"].contains(UnicodeScalar($0)) }
+    }
+
+    private static func isAlphanumeric(_ byte: UInt8) -> Bool {
+        switch byte {
+        case UInt8(ascii: "a")...UInt8(ascii: "z"), UInt8(ascii: "A")...UInt8(ascii: "Z"),
+             UInt8(ascii: "0")...UInt8(ascii: "9"): true
+        default: false
+        }
     }
 
     /// Deletes the traditions named by `slugs` once no source is filed under
@@ -371,7 +442,7 @@ public final class PackService: Sendable {
         _ fragment: PackFragment,
         onProgress: @escaping @Sendable (Int) -> Void
     ) async throws {
-        try await inFlight.run(fragment.id) { [self] in
+        try await inFlight.run(fragment.id, checksum: fragment.sha256) { [self] in
             let installed = try await installedFragmentChecksums()
             if let checksum = installed[fragment.id], checksum == fragment.sha256 { return }
             try await installFragment(fragment, replacing: installed[fragment.id] != nil, onProgress: onProgress)
@@ -569,8 +640,11 @@ public final class PackService: Sendable {
                 arguments: [collectionID]
             ))
 
-            let doomed = ownFragments.subtracting(stillNeeded)
+            // Fragments no installed collection needs, this one's and any that
+            // a download left behind when it failed partway and was never
+            // tried again: nothing else would ever remove those.
             let present = Set(try String.fetchAll(db, sql: "SELECT id FROM installed_fragments"))
+            let doomed = ownFragments.union(present).subtracting(stillNeeded)
 
             for fragment in doomed where present.contains(fragment) {
                 try Self.deleteFragment(db, fragmentID: fragment)
@@ -733,22 +807,43 @@ public final class PackService: Sendable {
 }
 
 /// The fragment installs under way, by fragment id: the first install to want
-/// a fragment runs it, and any other that wants it meanwhile waits for that
-/// one's result. `PackService._inFlight` in Dart.
+/// a fragment runs it, and any other that wants the same build of it meanwhile
+/// waits for that one's result. One that wants another build, from a catalogue
+/// fetched since, waits for the first to end, however it ends, and then sees to
+/// its own. `PackService._inFlight` in Dart.
 ///
-/// An actor, so the look-up and the registration happen together: both come
-/// before the first suspension in `run`.
+/// An actor, so the look-up and the registration happen together: nothing
+/// suspends between finding no task and registering one.
 private actor InFlightFragments {
-    private var tasks: [String: Task<Void, any Error>] = [:]
+    private struct Running {
+        let checksum: String
+        let turn: Int
+        let task: Task<Void, any Error>
+    }
 
-    func run(_ id: String, _ body: @escaping @Sendable () async throws -> Void) async throws {
-        if let running = tasks[id] {
-            try await running.value
-            return
+    private var running: [String: Running] = [:]
+    private var turns = 0
+
+    func run(_ id: String, checksum: String, _ body: @escaping @Sendable () async throws -> Void) async throws {
+        while let current = running[id] {
+            if current.checksum == checksum {
+                try await current.task.value
+                return
+            }
+            _ = await current.task.result
+            finish(id, turn: current.turn)
         }
+        turns += 1
+        let turn = turns
         let task = Task { try await body() }
-        tasks[id] = task
-        defer { tasks[id] = nil }
+        running[id] = Running(checksum: checksum, turn: turn, task: task)
+        defer { finish(id, turn: turn) }
         try await task.value
+    }
+
+    /// Takes the ended install off the list. By turn, since whoever hears
+    /// first that it ended may have started the next one already.
+    private func finish(_ id: String, turn: Int) {
+        if running[id]?.turn == turn { running[id] = nil }
     }
 }

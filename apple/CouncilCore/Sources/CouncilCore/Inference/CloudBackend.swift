@@ -110,28 +110,41 @@ public enum CloudProvider: String, CaseIterable, Sendable, Identifiable {
     /// `https://api.example.com/v1/chat/completions`. Plain http is allowed
     /// for a server on this machine or the local network (Maple's proxy, LM
     /// Studio); App Transport Security refuses it for anything further away.
+    ///
+    /// A query in the address (some services want `?api-version=…`) stays at
+    /// the end, after the part added here. A fragment means nothing to a
+    /// server and is dropped.
     public static func customEndpoint(_ base: String) -> URL? {
-        guard let root = customRoot(base) else { return nil }
-        return URL(string: root + "/chat/completions")
+        customURL(base, adding: "/chat/completions")
     }
 
     /// The model list URL for the address a reader typed (`GET …/models`).
     public static func customModelsURL(_ base: String) -> URL? {
-        guard let root = customRoot(base) else { return nil }
-        return URL(string: root + "/models")
+        customURL(base, adding: "/models")
+    }
+
+    /// The server the address names, as `scheme://host:port`, or nil if it
+    /// isn't an address. A saved key is only ever sent to the one it was
+    /// entered for (`InferenceSettings.moveCustomService`).
+    public static func customOrigin(_ base: String) -> String? {
+        guard let url = customURL(base, adding: ""), let scheme = url.scheme?.lowercased(), let host = url.host()
+        else { return nil }
+        return "\(scheme)://\(host.lowercased()):\(url.port ?? (scheme == "https" ? 443 : 80))"
     }
 
     /// The address with any trailing slashes and `/chat/completions` taken
-    /// off: the root that OpenAI's paths hang from.
-    static func customRoot(_ base: String) -> String? {
-        var root = DartText.trimmed(base)
-        while root.hasSuffix("/") { root.removeLast() }
-        if root.lowercased().hasSuffix("/chat/completions") { root.removeLast("/chat/completions".count) }
-        while root.hasSuffix("/") { root.removeLast() }
-        guard let url = URL(string: root), let scheme = url.scheme?.lowercased(),
-              ["http", "https"].contains(scheme), let host = url.host(), !host.isEmpty
+    /// off (the root that OpenAI's paths hang from), and `added` put on.
+    private static func customURL(_ base: String, adding added: String) -> URL? {
+        guard var parts = URLComponents(string: DartText.trimmed(base)), let scheme = parts.scheme?.lowercased(),
+              ["http", "https"].contains(scheme), let host = parts.host, !host.isEmpty
         else { return nil }
-        return root
+        var path = parts.percentEncodedPath
+        while path.hasSuffix("/") { path.removeLast() }
+        if path.lowercased().hasSuffix("/chat/completions") { path.removeLast("/chat/completions".count) }
+        while path.hasSuffix("/") { path.removeLast() }
+        parts.percentEncodedPath = path + added
+        parts.fragment = nil
+        return parts.url
     }
 }
 
@@ -393,7 +406,10 @@ public struct CloudBackend: InferenceBackend {
                 request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
             }
         case .gemini:
-            break  // The key travels in the query string.
+            // Never in the address, where Google's examples put it: addresses
+            // end up in error messages and logs, and a key has no business in
+            // either.
+            request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
         }
         request.httpBody = Data(body(prompt: prompt, system: system).dartEncoded.utf8)
         // Longer than both of ours, so that URLSession's own idle timeout
@@ -409,15 +425,9 @@ public struct CloudBackend: InferenceBackend {
             return CloudProvider.customEndpoint(baseURL) ?? URL(string: "http://invalid.invalid")!
         }
         guard provider == .gemini else { return URL(string: provider.endpoint)! }
-        // Gemini puts the model in the path and the key in the query string.
-        // Percent-encoded, which changes nothing for a real key (letters,
-        // digits, `-` and `_`) but keeps a mistyped one from making the URL
-        // invalid.
-        var allowed = CharacterSet.urlQueryAllowed
-        allowed.remove(charactersIn: "&=+#")
-        let key = apiKey.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
+        // Gemini puts the model in the path.
         let path = model.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? model
-        return URL(string: "\(provider.endpoint)/\(path):streamGenerateContent?alt=sse&key=\(key)")
+        return URL(string: "\(provider.endpoint)/\(path):streamGenerateContent?alt=sse")
             ?? URL(string: provider.endpoint)!
     }
 

@@ -121,9 +121,16 @@ struct NotesView: View {
                 ProgressView()
                     .quietPageHeader(pageHeader)
             default:
-                ContentUnavailableView("Notes Unavailable", systemImage: "exclamationmark.triangle",
-                                       description: Text("Your notes and highlights couldn’t be opened."))
-                    .quietPageHeader(pageHeader)
+                ContentUnavailableView {
+                    Label("Notes Unavailable", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text("Your notes and highlights couldn’t be opened.")
+                } actions: {
+                    if model.userDataUnavailable {
+                        Button("Try Again") { Task { await model.retryUserData() } }
+                    }
+                }
+                .quietPageHeader(pageHeader)
             }
         } else if let loadError {
             ContentUnavailableView("Notes Unavailable", systemImage: "exclamationmark.triangle",
@@ -158,7 +165,7 @@ struct NotesView: View {
                             NoteRow(note: note)
                         }
                         .deleteWithConfirmation(title: "Delete this note?") {
-                            await delete(note: note)
+                            try await delete(note: note)
                         }
                         .quietListRow()
                     }
@@ -191,7 +198,7 @@ struct NotesView: View {
                             HighlightRow(highlight: highlight)
                         }
                         .deleteWithConfirmation(title: "Delete this highlight?") {
-                            await delete(highlight: highlight)
+                            try await delete(highlight: highlight)
                         }
                         .quietListRow()
                     }
@@ -238,7 +245,7 @@ struct NotesView: View {
                         ForEach(highlights[work] ?? []) { highlight in
                             HighlightRow(highlight: highlight)
                                 .deleteWithConfirmation(title: "Delete this highlight?") {
-                                    await delete(highlight: highlight)
+                                    try await delete(highlight: highlight)
                                 }
                                 .quietListRow()
                         }
@@ -248,7 +255,7 @@ struct NotesView: View {
                                 if let preview = bookmark.preview { Text(preview).foregroundStyle(.secondary) }
                             }
                             .deleteWithConfirmation(title: "Delete this bookmark?") {
-                                await delete(unplacedBookmark: bookmark)
+                                try await delete(unplacedBookmark: bookmark)
                             }
                             .quietListRow()
                         }
@@ -270,8 +277,10 @@ struct NotesView: View {
     private func load() async {
         guard let store = model.annotations else { return }
         do {
-            notes = try await store.allNotes(unplaced: false)
-            highlights = try await store.allHighlights(unplaced: false)
+            // All of them: the list is searched as it stands, so one that
+            // stopped at some number would find nothing in the older ones.
+            notes = try await store.allNotes(limit: -1, unplaced: false)
+            highlights = try await store.allHighlights(limit: -1, unplaced: false)
             unplacedNotes = try await store.allNotes(limit: -1, unplaced: true)
             unplacedHighlights = try await store.allHighlights(limit: -1, unplaced: true)
             unplacedBookmarks = try await store.unplacedBookmarks()
@@ -283,37 +292,35 @@ struct NotesView: View {
         }
     }
 
-    // Removed from the list on the spot, so the row animates out with the
-    // swipe; the write's change notification then reloads the list from the
-    // database, which agrees.
+    // Removed from the list once it is gone from the database, and not
+    // before: a row that left while its note stayed would say it was deleted.
+    // A failure is said by `deleteWithConfirmation`. The write's change
+    // notification then reloads the list, which agrees.
 
-    private func delete(note: Note) async {
+    private func delete(note: Note) async throws {
         guard let store = model.annotations else { return }
-        withAnimation { notes?.removeAll { $0.id == note.id } }
-        try? await store.deleteNote(id: note.id)
-    }
-
-    private func delete(highlight: Highlight) async {
-        guard let store = model.annotations else { return }
-        do {
-            try await store.deleteHighlight(id: highlight.id)
-            withAnimation {
-                highlights?.removeAll { $0.id == highlight.id }
-                unplacedHighlights.removeAll { $0.id == highlight.id }
-            }
-        } catch {
-            await load()
+        try await store.deleteNote(id: note.id)
+        // Nor may words of it that never got saved bring it back.
+        NoteDrafts().remove(note.id)
+        withAnimation {
+            notes?.removeAll { $0.id == note.id }
+            unplacedNotes.removeAll { $0.id == note.id }
         }
     }
 
-    private func delete(unplacedBookmark bookmark: Bookmark) async {
+    private func delete(highlight: Highlight) async throws {
         guard let store = model.annotations else { return }
-        do {
-            try await store.deleteUnplacedBookmark(contentID: bookmark.contentId)
-            withAnimation { unplacedBookmarks.removeAll { $0.id == bookmark.id } }
-        } catch {
-            await load()
+        try await store.deleteHighlight(id: highlight.id)
+        withAnimation {
+            highlights?.removeAll { $0.id == highlight.id }
+            unplacedHighlights.removeAll { $0.id == highlight.id }
         }
+    }
+
+    private func delete(unplacedBookmark bookmark: Bookmark) async throws {
+        guard let store = model.annotations else { return }
+        try await store.deleteUnplacedBookmark(contentID: bookmark.contentId)
+        withAnimation { unplacedBookmarks.removeAll { $0.id == bookmark.id } }
     }
 }
 
@@ -597,7 +604,7 @@ extension View {
     /// a destructive swipe action slides the row away before the question is
     /// answered, and a Cancel would then have to bring it back.
     func deleteWithConfirmation(title: LocalizedStringKey, message: LocalizedStringKey = "This cannot be undone.",
-                                perform: @escaping @MainActor () async -> Void) -> some View {
+                                perform: @escaping @MainActor () async throws -> Void) -> some View {
         modifier(DeleteWithConfirmation(title: title, message: message, perform: perform))
     }
 }
@@ -605,8 +612,9 @@ extension View {
 private struct DeleteWithConfirmation: ViewModifier {
     let title: LocalizedStringKey
     let message: LocalizedStringKey
-    let perform: @MainActor () async -> Void
+    let perform: @MainActor () async throws -> Void
     @State private var asking = false
+    @State private var failed = false
 
     func body(content: Content) -> some View {
         content
@@ -628,10 +636,17 @@ private struct DeleteWithConfirmation: ViewModifier {
             // On the row, so on iPad and Mac it points at what is going.
             .confirmationDialog(title, isPresented: $asking, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
-                    Task { await perform() }
+                    Task {
+                        do { try await perform() } catch { failed = true }
+                    }
                 }
             } message: {
                 Text(message)
+            }
+            .alert("This Couldn’t Be Deleted", isPresented: $failed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Nothing was removed. Try again.")
             }
     }
 }

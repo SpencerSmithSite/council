@@ -132,6 +132,10 @@ struct RootView: View {
         .updateLaunchOffer()
         // What couldn't come across from the Flutter app this one replaced.
         .migrationNotice()
+        // Their own notes and chats, if the database holding them won't open.
+        .userDataNotice()
+        // Read-aloud started with a cloud voice not yet allowed.
+        .asksBeforeCloudVoice(model.readAloud, inSettings: false)
         .environment(router)
         .focusedSceneValue(router)
         .onAppear {

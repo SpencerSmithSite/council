@@ -229,7 +229,43 @@ void main() {
       expect(rows.map((r) => r['id']).toSet(), {200, 201});
     });
 
-    test('the whole library answers when there is nothing of theirs',
+    test('nobody else answers when they say nothing of it', () async {
+      // No semantic search on this device.
+      expect(await authors('Aquinas electricity'), isEmpty);
+      expect(await db.authorsAnswering('Aquinas electricity'),
+          ['Thomas Aquinas']);
+      // Semantic search, but nothing of his was given a vector.
+      db.semantic = _Meaning([100, 101]);
+      expect(await authors('Aquinas electricity'), isEmpty);
+      expect(await authors('what does Aquinas say about faith?'), isEmpty);
+      // And with one, the nearest of his.
+      db.semantic = _Meaning([100, 201]);
+      expect(await authors('Aquinas electricity'), {'Thomas Aquinas'});
+    });
+
+    test('a tradition with nothing to say still gives way', () async {
+      expect(await authors('what do Catholics say about favour?'),
+          {'John Calvin'});
+      expect(await db.authorsAnswering('what do Catholics say?'), isEmpty);
+    });
+
+    test('the subject brings in nobody else', () async {
+      await corpus.insert('sources', {
+        'id': 41,
+        'title': 'On Infused Habits',
+        'author': 'Francis Turretin',
+        'tradition_id': 1,
+      });
+      await unit(410, 41, 'Habits', 'Of infused habits and grace.');
+      db.invalidateRecogniser();
+      expect(await authors('what does Aquinas say about infused habits?'),
+          {'Thomas Aquinas'});
+      expect(
+          await authors('compare Aquinas with Turretin on infused habits'),
+          {'Thomas Aquinas', 'Francis Turretin'});
+    });
+
+    test('the whole library answers when none of theirs is on the device',
         () async {
       await corpus.insert('sources', {
         'id': 40,
@@ -238,6 +274,8 @@ void main() {
         'tradition_id': 2,
       });
       db.invalidateRecogniser();
+      expect(await db.authorsAnswering('what does Loyola say about grace?'),
+          isEmpty);
       expect(await authors('what does Loyola say about grace?'),
           containsAll(['John Calvin', 'Thomas Aquinas']));
       // By meaning too, which the words alone would miss.

@@ -48,6 +48,24 @@ public final class ReadAloudPlayer {
     /// The voice a reader is trying in Settings, while it speaks.
     public private(set) var previewing: SpeechVoice.ID?
 
+    /// A cloud voice is sent the text it says, so nothing is sent to its
+    /// service until the reader has allowed it once. While this is set, what
+    /// was started waits for `allow` or `refuse`.
+    public private(set) var consentNeeded: ConsentRequest?
+
+    /// The service to ask about, and what the reader's yes will start.
+    public struct ConsentRequest: Identifiable, Equatable, Sendable {
+        public let provider: CloudVoiceProvider
+        /// Whether it was asked for in Settings, by choosing or trying a
+        /// voice, rather than where the reading is.
+        public let inSettings: Bool
+        /// The voice being tried, or nil for a reading.
+        let sample: SpeechVoice?
+        let generation: Int
+        /// Of this one time of asking: the same question put again is another.
+        public let id = UUID()
+    }
+
     public var rate: Double {
         didSet {
             guard rate != oldValue else { return }
@@ -69,6 +87,9 @@ public final class ReadAloudPlayer {
     @ObservationIgnored private var loaded = false
     @ObservationIgnored private var script: [SpeechUtterance] = []
     @ObservationIgnored private var line = 0
+    /// The segment asked for in a section that hasn't loaded yet. Kept here,
+    /// so pausing before the text arrives doesn't lose the verse.
+    @ObservationIgnored private var startSegment: Int?
     @ObservationIgnored private var task: Task<Void, Never>?
     /// Bumped whenever a run is replaced, so a run that was cancelled can't
     /// write over the state of the one that followed it.
@@ -82,6 +103,7 @@ public final class ReadAloudPlayer {
         onDevice?.onVoicesChanged = { [weak self] in
             Task { await self?.loadVoices() }
         }
+        onDevice?.onRemoving = { [weak self] in self?.letGoOfOnDeviceVoice() }
     }
 
     /// The natural voices' engine, for Settings to download and delete them.
@@ -111,7 +133,7 @@ public final class ReadAloudPlayer {
     public func select(_ voice: SpeechVoice) {
         self.voice = voice
         ReadAloudSettings.setVoiceID(voice.id, in: defaults)
-        if status == .playing { restart() }
+        if status == .playing { restart(inSettings: true) }
     }
 
     /// Says the sample line in `voice`, pausing any reading first. Calling
@@ -122,6 +144,7 @@ public final class ReadAloudPlayer {
         cancelRun()
         previewing = nil
         guard !stopping, let engine = engine(for: voice) else { return }
+        guard mayRead(with: voice, inSettings: true, sample: voice) else { return }
         previewing = voice.id
         // Same session as reading, so a sample plays with the iPhone's
         // silent switch on (the default session obeys the switch).
@@ -138,6 +161,42 @@ public final class ReadAloudPlayer {
         guard previewing != nil else { return }
         cancelRun()
         previewing = nil
+    }
+
+    // MARK: - Asking before a cloud voice
+
+    /// Whether `voice` may be sent text: any voice of the device's, and a
+    /// cloud voice whose service the reader has allowed. Asks when they have
+    /// yet to be asked.
+    private func mayRead(with voice: SpeechVoice, inSettings: Bool, sample: SpeechVoice? = nil) -> Bool {
+        guard let provider = CloudVoiceProvider.ofVoice(voice.id),
+              !SharingConsent.isAllowed(provider.consentKey, in: defaults) else { return true }
+        consentNeeded = ConsentRequest(provider: provider, inSettings: inSettings, sample: sample,
+                                       generation: generation)
+        return false
+    }
+
+    /// The reader's yes: kept for good, and what was waiting for it starts.
+    ///
+    /// Only an answer to the question being asked now counts, and only once.
+    /// One that comes after the reader has said no in another window, stopped,
+    /// or gone on to another voice allows nothing: they are asked again when
+    /// it next matters.
+    public func allow(_ request: ConsentRequest) {
+        guard consentNeeded == request else { return }
+        consentNeeded = nil
+        SharingConsent.allow(request.provider.consentKey, in: defaults)
+        guard request.generation == generation else { return }
+        if let sample = request.sample {
+            preview(sample)
+        } else {
+            resume()
+        }
+    }
+
+    /// The reader's no: it stays paused, and pressing play asks again.
+    public func refuse(_ request: ConsentRequest) {
+        if consentNeeded == request { consentNeeded = nil }
     }
 
     // MARK: - Reading
@@ -158,7 +217,8 @@ public final class ReadAloudPlayer {
         script = []
         line = 0
         sectionTitle = sections[start].title ?? ""
-        run(from: segment)
+        startSegment = segment
+        run()
     }
 
     public func pause() {
@@ -170,7 +230,15 @@ public final class ReadAloudPlayer {
 
     public func resume() {
         guard isActive, status == .paused || isFailed else { return }
-        run(from: nil)
+        run()
+    }
+
+    /// The natural voices are being deleted: pause rather than go on asking a
+    /// model that has gone for the next line. Resuming uses whichever voice is
+    /// chosen by then.
+    private func letGoOfOnDeviceVoice() {
+        if voice?.kind == .onDevice { pause() }
+        if let previewing, voices.first(where: { $0.id == previewing })?.kind == .onDevice { stopPreview() }
     }
 
     public func togglePlayback() {
@@ -191,7 +259,9 @@ public final class ReadAloudPlayer {
 
     /// On to the next verse or paragraph, or the next section after the last.
     public func skipForward() {
-        guard isActive else { return }
+        // With no lines yet there is no verse to skip, and going by the count
+        // of them would skip the whole section.
+        guard isActive, loaded else { return }
         let current = script.indices.contains(line) ? script[line].segment : nil
         var next = line + 1
         while script.indices.contains(next), script[next].segment == current, current != nil {
@@ -246,9 +316,10 @@ public final class ReadAloudPlayer {
         loaded = false
         script = []
         line = 0
+        startSegment = nil
         sectionTitle = sections[index].title ?? ""
         if wasPlaying || status == .idle {
-            run(from: nil)
+            run()
         } else {
             status = .paused
             position = Position(sourceID: sourceID ?? 0, unitID: sections[index].id, range: nil, segment: nil)
@@ -256,9 +327,9 @@ public final class ReadAloudPlayer {
         }
     }
 
-    private func restart() {
+    private func restart(inSettings: Bool = false) {
         cancelRun()
-        run(from: nil)
+        run(inSettings: inSettings)
     }
 
     /// After a skip: say the new line if reading, else just move the mark.
@@ -272,15 +343,17 @@ public final class ReadAloudPlayer {
 
     private func cancelRun() {
         generation += 1
+        consentNeeded = nil
         task?.cancel()
         task = nil
     }
 
-    /// Reads from the current line (or from `segment` once the section is
+    /// Reads from the current line (or from `startSegment` once the section is
     /// fetched) to the end of the work.
-    private func run(from segment: Int?) {
+    private func run(inSettings: Bool = false) {
         task?.cancel()
         previewing = nil
+        consentNeeded = nil
         generation += 1
         let generation = generation
         status = .loading
@@ -293,16 +366,15 @@ public final class ReadAloudPlayer {
                 status = .failed(String(localized: "No voice is available. Choose one in Settings ▸ Read Aloud."))
                 return
             }
-            var startSegment = segment
+            guard mayRead(with: voice, inSettings: inSettings) else {
+                status = .paused
+                updateNowPlaying()
+                return
+            }
             while generation == self.generation {
                 do {
                     if !loaded {
-                        try await loadSection()
-                        guard generation == self.generation else { return }
-                        if let startSegment {
-                            line = script.firstIndex { ($0.segment ?? -1) >= startSegment } ?? 0
-                        }
-                        startSegment = nil
+                        guard try await loadSection(generation) else { return }
                     }
                     if line >= script.count {
                         guard sectionIndex + 1 < sections.count else {
@@ -325,6 +397,11 @@ public final class ReadAloudPlayer {
                     guard generation == self.generation else { return }
                     line += 1
                 } catch is CancellationError {
+                    // The voice stopped of its own accord, with nothing having
+                    // replaced this run: paused, not still playing.
+                    guard generation == self.generation else { return }
+                    status = .paused
+                    updateNowPlaying()
                     return
                 } catch {
                     guard generation == self.generation else { return }
@@ -336,25 +413,34 @@ public final class ReadAloudPlayer {
         }
     }
 
-    private func loadSection() async throws {
+    /// Fetches the section to read. False when run `generation` was stopped or
+    /// replaced while it waited: the text is then for a section the reader has
+    /// left, and is dropped.
+    private func loadSection(_ generation: Int) async throws -> Bool {
         guard let library, sections.indices.contains(sectionIndex) else { throw CancellationError() }
         let header = sections[sectionIndex]
         sectionTitle = header.title ?? ""
-        guard let row = try await library.contentUnits(ids: [header.id])[header.id] else {
+        let found = try await library.contentUnits(ids: [header.id])[header.id]
+        guard generation == self.generation else { return false }
+        guard let row = found else {
             // A section that has gone (a pack change): read on past it.
             loaded = true
             script = []
             line = 0
-            return
+            startSegment = nil
+            return true
         }
         let title = row.title ?? header.title
         let content = row.content
         let built = await Task.detached(priority: .userInitiated) {
             SpeechScript.utterances(title: title, content: content, passage: SegmentedPassage(content))
         }.value
+        guard generation == self.generation else { return false }
         loaded = true
         script = built
-        line = 0
+        line = startSegment.flatMap { from in built.firstIndex { ($0.segment ?? -1) >= from } } ?? 0
+        startSegment = nil
+        return true
     }
 
     private func finish() {

@@ -144,6 +144,17 @@ public actor Retrieval {
     /// table, as the Dart code caches the future for the same reason.
     private var recogniserLoad: Task<EntityRecogniser, any Error>?
 
+    /// Counts `contentDidChange`, so work begun before one can tell that what
+    /// it read is out of date.
+    private var contentChanges = 0
+    /// Whether content changed before there was a semantic engine to tell.
+    private var changedBeforeSemantic = false
+
+    /// The units the last scoped question's scope admits. A reader who has
+    /// chosen what Ask searches asks one question after another inside the
+    /// same scope, and it can be most of the library.
+    private var lastScope: (entities: RecognisedEntities, units: Set<Int>)?
+
     public init(database: any DatabaseReader, semantic: (any SemanticRanker)? = nil) {
         self.database = database
         self.semantic = semantic
@@ -151,8 +162,15 @@ public actor Retrieval {
 
     /// Install or remove the semantic engine. The app starts lexical and sets
     /// this once `SemanticSearch.tryLoad` finishes.
-    public func setSemantic(_ semantic: (any SemanticRanker)?) {
+    ///
+    /// It read the corpus while it loaded. If a collection was added or
+    /// removed meanwhile, there was no engine yet to hear about it, so it
+    /// reads the corpus again here.
+    public func setSemantic(_ semantic: (any SemanticRanker)?) async {
         self.semantic = semantic
+        guard let semantic, changedBeforeSemantic else { return }
+        changedBeforeSemantic = false
+        await reload(semantic)
     }
 
     // MARK: - Content changes
@@ -183,7 +201,16 @@ public actor Retrieval {
     /// previous index, which is logged rather than failing the install.
     public func contentDidChange() async {
         invalidateRecogniser()
-        guard let semantic else { return }
+        contentChanges += 1
+        lastScope = nil
+        guard let semantic else {
+            changedBeforeSemantic = true
+            return
+        }
+        await reload(semantic)
+    }
+
+    private func reload(_ semantic: any SemanticRanker) async {
         do {
             try await semantic.reload()
         } catch {
@@ -408,7 +435,9 @@ public actor Retrieval {
     ///
     /// A scope the question names holds for every ranking alike, so that
     /// "what did Augustine say about baptism?" is answered from Augustine. The
-    /// whole library answers only when none of them finds anything in it.
+    /// whole library answers only when none of them finds anything in it, and
+    /// never in place of an author the question named whose works are on the
+    /// device: then nothing found is the answer (`authorsAnswering`).
     public func retrieve(_ query: String, limit: Int = 5, within: LibraryScope? = nil) async throws -> RAGRetrieval {
         // When a question names an author, work or tradition, that is a
         // constraint rather than another term to match. Without this, "what
@@ -468,8 +497,12 @@ public actor Retrieval {
         // holds nothing for the question the whole library answers: a
         // tradition none of whose works is on the device, say. Not so a chosen
         // one: an empty answer from Calvin is the honest one when the reader
-        // asked for only Calvin.
-        if isScoped, within == nil, ftsResults.isEmpty, tagResults.isEmpty, semanticUnits.isEmpty {
+        // asked for only Calvin, and as honest when they asked it by naming
+        // him.
+        var fallsBack = isScoped && within == nil
+            && ftsResults.isEmpty && tagResults.isEmpty && semanticUnits.isEmpty
+        if fallsBack, try await holdsUnits(scope.authorSourceIds) { fallsBack = false }
+        if fallsBack {
             let unscoped = try await lexicalSearch(query, limit: limit * 2)
             lexicalCalls += unscoped.calls
             ftsResults = unscoped.rows
@@ -593,6 +626,23 @@ public actor Retrieval {
         )
     }
 
+    /// The authors a question named who have works on the device, and so the
+    /// only ones `searchForRAG` answers it from.
+    public func authorsAnswering(_ query: String) async throws -> [String] {
+        let named = try await recogniser().recognise(query)
+        return try await holdsUnits(named.authorSourceIds) ? named.authors : []
+    }
+
+    /// Whether any of `sourceIds` has text on the device, whatever it says.
+    private nonisolated func holdsUnits(_ sourceIds: [Int]) async throws -> Bool {
+        if sourceIds.isEmpty { return false }
+        return try await database.read { db in
+            try Row.fetchOne(db, sql: """
+                SELECT 1 FROM content_units WHERE source_id IN (\(Self.marks(sourceIds.count))) LIMIT 1
+                """, arguments: StatementArguments(sourceIds)) != nil
+        }
+    }
+
     /// The most passages of Scripture a question may put ahead of retrieval.
     public static let maxNamedScripture = 3
 
@@ -680,7 +730,15 @@ public actor Retrieval {
     }
 
     /// The content unit ids a recognised scope admits.
-    private nonisolated func unitsInScope(_ scope: RecognisedEntities) async throws -> Set<Int> {
+    private func unitsInScope(_ scope: RecognisedEntities) async throws -> Set<Int> {
+        if let lastScope, lastScope.entities == scope { return lastScope.units }
+        let changes = contentChanges
+        let units = try await readUnits(in: scope)
+        if changes == contentChanges { lastScope = (scope, units) }
+        return units
+    }
+
+    private nonisolated func readUnits(in scope: RecognisedEntities) async throws -> Set<Int> {
         var clauses: [String] = []
         var arguments = StatementArguments()
         if !scope.sourceIds.isEmpty {

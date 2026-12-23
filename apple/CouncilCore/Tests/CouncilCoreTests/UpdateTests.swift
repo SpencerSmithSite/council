@@ -256,6 +256,9 @@ private final class BundleToken {}
         #expect(await service(server(manifest: "") { $0.manifestStatus = 500 }).check() == nil)
         #expect(await service(server(manifest: "not json at all")).check() == nil)
         #expect(await service(server(manifest: #"{"version":"nightly"}"#)).check() == nil)
+        // Though someone who pressed the button is told the difference.
+        #expect(await service(server(manifest: "") { $0.manifestStatus = 500 }).look().answered == false)
+        #expect(await service(server(manifest: UpdateFixtures.manifest(version: "2026.7.27"))).look().answered)
     }
 
     @Test func aCheckThatHangsIsAbandoned() async {
@@ -518,6 +521,29 @@ private final class Seen: @unchecked Sendable {
         await flow.checkOnLaunch(enabled: true)
         #expect(server.requests.count == 1)
         #expect(flow.stage == .available)
+    }
+
+    @Test func aCheckWithNoAnswerSaysSoAndKeepsTheOffer() async {
+        let (flow, server) = flow()
+        await flow.check()
+        server.manifestStatus = 503
+        await flow.check()
+        #expect(flow.checkFailed)
+        #expect(flow.stage == .available)
+        #expect(flow.release != nil)
+        server.manifestStatus = 200
+        await flow.check()
+        #expect(!flow.checkFailed)
+    }
+
+    @Test func checkingAgainKeepsAnInstallerAlreadyDownloaded() async {
+        let (flow, server) = flow()
+        await flow.check()
+        await flow.download()
+        #expect(flow.stage == .ready)
+        await flow.check()
+        #expect(flow.stage == .ready)
+        #expect(server.installerRequests == 1)
     }
 
     @Test func dismissingPutsTheOfferAwayForThisLaunch() async {

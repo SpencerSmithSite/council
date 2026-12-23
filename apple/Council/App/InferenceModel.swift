@@ -107,6 +107,8 @@ final class InferenceModel {
     func start() {
         guard !started else { return }
         started = true
+        // Before anything asks which models are here. Renames only.
+        localModels.finishInterruptedInstalls()
         platformAvailability = FoundationModelsBackend.systemAvailability()
         _ = settings.resolveBackend(platformModelReady: platformAvailability.isAvailable,
                                     localModelSupported: LocalModelEnvironment.current.unsupportedReason == nil)
@@ -177,8 +179,43 @@ final class InferenceModel {
     /// Saves `key` for `provider` (trimmed; empty removes the saved key) and
     /// rebuilds the backend so the next question uses it.
     func setCloudKey(_ key: String, for provider: CloudProvider) async throws {
-        try await Self.writeKey(key, provider, to: secrets)
+        try await inTurn { [secrets] in try await Self.writeKey(key, provider, to: secrets) }
         reload()
+    }
+
+    /// Saves the custom service's address, removing the key saved for the old
+    /// one when it is on another server. True when it was.
+    func setCustomBaseURL(_ url: String) async throws -> Bool {
+        let removed = try await inTurn { [settings, secrets] in
+            try await Self.moveCustomService(to: url, settings: settings, secrets: secrets)
+        }
+        reload()
+        return removed
+    }
+
+    /// Saves the custom service's address and the key entered for it, with
+    /// nothing able to come between the two. Rebuilds the backend even if it
+    /// fails, since the old address's key may have gone by then.
+    func setCustomService(_ url: String, key: String) async throws {
+        defer { reload() }
+        try await inTurn { [settings, secrets] in
+            try await Self.setCustomService(url, key: key, settings: settings, secrets: secrets)
+        }
+    }
+
+    /// The last change to a key or to the address one belongs to.
+    @ObservationIgnored private var keyChange: Task<Void, Never>?
+
+    /// Runs `change` once the ones before it are done, so removing the old
+    /// address's key can't take a new one saved while it was looking.
+    private func inTurn<T: Sendable>(_ change: @escaping @Sendable () async throws -> T) async throws -> T {
+        let previous = keyChange
+        let mine = Task {
+            await previous?.value
+            return try await change()
+        }
+        keyChange = Task { _ = await mine.result }
+        return try await mine.value
     }
 
     // `@concurrent`: Keychain calls are synchronous and touch the security
@@ -194,6 +231,18 @@ final class InferenceModel {
     private nonisolated static func writeKey(_ key: String, _ provider: CloudProvider,
                                              to secrets: any SecretStore) async throws {
         try secrets.setAPIKey(key, for: provider)
+    }
+
+    @concurrent
+    private nonisolated static func moveCustomService(to url: String, settings: InferenceSettings,
+                                                      secrets: any SecretStore) async throws -> Bool {
+        try settings.moveCustomService(to: url, secrets: secrets)
+    }
+
+    @concurrent
+    private nonisolated static func setCustomService(_ url: String, key: String, settings: InferenceSettings,
+                                                     secrets: any SecretStore) async throws {
+        try settings.setCustomService(url, key: key, secrets: secrets)
     }
 
     // MARK: - Watching the settings

@@ -3,6 +3,9 @@ import Foundation
 import Observation
 import os
 import UserNotifications
+#if os(macOS)
+import AppKit
+#endif
 
 /// Owns CouncilCore for the life of the app: the installed corpus, retrieval,
 /// the pack service, the user database's stores and the AI backend
@@ -58,6 +61,13 @@ final class AppModel {
     /// every screen showing one reloads with `.task(id:)` on it and two
     /// screens on the same passage can't drift apart.
     private(set) var annotationsRevision = 0
+    /// The reader's own database wouldn't open. The library still works, but
+    /// nothing can be marked, noted or kept until it does: `UserDataNotice`
+    /// says so, and `retryUserData` tries again.
+    private(set) var userDataUnavailable = false
+    /// Cleared by the reader's "Not Now", so it is said once a launch.
+    var announcesUserDataProblem = true
+    @ObservationIgnored private var retryingUserData = false
 
     /// Passage bookmarks, in preferences as the Flutter app keeps them. Change
     /// them through `toggleBookmark` so `bookmarksRevision` moves.
@@ -166,7 +176,8 @@ final class AppModel {
         // is resolved, which reads the `has_onboarded` it may write. Not for
         // a reader whose earlier library couldn't be brought over: they have
         // been through setup, and `startFresh` decides once they've chosen.
-        if migration.library == nil {
+        // One with notes in both has a library here to go on with.
+        if migration.library == nil || migration.library == .separateNotes {
             await onboarding.decide(supportDirectory: try? Self.supportDirectory())
         }
         // The published model list kept at the last launch, before anything
@@ -392,6 +403,21 @@ final class AppModel {
         bookmarksRevision += 1
     }
 
+    /// The reader's answer to notes in both versions: this one's are the ones
+    /// to go on with, and they needn't be told again.
+    func keepThisLibrary() {
+        Self.flutterMigration()?.skip(.files)
+        migration.library = nil
+    }
+
+    #if os(macOS)
+    /// Shows the earlier version's notes in the Finder, where they stay.
+    func showFlutterLibrary() {
+        guard let folder = Self.flutterMigration()?.install.supportDirectory else { return }
+        NSWorkspace.shared.activateFileViewerSelecting([folder.appending(path: UserDatabase.fileName)])
+    }
+    #endif
+
     /// The reader's answer to an earlier library that couldn't be brought
     /// over: stop trying, and treat this as the first run it now is.
     func startFresh() async {
@@ -418,11 +444,17 @@ final class AppModel {
             database = try UserDatabase.open(at: directory.appending(path: UserDatabase.fileName))
         } catch {
             Self.logger.error("User database unavailable: \(String(describing: error), privacy: .public)")
+            // With ids to move, the library can't open ahead of the marks on
+            // it. Without, it can, and the reader is told what is missing.
             if migrations.corpusIdSpace != nil { throw error }
+            userDataUnavailable = true
             return
         }
         try await migrations.apply(to: database, bookmarks: bookmarks)
+        userDataUnavailable = false
         let store = AnnotationStore(database: database)
+        // Words an earlier run couldn't save, before any editor can open.
+        await NoteDrafts().recover(in: store)
         annotations = store
         chatHistory = ChatHistoryStore(database: database)
         Task { [weak self] in
@@ -430,6 +462,23 @@ final class AppModel {
                 self?.annotationsRevision += 1
             }
         }
+    }
+
+    /// Tries once more to open the reader's own database, for the notice that
+    /// it couldn't be.
+    func retryUserData() async {
+        guard userDataUnavailable, !retryingUserData else { return }
+        retryingUserData = true
+        defer { retryingUserData = false }
+        do {
+            let map = try Self.bundledResource("unit_id_migrations.json")
+            let migrations = try UnitIdMigrations(data: Data(contentsOf: map), idSpace: CorpusConstants.idSpace)
+            try await openUserData(in: try Self.supportDirectory(), migrations: migrations)
+        } catch {
+            Self.logger.error("User database still unavailable: \(String(describing: error), privacy: .public)")
+        }
+        // Still not: say so again rather than close without a word.
+        if userDataUnavailable { announcesUserDataProblem = true }
     }
 
     // MARK: - Migration

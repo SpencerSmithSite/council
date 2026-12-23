@@ -54,7 +54,13 @@ public actor LocalModelRuntime {
     /// held. Releases any other model first.
     func container(for model: LocalModel, in directory: URL) async throws -> ModelContainer {
         if let loaded, loaded.id == model.id { return loaded.container }
-        if let loading, loading.id == model.id { return try await loading.task.value }
+        if let loading, loading.id == model.id {
+            let container = try await Self.value(of: loading.task)
+            // Whoever began the load may have been told it was let go; so is
+            // everyone who joined it.
+            guard self.loading?.task == loading.task || loaded?.container === container else { throw Self.letGo }
+            return container
+        }
 
         unload()
         let task = Task<ModelContainer, any Error> {
@@ -69,17 +75,33 @@ public actor LocalModelRuntime {
         }
         loading = (model.id, task)
         do {
-            let container = try await task.value
-            // Another model may have been asked for while this one loaded;
-            // keep only what was asked for last.
-            if loading?.id == model.id {
-                loaded = (model.id, container)
-                loading = nil
-            }
+            let container = try await Self.value(of: task)
+            // Another model may have been asked for while this one loaded, or
+            // the memory asked back. Only what was asked for last is kept, and
+            // nothing else is answered with: that would hold a second model in
+            // memory with nothing able to let it go.
+            guard loading?.task == task else { throw Self.letGo }
+            loaded = (model.id, container)
+            loading = nil
             return container
         } catch {
-            if loading?.id == model.id { loading = nil }
+            if loading?.task == task { loading = nil }
             throw error
+        }
+    }
+
+    /// What a question hears when its model was let go before it had loaded.
+    private static let letGo = InferenceError(
+        "The model was put away while it was loading, to free memory or to make way for another. Ask again.")
+
+    /// `task`'s container. A load stopped by someone else is said in words: a
+    /// bare cancellation would read as the reader's own Stop, and end their
+    /// question with nothing at all.
+    private static func value(of task: Task<ModelContainer, any Error>) async throws -> ModelContainer {
+        do {
+            return try await task.value
+        } catch is CancellationError where !Task.isCancelled {
+            throw letGo
         }
     }
 

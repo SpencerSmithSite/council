@@ -151,9 +151,10 @@ final _queries = <_Query>[
   _Query('edge-long', _longQuery,
       'longer than the encoder window; exercises the 256-token truncation'),
 
-  // Nothing lexical, and a scope that admits nothing: every stage is empty.
+  // Nothing lexical, and a scope that admits nothing: the whole library is
+  // tried, where only semantic search has anything to offer.
   const _Query('empty-result', 'Lutheran xyzzyplugh',
-      'empty final result: scoped away from semantic, nothing for FTS or LIKE'),
+      'the scope gives way to the whole library, and only semantic answers'),
 ];
 
 final String _longQuery = List.filled(300, 'grace').join(' ');
@@ -231,8 +232,16 @@ void main() {
 
       // The chat screen: hybrid.
       calls.clear();
+      List<int>? fused;
+      service.onFused = (ids) => fused = ids;
       final ragRows = await service.searchForRAG(q.text, limit: _ragLimit);
-      record['rag'] = _ragStages(calls, ragRows, _ids(unscoped));
+      final rag = _ragStages(calls, ragRows, _ids(unscoped));
+      // The stages are pieced together from the calls, so check that they are
+      // the ones the answer was built from: fusing them again only shows that
+      // the record agrees with itself.
+      expect(rag['fused'], fused,
+          reason: 'fused order recorded for ${q.id}, against the one used');
+      record['rag'] = rag;
 
       records.add(record);
     }
@@ -321,7 +330,9 @@ Map<String, Object?> _ragStages(
   List<Map<String, Object?>> rows,
   List<int> unscopedIds,
 ) {
-  final semanticAt = calls.indexWhere((c) => c.kind == 'semantic');
+  // The last, not the first: when nothing in the scope answers, every ranking
+  // runs again over the whole library, and those are the ones that are fused.
+  final semanticAt = calls.lastIndexWhere((c) => c.kind == 'semantic');
   if (semanticAt < 0) throw StateError('searchForRAG never ran semantic search');
   final before = calls.sublist(0, semanticAt);
   final after = calls.sublist(semanticAt + 1);
@@ -333,9 +344,9 @@ Map<String, Object?> _ragStages(
   }
 
   // Every ranking looks inside the scope a question names. Only when none of
-  // them finds anything there do FTS and the tags run again
-  // over the whole library, after semantic search. A scoped query after it is
-  // a named tradition's (`namedTraditionCalls`).
+  // them finds anything there do all of them run again over the whole library.
+  // A scoped query after the last semantic search is a named tradition's
+  // (`namedTraditionCalls`).
   const wholeLibrary = {'phrase', 'near', 'fts', 'like'};
   final lexicalCalls = [
     ...before

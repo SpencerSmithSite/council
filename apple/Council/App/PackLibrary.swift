@@ -36,6 +36,13 @@ final class PackLibrary {
     /// which ones the catalogue now offers in a newer version.
     private(set) var installedChecksums: [String: String?] = [:]
     private(set) var error: String?
+    /// Each collection's own, since several can be downloading at once and one
+    /// failure mustn't hide another.
+    private var errors: [String: String] = [:]
+
+    /// Why this collection's last download or removal failed, if it did.
+    func error(for id: String) -> String? { errors[id] }
+
     private(set) var loading = false
     /// The collections downloading, each with its progress in 0...1. Several
     /// at once: a reader who starts a second download while the first is
@@ -128,7 +135,7 @@ final class PackLibrary {
     /// answer: someone holding "Church Fathers" already has every fragment
     /// "Augustine of Hippo" needs.
     func bytesToInstall(_ collection: PackCollection) -> Int {
-        manifest?.bytesToInstall(collection, installedFragments: installedFragments) ?? 0
+        manifest?.bytesToInstall(collection, installed: installedChecksums) ?? 0
     }
 
     func isInstalled(_ id: String) -> Bool {
@@ -144,28 +151,29 @@ final class PackLibrary {
         manifest?.staleFragments(installedChecksums: installedChecksums) ?? []
     }
 
+    /// What this installed collection is missing: text the catalogue now
+    /// offers in a newer version, and text added to the collection since, which
+    /// would otherwise never reach anyone who already had the collection.
+    private func toUpdate(_ collection: PackCollection) -> Set<String> {
+        guard isInstalled(collection.id), let manifest else { return [] }
+        return manifest.fragmentsToFetch(collection, installed: installedChecksums)
+    }
+
     /// What updating this installed collection would download now.
     func bytesToUpdate(_ collection: PackCollection) -> Int {
-        guard isInstalled(collection.id), let manifest else { return 0 }
-        return manifest.bytesToUpdate(collection, stale: staleFragments)
+        manifest?.bytes(of: toUpdate(collection)) ?? 0
     }
 
     /// Installed collections with something newer to download.
     var collectionsToUpdate: [PackCollection] {
-        let stale = staleFragments
-        guard let manifest, !stale.isEmpty else { return [] }
-        return manifest.collections.filter {
-            isInstalled($0.id) && manifest.bytesToUpdate($0, stale: stale) > 0
-        }
+        manifest?.collections.filter { bytesToUpdate($0) > 0 } ?? []
     }
 
     /// The whole download for `updateAll`, each fragment counted once however
     /// many collections share it.
     var updateBytes: Int {
         guard let manifest else { return 0 }
-        let stale = staleFragments
-        let wanted = Set(collectionsToUpdate.flatMap(\.fragments)).intersection(stale)
-        return wanted.reduce(0) { $0 + (manifest.fragment($1)?.bytes ?? 0) }
+        return manifest.bytes(of: Set(manifest.collections.flatMap(toUpdate)))
     }
 
     /// Brings every installed collection up to date, one at a time, stopping
@@ -196,6 +204,7 @@ final class PackLibrary {
         guard let service, !loading else { return }
         loading = true
         error = nil
+        errors = [:]
         defer { loading = false }
         await loadInstalled()
         do {
@@ -215,6 +224,15 @@ final class PackLibrary {
         } catch {
             self.error = "Could not remove content withdrawn from the library. \(error.localizedDescription)"
         }
+        // What the catalogue has added to an installed collection and the
+        // reader already holds. Not said if it fails: nothing they asked for
+        // did, and it runs again at the next refresh.
+        guard !busy else { return }
+        do {
+            try await service.adoptFragments(from: manifest)
+        } catch {
+            Self.logger.error("Couldn't record what the collections hold: \(String(describing: error), privacy: .public)")
+        }
     }
 
     /// Downloads `collection`, alongside any other download already running.
@@ -224,7 +242,13 @@ final class PackLibrary {
     @discardableResult
     func install(_ collection: PackCollection) async -> String? {
         if let task = running[collection.id] { return await task.value }
-        guard let service, let manifest, removingID == nil else { return nil }
+        // Said rather than passed over: nil means it worked.
+        guard removingID == nil else {
+            return String(localized: "Another collection is being removed. Try again when that has finished.")
+        }
+        guard let service, let manifest else {
+            return String(localized: "The list of available content hasn’t loaded. Check your connection and try again.")
+        }
         let task = Task { await self.run(collection, service: service, manifest: manifest) }
         running[collection.id] = task
         let failure = await task.value
@@ -236,6 +260,7 @@ final class PackLibrary {
         let id = collection.id
         downloads[id] = 0
         error = nil
+        errors[id] = nil
         defer { downloads[id] = nil }
         do {
             try await service.install(collection, from: manifest) { received, total in
@@ -254,6 +279,10 @@ final class PackLibrary {
         } catch {
             let failure = error.localizedDescription
             self.error = failure
+            errors[id] = failure
+            // After a failure too: the fragments merged before it are here to
+            // stay.
+            await loadInstalled()
             return failure
         }
     }
@@ -275,11 +304,13 @@ final class PackLibrary {
         guard let service, !busy else { return }
         removingID = id
         error = nil
+        errors[id] = nil
         defer { removingID = nil }
         do {
             try await service.uninstall(id)
         } catch {
             self.error = error.localizedDescription
+            errors[id] = error.localizedDescription
         }
         await loadInstalled()
     }

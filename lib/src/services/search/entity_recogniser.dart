@@ -22,11 +22,22 @@ class RecognisedEntities {
   /// question still wants them matched.
   final Set<String> nameWords;
 
+  /// The people the question named as authors, and the works on the device
+  /// that are theirs: [sourceIds] without anything a comparison added.
+  ///
+  /// Naming someone keeps the answer to them, so a question that found nothing
+  /// of theirs is not answered from other writers as one that named only a
+  /// work or a tradition may be.
+  final List<String> authors;
+  final Set<int> authorSourceIds;
+
   const RecognisedEntities({
     this.sourceIds = const {},
     this.traditionIds = const {},
     this.labels = const [],
     this.nameWords = const {},
+    this.authors = const [],
+    this.authorSourceIds = const {},
   });
 
   bool get isEmpty => sourceIds.isEmpty && traditionIds.isEmpty;
@@ -62,6 +73,36 @@ class EntityRecogniser {
     // be rare among titles and still identify nothing — arriving through two
     // rare words at once rather than one.
     'father', 'son', 'spirit', 'ghost', 'lord', 'jesus', 'christ',
+  };
+
+  /// Words of an author's name that a question also uses for something else.
+  ///
+  /// The catalogue's authors include churches, councils and Bible versions, a
+  /// William Law, a Barton Stone and a Moses of Chorene, so "the law",
+  /// "other churches" and "Moses" each match exactly one. They still bring
+  /// that author in, as they did, but they don't settle whose answer the
+  /// question wants: they don't keep it to that author, and beside a person
+  /// who *is* named they are the subject.
+  static const _notAPerson = {
+    // Churches, councils and translations.
+    'american', 'anonymous', 'assembly', 'baptists', 'berean', 'colored',
+    'councils', 'english', 'episcopal', 'evangelical', 'general', 'liturgies',
+    'miscellaneous', 'national', 'other', 'plenary', 'states', 'union',
+    'version', 'westminster', 'world',
+    // Places.
+    'antioch', 'baltimore', 'caesarea', 'cambridge', 'carthage', 'damascus',
+    'ireland', 'missouri', 'moscow', 'ohio', 'wales',
+  };
+
+  /// As [_notAPerson], but these do name the person with another word of the
+  /// name beside them: "law" is a subject and "William Law" is a writer.
+  static const _notAPersonAlone = {
+    // Ordinary words, and the pieces of foreign names.
+    'ball', 'brown', 'gore', 'hook', 'law', 'ller', 'mar', 'martyr',
+    'philosopher', 'rins', 'stone', 'strong', 'van', 'vila', 'von',
+    // Names from Scripture.
+    'amos', 'barnabas', 'felix', 'jacob', 'jesse', 'jonathan', 'julius',
+    'marcus', 'matthew', 'moses', 'peter', 'samuel', 'stephen',
   };
 
   /// How much of a work's title a question must use before it counts as
@@ -118,6 +159,92 @@ class EntityRecogniser {
     this._authorTokens,
     this._authorSources,
   );
+
+  /// The words that say a question sets one voice beside another.
+  static const _comparing = {
+    'agree', 'agreed', 'agrees', 'compare', 'compared', 'compares',
+    'comparing', 'comparison', 'contrast', 'contrasted', 'differ',
+    'differed', 'difference', 'differences', 'different', 'differs',
+    'disagree', 'disagreed', 'disagrees',
+  };
+
+  /// Where a voice ends and what it says begins.
+  static const _saying = {
+    'about', 'believe', 'believed', 'believes', 'concerning', 'held', 'hold',
+    'holds', 'mean', 'means', 'meant', 'on', 'over', 'regarding', 'said',
+    'say', 'saying', 'says', 'taught', 'teach', 'teaches', 'teaching',
+    'teachings', 'think', 'thinks', 'thought', 'view', 'views',
+  };
+
+  /// The words of [words] that name a second voice beside the author at each
+  /// of the places in [named]: "Westminster Confession" in "how does Luther
+  /// differ from the Westminster Confession on baptism?", and nothing in
+  /// "what does Luther say about infant baptism?".
+  ///
+  /// A question that names an author is answered from that author, so what
+  /// else it seems to name is its subject unless it is set beside them:
+  /// joined to the name by "and" or "or", or on the far side of "versus" or
+  /// "compared with". It lasts until the question says what they speak about.
+  static Set<String> _besideAuthor(List<String> words, Set<int> named) {
+    final beside = <String>{};
+    final comparing = words.any(_comparing.contains);
+
+    void take(int from, int step) {
+      for (var i = from; i >= 0 && i < words.length; i += step) {
+        if (_saying.contains(words[i])) return;
+        if (!named.contains(i)) beside.add(words[i]);
+      }
+    }
+
+    for (var i = 0; i < words.length; i++) {
+      switch (words[i]) {
+        case 'versus' || 'vs' || 'unlike':
+          take(i + 1, 1);
+        case 'with' || 'to' || 'from' || 'than' when comparing:
+          take(i + 1, 1);
+        case 'and' || 'or' || 'nor':
+          if (named.contains(i - 1)) take(i + 1, 1);
+          // The name may take a word or two to reach: "and St Thomas Aquinas".
+          for (var j = i + 1; j <= i + 3 && j < words.length; j++) {
+            if (_saying.contains(words[j])) break;
+            if (named.contains(j)) {
+              take(i - 1, -1);
+              break;
+            }
+          }
+      }
+    }
+    return beside;
+  }
+
+  static List<String> _words(String text) => text
+      .toLowerCase()
+      .split(RegExp(r"[^a-z0-9']+"))
+      .where((w) => w.isNotEmpty)
+      .toList();
+
+  /// The author [word] names, whether or not it is a possessive: "Luther's"
+  /// as well as "Luther".
+  String? _authorNamed(String word) =>
+      _authorTokens[word] ??
+      (word.endsWith("'s")
+          ? _authorTokens[word.substring(0, word.length - 2)]
+          : word.endsWith("'")
+              ? _authorTokens[word.substring(0, word.length - 1)]
+              : null);
+
+  /// Whether [word], in a question of [tokens], names a person whose answer it
+  /// wants, rather than a church, a tradition or something people also say.
+  bool _namesPerson(String word, Set<String> tokens) {
+    final author = _authorNamed(word);
+    if (author == null) return false;
+    final name = word.replaceFirst(RegExp(r"'s?$"), '');
+    if (_notAPerson.contains(name) || _traditionTokens.containsKey(name)) {
+      return false;
+    }
+    return !_notAPersonAlone.contains(name) ||
+        _tokenise(author).any((t) => t != name && tokens.contains(t));
+  }
 
   static List<String> _tokenise(String text) => text
       .toLowerCase()
@@ -262,20 +389,39 @@ class EntityRecogniser {
     final labels = <String>[];
     final nameWords = <String>{};
 
+    // Whose answer the question wants, when it names a person. Everything else
+    // it seems to name is then its subject, and brings nobody else's works in,
+    // unless it is set beside them ([_besideAuthor]).
+    final words = _words(query);
+    final people = {
+      for (final token in tokens)
+        if (_namesPerson(token, tokens)) _authorNamed(token)!,
+    };
+    final beside = people.isEmpty
+        ? null
+        : _besideAuthor(words, {
+            // Every word of the name: "Ignatius of Antioch and…".
+            for (var i = 0; i < words.length; i++)
+              if (tokens.contains(words[i]) &&
+                  people.contains(_authorNamed(words[i])))
+                i,
+          });
+    bool isVoice(String token) => beside == null || beside.contains(token);
+
     // A name given in full wins its words: "Eastern Catholic" is one
     // tradition, not Eastern Orthodox plus Catholic.
     final unclaimed = {...tokens};
-    for (final MapEntry(key: id, value: words) in _traditionPhrases.entries) {
-      if (tokens.containsAll(words)) {
-        unclaimed.removeAll(words);
-        nameWords.addAll(words);
+    for (final MapEntry(key: id, value: phrase) in _traditionPhrases.entries) {
+      if (tokens.containsAll(phrase) && phrase.every(isVoice)) {
+        unclaimed.removeAll(phrase);
+        nameWords.addAll(phrase);
         if (traditionIds.add(id)) labels.add(_traditionNames[id]!);
       }
     }
 
     for (final token in unclaimed) {
       final id = _traditionTokens[token];
-      if (id != null) {
+      if (id != null && isVoice(token)) {
         nameWords.add(token);
         if (traditionIds.add(id)) labels.add(_traditionNames[id]!);
       }
@@ -283,13 +429,21 @@ class EntityRecogniser {
 
     // Authors first: naming one scopes to everything they wrote.
     final sourceIds = <int>{};
+    final authors = <String>[];
+    final authorSourceIds = <int>{};
     for (final token in tokens) {
-      final author = _authorTokens[token];
+      final author = _authorNamed(token);
       if (author == null) continue;
-      nameWords.add(token);
+      final person = people.contains(author);
+      if (!person && !isVoice(token)) continue;
+      nameWords.addAll([token, token.split("'").first]);
       if (!labels.contains(author)) {
         sourceIds.addAll(_authorSources[author]!);
         labels.add(author);
+      }
+      if (person && !authors.contains(author)) {
+        authors.add(author);
+        authorSourceIds.addAll(_authorSources[author]!);
       }
     }
     final namedAuthor = sourceIds.isNotEmpty;
@@ -298,11 +452,15 @@ class EntityRecogniser {
     // the question used, so "On the Trinity" does not match every work with
     // "trinity" in the title — except where a token is rare enough to identify
     // its work by itself.
+    //
+    // Beside a named author a title has to be named as a voice too. Titles are
+    // topics: "infant baptism" and "free will" are each most of one, and asked
+    // of Luther they brought Augustine's and Methodius's works in with his.
     final hits = <int, int>{};
     final withDistinctive = <int>{};
     for (final token in tokens) {
       final candidates = _sourceTokens[token];
-      if (candidates == null) continue;
+      if (candidates == null || !isVoice(token)) continue;
       if (candidates.length <= _distinctiveWorkThreshold) {
         withDistinctive.addAll(candidates);
       }
@@ -330,6 +488,8 @@ class EntityRecogniser {
         traditionIds: traditionIds,
         labels: labels,
         nameWords: nameWords,
+        authors: authors,
+        authorSourceIds: authorSourceIds,
       );
     }
 
@@ -343,6 +503,8 @@ class EntityRecogniser {
       traditionIds: traditionIds,
       labels: labels,
       nameWords: nameWords,
+      authors: authors,
+      authorSourceIds: authorSourceIds,
     );
   }
 }

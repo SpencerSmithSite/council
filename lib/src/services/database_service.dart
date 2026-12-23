@@ -653,6 +653,28 @@ class DatabaseService {
     );
   }
 
+  /// Told the order [searchForRAG] fused its rankings into, so the recorder of
+  /// the search fixture can check what it wrote down against what was used.
+  @visibleForTesting
+  void Function(List<int> unitIds)? onFused;
+
+  /// The authors a question named who have works on the device, and so the only
+  /// ones [searchForRAG] answers it from.
+  Future<List<String>> authorsAnswering(String query) async {
+    final named = (await recogniser).recognise(query);
+    return await _holdsUnits(named.authorSourceIds) ? named.authors : const [];
+  }
+
+  /// Whether any of [sourceIds] has text on the device, whatever it says.
+  Future<bool> _holdsUnits(Set<int> sourceIds) async {
+    if (sourceIds.isEmpty) return false;
+    final marks = List.filled(sourceIds.length, '?').join(',');
+    final rows = await database.rawQuery(
+      'SELECT 1 FROM content_units WHERE source_id IN ($marks) LIMIT 1',
+      sourceIds.toList());
+    return rows.isNotEmpty;
+  }
+
   /// Combined search: FTS5 + tag-based for best RAG results
   ///
   /// [within] is the reader's own choice of author or work, and unlike a scope
@@ -663,7 +685,9 @@ class DatabaseService {
   ///
   /// A scope the question names holds for every ranking alike, so that "what
   /// did Augustine say about baptism?" is answered from Augustine. The whole
-  /// library answers only when none of them finds anything in it.
+  /// library answers only when none of them finds anything in it, and never in
+  /// place of an author the question named whose works are on the device: then
+  /// nothing found is the answer ([authorsAnswering]).
   Future<List<Map<String, dynamic>>> searchForRAG(String query,
       {int limit = 5, LibraryScope? within}) async {
     // When a question names an author, work or tradition, that is a constraint
@@ -711,12 +735,14 @@ class DatabaseService {
     // A named scope should narrow the answer, not empty it, so where it holds
     // nothing for the question the whole library answers: a tradition none of
     // whose works is on the device, say. Not so a chosen one: an empty answer
-    // from Calvin is the honest one when the reader asked for only Calvin.
+    // from Calvin is the honest one when the reader asked for only Calvin, and
+    // as honest when they asked it by naming him.
     if (scoped &&
         within == null &&
         ftsResults.isEmpty &&
         tagResults.isEmpty &&
-        semanticUnits.isEmpty) {
+        semanticUnits.isEmpty &&
+        !await _holdsUnits(scope.authorSourceIds)) {
       ftsResults = await search(query, limit: limit * 2);
       tagResults = await tagged(null);
       semanticUnits = await meaning(null);
@@ -760,6 +786,7 @@ class DatabaseService {
       proximity: [for (final row in proximityResults) row['id'] as int],
       limit: limit * 4,
     );
+    onFused?.call(fused);
 
     final combined = [
       for (final id in fused)

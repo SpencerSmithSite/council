@@ -33,12 +33,23 @@ public struct RecognisedEntities: Sendable, Equatable {
     /// question still wants them matched.
     public let nameWords: Set<String>
 
+    /// The people the question named as authors, and the works on the device
+    /// that are theirs: `sourceIds` without anything a comparison added.
+    ///
+    /// Naming someone keeps the answer to them, so a question that found
+    /// nothing of theirs is not answered from other writers as one that named
+    /// only a work or a tradition may be.
+    public let authors: [String]
+    public let authorSourceIds: [Int]
+
     public init(sourceIds: [Int] = [], traditionIds: [Int] = [], labels: [String] = [],
-                nameWords: Set<String> = []) {
+                nameWords: Set<String> = [], authors: [String] = [], authorSourceIds: [Int] = []) {
         self.sourceIds = sourceIds
         self.traditionIds = traditionIds
         self.labels = labels
         self.nameWords = nameWords
+        self.authors = authors
+        self.authorSourceIds = authorSourceIds
     }
 
     public static let none = RecognisedEntities()
@@ -101,6 +112,36 @@ public struct EntityRecogniser: Sendable {
         "father", "son", "spirit", "ghost", "lord", "jesus", "christ",
     ]
 
+    /// Words of an author's name that a question also uses for something else.
+    ///
+    /// The catalogue's authors include churches, councils and Bible versions, a
+    /// William Law, a Barton Stone and a Moses of Chorene, so "the law",
+    /// "other churches" and "Moses" each match exactly one. They still bring
+    /// that author in, as they did, but they don't settle whose answer the
+    /// question wants: they don't keep it to that author, and beside a person
+    /// who *is* named they are the subject.
+    static let notAPerson: Set<String> = [
+        // Churches, councils and translations.
+        "american", "anonymous", "assembly", "baptists", "berean", "colored",
+        "councils", "english", "episcopal", "evangelical", "general", "liturgies",
+        "miscellaneous", "national", "other", "plenary", "states", "union",
+        "version", "westminster", "world",
+        // Places.
+        "antioch", "baltimore", "caesarea", "cambridge", "carthage", "damascus",
+        "ireland", "missouri", "moscow", "ohio", "wales",
+    ]
+
+    /// As `notAPerson`, but these do name the person with another word of the
+    /// name beside them: "law" is a subject and "William Law" is a writer.
+    static let notAPersonAlone: Set<String> = [
+        // Ordinary words, and the pieces of foreign names.
+        "ball", "brown", "gore", "hook", "law", "ller", "mar", "martyr",
+        "philosopher", "rins", "stone", "strong", "van", "vila", "von",
+        // Names from Scripture.
+        "amos", "barnabas", "felix", "jacob", "jesse", "jonathan", "julius",
+        "marcus", "matthew", "moses", "peter", "samuel", "stephen",
+    ]
+
     /// How much of a work's title a question must use before it counts as
     /// naming that work.
     ///
@@ -151,14 +192,16 @@ public struct EntityRecogniser: Sendable {
     /// `[a-z0-9']` runs of the Dart-lowercased text, longer than two
     /// characters and not stopwords, in order and with repeats.
     static func tokenise(_ text: String) -> [String] {
+        // Only ASCII survives, so the scalar count is Dart's length.
+        words(text).filter { $0.unicodeScalars.count > 2 && !stopwords.contains($0) }
+    }
+
+    /// Every `[a-z0-9']` run of the Dart-lowercased text.
+    private static func words(_ text: String) -> [String] {
         var tokens: [String] = []
         var current = String.UnicodeScalarView()
         func flush() {
-            // Only ASCII survives, so the scalar count is Dart's length.
-            if current.count > 2 {
-                let token = String(current)
-                if !stopwords.contains(token) { tokens.append(token) }
-            }
+            if !current.isEmpty { tokens.append(String(current)) }
             current = String.UnicodeScalarView()
         }
         for scalar in DartText.lowercased(text).unicodeScalars {
@@ -305,6 +348,93 @@ public struct EntityRecogniser: Sendable {
         return forms
     }
 
+    /// The words that say a question sets one voice beside another.
+    static let comparing: Set<String> = [
+        "agree", "agreed", "agrees", "compare", "compared", "compares",
+        "comparing", "comparison", "contrast", "contrasted", "differ",
+        "differed", "difference", "differences", "different", "differs",
+        "disagree", "disagreed", "disagrees",
+    ]
+
+    /// Where a voice ends and what it says begins.
+    static let saying: Set<String> = [
+        "about", "believe", "believed", "believes", "concerning", "held", "hold",
+        "holds", "mean", "means", "meant", "on", "over", "regarding", "said",
+        "say", "saying", "says", "taught", "teach", "teaches", "teaching",
+        "teachings", "think", "thinks", "thought", "view", "views",
+    ]
+
+    /// The words of `words` that name a second voice beside the author at each
+    /// of the places in `named`: "Westminster Confession" in "how does Luther
+    /// differ from the Westminster Confession on baptism?", and nothing in
+    /// "what does Luther say about infant baptism?".
+    ///
+    /// A question that names an author is answered from that author, so what
+    /// else it seems to name is its subject unless it is set beside them:
+    /// joined to the name by "and" or "or", or on the far side of "versus" or
+    /// "compared with". It lasts until the question says what they speak about.
+    private static func besideAuthor(_ words: [String], named: Set<Int>) -> Set<String> {
+        var beside = Set<String>()
+        let isComparing = words.contains { comparing.contains($0) }
+
+        func take(from start: Int, step: Int) {
+            var i = start
+            while words.indices.contains(i) {
+                if saying.contains(words[i]) { return }
+                if !named.contains(i) { beside.insert(words[i]) }
+                i += step
+            }
+        }
+
+        for (i, word) in words.enumerated() {
+            switch word {
+            case "versus", "vs", "unlike":
+                take(from: i + 1, step: 1)
+            case "with", "to", "from", "than":
+                if isComparing { take(from: i + 1, step: 1) }
+            case "and", "or", "nor":
+                if named.contains(i - 1) { take(from: i + 1, step: 1) }
+                // The name may take a word or two to reach: "and St Thomas
+                // Aquinas".
+                var j = i + 1
+                while j <= i + 3, j < words.count, !saying.contains(words[j]) {
+                    if named.contains(j) {
+                        take(from: i - 1, step: -1)
+                        break
+                    }
+                    j += 1
+                }
+            default:
+                break
+            }
+        }
+        return beside
+    }
+
+    /// `word` without the ending of a possessive: "luther" of "luther's".
+    private static func withoutPossessive(_ word: String) -> String {
+        if word.hasSuffix("'s") { return String(word.dropLast(2)) }
+        if word.hasSuffix("'") { return String(word.dropLast()) }
+        return word
+    }
+
+    /// The author `word` names, whether or not it is a possessive: "Luther's"
+    /// as well as "Luther".
+    private func authorNamed(_ word: String) -> String? {
+        authorTokens[word] ?? authorTokens[Self.withoutPossessive(word)]
+    }
+
+    /// Whether `word`, in a question of `tokens`, names a person whose answer
+    /// it wants, rather than a church, a tradition or something people also
+    /// say.
+    private func namesPerson(_ word: String, in tokens: Set<String>) -> Bool {
+        guard let author = authorNamed(word) else { return false }
+        let name = Self.withoutPossessive(word)
+        if Self.notAPerson.contains(name) || traditionTokens[name] != nil { return false }
+        return !Self.notAPersonAlone.contains(name)
+            || Self.tokenise(author).contains { $0 != name && tokens.contains($0) }
+    }
+
     /// Resolve whatever `query` names. Returns empty when it names nothing,
     /// which is the common case and must stay cheap.
     public func recognise(_ query: String) -> RecognisedEntities {
@@ -316,17 +446,36 @@ public struct EntityRecogniser: Sendable {
         var labels: [String] = []
         var nameWords = Set<String>()
 
+        // Whose answer the question wants, when it names a person. Everything
+        // else it seems to name is then its subject, and brings nobody else's
+        // works in, unless it is set beside them (`besideAuthor`).
+        let people = Set(tokens.filter { namesPerson($0, in: tokenSet) }
+            .map { ExactString(authorNamed($0)!) })
+        let beside: Set<String>?
+        if people.isEmpty {
+            beside = nil
+        } else {
+            let words = Self.words(query)
+            // Every word of the name: "Ignatius of Antioch and…".
+            let named = words.indices.filter { i in
+                tokenSet.contains(words[i])
+                    && authorNamed(words[i]).map { people.contains(ExactString($0)) } == true
+            }
+            beside = Self.besideAuthor(words, named: Set(named))
+        }
+        func isVoice(_ token: String) -> Bool { beside?.contains(token) ?? true }
+
         // A name given in full wins its words: "Eastern Catholic" is one
         // tradition, not Eastern Orthodox plus Catholic.
         var unclaimed = tokens
-        for (id, words) in traditionPhrases where words.isSubset(of: tokenSet) {
-            unclaimed.remove(contentsOf: words)
-            nameWords.formUnion(words)
+        for (id, phrase) in traditionPhrases where phrase.isSubset(of: tokenSet) && phrase.allSatisfy(isVoice) {
+            unclaimed.remove(contentsOf: phrase)
+            nameWords.formUnion(phrase)
             if traditionIds.insert(id) { labels.append(traditionNames[id]!) }
         }
 
         for token in unclaimed {
-            if let id = traditionTokens[token] {
+            if let id = traditionTokens[token], isVoice(token) {
                 nameWords.insert(token)
                 if traditionIds.insert(id) { labels.append(traditionNames[id]!) }
             }
@@ -334,12 +483,21 @@ public struct EntityRecogniser: Sendable {
 
         // Authors first: naming one scopes to everything they wrote.
         var sourceIds = OrderedSet<Int>()
+        var authors: [String] = []
+        var authorSourceIds = OrderedSet<Int>()
         for token in tokens {
-            guard let author = authorTokens[token] else { continue }
+            guard let author = authorNamed(token) else { continue }
+            let isPerson = people.contains(ExactString(author))
+            if !isPerson, !isVoice(token) { continue }
             nameWords.insert(token)
+            nameWords.insert(Self.withoutPossessive(token))
             if !labels.contains(where: { DartText.equal($0, author) }) {
                 sourceIds.insert(contentsOf: authorSources[ExactString(author)]!)
                 labels.append(author)
+            }
+            if isPerson, !authors.contains(where: { DartText.equal($0, author) }) {
+                authors.append(author)
+                authorSourceIds.insert(contentsOf: authorSources[ExactString(author)]!)
             }
         }
         let namedAuthor = !sourceIds.isEmpty
@@ -348,11 +506,16 @@ public struct EntityRecogniser: Sendable {
         // identity the question used, so "On the Trinity" does not match every
         // work with "trinity" in the title — except where a token is rare
         // enough to identify its work by itself.
+        //
+        // Beside a named author a title has to be named as a voice too. Titles
+        // are topics: "infant baptism" and "free will" are each most of one,
+        // and asked of Luther they brought Augustine's and Methodius's works
+        // in with his.
         var hitOrder: [Int] = []
         var hits: [Int: Int] = [:]
         var withDistinctive = Set<Int>()
         for token in tokens {
-            guard let candidates = sourceTokens[token] else { continue }
+            guard isVoice(token), let candidates = sourceTokens[token] else { continue }
             if candidates.count <= Self.distinctiveWorkThreshold {
                 withDistinctive.formUnion(candidates.elements)
             }
@@ -385,7 +548,9 @@ public struct EntityRecogniser: Sendable {
                 sourceIds: namedAuthor ? sourceIds.elements : [],
                 traditionIds: traditionIds.elements,
                 labels: labels,
-                nameWords: nameWords
+                nameWords: nameWords,
+                authors: authors,
+                authorSourceIds: authorSourceIds.elements
             )
         }
 
@@ -398,7 +563,9 @@ public struct EntityRecogniser: Sendable {
             sourceIds: sourceIds.elements,
             traditionIds: traditionIds.elements,
             labels: labels,
-            nameWords: nameWords
+            nameWords: nameWords,
+            authors: authors,
+            authorSourceIds: authorSourceIds.elements
         )
     }
 }

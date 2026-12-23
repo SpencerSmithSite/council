@@ -39,18 +39,60 @@ public enum ExistingInstall {
     ///
     /// Synchronous and touches the disk: call it off the main actor.
     public static func hasReaderData(in supportDirectory: URL) -> Bool {
-        hasRows(in: supportDirectory.appending(path: UserDatabase.fileName),
-                tables: ["highlights", "notes", "conversations"])
-            || hasRows(in: supportDirectory.appending(path: CorpusConstants.databaseFileName),
-                       tables: ["installed_collections"])
+        ownWriting(in: supportDirectory) == .present || hasCollections(in: supportDirectory)
+    }
+
+    /// Whether a file holds something of the reader's. `unknown` when the file
+    /// is there but can't be read: whoever is about to replace it must not
+    /// take that for an empty one.
+    enum Evidence: Equatable, Sendable { case present, absent, unknown }
+
+    /// The reader's own highlights, notes, chats and bookmarks set aside with
+    /// no passage: what can't be downloaded again.
+    static func ownWriting(in supportDirectory: URL) -> Evidence {
+        rows(in: supportDirectory.appending(path: UserDatabase.fileName),
+             tables: ["highlights", "notes", "conversations", "unplaced_bookmarks"])
+    }
+
+    /// Whether the library in `directory` holds writing of the reader's that
+    /// the one in `other` doesn't, going by when each thing was made, which a
+    /// copy keeps. True if either can't be read: better to say so than to
+    /// leave something behind in silence.
+    static func hasWriting(in directory: URL, missingFrom other: URL) -> Bool {
+        guard let theirs = writing(in: directory), let ours = writing(in: other) else { return true }
+        return !theirs.isSubset(of: ours)
+    }
+
+    private static func writing(in directory: URL) -> Set<String>? {
+        let file = directory.appending(path: UserDatabase.fileName)
+        guard FileManager.default.fileExists(atPath: file.path) else { return [] }
+        var configuration = Configuration()
+        configuration.readonly = true
+        guard let queue = try? DatabaseQueue(path: file.path, configuration: configuration) else { return nil }
+        return try? queue.read { db in
+            var found = Set<String>()
+            for (table, made) in [("highlights", "created_at"), ("notes", "created_at"),
+                                  ("conversations", "created_at"), ("unplaced_bookmarks", "added_at")]
+            where try db.tableExists(table) {
+                // The names are this file's own constants, never input.
+                found.formUnion(try String.fetchAll(db, sql: "SELECT '\(table) ' || \(made) FROM \(table)"))
+            }
+            return found
+        }
+    }
+
+    /// Whether the corpus there holds a downloaded collection.
+    static func hasCollections(in supportDirectory: URL) -> Bool {
+        rows(in: supportDirectory.appending(path: CorpusConstants.databaseFileName),
+             tables: ["installed_collections"]) == .present
     }
 
     /// Whether any of `tables` in the SQLite file at `file` has a row.
-    static func hasRows(in file: URL, tables: [String]) -> Bool {
-        guard FileManager.default.fileExists(atPath: file.path) else { return false }
+    static func rows(in file: URL, tables: [String]) -> Evidence {
+        guard FileManager.default.fileExists(atPath: file.path) else { return .absent }
         var configuration = Configuration()
         configuration.readonly = true
-        guard let queue = try? DatabaseQueue(path: file.path, configuration: configuration) else { return false }
+        guard let queue = try? DatabaseQueue(path: file.path, configuration: configuration) else { return .unknown }
         let found = try? queue.read { db -> Bool in
             for table in tables where try db.tableExists(table) {
                 // The names are this file's own constants, never input.
@@ -60,6 +102,6 @@ public enum ExistingInstall {
             }
             return false
         }
-        return found ?? false
+        return found.map { $0 ? .present : .absent } ?? .unknown
     }
 }

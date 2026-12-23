@@ -210,6 +210,13 @@ public enum ChatText {
         "I couldn't find anything in \(name) for that. Try different wording, or ask the whole library."
     }
 
+    /// The question named `authors`, whose works are here, and nothing of
+    /// theirs answers it. Nobody else's is offered in their place.
+    public static func noResults(by authors: [String]) -> String {
+        "I couldn't find anything by \(authors.joined(separator: " or ")) for that. Try different wording, "
+            + "or ask again without the name to search the whole library."
+    }
+
     /// Search-only mode: the retrieved passages are the answer, shown as this
     /// message's citations.
     public static func searchOnly(passageCount: Int) -> String {

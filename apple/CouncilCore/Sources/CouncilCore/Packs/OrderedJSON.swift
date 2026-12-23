@@ -57,6 +57,12 @@ enum OrderedJSON: Equatable, Sendable {
     private struct Parser {
         let bytes: [UInt8]
         var index = 0
+        var depth = 0
+
+        /// Objects and arrays inside one another. Each level is a call deeper,
+        /// so a file with no end to them would run out of stack; none Council
+        /// reads goes past ten.
+        static let deepest = 256
 
         func error(_ what: String) -> ParseError {
             ParseError(description: "Invalid JSON at byte \(index): \(what)")
@@ -68,6 +74,9 @@ enum OrderedJSON: Equatable, Sendable {
 
         mutating func value() throws -> OrderedJSON {
             guard index < bytes.count else { throw error("unexpected end") }
+            guard depth < Self.deepest else { throw error("nested too deeply") }
+            depth += 1
+            defer { depth -= 1 }
             switch bytes[index] {
             case UInt8(ascii: "{"): return try object()
             case UInt8(ascii: "["): return try array()

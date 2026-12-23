@@ -239,6 +239,155 @@ extension PackGoldenTests {
         #expect(leftovers.isEmpty, "temporary files left in the workspace")
     }
 
+    /// "Text a collection gains without a download is kept with it" in
+    /// test/pack_golden_test.dart: the catalogue lists f-beta in golden-alpha
+    /// from now on, and a reader with both collections already has it.
+    @Test func textACollectionGainsWithoutADownloadIsKeptWithIt() async throws {
+        let harness = try await Harness()
+        let (_, service, manifest) = try await harness.serve(".")
+        for id in ["golden-alpha", "golden-beta"] {
+            try await service.install(try #require(manifest.collection(id)), from: manifest, idSpace: Self.appIdSpace)
+        }
+        try await service.adoptFragments(from: manifest.listing("golden-alpha", ["f-alpha", "f-beta"]))
+        try await service.uninstall("golden-beta")
+        #expect(try await service.installedFragments() == ["f-alpha", "f-beta"])
+    }
+
+    /// "Text a collection no longer lists goes with the last one that has it"
+    /// in test/pack_golden_test.dart: golden-all stops listing f-beta.
+    @Test func textACollectionNoLongerListsGoesWithTheLastOneThatHasIt() async throws {
+        let harness = try await Harness()
+        let (_, service, manifest) = try await harness.serve(".")
+        let narrower = manifest.listing("golden-all", ["f-alpha"])
+        func install(_ id: String, _ list: PackManifest) async throws {
+            try await service.install(try #require(list.collection(id)), from: list, idSpace: Self.appIdSpace)
+        }
+
+        // Nothing else holds it, so removing another collection leaves it.
+        try await install("golden-all", manifest)
+        try await install("golden-all", narrower)
+        try await install("golden-alpha", narrower)
+        try await service.uninstall("golden-alpha")
+        #expect(try await service.installedFragments() == ["f-alpha", "f-beta"])
+
+        // golden-beta does now, so it goes with golden-beta.
+        try await install("golden-beta", narrower)
+        try await install("golden-all", narrower)
+        try await service.uninstall("golden-beta")
+        #expect(try await service.installedFragments() == ["f-alpha"])
+    }
+
+    @Test func aCollectionIsRecordedWithAllOfItsFragmentsOrNotAtAll() async throws {
+        let harness = try await Harness()
+        let (_, service, manifest) = try await harness.serve(".")
+        let all = try #require(manifest.collection("golden-all"))
+        try await harness.database.write { db in
+            try db.execute(sql: """
+                CREATE TRIGGER refuse_beta BEFORE INSERT ON collection_fragments
+                WHEN NEW.fragment_id = 'f-beta'
+                BEGIN SELECT RAISE(ABORT, 'refused'); END
+                """)
+        }
+        await #expect(throws: DatabaseError.self) {
+            try await service.install(all, from: manifest, idSpace: Self.appIdSpace)
+        }
+        #expect(try await service.installedCollections().isEmpty)
+        let links = try await harness.database.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM collection_fragments")
+        }
+        #expect(links == 0)
+    }
+
+    @Test func aCollectionNamingAFragmentTheCatalogueLacksIsRefused() async throws {
+        let harness = try await Harness()
+        let (release, service, manifest) = try await harness.serve(".")
+        let broken = manifest.listing("golden-alpha", ["f-alpha", "f-gone"])
+        let alpha = try #require(broken.collection("golden-alpha"))
+        await #expect(throws: PackError.incompleteCollection(name: alpha.name)) {
+            try await service.install(alpha, from: broken, idSpace: Self.appIdSpace)
+        }
+        #expect(await release.requests.isEmpty, "nothing is downloaded first")
+        #expect(try await service.installedCollections().isEmpty)
+    }
+
+    /// The catalogue is replaced while the old build of f-alpha is still
+    /// downloading, and a second collection asks for the new one. It must not
+    /// take the old build's arrival for its own.
+    @Test func twoBuildsOfAFragmentAreNotTakenForEachOther() async throws {
+        let harness = try await Harness()
+        let (release, service, manifest) = try await harness.serve(".")
+        // The same file under a checksum nothing matches, so asking for it is
+        // refused rather than quietly satisfied by the other.
+        let newer = PackManifest(
+            corpusVersion: manifest.corpusVersion,
+            idSpace: manifest.idSpace,
+            embeddingModel: manifest.embeddingModel,
+            fragments: manifest.fragments.map {
+                $0.id == "f-alpha"
+                    ? PackFragment(id: $0.id, file: $0.file, bytes: $0.bytes, sha256: String(repeating: "0", count: 64))
+                    : $0
+            },
+            collections: manifest.collections
+        )
+        let old = try #require(manifest.collection("golden-alpha"))
+        let new = try #require(newer.collection("golden-all"))
+        let space = Self.appIdSpace
+        await release.hold()
+        let first = Task { try await service.install(old, from: manifest, idSpace: space) }
+        while await release.requests.isEmpty { await Task.yield() }
+        let second = Task { try await service.install(new, from: newer, idSpace: space) }
+        // Long enough for the second to find the first one downloading.
+        try await Task.sleep(for: .milliseconds(200))
+        await release.letGo()
+
+        try await first.value
+        await #expect(throws: PackError.checksumMismatch) { try await second.value }
+        #expect(await release.requests == ["f-alpha.db.gz", "f-alpha.db.gz"])
+        #expect(try await service.installedCollections() == ["golden-alpha"])
+    }
+
+    /// "A download that fails partway is searched, and cleared up later" in
+    /// test/pack_golden_test.dart. The second fragment fails its checksum, so
+    /// the first is merged with no collection recorded.
+    @Test func aDownloadThatFailsPartwayIsSearchedAndClearedUpLater() async throws {
+        let harness = try await Harness()
+        let changes = ChangeCounter()
+        func serve(_ dir: String) async throws -> (PackService, PackManifest) {
+            let release = FixtureRelease(dir: dir)
+            let service = PackService(
+                database: harness.database,
+                workspace: harness.workspace,
+                fetcher: release,
+                manifestURL: release.manifestURL,
+                onContentChanged: { await changes.bump() }
+            )
+            return (service, try await service.fetchManifest())
+        }
+
+        let (broken, brokenList) = try await serve("negative/checksum-mismatch")
+        let all = try #require(brokenList.collection("golden-all"))
+        await #expect(throws: PackError.checksumMismatch) {
+            try await broken.install(all, from: brokenList, idSpace: Self.appIdSpace)
+        }
+        #expect(await changes.count == 1, "semantic search hears about what did arrive")
+
+        // Never tried again. It goes with the next collection removed, since
+        // no other collection has a claim on it.
+        let (service, manifest) = try await serve(".")
+        let beta = try #require(manifest.collection("golden-beta"))
+        try await service.install(beta, from: manifest, idSpace: Self.appIdSpace)
+        #expect(try await service.installedFragments() == ["f-alpha", "f-beta"])
+        try await service.uninstall("golden-beta")
+        #expect(try await service.installedFragments().isEmpty)
+    }
+
+    @Test func onlyPlainNamesBecomeFiles() {
+        for name in ["f-alpha", "f-alpha.db.gz", "F_1.db"] { #expect(PackService.isPlainName(name)) }
+        for name in ["../elsewhere", "/tmp/x", #"..\x"#, "..", "", "a/b", "f alpha", "é"] {
+            #expect(!PackService.isPlainName(name), "\(name)")
+        }
+    }
+
     /// The test of that name in test/pack_golden_test.dart. A withdrawn
     /// tradition's name rides in every fragment's vocabulary, so it is
     /// deleted outright, but only once nothing on the device is filed under
@@ -294,6 +443,23 @@ extension PackGoldenTests {
 
         #expect(try await service.removeWithdrawn([], traditions: ["eastern-orthodox"]) == false,
                 "nothing is left to remove")
+    }
+}
+
+private extension PackManifest {
+    /// The same catalogue with `id` holding `fragments`.
+    func listing(_ id: String, _ fragments: [String]) -> PackManifest {
+        PackManifest(
+            corpusVersion: corpusVersion,
+            idSpace: idSpace,
+            embeddingModel: embeddingModel,
+            fragments: self.fragments,
+            collections: collections.map {
+                $0.id == id
+                    ? PackCollection(id: $0.id, name: $0.name, description: $0.description, kind: $0.kind, fragments: fragments)
+                    : $0
+            }
+        )
     }
 }
 
@@ -410,6 +576,11 @@ private actor FixtureRelease: PackFetcher {
 
     func clearRequests() { requests.removeAll() }
 
+    /// Between these, a download is asked for but none arrives.
+    private var held = false
+    func hold() { held = true }
+    func letGo() { held = false }
+
     private func file(for url: URL) -> URL? {
         let name = url.lastPathComponent
         if name != "manifest.json" { requests.append(name) }
@@ -424,6 +595,7 @@ private actor FixtureRelease: PackFetcher {
 
     func download(_ url: URL, to destination: URL, progress: @Sendable (Int) -> Void) async throws -> Int {
         guard let file = file(for: url) else { return 404 }
+        while held { try await Task.sleep(for: .milliseconds(5)) }
         let bytes = try Data(contentsOf: file)
         // In 1 KB chunks, as the Flutter test's MockClient streams them.
         FileManager.default.createFile(atPath: destination.path, contents: nil)

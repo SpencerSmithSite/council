@@ -102,6 +102,105 @@ struct EntityRecogniserTests {
 
     var recogniser: EntityRecogniser { Self.recogniser }
 
+    /// Titles and names from the published collections that a question about
+    /// something else also spells.
+    static let shelf = EntityRecogniser(
+        sources: [
+            .init(id: 1, title: "The Bondage of the Will", author: "Martin Luther"),
+            .init(id: 2, title: "The Small Catechism", author: "Martin Luther"),
+            .init(id: 3, title: "Merits and Remission of Sin, and Infant Baptism", author: "Augustine of Hippo"),
+            .init(id: 4, title: "Confessions", author: "Augustine of Hippo"),
+            .init(id: 5, title: "Concerning Free Will", author: "Methodius"),
+            .init(id: 6, title: "Summa Theologica", author: "Thomas Aquinas"),
+            .init(id: 7, title: "The Westminster Confession of Faith", author: "Westminster Assembly"),
+            .init(id: 8, title: "A Serious Call", author: "William Law"),
+            .init(id: 9, title: "History of Armenia", author: "Moses of Chorene"),
+            .init(id: 10, title: "The Holy Bible", author: nil),
+            .init(id: 11, title: "The Imitation of Christ", author: "Thomas à Kempis"),
+            .init(id: 12, title: "Brief Statement of the Doctrinal Position",
+                  author: "Evangelical Lutheran Synod of Missouri, Ohio, and Other States"),
+        ],
+        traditions: [
+            .init(id: 1, name: "Catholic"),
+            .init(id: 2, name: "Lutheran"),
+            .init(id: 3, name: "Reformed"),
+            .init(id: 13, name: "Scripture"),
+            .init(id: 17, name: "Eastern Catholic"),
+        ]
+    )
+
+    @Test(arguments: [
+        ("What does Luther say about infant baptism?", [1, 2]),
+        ("What did Aquinas say about the free will of man?", [6]),
+        // Most of a title, a tradition and another author's surname.
+        ("What does Luther say about the law?", [1, 2]),
+        ("what does luther say about the law of moses", [1, 2]),
+        ("What did Luther teach about Scripture?", [1, 2]),
+        ("What did Luther think of the Catholic mass?", [1, 2]),
+        ("What did Luther write on Eastern Catholic rites?", [1, 2]),
+        ("Did Luther believe in free will?", [1, 2]),
+        ("What does Luther say about sin and infant baptism?", [1, 2]),
+        ("What does Luther say about the difference between free will and grace?", [1, 2]),
+        // A possessive names them too.
+        ("What is Luther's view of free will?", [1, 2]),
+        ("What was Aquinas' view of infant baptism?", [6]),
+        // "Law" is a subject until the rest of the name is beside it.
+        ("What does William Law say about infant baptism?", [8]),
+    ])
+    func theSubjectBringsInNobodyBesideANamedAuthor(question: String, sources: [Int]) {
+        let found = Self.shelf.recognise(question)
+        #expect(found.sourceIds.sorted() == sources)
+        #expect(found.authorSourceIds.sorted() == sources)
+        #expect(found.traditionIds.isEmpty)
+    }
+
+    @Test func theSubjectStaysAmongTheWordsSearchedFor() {
+        let found = Self.shelf.recognise("What does Luther say about the law?")
+        #expect(found.nameWords == ["luther"])
+    }
+
+    @Test func aSecondAuthorIsASecondVoice() {
+        #expect(Self.shelf.recognise("How do Luther and Augustine differ on free will?").sourceIds.sorted()
+            == [1, 2, 3, 4])
+        #expect(Self.shelf.recognise("Compare Aquinas with Augustine on infant baptism").authors.sorted()
+            == ["Augustine of Hippo", "Thomas Aquinas"])
+    }
+
+    @Test(arguments: [
+        "What do Luther and the Westminster Confession say about free will?",
+        "What do the Westminster Confession and Martin Luther say on free will?",
+        "How does Luther differ from the Westminster Confession on infant baptism?",
+        "What does Luther say about infant baptism compared with the Westminster Confession?",
+        "Luther versus the Westminster Confession on free will",
+    ])
+    func aWorkSetBesideTheAuthorIsASecondVoice(question: String) {
+        let found = Self.shelf.recognise(question)
+        #expect(found.sourceIds.sorted() == [1, 2, 7])
+        // The comparison widens the scope, not whose question it is.
+        #expect(found.authorSourceIds.sorted() == [1, 2])
+    }
+
+    @Test(arguments: [
+        "How do Luther and Catholics differ on infant baptism?",
+        "Did Luther agree with the Catholic church about free will?",
+    ])
+    func aTraditionSetBesideTheAuthorIsASecondVoice(question: String) {
+        let found = Self.shelf.recognise(question)
+        #expect(found.sourceIds.sorted() == [1, 2])
+        #expect(found.traditionIds == [1])
+    }
+
+    @Test func aWordThatIsOnlySometimesANameKeepsNobodyOut() {
+        // "Other" is in the Missouri Synod's name, "Lutheran" is a tradition.
+        let other = Self.shelf.recognise("What do other Catholic writers say?")
+        #expect(other.traditionIds == [1])
+        #expect(other.authors.isEmpty)
+        let lutheran = Self.shelf.recognise("What does the Lutheran church teach?")
+        #expect(lutheran.traditionIds == [2])
+        #expect(lutheran.authors.isEmpty)
+        #expect(Self.shelf.recognise("What is the law?").authors.isEmpty)
+    }
+
     @Test func traditionNamedAdjectivally() {
         let result = recogniser.recognise("What are the differences between Catholic and Lutheran beliefs?")
         #expect(result.traditionIds == [1, 2])

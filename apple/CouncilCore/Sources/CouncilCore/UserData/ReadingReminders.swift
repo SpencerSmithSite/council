@@ -182,8 +182,25 @@ public enum ReadingReminderScheduler {
     /// Replaces the pending reminders with `reminders` (none clears them).
     /// When none is due today any already shown are taken away, since the
     /// day's reading they named has been done.
+    ///
+    /// One at a time, in the order asked: working out the days ahead takes a
+    /// moment, and a set begun before the reader turned the reminder off could
+    /// otherwise be put up after it was cleared away.
+    @MainActor
     public static func replace(with reminders: [ReadingReminder], now: Date = .now,
                                calendar: Calendar = .current) async {
+        let previous = replacing
+        let task = Task { @MainActor in
+            await previous?.value
+            await put(ReadingReminderSettings.isEnabled() ? reminders : [], now: now, calendar: calendar)
+        }
+        replacing = task
+        await task.value
+    }
+
+    @MainActor private static var replacing: Task<Void, Never>?
+
+    private static func put(_ reminders: [ReadingReminder], now: Date, calendar: Calendar) async {
         let center = UNUserNotificationCenter.current()
         let pending = await center.pendingNotificationRequests()
             .map(\.identifier).filter { $0.hasPrefix(ReadingReminderSchedule.identifierPrefix) }

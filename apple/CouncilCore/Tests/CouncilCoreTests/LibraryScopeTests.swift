@@ -132,6 +132,7 @@ private func fixture() throws -> DatabaseQueue {
         let retrieval = Retrieval(database: try fixture())
         let nothing = LibraryScope(kind: .author, name: "Nobody", sourceIds: [])
         #expect(try await retrieval.search("grace", within: nothing).isEmpty)
+        #expect(try await retrieval.searchForRAG("what is grace?", limit: 6, within: nothing).isEmpty)
     }
 
     // MARK: Ask, when the question names someone
@@ -148,13 +149,59 @@ private func fixture() throws -> DatabaseQueue {
         #expect(try await authors("what do Catholics teach about grace?", retrieval) == ["Thomas Aquinas"])
     }
 
-    @Test func theWholeLibraryAnswersWhenThereIsNothingOfTheirs() async throws {
+    /// Ranks the units it is given, those the scope allows.
+    private struct Meaning: SemanticRanker {
+        let ranking: [Int]
+        func rankedUnits(for query: String, limit: Int, allowedUnitIds: Set<Int>?) async throws -> [Int] {
+            ranking.filter { allowedUnitIds?.contains($0) ?? true }
+        }
+    }
+
+    @Test func nobodyElseAnswersWhenTheNamedAuthorSaysNothingOfIt() async throws {
+        let database = try fixture()
+        // No semantic search on this device.
+        let lexical = Retrieval(database: database)
+        #expect(try await authors("Aquinas electricity", lexical).isEmpty)
+        #expect(try await lexical.authorsAnswering("Aquinas electricity") == ["Thomas Aquinas"])
+        // Semantic search, but nothing of his was given a vector.
+        let unembedded = Retrieval(database: database, semantic: Meaning(ranking: [100, 101]))
+        #expect(try await authors("Aquinas electricity", unembedded).isEmpty)
+        #expect(try await authors("what does Aquinas say about faith?", unembedded).isEmpty)
+        // And with one, the nearest of his.
+        let embedded = Retrieval(database: database, semantic: Meaning(ranking: [100, 201]))
+        #expect(try await authors("Aquinas electricity", embedded) == ["Thomas Aquinas"])
+    }
+
+    @Test func aTraditionWithNothingToSayStillGivesWay() async throws {
+        let retrieval = Retrieval(database: try fixture())
+        #expect(try await authors("what do Catholics say about favour?", retrieval) == ["John Calvin"])
+        #expect(try await retrieval.authorsAnswering("what do Catholics say?").isEmpty)
+    }
+
+    @Test func theSubjectBringsInNobodyElse() async throws {
+        let database = try fixture()
+        try await database.write { db in
+            try db.execute(sql: """
+                INSERT INTO sources (id, title, author, tradition_id) VALUES (41, 'On Infused Habits', 'Francis Turretin', 1);
+                INSERT INTO content_units (id, source_id, sequence, title, content)
+                    VALUES (410, 41, 410, 'Habits', 'Of infused habits and grace.');
+                INSERT INTO content_fts (rowid, content, title) VALUES (410, 'Of infused habits and grace.', 'Habits');
+                """)
+        }
+        let retrieval = Retrieval(database: database)
+        #expect(try await authors("what does Aquinas say about infused habits?", retrieval) == ["Thomas Aquinas"])
+        #expect(try await authors("compare Aquinas with Turretin on infused habits", retrieval)
+            == ["Thomas Aquinas", "Francis Turretin"])
+    }
+
+    @Test func theWholeLibraryAnswersWhenNoneOfTheirsIsOnTheDevice() async throws {
         let database = try fixture()
         try await database.write { db in
             try db.execute(sql: """
                 INSERT INTO sources (id, title, author, tradition_id) VALUES (40, 'Letters', 'Ignatius Loyola', 2)
                 """)
         }
+        #expect(try await Retrieval(database: database).authorsAnswering("what does Loyola say about grace?").isEmpty)
         let found = try await authors("what does Loyola say about grace?", Retrieval(database: database))
         #expect(found.isSuperset(of: ["John Calvin", "Thomas Aquinas"]))
     }
@@ -237,5 +284,8 @@ private func fixture() throws -> DatabaseQueue {
     @Test func theNoResultsReplyNamesTheScope() {
         #expect(ChatText.noResults(within: "John Calvin")
             == "I couldn't find anything in John Calvin for that. Try different wording, or ask the whole library.")
+        #expect(ChatText.noResults(by: ["Thomas Aquinas"])
+            == "I couldn't find anything by Thomas Aquinas for that. Try different wording, "
+            + "or ask again without the name to search the whole library.")
     }
 }
