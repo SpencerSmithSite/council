@@ -28,6 +28,7 @@ import build_corpus  # noqa: E402
 import build_packs  # noqa: E402
 import correct_in_place  # noqa: E402
 import gutenberg_structure  # noqa: E402
+import ingest_adventist_holiness  # noqa: E402
 import ingest_archive  # noqa: E402
 import ingest_brethren  # noqa: E402
 import ingest_ccel  # noqa: E402
@@ -46,6 +47,15 @@ SIN = ("How many things are necessary for thee to know? Three: the first, how gr
        "my sins and miseries are.")
 THANKS = ("Whence knowest thou thy misery? Out of the law of God, which Christ "
           "teaches us briefly in the Gospel.")
+
+
+def ccel_export(title, creator, passage):
+    """A CCEL text export of a work with twelve chapters, each of `passage`."""
+    rule = "     " + "_" * 66 + "\n\n"
+    return (f"{rule}           Title: {title}\n      Creator(s): {creator}\n"
+            "          Rights: Public Domain\n"
+            + "".join(f"{rule}   CHAPTER {n}.\n\n   {passage}\n\n" for n in range(1, 13))
+            + rule)
 
 
 def rows(*texts):
@@ -362,6 +372,22 @@ class KeepingToTheText(unittest.TestCase):
             content = json.loads(text)[0]["units"][0]["content"]
         self.assertTrue(content.startswith(
             "The Lord\u2019s dealings with me, and what I gave: \u00a35."), content[:60])
+
+    def test_smiths_types_are_repaired_before_they_are_parsed(self):
+        line = "\x93In the beginning God created,\x94 is the Lord\x92s \x91word.\x92 "
+        with TemporaryDirectory() as folder:
+            cache, path = Path(folder), Path(folder) / "units.json"
+            (cache / "smith_hw__types.txt").write_text(
+                ccel_export("Old Testament Types and Teachings",
+                            "Smith, Hannah Whitall (1832-1911)", line * 40),
+                encoding="utf-8")
+            with mock.patch.multiple(ingest_adventist_holiness, CACHE=cache, UNITS=path), \
+                    mock.patch("builtins.print"):
+                ingest_adventist_holiness.parse()
+            content = json.loads(path.read_text(encoding="utf-8"))[0]["units"][0]["content"]
+        self.assertTrue(content.startswith(
+            "\u201cIn the beginning God created,\u201d is the Lord\u2019s "
+            "\u2018word.\u2019"), content[:80])
 
     def test_gutenbergs_plainer_brethren_files_are_refused(self):
         def parse(number, line):

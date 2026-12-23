@@ -58,6 +58,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
+import ingest_gutenberg as pg  # noqa: E402
 import ingest_reformation as ccel  # noqa: E402
 import units_file  # noqa: E402
 
@@ -249,6 +250,9 @@ def parse():
         # string than the one printed in a refusal message.
         text = (path.read_bytes().decode("utf-8", errors="replace")
                 .replace("\r\n", "\n").replace("\r", "\n"))
+        # Half the quotation marks in Smith's *Types and Teachings* are control
+        # characters, which a reader sees as nothing at all.
+        text = pg.repair_control_characters(text, f"{author_slug}/{work_id}")
         rights, why = rights_for(author_slug, ccel.read_header(text))
         if rights is None:
             skipped.append((entry, why))
