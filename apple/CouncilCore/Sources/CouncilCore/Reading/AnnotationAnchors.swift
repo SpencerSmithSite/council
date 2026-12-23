@@ -187,8 +187,9 @@ public final class PassageAnchors {
     // MARK: Verses
 
     /// The verses `reference` names, from the first one's start to the last
-    /// one's end, if the passage has each of them once and together they still
-    /// read much as the quote does.
+    /// one's end, if the passage has each of them once, in the order named, and
+    /// together they still read much as the quote does. In a list whose item 8
+    /// stands before its item 4, "4, 8" doesn't say where the mark starts.
     private func byVerse(_ reference: String?, _ pieces: [[UInt16]]) -> (start: Int, end: Int)? {
         let numbers = Self.verseNumbers(reference ?? "")
         if numbers.isEmpty { return nil }
@@ -196,6 +197,7 @@ public final class PassageAnchors {
         for number in numbers {
             let named = passage.segments.filter { $0.number == number }
             guard named.count == 1 else { return nil }
+            if let before = verses.last, named[0].start < before.end { return nil }
             verses.append(named[0])
         }
         let now = verses.flatMap { Letters(units, from: $0.start, to: $0.end).units }

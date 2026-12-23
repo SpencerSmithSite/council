@@ -346,8 +346,9 @@ class PassageAnchors {
   }
 
   /// The verses [reference] names, from the first one's start to the last one's
-  /// end, if the passage has each of them once and together they still read much
-  /// as the quote does.
+  /// end, if the passage has each of them once, in the order named, and together
+  /// they still read much as the quote does. In a list whose item 8 stands before
+  /// its item 4, "4, 8" doesn't say where the mark starts.
   (int, int)? _byVerse(String? reference, List<List<int>> pieces) {
     final numbers = _verseNumbers(reference ?? '');
     if (numbers.isEmpty) return null;
@@ -355,6 +356,7 @@ class PassageAnchors {
     for (final number in numbers) {
       final named = passage.segments.where((s) => s.number == number);
       if (named.length != 1) return null;
+      if (verses.isNotEmpty && named.first.start < verses.last.end) return null;
       verses.add(named.first);
     }
     final now = [

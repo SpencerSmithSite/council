@@ -1184,9 +1184,9 @@ verses. 828 corrections were made for it, and every one was read in a printed co
 **The Geneva's typing slips** (2026-12-23). A second search, over the whole text,
 looked for words found only once or twice that are a letter or two from a common
 one, words that don't fit beside five other English Bibles, names, and doubled
-words and commas. 503 places were read in the same two copies. 189 were slips and
+words and commas. 504 places were read in the same two copies. 189 were slips and
 are corrected: "Noah, She, Ham" for "Shem", "fingers" for "singers", "thy wise
-Elisabet" for "wife", "vuto", "smelll". The other 314 stay, because a print has
+Elisabet" for "wife", "vuto", "smelll". The other 315 stay, because a print has
 the file's word or it may be only a spelling of the time ("seperate", "Rabbath"
 beside "Rabbah", "went in in my sight" in Ezekiel 10:2). So don't "correct" those
 again without a print that shows more. A slip that makes another fitting word may

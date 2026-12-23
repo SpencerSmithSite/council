@@ -5169,6 +5169,33 @@
       ]
     },
     {
+      "id": "verses-numbers-out-of-order",
+      "why": "Item 8 stands before item 4, so \"4, 8\" doesn't say where the mark starts: the reference says nothing, and the quote decides.",
+      "content": "7. By sale of books, one pound.\n8. By presents from friends abroad, two pounds.\n4. By presents from friends at home, three pounds.\n5. By sale of ladies' bags, four pounds.",
+      "annotations": [
+        {
+          "start": 25,
+          "end": 123,
+          "quote": "By presents from friends abroad, two pounds. By presents from friends at home, three pounds.",
+          "reference": "Narrative:4, 8",
+          "result": [
+            32,
+            130
+          ]
+        },
+        {
+          "start": 7,
+          "end": 137,
+          "quote": "By sale of books, one pound. By presents from friends abroad, two pounds. By presents from friends at home, three pounds.",
+          "reference": "Narrative:4, 7–8",
+          "result": [
+            0,
+            130
+          ]
+        }
+      ]
+    },
+    {
       "id": "verses-reference-forms",
       "why": "References that name verses in every form the reader writes, and ones that name none.",
       "content": "1. Alpha worde one.\n2. Beta worde two.\n3. Gamma worde three.\n4. Delta worde foure.\n5. Epsilon worde fiue.",

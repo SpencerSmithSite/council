@@ -73,7 +73,8 @@ result}`: `start`, `end`, `quote` and `reference` as stored (`quote` may be
    ends after its last `:` in, a list of numbers as `referenceFor` writes them:
    one to three ASCII digits, or two such numbers joined by an en dash (every
    number from the first to the last), set apart by a comma and a space. Each
-   number must be that of exactly one segment. The letters of those segments,
+   number must be that of exactly one segment, and the segments must stand in
+   the order the numbers are named. The letters of those segments,
    one after another, are compared with the letters of the pieces, one after
    another. With `shorter` and `longer` the two lengths, `head` the letters they
    begin with in common and `tail` the letters they end with in common after
