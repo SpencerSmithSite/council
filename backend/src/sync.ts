@@ -14,9 +14,6 @@ interface Change {
 /** A device clock this far ahead is treated as now, so one bad clock can't win every edit forever. */
 const MAX_CLOCK_LEAD_MS = 10 * 60 * 1000;
 
-/** Edits from ahead of the clock remembered for each row, the latest to arrive. */
-const MAX_AHEAD = 50;
-
 /**
  * POST /v1/sync. The device sends the rows it changed since its last sync
  * and the cursor it last received; it gets back every row changed since
@@ -89,26 +86,18 @@ export async function sync(request: Request, env: Env, deps: Deps): Promise<Resp
       );
     }
     statements.push(
-      // Once a row is as new as the time an edit gave, that edit can't win again.
+      // Once a row is as new as the time an edit gave, that edit can't win
+      // again. Until then it is kept, however many follow it: forgetting one
+      // early is what would let it back in.
       db
         .prepare(
-          `DELETE FROM sync_ahead WHERE user_id = ?1 AND sent_at <=
-             (SELECT updated_at FROM sync_items s
-              WHERE s.user_id = ?1 AND s.kind = sync_ahead.kind AND s.id = sync_ahead.id)`,
+          `DELETE FROM sync_ahead WHERE rowid IN (
+             SELECT a.rowid FROM json_each(?2) AS w
+             JOIN sync_items s ON s.user_id = ?1 AND s.kind = w.value ->> 0 AND s.id = w.value ->> 1
+             JOIN sync_ahead a ON a.user_id = ?1 AND a.kind = s.kind AND a.id = s.id AND a.sent_at <= s.updated_at)`,
         )
-        .bind(session.userId),
+        .bind(session.userId, JSON.stringify(changes.map((change) => [change.kind, change.id]))),
     );
-    if (ahead.length > 0) {
-      statements.push(
-        db
-          .prepare(
-            `DELETE FROM sync_ahead WHERE rowid IN (SELECT rowid FROM
-               (SELECT rowid, ROW_NUMBER() OVER (PARTITION BY kind, id ORDER BY rowid DESC) AS n
-                FROM sync_ahead WHERE user_id = ?) WHERE n > ?)`,
-          )
-          .bind(session.userId, MAX_AHEAD),
-      );
-    }
     const outcomes = await db.batch(statements);
     refused = changes.filter((_, i) => outcomes[i + 2].meta.changes === 0);
   }
@@ -169,13 +158,20 @@ async function withEdits(changes: ReturnType<typeof validate>) {
   );
 }
 
-/** The same JSON with every object's keys in order, since an app may write them in another one the next time. */
+/**
+ * The same JSON with every object's keys in order, since an app may write them
+ * in another one the next time. Lists and objects are each marked as what they
+ * are, so that one never comes out as the other.
+ */
 function sorted(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sorted);
+  if (Array.isArray(value)) return ["list", ...value.map(sorted)];
   if (value === null || typeof value !== "object") return value;
-  return Object.entries(value)
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([key, held]) => [key, sorted(held)]);
+  return [
+    "object",
+    ...Object.entries(value)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([key, held]) => [key, sorted(held)]),
+  ];
 }
 
 /** `sent_at` is the time the device gave; `updated_at` what the server takes it as. */

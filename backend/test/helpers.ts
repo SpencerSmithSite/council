@@ -31,6 +31,8 @@ export interface FakeChat {
   requests: ChatRequest[];
   /** Set to have the model fail, after the pieces. */
   fails?: boolean;
+  /** Set to have it fail before it begins. */
+  refusesToBegin?: boolean;
 }
 
 export function makeDeps(root: string, clock: { now: number }, chat?: Partial<FakeChat>) {
@@ -47,6 +49,7 @@ export function makeDeps(root: string, clock: { now: number }, chat?: Partial<Fa
           for (const p of state.pieces) yield p;
           if (state.fails) throw new Error("overloaded");
         },
+        begun: () => !state.refusesToBegin,
         async done() {
           if (state.fails) throw new Error("overloaded");
           return { inputTokens: state.inputTokens, outputTokens: state.outputTokens, stopReason: state.stopReason };

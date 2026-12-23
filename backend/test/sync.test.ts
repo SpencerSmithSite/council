@@ -140,7 +140,7 @@ describe("Sync", () => {
     }
   });
 
-  it("remembers a bounded number of edits from a fast clock, and forgets those that can't win", async () => {
+  it("never forgets an edit from a fast clock while it could still win", async () => {
     const { phone, mac } = await syncAccount();
     const userId = (await call(deps, "GET", "/v1/me", { token: mac })).body.user.id;
     const held = () => env.DB.prepare("SELECT COUNT(*) AS n FROM sync_ahead WHERE user_id = ?").bind(userId).first("n");
@@ -150,10 +150,37 @@ describe("Sync", () => {
         clock.now = start + i;
         await sync(phone, 0, [note("n1", start + 3_600_000 + i, `edit ${i}`)]);
       }
-      expect(await held()).toBe(50);
+      expect(await held()).toBe(55);
+      // Each of them, sent again when the last has long been taken as now.
+      clock.now = start + 55;
+      await sync(phone, 0, [{ kind: "note", id: "n1", updated_at: start + 3_600_000 + 55, deleted: true }]);
+      clock.now = start + 60_000;
+      for (let i = 0; i < 55; i++) {
+        const kept = await sync(phone, 0, [note("n1", start + 3_600_000 + i, `edit ${i}`)]);
+        expect(kept.body.items[0]).toMatchObject({ deleted: true, data: null });
+      }
+      await sync(phone, 0, [note("n2", start + 3_600_000, "another")]);
       clock.now = start + 2 * 3_600_000;
       await sync(phone, 0, [note("n1", clock.now, "later")]);
-      expect(await held()).toBe(0);
+      expect(await held()).toBe(1);
+    } finally {
+      clock.now = start;
+    }
+  });
+
+  it("tells a list from an object that holds the same words", async () => {
+    const { phone } = await syncAccount();
+    const start = clock.now;
+    try {
+      for (const [i, [first, second]] of [[{ body: "a" }, [["body", "a"]]], [{ at: {} }, { at: [] }], [{}, []]].entries()) {
+        const id = `n${i}`;
+        clock.now = start + i * 60_000;
+        const time = clock.now + 3_600_000;
+        await sync(phone, 0, [{ kind: "note", id, updated_at: time, data: first }]);
+        clock.now += 1000;
+        const r = await sync(phone, 0, [{ kind: "note", id, updated_at: time, data: second }]);
+        expect(r.body.items.find((item: { id: string }) => item.id === id).data).toEqual(second);
+      }
     } finally {
       clock.now = start;
     }

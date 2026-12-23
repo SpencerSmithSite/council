@@ -20,6 +20,8 @@ export interface IdClaims {
 export interface ChatStream {
   /** Text pieces as the model writes them. */
   text(): AsyncIterable<string>;
+  /** Whether the model has begun, from when the question is paid for. */
+  begun(): boolean;
   /** Token counts and stop reason, once the text has ended. */
   done(): Promise<{ inputTokens: number; outputTokens: number; stopReason: string | null }>;
 }

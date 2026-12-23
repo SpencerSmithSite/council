@@ -198,7 +198,7 @@ describe("Council AI", () => {
 
   it("gives the question back when there was no answer, and not when one broke off", async () => {
     const tx = transaction({ offerType: 1, offerDiscountType: "FREE_TRIAL", expiresDate: clock.now + 7 * 864e5 });
-    const s = await subscriber(tx, { pieces: [], fails: true });
+    const s = await subscriber(tx, { pieces: [], fails: true, refusesToBegin: true });
     const used = async () => [
       await env.DB.prepare("SELECT micro_usd, questions FROM ai_usage WHERE user_id = ?").bind(s.userId).first(),
       await env.DB.prepare("SELECT ai_micro_usd AS micro_usd, trial_questions AS questions FROM subscriptions WHERE original_id = ?").bind(tx.originalTransactionId).first(),
@@ -212,6 +212,54 @@ describe("Council AI", () => {
     await call(s.deps, "POST", "/v1/ai/chat/completions", { body: question, token: s.token });
     for (const row of await used()) expect(row).toMatchObject({ questions: 1, micro_usd: expect.any(Number) });
     expect((await used())[0]?.micro_usd).toBeGreaterThan(0);
+  });
+
+  it("keeps the whole hold when what a question cost can't be told", async () => {
+    const asked = { messages: [{ role: "user", content: "x".repeat(12_000) }], max_tokens: 256 };
+    const most = highestCost(toChatRequest(asked));
+    const s = await subscriber(transaction(), { pieces: ["In the"], fails: true });
+    const used = async () => env.DB.prepare("SELECT micro_usd, questions FROM ai_usage WHERE user_id = ?").bind(s.userId).first();
+    const ask = async (stream: boolean) => call(s.deps, "POST", "/v1/ai/chat/completions", { body: { ...asked, stream }, token: s.token });
+    await ask(true);
+    expect(await used()).toEqual({ micro_usd: most, questions: 1 });
+    await ask(false);
+    expect(await used()).toEqual({ micro_usd: 2 * most, questions: 2 });
+    // It began, so it was paid for, but nothing of it reached the reader.
+    s.chat.pieces = [];
+    await ask(true);
+    expect(await used()).toEqual({ micro_usd: 3 * most, questions: 2 });
+  });
+
+  it("does not charge a plan that changes just as the question is held", async () => {
+    const tx = transaction();
+    const s = await subscriber(tx);
+    const plan = () => env.DB.prepare("SELECT ai_micro_usd, product_id FROM subscriptions WHERE original_id = ?").bind(tx.originalTransactionId).first();
+    /** The database, with the plan renewed as `productId` between the last look at it and the hold. */
+    const renewedAs = (productId: string) => {
+      let due = true;
+      const DB = new Proxy(env.DB, {
+        get(db, key) {
+          if (key !== "prepare") {
+            const value = Reflect.get(db, key);
+            return typeof value === "function" ? value.bind(db) : value;
+          }
+          return (sql: string) => {
+            const statement = db.prepare(sql);
+            if (!due || !/^UPDATE subscriptions SET\s+trial_questions = trial_questions \+ /.test(sql)) return statement;
+            due = false;
+            return { bind: (...values: unknown[]) => ({ run: async () => {
+              await call(s.deps, "POST", "/v1/appstore/transactions", { body: { signed_transaction: await signer.sign({ ...tx, productId, expiresDate: tx.expiresDate + 1000 }) } });
+              return statement.bind(...values).run();
+            } }) };
+          };
+        },
+      });
+      return testEnvWith({ DB });
+    };
+    const ask = (productId: string) => call(s.deps, "POST", "/v1/ai/chat/completions", { body: question, token: s.token, env: renewedAs(productId) });
+    expect((await ask("site.spencersmith.council.sync.monthly")).status).toBe(402);
+    expect(await plan()).toEqual({ ai_micro_usd: 0, product_id: "site.spencersmith.council.sync.monthly" });
+    expect(s.chat.requests).toHaveLength(0);
   });
 
   it("counts an answer whose reader has left", async () => {
@@ -285,8 +333,13 @@ describe("toChatRequest", () => {
   it("refuses empty, oversized or assistant-first conversations", () => {
     expect(() => toChatRequest({ messages: [] })).toThrow();
     expect(() => toChatRequest({ messages: [{ role: "assistant", content: "hi" }] })).toThrow();
-    expect(() => toChatRequest({ messages: [{ role: "user", content: "x".repeat(120_001) }] })).toThrow();
+    expect(() => toChatRequest({ messages: [{ role: "user", content: "x".repeat(100_001) }] })).toThrow();
     expect(() => toChatRequest({ messages: [{ role: "tool", content: "x" }] })).toThrow();
+    // Counted as the most tokens it can be, in all its parts: the price is for no more than 100,000.
+    const parts = (text: string) => ({ messages: [{ role: "system", content: text }, { role: "user", content: text }] });
+    expect(() => toChatRequest(parts("x".repeat(49_900)))).not.toThrow();
+    expect(() => toChatRequest(parts("x".repeat(50_000)))).toThrow();
+    expect(() => toChatRequest(parts("恩".repeat(17_000)))).toThrow();
   });
 
   it("refuses a blank question or a picture, and passes over an answer that never began", () => {

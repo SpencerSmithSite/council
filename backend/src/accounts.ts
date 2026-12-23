@@ -243,7 +243,14 @@ export interface Entitlements {
   /** True when Council AI comes only from free trials. */
   aiTrialOnly: boolean;
   /** The subscription Council AI is counted against: a paid one if there is one. */
-  aiSubscription?: { source: string; originalId: string; period: string | null; microUsd: number };
+  aiSubscription?: {
+    source: string;
+    originalId: string;
+    productId: string;
+    environment: string | null;
+    period: string | null;
+    microUsd: number;
+  };
   expiresAt: number | null;
 }
 
@@ -255,7 +262,7 @@ export interface Entitlements {
 export async function entitlementsFor(env: Env, userId: string, now: number): Promise<Entitlements> {
   const { results } = await env.DB
     .prepare(
-      `SELECT source, original_id, product_id, expires_at, is_trial, ai_period, ai_micro_usd
+      `SELECT source, original_id, product_id, environment, expires_at, is_trial, ai_period, ai_micro_usd
        FROM subscriptions WHERE user_id = ?1 AND revoked = 0 AND expires_at > ?2
          AND (source <> 'appstore' OR environment IN (SELECT value FROM json_each(?3)))
        ORDER BY is_trial, source, original_id`,
@@ -265,6 +272,7 @@ export async function entitlementsFor(env: Env, userId: string, now: number): Pr
       source: string;
       original_id: string;
       product_id: string;
+      environment: string | null;
       expires_at: number;
       is_trial: number;
       ai_period: string | null;
@@ -281,7 +289,14 @@ export async function entitlementsFor(env: Env, userId: string, now: number): Pr
     if (features.ai && !out.aiSubscription) {
       // Paid ones come first, so a trial here means there is nothing else.
       out.aiTrialOnly = row.is_trial === 1;
-      out.aiSubscription = { source: row.source, originalId: row.original_id, period: row.ai_period, microUsd: row.ai_micro_usd };
+      out.aiSubscription = {
+        source: row.source,
+        originalId: row.original_id,
+        productId: row.product_id,
+        environment: row.environment,
+        period: row.ai_period,
+        microUsd: row.ai_micro_usd,
+      };
     }
   }
   return out;

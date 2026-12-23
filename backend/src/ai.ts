@@ -1,5 +1,5 @@
 import { entitlementsFor, requireSession, type Entitlements, type Session } from "./accounts";
-import { AI_MAX_INPUT_CHARS, AI_MODEL, AI_MONTHLY_CAP_MICRO_USD, TRIAL_QUESTION_CAP } from "./config";
+import { AI_MODEL, AI_MONTHLY_CAP_MICRO_USD, TRIAL_QUESTION_CAP } from "./config";
 import type { ChatRequest, ChatStream, Deps, Env } from "./env";
 import { HttpError, byteLength, monthOf, readJson, startOfNextMonth } from "./http";
 
@@ -15,10 +15,8 @@ export function toChatRequest(body: { messages?: unknown; max_tokens?: unknown }
   }
   const system: string[] = [];
   const messages: ChatRequest["messages"] = [];
-  let chars = 0;
   for (const raw of body.messages as OpenAiMessage[]) {
     const text = textOf(raw?.content);
-    chars += text.length;
     if (text.trim() === "") {
       // An answer that was stopped before it began. Nothing else may be blank.
       if (raw?.role === "assistant") continue;
@@ -32,16 +30,19 @@ export function toChatRequest(body: { messages?: unknown; max_tokens?: unknown }
       else messages.push({ role: raw.role, content: text });
     } else throw new HttpError(400, "bad_request", "Each message needs a role of system, user or assistant.");
   }
-  if (chars > AI_MAX_INPUT_CHARS) throw new HttpError(413, "too_large", "That question carries too much text.");
   if (messages.length === 0 || messages[0].role !== "user") {
     throw new HttpError(400, "bad_request", "The conversation must start with a user message.");
   }
   const asked = typeof body.max_tokens === "number" ? Math.floor(body.max_tokens) : AI_MODEL.maxOutputTokens;
-  return {
+  const chat: ChatRequest = {
     system: system.length ? system.join("\n\n") : undefined,
     messages,
     maxTokens: Math.max(256, Math.min(asked, AI_MODEL.maxOutputTokens)),
   };
+  if (mostInputTokens(chat) > AI_MODEL.maxInputTokens) {
+    throw new HttpError(413, "too_large", "That question carries too much text.");
+  }
+  return chat;
 }
 
 function textOf(content: unknown): string {
@@ -100,22 +101,23 @@ interface Hold {
  * questions sent at the same moment can't all pass on the same total. Returns
  * which limit is reached, if one is, or "gone" when the plan is no longer this
  * account's as it was read: a question can take a while to arrive, and the plan
- * can end or pass to someone else meanwhile.
+ * can end, change to one without Council AI or pass to someone else meanwhile.
  */
 async function takeHold(db: D1Database, hold: Hold): Promise<"month" | "trial" | "gone" | null> {
   const { userId, tokenHash, now, period, plan, trial, microUsd } = hold;
   const stillTheirs = `source = ?1 AND original_id = ?2 AND user_id = ?3 AND revoked = 0 AND expires_at > ?4 AND is_trial = ?5
+         AND product_id = ?7 AND environment IS ?8
          AND EXISTS (SELECT 1 FROM sessions WHERE token_hash = ?6 AND user_id = ?3)`;
-  const asked = [plan.source, plan.originalId, userId, now, trial ? 1 : 0, tokenHash];
+  const asked = [plan.source, plan.originalId, userId, now, trial ? 1 : 0, tokenHash, plan.productId, plan.environment];
   const onPlan = await db
     .prepare(
       `UPDATE subscriptions SET
          trial_questions = trial_questions + ?5,
-         ai_micro_usd = CASE WHEN ai_period = ?7 THEN ai_micro_usd ELSE 0 END + ?8,
-         ai_period = ?7
+         ai_micro_usd = CASE WHEN ai_period = ?9 THEN ai_micro_usd ELSE 0 END + ?10,
+         ai_period = ?9
        WHERE ${stillTheirs}
-         AND (?5 = 0 OR trial_questions < ?9)
-         AND (ai_period IS NULL OR ai_period < ?7 OR (ai_period = ?7 AND ai_micro_usd + ?8 <= ?10))`,
+         AND (?5 = 0 OR trial_questions < ?11)
+         AND (ai_period IS NULL OR ai_period < ?9 OR (ai_period = ?9 AND ai_micro_usd + ?10 <= ?12))`,
     )
     .bind(...asked, period, microUsd, TRIAL_QUESTION_CAP, AI_MONTHLY_CAP_MICRO_USD)
     .run();
@@ -170,10 +172,10 @@ async function holdFor(env: Env, deps: Deps, session: Session, chat: ChatRequest
   }
 }
 
-/** Replaces the held cost with the real one; null gives the question back. */
-async function settle(db: D1Database, hold: Hold, microUsd: number | null): Promise<void> {
-  const change = (microUsd ?? 0) - hold.microUsd;
-  const questions = microUsd === null ? -1 : 0;
+/** Replaces the held cost with `microUsd`, and gives the question back unless it was `answered`. */
+async function settle(db: D1Database, hold: Hold, microUsd: number, answered: boolean): Promise<void> {
+  const change = microUsd - hold.microUsd;
+  const questions = answered ? 0 : -1;
   await db.batch([
     db
       .prepare("UPDATE ai_usage SET micro_usd = MAX(0, micro_usd + ?), questions = MAX(0, questions + ?) WHERE user_id = ? AND period = ?")
@@ -197,30 +199,28 @@ function planAdjustment(db: D1Database, hold: Hold, microUsd: number, questions:
 const REQUEST_OVERHEAD_TOKENS = 64;
 const MESSAGE_OVERHEAD_TOKENS = 16;
 
+/** The most tokens the question can come to: one is at least a byte of the text, whatever the script. */
+function mostInputTokens(chat: ChatRequest): number {
+  const bytes = byteLength(chat.system ?? "") + chat.messages.reduce((sum, m) => sum + byteLength(m.content), 0);
+  return bytes + REQUEST_OVERHEAD_TOKENS + MESSAGE_OVERHEAD_TOKENS * chat.messages.length;
+}
+
 /**
- * The most the question can cost. A token is at least one byte of the text,
- * whatever the script, and the answer is at most as long as was allowed. For
+ * The most the question can cost, with an answer as long as was allowed. For
  * English this is three or four times what the text comes to, but the longest
  * question allowed still holds only about a hundredth of the month.
  */
 export function highestCost(chat: ChatRequest): number {
-  const bytes = byteLength(chat.system ?? "") + chat.messages.reduce((sum, m) => sum + byteLength(m.content), 0);
-  const overhead = REQUEST_OVERHEAD_TOKENS + MESSAGE_OVERHEAD_TOKENS * chat.messages.length;
-  return costMicroUsd(bytes + overhead, chat.maxTokens);
-}
-
-/** What it likely cost, for one that broke off: more tokens than English takes, and the longest answer. */
-function likelyCost(chat: ChatRequest): number {
-  const chars = (chat.system?.length ?? 0) + chat.messages.reduce((sum, m) => sum + m.content.length, 0);
-  return Math.min(highestCost(chat), costMicroUsd(Math.ceil(chars / 3), chat.maxTokens));
+  return costMicroUsd(mostInputTokens(chat), chat.maxTokens);
 }
 
 /**
  * POST /v1/ai/chat/completions. Checks the plan, holds the most the question
  * can cost against this month's cap, passes the question to Claude, streams the
  * answer back as OpenAI-style Server-Sent Events, then puts what it really cost
- * in place of the hold: a fair guess if that can't be told, and nothing if there
- * was no answer at all.
+ * in place of the hold. If that can't be told the hold stands, since anything
+ * less could let the month go past its cap; one the model never began cost
+ * nothing.
  */
 export async function chatCompletions(request: Request, env: Env, deps: Deps, ctx: ExecutionContext): Promise<Response> {
   const now = deps.now();
@@ -245,19 +245,19 @@ export async function chatCompletions(request: Request, env: Env, deps: Deps, ct
     });
   }
 
-  /** `answered`: whether any of the answer came, so that it cost something. */
+  /** `answered`: whether any of the answer came. One that didn't isn't counted as a question. */
   const record = async (stream: ChatStream | null, answered: boolean) => {
-    let cost: number | null = null;
+    let cost = 0;
     try {
       if (stream) {
         const { inputTokens, outputTokens } = await stream.done();
         cost = costMicroUsd(inputTokens, outputTokens);
+        answered = true;
       }
     } catch {
-      // It broke off, so what it cost isn't known.
-      if (answered) cost = likelyCost(chat);
+      if (answered || stream?.begun()) cost = hold.microUsd;
     }
-    await settle(db, hold, cost).catch((error) => console.error("Council AI use not settled; the hold stands", error));
+    await settle(db, hold, cost, answered).catch((error) => console.error("Council AI use not settled; the hold stands", error));
   };
 
   let stream: ChatStream;

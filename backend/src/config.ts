@@ -59,11 +59,10 @@ export const AI_MODEL = {
   // $0.10 and $0.50 per million tokens for prompts up to 100K tokens.
   inputMicroUsdPerToken: 0.1,
   outputMicroUsdPerToken: 0.5,
+  // The longest prompt those prices are for, so the longest that is asked.
+  maxInputTokens: 100_000,
   maxOutputTokens: 4096,
 };
-
-/** Largest question the server forwards, in characters of message text. */
-export const AI_MAX_INPUT_CHARS = 120_000;
 
 /** What Sync stores. The apps own each kind's JSON shape. */
 export const SYNC_KINDS = new Set([
