@@ -77,7 +77,7 @@ pressed straight after typing. Typing it again was right. Cause not looked into.
    About This Verse shown in Webster and **not** in the Geneva, and Young's
    Psalm 119 and John 1.
 2. Publish `dist/corpus-v23` as the GitHub release `corpus-v23`, marked latest.
-3. Then the changelog entry and the website's catalogue. The verse sheet's index
+3. Then the website's catalogue. The verse sheet's index
    needs no rebuild: Bibles have no rows in it.
 
 - **The text corrections** (`docs/handoff-2026-12-22-text-corrections.md`, on
@@ -90,7 +90,7 @@ pressed straight after typing. Typing it again was right. Cause not looked into.
 
 - Each units file has the source file's words, all of them and no others, apart
   from the 22 Hebrew letters of Psalm 119, "god[dess]" joined in Young,
-  "toAsaph" mended in the Geneva, and the 16 slips below.
+  "toAsaph" mended in the Geneva, and the 16 slips listed next.
 - **Slips in the source files.** 93 suspicious words in Young, Darby and Webster
   were looked up in scans of the printed Bibles. The print differs in 16, which
   `MISPRINTS` in `tools/ingest_usfm.py` corrects. It has the same word in the
@@ -105,7 +105,7 @@ pressed straight after typing. Typing it again was right. Cause not looked into.
 
 ## Not tested
 
-- The full corpus, embeddings and packs, and reading them in either app.
+- Reading them in the Mac app or the Flutter app.
 - The Geneva's words against a printed copy: its old spelling hides slips from
   the check used on the other three.
 

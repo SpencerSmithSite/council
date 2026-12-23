@@ -10,8 +10,8 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 ### New
 
 - **See what the library says about a verse.** Select one verse of the King
-  James, World English, American Standard or Berean Standard Bible and choose
-  *About this verse*. A sheet shows the verses related to it, the commentaries
+  James, World English, American Standard, Berean Standard, Young's, Darby or
+  Webster's Bible and choose *About this verse*. A sheet shows the verses related to it, the commentaries
   on it, the creeds, confessions and catechisms that cite it, and where the Fathers and other writers in your
   library take it up, each with the words around it. Open one to read on
   from there. It works offline, and covers the collections you have
@@ -37,6 +37,10 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 - **The Berean Standard Bible.** A modern English translation, dedicated to
   the public domain by its publisher in 2023, as a download of its own in
   Library.
+
+- **Four more English Bibles.** Young's Literal Translation, Darby, Webster's
+  Revision and the Geneva Bible in its old spelling, each a download of its own
+  in Library.
 
 - **A Commentaries section in the Library.** The Expositor's Bible and
   Alexander Maclaren's *Expositions of Holy Scripture* are separate
