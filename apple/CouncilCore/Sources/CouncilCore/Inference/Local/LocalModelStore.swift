@@ -100,7 +100,10 @@ public final class LocalModelStore: Sendable {
     /// reader deleting files by hand changes them afterwards. Sizes are
     /// checked, which catches that.
     public func isDownloaded(_ model: LocalModel) -> Bool {
-        let directory = directory(for: model)
+        isComplete(model, in: directory(for: model))
+    }
+
+    private func isComplete(_ model: LocalModel, in directory: URL) -> Bool {
         guard let data = try? Data(contentsOf: directory.appending(path: Self.markerName)),
               let marker = try? JSONDecoder().decode(Marker.self, from: data),
               marker.id == model.id, marker.revision == model.revision
@@ -269,9 +272,31 @@ public final class LocalModelStore: Sendable {
                                                      revision: model.revision))
         try marker.write(to: staging.appending(path: Self.markerName), options: .atomic)
 
-        // The one step that makes the model visible. A stale copy (an older
-        // revision the catalogue no longer pins) is replaced, and is only
-        // deleted once the new one is in its place.
+        try place(model)
+        progress(total, .finished)
+    }
+
+    /// Finishes putting in place the models whose download was complete and
+    /// checked when Council was closed: they are whole, but where nothing
+    /// looks, and only another Download would have found them. For launch.
+    public func finishInterruptedInstalls(of models: [LocalModel] = LocalModel.known) {
+        for model in models where !isDownloaded(model) {
+            // Held as a download is, so that one can't start in the middle.
+            downloads.withLock { running in
+                // The marker is the last thing written to a staged model, once
+                // every file in it has matched its hash.
+                guard running[model.id] == nil, isComplete(model, in: stagingDirectory(for: model)) else { return }
+                try? place(model)
+            }
+        }
+    }
+
+    /// The one step that makes a downloaded model visible. A stale copy (an
+    /// older revision the catalogue no longer pins) is replaced, and is only
+    /// deleted once the new one is in its place.
+    private func place(_ model: LocalModel) throws {
+        let fm = FileManager.default
+        let staging = stagingDirectory(for: model)
         let destination = directory(for: model)
         let old = replacedDirectory(for: model)
         if fm.fileExists(atPath: destination.path) {
@@ -292,7 +317,6 @@ public final class LocalModelStore: Sendable {
         if (try? fm.contentsOfDirectory(atPath: downloads.path))?.isEmpty == true {
             try? fm.removeItem(at: downloads)
         }
-        progress(total, .finished)
     }
 
     /// Fetches one file into `destination`, via `<destination>.part`.

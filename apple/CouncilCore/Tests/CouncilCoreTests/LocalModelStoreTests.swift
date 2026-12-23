@@ -123,6 +123,32 @@ import Testing
         #expect(!store.isDownloaded(fake.model))
     }
 
+    /// Closed between checking the last file and putting the model where it is
+    /// looked for, with an older copy already moved out of its way.
+    @Test func anInstallCutShortIsFinishedAtTheNextLaunch() async throws {
+        let (store, transport) = store()
+        try await drain(store.download(fake.model))
+        let fm = FileManager.default
+        let staging = store.stagingDirectory(for: fake.model)
+        try fm.createDirectory(at: staging.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.moveItem(at: store.directory(for: fake.model), to: staging)
+        #expect(!store.isDownloaded(fake.model))
+        let asked = transport.requests.count
+
+        store.finishInterruptedInstalls(of: [fake.model])
+        #expect(store.isDownloaded(fake.model))
+        #expect(transport.requests.count == asked)
+        #expect(!fm.fileExists(atPath: root.appending(path: ".downloads").path))
+
+        // Not one whose last file never got there.
+        try fm.createDirectory(at: staging.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.moveItem(at: store.directory(for: fake.model), to: staging)
+        try fm.removeItem(at: staging.appending(path: "model.safetensors"))
+        store.finishInterruptedInstalls(of: [fake.model])
+        #expect(!store.isDownloaded(fake.model))
+        #expect(fm.fileExists(atPath: staging.path))
+    }
+
     @Test func downloadedModelsListsOnlyCatalogueModelsThatAreComplete() async throws {
         let (store, _) = store()
         try await drain(store.download(fake.model))

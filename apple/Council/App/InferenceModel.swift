@@ -107,6 +107,8 @@ final class InferenceModel {
     func start() {
         guard !started else { return }
         started = true
+        // Before anything asks which models are here. Renames only.
+        localModels.finishInterruptedInstalls()
         platformAvailability = FoundationModelsBackend.systemAvailability()
         _ = settings.resolveBackend(platformModelReady: platformAvailability.isAvailable,
                                     localModelSupported: LocalModelEnvironment.current.unsupportedReason == nil)
@@ -191,6 +193,16 @@ final class InferenceModel {
         return removed
     }
 
+    /// Saves the custom service's address and the key entered for it, with
+    /// nothing able to come between the two. Rebuilds the backend even if it
+    /// fails, since the old address's key may have gone by then.
+    func setCustomService(_ url: String, key: String) async throws {
+        defer { reload() }
+        try await inTurn { [settings, secrets] in
+            try await Self.setCustomService(url, key: key, settings: settings, secrets: secrets)
+        }
+    }
+
     /// The last change to a key or to the address one belongs to.
     @ObservationIgnored private var keyChange: Task<Void, Never>?
 
@@ -225,6 +237,12 @@ final class InferenceModel {
     private nonisolated static func moveCustomService(to url: String, settings: InferenceSettings,
                                                       secrets: any SecretStore) async throws -> Bool {
         try settings.moveCustomService(to: url, secrets: secrets)
+    }
+
+    @concurrent
+    private nonisolated static func setCustomService(_ url: String, key: String, settings: InferenceSettings,
+                                                     secrets: any SecretStore) async throws {
+        try settings.setCustomService(url, key: key, secrets: secrets)
     }
 
     // MARK: - Watching the settings
