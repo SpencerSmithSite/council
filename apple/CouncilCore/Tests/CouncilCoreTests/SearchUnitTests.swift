@@ -480,6 +480,7 @@ struct EntityRecogniserTests {
         "Where in the Bible is Noah?",
         "What should young people do?",
         "What does the Bible say to young people?",
+        "What does the Bible say about the rich young ruler?",
         "Should we read the Bible as literal?",
         "What does the Bible teach about grace?",
         "What did Calvin do in Geneva?",
