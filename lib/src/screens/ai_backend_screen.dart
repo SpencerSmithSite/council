@@ -509,6 +509,11 @@ class _CloudSettingsState extends State<_CloudSettings> {
   final _key = TextEditingController();
   bool _obscured = true;
 
+  /// What the key being typed is for: the provider on screen as it was typed
+  /// and, for a custom service, the server its address named, or null when
+  /// the key was typed before the address.
+  ({CloudProvider provider, String? origin})? _typedFor;
+
   late final TextEditingController _address;
   late final TextEditingController _model;
   String? _addressError;
@@ -542,7 +547,7 @@ class _CloudSettingsState extends State<_CloudSettings> {
     if (inference.cloudProvider == CloudProvider.custom &&
         CloudProvider.customEndpoint(inference.customBaseUrl) != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _test();
+        if (mounted) _test(byItself: true);
       });
     }
     SharedPreferences.getInstance().then((prefs) {
@@ -573,25 +578,80 @@ class _CloudSettingsState extends State<_CloudSettings> {
     super.dispose();
   }
 
+  /// The key being typed goes, and so does any test under way, when the reader
+  /// chooses another provider: a key typed for one is never offered to the
+  /// next.
+  Future<void> _choose(CloudProvider provider) async {
+    _key.clear();
+    _typedFor = null;
+    setState(() {
+      _testGeneration++;
+      _testing = false;
+    });
+    final inference = context.read<InferenceProvider>();
+    await inference.setCloudProvider(provider);
+    if (mounted &&
+        provider == CloudProvider.custom &&
+        inference.cloudProvider == provider &&
+        _address.text.trim() == inference.customBaseUrl) {
+      unawaited(_test(byItself: true));
+    }
+  }
+
+  /// Whether the key being typed, if there is one, was typed for [provider],
+  /// and for a custom service for the server at [address]. If not it is
+  /// cleared, and the reader told to enter one again.
+  bool _typedKeyIsFor(CloudProvider provider, String address) {
+    final typedFor = _typedFor;
+    if (_key.text.trim().isEmpty ||
+        typedFor == null ||
+        typedFor.provider == provider &&
+            (provider != CloudProvider.custom ||
+                typedFor.origin == null ||
+                typedFor.origin == CloudProvider.customOrigin(address))) {
+      return true;
+    }
+    _key.clear();
+    _typedFor = null;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(typedFor.provider == provider
+          ? 'The key you typed was for the address before this one, so it was '
+              'not used. Enter one for this address if it needs it.'
+          : 'The key you typed was for ${typedFor.provider.label}, so it was '
+              'not used. Enter it again for ${provider.label}.'),
+    ));
+    return false;
+  }
+
   /// Validates and saves the typed address (and a typed model), then lists
   /// the service's models with the key being typed, or the saved one.
-  Future<void> _test() async {
+  ///
+  /// [byItself] when the screen runs it rather than the reader: then only the
+  /// saved address and the key saved for it are used, since nobody has said
+  /// that what is being typed should be sent anywhere.
+  Future<void> _test({bool byItself = false}) async {
     final inference = context.read<InferenceProvider>();
-    final address = _address.text.trim();
+    final address = byItself ? inference.customBaseUrl : _address.text.trim();
+    if (byItself && CloudProvider.customEndpoint(address) == null) return;
     if (CloudProvider.customEndpoint(address) == null) {
       setState(() => _addressError = _badAddress);
       return;
     }
+    if (!byItself && !_typedKeyIsFor(CloudProvider.custom, address)) return;
+    final typedKey = byItself ? '' : _key.text.trim();
+    final generation = ++_testGeneration;
+    // Whether another test, another provider or leaving has overtaken this one.
+    bool overtaken() => !mounted || generation != _testGeneration;
     setState(() {
       _addressError = null;
       _testing = true;
       _testMessage = null;
     });
-    _address.text = address;
+    if (!byItself) _address.text = address;
     final moved = address != inference.customBaseUrl;
     if (moved) {
       final saved = await _saveAddress(address);
-      if (!mounted) return;
+      if (overtaken()) return;
       if (!saved) {
         setState(() => _testing = false);
         return;
@@ -600,19 +660,18 @@ class _CloudSettingsState extends State<_CloudSettings> {
     final typedModel = _model.text.trim();
     if ((_models == null || _models!.isEmpty) &&
         typedModel != inference.customModel) {
-      await inference.setCloudModel(typedModel);
+      await inference.setCustomModel(typedModel);
     }
-    if (!mounted) return;
+    if (overtaken()) return;
 
-    final generation = ++_testGeneration;
     final active = inference.backend;
-    // Only the custom service's own key: the reader may have moved to another
-    // provider since pressing the button.
-    final savedKey =
-        active is CloudBackend && active.provider == CloudProvider.custom
-            ? active.apiKey
-            : '';
-    final typedKey = _key.text.trim();
+    // Only the custom service's own key, and only for the address it was
+    // saved with.
+    final savedKey = active is CloudBackend &&
+            active.provider == CloudProvider.custom &&
+            active.baseUrl == address
+        ? active.apiKey
+        : '';
     final probe = CloudBackend(
       provider: CloudProvider.custom,
       model: '',
@@ -626,7 +685,7 @@ class _CloudSettingsState extends State<_CloudSettings> {
     } on InferenceException catch (e) {
       failure = e.message;
     }
-    if (!mounted || generation != _testGeneration) return;
+    if (overtaken()) return;
 
     if (found == null) {
       setState(() {
@@ -668,9 +727,9 @@ class _CloudSettingsState extends State<_CloudSettings> {
     }
     _model.text = chosen ?? '';
     if ((chosen ?? '') != inference.customModel) {
-      await inference.setCloudModel(chosen ?? '');
+      await inference.setCustomModel(chosen ?? '');
     }
-    if (!mounted) return;
+    if (overtaken()) return;
     setState(() {
       _testing = false;
       _testOk = true;
@@ -686,16 +745,15 @@ class _CloudSettingsState extends State<_CloudSettings> {
       'computer or your network), such as https://api.example.com/v1.';
 
   /// Saves the custom service's address, telling the reader if that removed
-  /// the key saved for the old one (unless [replacingKey], when they are
-  /// entering the new one now). False, with the reason shown, if it couldn't
-  /// be saved.
-  Future<bool> _saveAddress(String address, {bool replacingKey = false}) async {
+  /// the key saved for the old one. False, with the reason shown, if it
+  /// couldn't be saved.
+  Future<bool> _saveAddress(String address) async {
     try {
       final keyRemoved =
           await context.read<InferenceProvider>().setCustomBaseUrl(address);
-      if (keyRemoved && !replacingKey && mounted) {
+      if (keyRemoved && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Your saved key was for the old address, so it was '
+          content: Text('Your saved key was not for this address, so it was '
               'removed. Enter one for this address if it needs it.'),
         ));
       }
@@ -711,7 +769,8 @@ class _CloudSettingsState extends State<_CloudSettings> {
   }
 
   /// Saves the key being typed. For a custom service the address on screen is
-  /// saved first, because that is the service the key is for.
+  /// saved with it, because that is the service the key is for, and a key is
+  /// never saved without one.
   Future<void> _saveKey() async {
     final inference = context.read<InferenceProvider>();
     final key = _key.text.trim();
@@ -721,24 +780,42 @@ class _CloudSettingsState extends State<_CloudSettings> {
     // The one on screen now, whatever is chosen while this is stored.
     final provider = inference.cloudProvider;
     final address = _address.text.trim();
-    if (provider == CloudProvider.custom && address != inference.customBaseUrl) {
-      if (CloudProvider.customEndpoint(address) == null) {
-        // The key is for the address on screen, not the one saved before.
-        setState(() => _addressError = _badAddress);
-        return;
-      }
-      if (!await _saveAddress(address, replacingKey: true) || !mounted) return;
+    final isCustom = provider == CloudProvider.custom;
+    if (isCustom && CloudProvider.customEndpoint(address) == null) {
+      setState(() => _addressError = _badAddress);
+      return;
     }
-    if (await _storeKey(key, provider)) _key.clear();
+    if (!_typedKeyIsFor(provider, address)) return;
+    if (isCustom && address != inference.customBaseUrl) {
+      // What the last test found was at the old address.
+      setState(() {
+        _testGeneration++;
+        _testing = false;
+        _testMessage = null;
+        _models = null;
+      });
+    }
+    final stored =
+        await _storeKey(key, provider, address: isCustom ? address : null);
+    // Not one typed since, for whatever is chosen now.
+    if (stored && _key.text.trim() == key) {
+      _key.clear();
+      _typedFor = null;
+    }
   }
 
   /// Stores [key] for [provider], the current one unless named (empty removes
-  /// the saved one), saying so if it fails.
-  Future<bool> _storeKey(String key, [CloudProvider? provider]) async {
+  /// the saved one), with the custom service's [address] where it is for that,
+  /// saying so if it fails.
+  Future<bool> _storeKey(String key, CloudProvider provider,
+      {String? address}) async {
+    final inference = context.read<InferenceProvider>();
     try {
-      await context
-          .read<InferenceProvider>()
-          .setCloudKey(key, provider: provider);
+      if (address != null) {
+        await inference.setCustomService(address, key);
+      } else {
+        await inference.setCloudKey(key, provider: provider);
+      }
       return mounted;
     } catch (e) {
       debugPrint('[ai] could not change the saved key: $e');
@@ -746,7 +823,10 @@ class _CloudSettingsState extends State<_CloudSettings> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(key.isEmpty
               ? 'The key could not be removed. Try again.'
-              : 'The key could not be saved on this device. Try again.'),
+              : inference.hasCloudKey
+                  ? 'The key could not be saved on this device. Try again.'
+                  : 'The key could not be saved on this device, and there is '
+                      'no saved key now. Try again.'),
         ));
       }
       return false;
@@ -803,7 +883,7 @@ class _CloudSettingsState extends State<_CloudSettings> {
             onChanged: (value) {
               if (value != null) {
                 _model.text = value;
-                inference.setCloudModel(value);
+                inference.setCustomModel(value);
                 // Drop the "Now choose one below" prompt once chosen.
                 if (_testOk) {
                   setState(() => _testMessage =
@@ -824,7 +904,7 @@ class _CloudSettingsState extends State<_CloudSettings> {
               helperMaxLines: 2,
               border: OutlineInputBorder(),
             ),
-            onSubmitted: (value) => inference.setCloudModel(value),
+            onSubmitted: (value) => inference.setCustomModel(value),
           ),
         const SizedBox(height: 12),
         FilledButton.tonal(
@@ -898,16 +978,7 @@ class _CloudSettingsState extends State<_CloudSettings> {
                       ))
                   .toList(),
               selected: {provider},
-              onSelectionChanged: (selection) async {
-                await context
-                    .read<InferenceProvider>()
-                    .setCloudProvider(selection.first);
-                if (selection.first == CloudProvider.custom &&
-                    CloudProvider.customEndpoint(_address.text) != null &&
-                    mounted) {
-                  unawaited(_test());
-                }
-              },
+              onSelectionChanged: (selection) => _choose(selection.first),
             ),
           ),
           const SizedBox(height: 16),
@@ -943,6 +1014,11 @@ class _CloudSettingsState extends State<_CloudSettings> {
           TextField(
             controller: _key,
             obscureText: _obscured,
+            onChanged: (_) => _typedFor = (
+              provider: provider,
+              origin:
+                  isCustom ? CloudProvider.customOrigin(_address.text) : null,
+            ),
             decoration: InputDecoration(
               labelText: isCustom
                   ? (inference.hasCloudKey
@@ -981,7 +1057,7 @@ class _CloudSettingsState extends State<_CloudSettings> {
               if (inference.hasCloudKey) ...[
                 const SizedBox(width: 8),
                 TextButton(
-                  onPressed: () => _storeKey(''),
+                  onPressed: () => _storeKey('', provider),
                   child: const Text('Remove'),
                 ),
               ],

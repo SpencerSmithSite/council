@@ -206,7 +206,8 @@ void main() {
       );
       await inference.load();
       await inference.setBackend('cloud');
-      await inference.setCustomBaseUrl('https://old.example.com/v1');
+      await inference.setCustomService(
+          'https://old.example.com/v1', 'old-key');
 
       // The switch reads the old key, then waits; the address moves meanwhile.
       final held = hold = Completer<void>();
