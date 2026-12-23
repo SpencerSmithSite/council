@@ -299,12 +299,22 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
     final source = content['source_title'] ?? 'Unknown Source';
     final preview = _getPreview(content['content'] ?? '');
     
-    final isNowBookmarked = await _bookmarkService.toggleBookmark(
-      contentId: widget.contentId,
-      title: title,
-      source: source,
-      preview: preview,
-    );
+    final bool isNowBookmarked;
+    try {
+      isNowBookmarked = await _bookmarkService.toggleBookmark(
+        contentId: widget.contentId,
+        title: title,
+        source: source,
+        preview: preview,
+      );
+    } catch (error) {
+      debugPrint('Could not change the bookmark: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('The bookmark could not be changed. Try again.')));
+      }
+      return;
+    }
     
     if (mounted) {
       setState(() {
