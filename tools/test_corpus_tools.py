@@ -280,6 +280,28 @@ class KeepingToTheText(unittest.TestCase):
                 body + "\n* * * * *\n\nTranscriber's Notes:\n\nTypos were corrected."),
             body)
 
+    def test_a_transcribers_note_without_a_heading_is_cut(self):
+        body = "The last chapter.\n" * 200
+        # As it stands at the end of Life and Times of David.
+        note = ("\n\n       *       *       *       *       *\n\n"
+                "Variations in spelling, punctuation and hyphenation have been retained\n"
+                "except in obvious cases of typographical error.\n\n"
+                "The cover for the eBook version of this book was created by the\n"
+                "transcriber and is placed in the public domain.\n\n\n")
+        self.assertEqual(ingest_gutenberg.cut_end_matter(body + note), body)
+
+    def test_only_that_sentence_and_only_at_the_end_is_a_note(self):
+        body = "The last chapter.\n" * 200
+        sentence = ("Variations in spelling, punctuation and hyphenation have been "
+                    "retained except in obvious cases of typographical error.\n")
+        for text in (
+                body + "Variations in spelling have been a trial to scholars.\n",
+                body + "Variations in spelling, punctuation and hyphenation have been "
+                       "retained by the elders.\n",
+                body + "He wrote: " + sentence,
+                body[:len(body) // 2] + "\n" + sentence + "\n" + body):
+            self.assertEqual(ingest_gutenberg.cut_end_matter(text), text)
+
     def test_a_note_in_the_middle_cuts_nothing(self):
         body = ("A chapter.\n" * 50 + "\nTranscriber's note:\nA page is torn here.\n\n"
                 + "The next chapter.\n" * 200)

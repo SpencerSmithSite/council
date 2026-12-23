@@ -48,6 +48,9 @@ END_RE = re.compile(r"\*\*\*\s*END OF TH(?:E|IS) PROJECT GUTENBERG EBOOK.*?\*\*\
 END_MATTER = re.compile(
     r"^\W*(?:End of (?:the |this )?Project Gutenberg"
     r"|Transcriber[s'’]{0,2} notes?\b[ \t]*[:.]?[ \t]*$"
+    # The same notes where the volunteer gave them no heading: this sentence whole.
+    r"|Variations\s+in\s+spelling,\s+punctuation\s+and\s+hyphenation\s+have\s+been"
+    r"\s+retained\s+except\s+in\s+obvious\s+cases\s+of\s+typographical\s+error\."
     r"|The cover for the e-?book version of this book was created by"
     r"|This text was translated in \d{4}[^.]*Project\s+Wittenberg"
     r"|<pre id=.pg-footer)", re.M | re.I)
