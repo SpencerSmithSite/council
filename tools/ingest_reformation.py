@@ -805,6 +805,22 @@ def fetch():
         time.sleep(DELAY_SECONDS)
 
 
+# Characters CCEL's own files have wrong, by work: what is there, and what the
+# book has. Only what cannot be told from the character alone belongs here.
+MISREAD = {
+    # Psalm 2:9. One closing quotation mark, whose three UTF-8 bytes were read
+    # as three characters.
+    ("calvin", "calcom08"): (("enemies.\u00e2\x80\x9d", "enemies.\u201d"),),
+}
+
+
+def repaired(text, entry):
+    """`text` with the characters its file has wrong put right."""
+    for wrong, right in MISREAD.get(entry[:2], ()):
+        text = text.replace(wrong, right)
+    return text
+
+
 def parse():
     records, skipped = [], []
 
@@ -813,7 +829,7 @@ def parse():
         if not path.exists():
             skipped.append((entry, "not fetched"))
             continue
-        text = path.read_bytes().decode("utf-8", errors="replace")
+        text = repaired(path.read_bytes().decode("utf-8", errors="replace"), entry)
         record, why = parse_work(entry, text)
         if record is None:
             skipped.append((entry, why))

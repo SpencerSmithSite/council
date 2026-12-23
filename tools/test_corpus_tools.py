@@ -34,6 +34,7 @@ import ingest_brethren  # noqa: E402
 import ingest_ccel  # noqa: E402
 import ingest_gutenberg  # noqa: E402
 import ingest_orthodox  # noqa: E402
+import ingest_reformation  # noqa: E402
 import ingest_schaff  # noqa: E402
 import ingest_summa  # noqa: E402
 import ingest_usfm  # noqa: E402
@@ -388,6 +389,25 @@ class KeepingToTheText(unittest.TestCase):
         self.assertTrue(content.startswith(
             "\u201cIn the beginning God created,\u201d is the Lord\u2019s "
             "\u2018word.\u2019"), content[:80])
+
+    def parsed_reformation(self, name, title, creator, line):
+        """The first passage of a work kept as `name`, and what was said."""
+        with TemporaryDirectory() as folder:
+            cache, path = Path(folder), Path(folder) / "units.json"
+            (cache / name).write_text(ccel_export(title, creator, line * 40), encoding="utf-8")
+            with mock.patch.multiple(ingest_reformation, CACHE=cache, UNITS=path), \
+                    mock.patch("builtins.print"):
+                ingest_reformation.parse()
+            return json.loads(path.read_text(encoding="utf-8"))[0]["units"][0]["content"]
+
+    def test_calvins_misread_quotation_mark_is_one_character(self):
+        content = self.parsed_reformation(
+            "calvin__calcom08.txt", "Commentary on Psalms - Volume 1",
+            "Calvin, John (1509-1564)",
+            'he "rules in the midst of his enemies.\u00e2\x80\x9d The word \u00e2me stays. ')
+        self.assertTrue(content.startswith(
+            'he "rules in the midst of his enemies.\u201d The word \u00e2me stays.'),
+            content[:80])
 
     def test_gutenbergs_plainer_brethren_files_are_refused(self):
         def parse(number, line):
