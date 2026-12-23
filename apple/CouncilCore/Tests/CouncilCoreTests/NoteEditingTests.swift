@@ -244,25 +244,71 @@ import Testing
         #expect(drafts.all().isEmpty)
     }
 
-    /// The app goes away between the two writes, or before the draft has been
-    /// brought up to date with the first: nothing is lost either way.
-    @Test func wordsPutBackAreStillOfferedAfterTheFirstWrite() async throws {
+    /// The app goes away as soon as the first write is in, before the draft has
+    /// followed it: what the note says is this editor's own, since taken back.
+    /// Cleared, in a new note or an old one, is taken back too. Of two writes,
+    /// either can be the last one in.
+    @Test(arguments: ["old", ""], ["old", "", "new"])
+    func wordsTakenBackDoNotReturn(before: String, after: String) async throws {
+        let note = try await note(before)
+        for (typed, reached, atLaunch) in [(["taken back"], "taken back", true), (["taken back"], "taken back", false),
+                                           (["one", "two"], "one", true), (["one", "two"], "two", true)] {
+            try await store.updateNoteBody(id: note.id, body: before)
+            let editing = await open(note)
+            for text in typed {
+                editing.text = text
+                editing.save()
+            }
+            editing.text = after
+            editing.setDown()
+            let waiting = drafts.all()
+            await editing.settled()
+            #expect(try await bodies() == [after])
+            #expect(drafts.all().isEmpty)
+
+            try await store.updateNoteBody(id: note.id, body: reached)
+            for draft in waiting { drafts.keep(draft) }
+            if atLaunch { try await recover() }
+            let again = await open(note)
+            #expect(again.text == after)
+            #expect(again.earlier == nil)
+            again.save()
+            await again.settled()
+            #expect(try await bodies() == [after])
+            #expect(drafts.all().isEmpty)
+        }
+    }
+
+    /// The same, but another window has written in the note by then. Its words
+    /// stay, and this one's are offered beside them if there are any.
+    @Test(arguments: ["old", "", "new"])
+    func wordsTakenBackDoNotReplaceAnotherWindows(after: String) async throws {
         let note = try await note("old")
         let editing = await open(note)
         editing.text = "taken back"
         editing.save()
-        editing.text = "old"
+        editing.text = after
         editing.setDown()
         let waiting = drafts.all()
         await editing.settled()
-        #expect(try await bodies() == ["old"])
-        #expect(drafts.all().isEmpty)
 
-        try await store.updateNoteBody(id: note.id, body: "taken back")
+        try await store.updateNoteBody(id: note.id, body: "from the other window")
         for draft in waiting { drafts.keep(draft) }
         try await recover()
+        #expect(try await bodies() == ["from the other window"])
         let again = await open(note)
-        #expect([again.text, again.earlier].contains("old"))
+        #expect(again.text == "from the other window")
+        #expect(again.earlier == (after.isEmpty ? nil : after))
+    }
+
+    /// A draft kept by a version that didn't note what was being saved.
+    @Test func anEarlierDraftIsStillRead() throws {
+        let written = #"[{"id":"a","noteID":3,"body":"kept","base":"old","unplaced":0}]"#
+        scratch.defaults.set(Data(written.utf8), forKey: NoteDrafts.key)
+        let draft = try #require(drafts.drafts(for: 3).first)
+        #expect(draft.body == "kept")
+        #expect(draft.follows("old"))
+        #expect(!draft.follows("kept"))
     }
 
     /// The same words on both sides of others: the first time they are saved

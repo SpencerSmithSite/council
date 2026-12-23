@@ -53,8 +53,9 @@ public final class NoteEditing {
     @ObservationIgnored private let retryPause: Duration
     /// The trimmed body as last known to be stored.
     @ObservationIgnored private var savedBody = ""
-    /// The body being written now.
-    @ObservationIgnored private var pendingBody: String?
+    /// The bodies being written, in turn; the last is what the note will say.
+    @ObservationIgnored private var pending: [String] = []
+    private var pendingBody: String? { pending.last }
     /// Counts the writes begun, so each can tell whether it is the latest.
     @ObservationIgnored private var writes = 0
     @ObservationIgnored private var writing: Task<Void, Never>?
@@ -120,7 +121,7 @@ public final class NoteEditing {
         var waiting = drafts.drafts(for: id)
         drafts.remove(waiting.filter { $0.body == savedBody })
         waiting.removeAll { $0.body == savedBody }
-        if let latest = waiting.lastIndex(where: { $0.base == savedBody }) {
+        if let latest = waiting.lastIndex(where: { $0.base != nil && $0.follows(savedBody) }) {
             let draft = waiting.remove(at: latest)
             text = draft.body
             restored = draft.body
@@ -207,18 +208,16 @@ public final class NoteEditing {
             }
             return
         }
-        pendingBody = body
+        pending.append(body)
         writes += 1
         let turn = writes
         let previous = writing
         writing = Task {
             await previous?.value
             let problem = await self.write(body, to: store, turn: turn, retries: retries, replacing: replacing)
+            self.pending.removeFirst()
             // Unless something newer is on its way, which will say for itself.
-            if self.writes == turn {
-                self.pendingBody = nil
-                self.problem = problem
-            }
+            if self.writes == turn { self.problem = problem }
         }
     }
 
@@ -302,7 +301,8 @@ public final class NoteEditing {
     private func keepDraft() {
         guard isWaiting, let note else { return }
         isKept = true
-        drafts.keep(NoteDraft(id: draftID, note: note, body: body, base: savedBody), replacing: takenUp)
+        drafts.keep(NoteDraft(id: draftID, note: note, body: body, base: savedBody, passing: pending),
+                    replacing: takenUp)
         takenUp = []
     }
 
