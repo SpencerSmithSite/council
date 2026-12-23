@@ -12,7 +12,9 @@ a pack because one page did not download: none of them stops a build.
 import io
 import json
 import os
+import shutil
 import sqlite3
+import subprocess
 import sys
 import unittest
 import zipfile
@@ -149,11 +151,11 @@ class CorrectingTheCorpus(unittest.TestCase):
         conn.commit()
         conn.close()
 
-    def run_tool(self, *options):
+    def run_tool(self, *options, replaced=None):
         fixed = [text.replace("the first", "the 1st") for text in self.texts[:3]]
         record = {"url": "u", "title": "Decrees", "rights": "Edition of 1920",
                   "units": [{"number": i + 1, "title": f"Part {i + 1} of 3", "content": text}
-                            for i, text in enumerate(fixed)]}
+                            for i, text in enumerate(replaced or fixed)]}
         parsed = self.folder / "units.json"
         parsed.write_text(json.dumps([record]), encoding="utf-8")
         out = io.StringIO()
@@ -187,6 +189,28 @@ class CorrectingTheCorpus(unittest.TestCase):
              "From a library | Rights: Edition of 1920 | Ingested from u")])
         self.assertEqual([r[0] for r in self.rows("SELECT id FROM content_units")],
                          [100, 101, 102])
+
+
+    def test_terms_stay_with_a_text_that_is_refused(self):
+        other = "Of the invocation of saints, and of sacred images and relics, a decree. " * 3
+        report = self.run_tool("--rights", "--write", replaced=[other])
+        self.assertIn("NOT corrected", report)
+        self.assertEqual(self.rows("SELECT license, notes FROM sources"), [
+            ("Edition of 1947", "From a library | Rights: Edition of 1947 | Ingested from u")])
+        self.assertEqual([r[0] for r in self.rows("SELECT content FROM content_units")], self.texts)
+
+    def test_one_right_field_does_not_hide_the_other(self):
+        for wrong in ("license = 'Edition of 1947'",
+                      "notes = 'From a library | Rights: Edition of 1947 | Ingested from u'"):
+            conn = sqlite3.connect(self.db)
+            conn.execute("UPDATE sources SET license = 'Edition of 1920', "
+                         "notes = 'From a library | Rights: Edition of 1920 | Ingested from u'")
+            conn.execute(f"UPDATE sources SET {wrong}")
+            conn.commit()
+            conn.close()
+            self.run_tool("--rights", "--remove", "--write")
+            self.assertEqual(self.rows("SELECT license, notes FROM sources"), [
+                ("Edition of 1920", "From a library | Rights: Edition of 1920 | Ingested from u")])
 
 
 class UnitsFile(unittest.TestCase):
@@ -306,7 +330,7 @@ class KeepingToTheText(unittest.TestCase):
             copr_htm="It is not copyrighted and is in the public domain."))
         ingest_usfm.check_licence(archive(
             copr_htm="<title>Copyright</title><h1>American Standard Version</h1>"
-                     "<p>Public Domain</p>"))
+                     "<p>Public Domain</p>"), ingest_usfm.names_of("eng-asv"))
         for refused in (
                 archive(GEN_usfm="x"),
                 archive(copr_htm="Creative Commons Attribution-ShareAlike"),
@@ -318,9 +342,39 @@ class KeepingToTheText(unittest.TestCase):
                                  "the public domain."),
                 archive(copr_htm="The original is in the public domain."),
                 archive(copr_htm="Parts of it are in the public domain."),
-                archive(copr_htm="In the public domain. Copyright 2020, all rights reserved.")):
+                archive(copr_htm="In the public domain. Copyright 2020, all rights reserved."),
+                archive(copr_htm="The illustrations are in the public domain. Translation "
+                                 "rights retained."),
+                archive(copr_htm="The illustrations are in the public domain."),
+                archive(copr_htm="<h2>Maps</h2><p>Public Domain</p>"),
+                archive(copr_htm="The maps in this Bible are in the public domain."),
+                archive(copr_htm="The cover is by a friend. It is in the public domain."),
+                archive(copr_htm="Public domain status is disputed."),
+                archive(copr_htm="This Bible is in the public domain. Its public domain "
+                                 "status is disputed in the UK."),
+                archive(copr_htm="This Bible is based on a public domain translation."),
+                archive(copr_htm="This Bible quotes a work that is in the public domain."),
+                archive(copr_htm="Another Bible is in the public domain."),
+                archive(copr_htm="This Bible is in the public domain. The publisher retains "
+                                 "all other rights.")):
             with self.assertRaises(SystemExit):
                 ingest_usfm.check_licence(refused)
+
+    def test_a_bible_is_known_by_its_own_name(self):
+        said = {
+            "eng-web": "The World English Bible (WEB) is a Public Domain (no copyright) Modern "
+                       "English translation of the Holy Bible.",
+            "eng-asv": "<h1>The Holy Bible</h1><h2>American Standard Version</h2><p>Public Domain</p>",
+            "bsb": "The Holy Bible, Berean Standard Bible, BSB is produced in cooperation with "
+                   "a committee. This text of God\u2019s Word has been dedicated to the public domain.",
+        }
+        for edition, page in said.items():
+            names = ingest_usfm.names_of(edition)
+            self.assertTrue(ingest_usfm.states_public_domain(page, names), edition)
+        self.assertTrue(ingest_usfm.states_public_domain(
+            "The World English Bible\u2122 is in the Public Domain.", ingest_usfm.names_of("eng-web")))
+        self.assertFalse(ingest_usfm.states_public_domain(
+            "The World English Bible is in the Public Domain.", ingest_usfm.names_of("eng-asv")))
 
     def summa_page(self, question, articles=2):
         return (f"<h1>Question {question}. A title</h1><p>Second and Revised Edition, "
@@ -354,6 +408,26 @@ class KeepingToTheText(unittest.TestCase):
                     with self.assertRaises(SystemExit):
                         ingest_summa.main()
                     self.assertFalse(out.exists())
+                # Every article there, but one of them twice, or out of order,
+                # or one short of the list at the top of the page.
+                heading = '<h2 id="article{0}">Article {0}. Whether?</h2><p>' + "Objection. " * 30 + "</p>"
+                top = self.summa_page(2, 0)
+                for body in (top + "".join(heading.format(n) for n in (1, 1, 2)),
+                             top + "".join(heading.format(n) for n in (2, 1)),
+                             top + '<li><a href="#article3">Third</a></li>'
+                             + "".join(heading.format(n) for n in (1, 2))):
+                    page.write_text(body)
+                    with self.assertRaises(SystemExit):
+                        ingest_summa.main()
+                    self.assertFalse(out.exists())
+                # And one short of what was found before.
+                page.write_text(self.summa_page(2, 3))
+                ingest_summa.main()
+                page.write_text(self.summa_page(2, 2))
+                before = out.read_text()
+                with self.assertRaises(SystemExit):
+                    ingest_summa.main()
+                self.assertEqual(out.read_text(), before)
 
     def test_a_book_of_needs_that_stops_short_is_refused(self):
         whole = ("*** START OF THE PROJECT GUTENBERG EBOOK NEEDS ***\npublic domain\n\n"
@@ -390,6 +464,97 @@ class KeepingToTheText(unittest.TestCase):
         carved = ingest_ccel.carve(text, document, "Second Creed", "END")
         self.assertEqual([u["title"] for u in carved], ["Question 1", "Question 2"])
         self.assertNotIn("misery", carved[1]["content"].split("miseries")[1])
+
+
+class CorrectingPublishedTexts(unittest.TestCase):
+    """`correct_published_texts.sh`, with every command it runs stood in for."""
+
+    STAGES = ["check", "report", "write", "session-22", "rest", "packs", "index"]
+
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        for name in ("tools", "assets", "bin", ".venv/bin"):
+            (self.root / name).mkdir(parents=True)
+        shutil.copy(Path(__file__).with_name("correct_published_texts.sh"), self.root / "tools")
+        (self.root / "live.db").touch()
+        self.log = self.root / "log"
+        # What the corpus holds: as the live one, then without Trent's 28, then
+        # with Session 22.
+        (self.root / "count").write_text("900|500|40")
+        stub = """#!/bin/sh
+line="$(basename "$0") $*"
+case "$line" in "python3 -c "*) line="python3 -c";; esac
+echo "$line" >> "$ROOT/log"
+case "$line" in $FAIL) exit 7;; esac
+case "$line" in
+  sqlite3*live.db*) echo "900|500|40";;
+  sqlite3*) cat "$ROOT/count";;
+  "python3 -c") echo "${LEDGER:-900}";;
+  *correct_in_place.py*--write*) echo "900|472|40" > "$ROOT/count";;
+  *correct_in_place.py*) for f; do :; done; echo "${CHANGES:-same}" > "$f";;
+  *load_ccel.py*) echo "906|478|41" > "$ROOT/count";;
+esac
+"""
+        for name in ("bin/python3", "bin/sqlite3", "bin/git", ".venv/bin/python"):
+            (self.root / name).write_text(stub)
+            (self.root / name).chmod(0o755)
+
+    def run_stage(self, stage, fail="nothing", **env):
+        self.log.write_text("")
+        done = subprocess.run(
+            ["bash", str(self.root / "tools/correct_published_texts.sh"), stage],
+            capture_output=True, text=True, env={
+                "PATH": f"{self.root / 'bin'}:/usr/bin:/bin", "ROOT": str(self.root),
+                "LIVE": str(self.root / "live.db"), "FAIL": fail, **env})
+        return done.returncode, self.log.read_text().splitlines()
+
+    def test_the_stages_run_in_order(self):
+        for stage in self.STAGES:
+            self.assertEqual(self.run_stage(stage)[0], 0, stage)
+
+    def test_nothing_runs_after_a_failure_or_before_its_turn(self):
+        for i, stage in enumerate(self.STAGES):
+            held = (self.root / "count").read_text()
+            code, ran = self.run_stage(stage)
+            self.assertEqual(code, 0, stage)
+            after = (self.root / "count").read_text()
+            for n, command in enumerate(ran):
+                if command.startswith(("sqlite3", "git", "python3 -c")) or ran.index(command) != n:
+                    continue
+                (self.root / "count").write_text(held)
+                code, again = self.run_stage(stage, fail=command.replace("[", "?"))
+                self.assertNotEqual(code, 0, command)
+                rest = [line for line in again[n + 1:] if not line.startswith("git checkout")]
+                self.assertEqual(rest, [], command)
+                for later in self.STAGES[i + 1:]:
+                    code, ran_later = self.run_stage(later)
+                    self.assertNotEqual((code, later), (0, later))
+                    self.assertEqual(ran_later, [])
+            (self.root / "count").write_text(held)
+            self.assertEqual(self.run_stage(stage)[0], 0)
+            self.assertEqual((self.root / "count").read_text(), after)
+
+    def test_a_wrong_ledger_or_another_corpus_stops_it(self):
+        self.assertNotEqual(self.run_stage("check", LEDGER="800")[0], 0)
+        self.assertNotEqual(self.run_stage("report")[0], 0)
+        (self.root / "count").write_text("900|499|40")
+        self.assertNotEqual(self.run_stage("check")[0], 0)
+
+    def test_only_the_changes_that_were_read_are_written(self):
+        for stage in ("check", "report"):
+            self.assertEqual(self.run_stage(stage)[0], 0)
+        code, ran = self.run_stage("write", CHANGES="others")
+        self.assertNotEqual(code, 0)
+        self.assertFalse([line for line in ran if "--write" in line])
+
+    def test_the_bundled_library_goes_back_when_the_build_fails(self):
+        for stage in self.STAGES[:5]:
+            self.run_stage(stage)
+        code, ran = self.run_stage("packs", fail="*build_packs.py*")
+        self.assertNotEqual(code, 0)
+        self.assertEqual(ran[-1], "git checkout -- assets/theology.db.gz")
 
 
 class Loading(unittest.TestCase):

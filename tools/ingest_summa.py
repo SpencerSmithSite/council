@@ -37,9 +37,11 @@ retrieval granularity and the right thing for a citation to name.
 
 import argparse
 import html
+import json
 import re
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -145,13 +147,35 @@ def clean(fragment):
     return re.sub(r"\s*\n\s*", "\n", text).strip()
 
 
-def missing_articles(body, articles):
-    """The articles a page has a heading for that `parse_page` did not return, or
-    that its numbering skips. Every question's articles run from 1 without a gap."""
-    headed = {int(n) for n in re.findall(
-        r"Article\s+(\d+)", " ".join(clean(m.group(1)) for m in ARTICLE_RE.finditer(body)))}
+def wrong_articles(body, articles, held=0):
+    """What is wrong with the articles found on a page, or None if they are whole.
+
+    Every question's articles run 1, 2, 3 to its last, in that order and each
+    once. A page cut before its last heading still reads that way, so it is held
+    to what else says how many there are: the list of them at its top, where it
+    has one, and the count in the units file already reviewed (`held`).
+    """
     got = [a["article"] for a in articles]
-    return sorted((headed | set(range(1, max(got, default=0) + 1))) - set(got))
+    headed = [int(re.match(r"Article\s+(\d+)", clean(m.group(1))).group(1))
+              for m in ARTICLE_RE.finditer(body)]
+    listed = [int(n) for n in re.findall(r'href="#article(\d+)"', body, re.I)]
+    expected = list(range(1, max([held, *headed, *listed]) + 1))
+    if got == headed == expected:
+        return None
+    absent = [n for n in expected if n not in got]
+    if absent:
+        return f"article {', '.join(map(str, absent))} is missing"
+    return f"its articles run {', '.join(map(str, headed))}"
+
+
+def held_articles(path):
+    """{(part title, question): articles} in a units file already reviewed."""
+    if not path.exists():
+        return {}
+    return Counter(
+        (document["title"], int(re.match(r"Q(\d+) A\d+\.", unit["title"]).group(1)))
+        for document in json.loads(path.read_text(encoding="utf-8"))
+        for unit in document["units"])
 
 
 def parse_page(body, part_name, question):  # noqa: ARG001
@@ -207,6 +231,7 @@ def main():
         return
 
     documents, incomplete = [], []
+    held = held_articles(UNITS)
     for part, part_name, count, source_title in PARTS:
         units, sequence, skipped = [], 0, []
 
@@ -225,10 +250,9 @@ def main():
             if not articles:
                 skipped.append(question)
                 continue
-            absent = missing_articles(body, articles)
-            if absent:
-                incomplete.append(f"{part_name}, question {question}: "
-                                  f"article {', '.join(map(str, absent))}")
+            wrong = wrong_articles(body, articles, held.get((source_title, question), 0))
+            if wrong:
+                incomplete.append(f"{part_name}, question {question}: {wrong}")
 
             for article in articles:
                 sequence += 1
@@ -244,7 +268,7 @@ def main():
         chars = sum(len(u["content"]) for u in units)
         print(f"{source_title:38} {len(units):5} articles  {chars / 1e6:6.2f} M"
               f"{'  skipped ' + str(len(skipped)) if skipped else ''}")
-        incomplete += [f"{part_name}, question {question}" for question in skipped]
+        incomplete += [f"{part_name}, question {question}: no articles" for question in skipped]
 
         documents.append({
             "title": source_title,
@@ -264,8 +288,8 @@ def main():
     # trimmed on purpose; it does not let a part of the Summa go missing.
     if incomplete:
         for line in incomplete[:20]:
-            print(f"    missing: {line}", file=sys.stderr)
-        sys.exit(f"REFUSED: {len(incomplete)} questions are missing or incomplete. "
+            print(f"    {line}", file=sys.stderr)
+        sys.exit(f"REFUSED: {len(incomplete)} questions are missing, incomplete or out of order. "
                  f"Nothing was written. Run fetch again; if a page is wrong, delete "
                  f"it from {CACHE} first.")
 

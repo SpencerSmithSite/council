@@ -27,7 +27,7 @@ the Mac (`docs/handoff-2026-12-22-more-bibles.md`, on PR 321). Copy it into
 `assets/` of a separate checkout of this branch and leave the original alone:
 step 5 also reads it, as the library readers have now. If another release comes
 first, use its corpus instead. The steps read the next free id and the totals
-from it, so only the path in step 0 changes.
+from it, so only that path changes (`LIVE`, below).
 
 **Stop before publishing.** Captain asked on 2026-12-22 for the corrections to
 be run, not published. They go out with an app release, not as packs alone: they
@@ -58,91 +58,49 @@ would be lost. For the same reason Article XXI stays in Article XX's passage.
 
 ## Commands, in order
 
-Stop at any step whose report shows something not described above. Each block is
-run whole and stops at its first failure; don't go on to the next one after a
-"STOP". Use one shell throughout: step 0 sets names that the later steps use.
+`tools/correct_published_texts.sh` runs the work in stages. Each stage stops at
+its first failure and returns it, and each one that touches the corpus refuses to
+start until the one before it has finished. Between stages, read what is asked
+for here, and stop if a report shows something not described above.
 
 ```bash
-# 0. Before step 3 only. LIVE is the corpus the live packs were built from (see
-#    above): read, never written. The copy must hold what it holds, and the
-#    ledger must know every id in it. For corpus-v23 it prints last id 221345,
-#    142986 passages, 914 works.
-LIVE=~/Programming/council/more-bibles/assets/theology.db
-count() { sqlite3 "$1" "SELECT MAX(id), COUNT(*), (SELECT COUNT(*) FROM sources) FROM content_units"; }
-IFS='|' read -r LAST UNITS WORKS <<< "$(count "$LIVE")"
-echo "last id $LAST, $UNITS passages, $WORKS works"
-[ "$(count assets/theology.db)" = "$LAST|$UNITS|$WORKS" ] || echo "STOP: the copy is not the live corpus"
-[ "$(python3 -c "import json; print(json.load(open('tools/data/id_ledger.json'))['maxUnitId'])")" = "$LAST" ] \
-  || echo "STOP: the ledger is not the live corpus's; merge main, or find the right corpus"
+# 1 and 2. Parse again what couldn't be parsed here, and put back the errata.
+#    Units files only; no corpus. A parse that finds fewer passages than the file
+#    has is refused. If the ones missing are only notes and catalogues, run it
+#    again with ALLOW_FEWER=1 in front. (The Summa is refused outright if any
+#    question or article is missing, twice there or out of order.) A new checkout
+#    has no kept pages, so all of them are fetched afresh.
+tools/correct_published_texts.sh parse
 
-# 1. Parse again what couldn't be parsed here. A parse that finds fewer
-#    passages than the file has is refused. If the ones missing are only notes
-#    and catalogues, run it again with ALLOW_FEWER=1 in front.
-#    (The Summa is refused outright if any question or article is missing.)
-#    A new checkout has no kept pages, so all of them are fetched afresh.
-# 2. A fresh parse brings back the typos the errata correct.
-( set -e
-  for s in gutenberg brethren standards scots summa; do
-    python3 tools/ingest_$s.py fetch
-    python3 tools/ingest_$s.py parse
-  done
-  python3 tools/apply_errata.py --units tools/data/gutenberg_units.json --write
-  python3 tools/apply_errata.py --units tools/data/standards_units.json --write
-)
-[ $? -eq 0 ] || echo "STOP: a parse failed; what is in tools/data is not ready to use"
-git diff --stat tools/data
-
-# 3. Report, read it, then write. Passages are updated where they stand. The
-#    report names every passage that goes, and changes.json has each changed one
-#    whole, as it was and as it will be. Read both. The works "whose units file
-#    states other terms" should be the five parts of the Summa, from the edition
-#    of 1947 to the one of 1920 that its pages name, and no others.
-U="--units tools/data/trent_units.json --units tools/data/schaff_units.json \
-   --units tools/data/catechisms_units.json --units tools/data/gutenberg_units.json \
-   --units tools/data/brethren_units.json --units tools/data/standards_units.json \
-   --units tools/data/scots_units.json --units tools/data/summa_units.json"
-python3 tools/correct_in_place.py $(echo $U) --changes /tmp/changes.json
-python3 tools/correct_in_place.py $(echo $U) --remove --rights --write
+# 3. The copy must hold what the live corpus holds, and the ledger must know
+#    every id in it. For corpus-v23 this prints last id 221345, 142986 passages,
+#    914 works. Put LIVE=<path> in front of each stage to use another corpus.
+tools/correct_published_texts.sh check
+#    Every passage that goes is named, and .cache/text-corrections/changes.json
+#    has each changed one whole, as it was and as it will be. READ BOTH. The works
+#    "whose units file states other terms" should be the five parts of the Summa,
+#    from the edition of 1947 to the one of 1920 that its pages name, and no
+#    others.
+tools/correct_published_texts.sh report
+#    Writes them, if they are still the changes that were reported.
+tools/correct_published_texts.sh write
 
 # 4. Add Session 22. It takes the next 6 free ids (221346 to 221351 after
 #    corpus-v23, as work 915).
-AFTER3=$(sqlite3 assets/theology.db "SELECT COUNT(*) FROM content_units")
-echo "step 3 removed $((UNITS - AFTER3)): Trent's 28, and what it named in the works of step 1"
-python3 tools/load_ccel.py --units tools/data/trent_session_22_units.json --write
-[ "$(count assets/theology.db)" = "$((LAST + 6))|$((AFTER3 + 6))|$((WORKS + 1))" ] \
-  || echo "STOP: expected 6 new passages after id $LAST, in one new work"
+tools/correct_published_texts.sh session-22
 
-# 5. The usual rest. Works lose passages here, so the build needs the library
-#    readers have now, to tell the apps which passages went.
-( set -e
-  python3 tools/tag_units.py --write
-  python3 tools/build_chunks.py --write
-  .venv/bin/python tools/build_embeddings.py --incremental --write
-  python3 tools/audit_corpus.py
-  python3 tools/audit_completeness.py
-  python3 tools/prune_unprovenanced.py
-  python3 tools/build_daily_catechism.py
-  python3 tools/build_packs.py          # report first
-)
-[ $? -eq 0 ] || echo "STOP"
-python3 tools/build_packs.py --write --previous-db "$LIVE"
-git checkout -- assets/theology.db.gz   # the build rewrites it; see below
-
-#    What the apps will be told. Of Trent: 28 passages, 23188 to 23215, each
-#    going nowhere (newId null). Of the works in step 1: only what step 3 named.
-#    Nothing moves, so no line may have a newId.
-python3 - <<'EOF'
-import json
-last = json.load(open("assets/unit_id_migrations.json"))["transitions"][-1]
-print(last["fromIdSpace"], "->", last["toIdSpace"], len(last["units"]), "passages")
-for u in last["units"]:
-    print(u["oldId"], u["newId"], u["work"])
-EOF
+# 5. The usual rest: tags, chunks, embeddings, audits, the daily question, and a
+#    report of the packs. The audits only report, so READ THEM, and the packs.
+tools/correct_published_texts.sh rest
+#    Works lose passages here, so the build compares with the library readers have
+#    now, to tell the apps which went. It stops if any passage would move, or if
+#    Trent's 28 (23188 to 23215) are not among those that go. Of the works in step
+#    1, only what the report in step 3 named may be listed.
+tools/correct_published_texts.sh packs
 
 # 6. The verse sheet's index keeps places inside the texts corrected here (144
 #    rows in Trent, 443 in the Second Helvetic), so it is built again last.
-python3 tools/build_scripture_index.py --db assets/theology.db           # report
-python3 tools/build_scripture_index.py --db assets/theology.db --write
+tools/correct_published_texts.sh index
 ```
 
 **The bundled core stays as it is.** It holds only the King James, which nothing
@@ -160,7 +118,7 @@ readers keep the old copy.
 `assets/unit_id_migrations.json` and `assets/pack_catalogue.json` describe packs
 that readers don't have yet, and go in with the release that publishes them.
 
-In step 3, never pass `--replace` to get past a work it reports as "NOT
+Never pass `--replace` to `correct_in_place.py` to get past a work it reports as "NOT
 corrected": that gives the work new ids and loses the notes on it.
 
 ## When they are published
@@ -182,6 +140,8 @@ Not part of this run: Captain decides when.
 - It refuses a work in which a passage looks as much like another passage's new
   text as its own. Pairing those by position could put a reader's note on the
   wrong one. There is no option to override it: say so and stop.
+- `--rights` changes the terms only of a work whose text it corrects. One it
+  reports as "NOT corrected" keeps its terms with its text.
 
 ## New in the pack build
 
@@ -202,7 +162,9 @@ Not part of this run: Captain decides when.
   Schaff confessions loaded, the corrections in the table changed five passages,
   removed the 28 after Trent's end, and left every other passage and its id as
   it was. Session 22 took new ids.
-- `tools/test_ingesters.py` and `tools/test_corpus_tools.py` pass.
+- `tools/test_ingesters.py` and `tools/test_corpus_tools.py` pass. The second
+  runs `correct_published_texts.sh` with stand-ins for its commands, fails each
+  of them in turn, and checks that nothing after it runs.
 
 ## Not checked
 

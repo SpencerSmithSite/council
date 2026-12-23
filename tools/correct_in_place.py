@@ -41,7 +41,8 @@ Every unit that would go is named. `--changes FILE` writes each changed unit
 out whole, as it was and as it would be, for reading in full.
 
 A work whose units file states other terms than the corpus records for it is
-listed too. `--rights` writes the new statement over the old one.
+listed too. `--rights` writes the new statement over the old one. One that is
+not corrected keeps its terms with its text.
 
 Dry run by default.
 
@@ -200,12 +201,13 @@ def line_up(old, new):
 
 def rights_change(conn, source_id, work):
     """(license, notes) with the terms the units file states, or None if the
-    corpus already records them. `load_ccel.py` writes them in both places."""
+    corpus already records them. `load_ccel.py` writes them in both places, and
+    either being right already doesn't excuse the other."""
     rights = work.get("rights")
     held, notes = conn.execute(
         "SELECT license, notes FROM sources WHERE id = ?", (source_id,)).fetchone()
     stated = RIGHTS_NOTE.search(notes or "")
-    if not rights or not stated or rights in (held, stated.group(1)):
+    if not rights or not stated or held == stated.group(1) == rights:
         return None
     return rights, notes[:stated.start(1)] + rights + notes[stated.end(1):]
 
@@ -264,11 +266,12 @@ def main():
             if source_id is None:
                 unmatched.append(f"{work.get('title')}  ({path.name})")
                 continue
-            rights = rights_change(conn, source_id, work)
-            if rights:
-                terms.append((source_id, work["title"], rights))
             old = stored_units(conn, source_id)
             paired = pair_units(old, work["units"])
+            # The terms are the new text's, so they go in only if it does.
+            rights = rights_change(conn, source_id, work)
+            if rights and (paired is not None or args.replace):
+                terms.append((source_id, work["title"], rights))
             if paired is None:
                 rebuilds.append((source_id, work, len(old)))
                 continue
