@@ -1355,6 +1355,14 @@ def bible_gaps(name):
     return "\n".join(u["content"] for u in document["units"]), gaps
 
 
+def verse_of(name, place):
+    """One verse, by its place ("Luke 5:4"), as a units file has it."""
+    chapter, verse = place.split(":")
+    units = json.loads((usfm.DATA / name).read_text())[0]["units"]
+    content = next(u["content"] for u in units if u["title"] == chapter)
+    return re.search(rf"(?m)^{verse}\. .*$", content)[0]
+
+
 def test_berean_bible():
     print("\ningest_usfm, the Berean Standard Bible")
     book = "\n".join((
@@ -1404,6 +1412,14 @@ def test_plain_bibles():
     check("Darby's asterisk and brackets",
           usfm.plain("engDBY", "Psalms 119", "38. Establish thy *word, who is [devoted] , (thou )"),
           "38. Establish thy word, who is [devoted], (thou)")
+    check("a slip the print corrects", young("7. at his pillow, and abner and", "1 Samuel 26"),
+          "7. at his pillow, and Abner and")
+    try:
+        young("7. at his pillow, and Abner and", "1 Samuel 26")
+        refused = False
+    except SystemExit:
+        refused = True
+    check("refuses when the file no longer has the slip", refused, True)
     psalm = "\\c 3  \n\\d A Psalm of David. \n\\q1\n\\v 1  Jehovah, how many\n\\q1\n\\v 2 Many"
     check("Darby's psalm title goes into verse 1",
           dict(usfm.parse_book(usfm.PSALM_TITLE_RE.sub(r"\2\3\1 ", psalm)))[3],
@@ -1413,6 +1429,10 @@ def test_plain_bibles():
                           ("engDBY", ["Matthew 23:14", "Acts 8:37", "Acts 15:34"])):
         text, gaps = bible_gaps(f"{name}_units.json")
         check(f"{name}: numbered as the King James", gaps, missing)
+        check(f"{name}: slips corrected",
+              [place for place, wrong, right in usfm.MISPRINTS[name]
+               if not re.search(rf"\b{re.escape(right)}\b", verse_of(f"{name}_units.json", place))
+               or re.search(rf"\b{re.escape(wrong)}\b", verse_of(f"{name}_units.json", place))], [])
         check(f"{name}: no markup left", re.findall(r"[\\|*]|(?<!\u2014) [,;:?!]|(?i:\baleph\b)", text), [])
     text, gaps = bible_gaps("enggnv_units.json")
     # It divides some chapters elsewhere, so the verse sheet is not offered in it.

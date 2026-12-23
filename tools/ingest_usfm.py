@@ -200,6 +200,34 @@ LOOSE_STOP_RE = re.compile(r"(?<=[\w)\]]) (?=[,;:?!)]|\.(?!\.))|(?<=\() ")
 LOOSE_DASH_RE = re.compile(r"\u2014 ;('?) ?(?=(\S?))")
 PSALM_TITLE_RE = re.compile(r"(?m)^\\d ([^\n]*)\n((?:\\[pq]\d?\s*\n)*)(\\v 1\s)")
 
+# Slips in ebible.org's files: chapter and verse, the file's words, the right
+# ones. Each was read in a scan of the printed book (see *Scripture* in
+# SOURCES.md), except the Geneva's, which is only a missing space. Odd spellings that the print has too are left alone (Young's "Zebab", Judges
+# 8:12).
+MISPRINTS = {
+    "engylt": [
+        ("1 Samuel 26:7", "and abner", "and Abner"),
+        ("2 Samuel 14:1", "Zeruial", "Zeruiah"),
+        ("1 Chronicles 7:8", "Eliezar", "Eliezer"),
+        ("2 Chronicles 7:8", "solomon", "Solomon"),
+        ("Nehemiah 10:4", "Huttush", "Hattush"),
+        ("Zechariah 2:10", "Singe", "Sing"),
+        ("Acts 2:14", "harken", "hearken"),
+        ("Romans 3:3", "faithfulness of god", "faithfulness of God"),
+        ("Romans 8:39", "love of god", "love of God"),
+        ("2 Corinthians 12:6", "forebear", "forbear"),
+        ("1 Peter 4:19", "will of god", "will of God"),
+    ],
+    "engDBY": [
+        ("Genesis 14:1", "El-lasar", "Ellasar"),
+        ("Numbers 16:27", "Koran", "Korah"),
+        ("Matthew 2:23", "Nazaraene", "Nazaraean"),
+        ("Revelation 7:8", "Zabulun", "Zabulon"),
+    ],
+    "engwebster": [("Luke 5:4", "Lanch out", "lanch out")],
+    "enggnv": [("Psalms 75:1", "toAsaph", "to Asaph")],
+}
+
 
 def fetch(ebible_id):
     import subprocess
@@ -269,7 +297,16 @@ def plain(ebible_id, title, text):
         text = LOOSE_DASH_RE.sub(lambda m: "\u2014;" + m[1] + (" " if m[2] else ""), text)
     if title == "Psalms 119":
         text = LETTER_RE.sub(r"\1", text).replace("*", "")
-    return LOOSE_STOP_RE.sub("", text).replace("toAsaph", "to Asaph")
+    text = LOOSE_STOP_RE.sub("", text)
+    for place, wrong, right in MISPRINTS.get(ebible_id, ()):
+        chapter, verse = place.split(":")
+        if chapter == title:
+            line = re.search(rf"(?m)^{verse}\. .*$", text)
+            if line is None or line[0].count(wrong) != 1:
+                sys.exit(f"REFUSED: {ebible_id} {place} no longer reads {wrong!r}; "
+                         f"check MISPRINTS.")
+            text = text[:line.start()] + line[0].replace(wrong, right) + text[line.end():]
+    return text
 
 
 def parse_book(usfm):

@@ -1149,8 +1149,22 @@ licence page in each file says "Public Domain" (`tools/ingest_usfm.py <id>`):
 
 The words are the files' own, in their order. What is taken out is marks of the
 printed page: footnotes, the Hebrew letters over the parts of Psalm 119, Darby's
-asterisks there, and the brackets that stand for Young's italics. One slip is
-mended, "toAsaph" in the Geneva's Psalm 75.
+asterisks there, and the brackets that stand for Young's italics. A missing
+space is mended in the Geneva's Psalm 75 ("toAsaph").
+
+**Slips corrected against the printed books** (2026-12-22). 93 suspicious words in
+the first three were looked up in scans on archive.org. In 16 the print differs,
+and the text now follows it (`MISPRINTS` in `tools/ingest_usfm.py`): "Koran" is
+Korah in Darby's Numbers 16:27, for example, and Young's Romans 8:39 has "God",
+not "god". In the other 77 the print has the same word as the file, however odd,
+so it stays: Young's "Zebab" (Judges 8:12), Darby's "Saraiah" (Ezra 2:2),
+Webster's "Pharoah" (Deuteronomy 6:21). The Geneva wasn't checked this way.
+
+| Bible | scan (archive.org id) |
+|---|---|
+| Young | `holybibleconsist00youn`: Revised Edition, G. A. Young & Co., Edinburgh, 1898. The file agrees with it in 43 odd spellings, which supports the date given above |
+| Darby | `the-holy-bible-darby-translation`: G. Morrish, London, with a notice dated November 1889. New Testament also in `compiled-the-gospels-acts-epistles-and-book-of-revelation-commonly-called-the-new-testament` (Morrish, 1884) |
+| Webster | `TheHolyBible_201607`: Durrie & Peck, New Haven, 1833. Its text stops at Revelation 4, so "Isachar" (Revelation 7:7) rests on `cu31924029309725`, the New Testament of 1839 (S. Babcock, New Haven) |
 
 **Clementine Vulgate:** ebible.org's `latVUC` is a complete text (73 books), but
 it would be the library's first work that isn't in English. Search by meaning and

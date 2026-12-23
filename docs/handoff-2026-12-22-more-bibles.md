@@ -58,8 +58,12 @@ id space 4. Stop if the build says anything else.
 ## Tested
 
 - Each units file has the source file's words, all of them and no others, apart
-  from the 22 Hebrew letters of Psalm 119, "god[dess]" joined in Young, and
-  "toAsaph" mended in the Geneva.
+  from the 22 Hebrew letters of Psalm 119, "god[dess]" joined in Young,
+  "toAsaph" mended in the Geneva, and the 16 slips below.
+- **Slips in the source files.** 93 suspicious words in Young, Darby and Webster
+  were looked up in scans of the printed Bibles. The print differs in 16, which
+  `MISPRINTS` in `tools/ingest_usfm.py` corrects. It has the same word in the
+  other 77, so those stay. The scans are named under *Scripture* in `SOURCES.md`.
 - Verse numbers against the King James: Young and Webster have every one. Darby
   lacks three verses that his translation leaves out. The Geneva numbers 39
   differently.
@@ -71,6 +75,8 @@ id space 4. Stop if the build says anything else.
 ## Not tested
 
 - The full corpus, embeddings and packs, and reading them in either app.
+- The Geneva's words against a printed copy: its old spelling hides slips from
+  the check used on the other three.
 
 ## Left open
 
