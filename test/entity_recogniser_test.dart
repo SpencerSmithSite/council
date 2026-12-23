@@ -396,6 +396,216 @@ void main() {
           {1, 2, 18});
     });
 
+    test('both sides of a comparison answer, whatever it is about', () {
+      // Every shape is tried with every topic, because who is asked mustn't
+      // turn on who or what they are asked about.
+      const shapes = [
+        'Compare {A} and {B} on {T}',
+        'Compare {A} with {B} on {T}',
+        'Compare {A} on {T} with {B} on {T}',
+        'Compare {A} on {T} and {B} on {T}',
+        'Compare what {A} says about {T} with what {B} says about it',
+        'Compare what {A} taught about {T} and what {B} taught about it',
+        'Compare how {A} and {B} read {T}',
+        'Compare how {A} reads {T} with how {B} reads it',
+        "Compare {A}'s view of {T} with {B}'s",
+        "Compare {A}'s and {B}’s views of {T}",
+        "Compare {A}'s teaching on {T} with {B}'s teaching on it",
+        "Compare {A}'s use of {T} with {B}’s",
+        'What is the difference between {A} and {B} on {T}?',
+        'How do {A} and {B} compare on {T}?',
+        'How do {A} and {B} differ on {T}?',
+        'How does {A} compare with {B} on {T}?',
+        "How does {A}'s view of {T} differ from {B}'s?",
+        'How does {A}’s view of {T} compare with {B}’s?',
+        'Do {A} and {B} agree about {T}?',
+        'Does {A} agree with {B} on {T}?',
+        'What do {A} and {B} say about {T}?',
+        'What did {A} teach about {T}, and what did {B} teach?',
+        'On {T}, compare {A} and {B}',
+        'On {T}, how do {A} and {B} compare?',
+        'With regard to {T}, compare {A} and {B}',
+        '{A} and {B} on {T}',
+        '{A} versus {B} on {T}',
+      ];
+      const topics = [
+        'Augustine',
+        'Augustine and Aquinas',
+        "Augustine's view of grace",
+        "grace and Augustine's view of free will",
+        'Augustine’s dispute with Aquinas',
+        "Augustine's letters to Aquinas",
+        'Catholic teaching',
+        'Noah Webster',
+        'infant baptism',
+        'grace versus free will',
+      ];
+      for (final (a, b, sources) in [
+        ('Luther', 'Calvin', {1, 2, 16}),
+        ('John Calvin', 'Martin Luther', {1, 2, 16}),
+      ]) {
+        for (final shape in shapes) {
+          for (final topic in topics) {
+            only(
+                shape
+                    .replaceAll('{A}', a)
+                    .replaceAll('{B}', b)
+                    .replaceAll('{T}', topic),
+                sources);
+          }
+        }
+      }
+    });
+
+    test('a comparison asks its sides, and not what they are compared on', () {
+      for (final (question, sources, traditions) in [
+        (
+          'Compare Luther on grace with Augustine',
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          'Compare Luther on grace and Augustine',
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          'Compare Luther and Calvin to Augustine',
+          {1, 2, 3, 4, 16},
+          <int>{}
+        ),
+        (
+          "Compare Luther's and Calvin's views with Augustine's",
+          {1, 2, 3, 4, 16},
+          <int>{}
+        ),
+        (
+          'Compare what Luther and Calvin say about Augustine with what Aquinas says',
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          'Compare what Luther says, what Calvin says and what Aquinas says about Augustine',
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          'Compare Luther, Calvin and Aquinas on Augustine',
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          "Compare Luther's use of Augustine with Calvin's use of Aquinas",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare Luther on Augustine and Calvin on Aquinas',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Compare Luther's debt to Augustine with Calvin's",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Compare Luther's and Calvin's debt to Augustine",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare Luther and the Westminster Confession on Augustine',
+          {1, 2, 7},
+          <int>{}
+        ),
+        (
+          'Compare the Webster Bible and Luther on Augustine',
+          {1, 2, 14},
+          <int>{}
+        ),
+        (
+          'Compare Luther and Calvin on the Westminster Confession',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare Catholics and Luther on Augustine',
+          {1, 2},
+          {1}
+        ),
+        (
+          'Compare Luther on Augustine and Catholics on Augustine',
+          {1, 2},
+          {1}
+        ),
+        (
+          "How does the Catholic view of Augustine differ from Luther's?",
+          {1, 2},
+          {1}
+        ),
+        (
+          'What does Luther say about Augustine and what do Catholics say about it?',
+          {1, 2},
+          {1}
+        ),
+        (
+          "Compare Catholic teaching on Luther with Calvin's",
+          {16},
+          {1}
+        ),
+        (
+          'Compare Catholic and Reformed views of Augustine',
+          <int>{},
+          {1, 3}
+        ),
+        (
+          "What is the difference between Luther's view of Augustine and Calvin's?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "What is the difference between Luther's view of Augustine's doctrine of grace and Calvin's?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare Luther on Augustine and Aquinas',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'What did Luther say about how Augustine differs from Calvin?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'How would Luther compare Augustine and Aquinas?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'Compare Augustine and Aquinas according to Luther',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'According to Luther, how do Augustine and Aquinas compare?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'What did Augustine teach according to Luther?',
+          {1, 2},
+          <int>{}
+        ),
+      ]) {
+        final found = shelf.recognise(question);
+        expect(found.sourceIds, sources, reason: question);
+        expect(found.traditionIds, traditions, reason: question);
+      }
+    });
+
     test('a tradition or a work asked about an author speaks for itself', () {
       final catholics = shelf.recognise('What do Catholics say about Luther?');
       expect(catholics.traditionIds, {1});
@@ -533,7 +743,15 @@ void main() {
     });
 
     test('its name or its translator names it', () {
-      final library = of(all);
+      final library = of([
+        ...all,
+        // Shares a word with a translator's name.
+        {'id': 760, 'title': 'Letter to a Young Widow', 'author': null},
+      ]);
+      expect(
+          library.recognise('What does the Letter to a Young Widow say?')
+              .sourceIds,
+          {760});
       const named = {
         'What does the King James Bible say about grace?': 970,
         'faith in the World English Bible': 1100,
@@ -550,6 +768,8 @@ void main() {
         'What did Webster change?': 1803,
         "Webster's Revision on marriage": 1803,
         'What does the Geneva Bible say about bishops?': 1804,
+        // Its words are spent, and don't name a "Letter to a Young Widow" too.
+        'How did Robert Young translate John 1?': 1801,
       };
       for (final MapEntry(key: question, value: id) in named.entries) {
         expect(library.recognise(question).sourceIds, {id}, reason: question);

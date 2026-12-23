@@ -317,6 +317,103 @@ struct EntityRecogniserTests {
             .sourceIds.sorted() == [1, 2])
     }
 
+    /// Every shape is tried with every topic, because who is asked mustn't turn
+    /// on who or what they are asked about.
+    @Test(arguments: [
+        "Compare {A} and {B} on {T}",
+        "Compare {A} with {B} on {T}",
+        "Compare {A} on {T} with {B} on {T}",
+        "Compare {A} on {T} and {B} on {T}",
+        "Compare what {A} says about {T} with what {B} says about it",
+        "Compare what {A} taught about {T} and what {B} taught about it",
+        "Compare how {A} and {B} read {T}",
+        "Compare how {A} reads {T} with how {B} reads it",
+        "Compare {A}'s view of {T} with {B}'s",
+        "Compare {A}'s and {B}’s views of {T}",
+        "Compare {A}'s teaching on {T} with {B}'s teaching on it",
+        "Compare {A}'s use of {T} with {B}’s",
+        "What is the difference between {A} and {B} on {T}?",
+        "How do {A} and {B} compare on {T}?",
+        "How do {A} and {B} differ on {T}?",
+        "How does {A} compare with {B} on {T}?",
+        "How does {A}'s view of {T} differ from {B}'s?",
+        "How does {A}’s view of {T} compare with {B}’s?",
+        "Do {A} and {B} agree about {T}?",
+        "Does {A} agree with {B} on {T}?",
+        "What do {A} and {B} say about {T}?",
+        "What did {A} teach about {T}, and what did {B} teach?",
+        "On {T}, compare {A} and {B}",
+        "On {T}, how do {A} and {B} compare?",
+        "With regard to {T}, compare {A} and {B}",
+        "{A} and {B} on {T}",
+        "{A} versus {B} on {T}",
+    ])
+    func bothSidesOfAComparisonAnswerWhateverItIsAbout(shape: String) {
+        let topics = [
+            "Augustine",
+            "Augustine and Aquinas",
+            "Augustine's view of grace",
+            "grace and Augustine's view of free will",
+            "Augustine’s dispute with Aquinas",
+            "Augustine's letters to Aquinas",
+            "Catholic teaching",
+            "Noah Webster",
+            "infant baptism",
+            "grace versus free will",
+        ]
+        for (a, b) in [("Luther", "Calvin"), ("John Calvin", "Martin Luther")] {
+            for topic in topics {
+                let question = shape
+                    .replacingOccurrences(of: "{A}", with: a)
+                    .replacingOccurrences(of: "{B}", with: b)
+                    .replacingOccurrences(of: "{T}", with: topic)
+                let found = Self.shelf.recognise(question)
+                #expect(Set(found.sourceIds) == [1, 2, 16], "\(question)")
+                #expect(Set(found.authorSourceIds) == [1, 2, 16], "\(question)")
+                #expect(found.traditionIds.isEmpty, "\(question)")
+            }
+        }
+    }
+
+    @Test(arguments: [
+        ("Compare Luther on grace with Augustine", [1, 2, 3, 4], []),
+        ("Compare Luther on grace and Augustine", [1, 2, 3, 4], []),
+        ("Compare Luther and Calvin to Augustine", [1, 2, 3, 4, 16], []),
+        ("Compare Luther's and Calvin's views with Augustine's", [1, 2, 3, 4, 16], []),
+        ("Compare what Luther and Calvin say about Augustine with what Aquinas says", [1, 2, 6, 16], []),
+        ("Compare what Luther says, what Calvin says and what Aquinas says about Augustine", [1, 2, 6, 16], []),
+        ("Compare Luther, Calvin and Aquinas on Augustine", [1, 2, 6, 16], []),
+        ("Compare Luther's use of Augustine with Calvin's use of Aquinas", [1, 2, 16], []),
+        ("Compare Luther on Augustine and Calvin on Aquinas", [1, 2, 16], []),
+        ("Compare Luther's debt to Augustine with Calvin's", [1, 2, 16], []),
+        ("Compare Luther's and Calvin's debt to Augustine", [1, 2, 16], []),
+        ("Compare Luther and the Westminster Confession on Augustine", [1, 2, 7], []),
+        ("Compare the Webster Bible and Luther on Augustine", [1, 2, 14], []),
+        ("Compare Luther and Calvin on the Westminster Confession", [1, 2, 16], []),
+        ("Compare Catholics and Luther on Augustine", [1, 2], [1]),
+        ("Compare Luther on Augustine and Catholics on Augustine", [1, 2], [1]),
+        ("How does the Catholic view of Augustine differ from Luther's?", [1, 2], [1]),
+        ("What does Luther say about Augustine and what do Catholics say about it?", [1, 2], [1]),
+        ("Compare Catholic teaching on Luther with Calvin's", [16], [1]),
+        ("Compare Catholic and Reformed views of Augustine", [], [1, 3]),
+        ("What is the difference between Luther's view of Augustine and Calvin's?", [1, 2, 16], []),
+        ("What is the difference between Luther's view of Augustine's doctrine of grace and Calvin's?",
+         [1, 2, 16], []),
+        ("Compare Luther on Augustine and Aquinas", [1, 2], []),
+        ("What did Luther say about how Augustine differs from Calvin?", [1, 2], []),
+        ("How would Luther compare Augustine and Aquinas?", [1, 2], []),
+        ("Compare Augustine and Aquinas according to Luther", [1, 2], []),
+        ("According to Luther, how do Augustine and Aquinas compare?", [1, 2], []),
+        ("What did Augustine teach according to Luther?", [1, 2], []),
+    ] as [(String, Set<Int>, Set<Int>)])
+    func aComparisonAsksItsSidesAndNotWhatTheyAreComparedOn(
+        question: String, sources: Set<Int>, traditions: Set<Int>
+    ) {
+        let found = Self.shelf.recognise(question)
+        #expect(Set(found.sourceIds) == sources)
+        #expect(Set(found.traditionIds) == traditions)
+    }
+
     @Test func aTraditionOrAWorkAskedAboutAnAuthorSpeaksForItself() {
         let catholics = Self.shelf.recognise("What do Catholics say about Luther?")
         #expect(catholics.traditionIds == [1])
@@ -506,6 +603,8 @@ struct EntityRecogniserTests {
         ("Romans 3 in Young's Literal Translation", 1801),
         ("Romans 3 in Young’s translation", 1801),
         ("How did Robert Young put John 1?", 1801),
+        // Its words are spent, and don't name a "Letter to a Young Widow" too.
+        ("How did Robert Young translate John 1?", 1801),
         ("What did Darby say about the church?", 1802),
         ("love in Darby's Bible", 1802),
         ("the John Nelson Darby translation", 1802),
@@ -515,7 +614,10 @@ struct EntityRecogniserTests {
         ("What does the Geneva Bible say about bishops?", 1804),
     ])
     func bibleNamedByNameOrTranslator(question: String, id: Int) {
-        let library = EntityRecogniser(sources: Self.bibles, traditions: [])
+        // Shares a word with a translator's name.
+        let letter = EntityRecogniser.SourceRow(id: 760, title: "Letter to a Young Widow", author: nil)
+        let library = EntityRecogniser(sources: Self.bibles + [letter], traditions: [])
+        #expect(library.recognise("What does the Letter to a Young Widow say?").sourceIds == [760])
         #expect(library.recognise(question).sourceIds == [id])
     }
 

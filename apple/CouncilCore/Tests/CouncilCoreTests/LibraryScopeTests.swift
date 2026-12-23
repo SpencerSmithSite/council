@@ -178,6 +178,34 @@ private func fixture() throws -> DatabaseQueue {
         #expect(try await retrieval.authorsAnswering("what do Catholics say?").isEmpty)
     }
 
+    @Test func bothSidesOfAComparisonAnswerAndNotWhomItIsAbout() async throws {
+        let database = try fixture()
+        try await database.write { db in
+            try db.execute(sql: """
+                INSERT INTO sources (id, title, author) VALUES (42, 'The City of God', 'Augustine of Hippo');
+                INSERT INTO content_units (id, source_id, sequence, title, content) VALUES
+                    (420, 42, 420, 'Augustine', 'Augustine on grace.'),
+                    (102, 10, 102, 'Of Augustine', 'Augustine is wholly ours on grace.'),
+                    (202, 20, 202, 'Of authorities', 'As Augustine says of grace.');
+                INSERT INTO content_fts (rowid, content, title) VALUES
+                    (420, 'Augustine on grace.', 'Augustine'),
+                    (102, 'Augustine is wholly ours on grace.', 'Of Augustine'),
+                    (202, 'As Augustine says of grace.', 'Of authorities');
+                """)
+        }
+        let retrieval = Retrieval(database: database)
+        for question in [
+            "Compare Calvin and Aquinas on Augustine",
+            "Compare what Calvin says about Augustine with what Aquinas says about him",
+            "How do Calvin and Aquinas compare on Augustine?",
+            "How does Calvin's view of Augustine differ from Aquinas's?",
+        ] {
+            #expect(try await authors(question, retrieval) == ["John Calvin", "Thomas Aquinas"], "\(question)")
+        }
+        #expect(try await authors("Compare Calvin on grace with Augustine", retrieval)
+            == ["John Calvin", "Augustine of Hippo"])
+    }
+
     @Test func theSubjectBringsInNobodyElse() async throws {
         let database = try fixture()
         try await database.write { db in

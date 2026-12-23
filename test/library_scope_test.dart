@@ -265,6 +265,30 @@ void main() {
           {'Thomas Aquinas', 'Francis Turretin'});
     });
 
+    test('both sides of a comparison answer, not whom it is about', () async {
+      await corpus.insert('sources', {
+        'id': 42,
+        'title': 'The City of God',
+        'author': 'Augustine of Hippo',
+      });
+      await unit(420, 42, 'Augustine', 'Augustine on grace.');
+      await unit(102, 10, 'Of Augustine', 'Augustine is wholly ours on grace.');
+      await unit(202, 20, 'Of authorities', 'As Augustine says of grace.');
+      db.invalidateRecogniser();
+      for (final question in [
+        'Compare Calvin and Aquinas on Augustine',
+        'Compare what Calvin says about Augustine with what Aquinas says '
+            'about him',
+        'How do Calvin and Aquinas compare on Augustine?',
+        "How does Calvin's view of Augustine differ from Aquinas's?",
+      ]) {
+        expect(await authors(question), {'John Calvin', 'Thomas Aquinas'},
+            reason: question);
+      }
+      expect(await authors('Compare Calvin on grace with Augustine'),
+          {'John Calvin', 'Augustine of Hippo'});
+    });
+
     test('the whole library answers when none of theirs is on the device',
         () async {
       await corpus.insert('sources', {
