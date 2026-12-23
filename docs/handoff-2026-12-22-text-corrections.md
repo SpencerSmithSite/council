@@ -17,16 +17,17 @@ rest. They need no corpus.
 
 **Steps 3 to 6 can follow on the same branch,** once no other load is under
 way: two loads that start from the same corpus give different passages the same
-ids. They need the ledger that goes with the live packs, so merge `main` into
-this branch first, after the pull request of the last release has merged.
+ids. They need the ledger that goes with the live packs. Those are `corpus-v23`,
+four more Bibles, whose ledger comes with PR 321: once that has merged, merge
+`main` into this branch.
 
 **Work on a copy of the corpus the live packs were built from.** For
-`corpus-v22` that was `~/Programming/council/berean-bible/assets/theology.db` on
-the Mac (`docs/handoff-2026-12-22-berean-bible.md`); a later release has its own,
-named in its handoff. Copy it into `assets/` of a separate checkout of this
-branch and leave the original alone: step 5 also reads it, as the library
-readers have now. The steps read the next free id and the totals from it, so no
-number here goes out of date when a release comes in between.
+`corpus-v23` that is `~/Programming/council/more-bibles/assets/theology.db` on
+the Mac (`docs/handoff-2026-12-22-more-bibles.md`, on PR 321). Copy it into
+`assets/` of a separate checkout of this branch and leave the original alone:
+step 5 also reads it, as the library readers have now. If another release comes
+first, use its corpus instead. The steps read the next free id and the totals
+from it, so only the path in step 0 changes.
 
 **Stop before publishing.** Captain asked on 2026-12-22 for the corrections to
 be run, not published. They go out with an app release, not as packs alone: they
@@ -64,8 +65,9 @@ run whole and stops at its first failure; don't go on to the next one after a
 ```bash
 # 0. Before step 3 only. LIVE is the corpus the live packs were built from (see
 #    above): read, never written. The copy must hold what it holds, and the
-#    ledger must know every id in it.
-LIVE=~/Programming/council/berean-bible/assets/theology.db
+#    ledger must know every id in it. For corpus-v23 it prints last id 221345,
+#    142986 passages, 914 works.
+LIVE=~/Programming/council/more-bibles/assets/theology.db
 count() { sqlite3 "$1" "SELECT MAX(id), COUNT(*), (SELECT COUNT(*) FROM sources) FROM content_units"; }
 IFS='|' read -r LAST UNITS WORKS <<< "$(count "$LIVE")"
 echo "last id $LAST, $UNITS passages, $WORKS works"
@@ -102,7 +104,8 @@ U="--units tools/data/trent_units.json --units tools/data/schaff_units.json \
 python3 tools/correct_in_place.py $(echo $U) --changes /tmp/changes.json
 python3 tools/correct_in_place.py $(echo $U) --remove --rights --write
 
-# 4. Add Session 22. It takes the next 6 free ids.
+# 4. Add Session 22. It takes the next 6 free ids (221346 to 221351 after
+#    corpus-v23, as work 915).
 AFTER3=$(sqlite3 assets/theology.db "SELECT COUNT(*) FROM content_units")
 echo "step 3 removed $((UNITS - AFTER3)): Trent's 28, and what it named in the works of step 1"
 python3 tools/load_ccel.py --units tools/data/trent_session_22_units.json --write
