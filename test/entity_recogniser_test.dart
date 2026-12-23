@@ -178,6 +178,19 @@ void main() {
          'author': 'Thomas à Kempis'},
         {'id': 12, 'title': 'Brief Statement of the Doctrinal Position',
          'author': 'Evangelical Lutheran Synod of Missouri, Ohio, and Other States'},
+        // Names that are words in Scripture first.
+        {'id': 13, 'title': 'The Christian\'s Secret of a Happy Life',
+         'author': 'Hannah Whitall Smith'},
+        {'id': 14, 'title': 'The Holy Bible: Webster\'s Revision',
+         'author': 'Noah Webster'},
+        {'id': 15, 'title': 'The Holy Bible: Literal Translation',
+         'author': 'Robert Young'},
+        {'id': 16, 'title': 'Institutes of the Christian Religion',
+         'author': 'John Calvin'},
+        {'id': 17, 'title': 'Systematic Theology',
+         'author': 'Augustus Hopkins Strong'},
+        {'id': 18, 'title': 'The Canons and Decrees of the Council of Trent',
+         'author': null},
       ],
       traditions: [
         {'id': 1, 'name': 'Catholic'},
@@ -255,6 +268,130 @@ void main() {
         expect(found.sourceIds, luther, reason: question);
         expect(found.traditionIds, {1}, reason: question);
       }
+    });
+
+    test('a name in what an author is asked about is a word to search for', () {
+      for (final (question, author, subject) in [
+        ('What did Aquinas say about Hannah?', {6}, 'hannah'),
+        ('What did Luther teach about Noah?', luther, 'noah'),
+        ('What did Calvin say about the rich young ruler?', {16}, 'young'),
+        ('On Noah, what did Luther say?', luther, 'noah'),
+        ('How would Calvin answer the young?', {16}, 'young'),
+        ("What was Luther's teaching on Hannah and Noah?", luther, 'hannah'),
+        // Given in full, a name is still what they are asked about.
+        ('What did Luther say about Noah Webster?', luther, 'webster'),
+        ('What did Aquinas say about Augustine?', {6}, 'augustine'),
+        ("What did Luther think of Augustine's view of grace?", luther,
+            "augustine's"),
+        ('Luther on Augustine', luther, 'augustine'),
+        ('Was Augustine condemned by Luther?', luther, 'augustine'),
+      ]) {
+        only(question, author);
+        expect(shelf.recognise(question).nameWords, isNot(contains(subject)),
+            reason: question);
+      }
+    });
+
+    test('a name given in full is a second voice where it is set beside one',
+        () {
+      for (final (question, authors) in [
+        ('How do Luther and Hannah Whitall Smith differ on holiness?',
+            {1, 2, 13}),
+        ('Compare Calvin with Robert Young on translation', {15, 16}),
+        ('Did Luther agree with Noah Webster about Hannah?', {1, 2, 14}),
+        ('What do Aquinas, Luther and Calvin say about Noah?', {1, 2, 6, 16}),
+        ("How does Luther's view of grace differ from Augustine's?",
+            {1, 2, 3, 4}),
+        ('What does Luther say about grace compared with Augustine?',
+            {1, 2, 3, 4}),
+        ('What did Luther teach about grace and what did Calvin teach?',
+            {1, 2, 16}),
+        ('Unlike Calvin, did Luther think grace could be lost?', {1, 2, 16}),
+        ('Compare Luther on grace with Augustine', {1, 2, 3, 4}),
+        ('Is Luther closer to Augustine or to Calvin on predestination?',
+            {1, 2, 3, 4, 16}),
+      ]) {
+        only(question, authors);
+      }
+    });
+
+    test('comparing ideas is not comparing authors', () {
+      for (final question in [
+        'What did Luther teach about grace versus free will?',
+        'How does Luther compare baptism with infant baptism?',
+        'How does Luther compare infant baptism with circumcision?',
+        'Did Luther agree with infant baptism?',
+        'What does Luther say about grace compared with free will?',
+        'Luther and free will',
+        'Compare Luther on grace with free will',
+        'What does Luther say about grace and free will?',
+        'Did Luther think works matter more than infant baptism?',
+        // Somebody else's comparison.
+        'What did Luther say about Augustine compared with Calvin?',
+        'What did Luther say about the difference between Augustine and Calvin?',
+      ]) {
+        only(question, luther);
+      }
+      for (final question in [
+        'Compare Luther with the Westminster Confession',
+        'Compare the Westminster Confession with Luther',
+        'How does the Westminster Confession differ from Luther on grace?',
+        'What did Luther teach about grace versus the Westminster Confession?',
+      ]) {
+        final found = shelf.recognise(question);
+        expect(found.sourceIds, {1, 2, 7}, reason: question);
+        expect(found.authorSourceIds, luther, reason: question);
+      }
+      // A work whose title is no kind of work, set directly beside them.
+      expect(
+          shelf.recognise('How does Luther compare with the Imitation of Christ '
+              'on grace?').sourceIds,
+          luther,
+          reason: 'one word of a title names no work');
+      expect(
+          shelf.recognise('Compare Luther with the Canons and Decrees of the '
+              'Council of Trent').sourceIds,
+          {1, 2, 18});
+    });
+
+    test('a tradition or a work asked about an author speaks for itself', () {
+      final catholics = shelf.recognise('What do Catholics say about Luther?');
+      expect(catholics.traditionIds, {1});
+      expect(catholics.sourceIds, isEmpty);
+      expect(catholics.nameWords, isNot(contains('luther')));
+
+      final trent = shelf.recognise(
+          'What does the Council of Trent say about Luther?');
+      expect(trent.sourceIds, {18});
+      expect(trent.authors, isEmpty);
+
+      final both = shelf.recognise(
+          'What do Catholics teach about grace and what does Luther teach?');
+      expect(both.traditionIds, {1});
+      expect(both.authorSourceIds, luther);
+
+      // Nothing here speaks but the author it asks.
+      only('On Catholic teaching about Mary, what did Luther say?', luther);
+    });
+
+    test('an ordinary word brings nobody in by itself', () {
+      for (final question in [
+        'What is the law?',
+        'Who was the rich young ruler?',
+        'Why did Noah build the ark?',
+        'What did Hannah pray for?',
+        'What do other churches say?',
+        'What did Moses say about divorce?',
+        'What does law mean in Romans?',
+        'What does the law teach about sin?',
+      ]) {
+        expect(shelf.recognise(question).sourceIds, isEmpty, reason: question);
+      }
+      // A surname that is a word still names its writer where it is asked.
+      expect(shelf.recognise('What does Strong say about the atonement?')
+          .sourceIds, {17});
+      expect(shelf.recognise('What did Moses of Chorene write?').authors,
+          ['Moses of Chorene']);
     });
 
     test('a word that is only sometimes a name keeps nobody out', () {
