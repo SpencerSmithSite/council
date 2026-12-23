@@ -1,7 +1,8 @@
 # Handoff: four more English Bibles, 2026-12-22
 
 Prepared in a cloud session, which doesn't have the full corpus (issue 214).
-**Not loaded and not published:** see *Left to do*.
+Loaded and packed on Captain's Mac the same day. **Not published yet, and the app
+check is not finished:** see *Left to do*.
 
 ## Done
 
@@ -21,39 +22,69 @@ Prepared in a cloud session, which doesn't have the full corpus (issue 214).
 - What was taken out of the text, and what is inferred about the editions:
   *Scripture* in `SOURCES.md`.
 
+## Loaded and packed, 2026-12-22
+
+Built in `~/Programming/council/more-bibles` from a copy of the corpus behind
+`corpus-v22`, with the 16 text corrections in.
+
+| Work | Source id | Unit ids | Chunks | Pack |
+|---|---|---|---|---|
+| Young's Literal Translation | 1801 | 216590 to 217778 | 3,932 | 2,476,938 bytes |
+| Darby Translation | 1802 | 217779 to 218967 | 3,903 | 2,486,796 bytes |
+| Webster's Revision | 1803 | 218968 to 220156 | 3,900 | 2,472,678 bytes |
+| Geneva Bible (1599) | 1804 | 220157 to 221345 | 3,980 | 2,523,241 bytes |
+
+- The corpus is now 914 works and 142,986 units. All 15,715 new chunks have
+  vectors, and there are 4,419 new tags. All 16 corrected verses read right.
+- **Existing text is untouched:** no earlier row of the sources, units, tags,
+  chunks or vectors is missing or changed. `--replace-published` was not used.
+- **Id space 4, only appended; the migration map is empty.** 60 fragments, 49
+  collections.
+- `audit_corpus.py`: 125,319 units primary text (87.6%). One earlier verdict
+  changed: King James Psalm 150 went from "unknown" to "summary", because
+  Webster's has the same words. `audit_completeness.py`: 0 of 914 (its New
+  Advent part was skipped, with no download cache). `prune_unprovenanced.py`:
+  nothing to remove.
+- The bundled core is unchanged. The build rewrote `assets/theology.db.gz` with
+  the same King James text, a longer genre list and two vectors that differ by
+  rounding, so the committed file was restored.
+- The build also reordered works that share a title in the catalogue's
+  `f-fathers-rest` entry. The committed order was put back, so the catalogue
+  only gains the four Bibles.
+- **Release folder: `dist/corpus-v23`** (git-ignored), 60 fragments and
+  `manifest.json`, whose sha256 starts `47181268`. The 56 `corpus-v22` files are
+  there byte for byte with their old manifest entries, checked against the
+  published manifest. Every file matches by size and sha256.
+
+### Checked in the iPhone simulator
+
+In a separate test copy reading `dist/corpus-v23`:
+
+- all four are offered and install; only their four files were fetched, and no
+  installed collection was offered an update;
+- Young's Romans 8:39 and Darby's Numbers 16:27 read right, and search finds
+  both word for word;
+- Darby's Psalm 119, John 1 and Romans 3 look right;
+- About This Verse opens in Young's, and is offered in Darby;
+- a King James highlight made before the install is unchanged in the app's data.
+
+Once, search showed results for slightly less than the line typed, with Return
+pressed straight after typing. Typing it again was right. Cause not looked into.
+
 ## Left to do
 
-On Captain's Mac, in a new worktree with a **copy** of
-`~/Programming/council/berean-bible/assets/theology.db` (910 works, 138,230
-units; the corpus behind `corpus-v22`):
-
-```bash
-for b in engylt engDBY engwebster enggnv; do
-  python3 tools/load_ccel.py --units tools/data/${b}_units.json --write
-done
-python3 tools/tag_units.py --write
-python3 tools/build_chunks.py --write
-.venv/bin/python tools/build_embeddings.py --incremental --write
-python3 tools/audit_corpus.py && python3 tools/audit_completeness.py
-python3 tools/prune_unprovenanced.py
-python3 tools/build_packs.py            # report first
-python3 tools/build_packs.py --write
-```
-
-Expect 914 works, 142,986 units, new ids 216590 to 221345, and "only appends" at
-id space 4. Stop if the build says anything else.
+1. Finish the app check: Webster and the Geneva in the reader and in search,
+   About This Verse shown in Webster and **not** in the Geneva, and Young's
+   Psalm 119 and John 1.
+2. Publish `dist/corpus-v23` as the GitHub release `corpus-v23`, marked latest.
+3. Then the changelog entry and the website's catalogue. The verse sheet's index
+   needs no rebuild: Bibles have no rows in it.
 
 - **The text corrections** (`docs/handoff-2026-12-22-text-corrections.md`, on
   pull request 317) also add new ids after 216589. Whichever is loaded second
   must start from the corpus and the id ledger the first one left, and its ids
   move up. The Bibles only append, so they can be published as packs alone; the
   corrections need an app release.
-- Release folder: reuse every `corpus-v22` file byte for byte and add the four
-  new ones, as for the Berean.
-- Restore the committed `assets/theology.db.gz` if the build rewrites it with
-  only shared lists changed (see the Berean's handoff note).
-- Then the changelog entry and the website's catalogue. The verse sheet's index
-  needs no rebuild: Bibles have no rows in it.
 
 ## Tested
 

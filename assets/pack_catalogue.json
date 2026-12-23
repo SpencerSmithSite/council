@@ -123,6 +123,140 @@
         }
       ]
     },
+    "f-bible-ylt": {
+      "authors": [
+        "Robert Young"
+      ],
+      "titles": [
+        "The Holy Bible: Young's Literal Translation"
+      ],
+      "tags": {
+        "baptism": 19,
+        "creation": 11,
+        "faith": 101,
+        "grace": 124,
+        "holy-spirit": 57,
+        "justification": 1,
+        "last-judgment": 255,
+        "prayer": 74,
+        "salvation": 126,
+        "sanctification": 9,
+        "sin": 245,
+        "worship": 14
+      },
+      "traditions": [
+        "Scripture"
+      ],
+      "works": [
+        {
+          "title": "The Holy Bible: Young's Literal Translation",
+          "author": "Robert Young"
+        }
+      ]
+    },
+    "f-bible-darby": {
+      "authors": [
+        "John Nelson Darby"
+      ],
+      "titles": [
+        "The Holy Bible: Darby Translation"
+      ],
+      "tags": {
+        "angels": 118,
+        "baptism": 15,
+        "creation": 11,
+        "eschatology": 22,
+        "faith": 102,
+        "grace": 91,
+        "holy-spirit": 54,
+        "justification": 2,
+        "last-judgment": 215,
+        "prayer": 75,
+        "salvation": 112,
+        "sanctification": 3,
+        "scripture": 32,
+        "sin": 237,
+        "worship": 51
+      },
+      "traditions": [
+        "Scripture"
+      ],
+      "works": [
+        {
+          "title": "The Holy Bible: Darby Translation",
+          "author": "John Nelson Darby"
+        }
+      ]
+    },
+    "f-bible-webster": {
+      "authors": [
+        "Noah Webster"
+      ],
+      "titles": [
+        "The Holy Bible: Webster's Revision"
+      ],
+      "tags": {
+        "angels": 119,
+        "baptism": 17,
+        "church": 51,
+        "creation": 6,
+        "eschatology": 21,
+        "faith": 103,
+        "grace": 99,
+        "holy-spirit": 57,
+        "justification": 2,
+        "last-judgment": 246,
+        "prayer": 87,
+        "salvation": 109,
+        "sanctification": 4,
+        "scripture": 34,
+        "sin": 249,
+        "worship": 69
+      },
+      "traditions": [
+        "Scripture"
+      ],
+      "works": [
+        {
+          "title": "The Holy Bible: Webster's Revision",
+          "author": "Noah Webster"
+        }
+      ]
+    },
+    "f-bible-geneva": {
+      "authors": [
+        "Geneva Bible"
+      ],
+      "titles": [
+        "The Holy Bible: Geneva Bible (1599)"
+      ],
+      "tags": {
+        "angels": 114,
+        "baptism": 17,
+        "church": 52,
+        "creation": 4,
+        "eschatology": 21,
+        "faith": 103,
+        "grace": 97,
+        "holy-spirit": 4,
+        "justification": 2,
+        "prayer": 94,
+        "salvation": 100,
+        "sanctification": 8,
+        "scripture": 34,
+        "sin": 253,
+        "worship": 67
+      },
+      "traditions": [
+        "Scripture"
+      ],
+      "works": [
+        {
+          "title": "The Holy Bible: Geneva Bible (1599)",
+          "author": "Geneva Bible"
+        }
+      ]
+    },
     "f-bible-brenton": {
       "authors": [
         "Lancelot C. L. Brenton"
@@ -10064,6 +10198,132 @@
       ],
       "fragments": [
         "f-bible-asv"
+      ]
+    },
+    "bible-ylt": {
+      "name": "Young's Literal Translation",
+      "authors": [
+        "Robert Young"
+      ],
+      "titles": [
+        "The Holy Bible: Young's Literal Translation"
+      ],
+      "tags": {
+        "baptism": 19,
+        "creation": 11,
+        "faith": 101,
+        "grace": 124,
+        "holy-spirit": 57,
+        "justification": 1,
+        "last-judgment": 255,
+        "prayer": 74,
+        "salvation": 126,
+        "sanctification": 9,
+        "sin": 245,
+        "worship": 14
+      },
+      "traditions": [
+        "Scripture"
+      ],
+      "fragments": [
+        "f-bible-ylt"
+      ]
+    },
+    "bible-darby": {
+      "name": "Darby Translation",
+      "authors": [
+        "John Nelson Darby"
+      ],
+      "titles": [
+        "The Holy Bible: Darby Translation"
+      ],
+      "tags": {
+        "angels": 118,
+        "baptism": 15,
+        "creation": 11,
+        "eschatology": 22,
+        "faith": 102,
+        "grace": 91,
+        "holy-spirit": 54,
+        "justification": 2,
+        "last-judgment": 215,
+        "prayer": 75,
+        "salvation": 112,
+        "sanctification": 3,
+        "scripture": 32,
+        "sin": 237,
+        "worship": 51
+      },
+      "traditions": [
+        "Scripture"
+      ],
+      "fragments": [
+        "f-bible-darby"
+      ]
+    },
+    "bible-webster": {
+      "name": "Webster's Revision",
+      "authors": [
+        "Noah Webster"
+      ],
+      "titles": [
+        "The Holy Bible: Webster's Revision"
+      ],
+      "tags": {
+        "angels": 119,
+        "baptism": 17,
+        "church": 51,
+        "creation": 6,
+        "eschatology": 21,
+        "faith": 103,
+        "grace": 99,
+        "holy-spirit": 57,
+        "justification": 2,
+        "last-judgment": 246,
+        "prayer": 87,
+        "salvation": 109,
+        "sanctification": 4,
+        "scripture": 34,
+        "sin": 249,
+        "worship": 69
+      },
+      "traditions": [
+        "Scripture"
+      ],
+      "fragments": [
+        "f-bible-webster"
+      ]
+    },
+    "bible-geneva": {
+      "name": "Geneva Bible (1599)",
+      "authors": [
+        "Geneva Bible"
+      ],
+      "titles": [
+        "The Holy Bible: Geneva Bible (1599)"
+      ],
+      "tags": {
+        "angels": 114,
+        "baptism": 17,
+        "church": 52,
+        "creation": 4,
+        "eschatology": 21,
+        "faith": 103,
+        "grace": 97,
+        "holy-spirit": 4,
+        "justification": 2,
+        "prayer": 94,
+        "salvation": 100,
+        "sanctification": 8,
+        "scripture": 34,
+        "sin": 253,
+        "worship": 67
+      },
+      "traditions": [
+        "Scripture"
+      ],
+      "fragments": [
+        "f-bible-geneva"
       ]
     },
     "bible-brenton": {
