@@ -189,6 +189,81 @@ struct EntityRecogniserTests {
         #expect(result.sourceIds == [1, 2, 3, 4, 5, 6])
         #expect(result.labels.first == "Augustine of Hippo")
     }
+
+    static let kjv = EntityRecogniser.SourceRow(
+        id: 970, title: "The Holy Bible: King James Version", author: "Anonymous")
+    static let bibles: [EntityRecogniser.SourceRow] = [
+        kjv,
+        .init(id: 1100, title: "The Holy Bible: World English Bible", author: "World English Bible"),
+        .init(id: 1101, title: "The Holy Bible: American Standard Version", author: "American Standard Version"),
+        .init(id: 1102, title: "The Holy Bible: Douay-Rheims (Challoner Revision)", author: "Richard Challoner"),
+        .init(id: 1800, title: "The Holy Bible: Berean Standard Bible", author: "Berean Standard Bible"),
+        .init(id: 1801, title: "The Holy Bible: Young's Literal Translation", author: "Robert Young"),
+        .init(id: 1802, title: "The Holy Bible: Darby Translation", author: "John Nelson Darby"),
+        .init(id: 1803, title: "The Holy Bible: Webster's Revision", author: "Noah Webster"),
+        .init(id: 1804, title: "The Holy Bible: Geneva Bible (1599)", author: "Geneva Bible"),
+    ]
+
+    @Test(arguments: [
+        "Why did Noah build the ark?",
+        "What did God promise Noah?",
+        "Where in the Bible is Noah?",
+        "What should young people do?",
+        "What does the Bible say to young people?",
+        "Should we read the Bible as literal?",
+        "What does the Bible teach about grace?",
+        "What did Calvin do in Geneva?",
+        "Did Robert write to John?",
+        "Who was James, and which king killed him?",
+        "Is the English Bible a good translation?",
+        "What is the standard for an elder?",
+    ])
+    func ordinaryQuestionNamesNoBible(question: String) {
+        for bible in Self.bibles {
+            let one = EntityRecogniser(sources: [Self.kjv, bible], traditions: [])
+            #expect(one.recognise(question).isEmpty)
+        }
+        #expect(EntityRecogniser(sources: Self.bibles, traditions: []).recognise(question).isEmpty)
+    }
+
+    @Test(arguments: [
+        ("What does the King James Bible say about grace?", 970),
+        ("faith in the World English Bible", 1100),
+        ("the American Standard Version on hope", 1101),
+        ("Tobit in the Douay-Rheims", 1102),
+        ("What does the Berean Bible say about grace?", 1800),
+        ("Romans 3 in Young's Literal Translation", 1801),
+        ("Romans 3 in Young’s translation", 1801),
+        ("How did Robert Young put John 1?", 1801),
+        ("What did Darby say about the church?", 1802),
+        ("love in Darby's Bible", 1802),
+        ("the John Nelson Darby translation", 1802),
+        ("What did Noah Webster change?", 1803),
+        ("What did Webster change?", 1803),
+        ("Webster's Revision on marriage", 1803),
+        ("What does the Geneva Bible say about bishops?", 1804),
+    ])
+    func bibleNamedByNameOrTranslator(question: String, id: Int) {
+        let library = EntityRecogniser(sources: Self.bibles, traditions: [])
+        #expect(library.recognise(question).sourceIds == [id])
+    }
+
+    @Test func wordsThatNamedABibleAreNotSearchedFor() {
+        let library = EntityRecogniser(sources: Self.bibles, traditions: [])
+        #expect(library.recognise("What did Noah Webster say of the ark?").nameWords == ["noah", "webster"])
+        #expect(library.recognise("the ark in Webster").nameWords == ["webster"])
+        #expect(library.recognise("grace in the King James Bible").nameWords.isEmpty)
+    }
+
+    @Test func translatorWithOtherWorksIsStillTheirAuthor() {
+        let library = EntityRecogniser(sources: Self.bibles + [
+            .init(id: 5, title: "Synopsis", author: "John Nelson Darby"),
+            .init(id: 6, title: "Sermons", author: "Daniel Webster"),
+        ], traditions: [])
+        #expect(Set(library.recognise("What did Darby say?").sourceIds) == [5, 1802])
+        // Two Websters now, so the surname alone is the other one's.
+        #expect(library.recognise("What did Webster say?").sourceIds == [6])
+    }
 }
 
 @Suite("Query shaping")

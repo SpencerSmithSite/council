@@ -50,6 +50,30 @@
       ]
     },
     {
+      "id": "f-bible-ylt",
+      "title_prefixes": [
+        "The Holy Bible: Young's Literal Translation"
+      ]
+    },
+    {
+      "id": "f-bible-darby",
+      "title_prefixes": [
+        "The Holy Bible: Darby Translation"
+      ]
+    },
+    {
+      "id": "f-bible-webster",
+      "title_prefixes": [
+        "The Holy Bible: Webster's Revision"
+      ]
+    },
+    {
+      "id": "f-bible-geneva",
+      "title_prefixes": [
+        "The Holy Bible: Geneva Bible (1599)"
+      ]
+    },
+    {
       "id": "f-bible-brenton",
       "authors": [
         "Lancelot C. L. Brenton"
@@ -805,6 +829,42 @@
       "description": "The American Standard Version of 1901, a formal, literal revision of the King James Version.",
       "fragments": [
         "f-bible-asv"
+      ]
+    },
+    {
+      "id": "bible-ylt",
+      "kind": "scripture",
+      "name": "Young's Literal Translation",
+      "description": "Robert Young's translation, which follows the Hebrew and Greek as literally as English allows, down to the tenses of the verbs.",
+      "fragments": [
+        "f-bible-ylt"
+      ]
+    },
+    {
+      "id": "bible-darby",
+      "kind": "scripture",
+      "name": "Darby Translation",
+      "description": "John Nelson Darby's translation from the Hebrew and Greek, first published whole in 1890.",
+      "fragments": [
+        "f-bible-darby"
+      ]
+    },
+    {
+      "id": "bible-webster",
+      "kind": "scripture",
+      "name": "Webster's Revision",
+      "description": "Noah Webster's 1833 revision of the King James Version, which replaces words and grammar that had gone out of use.",
+      "fragments": [
+        "f-bible-webster"
+      ]
+    },
+    {
+      "id": "bible-geneva",
+      "kind": "scripture",
+      "name": "Geneva Bible (1599)",
+      "description": "The Bible of the English and Scottish Reformers, first printed in 1560, in a later edition of 1599. The text only, in its original spelling, without the margin notes.",
+      "fragments": [
+        "f-bible-geneva"
       ]
     },
     {

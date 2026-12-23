@@ -122,13 +122,15 @@ public struct ScriptureIndex: Sendable {
 
     /// The Bibles whose verses the index's numbers fit: it counts books,
     /// chapters and verses as the King James Version does. The Douay-Rheims
-    /// and Brenton's Septuagint number the Psalms (and more) differently, so a
-    /// verse in them would be answered with another verse's commentaries.
+    /// and Brenton's Septuagint number the Psalms (and more) differently, and
+    /// the Geneva Bible parts of Job and a few other chapters, so a verse in
+    /// them would be answered with another verse's commentaries.
     public static let kjvNumberedBibles: Set<String> = [
         ScripturePassage.kjvSourceSlug,
         "the-holy-bible-world-english-bible",
         "the-holy-bible-american-standard-version",
         "the-holy-bible-berean-standard-bible",
+        "the-holy-bible-webster-s-revision",
     ]
 
     private let index: any DatabaseReader
