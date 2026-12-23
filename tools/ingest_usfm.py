@@ -35,10 +35,10 @@ own words including italicised additions (`\\add … \\add*`) and words of Jesus
 """
 
 import argparse
-import html
 import re
 import sys
 import zipfile
+from html import unescape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -277,7 +277,7 @@ def states_public_domain(page, names=()):
     that only mentions the public domain, says it of something else, or claims
     rights beside it is refused, whatever it may mean: it is for a person to read.
     """
-    words = html.unescape(re.sub(r"<[^>]+>", " ", BLOCK_END.sub(" . ", page)))
+    words = unescape(re.sub(r"<[^>]+>", " ", BLOCK_END.sub(" . ", page)))
     words = re.sub(r"[\u2018\u2019]", "'", words)
     words = re.sub(r"[()\[\]\"*\u201c\u201d\u2122\u00ae]", " ", words)
     words = re.sub(r"\s+", " ", words).lower()
