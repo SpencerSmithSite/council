@@ -44,6 +44,8 @@ own words including italicised additions (`\\add … \\add*`) and words of Jesus
 """
 
 import argparse
+import functools
+import json
 import re
 import sys
 import zipfile
@@ -227,6 +229,28 @@ MISPRINTS = {
     "engwebster": [("Luke 5:4", "Lanch out", "lanch out")],
     "enggnv": [("Psalms 75:1", "toAsaph", "to Asaph")],
 }
+# The Geneva's are many: its file drops an n or m wherever its copy had marked
+# one with a stroke over the vowel ("whe" for "when"), so they have a file.
+GENEVA_CORRECTIONS = DATA / "enggnv_corrections.json"
+
+# Notes that the Geneva prints under fourteen letters, saying where each was
+# written and who carried it. They aren't Scripture, and ebible.org's file runs
+# them into the last verse: "Amen. ‘Written from Rome vnto the Ephesians’".
+SUBSCRIPTION_RE = re.compile(r" ‘[^‘’]*\b[Ww]ritten\b[^‘’]*’\Z")
+SUBSCRIBED = {
+    "Romans 16", "1 Corinthians 16", "2 Corinthians 13", "Galatians 6",
+    "Ephesians 6", "Philippians 4", "Colossians 4", "1 Thessalonians 5",
+    "2 Thessalonians 3", "1 Timothy 6", "2 Timothy 4", "Titus 3",
+    "Philemon 1", "Hebrews 13",
+}
+
+
+@functools.lru_cache(maxsize=None)
+def misprints(ebible_id):
+    found = list(MISPRINTS.get(ebible_id, ()))
+    if ebible_id == "enggnv":
+        found += json.loads(GENEVA_CORRECTIONS.read_text(encoding="utf-8"))["corrections"]
+    return found
 
 
 def fetch(ebible_id):
@@ -298,13 +322,18 @@ def plain(ebible_id, title, text):
     if title == "Psalms 119":
         text = LETTER_RE.sub(r"\1", text).replace("*", "")
     text = LOOSE_STOP_RE.sub("", text)
-    for place, wrong, right in MISPRINTS.get(ebible_id, ()):
+    if ebible_id == "enggnv":
+        text, cut = SUBSCRIPTION_RE.subn("", text)
+        if cut != (title in SUBSCRIBED) or "‘" in text:
+            sys.exit(f"REFUSED: {title} of the Geneva has changed at its end; "
+                     f"check SUBSCRIBED.")
+    for place, wrong, right in misprints(ebible_id):
         chapter, verse = place.split(":")
         if chapter == title:
             line = re.search(rf"(?m)^{verse}\. .*$", text)
             if line is None or line[0].count(wrong) != 1:
                 sys.exit(f"REFUSED: {ebible_id} {place} no longer reads {wrong!r}; "
-                         f"check MISPRINTS.")
+                         f"check its corrections.")
             text = text[:line.start()] + line[0].replace(wrong, right) + text[line.end():]
     return text
 

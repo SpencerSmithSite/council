@@ -1333,8 +1333,19 @@ def test_catechism_explanations():
 
 # --- The verse sheet's index --------------------------------------------------
 
+def numbered_verses(content):
+    """A chapter's verse numbers in order. A line that isn't a number and words
+    is named instead, so that an empty verse can't pass for one."""
+    found = []
+    for line in content.split("\n"):
+        verse = re.fullmatch(r"(\d+)\. (?=.*\w).+", line)
+        found.append(int(verse[1]) if verse else f"not a verse: {line[:40]!r}")
+    return found
+
+
 def bible_gaps(name):
-    """A units file's text, and the King James verses that it has no number for."""
+    """A units file's text, the King James verses that it has no number for, and
+    what it has besides them: other verses, and any line that isn't one."""
     document = json.loads((usfm.DATA / name).read_text())[0]
     titles = [u["title"] for u in document["units"]]
     books = json.loads(scripture_index.REFERENCES.read_text())["books"]
@@ -1346,13 +1357,18 @@ def bible_gaps(name):
         conn = sqlite3.connect(core)
         counts = scripture_index.verse_counts(conn)
         conn.close()
-    gaps = []
-    for unit, expected in zip(document["units"], counts.values()):
-        numbers = [int(n) for n in re.findall(r"(?m)^(\d+)\. ", unit["content"])]
-        gaps += [f"{unit['title']}:{n}" for n in range(1, expected + 1) if n not in numbers]
-        if numbers != sorted(set(numbers)):
-            gaps.append(unit["title"])
-    return "\n".join(u["content"] for u in document["units"]), gaps
+    order = {b["name"]: i for i, b in enumerate(books, 1)}
+    gaps, others = [], []
+    for unit in document["units"]:
+        book, chapter = unit["title"].rsplit(" ", 1)
+        expected = range(1, counts[(order[book], int(chapter))] + 1)
+        numbers = numbered_verses(unit["content"])
+        gaps += [f"{unit['title']}:{n}" for n in expected if n not in numbers]
+        others += [f"{unit['title']}:{n}" for n in numbers if n not in expected]
+        counted = [n for n in numbers if isinstance(n, int)]
+        if counted != sorted(set(counted)):
+            others.append(f"{unit['title']}: out of order")
+    return "\n".join(u["content"] for u in document["units"]), gaps, others
 
 
 def verse_of(name, place):
@@ -1385,13 +1401,35 @@ def test_berean_bible():
     check("both kinds of file name", [usfm.book_code("02-GENeng-web.usfm"), usfm.book_code("1CO.usfm")],
           ["GEN", "1CO"])
 
-    text, gaps = bible_gaps("bsb_units.json")
+    text, gaps, others = bible_gaps("bsb_units.json")
+    check("no verse the King James hasn't", others, [])
     # Left out by the translation itself, which has them in its footnotes.
     check("only the verses it leaves out are missing", gaps, [
         "Matthew 17:21", "Matthew 18:11", "Matthew 23:14", "Mark 7:16", "Mark 9:44",
         "Mark 9:46", "Mark 11:26", "Mark 15:28", "Luke 17:36", "Luke 23:17", "John 5:4",
         "Acts 8:37", "Acts 15:34", "Acts 24:7", "Acts 28:29", "Romans 16:24"])
     check("no markup left", re.findall(r"[\\|*]|\bBOOK I|\bALEPH\b", text), [])
+
+
+# The Geneva's verse numbers against the King James's.
+GENEVA_WITHOUT = re.split(r",\s+", """
+    Numbers 12:16, Numbers 29:40, 1 Samuel 23:29, 2 Samuel 1:27, Esther 2:23,
+    Job 6:30, Job 38:39, Job 38:40, Job 38:41, Job 41:26, Job 41:27, Job 41:28,
+    Job 41:29, Job 41:30, Job 41:31, Job 41:32, Job 41:33, Job 41:34,
+    Psalms 13:6, Psalms 72:20, Proverbs 8:36, Ecclesiastes 5:20,
+    Ecclesiastes 6:11, Ecclesiastes 6:12, Song of Solomon 1:17,
+    Song of Solomon 6:13, Isaiah 52:15, Jeremiah 49:39, Ezekiel 20:49,
+    Daniel 4:35, Daniel 4:36, Daniel 4:37, Hosea 13:16, Haggai 1:15, Luke 15:32,
+    Romans 1:32, 2 Corinthians 13:14, Galatians 1:24, 2 John 1:13
+""".strip())
+GENEVA_BESIDES = re.split(r",\s+", """
+    Numbers 13:34, Numbers 30:17, 1 Samuel 20:43, 1 Samuel 24:23, Job 39:31,
+    Job 39:32, Job 39:33, Job 39:34, Job 39:35, Job 39:36, Job 39:37, Job 39:38,
+    Job 40:25, Job 40:26, Job 40:27, Job 40:28, Ecclesiastes 4:17,
+    Ecclesiastes 7:30, Ecclesiastes 7:31, Song of Solomon 5:17, Ezekiel 1:29,
+    Daniel 3:31, Daniel 3:32, Daniel 3:33, Hosea 14:10, Haggai 2:24,
+    Revelation 12:18
+""".strip())
 
 
 def test_plain_bibles():
@@ -1427,16 +1465,45 @@ def test_plain_bibles():
 
     for name, missing in (("engylt", []), ("engwebster", []),
                           ("engDBY", ["Matthew 23:14", "Acts 8:37", "Acts 15:34"])):
-        text, gaps = bible_gaps(f"{name}_units.json")
-        check(f"{name}: numbered as the King James", gaps, missing)
+        text, gaps, others = bible_gaps(f"{name}_units.json")
+        check(f"{name}: numbered as the King James", (gaps, others), (missing, []))
         check(f"{name}: slips corrected",
               [place for place, wrong, right in usfm.MISPRINTS[name]
                if not re.search(rf"\b{re.escape(right)}\b", verse_of(f"{name}_units.json", place))
                or re.search(rf"\b{re.escape(wrong)}\b", verse_of(f"{name}_units.json", place))], [])
         check(f"{name}: no markup left", re.findall(r"[\\|*]|(?<!\u2014) [,;:?!]|(?i:\baleph\b)", text), [])
-    text, gaps = bible_gaps("enggnv_units.json")
+    check("an empty verse and a line without a number are seen",
+          numbered_verses("1. In the beginning\n2. \n3.\nWritten from Rome"),
+          [1, "not a verse: '2. '", "not a verse: '3.'", "not a verse: 'Written from Rome'"])
+
+    text, gaps, others = bible_gaps("enggnv_units.json")
     # It divides some chapters elsewhere, so the verse sheet is not offered in it.
-    check("the Geneva's own numbering", len(gaps), 39)
+    check("the verse numbers the Geneva hasn't", gaps, GENEVA_WITHOUT)
+    check("the verse numbers only the Geneva has", others, GENEVA_BESIDES)
+    check("the Geneva's space in Psalm 75",
+          "committed to Asaph" in verse_of("enggnv_units.json", "Psalms 75:1"), True)
+    corrected = usfm.misprints("enggnv")
+    check("enggnv: slips corrected",
+          [place for place, wrong, right in corrected
+           if right not in verse_of("enggnv_units.json", place)], [])
+    check("Romans ends with its last verse",
+          verse_of("enggnv_units.json", "Romans 16:27"),
+          "27. To God, I say, only wise, be praise through Iesus Christ for euer. Amen.")
+    check("and so does Hebrews", verse_of("enggnv_units.json", "Hebrews 13:25"),
+          "25. Grace be with you all, Amen.")
+    check("no letter keeps the note on where it was written",
+          re.findall("[^\n]*[\u2018\u2019][^\n]*", text), [])
+    end = "25. Grace be with you all, Amen."
+    note = " \u2018Written to the Hebrewes from Italie, and sent by Timotheus.\u2019"
+    check("the note goes", usfm.plain("enggnv", "Hebrews 13", end + note), end)
+    for what, title, verse in (("one on another chapter", "Hebrews 12", end + note),
+                               ("a letter without its note", "Hebrews 13", end)):
+        try:
+            usfm.plain("enggnv", title, verse)
+            refused = False
+        except SystemExit:
+            refused = True
+        check(f"refuses {what}", refused, True)
     check("enggnv: no markup left", re.findall(r"[\\|*]|(?<!\u2014) [,;:?!]|(?i:\baleph\b)", text), [])
 
 
