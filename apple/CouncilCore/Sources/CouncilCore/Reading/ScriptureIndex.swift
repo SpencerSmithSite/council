@@ -130,8 +130,6 @@ public struct ScriptureIndex: Sendable {
         "the-holy-bible-world-english-bible",
         "the-holy-bible-american-standard-version",
         "the-holy-bible-berean-standard-bible",
-        "the-holy-bible-young-s-literal-translation",
-        "the-holy-bible-darby-translation",
         "the-holy-bible-webster-s-revision",
     ]
 
