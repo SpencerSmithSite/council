@@ -411,14 +411,19 @@ class ReadAloudPlayer extends ChangeNotifier {
 
   /// The reader's answer about [request]. A yes is kept, and what was waiting
   /// for it starts; a no leaves it paused, to be asked again next time.
+  ///
+  /// Only an answer to what is being asked now counts, and only once. One that
+  /// comes after the reader has stopped, or gone on to another voice, allows
+  /// nothing: they are asked again when it next matters.
   Future<void> answerConsent(CloudConsentRequest request, bool allowed) async {
     final waiting = _waiting;
-    if (allowed) await giveCloudConsent(request);
-    if (waiting == null || waiting.request != request || waiting != _waiting) {
-      return;
-    }
+    if (waiting == null || waiting.request != request) return;
     _waiting = null;
-    if (allowed) waiting.start();
+    final generation = _generation;
+    if (allowed) {
+      await giveCloudConsent(request);
+      if (generation == _generation) waiting.start();
+    }
     notifyListeners();
   }
 

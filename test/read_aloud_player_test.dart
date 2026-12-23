@@ -166,6 +166,24 @@ void main() {
       await player.answerConsent(request, true);
       await pumpEventQueue();
       expect(cloud.said, isEmpty);
+
+      // Nor does a yes to a question no longer being asked allow anything.
+      play();
+      await pumpEventQueue();
+      expect(cloud.said, isEmpty);
+      expect(player.consentNeeded, request);
+    });
+
+    test('a second yes to the same question starts nothing', () async {
+      play();
+      await pumpEventQueue();
+      final request = player.consentNeeded!;
+      await Future.wait([
+        player.answerConsent(request, true),
+        player.answerConsent(request, true),
+      ]);
+      await pumpEventQueue();
+      expect(cloud.said, ['Psalms 1']);
     });
   });
 
