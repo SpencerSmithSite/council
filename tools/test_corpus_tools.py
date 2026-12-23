@@ -409,6 +409,21 @@ class KeepingToTheText(unittest.TestCase):
             'he "rules in the midst of his enemies.\u201d The word \u00e2me stays.'),
             content[:80])
 
+    def test_spurgeons_dashes_are_repaired_before_they_are_parsed(self):
+        content = self.parsed_reformation(
+            "spurgeon__sermons31.txt", "Spurgeon's Sermons Volume 31: 1885",
+            "Spurgeon, Charles Haddon (1834-1892)",
+            "It is a great change\x97a very great one--in his condition. ")
+        self.assertTrue(content.startswith(
+            "It is a great change\u2014a very great one--in his condition."), content[:80])
+
+    def test_spurgeons_latin_has_its_letter_and_not_a_florin_sign(self):
+        content = self.parsed_reformation(
+            "spurgeon__sermons18.txt", "Spurgeon's Sermons Volume 18: 1872",
+            "Spurgeon, Charles Haddon (1834-1892)",
+            "It was, as the law writers say, 'In form\x83 pauperis,' after the style. ")
+        self.assertIn("'In form\u00e2 pauperis,'", content)
+
     def test_gutenbergs_plainer_brethren_files_are_refused(self):
         def parse(number, line):
             with TemporaryDirectory() as folder:

@@ -50,6 +50,7 @@ import time
 from datetime import date
 from pathlib import Path
 
+import ingest_gutenberg as pg
 import units_file
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -811,14 +812,21 @@ MISREAD = {
     # Psalm 2:9. One closing quotation mark, whose three UTF-8 bytes were read
     # as three characters.
     ("calvin", "calcom08"): (("enemies.\u00e2\x80\x9d", "enemies.\u201d"),),
+    # Sermon 1042. In Windows-1252 the character is a florin sign; the printed
+    # volume has "In form\u00e2 pauperis".
+    ("spurgeon", "sermons18"): (("In form\x83 pauperis", "In form\u00e2 pauperis"),),
 }
 
 
 def repaired(text, entry):
-    """`text` with the characters its file has wrong put right."""
+    """`text` with the characters its file has wrong put right.
+
+    Ten volumes of Spurgeon's sermons have some of their dashes as control
+    characters, which a reader sees as nothing at all.
+    """
     for wrong, right in MISREAD.get(entry[:2], ()):
         text = text.replace(wrong, right)
-    return text
+    return pg.repair_control_characters(text, "/".join(entry[:2]))
 
 
 def parse():
