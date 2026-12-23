@@ -37,10 +37,7 @@ CACHE = ROOT / ".cache" / "gutenberg" / "kjv10.txt"
 UNITS = ROOT / "tools" / "data" / "kjv_units.json"
 
 URL = "https://www.gutenberg.org/cache/epub/10/pg10.txt"
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 START = "*** START OF THE PROJECT GUTENBERG EBOOK"
 END = "*** END OF THE PROJECT GUTENBERG EBOOK"

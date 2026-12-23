@@ -34,10 +34,7 @@ CACHE = ROOT / ".cache" / "trent"
 UNITS = ROOT / "tools" / "data" / "trent_units.json"
 SESSION_22_UNITS = ROOT / "tools" / "data" / "trent_session_22_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 DELAY_SECONDS = 5.0
 
 IDENTIFIER = "thecanonsanddecr00unknuoft"

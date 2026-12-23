@@ -31,10 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "gutenberg"
 UNITS = ROOT / "tools" / "data" / "gutenberg_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 DELAY_SECONDS = 2.0
 
 # Gutenberg wraps every text in these markers; everything outside is licence

@@ -41,7 +41,7 @@ INDEX = BASE
 
 # Polite: newadvent.org is a small volunteer-run site and robots.txt only
 # disallows /cgi-bin/ and /tmp/. One request per second, identified.
-USER_AGENT = "council-research/0.1 (offline theology corpus; contact via github SpencerSmithSite/council)"
+USER_AGENT = units_file.USER_AGENT
 DELAY_SECONDS = 1.0
 
 # Ad slots interleaved with the text. Deliberately does NOT match

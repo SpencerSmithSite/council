@@ -58,8 +58,7 @@ import units_file  # noqa: E402
 CACHE = ROOT / ".cache" / "archive"
 UNITS = ROOT / "tools" / "data" / "archive_units.json"
 
-USER_AGENT = ("council-corpus/1.0 (offline theology corpus; "
-              "https://github.com/SpencerSmithSite/council)")
+USER_AGENT = units_file.USER_AGENT
 DELAY_SECONDS = 2.0
 
 MIN_UNIT_CHARS = 200

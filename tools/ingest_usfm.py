@@ -41,14 +41,13 @@ import zipfile
 from html import unescape
 from pathlib import Path
 
+import units_file
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "bibles"
 DATA = ROOT / "tools" / "data"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 # The three translations this tool is expected to ingest, with the metadata the
 # corpus needs. `author` doubles as the packaging key: build_packs assigns these

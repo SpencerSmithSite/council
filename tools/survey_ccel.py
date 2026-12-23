@@ -32,15 +32,14 @@ import sys
 import time
 from pathlib import Path
 
+import units_file
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "ccel_survey"
 INDEX_PATH = CACHE / "work_ids.json"
 HEADERS_PATH = CACHE / "work_headers.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 DELAY_SECONDS = 10.0
 
 # CCEL author slugs to walk. Chosen to cover the request — Reformers,

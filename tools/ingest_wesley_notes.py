@@ -83,10 +83,7 @@ CACHE = ROOT / ".cache" / "wesley_notes"
 UNITS = ROOT / "tools" / "data" / "wesley_notes_units.json"
 SERMONS = ROOT / "tools" / "data" / "wesley_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 # `www.ccel.org` and `ccel.org` serve the same files.
 URL = "https://ccel.org/ccel/w/wesley/notes/cache/notes.txt"

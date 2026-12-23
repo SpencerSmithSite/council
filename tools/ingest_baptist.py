@@ -65,10 +65,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "baptist"
 UNITS = ROOT / "tools" / "data" / "baptist_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 WIKISOURCE_PAGE = "1689 Baptist Confession of Faith"
 WIKISOURCE_API = (

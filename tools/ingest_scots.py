@@ -39,10 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "reformed"
 UNITS = ROOT / "tools" / "data" / "scots_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 API = ("https://en.wikisource.org/w/api.php?action=parse&page=Scots%20Confession"
        "&prop=wikitext&format=json")

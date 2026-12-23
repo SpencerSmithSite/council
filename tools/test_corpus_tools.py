@@ -272,6 +272,19 @@ class UnitsFile(unittest.TestCase):
         self.assertEqual([p.name for p in self.folder.iterdir()], ["page.txt"])
 
 
+class AskingForPages(unittest.TestCase):
+    def test_no_request_says_whose_it_is(self):
+        self.assertEqual(units_file.USER_AGENT,
+                         "council-corpus-tools/1.0 (offline theology corpus)")
+        tools = Path(units_file.__file__).parent
+        askers = [*tools.glob("ingest_*.py"), tools / "survey_ccel.py"]
+        self.assertGreater(len(askers), 25)
+        for path in askers:
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("SpencerSmithSite", text, path.name)
+            self.assertNotIn("contact via", text, path.name)
+
+
 class KeepingToTheText(unittest.TestCase):
     def test_transcribers_notes_after_a_work_are_cut(self):
         body = "The last chapter.\n" * 200

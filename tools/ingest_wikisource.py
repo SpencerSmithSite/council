@@ -63,9 +63,10 @@ UNITS = ROOT / "tools" / "data" / "wikisource_units.json"
 API = "https://en.wikisource.org/w/api.php"
 
 # Wikimedia asks for a descriptive User-Agent that identifies the client and a
-# way to reach whoever runs it, and throttles anything that does not supply one.
-USER_AGENT = ("council-corpus/1.0 (offline theology corpus; "
-              "https://github.com/SpencerSmithSite/council)")
+# way to reach whoever runs it, and may throttle or refuse one that lacks it. No
+# contact is sent. If a request is refused for that, ask Captain whether to give
+# one: don't add it here.
+USER_AGENT = units_file.USER_AGENT
 
 # Wikimedia's guidance is to keep serial requests slow rather than parallel.
 DELAY_SECONDS = 3.0

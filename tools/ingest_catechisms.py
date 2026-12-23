@@ -61,10 +61,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "catechisms"
 UNITS = ROOT / "tools" / "data" / "catechisms_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 DELAY_SECONDS = 2.0
 
 # Known errors in a source's transcription, fixed here and nowhere else.

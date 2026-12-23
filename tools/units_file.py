@@ -14,6 +14,11 @@ import re
 import subprocess
 import sys
 
+# What every ingester calls itself to the sites it reads: what it is and not
+# whose. No account, address or repository belongs in a request unless Captain
+# asks for it.
+USER_AGENT = "council-corpus-tools/1.0 (offline theology corpus)"
+
 
 def download(command, path):
     """Runs the curl `command`, saving to `path` only once it has succeeded.

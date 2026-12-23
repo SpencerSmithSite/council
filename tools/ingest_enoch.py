@@ -57,10 +57,7 @@ EBOOK = 77935
 TEXT_URL = f"https://www.gutenberg.org/ebooks/{EBOOK}.txt.utf-8"
 CACHED = CACHE / f"{EBOOK}.txt"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 # Gutenberg wraps every text in these; everything outside is licence
 # boilerplate and must not reach the corpus.

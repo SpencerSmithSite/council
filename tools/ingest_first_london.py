@@ -54,10 +54,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "baptist"
 UNITS = ROOT / "tools" / "data" / "first_london_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 CONFESSION_URL = "https://www.reformedreader.org/ccc/1644lbc.htm"
 

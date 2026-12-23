@@ -52,10 +52,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "summa"
 UNITS = ROOT / "tools" / "data" / "summa_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 # robots.txt disallows only /cgi-bin/ and /tmp/ and sets no crawl delay. One
 # second anyway: 611 pages is not a load worth imposing quickly.
