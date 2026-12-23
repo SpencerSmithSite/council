@@ -363,6 +363,33 @@ class KeepingToTheText(unittest.TestCase):
         self.assertTrue(content.startswith(
             "The Lord\u2019s dealings with me, and what I gave: \u00a35."), content[:60])
 
+    def test_gutenbergs_plainer_brethren_files_are_refused(self):
+        def parse(number, line):
+            with TemporaryDirectory() as folder:
+                cache, path = Path(folder), Path(folder) / "units.json"
+                # A pound sign outside the work is no sign of the better version.
+                (cache / f"{number}.txt").write_text(
+                    "This text is in the public domain. £\n"
+                    "*** START OF THE PROJECT GUTENBERG EBOOK A WORK ***\n"
+                    + line * 200 +
+                    "*** END OF THE PROJECT GUTENBERG EBOOK A WORK ***\n£\n",
+                    encoding="utf-8")
+                with mock.patch.multiple(ingest_brethren, CACHE=cache, UNITS=path), \
+                        mock.patch("builtins.print"):
+                    ingest_brethren.parse()
+                return path.exists()
+
+        good = "A brother gave me £5. for the Orphans, in answer to prayer.\n\n"
+        plain = good.replace("£", "L")
+        for number in (20379, 22034, 20245, 24293):
+            self.assertTrue(parse(number, good), number)
+            with self.assertRaises(SystemExit) as refused:
+                parse(number, plain)
+            self.assertIn(f"{number}.txt", str(refused.exception))
+            self.assertIn("30 August 2026", str(refused.exception))
+        # The others never had one to lose.
+        self.assertTrue(parse(40515, plain))
+
     def test_an_unclosed_bracket_takes_nothing_and_is_reported(self):
         for text in ("Before.\n[Illustration: A church\nThe chapter goes on.\n",
                      "Before. [Illustration: A church and the chapter goes on."):

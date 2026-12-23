@@ -130,6 +130,23 @@ AUTHOR_OF = {
 PRODUCED_BY = re.compile(r"\A\s*Produced by[^\n]*\n+", re.I)
 
 
+# Project Gutenberg replaced these late in 2026 with plain ASCII versions: "L5"
+# for "£5", "Mueller" for "Müller". Each has pounds in the work itself in the
+# version downloaded on 30 August 2026, and none in the later one.
+PLAINER_SINCE = {20379, 22034, 20245, 24293}
+
+
+def assert_not_plainer(work_id, title, body):
+    """Refuse the later version. It has as many passages as the good one, so
+    nothing else would notice that it had taken the place of a better text."""
+    if work_id in PLAINER_SINCE and "£" not in body:
+        raise SystemExit(
+            f"REFUSED {work_id}.txt, {title}: this is Project Gutenberg's plainer "
+            f"version, which has lost its £ signs and accents. Use the file "
+            f"downloaded on 30 August 2026: put it in {CACHE} and parse again, "
+            f"without fetching.")
+
+
 def trimmed(body):
     """The work, with Gutenberg's own opening and closing lines removed."""
     return pg.cut_end_matter(PRODUCED_BY.sub("", body))
@@ -201,6 +218,7 @@ def parse():
         author = AUTHOR_OF[work_id]
         rights = rights_for(author, text, work_id)
         body = trimmed(pg.body_of(text, work_id))
+        assert_not_plainer(work_id, title, body)
 
         units = []
         if unit_re:
