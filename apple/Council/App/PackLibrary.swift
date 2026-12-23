@@ -224,6 +224,15 @@ final class PackLibrary {
         } catch {
             self.error = "Could not remove content withdrawn from the library. \(error.localizedDescription)"
         }
+        // What the catalogue has added to an installed collection and the
+        // reader already holds. Not said if it fails: nothing they asked for
+        // did, and it runs again at the next refresh.
+        guard !busy else { return }
+        do {
+            try await service.adoptFragments(from: manifest)
+        } catch {
+            Self.logger.error("Couldn't record what the collections hold: \(String(describing: error), privacy: .public)")
+        }
     }
 
     /// Downloads `collection`, alongside any other download already running.

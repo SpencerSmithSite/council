@@ -33,6 +33,8 @@ public enum PackError: Error, Equatable, Sendable, CustomStringConvertible, Loca
     case checksumMismatch
     /// A fragment's id or file is something other than a plain name.
     case unusableName
+    /// A collection lists a fragment the catalogue doesn't describe.
+    case incompleteCollection(name: String)
 
     public var message: String {
         switch self {
@@ -52,6 +54,8 @@ public enum PackError: Error, Equatable, Sendable, CustomStringConvertible, Loca
             "A download did not match its checksum and was discarded. Check your connection and try again."
         case .unusableName:
             "The library catalogue names a file this app will not write. Try again later."
+        case .incompleteCollection(let name):
+            "The library catalogue does not list everything \(name) needs. Try again later."
         }
     }
 
