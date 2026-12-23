@@ -10,6 +10,9 @@ import GRDB
 /// What was typed in one note, and enough of the note to make it again should
 /// it have been deleted meanwhile.
 public struct NoteDraft: Codable, Sendable, Equatable {
+    /// Whose words these are: each editor has one draft of its own, so that one
+    /// window closing can't drop or replace what another window kept.
+    public let id: String
     public let noteID: Int
     /// The words, trimmed as they are stored.
     public let body: String
@@ -27,7 +30,8 @@ public struct NoteDraft: Codable, Sendable, Equatable {
     let unitTitle: String?
     let reference: String?
 
-    public init(note: Note, body: String, base: String?) {
+    public init(id: String = UUID().uuidString, note: Note, body: String, base: String?) {
+        self.id = id
         noteID = note.id
         self.body = body
         self.base = base
@@ -43,7 +47,7 @@ public struct NoteDraft: Codable, Sendable, Equatable {
 }
 
 /// The drafts waiting, in preferences: a second place to write when the first
-/// one won't take them. One for each note.
+/// one won't take them. Several for a note when several editors had it open.
 ///
 /// `Sendable` for the reason `BookmarkStore` is.
 public struct NoteDrafts: Sendable {
@@ -60,20 +64,32 @@ public struct NoteDrafts: Sendable {
         return (try? JSONDecoder().decode([NoteDraft].self, from: data)) ?? []
     }
 
-    public func draft(for noteID: Int) -> NoteDraft? {
-        all().first { $0.noteID == noteID }
+    /// The drafts of one note, the latest kept last.
+    public func drafts(for noteID: Int) -> [NoteDraft] {
+        all().filter { $0.noteID == noteID }
     }
 
-    public func keep(_ draft: NoteDraft) {
-        store(all().filter { $0.noteID != draft.noteID } + [draft])
+    /// Keeps `draft` in place of the one with its id, and of `others`, whose
+    /// words it took up.
+    public func keep(_ draft: NoteDraft, replacing others: [NoteDraft] = []) {
+        store(all().filter { $0.id != draft.id && !others.contains($0) } + [draft])
     }
 
-    /// Lets go of a note's draft; with `body`, only if that is what it says,
-    /// so that saving some words never drops later ones.
-    public func remove(_ noteID: Int, saying body: String? = nil) {
+    /// Lets go of these, exactly: one that says something else by now stays.
+    public func remove(_ gone: [NoteDraft]) {
         let drafts = all()
-        let kept = drafts.filter { $0.noteID != noteID || (body != nil && $0.body != body) }
+        let kept = drafts.filter { !gone.contains($0) }
         if kept.count != drafts.count { store(kept) }
+    }
+
+    /// Lets go of one editor's own draft.
+    public func remove(id: String) {
+        remove(all().filter { $0.id == id })
+    }
+
+    /// Lets go of every draft of a note the reader has deleted.
+    public func removeAll(for noteID: Int) {
+        remove(drafts(for: noteID))
     }
 
     private func store(_ drafts: [NoteDraft]) {
@@ -87,24 +103,34 @@ public struct NoteDrafts: Sendable {
     /// Saves what an earlier run couldn't. For launch, once the reader's
     /// database is open. A draft whose note has been written in since stays,
     /// for the editor to offer when that note is next opened.
-    public func recover(in store: AnnotationStore) async {
-        for draft in all() {
-            if (try? await store.save(draft)) != nil {
-                remove(draft.noteID, saying: draft.body)
-            }
+    ///
+    /// A note that was deleted is made again where its draft says it was, which
+    /// may be a passage that has since moved or gone, so `migrations` are run
+    /// again after. They change nothing that is already in its place.
+    public func recover(in store: AnnotationStore, placedBy migrations: UnitIdMigrations,
+                        bookmarks: BookmarkStore) async throws {
+        let waiting = all()
+        guard !waiting.isEmpty else { return }
+        for draft in waiting {
+            if (try? await store.save(draft)) != nil { remove([draft]) }
         }
+        try await migrations.apply(to: store.database, bookmarks: bookmarks)
     }
 }
 
 extension AnnotationStore {
-    /// Writes `draft` into its note and returns the note it is in: the same
-    /// one or, where that has been deleted, a new one with the same quotation,
-    /// because an update of a note that isn't there writes nothing and would
-    /// pass for saved. Nil, with nothing written, when the note has been
-    /// written in since the draft was begun.
+    /// Writes `draft` into its note and returns it. A note that has been
+    /// deleted is made again, with its quotation, because an update of a note
+    /// that isn't there writes nothing and would pass for saved. Nil, with
+    /// nothing written, when the note has been written in since the draft was
+    /// begun.
     ///
-    /// One transaction, so nothing comes between looking and writing, and two
-    /// tries can't both find the note missing.
+    /// It is made again under its own id, which SQLite gives to no other note
+    /// (the table is AUTOINCREMENT). So whatever else is waiting for that note,
+    /// a later write or a draft kept for the next launch, finds this one rather
+    /// than making a second.
+    ///
+    /// One transaction, so nothing comes between looking and writing.
     public func save(_ draft: NoteDraft) async throws -> Note? {
         let stamp = DartDateTime.string(from: Date())
         return try await database.queue.write { db in
@@ -113,12 +139,13 @@ extension AnnotationStore {
             }
             guard let note = try read(draft.noteID) else {
                 try db.execute(sql: """
-                    INSERT INTO notes (content_unit_id, char_start, char_end, quote, body,
+                    INSERT INTO notes (id, content_unit_id, char_start, char_end, quote, body,
                                        source_title, unit_title, reference, created_at, updated_at, unplaced)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, arguments: [draft.contentUnitId, draft.charStart, draft.charEnd, draft.quote, draft.body,
-                                     draft.sourceTitle, draft.unitTitle, draft.reference, stamp, stamp, draft.unplaced])
-                return try read(Int(db.lastInsertedRowID))
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, arguments: [draft.noteID, draft.contentUnitId, draft.charStart, draft.charEnd, draft.quote,
+                                     draft.body, draft.sourceTitle, draft.unitTitle, draft.reference, stamp, stamp,
+                                     draft.unplaced])
+                return try read(draft.noteID)
             }
             let stored = note.body.trimmingCharacters(in: .whitespacesAndNewlines)
             if stored == draft.body { return note }
@@ -129,12 +156,15 @@ extension AnnotationStore {
         }
     }
 
-    /// Deletes a note that was made and never written in, unless it says
-    /// something by now.
-    public func discardEmptyNote(id: Int) async throws {
+    /// Deletes a note that was made and left with nothing in it. `erased` is
+    /// what the editor had saved before the reader cleared it; a note that says
+    /// anything else was written in by something else, and stays.
+    public func discardEmptyNote(id: Int, erased: String = "") async throws {
         try await database.queue.write { db in
-            guard let body = try String.fetchOne(db, sql: "SELECT body FROM notes WHERE id = ?", arguments: [id]),
-                  body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+            guard let body = try String.fetchOne(db, sql: "SELECT body FROM notes WHERE id = ?", arguments: [id])
+            else { return }
+            let stored = body.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard stored.isEmpty || stored == erased else { return }
             try db.execute(sql: "DELETE FROM notes WHERE id = ?", arguments: [id])
         }
     }

@@ -362,7 +362,7 @@ public struct FlutterMigration {
             : nil
         var unreadable: [CloudProvider] = []
         for provider in CloudProvider.allCases {
-            guard secrets.apiKey(for: provider).isEmpty else { continue }
+            if let saved = try? secrets.secret(for: provider.id), !saved.isEmpty { continue }
             let key: String?
             do {
                 key = try install.secrets.secret(for: KeychainSecretStore.flutterAccount(for: provider))
@@ -373,7 +373,15 @@ public struct FlutterMigration {
             }
             guard let key, !key.isEmpty else { continue }
             do {
-                try secrets.setAPIKey(key, for: provider)
+                if provider == .custom {
+                    // For the address it was used with. With none there is
+                    // nowhere it could go.
+                    let address = preferences[InferenceSettings.Key.customBaseURL] as? String ?? ""
+                    guard CloudProvider.customOrigin(address) != nil else { continue }
+                    try secrets.setCustomKey(CustomKey(stored: key)?.key ?? key, at: address)
+                } else {
+                    try secrets.setAPIKey(key, for: provider)
+                }
             } catch {
                 Self.logger.error("Couldn't save the \(provider.id, privacy: .public) key: \(String(describing: error), privacy: .public)")
                 return nil
@@ -530,27 +538,35 @@ public struct FlutterMigration {
         return separate ? .separateNotes : nil
     }
 
-    /// Moves this app's unreadable user database out of the way with its
+    /// Puts this app's unreadable user database out of the way with its
     /// sidecars, into a folder of their own under the names they had, so that
-    /// they can still be opened together. All of them or none.
+    /// they can still be opened together.
+    ///
+    /// All of them are copied before any is removed, so there is never a moment
+    /// when only some are in either place. If the copying fails, nothing here
+    /// has changed; if the removing does, the folder is whole, and stays.
     func setAsideUserDatabase() throws {
         let fm = FileManager.default
         let folder = supportDirectory.appending(
             path: "\(Self.unreadableDirectoryPrefix)\(UUID().uuidString.prefix(8))", directoryHint: .isDirectory)
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-        var moved: [String] = []
+        let names = Self.files(of: UserDatabase.fileName).filter {
+            fm.fileExists(atPath: supportDirectory.appending(path: $0).path)
+        }
         do {
-            for name in Self.files(of: UserDatabase.fileName) {
-                let file = supportDirectory.appending(path: name)
-                guard fm.fileExists(atPath: file.path) else { continue }
-                try fm.moveItem(at: file, to: folder.appending(path: name))
-                moved.append(name)
+            for name in names {
+                // A clone on APFS, so this takes no room.
+                try fm.copyItem(at: supportDirectory.appending(path: name), to: folder.appending(path: name))
             }
         } catch {
-            for name in moved.reversed() {
-                try? fm.moveItem(at: folder.appending(path: name), to: supportDirectory.appending(path: name))
-            }
+            // Only copies are in it, the originals being where they were.
             try? fm.removeItem(at: folder)
+            throw error
+        }
+        do {
+            for name in names { try fm.removeItem(at: supportDirectory.appending(path: name)) }
+        } catch {
+            Self.logger.error("Set aside in \(folder.lastPathComponent, privacy: .public), but not all of it could be removed")
             throw error
         }
     }

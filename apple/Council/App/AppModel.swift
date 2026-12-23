@@ -454,7 +454,7 @@ final class AppModel {
         userDataUnavailable = false
         let store = AnnotationStore(database: database)
         // Words an earlier run couldn't save, before any editor can open.
-        await NoteDrafts().recover(in: store)
+        try await NoteDrafts().recover(in: store, placedBy: migrations, bookmarks: bookmarks)
         annotations = store
         chatHistory = ChatHistoryStore(database: database)
         Task { [weak self] in

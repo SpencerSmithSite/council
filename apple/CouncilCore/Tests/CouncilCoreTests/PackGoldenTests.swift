@@ -248,7 +248,7 @@ extension PackGoldenTests {
         for id in ["golden-alpha", "golden-beta"] {
             try await service.install(try #require(manifest.collection(id)), from: manifest, idSpace: Self.appIdSpace)
         }
-        try await service.adoptFragments(from: manifest.listing("golden-alpha", ["f-alpha", "f-beta"]))
+        try await service.reconcileFragments(with: manifest.listing("golden-alpha", ["f-alpha", "f-beta"]))
         try await service.uninstall("golden-beta")
         #expect(try await service.installedFragments() == ["f-alpha", "f-beta"])
     }
@@ -275,6 +275,54 @@ extension PackGoldenTests {
         try await install("golden-all", narrower)
         try await service.uninstall("golden-beta")
         #expect(try await service.installedFragments() == ["f-alpha"])
+    }
+
+    /// The catalogue narrows golden-all with nothing to download, and
+    /// golden-beta is removed after: "a refresh lets go of text that moved to
+    /// another collection" in Dart.
+    @Test(arguments: [true, false])
+    func aRefreshLetsGoOfTextThatMovedToAnotherCollection(atTheRefresh: Bool) async throws {
+        let harness = try await Harness()
+        let (_, service, manifest) = try await harness.serve(".")
+        for id in ["golden-all", "golden-beta"] {
+            try await service.install(try #require(manifest.collection(id)), from: manifest, idSpace: Self.appIdSpace)
+        }
+        let narrower = manifest.listing("golden-all", ["f-alpha"])
+        // Or, where a download kept the refresh from doing it, at the removal.
+        if atTheRefresh { try await service.reconcileFragments(with: narrower) }
+        try await service.uninstall("golden-beta", manifest: atTheRefresh ? nil : narrower)
+        #expect(try await service.installedFragments() == ["f-alpha"])
+    }
+
+    /// Listed by nobody: it goes with the last that had it, whichever that is.
+    @Test func textNoCollectionListsStaysWithAllThatHadIt() async throws {
+        let harness = try await Harness()
+        let (_, service, manifest) = try await harness.serve(".")
+        for id in ["golden-all", "golden-beta"] {
+            try await service.install(try #require(manifest.collection(id)), from: manifest, idSpace: Self.appIdSpace)
+        }
+        let without = manifest.listing("golden-all", ["f-alpha"]).listing("golden-beta", ["f-alpha"])
+        for leaving in ["golden-all", "golden-beta"] {
+            try await service.reconcileFragments(with: without)
+            #expect(try await service.installedFragments() == ["f-alpha", "f-beta"])
+            try await service.uninstall(leaving, manifest: without)
+        }
+        #expect(try await service.installedFragments().isEmpty)
+    }
+
+    /// golden-alpha comes to list f-beta before it is here, and golden-beta
+    /// then brings it: "text that arrives with one collection is kept for
+    /// another that lists it" in Dart.
+    @Test func textThatArrivesWithOneCollectionIsKeptForAnother() async throws {
+        let harness = try await Harness()
+        let (_, service, manifest) = try await harness.serve(".")
+        try await service.install(try #require(manifest.collection("golden-alpha")), from: manifest,
+                                  idSpace: Self.appIdSpace)
+        let wider = manifest.listing("golden-alpha", ["f-alpha", "f-beta"])
+        try await service.reconcileFragments(with: wider)
+        try await service.install(try #require(wider.collection("golden-beta")), from: wider, idSpace: Self.appIdSpace)
+        try await service.uninstall("golden-beta")
+        #expect(try await service.installedFragments() == ["f-alpha", "f-beta"])
     }
 
     @Test func aCollectionIsRecordedWithAllOfItsFragmentsOrNotAtAll() async throws {

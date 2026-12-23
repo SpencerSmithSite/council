@@ -55,9 +55,11 @@ public enum ExistingInstall {
     }
 
     /// Whether the library in `directory` holds writing of the reader's that
-    /// the one in `other` doesn't, going by when each thing was made, which a
-    /// copy keeps. True if either can't be read: better to say so than to
-    /// leave something behind in silence.
+    /// the one in `other` doesn't. A thing counts as there only if it was made
+    /// at the same time, which a copy keeps, and says the same: a note written
+    /// on since it was copied, or a chat gone on with, does not. True if either
+    /// can't be read: better to say so than to leave something behind in
+    /// silence.
     static func hasWriting(in directory: URL, missingFrom other: URL) -> Bool {
         guard let theirs = writing(in: directory), let ours = writing(in: other) else { return true }
         return !theirs.isSubset(of: ours)
@@ -71,11 +73,18 @@ public enum ExistingInstall {
         guard let queue = try? DatabaseQueue(path: file.path, configuration: configuration) else { return nil }
         return try? queue.read { db in
             var found = Set<String>()
-            for (table, made) in [("highlights", "created_at"), ("notes", "created_at"),
-                                  ("conversations", "created_at"), ("unplaced_bookmarks", "added_at")]
+            // What the reader made, and not where it stands in a text: an
+            // update can move that in the one library and not the other.
+            for (table, parts) in [("highlights", ["created_at", "colour", "quote"]),
+                                   ("notes", ["created_at", "quote", "body"]),
+                                   ("conversations", ["created_at", "title"]),
+                                   ("conversation_messages", ["created_at", "is_user", "text"]),
+                                   ("unplaced_bookmarks", ["added_at", "title", "preview"])]
             where try db.tableExists(table) {
                 // The names are this file's own constants, never input.
-                found.formUnion(try String.fetchAll(db, sql: "SELECT '\(table) ' || \(made) FROM \(table)"))
+                // `quote` keeps the parts apart, and a null from an empty one.
+                let row = parts.map { "quote(\($0))" }.joined(separator: " || ' ' || ")
+                found.formUnion(try String.fetchAll(db, sql: "SELECT '\(table) ' || \(row) FROM \(table)"))
             }
             return found
         }

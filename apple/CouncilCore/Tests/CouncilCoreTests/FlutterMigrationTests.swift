@@ -321,6 +321,43 @@ import Testing
         #expect(try await notes(in: flutterSupport) == ["Grace"])
     }
 
+    /// Everything there was copied, and then something in Flutter's was written
+    /// on without being made anew. The reader hears of both.
+    @Test(arguments: [
+        "UPDATE notes SET body = 'Grace upon grace'",
+        "UPDATE highlights SET colour = 'green'",
+        "INSERT INTO conversation_messages (conversation_id, seq, is_user, text, created_at) VALUES (1, 1, 1, 'And hope?', '2026-12-02')",
+        "UPDATE unplaced_bookmarks SET title = 'Another'",
+    ])
+    func writingGoneOnWithSinceTheCopyIsNotTakenForTheCopy(change: String) async throws {
+        try await addNote(in: flutterSupport)
+        func run(_ sql: String, in directory: URL) throws {
+            let queue = try DatabaseQueue(path: directory.appending(path: UserDatabase.fileName).path)
+            try queue.write { try $0.execute(sql: sql) }
+            try queue.close()
+        }
+        try run("""
+            INSERT INTO highlights (content_unit_id, char_start, char_end, colour, quote, created_at, updated_at)
+              VALUES (1, 0, 4, 'yellow', 'Love', '2026-12-01', '2026-12-01');
+            INSERT INTO conversations (id, title, created_at, updated_at) VALUES (1, 'Faith', '2026-12-01', '2026-12-01');
+            INSERT INTO conversation_messages (conversation_id, seq, is_user, text, created_at)
+              VALUES (1, 0, 1, 'What is faith?', '2026-12-01');
+            INSERT INTO unplaced_bookmarks VALUES (9, 'One', 'A Work', NULL, '2026-12-01');
+            """, in: flutterSupport)
+        #expect(mac().migrateFiles().library == nil)
+        // As far as the copy goes, and an update having moved a passage here.
+        try run("UPDATE highlights SET content_unit_id = 70, char_start = 2, unplaced = 2", in: support)
+        #expect(!ExistingInstall.hasWriting(in: flutterSupport, missingFrom: support))
+
+        try run(change, in: flutterSupport)
+        #expect(ExistingInstall.hasWriting(in: flutterSupport, missingFrom: support))
+        for step in [false, true] {
+            defaults.set(step, forKey: FlutterMigration.copyInProgressKey)
+            #expect(mac().copyLibrary() == .separateNotes)
+        }
+        #expect(try await notes(in: support) == ["Grace"])
+    }
+
     /// Flutter's database has become unreadable by the second try. Nothing of
     /// this app's is moved for it.
     @Test func aRetryChecksFluttersDatabaseAgain() throws {
@@ -356,6 +393,22 @@ import Testing
             #expect(read("\(whole)/\(file)", in: support) == file)
             #expect(read(file, in: support) == nil)
         }
+    }
+
+    /// One of its files can't be moved out of the way. Every one of them is
+    /// still where it was.
+    @Test func settingAsideThatFailsPartwayLosesNothing() throws {
+        let name = UserDatabase.fileName
+        let files = [name, name + "-wal", name + "-shm"]
+        for file in files { try write(file, file, in: support) }
+        let stuck = support.appending(path: name + "-shm")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: stuck.path)
+        #expect(throws: (any Error).self) { try mac().setAsideUserDatabase() }
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: stuck.path)
+        for file in files { #expect(read(file, in: support) == file) }
+        let folders = try FileManager.default.contentsOfDirectory(atPath: support.path)
+            .filter { $0.hasPrefix(FlutterMigration.unreadableDirectoryPrefix) }
+        #expect(folders.isEmpty)
     }
 
     @Test func aDatabaseThatCantBeReadIsNotTakenForAnEmptyOne() async throws {

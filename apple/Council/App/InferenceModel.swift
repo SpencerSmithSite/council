@@ -118,6 +118,14 @@ final class InferenceModel {
             MainActor.assumeIsolated { self?.settingsMayHaveChanged() }
         }
         reload()
+        Task {
+            // A key from before servers were kept with keys, which isn't used
+            // until one is. Once, and in turn with any change to it.
+            let bound = try? await inTurn { [settings, secrets] in
+                try await Self.bindCustomKey(settings: settings, secrets: secrets)
+            }
+            if bound == true { reload() }
+        }
     }
 
     /// Rebuilds the backend from the settings as they are now, and checks it.
@@ -173,7 +181,7 @@ final class InferenceModel {
 
     /// Whether a key is saved for `provider`.
     func hasCloudKey(for provider: CloudProvider) async -> Bool {
-        await Self.readKey(provider, from: secrets).isEmpty == false
+        await Self.readKey(provider, settings: settings, secrets: secrets).isEmpty == false
     }
 
     /// Saves `key` for `provider` (trimmed; empty removes the saved key) and
@@ -223,8 +231,15 @@ final class InferenceModel {
     // concurrency would otherwise run them on.
 
     @concurrent
-    private nonisolated static func readKey(_ provider: CloudProvider, from secrets: any SecretStore) async -> String {
-        secrets.apiKey(for: provider)
+    private nonisolated static func readKey(_ provider: CloudProvider, settings: InferenceSettings,
+                                            secrets: any SecretStore) async -> String {
+        settings.cloudKey(for: provider, secrets: secrets)
+    }
+
+    @concurrent
+    private nonisolated static func bindCustomKey(settings: InferenceSettings,
+                                                  secrets: any SecretStore) async throws -> Bool {
+        try settings.bindCustomKey(secrets: secrets)
     }
 
     @concurrent

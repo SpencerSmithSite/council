@@ -301,7 +301,7 @@ struct NotesView: View {
         guard let store = model.annotations else { return }
         try await store.deleteNote(id: note.id)
         // Nor may words of it that never got saved bring it back.
-        NoteDrafts().remove(note.id)
+        NoteDrafts().removeAll(for: note.id)
         withAnimation {
             notes?.removeAll { $0.id == note.id }
             unplacedNotes.removeAll { $0.id == note.id }

@@ -293,8 +293,12 @@ public final class PackService: Sendable {
             } catch {
                 // The ones before it are merged and stay, so that trying again
                 // only fetches the rest. Search has to be told about them all
-                // the same.
-                if merged { await onContentChanged?() }
+                // the same, and so does any installed collection that lists
+                // them. If that fails, the next refresh or removal does it.
+                if merged {
+                    try? await reconcileFragments(with: manifest)
+                    await onContentChanged?()
+                }
                 throw error
             }
             merged = true
@@ -323,23 +327,9 @@ public final class PackService: Sendable {
                 // The id space, in the column named corpus_version.
                 arguments: [collection.id, collection.name, idSpace, installedAt]
             )
-            // What it no longer lists goes from its record, unless this is the
-            // last installed collection to hold text still on the device: that
-            // stays until this one is removed, not until some unrelated one
-            // is.
-            try db.execute(
-                sql: """
-                    DELETE FROM collection_fragments
-                    WHERE collection_id = :id
-                      AND (fragment_id NOT IN (SELECT id FROM installed_fragments)
-                        OR fragment_id IN (
-                          SELECT cf.fragment_id FROM collection_fragments cf
-                          JOIN installed_collections ic ON ic.id = cf.collection_id
-                          WHERE cf.collection_id != :id))
-                    """,
-                arguments: ["id": collection.id]
-            )
-            try Self.link(db, collection: collection.id, to: collection.fragments)
+            // Every installed collection's record, not only this one's: another
+            // may list text that has just arrived.
+            try Self.reconcile(db, listed: manifest.collections)
         }
 
         // After the merge, because every fragment carries the whole tradition
@@ -351,31 +341,47 @@ public final class PackService: Sendable {
         if !wanted.isEmpty || purged { await onContentChanged?() }
     }
 
-    private static func link(_ db: Database, collection: String, to fragments: [String]) throws {
-        for id in fragments {
-            try db.execute(
-                sql: "INSERT OR IGNORE INTO collection_fragments (collection_id, fragment_id) VALUES (?, ?)",
-                arguments: [collection, id]
-            )
-        }
+    /// Brings the record of which installed collection holds which fragment
+    /// into line with what `manifest` lists now.
+    /// `PackService.reconcileFragments` in Dart.
+    ///
+    /// The catalogue can move a fragment into or out of a collection with
+    /// nothing to download, so no update is offered and `install` never runs.
+    /// Without this, removing one collection would take text that another
+    /// shows as its own, or leave text behind that no collection lists any
+    /// more.
+    public func reconcileFragments(with manifest: PackManifest) async throws {
+        try await database.write { db in try Self.reconcile(db, listed: manifest.collections) }
     }
 
-    /// Records, for every installed collection, the fragments `manifest` now
-    /// lists in it that are already on the device.
-    /// `PackService.adoptFragments` in Dart.
-    ///
-    /// The catalogue can add to a collection a fragment the reader already
-    /// has from another. There is nothing to download, so no update is offered
-    /// and `install` never runs; without this, removing that other collection
-    /// would take text the first one shows as its own. Only ever adds: what a
-    /// collection holds is taken from its record by `install` or
-    /// `removeWithdrawn`, never by a refresh.
-    public func adoptFragments(from manifest: PackManifest) async throws {
-        try await database.write { db in
-            let collections = Set(try String.fetchAll(db, sql: "SELECT id FROM installed_collections"))
-            let present = Set(try String.fetchAll(db, sql: "SELECT id FROM installed_fragments"))
-            for collection in manifest.collections where collections.contains(collection.id) {
-                try Self.link(db, collection: collection.id, to: collection.fragments.filter(present.contains))
+    /// Adds what each of `listed` holds and takes away what it no longer
+    /// lists, where an installed collection still does. A fragment that none
+    /// lists any more stays on record with every one that had it, and on the
+    /// device until the last of them is removed: it is text the reader has,
+    /// and may have marked. A collection the catalogue doesn't know keeps its
+    /// record.
+    private static func reconcile(_ db: Database, listed: [PackCollection]) throws {
+        let installed = Set(try String.fetchAll(db, sql: "SELECT id FROM installed_collections"))
+        let present = Set(try String.fetchAll(db, sql: "SELECT id FROM installed_fragments"))
+        let recorded = try Row.fetchAll(db, sql: "SELECT collection_id, fragment_id FROM collection_fragments")
+            .map { (collection: $0["collection_id"] as String, fragment: $0["fragment_id"] as String) }
+        let held = listed.filter { installed.contains($0.id) }
+        let known = Set(held.map(\.id))
+        let kept = Set(held.flatMap(\.fragments)).union(
+            recorded.filter { installed.contains($0.collection) && !known.contains($0.collection) }.map(\.fragment))
+        for collection in held {
+            for id in collection.fragments where present.contains(id) {
+                try db.execute(
+                    sql: "INSERT OR IGNORE INTO collection_fragments (collection_id, fragment_id) VALUES (?, ?)",
+                    arguments: [collection.id, id]
+                )
+            }
+            for link in recorded where link.collection == collection.id && !collection.fragments.contains(link.fragment) {
+                guard !present.contains(link.fragment) || kept.contains(link.fragment) else { continue }
+                try db.execute(
+                    sql: "DELETE FROM collection_fragments WHERE collection_id = ? AND fragment_id = ?",
+                    arguments: [collection.id, link.fragment]
+                )
             }
         }
     }
@@ -619,8 +625,12 @@ public final class PackService: Sendable {
     ///
     /// Reference rows the packs added (traditions, tags, branches) are never
     /// removed.
-    public func uninstall(_ collectionID: String) async throws {
+    ///
+    /// With the catalogue to hand (`manifest`) the record of who needs what is
+    /// first brought up to date, since it is what decides what goes.
+    public func uninstall(_ collectionID: String, manifest: PackManifest? = nil) async throws {
         let changed = try await database.write { db -> Bool in
+            if let manifest { try Self.reconcile(db, listed: manifest.collections) }
             let ownFragments = Set(try String.fetchAll(
                 db,
                 sql: "SELECT fragment_id FROM collection_fragments WHERE collection_id = ?",

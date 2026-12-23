@@ -43,6 +43,12 @@ public final class NoteEditing {
 
     @ObservationIgnored private var store: AnnotationStore?
     @ObservationIgnored private let drafts: NoteDrafts
+    /// This editor's own draft: another window's is not touched from here.
+    @ObservationIgnored private let draftID = UUID().uuidString
+    /// Earlier drafts whose words are in the field, so they go as it is saved.
+    @ObservationIgnored private var takenUp: [NoteDraft] = []
+    /// Earlier drafts whose words are in `earlier`, until the reader decides.
+    @ObservationIgnored private var undecided: [NoteDraft] = []
     /// The wait before the first retry; later ones wait longer.
     @ObservationIgnored private let retryPause: Duration
     /// The trimmed body as last known to be stored.
@@ -55,8 +61,8 @@ public final class NoteEditing {
     /// The draft the field opened with, which an earlier editor may still be
     /// saving.
     @ObservationIgnored private var restored: String?
-    /// The note was empty when opened, which is what makes an untouched one
-    /// abandonable.
+    /// The note was empty when opened, and nothing but this editor has written
+    /// in it since, which is what lets it go again if it is left empty.
     @ObservationIgnored private var openedEmpty = false
     /// Set as the note is deleted from here, so that nothing puts it back.
     @ObservationIgnored private var deleted = false
@@ -101,17 +107,26 @@ public final class NoteEditing {
         text = found.body
         savedBody = Self.trimmed(found.body)
         openedEmpty = savedBody.isEmpty
-        if let draft = drafts.draft(for: id) {
-            if draft.body == savedBody {
-                drafts.remove(id)
-            } else if draft.base == savedBody {
-                text = draft.body
-                restored = draft.body
-            } else {
-                earlier = draft.body
-            }
-        }
+        offerDrafts(of: id)
         phase = .editing
+    }
+
+    /// Puts back words kept for this note and never saved: in the field, where
+    /// they were typed over what the note still says, or beside it.
+    private func offerDrafts(of id: Int) {
+        var waiting = drafts.drafts(for: id)
+        drafts.remove(waiting.filter { $0.body == savedBody })
+        waiting.removeAll { $0.body == savedBody }
+        if let latest = waiting.lastIndex(where: { $0.base == savedBody }) {
+            let draft = waiting.remove(at: latest)
+            text = draft.body
+            restored = draft.body
+            takenUp = [draft]
+        }
+        // Nothing to offer in a note cleared before someone wrote in it again.
+        drafts.remove(waiting.filter(\.body.isEmpty))
+        undecided = waiting.filter { !$0.body.isEmpty }
+        earlier = undecided.isEmpty ? nil : undecided.map(\.body).joined(separator: "\n\n")
     }
 
     /// The reader's database changed: the note may have been deleted or
@@ -131,10 +146,12 @@ public final class NoteEditing {
         guard stored != savedBody else { return }
         if stored == body || stored == restored {
             savedBody = stored
+            openedEmpty = false
             if problem == .changedElsewhere { problem = nil }
         } else if !isUnsaved {
             savedBody = stored
             text = found.body
+            openedEmpty = false
         } else {
             problem = .changedElsewhere
         }
@@ -164,7 +181,15 @@ public final class NoteEditing {
         savedBody = Self.trimmed(found.body)
         text = found.body
         problem = nil
-        drafts.remove(id)
+        openedEmpty = false
+        letGo()
+    }
+
+    /// The words in the field are saved, or given up: nothing need keep them.
+    private func letGo() {
+        drafts.remove(id: draftID)
+        drafts.remove(takenUp)
+        takenUp = []
     }
 
     private func save(retries: Int, replacing: Bool) {
@@ -174,7 +199,7 @@ public final class NoteEditing {
             // Typed back to what is already stored: nothing is unsaved now.
             if pendingBody == nil {
                 problem = nil
-                if earlier == nil, let id = note?.id { drafts.remove(id) }
+                letGo()
             }
             return
         }
@@ -203,7 +228,12 @@ public final class NoteEditing {
                 guard let saved = try await store.save(draft) else { return .changedElsewhere }
                 self.note = saved
                 savedBody = body
-                drafts.remove(note.id, saying: body)
+                if self.body == body {
+                    letGo()
+                } else if !takenUp.isEmpty || drafts.drafts(for: note.id).contains(where: { $0.id == draftID }) {
+                    // Newer words wait their turn, and were typed over these now.
+                    keepDraft()
+                }
                 return nil
             } catch {
                 Self.logger.error("Saving a note failed: \(String(describing: error), privacy: .public)")
@@ -227,18 +257,28 @@ public final class NoteEditing {
     }
 
     /// The screen is going away: unsaved words are kept, then written. A note
-    /// that was made by opening this screen and never written in is deleted
-    /// again, unless it is only its passage being looked at.
+    /// that was made by opening this screen and has nothing in it, never
+    /// written in or cleared again, is deleted, unless it is only its passage
+    /// being looked at.
     public func leave(toPassage: Bool = false) {
         guard phase == .editing, let store, let note else { return }
         if body.isEmpty, openedEmpty, earlier == nil, !toPassage, !note.unplaced {
+            // Kept as cleared, in case the database won't have it.
+            if isUnsaved { keepDraft() } else { letGo() }
             deleted = true
             phase = .missing
-            drafts.remove(note.id)
-            Task {
-                await settled()
-                // By then the writing may have put it under another id.
-                try? await store.discardEmptyNote(id: self.note?.id ?? note.id)
+            let previous = writing
+            writing = Task {
+                await previous?.value
+                for attempt in 0...3 {
+                    if attempt > 0 { try? await Task.sleep(for: retryPause * attempt) }
+                    do {
+                        try await store.discardEmptyNote(id: note.id, erased: savedBody)
+                        return letGo()
+                    } catch {
+                        Self.logger.error("Letting an empty note go failed: \(String(describing: error), privacy: .public)")
+                    }
+                }
             }
         } else {
             keepDraft()
@@ -248,9 +288,8 @@ public final class NoteEditing {
 
     private func keepDraft() {
         guard isUnsaved, let note else { return }
-        // Beside earlier words nobody has decided on yet, not in their place.
-        let words = [body, earlier].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n\n")
-        drafts.keep(NoteDraft(note: note, body: words, base: savedBody))
+        drafts.keep(NoteDraft(id: draftID, note: note, body: body, base: savedBody), replacing: takenUp)
+        takenUp = []
     }
 
     /// Deletes the note. It is back in the editor if that fails.
@@ -262,8 +301,9 @@ public final class NoteEditing {
         phase = .missing
         await settled()
         do {
-            try await store.deleteNote(id: self.note?.id ?? note.id)
-            drafts.remove(note.id)
+            try await store.deleteNote(id: note.id)
+            letGo()
+            drafts.remove(undecided)
         } catch {
             Self.logger.error("Deleting a note failed: \(String(describing: error), privacy: .public)")
             deleted = false
@@ -278,6 +318,8 @@ public final class NoteEditing {
     public func addEarlier() {
         guard let words = earlier else { return }
         earlier = nil
+        takenUp += undecided
+        undecided = []
         text = body.isEmpty ? words : body + "\n\n" + words
         keepDraft()
         save()
@@ -285,6 +327,7 @@ public final class NoteEditing {
 
     public func discardEarlier() {
         earlier = nil
-        if let id = note?.id { drafts.remove(id) }
+        drafts.remove(undecided)
+        undecided = []
     }
 }
