@@ -596,7 +596,8 @@ class LocalModelChoice {
   }
 
   /// The files that have passed their check, each with the checksum it was
-  /// checked against: a name can be published again with other contents.
+  /// checked against: a name can be published again with other contents. One
+  /// name has one file, so it has at most one record.
   static const checkedKey = 'local_models_checked';
   String get _checkedAs => '$fileName:$sha256';
 
@@ -605,22 +606,49 @@ class LocalModelChoice {
     return (prefs.getStringList(checkedKey) ?? const []).toSet();
   }
 
-  /// Throws when that could not be written down.
-  Future<void> _record({required bool checked}) async {
-    final passed = await _checked();
-    if (checked ? !passed.add(_checkedAs) : !passed.remove(_checkedAs)) return;
+  bool _isOfThisFile(String checkedAs) => checkedAs.startsWith('$fileName:');
+
+  /// Writes down that the file here passed as this model's, or that nothing is
+  /// known of it. Either way, whatever was on record for another file of its
+  /// name goes. Throws when that could not be written down.
+  ///
+  /// One at a time, so that a check ending as its file is let go of can't
+  /// write after it. One that has been let go of since ([goes]) writes nothing.
+  Future<void> _record({required bool checked, int? goes}) {
+    final turn = _recording.then((_) async {
+      if (checked && goes != _lettingsGo[fileName]) return;
+      await _write(checked: checked);
+    });
+    _recording = turn.catchError((_) {});
+    return turn;
+  }
+
+  static Future<void> _recording = Future.value();
+
+  Future<void> _write({required bool checked}) async {
+    final before = await _checked();
+    final after = {
+      ...before.where((entry) => !_isOfThisFile(entry)),
+      if (checked) _checkedAs,
+    };
+    if (setEquals(before, after)) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs
-        .store((prefs) => prefs.setStringList(checkedKey, passed.toList()));
+        .store((prefs) => prefs.setStringList(checkedKey, after.toList()));
   }
 
   /// The checks made or under way since Council was opened, so that everyone
   /// who asks waits for the same one.
   static final Map<String, Future<String?>> _checks = {};
 
+  /// How many times each file has been let go of. A check that was reading the
+  /// file before that has nothing to say about the one there now.
+  static final Map<String, int> _lettingsGo = {};
+
   /// What is wrong with the file here, as [problemWith] says it, or null once
   /// it has passed.
   Future<String?> _problem() => _checks[_checkedAs] ??= () async {
+        final goes = _lettingsGo[fileName];
         Map<String, String>? paths;
         try {
           paths = await files.paths(this);
@@ -630,24 +658,28 @@ class LocalModelChoice {
         final problem = await problemWith(paths);
         if (problem == null) {
           try {
-            await _record(checked: true);
+            await _record(checked: true, goes: goes);
           } catch (e) {
             // Not essential: the file is only checked once more.
             debugPrint('[local_model] no record of checking $fileName: $e');
           }
         }
+        if (goes != _lettingsGo[fileName]) return _notChecked;
         // Looked for again the next time anyone asks. A damaged file isn't:
         // it takes seconds to read, and won't mend itself.
         if (problem == _notChecked) unawaited(_checks.remove(_checkedAs));
         return problem;
       }();
 
-  /// Forgets that this file ever passed, before another takes its place.
+  /// Forgets that a file of this name ever passed, as this model's or
+  /// another's, before another takes its place, and lets no check still
+  /// reading it say so afterwards.
   ///
   /// Throws if it can't, and then the file must stay: whatever took its place
   /// would be trusted on its record if Council closed before checking it.
   Future<void> _forget() async {
-    _checks.remove(_checkedAs)?.ignore();
+    _lettingsGo[fileName] = (_lettingsGo[fileName] ?? 0) + 1;
+    _checks.removeWhere((checkedAs, _) => _isOfThisFile(checkedAs));
     await _record(checked: false);
   }
 
@@ -688,6 +720,8 @@ class LocalModelChoice {
     await _LocalModelRuntime.instance.unload(id);
     await _forget();
     await files.remove(this);
+    // Again, for a check begun while it was going.
+    await _forget();
   }
 
   /// Download and install, reporting progress 0-100.
@@ -705,6 +739,7 @@ class LocalModelChoice {
         final had = await isInstalled();
         if (!had) await isOnDevice() ? await uninstall() : await _forget();
         await files.download(this, progress.add, cancelToken);
+        if (!had) await _forget();
         // Whatever was fetched is checked, whatever is on record.
         final problem = had ? null : await _problem();
         if (problem != null) {
