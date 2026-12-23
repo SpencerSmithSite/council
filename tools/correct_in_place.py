@@ -207,11 +207,16 @@ def rights_change(conn, source_id, work):
     """(license, notes) with the terms the units file states, or None if the
     corpus already records them. `load_ccel.py` writes them in both places, and
     either being right already doesn't excuse the other."""
+    # The year of the US cut-off is the year the file was made in, less 95, so a
+    # file made again this year says another one of the same terms.
+    def same(*terms):
+        return len({re.sub(r"\b\d{4} cutoff\b", "cutoff", term or "") for term in terms}) == 1
+
     rights = work.get("rights")
     held, notes = conn.execute(
         "SELECT license, notes FROM sources WHERE id = ?", (source_id,)).fetchone()
     stated = RIGHTS_NOTE.search(notes or "")
-    if not rights or not stated or held == stated.group(1) == rights:
+    if not rights or not stated or same(held, stated.group(1), rights):
         return None
     return rights, notes[:stated.start(1)] + rights + notes[stated.end(1):]
 
@@ -246,6 +251,9 @@ def main():
     parser.add_argument("--rights", action="store_true",
                         help="write the terms the units files state over the ones "
                              "recorded, where they differ")
+    parser.add_argument("--terms-of", action="append", metavar="WORK",
+                        help="a work whose terms are known to differ; repeatable. Stops "
+                             "if any other's do, or if one of these no longer does")
     parser.add_argument("--changes", type=Path, metavar="FILE",
                         help="write everything that would change here, as JSON")
     parser.add_argument("--approved", type=Path, metavar="FILE",
@@ -253,6 +261,9 @@ def main():
                              "exactly what --changes wrote to this file")
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
+    if args.approved and args.changes:
+        # Writing the report again would approve whatever is there now.
+        parser.error("--approved is for what an earlier --changes wrote; run them apart")
     if args.approved and args.replace:
         parser.error("--approved doesn't cover what --replace rebuilds")
 
@@ -362,6 +373,13 @@ def main():
         print(f"\n{len(unmatched)} parsed works match no source (left alone):")
         for title in unmatched[:20]:
             print(f"    {title}")
+
+    if args.terms_of is not None:
+        differ = {title for _, title, _ in terms}
+        if wrong := differ ^ set(args.terms_of):
+            sys.exit("The corpus is as it was: the works with other terms aren't the ones named: "
+                     + "; ".join(f"{title} ({'not named' if title in differ else 'no change'})"
+                                 for title in sorted(wrong)))
 
     if deletions and not args.remove:
         print(f"\n{len(deletions)} units would be deleted. A re-parse that skipped "

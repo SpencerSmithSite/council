@@ -85,8 +85,12 @@ for here, and stop if a report shows something not described above.
 #    has no kept pages, so all of them are fetched afresh.
 tools/correct_published_texts.sh parse
 #    Spurgeon and Calvin, from the pages CCEL gave when they were first parsed, so
-#    that nothing but the repairs differs: put them in .cache/reformation/ of this
-#    checkout first, or every one of the 201 works is fetched afresh.
+#    that nothing but the repairs differs. PUT THOSE PAGES IN .cache/reformation/ OF
+#    THIS CHECKOUT FIRST: this step reads them and fetches nothing, and it stops
+#    where a listed work has no page. The list has 224 works and the units file of
+#    2026-12-23 has 201: if it stops, check that none of those 201 is among the ones
+#    it names, and only then run it again with ALLOW_FEWER=1 in front. The TOTAL it
+#    prints has to say 201 works, as before.
 python3 tools/ingest_reformation.py parse
 python3 tools/apply_errata.py --units tools/data/reformation_units.json --write
 #    Has to print "In formâ pauperis", once.
@@ -102,7 +106,7 @@ tools/correct_published_texts.sh check
 #    has each changed one whole, as it was and as it will be, with its number, and
 #    the terms and notes of each work whose terms change. READ BOTH. There should
 #    be 13 works "whose units file states other terms", the ones listed under
-#    *Terms that change* below, and no others. In `adventist_holiness` and
+#    *Terms that change* below, and it stops if there is any other, or one fewer. In `adventist_holiness` and
 #    `reformation` only the 13 works above should change, and only in their
 #    punctuation, but for "formâ" in Spurgeon's volume 18. The works that "match
 #    no source" are withdrawn ones that share those files.
@@ -144,6 +148,10 @@ For the other seven the notes already have the right terms, and only the licence
 field beside them is brought into line: the Council of Trent, the Augsburg
 Confession, its Apology, the Smalcald Articles, the Westminster Shorter and Larger
 Catechisms, and the Thirty-Nine Articles.
+
+Ninety-five more, in `reformation`, state the year of the US cut-off (publication
+plus 95 years), which was 1929 when they were parsed and is later now. The terms are
+the same, so that year alone is not reported or rewritten.
 
 **The bundled core stays as it is.** It holds only the King James, which nothing
 here changes, so the committed `assets/theology.db.gz` is restored and

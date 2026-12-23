@@ -34,6 +34,18 @@ done
 REFORMATION="${REFORMATION:-tools/data/reformation_units.json}"
 UNITS+=(--units "$REFORMATION")
 
+# The works whose recorded terms are known to be wrong; the handoff says how.
+TERMS=()
+for title in "Summa Theologiae: Prima Pars" "Summa Theologiae: Prima Secundae" \
+    "Summa Theologiae: Secunda Secundae" "Summa Theologiae: Tertia Pars" \
+    "Summa Theologiae: Supplementum" "Luther's Small Catechism" \
+    "The Canons and Decrees of the Council of Trent" "The Augsburg Confession" \
+    "The Apology of the Augsburg Confession" "The Smalcald Articles" \
+    "The Westminster Shorter Catechism" "The Westminster Larger Catechism" \
+    "The Thirty-Nine Articles of Religion"; do
+  TERMS+=(--terms-of "$title")
+done
+
 stop() { echo "STOP: $*" >&2; exit 1; }
 
 # last id|passages|works
@@ -117,7 +129,8 @@ case "${1:-}" in
     begin report
     repaired_units
     unchanged_corpus
-    python3 tools/correct_in_place.py --db "$DB" "${UNITS[@]}" --changes "$WORK/changes.json"
+    python3 tools/correct_in_place.py --db "$DB" "${UNITS[@]}" "${TERMS[@]}" \
+      --changes "$WORK/changes.json"
     echo "Read the report above and $WORK/changes.json before \"write\"."
     finish report
     ;;
@@ -127,7 +140,7 @@ case "${1:-}" in
     unchanged_corpus
     # Only what was read is written, terms and numbers too. The tool compares and
     # writes in one go, from one reading of the units files.
-    python3 tools/correct_in_place.py --db "$DB" "${UNITS[@]}" --remove --rights \
+    python3 tools/correct_in_place.py --db "$DB" "${UNITS[@]}" "${TERMS[@]}" --remove --rights \
       --approved "$WORK/changes.json" --write \
       || stop "see above; if the changes are not the ones reported, run \"report\" again and read them"
     finish write

@@ -38,6 +38,7 @@ import argparse
 import re
 import sys
 import zipfile
+from datetime import date
 from html import unescape
 from pathlib import Path
 
@@ -239,93 +240,107 @@ def parse_book(usfm):
 OWN_TEXT = re.compile(r"bible|translation|version|text|edition")
 FILLER = set("this the our holy bible translation version text edition of in into from "
              "english modern god's word scripture scriptures entire whole complete".split())
+HEADING = set("copyright licence license notice information statement and".split())
+DATE = (r"(?:(?:\d{1,2}(?:st|nd|rd|th)?(?: of)? )?(?:january|february|march|april|may|june|july|"
+        r"august|september|october|november|december) (?:\d{1,2}(?:st|nd|rd|th)?,? )?)?(?P<year>\d{4})")
 GIVEN = re.compile(
-    r"(?P<of>.+?) (?:is|are|was|were|has been|have been)(?: now| hereby| entirely| also)?"
-    r" (?:in|(?:dedicated|released|placed|given|committed)(?: \w+)? (?:to|in|into)) the public domain"
-    r"(?: worldwide| everywhere| in the (?:usa?|united states)(?: of america)?| as of [\w ,]+"
-    r"| on [\w ,]+| since [\w ,]+)?")
-# "The World English Bible is a Public Domain translation of the Holy Bible."
-IS_ONE = re.compile(r"(?P<of>.+?) is an? public domain (?:modern |english )*"
-                    r"(?:bible|translation|version|text|edition)\b.*")
-# What takes it back, or leaves it open, in a sentence that names the public domain.
-DENIED = re.compile(r"\b(?:no|not|never|nor|none|neither|cannot|without|if|unless|until|"
-                    r"disputed|doubtful|unclear|uncertain|unknown|pending|formerly)\b|n't\b")
-RESERVED = re.compile(r"\bcopyrighted\b|\u00a9|\brights (?:\w+ ){0,3}(?:reserved|retained)\b|"
-                      r"\b(?:reserves?|retains?) (?:\w+ ){0,3}rights\b|"
-                      r"\bcopyright (?:\(c\)|\d{4}|by\b|held\b|holders?\b|belongs\b)")
-# What limits it in a sentence of its own, wherever on the page that stands: "This
-# does not apply to this translation." What else a page asks is no limit: that a
-# changed text not go by the same name.
-SCOPE = re.compile(r"\b(?:appl(?:y|ies|ied|icable)|cover(?:s|ed)?|extends?|includ(?:e[sd]?|ing)|true|"
-                   r"valid|case|so|permi(?:t\w*|ssion)|licen[cs]\w*|rights?|free(?:ly)?|public|"
-                   r"cop(?:y\w*|ied|ies)|reproduc\w+|(?:re)?distribut\w+|(?:re)?publish\w*|sell|"
-                   r"sold|us(?:es?|ed|ing)|outside|countr(?:y|ies))\b")
-LIMITED = re.compile(r"\b(?:except\w*|exclud\w*|other than|apart from|incorrect|untrue|false|"
-                     r"mistaken|wrong|outdated|withdrawn|revoked|superseded)\b|"
-                     r"^(?:this|that|it|which)\b.*\b(?:applie[sd]|refer(?:s|red)|relate[sd]|"
-                     r"cover(?:s|ed)|extend(?:s|ed)|concern(?:s|ed))\b")
-NO_NEED = re.compile(r"\b(?:(?:do not|don't) (?:need|have to)|need not|without asking)"
-                     r"(?: \w+){0,3} permission\b")
+    r"(?P<of>.+?) (?:is|are)(?: not copyrighted,? and is)?(?: now| entirely| also)? in the public domain"
+    r"(?: worldwide| everywhere)?|"
+    r"(?P<by>.+?) (?:is|are|was|were|has been|have been)(?: now| hereby| entirely| also)?"
+    r" (?:dedicated|released|placed|given|committed)(?: (?:fully|wholly|entirely|freely))? (?:to|in|into)"
+    rf" the public domain(?: worldwide| everywhere)?(?: (?:as of|on|since|in) {DATE})?")
+# "The World English Bible is a Public Domain (no copyright) translation of the Holy Bible."
+IS_ONE = re.compile(r"(?P<of>.+?) is an? public domain (?:no copyright )?(?:modern |english )*"
+                    r"(?:bible|translation|version|text|edition)(?: of the (?:holy )?bible)?")
+# What a page may say beside that. Somebody has read each of these and found that it
+# takes nothing back, and each has a test. NAME is any of the edition's own names.
+ALSO_SAID = (
+    r"(?:that|this) means that it is not copyrighted",
+    r"you (?:do not|don't) need to ask for permission to copy it",
+    r"all we ask is that if you change the actual text(?: of (?:the )?NAME)? in any way, "
+    r"you not call the result (?:the )?NAME(?: any more)?",
+    r"(?:the holy bible, )?(?:NAME,? )+is produced in cooperation with bible hub, discovery bible, "
+    r"openbible\.com,? and the berean bible translation committee",
+)
 BLOCK_END = re.compile(r"</?(?:p|h\d|div|li|ul|ol|table|tr|t[dh]|title|br|hr|section|blockquote)\b[^>]*>",
                        re.I)
 
 
-def is_limit(sentence):
-    """Whether a sentence takes back or narrows what the page says elsewhere."""
-    rest = NO_NEED.sub(" ", sentence)
-    return bool(LIMITED.search(rest) or
-                SCOPE.search(rest) and re.search(rf"{DENIED.pattern}|\bonly\b", rest))
+def without_names(subject, names):
+    for name in sorted((name.lower() for name in names), key=len, reverse=True):
+        subject = re.sub(rf"\b{re.escape(name)}\b", " ", subject)
+    return subject
+
+
+def is_only(words, known):
+    """Whether there is nothing in `words` but `known` ones, figures included."""
+    return set(re.sub(r"[,:]", " ", words).split()) <= known
 
 
 def is_own_text(subject, names, by_name=False):
     """Whether the subject of a sentence is the text itself, by name or (unless
     `by_name`) as "this translation", and nothing beside it."""
-    rest, named = subject, False
-    for name in sorted((name.lower() for name in names), key=len, reverse=True):
-        rest, found = re.subn(rf"\b{re.escape(name)}\b", " ", rest)
-        named = named or found > 0
-    words = re.findall(r"[^\W\d]+(?:'\w+)?", rest)
-    known = named or not by_name and bool(OWN_TEXT.search(subject))
-    return known and set(words) <= FILLER
+    rest = without_names(subject, names)
+    named = rest != subject
+    return ((named or not by_name and bool(OWN_TEXT.search(subject)))
+            and is_only(rest, FILLER))
 
 
-def states_public_domain(page, names=()):
-    """Whether a licence page gives its own text to the public domain.
+def unread(page, names=()):
+    """What keeps a licence page from giving its own text to the public domain:
+    the sentences nobody has read yet, and a line saying so if nothing gives it.
 
-    One plain statement that the text (one of `names`, or "this Bible") is in it
-    or has been given to it, and nothing on the page that takes that back or
-    limits it. "Public Domain" by itself says so only right under the edition's
-    own name. A page that only mentions the public domain, says it of something
-    else or of nothing named, or claims rights beside it is refused, whatever it
-    may mean: it is for a person to read.
+    It has to be plainly said that the text (one of `names`, or "this Bible") is
+    in the public domain or has been given to it. "Public Domain" by itself says
+    so only right under the edition's own name. And every other sentence has to
+    be a heading or one of ALSO_SAID. A list of the words that take a gift back
+    never ends ("Commercial use is prohibited", "This claim is disputed"), so
+    whatever isn't known to be harmless is for a person to read.
     """
-    words = unescape(re.sub(r"<[^>]+>", " ", BLOCK_END.sub(" . ", page)))
+    words = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", page)
+    words = unescape(re.sub(r"<[^>]+>", " ", BLOCK_END.sub(" . ", words)))
     words = re.sub(r"[\u2018\u2019]", "'", words)
     words = re.sub(r"[()\[\]\"*\u201c\u201d\u2122\u00ae]", " ", words)
     words = re.sub(r"\s+", " ", words).lower()
-    # "It is not copyrighted, and is in the public domain" denies nothing.
-    words = re.sub(r"\b(?:is |are )?(?:not|no|never|without|nor)(?: \w+){0,2} copyright\w*"
-                   r"(?:,? and(?= is\b))?", " ", words)
-    if RESERVED.search(words):
-        return False
-    stated, before = False, ""
-    for sentence in (re.sub(r"\s+", " ", s).strip(" ,:") for s in re.split(r"[.!?;]", words)):
-        if not sentence:
-            continue
-        above, before = before, sentence
-        if is_limit(sentence):
-            return False
-        if "public domain" not in sentence:
-            continue
-        if DENIED.search(sentence):
-            return False
+    name = "|".join(re.escape(name.lower()) for name in sorted(names, key=len, reverse=True))
+    also_said = [re.compile(said.replace("NAME", f"(?:{name})")) for said in ALSO_SAID
+                 if name or "NAME" not in said]
+
+    def gives(sentence, above):
         bare = re.fullmatch(r"(it is )?(?:in the )?public domain", sentence)
         if bare:
-            stated = stated or is_own_text(above, names, by_name=not bare[1])
+            return is_own_text(above, names, by_name=not bare[1])
+        if said := GIVEN.fullmatch(sentence):
+            return (is_own_text(said["of"] or said["by"], names)
+                    and int(said["year"] or 0) <= date.today().year)
+        said = IS_ONE.fullmatch(sentence)
+        return bool(said) and is_own_text(said["of"], names)
+
+    given, strange, above = False, [], ""
+    for sentence in re.split(r"[.!?;](?=\s|$)", words):
+        sentence = re.sub(r"\s+", " ", sentence).replace(" ,", ",").strip(" ,:")
+        if not sentence:
             continue
-        said = GIVEN.fullmatch(sentence) or IS_ONE.fullmatch(sentence)
-        stated = stated or bool(said and is_own_text(said["of"].strip(" ,"), names))
-    return stated
+        if gives(sentence, above):
+            given = True
+        elif not (is_only(without_names(sentence, names), FILLER | HEADING)
+                  or any(said.fullmatch(sentence) for said in also_said)):
+            strange.append(sentence)
+        above = sentence
+    return strange if given else [*strange, "(nothing says the text is in the public domain)"]
+
+
+def states_public_domain(page, names=()):
+    """Whether a licence page gives its own text to the public domain, and says
+    nothing else that hasn't been read."""
+    return not unread(page, names)
+
+
+def refuse(name, faults):
+    sys.exit(f"REFUSED: {name} doesn't say the text is in the public domain, plainly and "
+             f"with nothing beside it that nobody has read, which is what EDITIONS records "
+             f"for it. Read the page. Where it does say so, add what is harmless here to "
+             f"ALSO_SAID, with a test:\n" + "\n".join(f"  - {fault}" for fault in faults))
 
 
 def names_of(ebible_id):
@@ -348,13 +363,8 @@ def check_licence(zf, names=()):
         sys.exit("REFUSED: the zip has no copyright page, so nothing says "
                  "what its licence is.")
     for name in pages:
-        if states_public_domain(zf.read(name).decode("utf-8", "replace"), names):
-            return
-    sys.exit(f"REFUSED: {', '.join(pages)} doesn't say the text is in the "
-             f"public domain, plainly and with nothing against it, which is what "
-             f"EDITIONS records for it. Read the page. If it does say so, in "
-             f"words this doesn't know, teach them to states_public_domain with "
-             f"the sentence as a test.")
+        if faults := unread(zf.read(name).decode("utf-8", "replace"), names):
+            refuse(name, faults)
 
 
 def build(ebible_id):
@@ -369,10 +379,11 @@ def build(ebible_id):
         if "terms" in meta:
             # The publisher's own page, saved by --fetch.
             terms = CACHE / f"{ebible_id}_terms.htm"
-            if not terms.exists() or not states_public_domain(
-                    terms.read_text(encoding="utf-8", errors="replace"), names_of(ebible_id)):
-                sys.exit(f"REFUSED: no saved terms page gives {ebible_id} to the "
-                         f"public domain; run with --fetch.")
+            if not terms.exists():
+                sys.exit(f"REFUSED: no saved terms page for {ebible_id}; run with --fetch.")
+            if faults := unread(terms.read_text(encoding="utf-8", errors="replace"),
+                                names_of(ebible_id)):
+                refuse(terms.name, faults)
         else:
             check_licence(zf, names_of(ebible_id))
         order = list(BOOKS)

@@ -236,6 +236,45 @@ class CorrectingTheCorpus(unittest.TestCase):
         self.assertEqual(self.rows("SELECT license FROM sources"), [("Edition of 1920",)])
         self.assertEqual(len(self.rows("SELECT id FROM content_units")), 3)
 
+    def test_a_report_is_never_approved_as_it_is_made(self):
+        report = self.folder / "changes.json"
+        self.run_tool("--changes", str(report))
+        read = report.read_bytes()
+        before = self.db.read_bytes()
+        with self.assertRaises(SystemExit), mock.patch("sys.stderr"):
+            self.run_tool("--remove", "--rights", "--changes", str(report), "--approved",
+                          str(report), "--write", rights="Changed after approval")
+        self.assertEqual((report.read_bytes(), self.db.read_bytes()), (read, before))
+
+    def test_a_later_cutoff_year_is_not_a_change_of_terms(self):
+        stated = "The author died in 1892, before the {} cutoff; CCEL states no rights"
+        conn = sqlite3.connect(self.db)
+        conn.execute("UPDATE sources SET license = ?, notes = ?",
+                     (stated.format(1929), f"A | Rights: {stated.format(1929)} | B"))
+        conn.commit()
+        conn.close()
+        report = self.folder / "changes.json"
+
+        def terms(rights):
+            self.run_tool("--changes", str(report), rights=rights)
+            return len(json.loads(report.read_text(encoding="utf-8"))["terms"])
+        self.assertEqual(terms(stated.format(1931)), 0)
+        # Any other year, and any other word, still is one.
+        self.assertEqual(terms(stated.format(1931).replace("1892", "1893")), 1)
+        self.assertEqual(terms(stated.format(1931).replace("no rights", "its rights")), 1)
+
+    def test_terms_of_any_other_work_stop_it(self):
+        before = self.db.read_bytes()
+        self.run_tool("--terms-of", "Decrees")
+        for named, rights in ((["Canons"], "Edition of 1920"),
+                              (["Decrees", "Canons"], "Edition of 1920"),
+                              (["Decrees"], "Edition of 1947")):
+            with self.assertRaises(SystemExit) as stop:
+                self.run_tool(*(part for title in named for part in ("--terms-of", title)),
+                              "--remove", "--rights", "--write", rights=rights)
+            self.assertIn(named[-1], str(stop.exception))
+            self.assertEqual(self.db.read_bytes(), before)
+
     def test_a_number_changed_by_itself_is_reported(self):
         self.run_tool("--remove", "--write")
         report = self.folder / "changes.json"
@@ -434,7 +473,9 @@ class KeepingToTheText(unittest.TestCase):
         with TemporaryDirectory() as folder:
             cache, path = Path(folder), Path(folder) / "units.json"
             (cache / name).write_text(ccel_export(title, creator, line * 40), encoding="utf-8")
-            with mock.patch.multiple(ingest_reformation, CACHE=cache, UNITS=path), \
+            works = [entry for entry in ingest_reformation.WORKS
+                     if name == f"{entry[0]}__{entry[1]}.txt"]
+            with mock.patch.multiple(ingest_reformation, CACHE=cache, UNITS=path, WORKS=works), \
                     mock.patch("builtins.print"):
                 ingest_reformation.parse()
             return json.loads(path.read_text(encoding="utf-8"))[0]["units"][0]["content"]
@@ -462,6 +503,37 @@ class KeepingToTheText(unittest.TestCase):
             "Spurgeon, Charles Haddon (1834-1892)",
             "It was, as the law writers say, 'In form\x83 pauperis,' after the style. ")
         self.assertIn("'In form\u00e2 pauperis,'", content)
+        # As CCEL's file has it, broken over two lines, and in the other place too.
+        for wrapped in ("In\n   form\x83 pauperis", "In form\x83\r\n   pauperis"):
+            content = self.parsed_reformation(
+                "spurgeon__sermons18.txt", "Spurgeon's Sermons Volume 18: 1872",
+                "Spurgeon, Charles Haddon (1834-1892)",
+                f"It was, as the law writers say, '{wrapped},' after the style. ")
+            self.assertIn("'In form\u00e2 pauperis,'", " ".join(content.split()))
+            self.assertNotIn("\u0192", content)
+
+    def test_a_repair_that_finds_nothing_to_repair_stops_the_parse(self):
+        with self.assertRaises(SystemExit):
+            self.parsed_reformation(
+                "spurgeon__sermons18.txt", "Spurgeon's Sermons Volume 18: 1872",
+                "Spurgeon, Charles Haddon (1834-1892)",
+                "It was, as the law writers say, 'In form\u0192 pauperis,' after the style. ")
+
+    def test_a_work_with_no_page_stops_the_parse(self):
+        with TemporaryDirectory() as folder:
+            cache, path = Path(folder), Path(folder) / "units.json"
+            (cache / "spurgeon__sermons31.txt").write_text(ccel_export(
+                "Spurgeon's Sermons Volume 31: 1885", "Spurgeon, Charles Haddon (1834-1892)",
+                "It is a great change. " * 200), encoding="utf-8")
+            with mock.patch.multiple(ingest_reformation, CACHE=cache, UNITS=path), \
+                    mock.patch("builtins.print"):
+                with mock.patch.dict(os.environ, {"ALLOW_FEWER": "0"}), \
+                        self.assertRaises(SystemExit):
+                    ingest_reformation.parse()
+                self.assertFalse(path.exists())
+                with mock.patch.dict(os.environ, {"ALLOW_FEWER": "1"}):
+                    ingest_reformation.parse()
+                self.assertEqual(len(json.loads(path.read_text(encoding="utf-8"))), 1)
 
     def test_gutenbergs_plainer_brethren_files_are_refused(self):
         def parse(number, line):
@@ -550,7 +622,28 @@ class KeepingToTheText(unittest.TestCase):
                          "The notes are excluded.", "This page is outdated.",
                          "You may not copy it without asking for permission.",
                          "Do not use it outside the United States.",
-                         "If you live in another country, its rights are held there."))):
+                         "If you live in another country, its rights are held there.",
+                         # Words no list of refusals would have thought of.
+                         "Commercial use is prohibited.",
+                         "Permission is required for redistribution.",
+                         "This claim is disputed.",
+                         "This statement is limited to the Old Testament.",
+                         "Ask the publisher first.", "Personal study only.",
+                         "Royalties are due on printed copies.",
+                         "The New Testament belongs to another society.",
+                         "See the terms of use.", "Copyright 2020 by a society.",
+                         "All we ask is that you pay for each copy.",
+                         "That means that it is not copyrighted in some countries.",
+                         # Even what gives another thing away needs reading.
+                         "The original is in the public domain.")),
+                     "This Bible is in the public domain in Canada.",
+                     "This Bible is in the public domain for personal use.",
+                     "This Bible is in the public domain as of 1 January 2990.",
+                     "This Bible is in the public domain since the New Testament is.",
+                     "This Bible was in the public domain.",
+                     "This Bible has been dedicated partly to the public domain.",
+                     "This Bible is a public domain translation with new notes.",
+                     "This Bible is a public domain text in some countries."):
             self.assertFalse(ingest_usfm.states_public_domain(
                 page, ingest_usfm.names_of("eng-web")), page)
         for refused in (
@@ -581,6 +674,14 @@ class KeepingToTheText(unittest.TestCase):
                                  "all other rights.")):
             with self.assertRaises(SystemExit):
                 ingest_usfm.check_licence(refused)
+        # Every page has to say so, and whoever reads the refusal is shown why.
+        with self.assertRaises(SystemExit) as stopped:
+            ingest_usfm.check_licence(archive(
+                copr_htm="This Bible is in the public domain.",
+                license_htm="This Bible is in the public domain. Ask the publisher first."))
+        self.assertIn("license.htm", str(stopped.exception))
+        self.assertIn("- ask the publisher first", str(stopped.exception))
+        self.assertNotIn("- this bible", str(stopped.exception))
 
     def test_a_bible_is_known_by_its_own_name(self):
         said = {
@@ -588,13 +689,17 @@ class KeepingToTheText(unittest.TestCase):
                        "English translation of the Holy Bible.",
             "eng-asv": "<h1>The Holy Bible</h1><h2>American Standard Version</h2><p>Public Domain</p>",
             "bsb": "The Holy Bible, Berean Standard Bible, BSB is produced in cooperation with "
-                   "a committee. This text of God\u2019s Word has been dedicated to the public domain.",
+                   "Bible Hub, Discovery Bible, OpenBible.com, and the Berean Bible Translation "
+                   "Committee. This text of God\u2019s Word has been dedicated to the public domain.",
         }
         for edition, page in said.items():
             names = ingest_usfm.names_of(edition)
             self.assertTrue(ingest_usfm.states_public_domain(page, names), edition)
         self.assertTrue(ingest_usfm.states_public_domain(
             "The World English Bible\u2122 is in the Public Domain.", ingest_usfm.names_of("eng-web")))
+        for given in ("on April 30, 2023", "as of 30 April 2023", "in 2023", "worldwide"):
+            self.assertTrue(ingest_usfm.states_public_domain(
+                f"This text has been dedicated to the public domain {given}."), given)
         # What it asks of others is no limit to it.
         self.assertTrue(ingest_usfm.states_public_domain(
             "<title>World English Bible</title><p>Public Domain</p><p>You do not need to ask for "

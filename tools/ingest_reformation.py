@@ -807,7 +807,8 @@ def fetch():
 
 
 # Characters CCEL's own files have wrong, by work: what is there, and what the
-# book has. Only what cannot be told from the character alone belongs here.
+# book has. Only what cannot be told from the character alone belongs here. A
+# space stands for any run of them, line ends included.
 MISREAD = {
     # Psalm 2:9. One closing quotation mark, whose three UTF-8 bytes were read
     # as three characters.
@@ -825,12 +826,27 @@ def repaired(text, entry):
     characters, which a reader sees as nothing at all.
     """
     for wrong, right in MISREAD.get(entry[:2], ()):
-        text = text.replace(wrong, right)
+        # The file breaks its lines wherever they fall, and keeps them so.
+        text, found = re.subn(
+            r"(\s+)".join(map(re.escape, wrong.split(" "))),
+            lambda match: "".join(
+                word + space for word, space in zip(right.split(" "), [*match.groups(), ""])),
+            text)
+        if not found and not re.search(r"\s+".join(map(re.escape, right.split(" "))), text):
+            sys.exit(f"REFUSED: {'/'.join(entry[:2])} has neither {wrong!r} nor {right!r}. "
+                     f"Look the passage up and correct MISREAD.")
     return pg.repair_control_characters(text, "/".join(entry[:2]))
 
 
 def parse():
     records, skipped = [], []
+    missing = [entry for entry in WORKS if not path_for(entry).exists()]
+    if missing and not units_file.fewer_allowed():
+        sys.exit(f"{len(missing)} of {len(WORKS)} works have no page in {CACHE}: "
+                 + ", ".join("/".join(entry[:2]) for entry in missing[:10])
+                 + (", …" if len(missing) > 10 else "")
+                 + "\nFetch them, or put the kept pages there. If they can't be had, "
+                   "parse without them with ALLOW_FEWER=1.")
 
     for entry in WORKS:
         path = path_for(entry)
