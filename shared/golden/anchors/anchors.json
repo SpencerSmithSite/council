@@ -1,5 +1,5 @@
 {
-  "comment": "Inputs: hand-written cases, then annotations made on units as they read before the corpus v19 corrections, with the units as they read after. Outputs written by test/anchors_golden_test.dart (--dart-define=UPDATE_GOLDENS=true) from lib/src/reader/annotation_anchors.dart. Checked by that test and by apple/CouncilCore AnchorsGoldenTests. See README.md beside this file.",
+  "comment": "Inputs: hand-written cases, then annotations made on units as they read before the corpus v19 corrections, with the units as they read after, and on Geneva Bible chapters as they read before and after their misprints were corrected. Outputs written by test/anchors_golden_test.dart (--dart-define=UPDATE_GOLDENS=true) from lib/src/reader/annotation_anchors.dart. Checked by that test and by apple/CouncilCore AnchorsGoldenTests. See README.md beside this file.",
   "cases": [
     {
       "id": "unchanged-verses",
@@ -4582,6 +4582,683 @@
           "result": [
             0,
             493
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-geneva-exodus-5",
+      "why": "Marks made on the Geneva Bible as published in corpus v23, whose verses were then corrected at both ends of the quote or read like another verse of the chapter. The reference names the verses.",
+      "content": "1. Then afterwarde Moses and Aaron went and said to Pharaoh, Thus saith the Lord God of Israel, Let my people go, that they may celebrate a feast vnto me in the wildernesse.\n2. And Pharaoh saide, Who is the Lord, that I should heare his voyce, and let Israel go? I knowe not the Lord, neither will I let Israel goe.\n3. And they saide, We worship the God of the Ebrewes: we pray thee, let vs goe three daies iourney in the desert, and sacrifice vnto the Lord our God, least he bring vpon vs the pestilence or sword.\n4. Then saide the King of Egypt vnto them, Moses and Aaron, why cause ye the people to cease from their workes? get you to your burdens.\n5. Pharaoh saide furthermore, Behold, much people is nowe in the lande, and ye make them leaue their burdens.\n6. Therefore Pharaoh gaue commandement the same day vnto the taskemasters of the people, and to their officers, saying,\n7. Ye shall giue the people no more strawe, to make bricke (as in time past) but let them goe and gather them strawe them selues:\n8. Notwithstanding lay vpon them the nomber of bricke, which they made in time past, diminish nothing thereof: for they be idle, therefore they crie, saying, Let vs go to offer sacrifice vnto our God.\n9. Lay more worke vpon the men, and cause them to do it, and let them not regard vaine words.\n10. Then went the taskemasters of the people and their officers out, and tolde the people, saying, Thus saith Pharaoh, I will giue you no more strawe.\n11. Goe your selues, get you strawe where yee can finde it, yet shall nothing of your labour bee diminished.\n12. Then were the people scattered abroade throughout all the land of Egypt, for to gather stubble in steade of strawe.\n13. And the taskemasters hasted them, saying, Finish your dayes worke euery dayes taske, as ye did when ye had strawe.\n14. And the officers of the children of Israel, which Pharaohs taskemasters had set ouer them, were beaten, and demanded, Wherefore haue ye not fulfilled your taske in making bricke yesterday and to daye, as in times past?\n15. Then the officers of the children of Israel came, and cryed vnto Pharaoh, saying, Wherfore dealest thou thus with thy seruants?\n16. There is no strawe giuen to thy seruantes, and they say vnto vs, Make bricke: and loe, thy seruants are beaten, and thy people is blamed.\n17. But he said, Ye are to much idle: therfore ye say, Let vs goe to offer sacrifice to the Lord.\n18. Goe therefore nowe and worke: for there shall no strawe be giuen you, yet shall yee deliuer the whole tale of bricke.\n19. Then the officers of the children of Israel sawe them selues in an euill case, because it was saide, Ye shall diminish nothing of your bricke, nor of euery dayes taske.\n20. And they met Moses and Aaron, which stood in their way as they came out from Pharaoh,\n21. To whom they said, The Lord looke vpon you and iudge: for yee haue made our sauour to stinke before Pharaoh and before his seruants, in that ye haue put a sword in their hand to slay vs.\n22. Wherefore Moses returned to the Lord, and saide, Lord, why hast thou afflicted this people? wherefore hast thou thus sent me?\n23. For since I came to Pharaoh to speake in thy Name, he hath vexed this people, and yet thou hast not deliuered thy people.",
+      "annotations": [
+        {
+          "start": 1012,
+          "end": 1304,
+          "quote": "Notwithstanding lay vpon them the nober of bricke, which they made in time past, diminish nothing thereof: for they be idle, therefore they crie, saying, Let vs go to offer sacrifice vnto our God. Lay more worke vpon the men, and cause them to do it, and let the not regard vaine words.",
+          "reference": "Exodus 5:8, 9",
+          "result": [
+            1012,
+            1306
+          ]
+        },
+        {
+          "start": 882,
+          "end": 1304,
+          "quote": "Ye shall giue the people no more strawe, to make bricke (as in time past) but let them goe and gather them strawe them selues: … Lay more worke vpon the men, and cause them to do it, and let the not regard vaine words.",
+          "reference": "Exodus 5:7, 9",
+          "result": [
+            882,
+            1306
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-geneva-numbers-1",
+      "why": "Marks made on the Geneva Bible as published in corpus v23, whose verses were then corrected at both ends of the quote or read like another verse of the chapter. The reference names the verses.",
+      "content": "1. The Lord spake againe vnto Moses in the wildernesse of Sinai, in the Tabernacle of the Congregation, in the first day of the second moneth, in the second yere after they were come out of the land of Egypt, saying,\n2. Take ye the summe of all the Congregation of the children of Israel, after their families, and housholdes of their fathers with the nomber of their names: to wit, all the males, man by man:\n3. From twentie yere olde and aboue, all that go forth to the warre in Israel, thou and Aaron shall number them, throughout their armies.\n4. And with you shalbe men of euery tribe, such as are the heads of the house of their fathers.\n5. And these are the names of the men that shall stand with you, of the tribe of Reuben, Elizur, the sonne of Shedeur:\n6. Of Simeon, Shelumiel the sonne of Zurishaddai:\n7. Of Iudah, Nahshon the sonne of Amminadab:\n8. Of Issachar, Nethaneel, the sonne of Zuar:\n9. Of Zebulun, Eliab, the sonne of Helon:\n10. Of the children of Ioseph: of Ephraim, Elishama the sonne of Ammihud: of Manasseh, Gamliel, the sonne of Pedahzur:\n11. Of Beniamin, Abida the sonne of Gideoni:\n12. Of Dan, Ahiezer, the sonne of Ammishaddai:\n13. Of Asher, Pagiel, the sonne of Ocran:\n14. Of Gad, Eliasaph, the sonne of Deuel:\n15. Of Naphtali, Ahira the sonne of Enan.\n16. These were famous in the Congregation, princes of the tribes of their fathers, and heads ouer thousands in Israel.\n17. Then Moses and Aaron tooke these men which are expressed by their names.\n18. And they called all the Congregation together, in the first day of the second moneth, who declared their kindreds by their families, and by the houses of their fathers, according to the nomber of their names, from twentie yere olde and aboue, man by man.\n19. As the Lord had commanded Moses, so he nombred them in the wildernesse of Sinai.\n20. So were the sonnes of Reuben Israels eldest sonne by their generations, by their families, and by the houses of their fathers, according to the nomber of their names, man by man euery male from twentie yere olde and aboue, as many as went forth to warre:\n21. The nomber of them, I say, of the tribe of Reuben, was sixe and fourtie thousande, and fiue hundreth.\n22. Of the sonnes of Simeon by their generations, by their families, and by the houses of their fathers, the summe therof by the nomber of their names, man by man, euery male from twentie yeere olde and aboue, all that went forth to warre:\n23. The summe of them, I say, of the tribe of Simeon was nine and fiftie thousande, and three hundreth.\n24. Of the sonnes of Gad by their generations, by their families, and by the houses of their fathers, according to the nomber of their names, from twentie yere olde and aboue, all that went forth to warre:\n25. The number of them, I say, of the tribe of Gad was fiue and fourtie thousand, and six hundreth and fiftie.\n26. Of the sonnes of Iudah by their generations, by their families, and by the houses of their fathers, according to the nomber of their names, from twentie yere olde and aboue, all that went forth to warre:\n27. The nomber of them, I say, of the tribe of Iudah was three score and fourteene thousande, and sixe hundreth.\n28. Of the sonnes of Issachar by their generations, by their families, and by the houses of their fathers, according to the nomber of their names, from twentie yeere olde and aboue, all that went forth to warre:\n29. The nomber of them also of the tribe of Issachar was foure and fiftie thousande and foure hundreth.\n30. Of the sonnes of Zebulun by their generations, by their families, and by the houses of their fathers, according to the number of their names, from twentie yeere olde and aboue, all that went foorth to warre:\n31. The nomber of them also of the tribe of Zebulun was seuen and fiftie thousand and foure hundreth.\n32. Of the sonnes of Ioseph, namely of the sonnes of Ephraim by their generations, by their families, and by the houses of their fathers, according to the nomber of their names, from twentie yeere olde and aboue, all that went foorth to warre:\n33. The nomber of them also of the tribe of Ephraim was fourtie thousande and fiue hundreth.\n34. Of the sonnes of Manasseh by their generations, by their families, and by the houses of their fathers, according to the nomber of their names, from twentie yeere olde and aboue, all that went foorth to warre:\n35. The nomber of them also of ye tribe of Manasseh was two and thirtie thousand and two hundreth.\n36. Of the sonnes of Beniamin by their generations, by their families, and by the houses of their fathers, according to the nomber of their names, from twentie yeere olde and aboue, all that went foorth to warre:\n37. The nomber of them also of the tribe of Beniamin was fiue and thirtie thousande and foure hundreth.\n38. Of the sonnes of Dan by their generations, by their families, and by the houses of their fathers, according to the nomber of their names, from twentie yeere olde and aboue, all that went foorth to warre:\n39. The nomber of them also of ye tribe of Dan was three score and two thousand and seuen hundreth.\n40. Of the sonnes of Asher by their generations, by their families, and by the houses of their fathers, according to the number of their names, from twentie yeere olde and aboue, all that went foorth to warre:\n41. The nomber of them also of ye tribe of Asher was one and fourtie thousand and fiue hundreth.\n42. Of the children of Naphtali, by their generations, by their families, and by the houses of their fathers, according to the nomber of their names, from twentie yeere olde and aboue, all that went to the warre:\n43. The nomber of them also of the tribe of Naphtali, was three and fiftie thousand, and foure hundreth.\n44. These are the summes which Moses, and Aaron nombred, and the Princes of Israel, the twelue men, which were euery one for the house of their fathers.\n45. So this was all the summe of the sonnes of Israel, by the houses of their fathers, from twenty yeere olde and aboue, all that went to the warre in Israel,\n46. And all they were in nomber sixe hundreth and three thousande, fiue hundreth and fiftie.\n47. But the Leuites, after the tribes of their fathers were not nombred among them.\n48. For the Lord had spoken vnto Moses, and said,\n49. Onely thou shalt not number the tribe of Leui, neither take the summe of them among the children of Israel:\n50. But thou shalt appoynt the Leuites ouer the Tabernacle of the Testimonie, and ouer all the instruments thereof, and ouer all things that belong to it: they shall beare the Tabernacle, and all the instruments thereof, and shall minister in it, and shall dwell round about the Tabernacle.\n51. And when the Tabernacle goeth forth, the Leuites shall take it downe: and when the Tabernacle is to be pitched, ye Leuites shall set it vp: for the stranger that commeth neere, shalbe slaine.\n52. Also the children of Israel shall pitch their tentes, euery man in his campe, and euery man vnder his standerd throughout their armies.\n53. But the Leuites shall pitch rounde about the Tabernacle of the Testimonie, least vengeance come vpon the Congregation of the children of Israel, and the Leuites shall take the charge of the Tabernacle of the Testimonie.\n54. So the children of Israel did according to all that ye Lord had commanded Moses: so did they.",
+      "annotations": [
+        {
+          "start": 4969,
+          "end": 5065,
+          "quote": "The nomber of the also of ye tribe of Dan was three score and two thousand and seue hudreth.",
+          "reference": "Numbers 1:39",
+          "result": [
+            4974,
+            5073
+          ]
+        },
+        {
+          "start": 4969,
+          "end": 5371,
+          "quote": "The nomber of the also of ye tribe of Dan was three score and two thousand and seue hudreth. Of the sonnes of Asher by their generations, by their families, and by the houses of their fathers, according to the number of their names, from twentie yeere olde and aboue, all that went foorth to warre: The nomber of them also of ye tribe of Asher was one and fourtie thousand and fiue hudreth.",
+          "reference": "Numbers 1:39–41",
+          "result": [
+            4974,
+            5380
+          ]
+        },
+        {
+          "start": 904,
+          "end": 1108,
+          "quote": "Of Zebulun, Eliab, the sonne of Helon: … Of Beiamin, Abida the sonne of Gideoni:",
+          "reference": "Numbers 1:9, 11",
+          "result": [
+            904,
+            1109
+          ]
+        },
+        {
+          "start": 1065,
+          "end": 1197,
+          "quote": "Of Beiamin, Abida the sonne of Gideoni: … Of Asher, Pagiel, the sonne of Ocran:",
+          "reference": "Numbers 1:11, 13",
+          "result": [
+            1065,
+            1198
+          ]
+        },
+        {
+          "start": 1240,
+          "end": 1476,
+          "quote": "Of Naphtali, Ahira the sonne of Enan. … The Moses and Aaron tooke these men which are expressed by their names.",
+          "reference": "Numbers 1:15, 17",
+          "result": [
+            1241,
+            1478
+          ]
+        },
+        {
+          "start": 1401,
+          "end": 1820,
+          "quote": "The Moses and Aaron tooke these men which are expressed by their names. … As the Lord had commanded Moses, so he nombred them in the wildernesse of Sinai.",
+          "reference": "Numbers 1:17, 19",
+          "result": [
+            1402,
+            1822
+          ]
+        },
+        {
+          "start": 4041,
+          "end": 4443,
+          "quote": "The nomber of them also of the tribe of Ephraim was fourtie thousande and fiue hundreth. … The nober of the also of ye tribe of Manasseh was two and thirtie thousand and two hundreth.",
+          "reference": "Numbers 1:33, 35",
+          "result": [
+            4044,
+            4448
+          ]
+        },
+        {
+          "start": 4347,
+          "end": 4760,
+          "quote": "The nober of the also of ye tribe of Manasseh was two and thirtie thousand and two hundreth. … The nomber of them also of the tribe of Beniamin was fiue and thirtie thousande and foure hundreth.",
+          "reference": "Numbers 1:35, 37",
+          "result": [
+            4350,
+            4765
+          ]
+        },
+        {
+          "start": 4657,
+          "end": 5065,
+          "quote": "The nomber of them also of the tribe of Beniamin was fiue and thirtie thousande and foure hundreth. … The nomber of the also of ye tribe of Dan was three score and two thousand and seue hudreth.",
+          "reference": "Numbers 1:37, 39",
+          "result": [
+            4662,
+            5073
+          ]
+        },
+        {
+          "start": 4969,
+          "end": 5371,
+          "quote": "The nomber of the also of ye tribe of Dan was three score and two thousand and seue hudreth. … The nomber of them also of ye tribe of Asher was one and fourtie thousand and fiue hudreth.",
+          "reference": "Numbers 1:39, 41",
+          "result": [
+            4974,
+            5380
+          ]
+        },
+        {
+          "start": 5276,
+          "end": 5689,
+          "quote": "The nomber of them also of ye tribe of Asher was one and fourtie thousand and fiue hudreth. … The nomber of them also of the tribe of Naphtali, was three and fiftie thousand, and foure hundreth.",
+          "reference": "Numbers 1:41, 43",
+          "result": [
+            5284,
+            5698
+          ]
+        },
+        {
+          "start": 6827,
+          "end": 7287,
+          "quote": "Also the children of Israel shall pitch their tentes, euery man in his campe, and euery man vnder his standerd throughout their armies. … So the children of Israel did according to all that ye Lord had comanded Moses: so did they.",
+          "reference": "Numbers 1:52, 54",
+          "result": [
+            6837,
+            7298
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-geneva-numbers-4",
+      "why": "Marks made on the Geneva Bible as published in corpus v23, whose verses were then corrected at both ends of the quote or read like another verse of the chapter. The reference names the verses.",
+      "content": "1. And the Lord spake vnto Moses, and to Aaron, saying,\n2. Take the summe of the sonnes of Kohath from among the sonnes of Leui, after their families, and houses of their fathers,\n3. From thirtie yeere olde and aboue, euen vntill fiftie yeere olde, all that enter into the assemblie to do the worke in the Tabernacle of the Congregation.\n4. This shall be the office of the sonnes of Kohath in the Tabernacle of the Congregation about the Holiest of all.\n5. When the hoste remoueth, then Aaron and his sonnes shall come and take downe the couering vaile, and shall couer the Arke of the Testimonie therewith.\n6. And they shall put thereon a couering of badgers skinnes, and shall spread vpon it a cloth altogether of blewe silke, and put to the barres thereof:\n7. And vpon ye table of shew bread they shall spread a cloth of blewe silke, and put thereon the dishes, and the incense cups, and goblets, and couerings to couer it with, and the bread shall be thereon continually:\n8. And they shall spread vpon them a couering of skarlet, and couer the same with a couering of badgers skinnes, and put to the barres thereof.\n9. Then they shall take a cloth of blewe silke, and couer the candlesticke of light with his lampes and his snuffers, and his snuffedishes, and al the oyle vessels thereof, which they occupie about it.\n10. So they shall put it, and all the instruments thereof in a couering of badgers skinnes, and put it vpon the barres.\n11. Also vpon the golden altar they shall spread a cloth of blewe silke, and couer it with a couering of badgers skinnes, and put to the barres thereof.\n12. And they shall take all the instruments of the ministerie wherewith they minister in the Sanctuarie, and put them in a cloth of blew silke, and couer them with a couering of badgers skinnes, and put them on the barres.\n13. Also they shall take away the ashes from the altar, and spread a purple cloth vpon it,\n14. And shall put vpon it all the instruments thereof, which they occupie about it: the censers, the fleshhookes and the besomes, and the basens, euen al the instruments of the altar and they shall spread vpon it a couering of badgers skinnes, and put to the barres of it.\n15. And when Aaron and his sonnes haue made an ende of couering the Sanctuarie, and al the instruments of the Sanctuarie, at the remouing of the host, afterward the sonnes of Kohath shall come to beare it, but they shall not touch any holy thing, lest they dye. This is the charge of the sonnes of Kohath in the Tabernacle of the Congregation.\n16. And to the office of Eleazar the sonne of Aaron the Priest pertaineth the oyle for the light, and the sweete incense and the dayly meat offring, and the anointing oyle, with the ouersight of all the Tabernacle, and of all that therein is, both in the Sanctuarie and in all the instruments thereof.\n17. And the Lord spake vnto Moses and to Aaron, saying,\n18. Ye shall not cut off the tribe of the families of the Kohathites from among the Leuites:\n19. But thus do vnto them, that they may liue and not die, when they come neere to the most holy things: let Aaron and his sonnes come and appoynt them, euery one to his office, and to his charge.\n20. But let them not goe in, to see when the Sanctuarie is folden vp, lest they die.\n21. And the Lord spake vnto Moses, saying,\n22. Take also ye summe of the sonnes of Gershon, euery one by the houses of their fathers throughout their families:\n23. From thirtie yere old and aboue, vntil fiftie yere old shalt thou nomber them, al that enter into the assemblie for to do seruice in the Tabernacle of the Congregation.\n24. This shall be the seruice of the families of the Gershonites, to serue and to beare.\n25. They shall beare the curtaines of the Tabernacle, and the Tabernacle of the Congregation, his couering, and the couering of badgers skinnes, that is on hie vpon it, and the vayle of the doore of the Tabernacle of the Congregation:\n26. The curtaines also of the court, and the vaile of the entring in of the gate of the court, which is neere the Tabernacle and neere the altar round about, with their cordes, and all the instruments for their seruice, and all that is made for them: so shall they serue.\n27. At the commandement of Aaron and his sonnes shall all the seruice of the sonnes of ye Gershonites bee done, in all their charges and in all their seruice, and ye shall appoynt them to keepe all their charges.\n28. This is the seruice of the families of the sonnes of the Gershonites in the Tabernacle of the Congregation, and their watch shall be vnder the hande of Ithamar the sonne of Aaron the Priest.\n29. Thou shalt nomber the sonnes of Merari by their families, and by the houses of their fathers:\n30. From thirty yere olde and aboue, euen vnto fiftie yere olde shalt thou nomber them, all that enter into the assemblie, to doe the seruice of the Tabernacle of the Congregation.\n31. And this is their office and charge according to all their seruice in the Tabernacle of the Congregation: the boardes of the Tabernacle with the barres thereof, and his pillars, and his sockets,\n32. And the pillars rounde about the court, with their sockets and their pinnes, and their cords, with all their instruments, euen for all their seruice: and by name ye shall recken the instruments of their office and charge.\n33. This is the seruice of the families of the sonnes of Merari, according to all their seruice in the Tabernacle of the Congregation vnder the hand of Ithamar the sonne of Aaron the Priest.\n34. Then Moses and Aaron and the princes of the Congregation nombred the sonnes of the Kohathites, by their families and by the houses of their fathers,\n35. From thirtie yeere olde and aboue, euen vnto fiftie yere olde, all that enter into the assemblie for the seruice of the Tabernacle of ye Congregation.\n36. So the nombers of them throughout their families were two thousande, seuen hundreth and fiftie.\n37. These are the nombers of the families of the Kohathites, al that serue in the Tabernacle of the Congregation, which Moses and Aaron did nomber according to the commandement of the Lord by the hand of Moses.\n38. Also the nombers of the sonnes of Gershon throughout their families and houses of their fathers,\n39. From thirtie yere olde and vpwarde, euen vnto fiftie yere olde: all that enter into the assemblie for the seruice of the Tabernacle of the Congregation.\n40. So the nombers of them by their families, and by the houses of their fathers were two thousand sixe hundreth and thirtie.\n41. These are the nombers of the families of the sonnes of Gershon: of all that did seruice in the Tabernacle of the Congregation, whom Moses and Aaron did nomber according to the commandement of the Lord.\n42. The nombers also of the families of the sonnes of Merari by their families, and by the houses of their fathers,\n43. From thirtie yeere olde and vpwarde, euen vnto fiftie yeere olde: all that enter into the assemblie for the seruice of the Tabernacle of the Congregation.\n44. So the nombers of them by their families were three thousand, and two hundreth.\n45. These are the summes of ye families of the sonnes of Merari, whom Moses and Aaron nombred according to the commandement of the Lord, by the hand of Moses.\n46. So all the nombers of the Leuites, which Moses, and Aaron, and the princes of Israel nombred by their families and by the houses of their fathers,\n47. From thirtie yere olde and vpward, euen to fiftie yeere olde, euery one that came to doe his duetie, office, seruice and charge in the Tabernacle of the Congregation.\n48. So the nombers of them were eight thousand, fiue hundreth and foure score.\n49. According to the commandement of the Lord by the hand of Moses did Aaron nomber them, euery one according to his seruice, and according to his charge. Thus were they of that tribe nombred, as the Lord commanded Moses.",
+      "annotations": [
+        {
+          "start": 5797,
+          "end": 6207,
+          "quote": "So the nombers of the throughout their families were two thousande, seuen hundreth and fiftie. These are the nombers of the families of the Kohathites, al that serue in the Tabernacle of the Congregation, which Moses and Aaron did nomber according to the commandement of the Lord by the hand of Moses. Also the nombers of the sonnes of Gershon throughout their families and houses of their fathers,",
+          "reference": "Numbers 4:36–38",
+          "result": [
+            5799,
+            6210
+          ]
+        },
+        {
+          "start": 5797,
+          "end": 6207,
+          "quote": "So the nombers of the throughout their families were two thousande, seuen hundreth and fiftie. … Also the nombers of the sonnes of Gershon throughout their families and houses of their fathers,",
+          "reference": "Numbers 4:36, 38",
+          "result": [
+            5799,
+            6210
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-geneva-numbers-13",
+      "why": "Marks made on the Geneva Bible as published in corpus v23, whose verses were then corrected at both ends of the quote or read like another verse of the chapter. The reference names the verses.",
+      "content": "1. Then afterwarde the people remooued from Hazeroth, and pitched in the wildernesse of Paran.\n2. And the Lord spake vnto Moses, saying,\n3. Sende thou men out to search the lande of Canaan which I giue vnto the children of Israel: of euery tribe of their fathers shall ye sende a man, such as are all rulers among them.\n4. Then Moses sent them out of the wildernesse of Paran at the commandement of the Lord: all those men were heades of the children of Israel.\n5. Also their names are these: of the tribe of Reuben, Shammua the sonne of Zaccur:\n6. Of the tribe of Simeon, Shaphat the sonne of Hori:\n7. Of the tribe of Iudah, Caleb the sonne of Iephunneh:\n8. Of the tribe of Issachar, Igal the sonne of Ioseph:\n9. Of the tribe of Ephraim, Oshea the sonne of Nun:\n10. Of the tribe of Beniamin, Palti the sonne of Raphu:\n11. Of the tribe of Zebulun, Gaddiel the sonne of Sodi:\n12. Of the tribe of Ioseph, to wit, of the tribe of Manasseh, Gaddi the sonne of Susi:\n13. Of the tribe of Dan, Ammiel the sonne of Gemalli:\n14. Of the tribe of Asher, Sethur the sonne of Michael:\n15. Of the tribe of Naphtali, Nahbi the sonne of Vophsi:\n16. Of the tribe of Gad, Geuel the sonne of Machi.\n17. These are the names of the men, which Moses sent to spie out the lande: and Moses called ye name of Oshea the sonne of Nun, Iehoshua.\n18. So Moses sent them to spie out the lande of Canaan, and said vnto them, Go vp this way toward the South, and go vp into the mountaines,\n19. And consider the land what it is, and the people that dwel therein, whether they be strong or weake, either fewe or many,\n20. Also what the lande is that they dwell in, whether it be good or bad: and what cities they be, that they dwell in, whether they dwell in tents, or in walled townes:\n21. And what the land is: whether it be fat or leane, whether there be trees therein, or not. And be of good courage, and bring of the fruite of the lande (for then was the time of the first ripe grapes)\n22. So they went vp, and searched out the lande, from the wildernesse of Zin vnto Rehob, to go to Hamath,\n23. And they ascended toward the South, and came vnto Hebron, where were Ahiman, Sheshai and Talmai, the sonnes of Anak. And Hebron was built seuen yeere before Zoan in Egypt.\n24. Then they came to the riuer of Eshcol, and cut downe thence a branch with one cluster of grapes, and they bare it vpon a barre betweene two, and brought of the pomegranates and of the figges.\n25. That place was called the riuer Eshcol, because of the cluster of grapes, which the children of Israel cut downe thence.\n26. Then after fourtie dayes, they turned againe from searching of the land.\n27. And they went and came to Moses and to Aaron and vnto al the Congregation of the children of Israel, in the wildernesse of Paran, to Kadesh, and brought to them, and to all the Congregation tydings, and shewed them the fruite of the lande.\n28. And they tolde him, and saide, We came vnto the land whither thou hast sent vs, and surely it floweth with milke and honie: and here is of the fruite of it.\n29. Neuerthelesse the people be strong that dwell in the land, and the cities are walled and exceeding great: and moreouer, we sawe the sonnes of Anak there.\n30. The Amalekites dwell in the South countrey, and the Hittites, and the Iebusites, and the Amorites dwell in the mountaines, and the Canaanites dwell by the sea, and by the coast of Iorden.\n31. Then Caleb stilled the people before Moses, and saide, Let vs go vp at once, and possesse it: for vndoubtedly we shall ouercome it.\n32. But the men, that went vp with him, saide, we be not able to goe vp against the people: for they are stronger then we.\n33. So they brought vp an euill report of the land which they had searched for the children of Israel, saying, The lande which we haue gone through to search it out, is a land that eateth vp the inhabitants thereof: for all the people that we sawe in it, are men of great stature.\n34. For there we sawe gyants, the sonnes of Anak, which come of the gyants, so that we seemed in our sight like grashoppers: and so wee were in their sight.",
+      "annotations": [
+        {
+          "start": 711,
+          "end": 872,
+          "quote": "Of the tribe of Ephraim, Oshea the sone of Nun: Of the tribe of Beniamin, Palti the sonne of Raphu: Of the tribe of Zebulun, Gaddiel the sone of Sodi:",
+          "reference": "Numbers 13:9–11",
+          "result": [
+            711,
+            874
+          ]
+        },
+        {
+          "start": 600,
+          "end": 761,
+          "quote": "Of the tribe of Iudah, Caleb the sonne of Iephunneh: … Of the tribe of Ephraim, Oshea the sone of Nun:",
+          "reference": "Numbers 13:7, 9",
+          "result": [
+            600,
+            762
+          ]
+        },
+        {
+          "start": 711,
+          "end": 872,
+          "quote": "Of the tribe of Ephraim, Oshea the sone of Nun: … Of the tribe of Zebulun, Gaddiel the sone of Sodi:",
+          "reference": "Numbers 13:9, 11",
+          "result": [
+            711,
+            874
+          ]
+        },
+        {
+          "start": 1127,
+          "end": 1454,
+          "quote": "Of the tribe of Gad, Geuel the sonne of Machi. … So Moses sent them to spie out the lande of Canaan, and said vnto them, Go vp this way toward the South, and go vp into the moutaines,",
+          "reference": "Numbers 13:16, 18",
+          "result": [
+            1129,
+            1457
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-geneva-deuteronomy-32",
+      "why": "Marks made on the Geneva Bible as published in corpus v23, whose verses were then corrected at both ends of the quote or read like another verse of the chapter. The reference names the verses.",
+      "content": "1. Hearken, ye heauens, and I will speake: and let the earth heare the words of my mouth.\n2. My doctrine shall drop as the raine, and my speach shall stil as the dew, as the showre vpon the herbes, and as the great raine vpon the grasse.\n3. For I will publish the name of the Lord: giue ye glorie vnto our God.\n4. Perfect is the worke of the mighty God: for all his wayes are iudgement. God is true, and without wickednesse: iust, and righteous is he.\n5. They haue corrupted them selues towarde him by their vice, not being his children, but a frowarde and crooked generation.\n6. Doe ye so rewarde the Lord, O foolish people and vnwise? is not he thy father, that hath bought thee? he hath made thee, and proportioned thee.\n7. Remember the dayes of olde: consider the yeeres of so many generations: aske thy father, and he will shewe thee: thine Elders, and they will tell thee.\n8. When the most hie God deuided to the nations their inheritance, when he separated the sonnes of Adam, he appoynted the borders of the people, according to the nomber of the children of Israel.\n9. For the Lordes portion is his people: Iaakob is the lot of his inheritance.\n10. He found him in ye land of ye wildernes, in a waste, and roaring wildernes: he led him about, he taught him, and kept him as ye apple of his eye.\n11. As an eagle stereth vp her nest, flootereth ouer her birdes, stretcheth out her wings, taketh them, and beareth them on her wings,\n12. So the Lord alone led him, and there was no strange god with him.\n13. He caryed him vp to the hie places of the earth, that he might eate the fruites of the fieldes, and he caused him to sucke hony out of the stone, and oyle out of the hard rocke:\n14. Butter of kine, and milke of sheepe with fat of the lambes, and rammes fed in Bashan, and goates, with the fat of the graines of wheat, and the red licour of the grape hast thou drunke.\n15. But he that should haue bene vpright, when he waxed fat, spurned with his heele: thou art fat, thou art grosse, thou art laden with fatnes: therefore he forsooke God that made him, and regarded not the strong God of his saluation.\n16. They prouoked him with strange gods: they prouoked him to anger with abominations.\n17. They offred vnto deuils, not to God, but to gods whome they knew not: new gods that came newly vp, whome their fathers feared not.\n18. Thou hast forgotten the mightie God that begate thee, and hast forgotten God that formed thee.\n19. The Lord then sawe it, and was angrie, for the prouocation of his sonnes and of his daughters.\n20. And he said, I will hide my face from them: I will see what their ende shalbe: for they are a frowarde generation, children in whom is no faith.\n21. They haue moued me to ielousie with that which is not God: they haue prouoked me to anger with their vanities: and I will moue them to ielousie with those which are no people: I wil prouoke them to anger with a foolish nation.\n22. For fire is kindled in my wrath, and shall burne vnto the bottome of hell, and shall consume the earth with her increase, and set on fire the foundations of the mountaines.\n23. I will spend plagues vpon them: I will bestowe mine arrowes vpon them.\n24. They shalbe burnt with hunger, and consumed with heate, and with bitter destruction: I will also sende the teeth of beastes vpon them, with the venime of serpents creeping in the dust.\n25. The sworde shall kill them without, and in the chambers feare: both the yong man and the yong woman, the suckeling with the man of gray heare.\n26. I haue said, I would scatter them abroade: I would make their remembrance to cease from among men,\n27. Saue that I feared the furie of the enemie, least their aduersaries should waxe proude, and least they should say, Our hie hande and not the Lord hath done all this:\n28. For they are a nation voide of counsel, neither is there any vnderstanding in them.\n29. Oh that they were wise, then they would vnderstand this: they would consider their latter ende.\n30. How should one chase a thousand, and two put ten thousande to flight, except their strong God had sold them, and the Lord had shut them vp?\n31. For their god is not as our God, euen our enemies being iudges.\n32. For their vine is of the vine of Sodom, and of the vines of Gomorah: their grapes are grapes of gall, their clusters be bitter.\n33. Their wine is the poyson of dragons, and the cruel gall of aspes.\n34. Is not this laide in store with me, and sealed vp among my treasures?\n35. Vengeance and recompence are mine: their foote shall slide in due time: for the day of their destruction is at hand, and the things that shall come vpon them, make haste.\n36. For the Lord shall iudge his people, and repent towarde his seruants, when hee seeth that their power is gone, and none shut vp in holde nor left abroad.\n37. When men shall say, Where are their gods, their mighty God in whome they trusted,\n38. Which did eate the fat of their sacrifices, and did drinke the wine of their drinke offring? let them rise vp, and help you: let him be your refuge.\n39. Behold now, for I, I am he, and there is no gods with me: I kill, and giue life: I wound, and I make whole: neither is there any that can deliuer out of mine hand.\n40. For I lift vp mine hand to heauen, and say, I liue for euer.\n41. If I whet my glittering sworde, and mine hand take holde on iudgement, I will execute vengeance on mine enemies, and will rewarde them that hate me.\n42. I will make mine arrowes drunke with blood, (and my sword shall eate flesh) for the blood of the slaine, and of the captiues, when I beginne to take vengeance of the enemie.\n43. Ye nations, praise his people: for he will auenge the blood of his seruants, and will execute vengeance vpon his aduersaries, and will bee mercifull vnto his lande, and to his people.\n44. Then Moses came and spake all ye words of this song in the audience of the people, he and Hoshea the sonne of Nun.\n45. When Moses had made an end of speaking all these wordes to all Israel,\n46. Then hee said vnto them, Set your heartes vnto all the wordes which I testifie against you this day, that ye may commande them vnto your children, that they may obserue and doo all the wordes of this Lawe.\n47. For it is no vaine worde concerning you, but it is your life, and by this worde ye shall prolong your dayes in the land, whither yee go ouer Iorden to possesse it.\n48. And the Lord spake vnto Moses the selfe same day, saying,\n49. Goe vp into the mountaine of Abarim, vnto the mount Nebo, which is in the lande of Moab, that is ouer against Iericho: and beholde the lande of Canaan, which I giue vnto the children of Israel for a possession,\n50. And die in the mount which thou goest vp vnto, and thou shalt be gathered vnto thy people, as Aaron thy brother died in mount Hor, and was gathered vnto his people,\n51. Because ye trespassed against me among the children of Israel, at the waters of Meribah, at Kadesh in the wildernesse of Zin: for ye sanctified me not among the children of Israel.\n52. Thou shalt therefore see the lande before thee, but shalt not go thither, I meane, into the land which I giue the children of Israel.",
+      "annotations": [
+        {
+          "start": 2536,
+          "end": 2682,
+          "quote": "And he said, I will hide my face from the: I will see what their ende shalbe: for they are a frowarde generation, children in who is no faith.",
+          "reference": "Deuteronomy 32:20",
+          "result": [
+            2536,
+            2684
+          ]
+        },
+        {
+          "start": 2536,
+          "end": 3090,
+          "quote": "And he said, I will hide my face from the: I will see what their ende shalbe: for they are a frowarde generation, children in who is no faith. … For fire is kindled in my wrath, and shall burne vnto the bottome of hell, and shall consume the earth with her increase, and set on fire the foundations of the mountaines.",
+          "reference": "Deuteronomy 32:20, 22",
+          "result": [
+            2536,
+            3092
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-geneva-ezra-9",
+      "why": "Marks made on the Geneva Bible as published in corpus v23, whose verses were then corrected at both ends of the quote or read like another verse of the chapter. The reference names the verses.",
+      "content": "1. When as these things were done, the rulers came to me, saying, The people of Israel, and the Priestes, and the Leuites are not separated from the people of the lands (as touching their abominations) to wit, of the Canaanites, the Hittites, the Perizzites, the Iebusites, the Ammonites, the Moabites, the Egyptians, and the Amorites.\n2. For they haue taken their daughters to themselues, and to their sonnes, and they haue mixed the holy seede with the people of the landes, and the hande of the princes and rulers hath bene chiefe in this trespasse.\n3. But when I heard this saying, I rent my clothes and my garment, and pluckt off the heare of mine head, and of my beard, and sate downe astonied.\n4. And there assembled vnto me all that feared the words of the God of Israel, because of the transgression of them of the captiuitie. And I sate downe astonied vntil the euening sacrifice.\n5. And at the euening sacrifice I arose vp from mine heauinesse, and when I had rent my clothes and my garment, I fell vpon my knees, and spred out mine hands vnto the Lord my God,\n6. And said, O my God, I am confounded and ashamed, to lift vp mine eyes vnto thee my God: for our iniquities are increased ouer our head, and our trespasse is growen vp vnto the heauen.\n7. From the dayes of our fathers haue we bin in a great trespasse vnto this day, and for our iniquities haue we, our Kings, and our Priestes bene deliuered into the hand of the kings of the lands, vnto the sword, into captiuitie, into a spoyle, and into confusion of face, as appeareth this day.\n8. And now for a litle space grace hath bene shewed from the Lord our God, in causing a remnant to escape, and in giuing vs a nayle in his holy place, that our God may light our eyes, and giue vs a litle reuiuing in our seruitude.\n9. For though we were bondmen, yet our God hath not forsaken vs in our bondage, but hath enclined mercy vnto vs in the sight of the Kings of Persia, to giue vs life, and to erect the house of our God, and to redresse the places thereof, and to giue vs a wall in Iudah and in Ierusalem.\n10. And nowe, our God, what shall we say after this? for we haue forsaken thy commandements,\n11. Which thou hast commanded by thy seruants the Prophets, saying, The land whereunto ye go to possesse it, is an vncleane land, because of the filthines of the people of the lands, which by their abominations, and by their vncleannes haue filled it from corner to corner.\n12. Now therfore shall ye not giue your daughters vnto their sonnes, neither shall ye take their daughters vnto your sonnes, nor seeke their peace nor wealth for euer, that yee may be strong and eate the goodnes of the lande, and leaue it for an inheritance to your sonnes for euer.\n13. And after all that is come vpon vs for our euill deedes, and for our great trespasses, (seeing that thou our God hast stayed vs from being beneath for our iniquities, and hast giuen vs such deliuerance)\n14. Should we returne to breake thy commandements, and ioyne in affinitie with the people of such abominations? wouldest not thou be angrie towarde vs till thou haddest consumed vs, so that there should be no remnant nor any escaping?\n15. O Lord God of Israel, thou art iust, for we haue bene reserued to escape, as appeareth this day: beholde, we are before thee in our trespasse: therfore we cannot stand before thee because of it.",
+      "annotations": [
+        {
+          "start": 2928,
+          "end": 3359,
+          "quote": "Should we returne to breake thy commadements, and ioyne in affinitie with the people of such abominations? wouldest not thou be angrie towarde vs till thou haddest consumed vs, so that there should be no remnant nor any escaping? O Lord God of Israel, thou art iust, for we haue bene reserued to escape, as appeareth this day: beholde, we are before thee in our trespasse: therfore we canot stand before thee because of it.",
+          "reference": "Ezra 9:14, 15",
+          "result": [
+            2929,
+            3362
+          ]
+        },
+        {
+          "start": 2721,
+          "end": 3359,
+          "quote": "And after all that is come vpon vs for our euill deedes, and for our great trespasses, (seeing that thou our God hast stayed vs from being beneath for our iniquities, and hast giuen vs such deliuerance) … O Lord God of Israel, thou art iust, for we haue bene reserued to escape, as appeareth this day: beholde, we are before thee in our trespasse: therfore we canot stand before thee because of it.",
+          "reference": "Ezra 9:13, 15",
+          "result": [
+            2722,
+            3362
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-geneva-job-12",
+      "why": "Marks made on the Geneva Bible as published in corpus v23, whose verses were then corrected at both ends of the quote or read like another verse of the chapter. The reference names the verses.",
+      "content": "1. Then Iob answered, and sayde,\n2. In deede because that ye are the people onely, wisedome must dye with you.\n3. But I haue vnderstanding aswel as you, and am not inferior vnto you: yea, who knoweth not such things?\n4. I am as one mocked of his neighbour, who calleth vpon God, and he heareth him: the iust and the vpright is laughed to scorne.\n5. Hee that is readie to fall, is as a lampe despised in the opinion of the riche.\n6. The tabernacles of robbers doe prosper, and they are in safetie, that prouoke God, whome God hath enriched with his hand.\n7. Aske now the beasts, and they shall teach thee, and the foules of the heauen, and they shall tell thee:\n8. Or speake to the earth, and it shall shewe thee: or the fishes of the sea, and they shall declare vnto thee.\n9. Who is ignorant of all these, but that the hande of the Lord hath made these?\n10. In whose hande is the soule of euery liuing thing, and the breath of all mankinde.\n11. Doeth not the eares discerne the words? and the mouth taste meate for it selfe?\n12. Among the ancient is wisedome, and in the length of dayes is vnderstanding.\n13. With him is wisedome and strength: he hath counsell and vnderstanding.\n14. Beholde, he will breake downe, and it can not be built: he shutteth a man vp, and he can not be loosed.\n15. Beholde, he withholdeth the waters, and they drie vp: but when he sendeth them out, they destroy the earth.\n16. With him is strength and wisedome: hee that is deceiued, and that deceiueth, are his.\n17. He causeth the counsellers to goe as spoyled, and maketh the iudges fooles.\n18. He looseth the collar of Kings, and girdeth their loynes with a girdle.\n19. He leadeth away the princes as a pray, and ouerthroweth the mightie.\n20. He taketh away the speach from the faithfull counsellers, and taketh away the iudgement of the ancient.\n21. He powreth contempt vpon princes, and maketh the strength of the mightie weake.\n22. He discouereth the deepe places from their darkenesse, and bringeth foorth the shadowe of death to light.\n23. He increaseth the people, and destroyeth them: he inlargeth the nations, and bringeth them in againe.\n24. He taketh away the heartes of them that are the chiefe ouer the people of the earth, and maketh them to wander in the wildernes out of the way.\n25. They grope in the darke without light: and he maketh them to stagger like a drunken man.",
+      "annotations": [
+        {
+          "start": 2127,
+          "end": 2365,
+          "quote": "He taketh away the heartes of the that are the chiefe ouer the people of the earth, and maketh them to wander in the wildernes out of the way. They grope in the darke without light: and he maketh the to stagger like a drunken man.",
+          "reference": "Job 12:24, 25",
+          "result": [
+            2127,
+            2367
+          ]
+        },
+        {
+          "start": 2021,
+          "end": 2365,
+          "quote": "He increaseth the people, and destroyeth them: he inlargeth the nations, and bringeth them in againe. … They grope in the darke without light: and he maketh the to stagger like a drunken man.",
+          "reference": "Job 12:23, 25",
+          "result": [
+            2021,
+            2367
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-geneva-job-41",
+      "why": "Marks made on the Geneva Bible as published in corpus v23, whose verses were then corrected at both ends of the quote or read like another verse of the chapter. The reference names the verses.",
+      "content": "1. None is so fearce that dare stirre him vp. Who is he then that can stand before me?\n2. Who hath preuented mee that I shoulde make an ende? Al vnder heauen is mine.\n3. I will not keepe silence concerning his partes, nor his power nor his comely proportion.\n4. Who can discouer the face of his garment? or who shall come to him with a double bridle?\n5. Who shall open the doores of his face? his teeth are fearefull round about.\n6. The maiestie of his scales is like strong shields, and are sure sealed.\n7. One is set to another, that no winde can come betweene them.\n8. One is ioyned to another: they sticke together, that they cannot be sundered.\n9. His niesings make the light to shine, and his eyes are like the eyelids of the morning.\n10. Out of his mouth go lampes, and sparkes of fire leape out.\n11. Out of his nostrels commeth out smoke, as out of a boyling pot or caldron.\n12. His breath maketh the coales burne: for a flame goeth out of his mouth.\n13. In his necke remayneth strength, and labour is reiected before his face.\n14. The members of his bodie are ioyned: they are strong in themselues, and cannot be mooued.\n15. His heart is as strong as a stone, and as hard as the nether milstone.\n16. The mightie are afrayd of his maiestie, and for feare they faint in themselues.\n17. When the sword doeth touch him, he will not rise vp, nor for the speare, dart nor habergeon.\n18. He esteemeth yron as strawe, and brasse as rotten wood.\n19. The archer cannot make him flee: ye stones of the sling are turned into stubble vnto him:\n20. The dartes are counted as strawe: and hee laugheth at the shaking of the speare.\n21. Sharpe stones are vnder him, and he spreadeth sharpe things vpon the myre.\n22. He maketh the depth to boyle like a pot, and maketh the sea like a pot of oyntment.\n23. He maketh a path to shine after him: one would thinke the depth as an hoare head.\n24. In the earth there is none like him: hee is made without feare.\n25. He beholdeth al hie things: he is a King ouer all the children of pride.",
+      "annotations": [
+        {
+          "start": 259,
+          "end": 502,
+          "quote": "Who can discouer the face of his garmet? or who shall come to him with a double bridle? Who shall open the doores of his face? his teeth are fearefull round about. The maiestie of his scales is like strog shields, and are sure sealed.",
+          "reference": "Job 41:4–6",
+          "result": [
+            259,
+            504
+          ]
+        },
+        {
+          "start": 259,
+          "end": 502,
+          "quote": "Who can discouer the face of his garmet? or who shall come to him with a double bridle? … The maiestie of his scales is like strog shields, and are sure sealed.",
+          "reference": "Job 41:4, 6",
+          "result": [
+            259,
+            504
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-geneva-psalms-107",
+      "why": "Marks made on the Geneva Bible as published in corpus v23, whose verses were then corrected at both ends of the quote or read like another verse of the chapter. The reference names the verses.",
+      "content": "1. Praise the Lord, because he is good: for his mercie endureth for euer.\n2. Let them, which haue bene redeemed of the Lord, shewe how he hath deliuered them from the hand of the oppressour,\n3. And gathered them out of the lands, from the East and from the West, from the North and from the South.\n4. When they wandered in the desert and wildernesse out of the waie, and founde no citie to dwell in,\n5. Both hungrie and thirstie, their soule fainted in them.\n6. Then they cried vnto the Lord in their trouble, and he deliuered them from their distresse,\n7. And led them forth by the right way, that they might goe to a citie of habitation.\n8. Let them therefore confesse before ye Lord his louing kindnesse, and his wonderfull woorkes before the sonnes of men.\n9. For he satisfied the thirstie soule, and filled the hungrie soule with goodnesse.\n10. They that dwell in darkenesse and in the shadowe of death, being bounde in miserie and yron,\n11. Because they rebelled against the wordes of the Lord, and despised the counsell of the most High,\n12. When he humbled their heart with heauines, then they fell downe and there was no helper.\n13. Then they cried vnto the Lord in their trouble, and he deliuered them from their distresse.\n14. He brought them out of darkenes, and out of the shadowe of death, and brake their bandes asunder.\n15. Let them therefore confesse before the Lord his louing kindnesse, and his wonderfull woorkes before the sonnes of men.\n16. For hee hath broken the gates of brasse, and brast the barres of yron asunder.\n17. Fooles by reason of their transgression, and because of their iniquities are afflicted.\n18. Their soule abhorreth al meat, and they are brought to deaths doore.\n19. Then they crie vnto the Lord in their trouble, and he deliuereth them from their distresse.\n20. He sendeth his worde and healeth them, and deliuereth them from their graues.\n21. Let them therefore confesse before the Lord his louing kindnesse, and his wonderful workes before the sonnes of men,\n22. And let them offer sacrifices of praise, and declare his workes with reioycing.\n23. They that goe downe to the sea in ships, and occupie by the great waters,\n24. They see the woorkes of the Lord, and his wonders in the deepe.\n25. For he commaundeth and raiseth the stormie winde, and it lifteth vp the waues thereof.\n26. They mount vp to the heauen, and descend to ye deepe, so that their soule melteth for trouble.\n27. They are tossed to and from, and stagger like a drunken man, and all their cunning is gone.\n28. Then they crie vnto the Lord in their trouble, and he bringeth them out of their distresse.\n29. He turneth the storme to calme, so that the waues thereof are still.\n30. When they are quieted, they are glad, and hee bringeth them vnto the hauen, where they would be.\n31. Let them therfore confesse before the Lord his louing kindnesse, and his wonderfull woorkes before the sonnes of men.\n32. And let them exalt him in the Congregation of the people, and praise him in the assembly of the Elders.\n33. He turneth the floodes into a wildernesse, and the springs of waters into drinesse,\n34. And a fruitfull land into barrennes for the wickednes of them that dwell therein.\n35. Againe hee turneth the wildernesse into pooles of water, and the drie lande into water springs.\n36. And there he placeth the hungrie, and they builde a citie to dwell in,\n37. And sowe the fieldes, and plant vineyardes, which bring foorth fruitfull increase.\n38. For he blesseth them, and they multiplie exceedingly, and he diminisheth not their cattell.\n39. Againe men are diminished, and brought lowe by oppression, euill and sorowe.\n40. He powreth contempt vpon princes, and causeth them to erre in desert places out of the way.\n41. Yet he raiseth vp the poore out of miserie, and maketh him families like a flocke of sheepe.\n42. The righteous shall see it, and reioyce, and all iniquitie shall stoppe her mouth.\n43. Who is wise that hee may obserue these things? for they shall vnderstand the louing kindnesse of the Lord.",
+      "annotations": [
+        {
+          "start": 1336,
+          "end": 1457,
+          "quote": "Let them therefore cofesse before the Lord his louing kindnesse, and his wonderfull woorkes before the sonnes of men.",
+          "reference": "Psalms 107:15",
+          "result": [
+            1336,
+            1458
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-geneva-song-of-solomon-8",
+      "why": "Marks made on the Geneva Bible as published in corpus v23, whose verses were then corrected at both ends of the quote or read like another verse of the chapter. The reference names the verses.",
+      "content": "1. Oh that thou werest as my brother that sucked the brestes of my mother: I would finde thee without, I would kisse thee, then they should not despise thee.\n2. I will leade thee and bring thee into my mothers house: there thou shalt teache me: and I will cause thee to drinke spiced wine, and newe wine of the pomegranate.\n3. His left hand shalbe vnder mine head, and his right hand shall embrace me.\n4. I charge you, O daughters of Ierusalem, that you stir not vp, nor waken my loue, vntil she please.\n5. (Who is this that commeth vp out of the wildernesse, leaning vpon her welbeloued?) I raysed thee vp vnder an apple tree: there thy mother conceiued thee: there she conceiued that bare thee.\n6. Set mee as a seale on thine heart, and as a signet vpon thine arme: for loue is strong as death: ielousie is cruel as the graue: the coles thereof are fierie coles, and a vehement flame.\n7. Much water can not quench loue, neither can the floods drowne it: If a man should giue all the substance of his house for loue, they would greatly contemne it.\n8. Wee haue a litle sister, and she hath no breastes: what shall we do for our sister when she shalbe spoken for?\n9. If shee be a wall, we will builde vpon her a siluer palace: and if she be a doore, we wil keepe her in with bordes of cedar.\n10. I am a wall, and my breasts are as towres: then was I in his eyes as one that findeth peace.\n11. Salomon had a vine in Baal-hamon: hee gaue the vineyarde vnto keepers: euery one bringeth for ye fruite thereof a thousand pieces of siluer.\n12. But my vineyarde which is mine, is before me: to thee, O Salomon appertaineth a thousand pieces of siluer, and two hundreth to them that keepe the fruite thereof.\n13. O thou that dwellest in the gardens, the companions hearken vnto thy voyce: cause me to heare it.\n14. O my welbeloued, flee away, and be like vnto the roe, or to the yong harte vpon ye mountaines of spices.",
+      "annotations": [
+        {
+          "start": 402,
+          "end": 694,
+          "quote": "I charge you, O daughters of Ierusale, that you stir not vp, nor waken my loue, vntil she please. (Who is this that commeth vp out of the wildernesse, leaning vpon her welbeloued?) I raysed thee vp vnder an apple tree: there thy mother conceiued thee: there she coceiued that bare thee.",
+          "reference": "Song of Solomon 8:4, 5",
+          "result": [
+            402,
+            696
+          ]
+        },
+        {
+          "start": 402,
+          "end": 884,
+          "quote": "I charge you, O daughters of Ierusale, that you stir not vp, nor waken my loue, vntil she please. … Set mee as a seale on thine heart, and as a signet vpon thine arme: for loue is strong as death: ielousie is cruel as the graue: the coles thereof are fierie coles, and a vehement flame.",
+          "reference": "Song of Solomon 8:4, 6",
+          "result": [
+            402,
+            886
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-geneva-micah-1",
+      "why": "Marks made on the Geneva Bible as published in corpus v23, whose verses were then corrected at both ends of the quote or read like another verse of the chapter. The reference names the verses.",
+      "content": "1. The word of the Lord, that came vnto Micah the Morashite in the dayes of Iotham, Ahaz, and Hezekiah Kings of Iudah, which he sawe concerning Samaria, and Ierusalem.\n2. Heare, al ye people: hearken thou, O earth, and all that therein is, and let the Lord God be witnes against you, euen ye Lord from his holy Temple.\n3. For beholde, the Lord commeth out of his place, and will come downe, and tread vpon the hie places of the earth.\n4. And the mountaines shall melt vnder him (so shall the valleys cleaue) as waxe before the fire, and as the waters that are powred downewarde.\n5. For the wickednes of Iaakob is all this, and for the sinnes of the house of Israel: what is the wickednes of Iaakob? Is not Samaria? and which are the hie places of Iudah? Is not Ierusalem?\n6. Therefore I wil make Samaria as an heape of the fielde, and for the planting of a vineyard, and I will cause the stones thereof to tumble downe into the valley, and I will discouer the foundations thereof.\n7. And all the grauen images thereof shalbe broken, and all the giftes thereof shalbe burnt with the fire, and all the idoles thereof will I destroy: for she gathered it of the hire of an harlot, and they shall returne to the wages of an harlot.\n8. Therefore I will mourne and howle: I wil goe without clothes, and naked: I will make lamentation like the dragons, and mourning as the ostriches.\n9. For her plagues are grieuous: for it is come into Iudah: the enemie is come vnto the gate of my people, vnto Ierusalem.\n10. Declare ye it not at Gath, neither weepe ye: for the house of Aphrah roule thy selfe in the dust.\n11. Thou that dwellest at Shaphir, go together naked with shame: she that dwelleth at Zaanan, shall not come forth in ye mourning of Beth-ezel: the enemie shall receiue of you for his standing.\n12. For the inhabitant of Maroth wayted for good, but euill came from the Lord vnto the gate of Ierusalem.\n13. O thou inhabitant of Lachish, binde the charet to the beastes of price: she is the beginning of the sinne to the daughter of Zion: for the transgressions of Israel were found in thee.\n14. Therefore shalt thou giue presents to Moresheth Gath: the houses of Achzib shalbe as a lye to the Kings of Israel.\n15. Yet will I bring an heire vnto thee, O inhabitant of Mareshah, he shall come vnto Adullam, the glorie of Israel.\n16. Make thee balde: and shaue thee for thy delicate children: enlarge thy baldenesse as the eagle, for they are gone into captiuity from thee.",
+      "annotations": [
+        {
+          "start": 168,
+          "end": 316,
+          "quote": "Heare, al ye people: hearke thou, O earth, and all that therein is, and let the Lord God be witnes against you, euen ye Lord from his holy Teple.",
+          "reference": "Micah 1:2",
+          "result": [
+            168,
+            318
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-geneva-matthew-12",
+      "why": "Marks made on the Geneva Bible as published in corpus v23, whose verses were then corrected at both ends of the quote or read like another verse of the chapter. The reference names the verses.",
+      "content": "1. At that time Iesus went on a Sabbath day through ye corne, and his disciples were an hungred, and began to plucke ye eares of corne and to eate.\n2. And when the Pharises sawe it, they saide vnto him, Beholde, thy disciples doe that which is not lawfull to doe vpon the Sabbath.\n3. But he said vnto them, Haue ye not read what Dauid did when he was an hungred, and they that were with him?\n4. Howe he entred into ye house of God, and did eate the shewe bread, which was not lawfull for him to eate, neither for them which were with him, but onely for the Priestes?\n5. Or haue ye not read in the Lawe, how that on the Sabbath dayes the Priestes in the Temple breake the Sabbath, and are blameles?\n6. But I say vnto you, that here is one greater then the Temple.\n7. Wherefore if ye knewe what this is, I will haue mercie, and not sacrifice, ye would not haue condemned the innocents.\n8. For the sonne of man is Lord, euen of the Sabbath.\n9. And he departed thence, and went into their Synagogue:\n10. And beholde, there was a man which had his hand dried vp. And they asked him, saying, Is it lawfull to heale vpon a Sabbath day? that they might accuse him.\n11. And he said vnto them, What man shall there be among you, that hath a sheepe, and if it fal on a Sabbath day into a pit, doth not take it and lift it out?\n12. How much more then is a man better then a sheepe? therefore, it is lawfull to doe well on a Sabbath day.\n13. Then said he to the man, Stretch forth thine hand. And he stretched it foorth, and it was made whole as the other.\n14. Then the Pharises went out, and consulted against him, howe they might destroy him.\n15. But when Iesus knew it, he departed thence, and great multitudes folowed him, and he healed them al,\n16. And charged them in threatning wise, that they should not make him knowen,\n17. That it might be fulfilled, which was spoken by Esaias the Prophet, saying,\n18. Behold my seruant whom I haue chosen, my beloued in whom my soule deliteth: I wil put my Spirit on him, and he shall shewe iudgement to the Gentiles.\n19. He shall not striue, nor crie, neither shall any man heare his voyce in the streetes.\n20. A bruised reede shall he not breake, and smoking flaxe shall he not quenche, till he bring forth iudgement vnto victorie.\n21. And in his Name shall the Gentiles trust.\n22. Then was brought to him one, possessed with a deuill, both blind, and dumme, and he healed him, so that he which was blind and dumme, both spake and saw.\n23. And all the people were amased, and saide, Is not this that sonne of Dauid?\n24. But when the Pharises heard it, they saide, This man casteth the deuils no otherwise out, but through Beelzebub the prince of deuils.\n25. But Iesus knew their thoughtes, and said to them, Euery kingdome deuided against it selfe, is brought to nought: and euery citie or house, deuided against it selfe, shall not stand.\n26. So if Satan cast out Satan, he is deuided against himself: how shall then his kingdom endure?\n27. Also if I through Beelzebub cast out deuils, by whom doe your children cast them out? Therefore they shall be your iudges.\n28. But if I cast out deuils by ye Spirit of God, then is the kingdome of God come vnto you.\n29. Els howe can a man enter into a strong mans house and spoyle his goods, except he first bind the strong man, and then spoile his house.\n30. He that is not with me, is against me: and he that gathereth not with me, scattereth.\n31. Wherefore I say vnto you, euery sinne and blasphemie shalbe forgiuen vnto men: but the blasphemie against the holy Ghost shall not be forgiuen vnto men.\n32. And whosoeuer shall speake a word against the Sonne of man, it shall be forgiuen him: but whosoeuer shall speake against the holy Ghost, it shall not be forgiuen him, neither in this worlde, nor in the worlde to come.\n33. Either make the tree good, and his fruite good: or els make the tree euill, and his fruite euil: for the tree is knowen by the fruite.\n34. O generations of vipers, howe can you speake good things, when ye are euill? For of the abundance of the heart the mouth speaketh.\n35. A good man out of the good treasure of his heart bringeth foorth good things: and an euill man out of an euill treasure, bringeth forth euill things.\n36. But I say vnto you, that of euery idle word that men shall speake, they shall giue account thereof at the day of iudgement.\n37. For by thy wordes thou shalt be iustified, and by thy wordes thou shalt be condemned.\n38. Then answered certaine of ye Scribes and of the Pharises, saying, Master, we would see a signe of thee.\n39. But he answered and said to them, An euill and adulterous generation seeketh a signe, but no signe shall be giuen vnto it, saue that signe of the Prophet Ionas.\n40. For as Ionas was three daies and three nights in the whales belly: so shall the Sonne of man be three daies and three nights in ye heart of the earth.\n41. The men of Nineue shall rise in iudgement with this generation, and condemne it: for they repented at the preaching of Ionas: and behold, a greater then Ionas is here.\n42. The Queene of the South shall rise in iudgement with this generation, and shall condemne it: for she came from the vtmost partes of the earth to heare the wisdome of Salomon: and beholde, a greater then Salomon is here.\n43. Nowe when the vncleane spirit is gone out of a man, he walketh throughout drie places, seeking rest, and findeth none.\n44. Then he saith, I wil returne into mine house from whence I came: and when he is come, he findeth it emptie, swept and garnished.\n45. Then he goeth, and taketh vnto him seuen other spirites worse then himselfe, and they enter in, and dwell there: and the ende of that man is worse then the beginning. Euen so shall it be with this wicked generation.\n46. While he yet spake to ye multitude, beholde, his mother, and his brethren stood without, desiring to speake with him.\n47. Then one said vnto him, Beholde, thy mother and thy brethren stand without, desiring to speake with thee.\n48. But he answered, and said to him that told him, Who is my mother? and who are my brethren?\n49. And he stretched foorth his hand toward his disciples, and said, Beholde my mother and my brethren.\n50. For whosoeuer shall doe my Fathers will which is in heauen, the same is my brother and sister and mother.",
+      "annotations": [
+        {
+          "start": 1630,
+          "end": 1731,
+          "quote": "But whe Iesus knew it, he departed thece, and great multitudes folowed him, and he healed the al,",
+          "reference": "Matthew 12:15",
+          "result": [
+            1632,
+            1736
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-geneva-john-8",
+      "why": "Marks made on the Geneva Bible as published in corpus v23, whose verses were then corrected at both ends of the quote or read like another verse of the chapter. The reference names the verses.",
+      "content": "1. And Iesus went vnto the mount of Oliues,\n2. And early in the morning came againe into the Temple, and all the people came vnto him, and he sate downe, and taught them.\n3. Then the Scribes, and the Pharises brought vnto him a woman, taken in adulterie, and set her in the middes,\n4. And said vnto him, Master, we found this woman committing adulterie, euen in the very acte.\n5. Now Moses in our Law commanded, that such should be stoned: what sayest thou therefore?\n6. And this they saide to tempt him, that they might haue, whereof to accuse him. But Iesus stouped downe, and with his finger wrote on the ground.\n7. And while they continued asking him, hee lift himselfe vp, and sayde vnto them, Let him that is among you without sinne, cast the first stone at her.\n8. And againe hee stouped downe, and wrote on the ground.\n9. And when they heard it, being accused by their owne conscience, they went out one by one, beginning at ye eldest euen to the last: so Iesus was left alone, and the woman standing in the mids.\n10. When Iesus had lift vp himselfe againe, and sawe no man, but the woman, hee saide vnto her, Woman, where are those thine accusers? hath no man condemned thee?\n11. She said, No man, Lord. And Iesus said, Neither do I condemne thee: go and sinne no more.\n12. Then spake Iesus againe vnto them, saying, I am that light of the worlde: hee that followeth mee, shall not walke in darkenes, but shall haue that light of life.\n13. The Pharises therefore saide vnto him, Thou bearest recorde of thy selfe: thy recorde is not true.\n14. Iesus answered, and sayde vnto them, Though I beare recorde of my selfe, yet my recorde is true: for I know whence I came, and whither I go: but ye cannot tell whence I come, and whither I goe.\n15. Ye iudge after the flesh: I iudge no man.\n16. And if I also iudge, my iudgement is true: for I am not alone, but I, and the Father, that sent mee.\n17. And it is also written in your Lawe, that the testimonie of two men is true.\n18. I am one that beare witnes of my selfe, and the Father that sent me, beareth witnes of me.\n19. Then saide they vnto him, Where is that Father of thine? Iesus answered, Ye neither know me, nor that Father of mine. If ye had knowen me, ye should haue knowen that Father of mine also.\n20. These wordes spake Iesus in the treasurie, as hee taught in the Temple, and no man layde handes on him: for his houre was not yet come.\n21. Then saide Iesus againe vnto them, I goe my way, and ye shall seeke me, and shall die in your sinnes, Whither I goe, can ye not come.\n22. Then said the Iewes, Will he kill himselfe, because he saith, Whither I goe, can ye not come?\n23. And hee saide vnto them, Ye are from beneath, I am from aboue: ye are of this world, I am not of this worlde.\n24. I said therefore vnto you, That ye shall die in your sinnes: for except ye beleeue, that I am he, ye shall die in your sinnes.\n25. Then saide they vnto him, Who art thou? And Iesus saide vnto them, Euen the same thing that I said vnto you from the beginning.\n26. I haue many things to say, and to iudge of you: but he that sent me, is true, and the things that I haue heard of him, those speake I to the world.\n27. They vnderstoode not that hee spake to them of the Father.\n28. Then said Iesus vnto them, When ye haue lift vp the Sonne of man, then shall ye know that I am he, and that I doe nothing of my selfe, but as my Father hath taught me, so I speake these things.\n29. For he that sent me, is with me: the Father hath not left me alone, because I do alwayes those things that please him.\n30. As hee spake these thinges, many beleeued in him.\n31. Then saide Iesus to the Iewes which beleeued in him, If ye continue in my worde, ye are verely my disciples,\n32. And shall know the trueth, and the trueth shall make you free.\n33. They answered him, Wee be Abrahams seede, and were neuer bonde to any man: why sayest thou then, Ye shalbe made free?\n34. Iesus answered them, Verely, verely I say vnto you, that whosoeuer committeth sinne, is the seruant of sinne.\n35. And the seruant abideth not in the house for euer: but the Sonne abideth for euer.\n36. If that Sonne therefore shall make you free, ye shalbe free in deede.\n37. I know that ye are Abrahams seede, but yee seeke to kill mee, because my worde hath no place in you.\n38. I speake that which I haue seene with my Father: and ye doe that which ye haue seene with your father.\n39. They answered, and saide vnto him, Abraham is our father. Iesus said vnto them, If ye were Abrahams children, ye woulde doe the workes of Abraham.\n40. But nowe ye goe about to kill mee, a man that haue told you the trueth, which I haue heard of God: this did not Abraham.\n41. Ye do the workes of your father. Then said they to him, We are not borne of fornication: we haue one Father, which is God.\n42. Therefore Iesus sayde vnto them, If God were your Father, then woulde ye loue mee: for I proceeded foorth, and came from God, neither came I of my selfe, but he sent me.\n43. Why doe ye not vnderstande my talke? because ye cannot heare my worde.\n44. Ye are of your father the deuill, and the lustes of your father ye will doe: hee hath bene a murtherer from the beginning, and abode not in the trueth, because there is no trueth in him. When hee speaketh a lie, then speaketh hee of his owne: for he is a liar, and the father thereof.\n45. And because I tell you the trueth, yee beleeue me not.\n46. Which of you can rebuke me of sinne? and if I say the trueth, why do ye not beleeue me?\n47. He that is of God, heareth Gods wordes: yee therefore heare them not, because ye are not of God.\n48. Then answered the Iewes, and said vnto him, Say we not well that thou art a Samaritane, and hast a deuil?\n49. Iesus answered, I haue not a deuil, but I honour my Father, and ye haue dishonoured me.\n50. And I seeke not mine owne praise: but there is one that seeketh it, and iudgeth.\n51. Verely, verely I say vnto you, If a man keepe my word, he shall neuer see death.\n52. Then said the Iewes to him, Now know we that thou hast a deuill. Abraham is dead, and the Prophets: and thou sayest, If a man keepe my worde, he shall neuer taste of death.\n53. Art thou greater then our father Abraham, which is dead? and the Prophets are dead: whome makest thou thy selfe?\n54. Iesus answered, If I honour my selfe, mine honour is nothing worth: it is my Father that honoureth me, whome ye say, that hee is your God.\n55. Yet ye haue not knowen him: but I knowe him, and if I should say I know him not, I should be a liar like vnto you: but I knowe him, and keepe his worde.\n56. Your father Abraham reioyced to see my day, and he sawe it, and was glad.\n57. Then sayd ye Iewes vnto him, Thou art not yet fiftie yeere olde, and hast thou seene Abraham?\n58. Iesus sayd vnto them, Verely, verely I say vnto you, before Abraham was, I am.\n59. Then tooke they vp stones, to cast at him, but Iesus hid himselfe, and went out of the Temple: And hee passed through the middes of them, and so went his way.",
+      "annotations": [
+        {
+          "start": 282,
+          "end": 613,
+          "quote": "And said vnto him, Master, we foud this woman committing adulterie, euen in the very acte. Now Moses in our Law commanded, that such should be stoned: what sayest thou therefore? And this they saide to tempt him, that they might haue, whereof to accuse him. But Iesus stouped downe, and with his finger wrote on the groud.",
+          "reference": "John 8:4–6",
+          "result": [
+            282,
+            615
+          ]
+        },
+        {
+          "start": 282,
+          "end": 613,
+          "quote": "And said vnto him, Master, we foud this woman committing adulterie, euen in the very acte. … And this they saide to tempt him, that they might haue, whereof to accuse him. But Iesus stouped downe, and with his finger wrote on the groud.",
+          "reference": "John 8:4, 6",
+          "result": [
+            282,
+            615
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-geneva-1-corinthians-14",
+      "why": "Marks made on the Geneva Bible as published in corpus v23, whose verses were then corrected at both ends of the quote or read like another verse of the chapter. The reference names the verses.",
+      "content": "1. Followe after loue, and couet spirituall giftes, and rather that ye may prophecie.\n2. For hee that speaketh a strange tongue, speaketh not vnto men, but vnto God: for no man heareth him: howbeit in the spirit he speaketh secret things.\n3. But he that prophecieth, speaketh vnto me to edifying, and to exhortation, and to comfort.\n4. He that speaketh strange language, edifieth himselfe: but hee that prophecieth, edifieth the Church.\n5. I would that ye all spake strange languages, but rather that ye prophecied: for greater is hee that prophecieth, then hee that speaketh diuers tongues, except hee expound it, that the Church may receiue edification.\n6. And nowe, brethren, if I come vnto you speaking diuers tongues, what shall I profite you, except I speake to you, either by reuelation, or by knowledge, or by prophecying, or by doctrine?\n7. Moreouer things without life which giue a sounde, whether it be a pipe or an harpe, except they make a distinction in the soundes, how shall it be knowen what is piped or harped?\n8. And also if the trumpet giue an vncertaine sound, who shall prepare himselfe to battell?\n9. So likewise you, by the tongue, except yee vtter wordes that haue signification, howe shall it be vnderstand what is spoken? for ye shall speake in the ayre.\n10. There are so many kindes of voyces (as it commeth to passe) in the world, and none of them is dumme.\n11. Except I know then the power of ye voyce, I shall be vnto him that speaketh a barbarian, and he that speaketh, shalbe a barbarian vnto me.\n12. Euen so, forasmuch as ye couet spirituall giftes, seeke that ye may excell vnto the edifying of the Church.\n13. Wherefore, let him that speaketh a strange tongue, pray, that he may interprete.\n14. For if I pray in a strange tongue, my spirit prayeth: but mine vnderstanding is without fruite.\n15. What is it then? I will pray with the spirit, but I wil pray with the vnderstanding also: I wil sing with the spirite, but I will sing with the vnderstanding also.\n16. Else, when thou blessest with the spirit, howe shall hee that occupieth the roome of the vnlearned, say Amen, at thy giuing of thankes, seeing he knoweth not what thou sayest?\n17. For thou verely giuest thankes well, but the other is not edified.\n18. I thanke my God, I speake languages more then ye all.\n19. Yet had I rather in the Church to speake fiue wordes with mine vnderstanding, that I might also instruct others, then ten thousande wordes in a strange tongue.\n20. Brethren, be not children in vnderstanding, but as concerning maliciousnes be children, but in vnderstanding be of a ripe age.\n21. In the Lawe it is written, By men of other tongues, and by other languages will I speake vnto this people: yet so shall they not heare me, sayth the Lord.\n22. Wherefore strange tongues are for a signe, not to them that beleeue, but to them that beleeue not: but prophecying serueth not for them that beleeue not, but for them which beleeue.\n23. If therefore when the whole Church is come together in one, and all speake strange tongues, there come in they that are vnlearned, or they which beleeue not, will they not say, that ye are out of your wittes?\n24. But if all prophecie, and there come in one that beleeueth not, or one vnlearned, hee is rebuked of all men, and is iudged of all,\n25. And so are the secrets of his heart made manifest, and so he will fall downe on his face and worship God, and say plainely that God is in you in deede.\n26. What is to be done then, brethren? when ye come together, according as euery one of you hath a Psalme, or hath doctrine, or hath a tongue, or hath reuelation, or hath interpretation, let all things be done vnto edifying.\n27. If any man speake a strange tongue, let it be by two, or at the most, by three, and that by course, and let one interprete.\n28. But if there be no interpreter, let him keepe silence in the Church, which speaketh languages, and let him speake to himselfe, and to God.\n29. Let the Prophets speake two, or three, and let the other iudge.\n30. And if any thing be reueiled to another that sitteth by, let the first holde his peace.\n31. For ye may all prophecie one by one, that all may learne, and all may haue comfort.\n32. And the spirits of the Prophets are subiect to the Prophets.\n33. For God is not the author of confusion, but of peace, as we see in all ye Churches of the Saints.\n34. Let your women keepe silence in the Churches: for it is not permitted vnto them to speake: but they ought to be subiect, as also the Lawe sayth.\n35. And if they will learne any thing, let them aske their husbands at home: for it is a shame for women to speake in the Church.\n36. Came the worde of God out from you? either came it vnto you onely?\n37. If any man thinke him selfe to be a Prophet, or spirituall, let him acknowledge, that the things, that I write vnto you, are the commandements of the Lord.\n38. And if any man be ignorant, let him be ignorant.\n39. Wherefore, brethren, couet to prophecie, and forbid not to speake languages.\n40. Let all things be done honestly, and by order.",
+      "annotations": [
+        {
+          "start": 1727,
+          "end": 1824,
+          "quote": "For if I pray in a strange togue, my spirit prayeth: but mine vnderstading is without fruite.",
+          "reference": "1 Corinthians 14:14",
+          "result": [
+            1727,
+            1826
+          ]
+        },
+        {
+          "start": 1727,
+          "end": 2172,
+          "quote": "For if I pray in a strange togue, my spirit prayeth: but mine vnderstading is without fruite. … Else, when thou blessest with the spirit, howe shall hee that occupieth the roome of the vnlearned, say Amen, at thy giuing of thankes, seeing he knoweth not what thou sayest?",
+          "reference": "1 Corinthians 14:14, 16",
+          "result": [
+            1727,
+            2174
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-geneva-hebrews-13",
+      "why": "Marks made on the Geneva Bible as published in corpus v23, whose verses were then corrected at both ends of the quote or read like another verse of the chapter. The reference names the verses.",
+      "content": "1. Let brotherly loue continue.\n2. Be not forgetfull to intertaine strangers: for thereby some haue receiued Angels into their houses vnwares.\n3. Remember them that are in bondes, as though ye were bounde with them: and them that are in affliction, as if ye were also afflicted in the body.\n4. Mariage is honorable among all, and the bed vndefiled: but whoremongers and adulterers God will iudge.\n5. Let your conuersation be without couetousnesse, and be content with those things that ye haue, for he hath said,\n6. I will not faile thee, neither forsake thee:\n7. So that we may boldly say, The Lord is mine helper, neither will I feare what man can doe vnto me.\n8. Remember them which haue the ouersight of you, which haue declared vnto you the word of God: whose faith follow, considering what hath bene the ende of their conuersation. Iesus Christ yesterday, and to day, the same also is for euer.\n9. Be not caried about with diuers and strange doctrines: for it is a good thing that the heart be stablished with grace, and not with meates, which haue not profited them that haue bene occupied therein.\n10. We haue an altar, whereof they haue no authoritie to eate, which serue in the tabernacle.\n11. For the bodies of those beastes whose blood is brought into the Holy place by the high Priest for sinne, are burnt without the campe.\n12. Therefore euen Iesus, that he might sanctifie the people with his owne blood, suffered without the gate.\n13. Let vs goe foorth to him therefore out of the campe, bearing his reproch.\n14. For here haue we no continuing citie: but we seeke one to come.\n15. Let vs therefore by him offer the sacrifice of prayse alwaies to God, that is, the fruite of the lippes, which confesse his Name.\n16. To doe good, and to distribute forget not: for with such sacrifices God is pleased.\n17. Obey them that haue the ouersight of you, and submit your selues: for they watche for your soules, as they that must giue accountes, that they may doe it with ioy, and not with griefe: for that is vnprofitable for you.\n18. Pray for vs: for we are assured that we haue a good conscience in all things, desiring to liue honestly.\n19. And I desire you somewhat the more earnestly, that yee so doe, that I may be restored to you more quickly.\n20. The God of peace that brought againe from the dead our Lord Iesus, the great shepheard of the sheepe, through the blood of the euerlasting Couenant,\n21. Make you perfect in all good workes, to doe his will, working in you that which is pleasant in his sight through Iesus Christ, to whom be praise for euer and euer, Amen.\n22. I beseeche you also, brethren, suffer the wordes of exhortation: for I haue written vnto you in fewe wordes.\n23. Knowe that our brother Timotheus is deliuered, with whome (if hee come shortly) I will see you.\n24. Salute all them that haue the ouersight of you, and all the Saintes. They of Italie salute you.\n25. Grace be with you all, Amen.",
+      "annotations": [
+        {
+          "start": 2898,
+          "end": 2992,
+          "quote": "Grace be with you all, Amen. ‘Written to the Hebrewes from Italie, and sent by Timotheus.’",
+          "reference": "Hebrews 13:25",
+          "result": [
+            2898,
+            2930
+          ]
+        },
+        {
+          "start": 2698,
+          "end": 2992,
+          "quote": "Knowe that our brother Timotheus is deliuered, with whome (if hee come shortly) I will see you. … Grace be with you all, Amen. ‘Written to the Hebrewes from Italie, and sent by Timotheus.’",
+          "reference": "Hebrews 13:23, 25",
+          "result": [
+            2698,
+            2930
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-refrain",
+      "why": "A refrain whose third verse was corrected to read as the first does. With its reference the mark stays on its own verse; without one, the nearest verse that reads the same is all there is to go by.",
+      "content": "1. O giue thankes vnto the Lord, for he is good.\n2. Let them therefore confesse before the Lord his louing kindnesse.\n3. For he satisfied the thirstie soule.\n4. Let them therefore confesse before the Lord his louing kindnesse.\n5. They that goe downe to the sea in ships.",
+      "annotations": [
+        {
+          "start": 161,
+          "end": 227,
+          "quote": "Let them therefore confesse before ye Lorde his louing kindnes.",
+          "reference": "Psalms 107:4",
+          "result": [
+            158,
+            226
+          ]
+        },
+        {
+          "start": 0,
+          "end": 10,
+          "quote": "Let them therefore confesse before the Lord his louing kindnesse.",
+          "reference": "Psalms 107:4",
+          "result": [
+            158,
+            226
+          ]
+        },
+        {
+          "start": 161,
+          "end": 227,
+          "quote": "Let them therefore confesse before the Lord his louing kindnes.",
+          "result": [
+            158,
+            226
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-reference-not-the-text",
+      "why": "The verse the reference names no longer reads as the quote does, so the quote is looked for as if there were no reference; and a verse that reads as neither is not taken for it.",
+      "content": "1. The heauens declare the glorie of God.\n2. Day vnto day vttereth the same.\n3. There is no speach nor language.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 41,
+          "quote": "There is no speach nor language.",
+          "reference": "Psalms 19:2",
+          "result": [
+            77,
+            112
+          ]
+        },
+        {
+          "start": 42,
+          "end": 78,
+          "quote": "The Lawe of the Lord is perfite, conuerting the soule.",
+          "reference": "Psalms 19:2",
+          "result": "lost"
+        },
+        {
+          "start": 0,
+          "end": 41,
+          "quote": "There is no speach nor language.",
+          "reference": "Psalms 19:9",
+          "result": [
+            77,
+            112
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-numbered-twice",
+      "why": "Two verses with the number the reference names: it says nothing, and the quote decides.",
+      "content": "1. In the beginning was the worde.\n2. The same was in the beginning with God.\n1. That which was from the beginning.\n2. For the life appeared, and we haue seene it.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 34,
+          "quote": "For the life appeared, and we haue seene it.",
+          "reference": "1 Iohn 1:2",
+          "result": [
+            116,
+            163
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-reference-forms",
+      "why": "References that name verses in every form the reader writes, and ones that name none.",
+      "content": "1. Alpha worde one.\n2. Beta worde two.\n3. Gamma worde three.\n4. Delta worde foure.\n5. Epsilon worde fiue.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 5,
+          "quote": "Alpha word one. Beta word two. … Delta word foure. Epsilon word fiue.",
+          "reference": "Genesis 1:1, 2, 4, 5",
+          "result": [
+            0,
+            105
+          ]
+        },
+        {
+          "start": 0,
+          "end": 5,
+          "quote": "Beta word two. Gamma word three. Delta word foure.",
+          "reference": "Genesis 1:2–4",
+          "result": [
+            20,
+            82
+          ]
+        },
+        {
+          "start": 0,
+          "end": 5,
+          "quote": "Alpha word one. … Gamma word three. Delta word foure. Epsilon word fiue.",
+          "reference": "1, 3–5",
+          "result": [
+            0,
+            105
+          ]
+        },
+        {
+          "start": 0,
+          "end": 5,
+          "quote": "Gamma word three.",
+          "reference": "Genesis 1",
+          "result": "lost"
+        },
+        {
+          "start": 0,
+          "end": 5,
+          "quote": "Gamma word three.",
+          "reference": "Genesis 1:3-4",
+          "result": "lost"
+        },
+        {
+          "start": 0,
+          "end": 5,
+          "quote": "Gamma word three.",
+          "reference": "Genesis 1:4–2",
+          "result": "lost"
+        },
+        {
+          "start": 0,
+          "end": 5,
+          "quote": "Gamma word three.",
+          "reference": "Genesis 1:3",
+          "result": [
+            39,
+            60
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verses-text-cut-from-the-end",
+      "why": "An editor's note was removed from the end of the last verse, longer than the verse itself; and one was added.",
+      "content": "24. Salute all them that haue the ouersight of you.\n25. Grace be with you all, Amen.\n26. Peace be vnto the brethren, and loue with faith. Written from Rome vnto the Ephesians, and sent by Tychicus.",
+      "annotations": [
+        {
+          "start": 52,
+          "end": 170,
+          "quote": "Grace be with you all, Amen. Written to the Hebrewes from Italie, and sent by Timotheus.",
+          "reference": "Hebrewes 13:25",
+          "result": [
+            52,
+            84
+          ]
+        },
+        {
+          "start": 52,
+          "end": 100,
+          "quote": "Peace be vnto the brethren, and loue with faith.",
+          "reference": "Hebrewes 13:26",
+          "result": [
+            85,
+            197
           ]
         }
       ]

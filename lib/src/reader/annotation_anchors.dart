@@ -16,6 +16,12 @@
 /// (all but 91 of v19's units) the quote is found exactly. Where words were
 /// changed too, the first and last few dozen letters are looked for instead.
 ///
+/// A mark made on numbered verses has something surer. Its reference names them
+/// ("John 8:4–6"), and a correction in place never renumbers a verse, so those
+/// verses are looked at first and taken if they still read much as the quote
+/// does. That finds a verse corrected at both ends, and keeps the mark off a
+/// refrain that reads the same a few verses away.
+///
 /// The result is always whole segments, as the reader makes them: a highlight
 /// covers verses or sentences, never half of one.
 ///
@@ -187,6 +193,79 @@ int _indexOf(List<int> hay, List<int> needle, int from) {
   return -1;
 }
 
+/// The verse numbers a reference ends in, as `referenceFor` writes them
+/// (`Genesis 1:4–6, 9`), in order; empty when it names none.
+List<int> _verseNumbers(String reference) {
+  final match = _versesAtEnd.firstMatch(reference);
+  if (match == null) return const [];
+  final numbers = <int>[];
+  for (final part in match.group(1)!.split(', ')) {
+    final ends = part.split('\u2013').map(int.parse).toList();
+    for (var n = ends.first; n <= ends.last; n++) {
+      numbers.add(n);
+    }
+  }
+  return numbers;
+}
+
+final RegExp _versesAtEnd = RegExp(
+    r'(?:^|:)([0-9]{1,3}(?:\u2013[0-9]{1,3})?(?:, [0-9]{1,3}(?:\u2013[0-9]{1,3})?)*)$');
+
+/// Whether [now] is [then] with some of its words corrected: no more than a
+/// quarter of the letters differ, or one is the other with something cut from
+/// it or added (three quarters of the shorter, and at least 12 letters, is what
+/// they begin and end with in common).
+bool _reads(List<int> now, List<int> then) {
+  final shorter = now.length < then.length ? now.length : then.length;
+  final longer = now.length < then.length ? then.length : now.length;
+  if (shorter == 0) return false;
+  var head = 0;
+  while (head < shorter && now[head] == then[head]) {
+    head++;
+  }
+  var tail = 0;
+  while (tail < shorter - head &&
+      now[now.length - 1 - tail] == then[then.length - 1 - tail]) {
+    tail++;
+  }
+  if (shorter >= 12 && (head + tail) * 4 >= shorter * 3) return true;
+  return _within(now.sublist(head, now.length - tail),
+      then.sublist(head, then.length - tail), longer ~/ 4);
+}
+
+/// Whether [a] becomes [b] in at most [limit] letters put in, taken out or
+/// changed. Tried with a narrow band first, since a correction is a few letters
+/// in a passage of thousands.
+bool _within(List<int> a, List<int> b, int limit) {
+  if ((a.length - b.length).abs() > limit) return false;
+  for (var band = 16;; band *= 4) {
+    if (band > limit) band = limit;
+    if (_distance(a, b, band) <= band) return true;
+    if (band == limit) return false;
+  }
+}
+
+/// The letters it takes to make [a] into [b], when that is at most [band];
+/// otherwise something more than [band].
+int _distance(List<int> a, List<int> b, int band) {
+  final over = band + 1;
+  var above = List<int>.generate(b.length + 1, (j) => j < over ? j : over);
+  for (var i = 1; i <= a.length; i++) {
+    final row = List<int>.filled(b.length + 1, over);
+    if (i <= band) row[0] = i;
+    final from = i - band < 1 ? 1 : i - band;
+    final to = i + band > b.length ? b.length : i + band;
+    for (var j = from; j <= to; j++) {
+      var best = above[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1);
+      if (above[j] + 1 < best) best = above[j] + 1;
+      if (row[j - 1] + 1 < best) best = row[j - 1] + 1;
+      row[j] = best < over ? best : over;
+    }
+    above = row;
+  }
+  return above[b.length];
+}
+
 /// Whether [pieces] make up [hay] from end to end: the first at its start,
 /// the last at its end, and the rest in order between them.
 bool _fills(List<int> hay, List<List<int>> pieces) {
@@ -222,11 +301,12 @@ class PassageAnchors {
   _Letters get _all => _letters ??= _Letters.of(content);
 
   /// Where the annotation stored at [start]–[end] with [quote] belongs now.
+  /// [reference] is the citation stored with it, if there is one.
   ///
   /// A quote with no letters in it can't be looked for. Its offsets are kept
   /// while they still fall within the passage and cover a segment, as they
   /// were before any of this existed.
-  Anchor locate(int start, int end, String? quote) {
+  Anchor locate(int start, int end, String? quote, {String? reference}) {
     final pieces = _pieces(quote ?? '');
     if (pieces.isEmpty) {
       final valid = start >= 0 &&
@@ -237,10 +317,12 @@ class PassageAnchors {
     }
 
     if (_inPlace(start, end, pieces)) return const AnchorInPlace();
-    final region = _search(start, end, pieces);
-    if (region == null) return const AnchorLost();
-
-    final snapped = _snap(region.$1, region.$2);
+    var snapped = _byVerse(reference, pieces);
+    if (snapped == null) {
+      final region = _search(start, end, pieces);
+      if (region == null) return const AnchorLost();
+      snapped = _snap(region.$1, region.$2);
+    }
     if (snapped == null) return const AnchorLost();
     if (snapped.$1 == start && snapped.$2 == end) return const AnchorInPlace();
     return AnchorMoved(snapped.$1, snapped.$2);
@@ -261,6 +343,27 @@ class PassageAnchors {
       return false;
     }
     return _fills(_Letters.of(content, start, end).units, pieces);
+  }
+
+  /// The verses [reference] names, from the first one's start to the last one's
+  /// end, if the passage has each of them once and together they still read much
+  /// as the quote does.
+  (int, int)? _byVerse(String? reference, List<List<int>> pieces) {
+    final numbers = _verseNumbers(reference ?? '');
+    if (numbers.isEmpty) return null;
+    final verses = <PassageSegment>[];
+    for (final number in numbers) {
+      final named = passage.segments.where((s) => s.number == number);
+      if (named.length != 1) return null;
+      verses.add(named.first);
+    }
+    final now = [
+      for (final verse in verses)
+        ..._Letters.of(content, verse.start, verse.end).units,
+    ];
+    final then = [for (final piece in pieces) ...piece];
+    if (!_reads(now, then)) return null;
+    return (verses.first.start, verses.last.end);
   }
 
   /// Where each segment's letters begin and end, as letter indices: the
@@ -433,7 +536,8 @@ Future<List<Highlight>> anchoredHighlights(
   final highlightPlacement = <int, bool>{};
   for (final highlight in highlights) {
     final result =
-        anchors.locate(highlight.charStart, highlight.charEnd, highlight.quote);
+        anchors.locate(highlight.charStart, highlight.charEnd, highlight.quote,
+            reference: highlight.reference);
     if (highlight.needsPlacement) {
       highlightPlacement[highlight.id] = result is! AnchorLost;
     }
@@ -454,7 +558,7 @@ Future<List<Highlight>> anchoredHighlights(
     final (start, end) = (note.charStart, note.charEnd);
     // A note without offsets belongs to the whole unit.
     final result = start != null && end != null
-        ? anchors.locate(start, end, note.quote)
+        ? anchors.locate(start, end, note.quote, reference: note.reference)
         : null;
     if (note.needsPlacement) notePlacement[note.id] = result is! AnchorLost;
     if (result case AnchorMoved(:final start, :final end)) {

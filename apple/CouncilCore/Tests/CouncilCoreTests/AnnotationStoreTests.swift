@@ -67,6 +67,30 @@ import Testing
         #expect(try await store.anchoredHighlights(for: [7: passage])[7] == painted)
     }
 
+    @Test func aCorrectedVerseIsFoundByTheNumberInItsReference() async throws {
+        let after = "1. Let them confesse before the Lord his kindnesse.\n"
+            + "2. For he satisfied the thirstie soule.\n"
+            + "3. Let them confesse before the Lord his kindnesse."
+        let passage = AnchoringPassage(content: after, passage: SegmentedPassage(after))
+        let verse = passage.passage.segments[2]
+        // As the text read before: both ends of the verse were misprinted.
+        let quote = "Let the confesse before the Lord his kindnes."
+        let highlight = try await store.addHighlight(
+            contentUnitId: 7, charStart: 88, charEnd: 136, colour: "yellow",
+            quote: quote, sourceTitle: nil, unitTitle: nil, reference: "Psalms 107:3")
+        let note = try await store.createNote(
+            contentUnitId: 7, charStart: 88, charEnd: 136, quote: quote,
+            body: "Mine", sourceTitle: nil, unitTitle: nil, reference: "Psalms 107:3")
+
+        let painted = try #require(try await store.anchoredHighlights(for: [7: passage])[7])
+        #expect(painted.map(\.id) == [highlight.id])
+        #expect(painted.first?.charStart == verse.start)
+        #expect(painted.first?.charEnd == verse.end)
+        let movedNote = try #require(try await store.note(id: note.id))
+        #expect(movedNote.charStart == verse.start)
+        #expect(movedNote.charEnd == verse.end)
+    }
+
     @Test func anchoredHighlightsFollowTheNewPassageOrderOnFirstRead() async throws {
         let alpha = "The alpha paragraph."
         let beta = "The beta paragraph."

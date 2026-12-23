@@ -32,14 +32,19 @@ by the segmenter on the same unit as it read before them. The v19 cases were cut
 once from the corpus before and after (`assets/theology.pre-v19.db.presafe` and
 `assets/theology.db` on the machine that built it): one short unit from each of
 24 sources whose letters didn't change, and the first ten short units whose
-words did. To add a case, add its inputs by hand and run the update test.
+words did. The `verses-geneva-*` cases are chapters of the Geneva Bible as
+corrected in December 2026, with marks made on the text of corpus v23: the
+sixteen of 43,557 that went to the wrong verse or were lost while only the quote
+was gone by (issue 325), and marks with a gap from the same chapters. With the
+reference, all 57,582 marks of one, two or three neighbouring verses, or of two
+verses with one between them, land on their own. To add a case, add its inputs by hand and run the update test.
 
 ## Format
 
 `cases` is a list of `{id, why, content, annotations}`. `content` is the
-passage as it reads now. Each annotation is `{start, end, quote, result}`:
-`start`, `end` and `quote` as stored (`quote` may be `null`, as a note's can be),
-and `result` one of
+passage as it reads now. Each annotation is `{start, end, quote, reference,
+result}`: `start`, `end`, `quote` and `reference` as stored (`quote` may be
+`null`, as a note's can be, and `reference` is left out where there is none), and `result` one of
 
 | `result` | Meaning |
 |---|---|
@@ -64,7 +69,21 @@ and `result` one of
    exactly the pieces: the first at the beginning, the last at the end, each
    middle one at its earliest after the one before and ending no later than
    where the last begins.
-4. **Search.** Otherwise every candidate is collected, as letter-index ranges
+4. **Verses.** Otherwise the reference is asked. It names verses when it is, or
+   ends after its last `:` in, a list of numbers as `referenceFor` writes them:
+   one to three ASCII digits, or two such numbers joined by an en dash (every
+   number from the first to the last), set apart by a comma and a space. Each
+   number must be that of exactly one segment. The letters of those segments,
+   one after another, are compared with the letters of the pieces, one after
+   another. With `shorter` and `longer` the two lengths, `head` the letters they
+   begin with in common and `tail` the letters they end with in common after
+   those, they are the same passage when `shorter >= 12` and
+   `4·(head + tail) >= 3·shorter`, or when one becomes the other in at most
+   `longer / 4` (rounded down) letters put in, taken out or changed. Neither
+   may be empty. Then the result is `[first named segment's start, last named
+   segment's end]`, or `inPlace` if those are the stored offsets. Anything else:
+   the reference says nothing.
+5. **Search.** Otherwise every candidate is collected, as letter-index ranges
    in the whole passage: for each occurrence of the first piece, the middle
    pieces each at their earliest after the previous one, then every occurrence
    of the last piece at or after that (for one piece, just the piece itself).
@@ -74,18 +93,18 @@ and `result` one of
    `start` and before the stored `end`, the best candidate is aligned if any
    is, then has the smallest `|start − near.start| + |end − near.end|`, the
    first in collection order winning ties.
-5. **Edges.** With no candidate, take `edge` = 32 when the quote has 64
+6. **Edges.** With no candidate, take `edge` = 32 when the quote has 64
    letters or more, else half its letters (rounded down) but at least 12.
    `head` is the first `edge` letters of the first piece (all of it if
    shorter) and `tail` the last `edge` of the last piece. Pairs
    of a head occurrence and a tail occurrence at or after it, spanning between
    half and twice the quote's total letters (`2·span >= total` and
-   `span <= 2·total`), are candidates chosen between as in 4. If there are none,
+   `span <= 2·total`), are candidates chosen between as in 5. If there are none,
    each head occurrence with the end `total` letters later (capped at the
    passage's letters) is; failing that, each tail occurrence with the start
    `total` letters earlier (floored at 0). Nothing found: `lost`. Collection
    order: heads outer, tails inner.
-6. **Snap.** The letter range becomes UTF-16 offsets (first letter's offset,
+7. **Snap.** The letter range becomes UTF-16 offsets (first letter's offset,
    one past the last letter's), then the first and last segments overlapping
    it give `[first.start, last.end]`. None: `lost`. Equal to the stored
    offsets: `inPlace`.

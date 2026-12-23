@@ -22,6 +22,12 @@
 // looked for instead. The result is always whole segments, as the reader makes
 // them.
 //
+// A mark made on numbered verses has something surer. Its reference names them
+// ("John 8:4–6"), and a correction in place never renumbers a verse, so those
+// verses are looked at first and taken if they still read much as the quote
+// does. That finds a verse corrected at both ends, and keeps the mark off a
+// refrain that reads the same a few verses away.
+//
 // Like PassageSegments.swift this works on UTF-16 code units throughout, and
 // decides what a letter is per code unit with no Unicode tables, so that it
 // cannot disagree with Dart.
@@ -63,10 +69,11 @@ public final class PassageAnchors {
     }
 
     /// Where the annotation stored at `start..<end` with `quote` belongs now.
+    /// `reference` is the citation stored with it, if there is one.
     ///
     /// A quote with no letters in it can't be looked for. Its offsets are kept
     /// while they still fall within the passage and cover a segment.
-    public func locate(start: Int, end: Int, quote: String?) -> AnnotationAnchor {
+    public func locate(start: Int, end: Int, quote: String?, reference: String? = nil) -> AnnotationAnchor {
         let pieces = Self.pieces(quote ?? "")
         if pieces.isEmpty {
             let valid = start >= 0 && start < end && end <= units.count
@@ -75,8 +82,9 @@ public final class PassageAnchors {
         }
 
         if inPlace(start, end, pieces) { return .inPlace }
-        guard let region = search(oldStart: start, oldEnd: end, pieces),
-              let snapped = snap(region.start, region.end) else { return .lost }
+        let found = byVerse(reference, pieces)
+            ?? search(oldStart: start, oldEnd: end, pieces).flatMap { snap($0.start, $0.end) }
+        guard let snapped = found else { return .lost }
         if snapped.start == start && snapped.end == end { return .inPlace }
         return .moved(start: snapped.start, end: snapped.end)
     }
@@ -174,6 +182,116 @@ public final class PassageAnchors {
         }
         boundsCache = (starts, ends)
         return (starts, ends)
+    }
+
+    // MARK: Verses
+
+    /// The verses `reference` names, from the first one's start to the last
+    /// one's end, if the passage has each of them once and together they still
+    /// read much as the quote does.
+    private func byVerse(_ reference: String?, _ pieces: [[UInt16]]) -> (start: Int, end: Int)? {
+        let numbers = Self.verseNumbers(reference ?? "")
+        if numbers.isEmpty { return nil }
+        var verses: [PassageSegment] = []
+        for number in numbers {
+            let named = passage.segments.filter { $0.number == number }
+            guard named.count == 1 else { return nil }
+            verses.append(named[0])
+        }
+        let now = verses.flatMap { Letters(units, from: $0.start, to: $0.end).units }
+        guard Self.reads(now, pieces.flatMap { $0 }) else { return nil }
+        return (verses[0].start, verses[verses.count - 1].end)
+    }
+
+    /// The verse numbers a reference ends in, as `PassageCitation.reference`
+    /// writes them (`Genesis 1:4–6, 9`), in order; empty when it names none.
+    /// Dart's `_verseNumbers`, whose pattern this reads by hand: numbers of one
+    /// to three ASCII digits, or two of them joined by an en dash, set apart by
+    /// a comma and a space.
+    static func verseNumbers(_ reference: String) -> [Int] {
+        let units = Array(reference.utf16)
+        let from = units.lastIndex(of: 0x3A).map { $0 + 1 } ?? 0
+        var numbers: [Int] = []
+        var i = from
+
+        func number() -> Int? {
+            let first = i
+            var value = 0
+            while i < units.count, units[i] >= 0x30, units[i] <= 0x39 {
+                value = value * 10 + Int(units[i] - 0x30)
+                i += 1
+                if i - first > 3 { return nil }
+            }
+            return i > first ? value : nil
+        }
+
+        while true {
+            guard let first = number() else { return [] }
+            var last = first
+            if i < units.count, units[i] == 0x2013 {
+                i += 1
+                guard let end = number() else { return [] }
+                last = end
+            }
+            if last >= first { numbers.append(contentsOf: first...last) }
+            if i == units.count { return numbers }
+            guard i + 1 < units.count, units[i] == 0x2C, units[i + 1] == 0x20 else { return [] }
+            i += 2
+        }
+    }
+
+    /// Whether `now` is `then` with some of its words corrected: no more than
+    /// a quarter of the letters differ, or one is the other with something cut
+    /// from it or added (three quarters of the shorter, and at least 12
+    /// letters, is what they begin and end with in common).
+    static func reads(_ now: [UInt16], _ then: [UInt16]) -> Bool {
+        let shorter = min(now.count, then.count)
+        let longer = max(now.count, then.count)
+        if shorter == 0 { return false }
+        var head = 0
+        while head < shorter && now[head] == then[head] { head += 1 }
+        var tail = 0
+        while tail < shorter - head && now[now.count - 1 - tail] == then[then.count - 1 - tail] {
+            tail += 1
+        }
+        if shorter >= 12 && (head + tail) * 4 >= shorter * 3 { return true }
+        return within(Array(now[head..<(now.count - tail)]), Array(then[head..<(then.count - tail)]),
+                      limit: longer / 4)
+    }
+
+    /// Whether `a` becomes `b` in at most `limit` letters put in, taken out or
+    /// changed. Tried with a narrow band first, since a correction is a few
+    /// letters in a passage of thousands.
+    private static func within(_ a: [UInt16], _ b: [UInt16], limit: Int) -> Bool {
+        if abs(a.count - b.count) > limit { return false }
+        var band = min(16, limit)
+        while true {
+            if distance(a, b, band: band) <= band { return true }
+            if band == limit { return false }
+            band = min(band * 4, limit)
+        }
+    }
+
+    /// The letters it takes to make `a` into `b`, when that is at most `band`;
+    /// otherwise something more than `band`.
+    private static func distance(_ a: [UInt16], _ b: [UInt16], band: Int) -> Int {
+        let over = band + 1
+        var above = (0...b.count).map { min($0, over) }
+        var i = 1
+        while i <= a.count {
+            var row = [Int](repeating: over, count: b.count + 1)
+            if i <= band { row[0] = i }
+            var j = max(1, i - band)
+            let to = min(b.count, i + band)
+            while j <= to {
+                let best = min(above[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1), above[j] + 1, row[j - 1] + 1)
+                row[j] = min(best, over)
+                j += 1
+            }
+            above = row
+            i += 1
+        }
+        return above[b.count]
     }
 
     // MARK: Matching
@@ -292,7 +410,7 @@ public final class PassageAnchors {
     }
 
     /// The quote found by its opening and closing letters, for text whose
-    /// words were corrected inside the quote itself. See the README's rule 5.
+    /// words were corrected inside the quote itself. See the README's rule 6.
     private func searchEdges(_ near: (Int, Int), _ pieces: [[UInt16]]) -> (start: Int, end: Int)? {
         let letters = all
         let hay = letters.units
@@ -385,7 +503,8 @@ extension AnnotationStore {
             let anchors = PassageAnchors(passage: source.passage, content: source.content)
             var shown: [Highlight] = []
             for highlight in storedHighlights[id] ?? [] {
-                let result = anchors.locate(start: highlight.charStart, end: highlight.charEnd, quote: highlight.quote)
+                let result = anchors.locate(start: highlight.charStart, end: highlight.charEnd,
+                                            quote: highlight.quote, reference: highlight.reference)
                 if highlight.needsPlacement { highlightPlacement[highlight.id] = result != .lost }
                 switch result {
                 case .inPlace:
@@ -400,7 +519,7 @@ extension AnnotationStore {
             for note in storedNotes[id] ?? [] {
                 // A note without offsets belongs to the whole unit.
                 let result = note.charStart.flatMap { start in
-                    note.charEnd.map { anchors.locate(start: start, end: $0, quote: note.quote) }
+                    note.charEnd.map { anchors.locate(start: start, end: $0, quote: note.quote, reference: note.reference) }
                 }
                 if note.needsPlacement { notePlacement[note.id] = result != .lost }
                 if case let .moved(start, end)? = result {
