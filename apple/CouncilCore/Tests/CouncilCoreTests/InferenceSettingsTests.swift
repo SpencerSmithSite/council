@@ -134,6 +134,43 @@ import Testing
         #expect(try secrets.secret(for: "openai") == "sk-1")
     }
 
+    /// A key saved with no address goes to no server, the first one entered
+    /// included.
+    @Test func aKeyWithNoAddressDoesNotGoToTheFirstOneEntered() throws {
+        for before in ["", "not an address"] {
+            let scratch = ScratchDefaults(["cloud_custom_url": before])
+            let settings = InferenceSettings(defaults: scratch.defaults)
+            let secrets = InMemorySecretStore(["custom": "unknown"])
+            #expect(try settings.moveCustomService(to: "https://one.example.com/v1", secrets: secrets))
+            #expect(try secrets.secret(for: "custom") == nil)
+        }
+    }
+
+    @Test func aKeyIsSavedWithTheAddressItIsFor() throws {
+        let scratch = ScratchDefaults(["cloud_custom_url": "https://one.example.com/v1"])
+        let settings = InferenceSettings(defaults: scratch.defaults)
+        let secrets = InMemorySecretStore(["custom": "one"])
+        try settings.setCustomService("https://two.example.com/v1", key: " two ", secrets: secrets)
+        #expect(settings.customBaseURL == "https://two.example.com/v1")
+        #expect(try secrets.secret(for: "custom") == "two")
+
+        // The new key can't be stored: the old one has still gone.
+        struct ReadOnlyAfterDeleting: SecretStore {
+            let inner: InMemorySecretStore
+            func secret(for account: String) throws -> String? { try inner.secret(for: account) }
+            func setSecret(_ value: String?, for account: String) throws {
+                guard value == nil else { throw KeychainError(status: -25291) }
+                try inner.setSecret(nil, for: account)
+            }
+        }
+        #expect(throws: KeychainError.self) {
+            try settings.setCustomService("https://three.example.com/v1", key: "three",
+                                          secrets: ReadOnlyAfterDeleting(inner: secrets))
+        }
+        #expect(settings.customBaseURL == "https://three.example.com/v1")
+        #expect(try secrets.secret(for: "custom") == nil)
+    }
+
     @Test func anAddressStaysWhenItsKeyCantBeRemoved() throws {
         struct StuckStore: SecretStore {
             func secret(for account: String) throws -> String? { "one-key" }

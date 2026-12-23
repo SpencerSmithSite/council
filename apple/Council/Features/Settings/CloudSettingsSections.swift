@@ -26,6 +26,16 @@ struct CloudSettingsSections: View {
     let baseURL: String
 
     @State private var keyDraft = ""
+    /// The server the key being typed was typed for: the one the address on
+    /// screen named, or nil for a key typed before its address.
+    @State private var keyDraftOrigin: String?
+    /// Whether the next test was asked for by the reader, who can see the key
+    /// being typed and the address it goes to. One the screen runs by itself
+    /// uses only what is saved.
+    @State private var testPressed = false
+    /// Moves on with each key saved for the custom service, which is then
+    /// tested with it.
+    @State private var keySaves = 0
     @State private var addressDraft: String
     @State private var addressError: String?
     /// What happened to the key when the address changed.
@@ -105,7 +115,7 @@ struct CloudSettingsSections: View {
                     .foregroundStyle(palette.text)
                     // Tests the stored address on arrival, and again when it
                     // changes, so the section opens on the service's models.
-                    .task(id: baseURL) {
+                    .task(id: [baseURL, String(keySaves)]) {
                         if CloudProvider.customEndpoint(baseURL) != nil { await test() }
                     }
                 if let addressError {
@@ -234,8 +244,10 @@ struct CloudSettingsSections: View {
             addressError = Self.badAddress
             return
         }
+        guard typedKeyIsFor(trimmed) else { return }
         addressError = nil
         addressDraft = trimmed
+        testPressed = true
         if trimmed != baseURL {
             Task { await move(to: trimmed) }
         } else {
@@ -243,36 +255,50 @@ struct CloudSettingsSections: View {
         }
     }
 
+    /// Whether the key being typed, if there is one, was typed for the server
+    /// at `address`. If not it is cleared, and the reader told to enter one
+    /// again.
+    private func typedKeyIsFor(_ address: String) -> Bool {
+        guard !trimmedDraft.isEmpty, let typedFor = keyDraftOrigin,
+              typedFor != CloudProvider.customOrigin(address) else { return true }
+        keyDraft = ""
+        keyDraftOrigin = nil
+        failure = String(localized: "The key you typed was for the address before this one, so it was not used. Enter one for this address if it needs it.")
+        return false
+    }
+
     /// Saves a new address, saying so if that removed the key saved for the
-    /// old one (unless one is being entered now). False if it couldn't be.
-    @discardableResult
-    private func move(to address: String) async -> Bool {
+    /// old one.
+    private func move(to address: String) async {
         do {
             addressMoved = true
             let keyRemoved = try await inference.setCustomBaseURL(address)
             if keyRemoved { hasKey = false }
-            addressNote = keyRemoved && trimmedDraft.isEmpty
-                ? String(localized: "Your saved key was for the old address, so it was removed. Enter one for this address if it needs it.")
+            addressNote = keyRemoved
+                ? String(localized: "Your saved key was not for this address, so it was removed. Enter one for this address if it needs it.")
                 : nil
-            return true
         } catch {
             addressMoved = false
+            testPressed = false
             addressError = String(localized: "The key saved for the old address couldn’t be removed, so the address was not changed. Try again.")
-            return false
         }
     }
 
-    /// Lists the service's models with the saved key (or the one being
-    /// typed, so a reader can test before saving), and keeps the stored
-    /// model only if the service has it.
+    /// Lists the service's models with the saved key (or, when the reader
+    /// asked for the test, the one being typed, so it can be tried before it
+    /// is saved), and keeps the stored model only if the service has it.
     private func test() async {
         testGeneration += 1
         let generation = testGeneration
         testing = true
-        // Only the custom service's own key: the reader may have moved to
-        // another provider since pressing the button.
-        let saved = (inference.backend as? CloudBackend).flatMap { $0.provider == .custom ? $0.apiKey : nil } ?? ""
-        let key = trimmedDraft.isEmpty ? saved : trimmedDraft
+        let typed = testPressed ? trimmedDraft : ""
+        testPressed = false
+        // Only the custom service's own key, and only for the address it was
+        // saved with.
+        let saved = (inference.backend as? CloudBackend).flatMap {
+            $0.provider == .custom && $0.baseURL == baseURL ? $0.apiKey : nil
+        } ?? ""
+        let key = typed.isEmpty ? saved : typed
         let outcome = await Self.probe(baseURL: baseURL, key: key)
         guard generation == testGeneration else { return }
         testing = false
@@ -348,6 +374,7 @@ struct CloudSettingsSections: View {
                 .focused($keyFocused)
                 .submitLabel(.done)
                 .onSubmit { save() }
+                .onChange(of: keyDraft) { keyDraftOrigin = isCustom ? CloudProvider.customOrigin(addressDraft) : nil }
                 .foregroundStyle(palette.text)
                 // On this row rather than the section: a modifier on a
                 // `Section` runs once per row.
@@ -403,34 +430,45 @@ struct CloudSettingsSections: View {
     private func save() {
         let key = trimmedDraft
         guard !key.isEmpty else { return }
+        guard isCustom else { return write(key) }
+        // The key is for the address on screen, not the one saved before, so
+        // the two are saved together, and a key never without one.
         let address = addressDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard isCustom, address != baseURL else { return write(key) }
-        // The key is for the address on screen, not the one saved before.
         guard CloudProvider.customEndpoint(address) != nil else {
             addressError = Self.badAddress
             return
         }
-        // The address on screen is saved first, because that is the service
-        // the key is for.
-        Task { if await move(to: address) { write(key) } }
+        guard typedKeyIsFor(address) else { return }
+        if address != baseURL { addressMoved = true }
+        write(key, at: address)
     }
 
     private func remove() {
         write("")
     }
 
-    /// Writes (or, empty, deletes) the key off the main actor, then reloads
-    /// the backend so the status above says whether it is usable.
-    private func write(_ key: String) {
+    /// Writes (or, empty, deletes) the key off the main actor, with the custom
+    /// service's `address` where it is for that, then reloads the backend so
+    /// the status above says whether it is usable.
+    private func write(_ key: String, at address: String? = nil) {
         let provider = provider
         Task {
             do {
-                try await inference.setCloudKey(key, for: provider)
+                if let address {
+                    try await inference.setCustomService(address, key: key)
+                    addressNote = nil
+                    keySaves += 1
+                } else {
+                    try await inference.setCloudKey(key, for: provider)
+                }
                 failure = nil
-                keyDraft = ""
+                // Not one typed since.
+                if trimmedDraft == key || key.isEmpty { keyDraft = "" }
                 keyFocused = false
                 hasKey = !key.isEmpty
             } catch {
+                // A replacement that failed may have lost the one before it.
+                hasKey = await inference.hasCloudKey(for: provider)
                 failure = String(localized: "Couldn’t save to the keychain: \(String(describing: error))")
             }
         }
