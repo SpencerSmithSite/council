@@ -15,16 +15,18 @@ correct it, on Captain's Mac, where the full corpus is.
 files in `tools/data/`, so commit those there and they are reviewed with the
 rest. They need no corpus.
 
-**Steps 3 to 6 can follow on the same branch.** They need the ledger of
-`corpus-v22`, which has the Berean Standard Bible at ids 215401 to 216589, and
-that came into this branch with `main` once PR 315 had merged.
+**Steps 3 to 6 can follow on the same branch,** once no other load is under
+way: two loads that start from the same corpus give different passages the same
+ids. They need the ledger that goes with the live packs, so merge `main` into
+this branch first, after the pull request of the last release has merged.
 
-**Work on a copy of the corpus `corpus-v22` was built from:**
-`~/Programming/council/berean-bible/assets/theology.db` on the Mac
-(`docs/handoff-2026-12-22-berean-bible.md`; 910 works, 138,230 units), not
-`gutenberg-library`'s, which is `corpus-v21`'s. Copy it into
-`assets/` of a separate checkout of this branch and leave the original alone:
-step 5 also reads it, as the library readers have now.
+**Work on a copy of the corpus the live packs were built from.** For
+`corpus-v22` that was `~/Programming/council/berean-bible/assets/theology.db` on
+the Mac (`docs/handoff-2026-12-22-berean-bible.md`); a later release has its own,
+named in its handoff. Copy it into `assets/` of a separate checkout of this
+branch and leave the original alone: step 5 also reads it, as the library
+readers have now. The steps read the next free id and the totals from it, so no
+number here goes out of date when a release comes in between.
 
 **Stop before publishing.** Captain asked on 2026-12-22 for the corrections to
 be run, not published. They go out with an app release, not as packs alone: they
@@ -57,13 +59,19 @@ would be lost. For the same reason Article XXI stays in Article XX's passage.
 
 Stop at any step whose report shows something not described above. Each block is
 run whole and stops at its first failure; don't go on to the next one after a
-"STOP".
+"STOP". Use one shell throughout: step 0 sets names that the later steps use.
 
 ```bash
-# 0. Before step 3 only: the ledger must know every id in the corpus.
-V22=~/Programming/council/berean-bible/assets/theology.db   # read, never written
-sqlite3 assets/theology.db "SELECT MAX(id) FROM content_units"    # 216589
-python3 -c "import json; print(json.load(open('tools/data/id_ledger.json'))['maxUnitId'])"
+# 0. Before step 3 only. LIVE is the corpus the live packs were built from (see
+#    above): read, never written. The copy must hold what it holds, and the
+#    ledger must know every id in it.
+LIVE=~/Programming/council/berean-bible/assets/theology.db
+count() { sqlite3 "$1" "SELECT MAX(id), COUNT(*), (SELECT COUNT(*) FROM sources) FROM content_units"; }
+IFS='|' read -r LAST UNITS WORKS <<< "$(count "$LIVE")"
+echo "last id $LAST, $UNITS passages, $WORKS works"
+[ "$(count assets/theology.db)" = "$LAST|$UNITS|$WORKS" ] || echo "STOP: the copy is not the live corpus"
+[ "$(python3 -c "import json; print(json.load(open('tools/data/id_ledger.json'))['maxUnitId'])")" = "$LAST" ] \
+  || echo "STOP: the ledger is not the live corpus's; merge main, or find the right corpus"
 
 # 1. Parse again what couldn't be parsed here. A parse that finds fewer
 #    passages than the file has is refused. If the ones missing are only notes
@@ -94,11 +102,12 @@ U="--units tools/data/trent_units.json --units tools/data/schaff_units.json \
 python3 tools/correct_in_place.py $(echo $U) --changes /tmp/changes.json
 python3 tools/correct_in_place.py $(echo $U) --remove --rights --write
 
-# 4. Add Session 22. It takes the next free ids, 216590 to 216595.
+# 4. Add Session 22. It takes the next 6 free ids.
+AFTER3=$(sqlite3 assets/theology.db "SELECT COUNT(*) FROM content_units")
+echo "step 3 removed $((UNITS - AFTER3)): Trent's 28, and what it named in the works of step 1"
 python3 tools/load_ccel.py --units tools/data/trent_session_22_units.json --write
-sqlite3 assets/theology.db "SELECT COUNT(*) FROM sources"         # 911
-# 138208, less whatever step 3 reported removing from the five works of step 1.
-sqlite3 assets/theology.db "SELECT COUNT(*) FROM content_units"
+[ "$(count assets/theology.db)" = "$((LAST + 6))|$((AFTER3 + 6))|$((WORKS + 1))" ] \
+  || echo "STOP: expected 6 new passages after id $LAST, in one new work"
 
 # 5. The usual rest. Works lose passages here, so the build needs the library
 #    readers have now, to tell the apps which passages went.
@@ -113,7 +122,7 @@ sqlite3 assets/theology.db "SELECT COUNT(*) FROM content_units"
   python3 tools/build_packs.py          # report first
 )
 [ $? -eq 0 ] || echo "STOP"
-python3 tools/build_packs.py --write --previous-db "$V22"
+python3 tools/build_packs.py --write --previous-db "$LIVE"
 git checkout -- assets/theology.db.gz   # the build rewrites it; see below
 
 #    What the apps will be told. Of Trent: 28 passages, 23188 to 23215, each
@@ -155,11 +164,11 @@ corrected": that gives the work new ids and loses the notes on it.
 
 Not part of this run: Captain decides when.
 
-- As `corpus-v23`, together with an app release that raises the id space to the
+- As the next `corpus-vNN`, together with an app release that raises the id space to the
   number the build printed, in both `DatabaseService.idSpace` and
   `CorpusConstants.idSpace`. The apps refuse packs from another id space.
 - Upload only the packs whose works, text, tags, chunks or vectors changed.
-  Take every other file, and its manifest entry, from `corpus-v22` byte for
+  Take every other file, and its manifest entry, from the live release byte for
   byte, so that readers aren't offered an update that changes nothing. This is
   sound across the id space, which only the manifest states.
 - Afterwards, the website's catalogue: `sources.json`, written by
