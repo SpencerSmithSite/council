@@ -212,10 +212,12 @@ void main() {
       // The switch reads the old key, then waits; the address moves meanwhile.
       final held = hold = Completer<void>();
       final switching = inference.setCloudProvider(CloudProvider.custom);
+      await pumpEventQueue();
       hold = null;
-      await inference.setCustomBaseUrl('https://new.example.com/v1');
+      final moving = inference.setCustomBaseUrl('https://new.example.com/v1');
+      await pumpEventQueue();
       held.complete();
-      await switching;
+      await Future.wait([switching, moving]);
 
       final backend = inference.backend as CloudBackend;
       expect(backend.baseUrl, 'https://new.example.com/v1');
@@ -231,8 +233,13 @@ void main() {
       );
       await inference.load();
       await inference.setCloudProvider(CloudProvider.gemini);
+      // A key for a custom service needs one to be for.
+      await expectLater(
+          inference.setCloudKey('mine', provider: CloudProvider.custom),
+          throwsStateError);
+      await inference.setCustomBaseUrl('https://one.example.com/v1');
       await inference.setCloudKey('mine', provider: CloudProvider.custom);
-      expect(keys, {'api_key_custom': 'mine'});
+      expect(keys, {'api_key_custom': 'https://one.example.com:443\nmine'});
       expect(inference.hasCloudKey, isFalse);
     });
 

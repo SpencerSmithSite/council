@@ -1,9 +1,11 @@
 import 'dart:io';
 
+import 'package:council/src/services/inference/inference_backend.dart';
 import 'package:council/src/services/inference/local_model_backend.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// A downloaded model is used only once its own file has been found and is
 /// the one that was published.
@@ -57,4 +59,156 @@ void main() {
         await model.problemWith({'k': p.join(temp.path, 'gone', 'm.litertlm')}),
         contains(unknown));
   });
+
+  group('a model on the device', () {
+    const other = LocalModelChoice(
+      id: 'o',
+      name: 'Model O',
+      fileName: 'o.litertlm',
+      repository: 'litert-community/o',
+      revision: 'r',
+      sha256:
+          'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+      approximateSize: '1 MB',
+      downloadMb: 1,
+      ramMb: 1,
+      minDeviceRamMb: 1,
+      maxTokens: 1,
+      contextBudgetChars: 1,
+      note: '',
+      modelType: ModelType.qwen3,
+      fileType: ModelFileType.litertlm,
+    );
+    late _Files files;
+
+    /// As Council being closed and opened: what was written down stays.
+    void relaunch() => LocalModelChoice.forgetChecks();
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      relaunch();
+      LocalModelChoice.files = files = _Files(temp);
+    });
+    tearDown(() => LocalModelChoice.files = const LocalModelFiles());
+
+    test('from before checks were made is checked once, then known', () async {
+      await write('m.litertlm', 'abc');
+      expect(await model.isInstalled(), isTrue);
+      expect(files.looked, 1);
+      relaunch();
+      expect(await model.isInstalled(), isTrue);
+      expect(files.looked, 1);
+    });
+
+    test('that was never the published file is not taken for it', () async {
+      await write('m.litertlm', 'an older file');
+      expect(await model.isInstalled(), isFalse);
+      expect(await model.isInstalled(), isFalse);
+      expect(files.looked, 1, reason: 'gigabytes, not read at every look');
+      await expectLater(
+          model.makeActive(), throwsA(isA<InferenceException>()));
+      expect(files.active, isNull);
+
+      // Downloading replaces it, though one of its name is here.
+      files.published = 'abc';
+      expect(await model.install().toList(), [100]);
+      expect(await model.isInstalled(), isTrue);
+    });
+
+    test('that cannot be read is not taken for good, and is tried again',
+        () async {
+      await write('m.litertlm', 'abc');
+      files.unreadable = true;
+      expect(await model.isInstalled(), isFalse);
+      files.unreadable = false;
+      expect(await model.isInstalled(), isTrue);
+    });
+
+    test('is checked at the next launch if Council was closed first', () async {
+      // Downloaded, and nothing written down about it.
+      files.published = 'abd';
+      await files.download(model, (_) {}, null);
+      expect(await model.isInstalled(), isFalse);
+      await write('m.litertlm', 'abc');
+      relaunch();
+      expect(await model.isInstalled(), isTrue);
+    });
+
+    test('that arrives damaged is removed', () async {
+      files.published = 'abd';
+      await expectLater(
+          model.install(),
+          emitsInOrder([
+            emitsError(isA<InferenceException>()
+                .having((e) => e.message, 'message', contains('damaged'))),
+            emitsDone
+          ]));
+      expect(await model.isOnDevice(), isFalse);
+      relaunch();
+      expect(await model.isInstalled(), isFalse);
+    });
+
+    test('is the one that answers, or none does', () async {
+      await write('m.litertlm', 'abc');
+      await write('o.litertlm', 'abc');
+      await other.makeActive();
+      expect(files.active, 'o.litertlm');
+      await model.makeActive();
+      expect(files.active, 'm.litertlm');
+
+      // Gone since, or the choice doesn't take: not answered by the other.
+      files.stuck = true;
+      await expectLater(
+          other.makeActive(), throwsA(isA<InferenceException>()));
+      files.stuck = false;
+      await other.uninstall();
+      await expectLater(
+          other.makeActive(), throwsA(isA<InferenceException>()));
+    });
+  });
+}
+
+/// A folder in place of flutter_gemma.
+class _Files extends LocalModelFiles {
+  _Files(this.folder);
+
+  final Directory folder;
+
+  /// What a download brings.
+  String published = '';
+  bool unreadable = false;
+  bool stuck = false;
+  int looked = 0;
+
+  File _file(LocalModelChoice choice) =>
+      File(p.join(folder.path, choice.fileName));
+
+  @override
+  String? active;
+
+  @override
+  Future<bool> isOnDevice(LocalModelChoice choice) => _file(choice).exists();
+
+  @override
+  Future<Map<String, String>?> paths(LocalModelChoice choice) async {
+    looked++;
+    return unreadable ? null : {'k': _file(choice).path};
+  }
+
+  @override
+  Future<void> download(LocalModelChoice choice, void Function(int) onProgress,
+      CancelToken? cancelToken) async {
+    if (!await isOnDevice(choice)) {
+      await _file(choice).writeAsString(published);
+    }
+    active = choice.fileName;
+  }
+
+  @override
+  Future<void> activate(LocalModelChoice choice) async {
+    if (!stuck) active = choice.fileName;
+  }
+
+  @override
+  Future<void> remove(LocalModelChoice choice) => _file(choice).delete();
 }

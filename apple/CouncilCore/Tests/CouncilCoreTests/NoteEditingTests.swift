@@ -50,6 +50,13 @@ import Testing
         }
     }
 
+    /// What a launch does with what is waiting.
+    private func recover(moves: String = "") async throws {
+        let map = #"{"transitions":[{"fromIdSpace":4,"toIdSpace":5,"units":[\#(moves)]}]}"#
+        try await drafts.recover(in: store, placedBy: UnitIdMigrations(data: Data(map.utf8), idSpace: 5),
+                                 bookmarks: BookmarkStore(defaults: scratch.defaults))
+    }
+
     // MARK: Leaving
 
     /// Closed before the pause in typing that saves.
@@ -70,7 +77,7 @@ import Testing
         try await refuseWrites(true)
         editing.text = "after"
         editing.leave()
-        #expect(drafts.draft(for: note.id)?.body == "after", "kept before the first try, not after the last")
+        #expect(drafts.drafts(for: note.id).first?.body == "after", "kept before the first try, not after the last")
         await editing.settled()
         #expect(editing.problem == .notSaved)
         #expect(try await bodies() == ["before"])
@@ -93,7 +100,7 @@ import Testing
         drafts.keep(NoteDraft(note: gone, body: "still wanted", base: "short-lived"))
         try await store.deleteNote(id: gone.id)
 
-        await drafts.recover(in: store)
+        try await recover()
         #expect(try await Set(bodies()) == ["after", "still wanted"])
         #expect(drafts.all().isEmpty)
         let again = try #require(try await store.allNotes().first { $0.body == "still wanted" })
@@ -115,7 +122,7 @@ import Testing
         first.leave()
         await first.settled()
         #expect(try await bodies() == ["newer words"])
-        #expect(drafts.draft(for: note.id)?.body == "late words")
+        #expect(drafts.drafts(for: note.id).first?.body == "late words")
 
         // Offered beside the newer ones, and nothing goes until it's decided.
         let third = await open(note)
@@ -144,7 +151,163 @@ import Testing
         #expect(try await bodies() == ["from the other window"])
     }
 
+    /// Written in, saved, and cleared again before leaving.
+    @Test(arguments: [true, false])
+    func aNewNoteClearedAgainIsNotKept(saved: Bool) async throws {
+        let editing = await open(try await note())
+        editing.text = "undo me"
+        editing.save()
+        if saved { await editing.settled() }
+        editing.text = ""
+        editing.leave()
+        await editing.settled()
+        #expect(try await store.countNotes() == 0)
+        #expect(drafts.all().isEmpty)
+    }
+
+    /// The database won't let it go, so the clearing waits for the next launch.
+    @Test func aClearedNoteThatCannotBeDeletedStaysCleared() async throws {
+        let editing = await open(try await note())
+        editing.text = "undo me"
+        editing.save()
+        await editing.settled()
+        try await refuseWrites(true)
+        editing.text = ""
+        editing.leave()
+        await editing.settled()
+        #expect(try await bodies() == ["undo me"])
+        try await refuseWrites(false)
+        try await recover()
+        #expect(try await bodies() == [""])
+        #expect(drafts.all().isEmpty)
+    }
+
+    /// Another window's words in a note this one opened empty are not its to
+    /// clear away.
+    @Test func aNoteWrittenInByAnotherWindowIsNotLetGo() async throws {
+        let note = try await note()
+        let one = await open(note)
+        one.text = "mine"
+        one.save()
+        await one.settled()
+        try await store.updateNoteBody(id: note.id, body: "from the other window")
+        one.text = ""
+        one.leave()
+        await one.settled()
+        #expect(try await bodies() == ["from the other window"])
+    }
+
+    // MARK: Two windows' drafts
+
+    /// The stored words change before either window has seen it. One has typed;
+    /// the other hasn't, or has typed too.
+    @Test(arguments: [true, false], ["", "from B"])
+    func aWindowClosingLeavesTheOthersWords(firstLeaves: Bool, otherWords: String) async throws {
+        let note = try await note("old")
+        let a = await open(note)
+        let b = await open(note)
+        try await store.updateNoteBody(id: note.id, body: "other")
+        a.text = "from A"
+        if !otherWords.isEmpty { b.text = otherWords }
+        for editing in firstLeaves ? [a, b] : [b, a] {
+            editing.leave()
+            await editing.settled()
+        }
+        #expect(try await bodies() == ["other"])
+        let kept = Set(drafts.drafts(for: note.id).map(\.body))
+        #expect(kept == Set(["from A", otherWords]).subtracting([""]))
+
+        // And a launch, where they still don't replace what is there.
+        try await recover()
+        let again = await open(note)
+        #expect(again.text == "other")
+        #expect(again.earlier?.contains("from A") == true)
+        #expect(otherWords.isEmpty || again.earlier?.contains(otherWords) == true)
+        again.discardEarlier()
+        #expect(drafts.all().isEmpty)
+    }
+
+    /// The same two windows, with a database that takes nothing.
+    @Test func twoWindowsWordsAreBothKeptWhenNothingCanBeSaved() async throws {
+        let note = try await note("old")
+        let a = await open(note)
+        let b = await open(note)
+        a.text = "from A"
+        b.text = "from B"
+        try await refuseWrites(true)
+        for editing in [a, b] { editing.leave() }
+        for editing in [a, b] { await editing.settled() }
+        try await refuseWrites(false)
+        #expect(drafts.drafts(for: note.id).map(\.body) == ["from A", "from B"])
+        let again = await open(note)
+        #expect(again.text == "from B")
+        #expect(again.earlier == "from A")
+        again.addEarlier()
+        await again.settled()
+        #expect(try await bodies() == ["from B\n\nfrom A"])
+        #expect(drafts.all().isEmpty)
+    }
+
+    /// Words kept, then written on: the earlier version isn't offered again.
+    @Test func wordsWrittenOnAfterAFailureLeaveNoDraft() async throws {
+        let note = try await note("old")
+        let editing = await open(note)
+        try await refuseWrites(true)
+        editing.text = "a"
+        editing.setDown()
+        await editing.settled()
+        #expect(drafts.drafts(for: note.id).map(\.body) == ["a"])
+        try await refuseWrites(false)
+        editing.text = "a b"
+        editing.save()
+        await editing.settled()
+        #expect(drafts.all().isEmpty)
+    }
+
     // MARK: Deleted elsewhere
+
+    /// Deleted elsewhere, saved again, written on and left before the first of
+    /// the two writes: one note, however often it is recovered.
+    @Test func aNoteMadeAgainIsMadeOnce() async throws {
+        let note = try await note("before")
+        let editing = await open(note)
+        try await store.deleteNote(id: note.id)
+        editing.text = "first"
+        editing.save()
+        editing.text = "second"
+        editing.leave()
+        let waiting = drafts.all()
+        await editing.settled()
+        #expect(try await bodies() == ["second"])
+        #expect(drafts.all().isEmpty)
+        for _ in 0..<2 {
+            try await recover()
+            #expect(try await bodies() == ["second"])
+        }
+        // As if the app had gone away between the two writes.
+        try await store.updateNoteBody(id: note.id, body: "first")
+        for draft in waiting { drafts.keep(draft) }
+        for _ in 0..<2 {
+            try await recover()
+            #expect(try await store.countNotes() == 1)
+        }
+    }
+
+    /// Its passage went, or moved, in the update that recovers it.
+    @Test func aNoteMadeAgainAtLaunchIsPlacedLikeTheOthers() async throws {
+        for (move, unit, unplaced) in [(#"{"oldId":7,"newId":null,"work":"A Work"}"#, 7, true),
+                                       (#"{"oldId":7,"newId":70,"work":"A Work"}"#, 70, false)] {
+            let gone = try await note("before")
+            drafts.keep(NoteDraft(note: gone, body: "still wanted", base: "before"))
+            try await store.deleteNote(id: gone.id)
+            try await recover(moves: move)
+            let again = try #require(try await store.note(id: gone.id))
+            #expect(again.contentUnitId == unit)
+            #expect(again.unplaced == unplaced)
+            #expect(again.needsPlacement == !unplaced)
+            try await store.deleteNote(id: gone.id)
+        }
+    }
 
     /// Deleted between typing and the write, which then updates no row.
     @Test func wordsTypedInANoteDeletedElsewhereMakeItAgainOnce() async throws {
@@ -157,7 +320,8 @@ import Testing
         editing.save()
         await editing.settled()
         #expect(try await bodies() == ["second"])
-        #expect(editing.note?.id != note.id)
+        // Under its own id, so nothing else waiting for it makes another.
+        #expect(editing.note?.id == note.id)
         #expect(editing.note?.quote == "The marked one.")
         #expect(editing.problem == nil)
     }

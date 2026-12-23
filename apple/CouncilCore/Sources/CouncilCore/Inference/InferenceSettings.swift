@@ -176,19 +176,18 @@ public struct InferenceSettings: Sendable {
     /// saved in `secrets` for the old one (Flutter's `setCustomBaseUrl`).
     ///
     /// A key belongs to the service it was entered for, so moving to a
-    /// different server (`CloudProvider.customOrigin`) removes it rather than
-    /// sending it somewhere the reader never meant it to go. A different path
-    /// on the same server keeps it. So does a key saved with no address go:
-    /// nothing says which service it was for, so the first one entered doesn't
-    /// get it. The key goes first: if it can't be removed this throws, and the
-    /// address stays as it was.
+    /// different server (`CloudProvider.customOrigin`) removes it. A different
+    /// path on the same server keeps it. A key saved alone, before its server
+    /// was kept with it, is taken to be for the address saved now, and goes too
+    /// if there is none. The key goes first: if it can't be removed this
+    /// throws, and the address stays as it was.
     ///
     /// Touches the Keychain: not on the main actor.
     public func moveCustomService(to url: String, secrets: any SecretStore) throws -> Bool {
+        try bindCustomKey(secrets: secrets)
         var removed = false
-        let before = CloudProvider.customOrigin(customBaseURL)
-        if before == nil || before != CloudProvider.customOrigin(url),
-           try secrets.secret(for: CloudProvider.custom.id)?.isEmpty == false {
+        if let stored = try secrets.secret(for: CloudProvider.custom.id), !stored.isEmpty,
+           CustomKey(stored: stored)?.origin != CloudProvider.customOrigin(url) {
             try secrets.setSecret(nil, for: CloudProvider.custom.id)
             removed = true
         }
@@ -196,15 +195,34 @@ public struct InferenceSettings: Sendable {
         return removed
     }
 
+    /// Puts the server's name to a key that an earlier version saved alone:
+    /// the server saved now, the only one it can have been for. Until that is
+    /// done the key isn't used. True when there was one to do.
+    ///
+    /// Touches the Keychain: not on the main actor.
+    @discardableResult
+    public func bindCustomKey(secrets: any SecretStore) throws -> Bool {
+        guard CloudProvider.customOrigin(customBaseURL) != nil,
+              let stored = try secrets.secret(for: CloudProvider.custom.id), !stored.isEmpty,
+              CustomKey(stored: stored) == nil else { return false }
+        try secrets.setCustomKey(stored, at: customBaseURL)
+        return true
+    }
+
+    /// The key to send to the current provider: for a custom service, only one
+    /// entered for the server at its address.
+    public func cloudKey(for provider: CloudProvider, secrets: any SecretStore) -> String {
+        provider == .custom ? secrets.customKey(at: customBaseURL) : secrets.apiKey(for: provider)
+    }
+
     /// Saves the custom service's address and the `key` entered for it (Flutter's
-    /// `setCustomService`). The address is stored first, so a failure partway
-    /// leaves the new address with no key, never the new key with the old
-    /// address.
+    /// `setCustomService`). The key is stored with the server it is for, so a
+    /// failure partway leaves an address with no key, never one with another's.
     ///
     /// Touches the Keychain: not on the main actor.
     public func setCustomService(_ url: String, key: String, secrets: any SecretStore) throws {
         _ = try moveCustomService(to: url, secrets: secrets)
-        try secrets.setAPIKey(key, for: .custom)
+        try secrets.setCustomKey(key, at: url)
     }
 
     // MARK: - Local model
@@ -248,8 +266,11 @@ public struct InferenceSettings: Sendable {
             return OllamaBackend(host: ollamaHost, model: ollamaModel, transport: transport)
         case .cloud:
             let provider = cloudProvider
-            return CloudBackend(provider: provider, model: cloudModel, apiKey: secrets.apiKey(for: provider),
-                                baseURL: provider == .custom ? customBaseURL : "", transport: transport)
+            // Read once: the key is the one for this address and no other.
+            let address = provider == .custom ? customBaseURL : ""
+            return CloudBackend(provider: provider, model: cloudModel,
+                                apiKey: provider == .custom ? secrets.customKey(at: address) : secrets.apiKey(for: provider),
+                                baseURL: address, transport: transport)
         }
     }
 }

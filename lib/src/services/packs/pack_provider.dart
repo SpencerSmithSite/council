@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../database_service.dart';
@@ -196,35 +198,46 @@ class PackProvider extends ChangeNotifier {
 
     try {
       _manifest = await _service.fetchManifest();
+      _catalogueWaits = true;
     } catch (error) {
       _error = 'Could not load the list of available content. $error';
     }
 
-    // Works taken out of the library leave the reader's device too. Runs
-    // whenever the catalogue is fetched, which is at every launch; not while
-    // a download is merging into the same tables.
+    await _applyCatalogue();
+    _loading = false;
+    notifyListeners();
+  }
+
+  /// Whether a catalogue has been fetched that the library on the device has
+  /// not yet been brought into line with.
+  bool _catalogueWaits = false;
+
+  /// Does what a new catalogue asks of the text already here: works taken out
+  /// of the library leave the device, and each collection is recorded as
+  /// holding what the catalogue now lists in it.
+  ///
+  /// Not while a download is merging into the same tables. It then waits, and
+  /// so does one that failed, for the next download or removal to end or the
+  /// next refresh, which is at every launch.
+  Future<void> _applyCatalogue() async {
     final manifest = _manifest;
-    final withdrawn = _manifest?.withdrawn ?? const <String>{};
-    final traditions = _manifest?.withdrawnTraditions ?? const <String>{};
+    if (!_catalogueWaits || manifest == null || busy) return;
+    _catalogueWaits = false;
     try {
-      if (!busy &&
-          await _service.removeWithdrawn(withdrawn, traditions: traditions)) {
+      if (await _service.removeWithdrawn(manifest.withdrawn,
+          traditions: manifest.withdrawnTraditions)) {
         await _loadLocal();
       }
     } catch (error) {
+      _catalogueWaits = true;
       _error = 'Could not remove content withdrawn from the library. $error';
     }
-
-    // What the catalogue has added to an installed collection and the reader
-    // already holds. Not said if it fails: nothing they asked for did, and it
-    // runs again at the next refresh.
     try {
-      if (!busy && manifest != null) await _service.adoptFragments(manifest);
+      await _service.reconcileFragments(manifest);
     } catch (error) {
+      // Not said: nothing the reader asked for failed.
+      _catalogueWaits = true;
       debugPrint('Could not record what the collections hold: $error');
-    } finally {
-      _loading = false;
-      notifyListeners();
     }
   }
 
@@ -249,6 +262,9 @@ class PackProvider extends ChangeNotifier {
     // whenComplete would wait for it, forever.
     final future = _install(collection, manifest).whenComplete(() {
       _running.remove(collection.id);
+      if (_catalogueWaits) {
+        unawaited(_applyCatalogue().whenComplete(notifyListeners));
+      }
     });
     _running[collection.id] = future;
     return future;
@@ -303,12 +319,13 @@ class PackProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _service.uninstall(collection.id);
+      await _service.uninstall(collection.id, manifest: _manifest);
       await _loadLocal();
     } catch (error) {
       _error = _errors[collection.id] = '$error';
     } finally {
       _removingId = null;
+      await _applyCatalogue();
       notifyListeners();
     }
   }

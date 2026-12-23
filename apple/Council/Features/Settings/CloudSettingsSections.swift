@@ -29,10 +29,11 @@ struct CloudSettingsSections: View {
     /// The server the key being typed was typed for: the one the address on
     /// screen named, or nil for a key typed before its address.
     @State private var keyDraftOrigin: String?
-    /// Whether the next test was asked for by the reader, who can see the key
-    /// being typed and the address it goes to. One the screen runs by itself
-    /// uses only what is saved.
-    @State private var testPressed = false
+    /// What the reader asked to have tested: the address, and the key being
+    /// typed, as they stood when they asked. A test takes these and not the
+    /// fields, which may say something else by the time it starts. One the
+    /// screen runs by itself uses only what is saved.
+    @State private var asked: (address: String, key: String)?
     /// Moves on with each key saved for the custom service, which is then
     /// tested with it.
     @State private var keySaves = 0
@@ -247,7 +248,7 @@ struct CloudSettingsSections: View {
         guard typedKeyIsFor(trimmed) else { return }
         addressError = nil
         addressDraft = trimmed
-        testPressed = true
+        asked = (trimmed, trimmedDraft)
         if trimmed != baseURL {
             Task { await move(to: trimmed) }
         } else {
@@ -279,32 +280,33 @@ struct CloudSettingsSections: View {
                 : nil
         } catch {
             addressMoved = false
-            testPressed = false
+            asked = nil
             addressError = String(localized: "The key saved for the old address couldn’t be removed, so the address was not changed. Try again.")
         }
     }
 
     /// Lists the service's models with the saved key (or, when the reader
-    /// asked for the test, the one being typed, so it can be tried before it
-    /// is saved), and keeps the stored model only if the service has it.
+    /// asked for the test, the one they had typed, so it can be tried before
+    /// it is saved), and keeps the stored model only if the service has it.
     private func test() async {
         testGeneration += 1
         let generation = testGeneration
         testing = true
-        let typed = testPressed ? trimmedDraft : ""
-        testPressed = false
+        let address = baseURL
+        let typed = asked?.address == address ? asked?.key ?? "" : ""
+        asked = nil
         // Only the custom service's own key, and only for the address it was
         // saved with.
         let saved = (inference.backend as? CloudBackend).flatMap {
-            $0.provider == .custom && $0.baseURL == baseURL ? $0.apiKey : nil
+            $0.provider == .custom && $0.baseURL == address ? $0.apiKey : nil
         } ?? ""
         let key = typed.isEmpty ? saved : typed
-        let outcome = await Self.probe(baseURL: baseURL, key: key)
+        let outcome = await Self.probe(baseURL: address, key: key)
         guard generation == testGeneration else { return }
         testing = false
         // The answer is about one service. If the reader has gone on to
         // another, what it lists says nothing about that one's model.
-        guard inference.settings.cloudProvider == .custom, inference.settings.customBaseURL == baseURL else { return }
+        guard inference.settings.cloudProvider == .custom, inference.settings.customBaseURL == address else { return }
 
         switch outcome {
         case .failure(let message):

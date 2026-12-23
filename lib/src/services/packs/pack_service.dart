@@ -256,8 +256,16 @@ class PackService {
         );
       } catch (_) {
         // The ones before it are merged and stay, so that trying again only
-        // fetches the rest. Search has to be told about them all the same.
-        if (merged) await onContentChanged?.call();
+        // fetches the rest. Search has to be told about them all the same, and
+        // so does any installed collection that lists them.
+        if (merged) {
+          try {
+            await reconcileFragments(manifest);
+          } catch (error) {
+            debugPrint('Could not record what the collections hold: $error');
+          }
+          await onContentChanged?.call();
+        }
         rethrow;
       }
       merged = true;
@@ -280,19 +288,9 @@ class PackService {
         },
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
-      // What it no longer lists goes from its record, unless this is the last
-      // installed collection to hold text still on the device: that stays
-      // until this one is removed, not until some unrelated one is.
-      await txn.rawDelete('''
-        DELETE FROM collection_fragments
-        WHERE collection_id = ?1
-          AND (fragment_id NOT IN (SELECT id FROM installed_fragments)
-            OR fragment_id IN (
-              SELECT cf.fragment_id FROM collection_fragments cf
-              JOIN installed_collections ic ON ic.id = cf.collection_id
-              WHERE cf.collection_id != ?1))
-      ''', [collection.id]);
-      await _link(txn, collection.id, collection.fragments);
+      // Every installed collection's record, not only this one's: another may
+      // list text that has just arrived.
+      await _reconcile(txn, manifest.collections);
     });
 
     // After the merge, because every fragment carries the whole tradition
@@ -303,40 +301,64 @@ class PackService {
     if (wanted.isNotEmpty || purged) await onContentChanged?.call();
   }
 
-  static Future<void> _link(
-      Transaction txn, String collection, Iterable<String> fragments) async {
-    for (final id in fragments) {
-      await txn.insert(
-        'collection_fragments',
-        {'collection_id': collection, 'fragment_id': id},
-        conflictAlgorithm: ConflictAlgorithm.ignore,
-      );
-    }
-  }
-
-  /// Records, for every installed collection, the fragments [manifest] now
-  /// lists in it that are already on the device.
+  /// Brings the record of which installed collection holds which fragment into
+  /// line with what [manifest] lists now.
   ///
-  /// The catalogue can add to a collection a fragment the reader already has
-  /// from another. There is nothing to download, so no update is offered and
-  /// [install] never runs; without this, removing that other collection would
-  /// take text the first one shows as its own. Only ever adds: what a
-  /// collection holds is taken from its record by [install] or
-  /// [removeWithdrawn], never by a refresh.
-  Future<void> adoptFragments(PackManifest manifest) async {
-    await db.transaction((txn) async {
-      Future<Set<String>> ids(String table) async =>
-          (await txn.query(table, columns: ['id']))
-              .map((row) => row['id'] as String)
-              .toSet();
-      final collections = await ids('installed_collections');
-      final present = await ids('installed_fragments');
-      for (final collection in manifest.collections) {
-        if (!collections.contains(collection.id)) continue;
-        await _link(
-            txn, collection.id, collection.fragments.where(present.contains));
+  /// The catalogue can move a fragment into or out of a collection with
+  /// nothing to download, so no update is offered and [install] never runs.
+  /// Without this, removing one collection would take text that another shows
+  /// as its own, or leave text behind that no collection lists any more.
+  Future<void> reconcileFragments(PackManifest manifest) =>
+      db.transaction((txn) => _reconcile(txn, manifest.collections));
+
+  /// Adds what each of [listed] holds and takes away what it no longer lists,
+  /// where an installed collection still does. A fragment that none lists any
+  /// more stays on record with every one that had it, and on the device until
+  /// the last of them is removed: it is text the reader has, and may have
+  /// marked. A collection the catalogue doesn't know keeps its record.
+  static Future<void> _reconcile(
+      Transaction txn, List<Collection> listed) async {
+    Future<Set<String>> ids(String table) async =>
+        (await txn.query(table, columns: ['id']))
+            .map((row) => row['id'] as String)
+            .toSet();
+    final installed = await ids('installed_collections');
+    final present = await ids('installed_fragments');
+    final held = listed.where((c) => installed.contains(c.id)).toList();
+    final known = {for (final collection in held) collection.id};
+    final recorded = [
+      for (final row in await txn.query('collection_fragments'))
+        (
+          collection: row['collection_id'] as String,
+          fragment: row['fragment_id'] as String
+        ),
+    ];
+    final kept = {
+      for (final collection in held) ...collection.fragments,
+      for (final (:collection, :fragment) in recorded)
+        if (installed.contains(collection) && !known.contains(collection))
+          fragment,
+    };
+    for (final collection in held) {
+      for (final id in collection.fragments.where(present.contains)) {
+        await txn.insert(
+          'collection_fragments',
+          {'collection_id': collection.id, 'fragment_id': id},
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
       }
-    });
+    }
+    for (final collection in held) {
+      for (final (collection: holder, :fragment) in recorded) {
+        if (holder != collection.id || collection.fragments.contains(fragment)) {
+          continue;
+        }
+        if (present.contains(fragment) && !kept.contains(fragment)) continue;
+        await txn.delete('collection_fragments',
+            where: 'collection_id = ? AND fragment_id = ?',
+            whereArgs: [holder, fragment]);
+      }
+    }
   }
 
   static final RegExp _plainName = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]*$');
@@ -643,7 +665,11 @@ class PackService {
   /// both "Church Fathers" and "Augustine of Hippo" who removes the former must
   /// keep Augustine; someone who removes the latter must keep everything, since
   /// Church Fathers needs it too.
-  Future<void> uninstall(String collectionId) async {
+  ///
+  /// With the catalogue to hand ([manifest]) the record of who needs what is
+  /// first brought up to date, since it is what decides what goes.
+  Future<void> uninstall(String collectionId, {PackManifest? manifest}) async {
+    if (manifest != null) await reconcileFragments(manifest);
     final ownFragments = (await db.query(
       'collection_fragments',
       columns: ['fragment_id'],

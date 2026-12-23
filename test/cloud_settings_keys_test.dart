@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 /// A key goes to the service it was entered for and to no other, saved or
 /// still being typed.
@@ -173,7 +174,7 @@ void main() {
       await tester.tap(find.text('Save key'));
       await settle(tester);
     });
-    expect(keys, {'api_key_custom': 'two'});
+    expect(keys, {'api_key_custom': 'https://two.example.com:443\ntwo'});
     final backend = inference.backend as CloudBackend;
     expect((backend.baseUrl, backend.apiKey),
         ('https://two.example.com/v1', 'two'));
@@ -195,6 +196,92 @@ void main() {
     expect(await inference.setCustomBaseUrl(home), isTrue);
     expect(keys, isEmpty);
     expect((inference.backend as CloudBackend).apiKey, '');
+  });
+
+  /// The provider as it is after closing and opening the app, reading what is
+  /// really stored.
+  Future<CloudBackend> reopened() async {
+    SharedPreferences.resetStatic();
+    final inference = InferenceProvider(
+      readKey: (name) async => keys[name],
+      writeKey: (name, value) async =>
+          value == null ? keys.remove(name) : keys[name] = value,
+    );
+    await inference.load();
+    return inference.backend as CloudBackend;
+  }
+
+  for (final throws in [false, true]) {
+    test(
+        'an address that is not saved does not leave its key for the old one, '
+        '${throws ? 'the store throwing' : 'the store refusing'}', () async {
+      final store = _FailingStore({
+        'flutter.inference_backend': 'cloud',
+        'flutter.cloud_provider': 'custom',
+        'flutter.cloud_custom_url': home,
+      }, throws: throws);
+      SharedPreferencesStorePlatform.instance = store;
+      SharedPreferences.resetStatic();
+      addTearDown(SharedPreferences.resetStatic);
+      keys = {};
+      final inference = InferenceProvider(
+        readKey: (name) async => keys[name],
+        writeKey: (name, value) async =>
+            value == null ? keys.remove(name) : keys[name] = value,
+      );
+      await inference.load();
+      await inference.setCustomService(home, 'one');
+      expect((await reopened()).apiKey, 'one');
+
+      store.failing = 'flutter.cloud_custom_url';
+      const next = 'https://two.example.com/v1';
+      await expectLater(
+          inference.setCustomService(next, 'two'), throwsStateError);
+      await expectLater(inference.setCustomBaseUrl(next), throwsStateError);
+      for (final backend in [
+        inference.backend as CloudBackend,
+        await reopened(),
+      ]) {
+        expect(backend.baseUrl, home);
+        expect(backend.apiKey, isNot('two'));
+      }
+
+      // And once the store works again.
+      store.failing = null;
+      await inference.setCustomService(next, 'two');
+      final after = await reopened();
+      expect((after.baseUrl, after.apiKey), (next, 'two'));
+    });
+  }
+
+  test('a key is not used at an address it was not entered for', () async {
+    // As an address restored from an earlier backup leaves it.
+    keys = {'api_key_custom': 'https://two.example.com:443\ntwo'};
+    for (final (address, key) in [
+      ('https://two.example.com/other', 'two'),
+      (home, ''),
+      ('http://two.example.com/v1', ''),
+      ('https://two.example.com:8443/v1', ''),
+      ('', ''),
+    ]) {
+      SharedPreferences.setMockInitialValues({
+        'inference_backend': 'cloud',
+        'cloud_provider': 'custom',
+        'cloud_custom_url': address,
+      });
+      expect((await reopened()).apiKey, key, reason: address);
+    }
+  });
+
+  test('a key saved alone is kept to the address it was used with', () async {
+    SharedPreferences.setMockInitialValues({
+      'inference_backend': 'cloud',
+      'cloud_provider': 'custom',
+      'cloud_custom_url': home,
+    });
+    keys = {'api_key_custom': 'one'};
+    expect((await reopened()).apiKey, 'one');
+    expect(keys, {'api_key_custom': 'https://one.example.com:443\none'});
   });
 
   test('a service needing no key works where keys cannot be stored', () async {
@@ -226,4 +313,19 @@ void main() {
     await last.load();
     expect((last.backend as CloudBackend).apiKey, 'mine');
   });
+}
+
+/// A store that won't keep the value named [failing].
+class _FailingStore extends InMemorySharedPreferencesStore {
+  _FailingStore(super.data, {required this.throws}) : super.withData();
+
+  final bool throws;
+  String? failing;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    if (key != failing) return super.setValue(valueType, key, value);
+    if (throws) throw Exception('disk full');
+    return false;
+  }
 }

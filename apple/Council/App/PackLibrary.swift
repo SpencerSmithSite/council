@@ -209,28 +209,41 @@ final class PackLibrary {
         await loadInstalled()
         do {
             manifest = try await service.fetchManifest()
+            catalogueWaits = true
         } catch {
             if Task.isCancelled { return }
             self.error = "Could not load the list of available content. \(error.localizedDescription)"
         }
-        // Works taken out of the library leave the reader's device too. Runs
-        // whenever the catalogue is fetched, which includes every launch
-        // (`AppModel`); not while a download is merging into the same tables.
-        guard let manifest, !busy else { return }
+        await applyCatalogue()
+    }
+
+    /// Whether a catalogue has been fetched that the library on the device has
+    /// not yet been brought into line with.
+    @ObservationIgnored private var catalogueWaits = false
+
+    /// Does what a new catalogue asks of the text already here: works taken
+    /// out of the library leave the device, and each collection is recorded as
+    /// holding what the catalogue now lists in it.
+    ///
+    /// Not while a download is merging into the same tables. It then waits,
+    /// and so does one that failed, for the next download or removal to end or
+    /// the next refresh, which is at every launch (`AppModel`).
+    private func applyCatalogue() async {
+        guard catalogueWaits, let service, let manifest, !busy else { return }
+        catalogueWaits = false
         do {
             if try await service.removeWithdrawn(manifest.withdrawn, traditions: manifest.withdrawnTraditions) {
                 await loadInstalled()
             }
         } catch {
+            catalogueWaits = true
             self.error = "Could not remove content withdrawn from the library. \(error.localizedDescription)"
         }
-        // What the catalogue has added to an installed collection and the
-        // reader already holds. Not said if it fails: nothing they asked for
-        // did, and it runs again at the next refresh.
-        guard !busy else { return }
         do {
-            try await service.adoptFragments(from: manifest)
+            try await service.reconcileFragments(with: manifest)
         } catch {
+            // Not said: nothing the reader asked for failed.
+            catalogueWaits = true
             Self.logger.error("Couldn't record what the collections hold: \(String(describing: error), privacy: .public)")
         }
     }
@@ -253,6 +266,7 @@ final class PackLibrary {
         running[collection.id] = task
         let failure = await task.value
         running[collection.id] = nil
+        await applyCatalogue()
         return failure
     }
 
@@ -291,7 +305,7 @@ final class PackLibrary {
     /// installed collection still needs. Afterwards `error` says why if it
     /// failed. `PackProvider.uninstall` in Dart.
     ///
-    /// Takes an id rather than a `PackCollection` because removal reads only
+    /// Takes an id rather than a `PackCollection` because removal works from
     /// the local record (`PackService.uninstall`), so it works offline, when
     /// Browse has no manifest to take a collection from.
     ///
@@ -305,13 +319,14 @@ final class PackLibrary {
         removingID = id
         error = nil
         errors[id] = nil
-        defer { removingID = nil }
         do {
-            try await service.uninstall(id)
+            try await service.uninstall(id, manifest: manifest)
         } catch {
             self.error = error.localizedDescription
             errors[id] = error.localizedDescription
         }
         await loadInstalled()
+        removingID = nil
+        await applyCatalogue()
     }
 }

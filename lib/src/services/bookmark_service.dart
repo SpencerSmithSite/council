@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'preference_writes.dart';
 import 'user_database.dart';
 
 class BookmarkService {
@@ -60,10 +61,9 @@ class BookmarkService {
     final first = prefs.getString(unreadableKey);
     final more = prefs.getStringList(moreUnreadableKey) ?? const [];
     if (first == json || more.contains(json)) return;
-    final kept = first == null
-        ? await prefs.setString(unreadableKey, json)
-        : await prefs.setStringList(moreUnreadableKey, [...more, json]);
-    if (!kept) throw StateError('The bookmarks could not be set aside.');
+    await prefs.store((prefs) => first == null
+        ? prefs.setString(unreadableKey, json)
+        : prefs.setStringList(moreUnreadableKey, [...more, json]));
   }
 
   /// Applies [change] to the bookmarks and saves them, first keeping whatever
@@ -75,9 +75,7 @@ class BookmarkService {
     change(bookmarks);
     if (unreadable != null) await _setAside(prefs, unreadable);
     final json = jsonEncode(bookmarks.map((b) => b.toJson()).toList());
-    if (!await prefs.setString(key, json)) {
-      throw StateError('The bookmarks could not be saved.');
-    }
+    await prefs.store((prefs) => prefs.setString(key, json));
   }
 
   /// Bookmarks which survived a replacement without a safe passage link.

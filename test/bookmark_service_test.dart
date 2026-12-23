@@ -162,10 +162,24 @@ void main() {
         refuse: 'flutter.${BookmarkService.unreadableKey}');
     SharedPreferences.resetStatic();
     addTearDown(SharedPreferences.resetStatic);
+    // However often it is tried: the first time must not pass for a copy kept.
+    for (var i = 0; i < 3; i++) {
+      await expectLater(
+          BookmarkService().addBookmark(contentId: 2, title: 'II', source: 'S'),
+          throwsStateError);
+    }
+    final stored = await SharedPreferencesStorePlatform.instance.getAll();
+    expect(stored['flutter.bookmarks'], 'broken');
+  });
+
+  test('a bookmark that was not saved is not shown as saved', () async {
+    SharedPreferencesStorePlatform.instance =
+        _RefusingStore({}, refuse: 'flutter.bookmarks');
+    SharedPreferences.resetStatic();
+    addTearDown(SharedPreferences.resetStatic);
     await expectLater(
         BookmarkService().addBookmark(contentId: 2, title: 'II', source: 'S'),
         throwsStateError);
-    final stored = await SharedPreferencesStorePlatform.instance.getAll();
-    expect(stored['flutter.bookmarks'], 'broken');
+    expect(await BookmarkService().isBookmarked(2), isFalse);
   });
 }
