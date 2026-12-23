@@ -153,12 +153,16 @@ def wrong_articles(body, articles, held=0):
     Every question's articles run 1, 2, 3 to its last, in that order and each
     once. A page cut before its last heading still reads that way, so it is held
     to what else says how many there are: the list of them at its top, where it
-    has one, and the count in the units file already reviewed (`held`).
+    has one, and the count in the units file already reviewed (`held`). Only the
+    list: the articles themselves link to others, by number alone, and one
+    that names Article 72 doesn't promise 72 articles.
     """
     got = [a["article"] for a in articles]
+    headings = list(ARTICLE_RE.finditer(body))
     headed = [int(re.match(r"Article\s+(\d+)", clean(m.group(1))).group(1))
-              for m in ARTICLE_RE.finditer(body)]
-    listed = [int(n) for n in re.findall(r'href="#article(\d+)"', body, re.I)]
+              for m in headings]
+    top = body[:headings[0].start()] if headings else body
+    listed = [int(n) for n in re.findall(r'href="#article(\d+)"', top, re.I)]
     expected = list(range(1, max([held, *headed, *listed]) + 1))
     if got == headed == expected:
         return None

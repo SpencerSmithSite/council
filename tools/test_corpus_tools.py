@@ -12,6 +12,7 @@ a pack because one page did not download: none of them stops a build.
 import io
 import json
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -420,6 +421,12 @@ class KeepingToTheText(unittest.TestCase):
                     with self.assertRaises(SystemExit):
                         ingest_summa.main()
                     self.assertFalse(out.exists())
+                # An article that links to a later one, of its own question or
+                # of another, is not a list that promises it.
+                page.write_text(self.summa_page(2, 2).replace(
+                    "Objection. ", 'As said in <a href="#article72">Article 72</a>. ', 1))
+                ingest_summa.main()
+                out.unlink()
                 # And one short of what was found before.
                 page.write_text(self.summa_page(2, 3))
                 ingest_summa.main()
@@ -479,6 +486,8 @@ class CorrectingPublishedTexts(unittest.TestCase):
             (self.root / name).mkdir(parents=True)
         shutil.copy(Path(__file__).with_name("correct_published_texts.sh"), self.root / "tools")
         (self.root / "live.db").touch()
+        (self.root / "tools/data").mkdir()
+        (self.root / "tools/data/reformation_units.json").touch()
         self.log = self.root / "log"
         # What the corpus holds: as the live one, then without Trent's 28, then
         # with Session 22.
@@ -541,6 +550,38 @@ esac
         self.assertNotEqual(self.run_stage("report")[0], 0)
         (self.root / "count").write_text("900|499|40")
         self.assertNotEqual(self.run_stage("check")[0], 0)
+
+    def test_nothing_starts_without_the_units_file_that_is_not_in_git(self):
+        kept = self.root / "tools/data/reformation_units.json"
+        elsewhere = kept.rename(self.root / "repaired.json")
+        code, ran = self.run_stage("check")
+        self.assertNotEqual((code, ran), (0, ran))
+        self.assertEqual(ran, [])
+        code, ran = self.run_stage("check", REFORMATION=str(elsewhere))
+        self.assertEqual(code, 0)
+        self.assertTrue(any(str(elsewhere) in line for line in ran))
+
+    def test_every_units_file_is_repaired_before_the_corpus_is_touched(self):
+        """With the real Python: a control character, or an erratum left out."""
+        tools = self.root / "tools"
+        shutil.copy(Path(__file__).with_name("apply_errata.py"), tools)
+        script = (tools / "correct_published_texts.sh").read_text()
+        names = re.search(r"for name in ([^;]*)", script).group(1).replace("\\", " ").split()
+        self.assertIn("adventist_holiness", names)
+        for name in [*names, "reformation"]:
+            (tools / "data" / f"{name}_units.json").write_text("[]")
+        (tools / "data/catechism_errata.json").write_text(json.dumps({"sources": [{
+            "slug": "a", "title": "A", "url": "u",
+            "fixes": [{"q": "1", "old": "dump images", "new": "dumb images"}]}]}))
+        (self.root / "bin/python3").write_text(f"#!/bin/sh\nexec {sys.executable} \"$@\"\n")
+        (tools / "data/id_ledger.json").write_text('{"maxUnitId": 900}')
+        for name in ("adventist_holiness", "reformation"):
+            for text, ready in (("dumb images, the Lord\x92s day", False),
+                                ("dump images, the Lord\u2019s day", False),
+                                ("dumb images, the Lord\u2019s day", True)):
+                (tools / "data" / f"{name}_units.json").write_text(json.dumps(
+                    [{"title": "A", "url": "u", "units": [{"title": "1", "content": text}]}]))
+                self.assertEqual(self.run_stage("check")[0] == 0, ready, (name, text))
 
     def test_only_the_changes_that_were_read_are_written(self):
         for stage in ("check", "report"):

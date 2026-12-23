@@ -52,6 +52,16 @@ reached from the cloud: `gutenberg`, `brethren`, `standards`, `scots` and
 `summa`. Expect changes to the last passage of a work only, plus page furniture
 going from the Summa.
 
+Punctuation comes back in 16 works that had invisible control characters in its
+place (issue 322): Müller's *Narrative*, parts 2 to 4, from `brethren`; Hannah
+Whitall Smith's *Old Testament Types and Teachings*, from `adventist_holiness`;
+and eleven volumes of Spurgeon's sermons and one passage of Calvin on the Psalms,
+from `reformation`. That last units file is too big for git and is on the Mac
+only. Put the repaired copy, with the errata in it, at
+`tools/data/reformation_units.json`, or give its path in `REFORMATION`. Steps 3
+to 6 don't start without it, or while any units file still has such a character
+or is missing an erratum.
+
 **Session 22 is a work of its own on purpose.** Put between Sessions 21 and 23,
 it would give every later passage of Trent a new id, and readers' notes there
 would be lost. For the same reason Article XXI stays in Article XX's passage.
@@ -75,12 +85,16 @@ tools/correct_published_texts.sh parse
 # 3. The copy must hold what the live corpus holds, and the ledger must know
 #    every id in it. For corpus-v23 this prints last id 221345, 142986 passages,
 #    914 works. Put LIVE=<path> in front of each stage to use another corpus.
+#    The repaired Spurgeon and Calvin file has to be in place by now (above).
 tools/correct_published_texts.sh check
 #    Every passage that goes is named, and .cache/text-corrections/changes.json
 #    has each changed one whole, as it was and as it will be. READ BOTH. The works
 #    "whose units file states other terms" should be the five parts of the Summa,
 #    from the edition of 1947 to the one of 1920 that its pages name, and no
-#    others.
+#    others. In `adventist_holiness` and `reformation` only the 13 works above
+#    should change, and only in their punctuation, but for "formâ" in Spurgeon's
+#    volume 18. The works that "match no source" are withdrawn ones that share
+#    those files.
 tools/correct_published_texts.sh report
 #    Writes them, if they are still the changes that were reported.
 tools/correct_published_texts.sh write

@@ -17,6 +17,8 @@
 # again, a stage puts the ones after it back to be done.
 #
 # LIVE is the corpus the live packs were built from. It is only read.
+# REFORMATION is the units file with Spurgeon's sermons and Calvin on the Psalms.
+# It is too big for git, so it is on the Mac only, and has to be the repaired one.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -25,9 +27,12 @@ DB=assets/theology.db
 WORK=.cache/text-corrections
 STAGES="check report write session-22 rest packs index"
 UNITS=()
-for name in trent schaff catechisms gutenberg brethren standards scots summa; do
+for name in trent schaff catechisms gutenberg brethren standards scots summa \
+    adventist_holiness; do
   UNITS+=(--units "tools/data/${name}_units.json")
 done
+REFORMATION="${REFORMATION:-tools/data/reformation_units.json}"
+UNITS+=(--units "$REFORMATION")
 
 stop() { echo "STOP: $*" >&2; exit 1; }
 
@@ -58,6 +63,27 @@ live_numbers() {
   IFS='|' read -r LAST PASSAGES WORKS <<< "$numbers"
 }
 
+# Every units file is here, holds no control character where punctuation belongs,
+# and has the errata. A fresh parse of some of them has neither.
+repaired_units() {
+  [ -f "$REFORMATION" ] \
+    || stop "no $REFORMATION; set REFORMATION to the repaired copy, which is not in git"
+  python3 - "${UNITS[@]}" <<'PY' || stop "repair the units files named above first"
+import json, re, sys
+bad = False
+for path in sys.argv[2::2]:
+    for work in json.load(open(path, encoding="utf-8")):
+        found = sum(len(re.findall("[\x80-\x9f]", f"{unit['title']} {unit['content']}"))
+                    for unit in work["units"])
+        if found:
+            bad = True
+            print(f"{path}: {work['title']} has {found} control characters", file=sys.stderr)
+sys.exit(bad)
+PY
+  python3 tools/apply_errata.py "${UNITS[@]}" --check \
+    || stop "a units file is missing the corrections named above; run apply_errata.py on it with --write"
+}
+
 unchanged_corpus() {
   live_numbers
   echo "live: last id $LAST, $PASSAGES passages, $WORKS works"
@@ -82,12 +108,14 @@ case "${1:-}" in
 
   check)
     begin check
+    repaired_units
     unchanged_corpus
     finish check
     ;;
 
   report)
     begin report
+    repaired_units
     unchanged_corpus
     python3 tools/correct_in_place.py --db "$DB" "${UNITS[@]}" --changes "$WORK/changes.json"
     echo "Read the report above and $WORK/changes.json before \"write\"."
