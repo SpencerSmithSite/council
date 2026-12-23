@@ -194,6 +194,54 @@ private func fixture() throws -> DatabaseQueue {
             == ["Thomas Aquinas", "Francis Turretin"])
     }
 
+    /// The King James beside the two authors, with a slug to find it by.
+    private func fixtureWithScripture() throws -> DatabaseQueue {
+        let database = try fixture()
+        try database.write { db in
+            try db.execute(sql: """
+                ALTER TABLE sources ADD COLUMN slug TEXT;
+                INSERT INTO sources (id, slug, title) VALUES (970, ?, 'The Holy Bible: King James Version');
+                """, arguments: [ScripturePassage.kjvSourceSlug])
+            try db.execute(sql: """
+                INSERT INTO content_units (id, source_id, sequence, title, content)
+                    VALUES (900, 970, 1, 'Romans 3', '27. Where is boasting then?' || char(10) || '28. Therefore we conclude.');
+                INSERT INTO content_fts (rowid, content, title)
+                    VALUES (900, '27. Where is boasting then? 28. Therefore we conclude.', 'Romans 3');
+                """)
+        }
+        return database
+    }
+
+    @Test func aVerseAskedOfANamedAuthorNeverTakesTheirPlace() async throws {
+        let retrieval = Retrieval(database: try fixtureWithScripture())
+        // At a limit of one the verse used to be the whole answer.
+        let rows = try await retrieval.searchForRAG("What did Aquinas say about Romans 3:28 and grace?", limit: 1)
+        #expect(rows.map(\.id) == [900, 200])
+        #expect(rows.first?.content == "28. Therefore we conclude.")
+        #expect(rows.map(\.isAskedAbout) == [true, false])
+        #expect(ChatPrompt.citations(retrieved: rows, pinned: nil).map(\.askedAbout) == [true, false])
+
+        // It is no answer when they have none.
+        #expect(try await retrieval.searchForRAG("Aquinas electricity Romans 3:28", limit: 3).isEmpty)
+
+        // Asked of nobody, it leads as before.
+        let open = try await retrieval.searchForRAG("Romans 3:28 and grace", limit: 1)
+        #expect(open.map(\.id) == [900])
+        #expect(open.first?.isAskedAbout == false)
+    }
+
+    @Test func aVerseAskedAboutKeepsItsPlaceWhenAQuotationIsLookedUp() async throws {
+        let retrieval = Retrieval(database: try fixtureWithScripture())
+        var rows = try await retrieval.searchForRAG("What did Aquinas say about Romans 3:28 and grace?", limit: 1)
+        try #require(rows.count == 2)
+        rows[1].content = "Another part."
+        let lookup = try await retrieval.search("\"Grace perfects nature, grace grace\"", limit: 40)
+        let plan = AskQuoteCheck.plan(question: "Did Aquinas say \"Grace perfects nature, grace grace\" about Romans 3:28?",
+                                      retrieved: rows, lookup: lookup, limit: 1)
+        #expect(Set(plan.retrieved.map(\.id)) == [900, 200])
+        #expect(plan.retrieved.first { $0.id == 900 }?.isAskedAbout == true)
+    }
+
     @Test func theWholeLibraryAnswersWhenNoneOfTheirsIsOnTheDevice() async throws {
         let database = try fixture()
         try await database.write { db in

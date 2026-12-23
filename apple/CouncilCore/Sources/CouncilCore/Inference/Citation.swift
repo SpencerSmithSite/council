@@ -18,6 +18,10 @@ public struct Citation: Sendable, Hashable {
     public let tradition: String?
     /// Where the text came from, when the corpus records it.
     public let sourceURL: String?
+    /// Whether this is the Scripture the question asks a named author about,
+    /// rather than one of the author's passages: labelled so, and never read
+    /// as what the author says (`ContentUnitRow.isAskedAbout`).
+    public let askedAbout: Bool
     /// How closely the passage holds the question's quotation
     /// (`AskQuoteCheck`): shown as Exact or Close, so a passage that is only
     /// on the topic is never read as the source of a line. Nil when the
@@ -29,12 +33,14 @@ public struct Citation: Sendable, Hashable {
     public let quoteCheck: AskQuoteVerdict?
 
     public init(contentId: Int, source: String, author: String? = nil, tradition: String? = nil,
-                sourceURL: String? = nil, match: QuoteMatchKind? = nil, quoteCheck: AskQuoteVerdict? = nil) {
+                sourceURL: String? = nil, askedAbout: Bool = false, match: QuoteMatchKind? = nil,
+                quoteCheck: AskQuoteVerdict? = nil) {
         self.contentId = contentId
         self.source = source
         self.author = author
         self.tradition = tradition
         self.sourceURL = sourceURL
+        self.askedAbout = askedAbout
         self.match = match == QuoteMatchKind.none ? nil : match
         self.quoteCheck = quoteCheck
     }
@@ -43,7 +49,7 @@ public struct Citation: Sendable, Hashable {
     /// carrying `quoteCheck` (Dart's `checked`).
     public func checked(_ match: QuoteMatchKind?, quoteCheck: AskQuoteVerdict? = nil) -> Citation {
         Citation(contentId: contentId, source: source, author: author, tradition: tradition, sourceURL: sourceURL,
-                 match: match, quoteCheck: quoteCheck)
+                 askedAbout: askedAbout, match: match, quoteCheck: quoteCheck)
     }
 
     /// `citations` labelled with how closely each holds the question's
@@ -84,8 +90,8 @@ public struct Citation: Sendable, Hashable {
     /// Dart's `toJson()`: every key present, in this order, nil written as
     /// `null`, and the URL under `sourceUrl` (Dart's spelling, which is what
     /// stored blobs carry).
-    /// `match` and `quoteCheck` only when set, so a citation without them is
-    /// stored as it always was.
+    /// `askedAbout`, `match` and `quoteCheck` only when set, so a citation
+    /// without them is stored as it always was.
     var json: OrderedJSON {
         var members: [(key: String, value: OrderedJSON)] = [
             ("contentId", .int(contentId)),
@@ -94,6 +100,7 @@ public struct Citation: Sendable, Hashable {
             ("tradition", tradition.map(OrderedJSON.string) ?? .null),
             ("sourceUrl", sourceURL.map(OrderedJSON.string) ?? .null),
         ]
+        if askedAbout { members.append(("askedAbout", .bool(true))) }
         if let match { members.append(("match", .string(match.name))) }
         if let quoteCheck { members.append(("quoteCheck", quoteCheck.json)) }
         return .object(members)
@@ -111,6 +118,7 @@ public struct Citation: Sendable, Hashable {
         author = json["author"]?.stringValue
         tradition = json["tradition"]?.stringValue
         sourceURL = json["sourceUrl"]?.stringValue
+        askedAbout = json["askedAbout"]?.boolValue ?? false
         let match = QuoteMatchKind(name: json["match"]?.stringValue)
         self.match = match == QuoteMatchKind.none ? nil : match
         quoteCheck = AskQuoteVerdict(json: json["quoteCheck"])

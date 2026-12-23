@@ -499,10 +499,9 @@ public actor Retrieval {
         // one: an empty answer from Calvin is the honest one when the reader
         // asked for only Calvin, and as honest when they asked it by naming
         // him.
-        var fallsBack = isScoped && within == nil
-            && ftsResults.isEmpty && tagResults.isEmpty && semanticUnits.isEmpty
-        if fallsBack, try await holdsUnits(scope.authorSourceIds) { fallsBack = false }
-        if fallsBack {
+        let authorAnswers = try await holdsUnits(within == nil ? scope.authorSourceIds : [])
+        if isScoped, within == nil, !authorAnswers,
+           ftsResults.isEmpty, tagResults.isEmpty, semanticUnits.isEmpty {
             let unscoped = try await lexicalSearch(query, limit: limit * 2)
             lexicalCalls += unscoped.calls
             ftsResults = unscoped.rows
@@ -587,13 +586,28 @@ public actor Retrieval {
         // at all. The chapters it names lead, each cut to the verses cited
         // when it cites some, and the rest follow in the order they were
         // ranked.
+        //
+        // Unless the question also names an author ("What did Luther say about
+        // Romans 8:1?"). Then the passages are the author's, all `limit` of
+        // them, and the verse is what they are about: it comes as well as them
+        // and marked `isAskedAbout`, never in the place of one, and it is no
+        // answer when there are none.
         let (named, scripture) = try await namedScripture(query, within: within)
         let namedIDs = Set(named.map(\.unitID))
-        var ordered: [(row: ContentUnitRow, verses: String?)] = named.map { (row: $0.row, verses: $0.verseLines) }
-        for row in balanced where !namedIDs.contains(row.id) {
-            ordered.append((row: row, verses: nil))
+        let verses: [(row: ContentUnitRow, verses: String?)] = named.map { passage in
+            var row = passage.row
+            row.isAskedAbout = authorAnswers
+            return (row: row, verses: passage.verseLines)
         }
-        ordered = Array(ordered.prefix(limit))
+        let others: [(row: ContentUnitRow, verses: String?)] = balanced
+            .filter { !namedIDs.contains($0.id) }
+            .map { (row: $0, verses: nil) }
+        let ordered: [(row: ContentUnitRow, verses: String?)]
+        if authorAnswers {
+            ordered = others.isEmpty ? [] : verses + Array(others.prefix(limit))
+        } else {
+            ordered = Array((verses + others).prefix(limit))
+        }
 
         // Replace each unit's full text with the chunk that best matches the
         // query. A unit can be 162 KB; handing the model its first N

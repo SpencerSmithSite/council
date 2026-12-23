@@ -737,12 +737,14 @@ class DatabaseService {
     // whose works is on the device, say. Not so a chosen one: an empty answer
     // from Calvin is the honest one when the reader asked for only Calvin, and
     // as honest when they asked it by naming him.
+    final authorAnswers =
+        within == null && await _holdsUnits(scope.authorSourceIds);
     if (scoped &&
         within == null &&
         ftsResults.isEmpty &&
         tagResults.isEmpty &&
         semanticUnits.isEmpty &&
-        !await _holdsUnits(scope.authorSourceIds)) {
+        !authorAnswers) {
       ftsResults = await search(query, limit: limit * 2);
       tagResults = await tagged(null);
       semanticUnits = await meaning(null);
@@ -825,12 +827,20 @@ class DatabaseService {
     // chapters it names lead, each cut to the verses cited when it cites
     // some, and the rest follow in the order they were ranked.
     final named = await _namedScripture(query, within);
+    //
+    // Unless the question also names an author ("What did Luther say about
+    // Romans 8:1?"). Then the passages are the author's, all [limit] of them,
+    // and the verse is what they are about: it comes as well as them and
+    // marked [askedAbout], never in the place of one, and it is no answer when
+    // there are none.
     final namedIds = {for (final passage in named) passage.unitId};
-    final ordered = [
-      ...named,
+    final others = [
       for (final row in balanced)
         if (!namedIds.contains(row['id'])) row,
-    ].take(limit);
+    ];
+    final ordered = authorAnswers
+        ? [if (others.isNotEmpty) ...named, ...others.take(limit)]
+        : [...named, ...others].take(limit);
 
     // Replace each unit's full text with the chunk that best matches the
     // query. A unit can be 162 KB; handing the model its first N characters
@@ -841,11 +851,16 @@ class DatabaseService {
           {
             ...item.row,
             'content': item.verseLines ?? await _bestChunkText(item.row, query),
+            if (authorAnswers) askedAbout: true,
           }
         else if (item is Map<String, dynamic>)
           {...item, 'content': await _bestChunkText(item, query)},
     ];
   }
+
+  /// Set on a passage of Scripture that the question asks a named author about:
+  /// it is there to be read, and is not one of the author's.
+  static const String askedAbout = 'asked_about';
 
   /// The most passages of Scripture a question may put ahead of retrieval.
   static const int maxNamedScripture = 3;

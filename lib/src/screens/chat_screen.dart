@@ -1286,6 +1286,12 @@ class _CitationTile extends StatelessWidget {
                     runSpacing: 2,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
+                      if (citation.askedAbout)
+                        _Badge(
+                          label: 'Asked about',
+                          background: scheme.surfaceContainerHighest,
+                          foreground: scheme.onSurfaceVariant,
+                        ),
                       if (citation.tradition != null &&
                           citation.tradition!.isNotEmpty)
                         _Badge(

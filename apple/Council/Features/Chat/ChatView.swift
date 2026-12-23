@@ -682,6 +682,9 @@ private struct CitationRow: View {
 
     @ViewBuilder
     private var details: some View {
+        if citation.askedAbout {
+            Badge("Asked about", background: palette.secondaryLabel.opacity(0.08), foreground: palette.secondaryLabel)
+        }
         if let tradition = citation.tradition, !tradition.isEmpty {
             Badge(tradition, background: palette.accentContainer, foreground: palette.onAccentContainer)
         }

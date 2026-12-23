@@ -32,12 +32,14 @@ struct GoldenPromptCase: Decodable, Sendable, CustomTestStringConvertible {
         let sourceAuthor: String?
         let tradition: String?
         let sourceURL: String?
+        let askedAbout: Bool?
 
         enum CodingKeys: String, CodingKey {
             case id, content, tradition
             case sourceTitle = "source_title"
             case sourceAuthor = "source_author"
             case sourceURL = "source_url"
+            case askedAbout = "asked_about"
         }
     }
 
@@ -47,6 +49,7 @@ struct GoldenPromptCase: Decodable, Sendable, CustomTestStringConvertible {
         let author: String?
         let tradition: String?
         let sourceUrl: String?
+        let askedAbout: Bool?
     }
 
     let id: String
@@ -73,11 +76,13 @@ struct GoldenPromptCase: Decodable, Sendable, CustomTestStringConvertible {
     /// columns the prompt reads are set.
     var rows: [ContentUnitRow] {
         retrieved.map {
-            ContentUnitRow(id: $0.id, sourceId: nil, unitType: nil, unitNumber: nil, title: nil,
+            var row = ContentUnitRow(id: $0.id, sourceId: nil, unitType: nil, unitNumber: nil, title: nil,
                            content: $0.content, parentId: nil, sequence: nil, provenance: nil,
                            sourceTitle: $0.sourceTitle, sourceAuthor: $0.sourceAuthor, dateComposed: nil,
                            sourceURL: $0.sourceURL, license: nil, tradition: $0.tradition, sourceType: nil,
                            rank: nil)
+            row.isAskedAbout = $0.askedAbout ?? false
+            return row
         }
     }
 }
@@ -118,8 +123,10 @@ enum GoldenPrompts {
             #expect(citation.author == expected.author)
             #expect(citation.tradition == expected.tradition)
             #expect(citation.sourceURL == expected.sourceUrl)
+            #expect(citation.askedAbout == (expected.askedAbout ?? false))
         }
         #expect(built.citations.map(\.isTraceable) == golden.traceable)
+        #expect(Citation.decode(jsonText: golden.citationsJson) == built.citations)
         #expect(DartText.equal(Citation.jsonText(built.citations), golden.citationsJson),
                 "stored citation JSON must be byte-for-byte what jsonEncode writes")
         #expect(DartText.equal(ChatPrompt.citations(retrieved: golden.rows, pinned: golden.pinnedPassage)

@@ -55,6 +55,11 @@ public struct ContentUnitRow: Sendable, Hashable, Identifiable {
     /// full-text query, nil when it came from LIKE, tags or the vector index.
     public let rank: Double?
 
+    /// Whether this is the Scripture a question asks a named author about
+    /// (Dart's `DatabaseService.askedAbout`): it is there to be read, and is
+    /// not one of the author's. Set by chat retrieval only.
+    public var isAskedAbout = false
+
     public init(
         id: Int, sourceId: Int?, unitType: String?, unitNumber: Int?, title: String?,
         content: String, parentId: Int?, sequence: Int?, provenance: String?,
