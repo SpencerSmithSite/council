@@ -121,9 +121,16 @@ struct NotesView: View {
                 ProgressView()
                     .quietPageHeader(pageHeader)
             default:
-                ContentUnavailableView("Notes Unavailable", systemImage: "exclamationmark.triangle",
-                                       description: Text("Your notes and highlights couldn’t be opened."))
-                    .quietPageHeader(pageHeader)
+                ContentUnavailableView {
+                    Label("Notes Unavailable", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text("Your notes and highlights couldn’t be opened.")
+                } actions: {
+                    if model.userDataUnavailable {
+                        Button("Try Again") { Task { await model.retryUserData() } }
+                    }
+                }
+                .quietPageHeader(pageHeader)
             }
         } else if let loadError {
             ContentUnavailableView("Notes Unavailable", systemImage: "exclamationmark.triangle",
@@ -293,6 +300,8 @@ struct NotesView: View {
     private func delete(note: Note) async throws {
         guard let store = model.annotations else { return }
         try await store.deleteNote(id: note.id)
+        // Nor may words of it that never got saved bring it back.
+        NoteDrafts().remove(note.id)
         withAnimation {
             notes?.removeAll { $0.id == note.id }
             unplacedNotes.removeAll { $0.id == note.id }

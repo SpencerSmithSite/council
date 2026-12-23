@@ -1,0 +1,290 @@
+// What the note editor does with what is typed, apart from how it looks:
+// `NoteEditorView` in the app shows it. Here so that it can be tested.
+
+import Foundation
+import Observation
+import os
+
+/// One note being written in.
+///
+/// The words are saved as they are typed. They count as saved only once the
+/// database has them, and until then nothing on this side forgets them: words
+/// still unsaved as the screen goes away are kept in `NoteDrafts` first.
+///
+/// The writes of one editor wait for each other, so an older body can't land
+/// on top of a newer one. Each says which stored words it was typed over, so
+/// it can't land on top of another window's either.
+@Observable @MainActor
+public final class NoteEditing {
+    public enum Phase: Equatable, Sendable {
+        case loading
+        case editing
+        /// Deleted here or elsewhere, or never existed.
+        case missing
+        /// The database didn't answer, which says nothing about the note.
+        case unreadable
+    }
+
+    public enum Problem: Equatable, Sendable {
+        /// The last write failed: what is on screen is only on screen.
+        case notSaved
+        /// Another window wrote in the note after these words were begun.
+        case changedElsewhere
+    }
+
+    public private(set) var phase = Phase.loading
+    public private(set) var note: Note?
+    /// The field, as typed. What is stored is trimmed.
+    public var text = ""
+    public private(set) var problem: Problem?
+    /// Words typed here another time that were never saved, when the note has
+    /// been written in since: the reader chooses what becomes of them.
+    public private(set) var earlier: String?
+
+    @ObservationIgnored private var store: AnnotationStore?
+    @ObservationIgnored private let drafts: NoteDrafts
+    /// The wait before the first retry; later ones wait longer.
+    @ObservationIgnored private let retryPause: Duration
+    /// The trimmed body as last known to be stored.
+    @ObservationIgnored private var savedBody = ""
+    /// The body being written now.
+    @ObservationIgnored private var pendingBody: String?
+    /// Counts the writes begun, so each can tell whether it is the latest.
+    @ObservationIgnored private var writes = 0
+    @ObservationIgnored private var writing: Task<Void, Never>?
+    /// The draft the field opened with, which an earlier editor may still be
+    /// saving.
+    @ObservationIgnored private var restored: String?
+    /// The note was empty when opened, which is what makes an untouched one
+    /// abandonable.
+    @ObservationIgnored private var openedEmpty = false
+    /// Set as the note is deleted from here, so that nothing puts it back.
+    @ObservationIgnored private var deleted = false
+
+    private static let logger = Logger(subsystem: "site.spencersmith.council", category: "Notes")
+
+    public init(drafts: NoteDrafts = NoteDrafts(), retryPause: Duration = .seconds(1)) {
+        self.drafts = drafts
+        self.retryPause = retryPause
+    }
+
+    private var body: String { Self.trimmed(text) }
+
+    private static func trimmed(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Whether the field holds words the database doesn't.
+    public var isUnsaved: Bool { phase == .editing && body != savedBody }
+
+    // MARK: - Opening
+
+    /// Reads the note. Only the first time, or after a read that failed: once
+    /// editing, the field is the truth, and re-reading would move the cursor.
+    public func load(id: Int, from store: AnnotationStore) async {
+        guard phase == .loading || phase == .unreadable else { return }
+        self.store = store
+        let found: Note?
+        do {
+            found = try await store.note(id: id)
+        } catch {
+            Self.logger.error("Reading a note failed: \(String(describing: error), privacy: .public)")
+            if phase == .loading { phase = .unreadable }
+            return
+        }
+        guard phase == .loading || phase == .unreadable else { return }
+        guard let found else {
+            phase = .missing
+            return
+        }
+        note = found
+        text = found.body
+        savedBody = Self.trimmed(found.body)
+        openedEmpty = savedBody.isEmpty
+        if let draft = drafts.draft(for: id) {
+            if draft.body == savedBody {
+                drafts.remove(id)
+            } else if draft.base == savedBody {
+                text = draft.body
+                restored = draft.body
+            } else {
+                earlier = draft.body
+            }
+        }
+        phase = .editing
+    }
+
+    /// The reader's database changed: the note may have been deleted or
+    /// written in by another window.
+    public func storeChanged() async {
+        guard phase == .editing, pendingBody == nil, let store, let id = note?.id else { return }
+        let found: Note?
+        do { found = try await store.note(id: id) } catch { return }
+        // A write begun meanwhile sees for itself.
+        guard phase == .editing, pendingBody == nil, note?.id == id else { return }
+        guard let found else {
+            // Unsaved words outlive the note: saving them makes it again.
+            if isUnsaved { save() } else { phase = .missing }
+            return
+        }
+        let stored = Self.trimmed(found.body)
+        guard stored != savedBody else { return }
+        if stored == body || stored == restored {
+            savedBody = stored
+            if problem == .changedElsewhere { problem = nil }
+        } else if !isUnsaved {
+            savedBody = stored
+            text = found.body
+        } else {
+            problem = .changedElsewhere
+        }
+    }
+
+    // MARK: - Saving
+
+    /// Writes the body if it has changed. The write outlives the screen.
+    ///
+    /// `retries` more tries follow a failure, further apart each time, for
+    /// when the screen is going away and there is no one left to press Try
+    /// Again. A write under way may have no tries left, so then the same words
+    /// are queued again behind it.
+    public func save(retries: Int = 0) {
+        save(retries: retries, replacing: false)
+    }
+
+    /// Saves these words over what another window wrote.
+    public func keepMine() {
+        save(retries: 0, replacing: true)
+    }
+
+    /// Takes what another window wrote, and lets go of these words.
+    public func takeOther() async {
+        guard let store, let id = note?.id, let found = try? await store.note(id: id) else { return }
+        note = found
+        savedBody = Self.trimmed(found.body)
+        text = found.body
+        problem = nil
+        drafts.remove(id)
+    }
+
+    private func save(retries: Int, replacing: Bool) {
+        guard phase == .editing, !deleted, let store else { return }
+        let body = body
+        guard replacing || body != pendingBody ?? savedBody || (retries > 0 && pendingBody != nil) else {
+            // Typed back to what is already stored: nothing is unsaved now.
+            if pendingBody == nil {
+                problem = nil
+                if earlier == nil, let id = note?.id { drafts.remove(id) }
+            }
+            return
+        }
+        pendingBody = body
+        writes += 1
+        let turn = writes
+        let previous = writing
+        writing = Task {
+            await previous?.value
+            let problem = await self.write(body, to: store, retries: retries, replacing: replacing)
+            // Unless something newer is on its way, which will say for itself.
+            if self.writes == turn {
+                self.pendingBody = nil
+                self.problem = problem
+            }
+        }
+    }
+
+    /// What went wrong, or nil once the words are in the database.
+    private func write(_ body: String, to store: AnnotationStore, retries: Int, replacing: Bool) async -> Problem? {
+        for attempt in 0...retries {
+            if attempt > 0 { try? await Task.sleep(for: retryPause * attempt) }
+            guard !deleted, let note else { return nil }
+            do {
+                let draft = NoteDraft(note: note, body: body, base: replacing ? nil : savedBody)
+                guard let saved = try await store.save(draft) else { return .changedElsewhere }
+                self.note = saved
+                savedBody = body
+                drafts.remove(note.id, saying: body)
+                return nil
+            } catch {
+                Self.logger.error("Saving a note failed: \(String(describing: error), privacy: .public)")
+            }
+        }
+        return .notSaved
+    }
+
+    /// The write under way, if any: for the tests, and for whatever has to
+    /// come after it.
+    func settled() async {
+        await writing?.value
+    }
+
+    // MARK: - Leaving
+
+    /// The app is going to the background, perhaps for good.
+    public func setDown() {
+        keepDraft()
+        save()
+    }
+
+    /// The screen is going away: unsaved words are kept, then written. A note
+    /// that was made by opening this screen and never written in is deleted
+    /// again, unless it is only its passage being looked at.
+    public func leave(toPassage: Bool = false) {
+        guard phase == .editing, let store, let note else { return }
+        if body.isEmpty, openedEmpty, earlier == nil, !toPassage, !note.unplaced {
+            deleted = true
+            phase = .missing
+            drafts.remove(note.id)
+            Task {
+                await settled()
+                // By then the writing may have put it under another id.
+                try? await store.discardEmptyNote(id: self.note?.id ?? note.id)
+            }
+        } else {
+            keepDraft()
+            save(retries: 3)
+        }
+    }
+
+    private func keepDraft() {
+        guard isUnsaved, let note else { return }
+        // Beside earlier words nobody has decided on yet, not in their place.
+        let words = [body, earlier].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n\n")
+        drafts.keep(NoteDraft(note: note, body: words, base: savedBody))
+    }
+
+    /// Deletes the note. It is back in the editor if that fails.
+    public func delete() async throws {
+        guard let store, let note else { return }
+        let before = phase
+        // So nothing writes to it while it goes, or makes it again after.
+        deleted = true
+        phase = .missing
+        await settled()
+        do {
+            try await store.deleteNote(id: self.note?.id ?? note.id)
+            drafts.remove(note.id)
+        } catch {
+            Self.logger.error("Deleting a note failed: \(String(describing: error), privacy: .public)")
+            deleted = false
+            phase = before
+            throw error
+        }
+    }
+
+    // MARK: - Earlier words
+
+    /// Adds the earlier words after what the note says now.
+    public func addEarlier() {
+        guard let words = earlier else { return }
+        earlier = nil
+        text = body.isEmpty ? words : body + "\n\n" + words
+        keepDraft()
+        save()
+    }
+
+    public func discardEarlier() {
+        earlier = nil
+        if let id = note?.id { drafts.remove(id) }
+    }
+}

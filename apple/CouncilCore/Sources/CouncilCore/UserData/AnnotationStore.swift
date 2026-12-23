@@ -392,12 +392,15 @@ public struct AnnotationStore: Sendable {
     }
 
     /// Replace a note's body and bump `updated_at`, which moves it to the top
-    /// of `allNotes`.
-    public func updateNoteBody(id: Int, body: String) async throws {
+    /// of `allNotes`. False when there is no such note, and so nothing was
+    /// written. What is typed in the editor goes through `save` instead.
+    @discardableResult
+    public func updateNoteBody(id: Int, body: String) async throws -> Bool {
         let (stamp, _) = Self.now()
-        try await queue.write { db in
+        return try await queue.write { db in
             try db.execute(sql: "UPDATE notes SET body = ?, updated_at = ? WHERE id = ?",
                            arguments: [body, stamp, id])
+            return db.changesCount > 0
         }
     }
 
