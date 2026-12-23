@@ -126,7 +126,7 @@ def roman_to_int(value):
 def fetch():
     CACHE.mkdir(parents=True, exist_ok=True)
     path = CACHE / "act1690.json"
-    if path.exists():
+    if units_file.is_whole(path):
         print(f"  cached   {path.name}")
         return
     print(f"  fetching {path.name}")

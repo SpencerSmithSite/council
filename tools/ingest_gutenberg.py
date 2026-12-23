@@ -122,7 +122,7 @@ def to_int(value):
 def fetch(works=WORKS):
     for work in works:
         path = CACHE / f"{work['id']}.txt"
-        if path.exists():
+        if units_file.is_whole(path):
             print(f"  cached  {work['title']} ({path.stat().st_size:,} bytes)")
             continue
         result = subprocess.run(

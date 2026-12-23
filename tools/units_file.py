@@ -10,6 +10,7 @@ there as one that was meant to go.
 
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -26,6 +27,34 @@ def download(command, path):
     else:
         part.unlink(missing_ok=True)
     return result
+
+
+GUTENBERG_START = re.compile(rb"\*\*\*\s*START OF TH(?:E|IS) PROJECT GUTENBERG", re.I)
+GUTENBERG_END = re.compile(rb"\*\*\*\s*END OF TH(?:E|IS) PROJECT GUTENBERG", re.I)
+
+
+def is_whole(path):
+    """Whether a kept file is there and, as far as its kind can tell, all of it.
+
+    Files kept before `download` was careful may stop halfway, and were then
+    skipped by every later fetch. JSON has to parse, a PDF has to have its last
+    line, and a Project Gutenberg text its closing one; anything else is only
+    asked to hold something.
+    """
+    if not path.exists():
+        return False
+    data = path.read_bytes()
+    if path.suffix == ".json":
+        try:
+            json.loads(data)
+        except ValueError:
+            return False
+        return True
+    if path.suffix == ".pdf":
+        return b"%%EOF" in data[-2048:]
+    if GUTENBERG_START.search(data):
+        return bool(GUTENBERG_END.search(data))
+    return bool(data.strip())
 
 
 def lost(before, after):

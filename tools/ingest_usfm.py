@@ -234,17 +234,43 @@ def parse_book(usfm):
             yield number, "\n".join(lines)
 
 
+# Before the phrase, in its sentence: words that deny it, or that say it of
+# something other than the whole of this text ("The original is in the public
+# domain", "Parts of it are in the public domain").
+NOT_THIS_TEXT = re.compile(
+    r"\b(?:originals?|underlying|sources?|parts?|portions?|some|if|unless|until|"
+    r"once|formerly|other|another)\b")
+DENIED = re.compile(r"\b(?:no|not|never|nor|none|neither|cannot|without)\b|n't\b")
+# And after it: "Public domain status does not apply to this translation".
+DENIED_AFTER = re.compile(
+    r"^\W*(?:(?:status|rights?|dedication|claims?|terms?|notice|text|material)\W+)?"
+    r"(?:(?:do|does|did|is|are|was|has|have|can|may)\W*(?:not|never|n't)\b|cannot\b)")
+RESERVED = re.compile(r"\bcopyrighted\b|\u00a9|\ball rights reserved\b|"
+                      r"\bcopyright (?:\(c\)|\d{4}|by\b|held\b|holders?\b|belongs\b)")
+
+
 def states_public_domain(page):
-    """Whether a licence page gives its text to the public domain. A page that
-    only names it ("not in the public domain") doesn't."""
+    """Whether a licence page gives its own text to the public domain.
+
+    One plain statement of it, and nothing on the page that takes it back. A page
+    that only names the public domain, says it of another text, or claims a
+    copyright beside it is for a person to read, not for this to settle.
+    """
     words = html.unescape(re.sub(r"<[^>]+>", " ", page)).replace("\u2019", "'")
     words = re.sub(r"\s+", " ", words).lower()
     # "It is not copyrighted, and is in the public domain" denies nothing.
     words = re.sub(r"\b(?:not|no|never|without|nor)(?: \w+){0,2} copyright\w*", " ", words)
-    return any("public domain" in sentence and not re.search(
-                   r"\b(?:no|not|never|nor|none|neither|cannot|without)\b|n't\b",
-                   sentence[:sentence.index("public domain")])
-               for sentence in re.split(r"[.!?;]", words))
+    if RESERVED.search(words):
+        return False
+    stated = False
+    for sentence in re.split(r"[.!?;]", words):
+        before, said, after = sentence.partition("public domain")
+        if not said:
+            continue
+        if DENIED.search(before) or DENIED_AFTER.search(after):
+            return False
+        stated = stated or not NOT_THIS_TEXT.search(before)
+    return stated
 
 
 def check_licence(zf):
@@ -263,7 +289,8 @@ def check_licence(zf):
         if states_public_domain(zf.read(name).decode("utf-8", "replace")):
             return
     sys.exit(f"REFUSED: {', '.join(pages)} doesn't say the text is in the "
-             f"public domain, which is what EDITIONS records for it.")
+             f"public domain, plainly and with nothing against it, which is what "
+             f"EDITIONS records for it. Read the page.")
 
 
 def build(ebible_id):

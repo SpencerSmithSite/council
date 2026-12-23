@@ -172,7 +172,7 @@ def fetch():
     CACHE.mkdir(parents=True, exist_ok=True)
     for name, url in FILES.items():
         path = CACHE / name
-        if path.exists():
+        if units_file.is_whole(path):
             print(f"  cached   {name:<20} {path.stat().st_size:>10,} bytes")
             continue
         print(f"  fetching {name:<20} {url}")
@@ -592,9 +592,14 @@ def parse_book_of_needs(text):
     end = GUTENBERG_END.search(text)
     if not start:
         sys.exit("Book of Needs: no Gutenberg start marker — refusing to ingest")
+    if not end:
+        # Without it the last of the appendix may be cut off mid-sentence, and
+        # every chapter is still there to be counted.
+        sys.exit("Book of Needs: no Gutenberg end marker, so the text may stop "
+                 "short — refusing to ingest; run fetch again")
     if not re.search(r"public domain", text, re.I):
         sys.exit("Book of Needs: no public-domain statement — refusing to ingest")
-    body = text[start.end(): end.start() if end else len(text)]
+    body = text[start.end():end.start()]
 
     marks = list(CHAPTER.finditer(body))
     numerals = [m.group(1) for m in marks]

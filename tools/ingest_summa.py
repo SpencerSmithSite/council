@@ -145,6 +145,15 @@ def clean(fragment):
     return re.sub(r"\s*\n\s*", "\n", text).strip()
 
 
+def missing_articles(body, articles):
+    """The articles a page has a heading for that `parse_page` did not return, or
+    that its numbering skips. Every question's articles run from 1 without a gap."""
+    headed = {int(n) for n in re.findall(
+        r"Article\s+(\d+)", " ".join(clean(m.group(1)) for m in ARTICLE_RE.finditer(body)))}
+    got = [a["article"] for a in articles]
+    return sorted((headed | set(range(1, max(got, default=0) + 1))) - set(got))
+
+
 def parse_page(body, part_name, question):  # noqa: ARG001
     """One question page -> its articles.
 
@@ -197,7 +206,7 @@ def main():
         fetch_all()
         return
 
-    documents = []
+    documents, incomplete = [], []
     for part, part_name, count, source_title in PARTS:
         units, sequence, skipped = [], 0, []
 
@@ -216,6 +225,10 @@ def main():
             if not articles:
                 skipped.append(question)
                 continue
+            absent = missing_articles(body, articles)
+            if absent:
+                incomplete.append(f"{part_name}, question {question}: "
+                                  f"article {', '.join(map(str, absent))}")
 
             for article in articles:
                 sequence += 1
@@ -231,11 +244,7 @@ def main():
         chars = sum(len(u["content"]) for u in units)
         print(f"{source_title:38} {len(units):5} articles  {chars / 1e6:6.2f} M"
               f"{'  skipped ' + str(len(skipped)) if skipped else ''}")
-        if skipped:
-            print(f"    questions with nothing parsed: {skipped[:12]}"
-                  f"{'...' if len(skipped) > 12 else ''}")
-        if not units:
-            sys.exit(f"REFUSED {source_title}: parsed nothing")
+        incomplete += [f"{part_name}, question {question}" for question in skipped]
 
         documents.append({
             "title": source_title,
@@ -249,6 +258,16 @@ def main():
             "editor": "",
             "units": units,
         })
+
+    # All 611 questions have articles, and each question's are numbered without a
+    # gap, so there is no exception to make. ALLOW_FEWER is about a text that was
+    # trimmed on purpose; it does not let a part of the Summa go missing.
+    if incomplete:
+        for line in incomplete[:20]:
+            print(f"    missing: {line}", file=sys.stderr)
+        sys.exit(f"REFUSED: {len(incomplete)} questions are missing or incomplete. "
+                 f"Nothing was written. Run fetch again; if a page is wrong, delete "
+                 f"it from {CACHE} first.")
 
     units_file.write(UNITS, documents)
     print(f"\nWrote {UNITS}")

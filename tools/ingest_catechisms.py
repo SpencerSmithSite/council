@@ -202,7 +202,7 @@ WORKS = [
 def fetch():
     for work in WORKS:
         path = CACHE / work["cache"]
-        if path.exists():
+        if units_file.is_whole(path):
             print(f"  cached {work['id']}")
             continue
         result = subprocess.run(

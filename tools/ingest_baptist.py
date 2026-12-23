@@ -117,7 +117,7 @@ PROOF_RE = re.compile(r"^\(.*\)$", re.S)
 
 def run(url, path):
     path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists():
+    if units_file.is_whole(path):
         print(f"  cached   {path.name}")
         return
     print(f"  fetching {path.name}")

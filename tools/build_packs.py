@@ -747,6 +747,12 @@ def regrouped_sources(before, after):
             and old["fragment"] != entry.get("fragment")]
 
 
+def rewritten_sources(before, after):
+    """Works that kept their ids and changed their text."""
+    return [key for key, entry in after["sources"].items()
+            if (old := before["sources"].get(key)) and old["hash"] != entry["hash"]]
+
+
 def prepare_migrations(conn, before, after, id_space, previous_path):
     """The transition the apps need out of the last id space, if any.
 
@@ -757,23 +763,31 @@ def prepare_migrations(conn, before, after, id_space, previous_path):
     if before is None:
         return None
     replacements = replacement_sources(before["sources"], after["sources"])
-    if not replacements:
+    # With the published corpus to hand, works corrected in place are looked at
+    # too: a passage that is now under another's id stops the build.
+    looked_at = {**({key: key for key in rewritten_sources(before, after)}
+                    if previous_path else {}), **replacements}
+
+    def unmoved():
         return add_transition(before, id_space, []) if regrouped_sources(before, after) else None
+
+    if not looked_at:
+        return unmoved()
     if previous_path is None:
         sys.exit("Reassigned unit ids need --previous-db pointing to the corpus matching the published ledger")
     with sqlite3.connect(previous_path.resolve().as_uri() + "?mode=ro", uri=True) as previous:
         snapshot = current_ledger(previous)
         # A corpus on its own doesn't say which fragment a work was put in.
         recorded = {key: {field: value for field, value in before["sources"][key].items()
-                          if field != "fragment"} for key in replacements}
-        if any(snapshot["sources"].get(key) != recorded[key] for key in replacements):
+                          if field != "fragment"} for key in looked_at}
+        if any(snapshot["sources"].get(key) != recorded[key] for key in looked_at):
             sys.exit("--previous-db does not match the published ledger for the affected works")
         try:
-            entries = migration_entries(previous, conn, before["sources"], replacements,
+            entries = migration_entries(previous, conn, before["sources"], looked_at,
                                         before["maxUnitId"])
         except ValueError as error:
             sys.exit(str(error))
-    return add_transition(before, id_space, entries)
+    return add_transition(before, id_space, entries) if replacements else unmoved()
 
 
 def add_transition(before, id_space, entries):

@@ -18,6 +18,8 @@ the units up, and updates them where they stand:
   pair is seen to be the same passage: a re-parse that gained one unit and
   lost another has the same count too, and pairing it by position would move
   every id after the change, and the notes on it, to the passage next door.
+  Where a passage looks as much like another unit's new text as its own, the
+  pairs are not certain and the source is left alone.
 * **Units only removed** — *Morning and Evening* losing the web page's
   "set your browser start page" note. The rest are matched on their text and
   updated; the removed rows are deleted. Nobody can have annotated a unit that
@@ -35,6 +37,11 @@ incremental embedding pass would keep the old ones for the new text.
 The report separates *spacing* changes — identical once whitespace is ignored —
 from changes to the words themselves, and lists every source with the latter,
 so a correction that does more than it says is visible before it is written.
+Every unit that would go is named. `--changes FILE` writes each changed unit
+out whole, as it was and as it would be, for reading in full.
+
+A work whose units file states other terms than the corpus records for it is
+listed too. `--rights` writes the new statement over the old one.
 
 Dry run by default.
 
@@ -65,6 +72,9 @@ DB_PATH = ROOT / "assets" / "theology.db"
 BACKUP_NAME = "theology.pre-correct.db.presafe"
 
 WHITESPACE = re.compile(r"\s+")
+
+# The terms among a source's notes, which are joined with " | ".
+RIGHTS_NOTE = re.compile(r"(?:^| \| )Rights: (.*?)(?= \| |$)", re.S)
 
 
 def squeeze(text):
@@ -114,8 +124,50 @@ def same_passage(old, new):
     return kept / len(runs) >= 0.6
 
 
+def likeness(old, new):
+    """How alike two sets of five-letter runs are, 0 to 1. Unlike the measure in
+    `same_passage` it counts what either has and the other lacks, so a short
+    passage that repeats the end of a long one is not taken for it."""
+    return 2 * len(old & new) / (len(old) + len(new)) if old and new else 0.0
+
+
+def certain(pairs):
+    """Whether every changed unit is more like its own new text than any other's.
+
+    Two passages of one work can be alike enough that each passes for the other
+    corrected (a fragment, and a longer one that ends in the same words). If a
+    parse then gives them in another order, pairing by position puts each id,
+    and the notes on it, on the other passage. An unchanged unit has its text
+    already, so only the changed ones can have been exchanged.
+    """
+    changed = [(squeeze(row[3]).lower(), squeeze(unit["content"]).lower(),
+                squeeze(row[2]), squeeze(unit["title"]))
+               for row, unit in pairs if squeeze(row[3]) != squeeze(unit["content"])]
+
+    def runs(text):
+        return {text[i:i + 5] for i in range(max(1, len(text) - 4))}
+
+    before = [runs(old) for old, _, _, _ in changed]
+    after = [runs(new) for _, new, _, _ in changed]
+    for i, (old, _, title, new_title) in enumerate(changed):
+        own = likeness(before[i], after[i])
+        for j, (_, other, _, other_title) in enumerate(changed):
+            if i == j:
+                continue
+            if old == other or likeness(before[i], after[j]) >= own:
+                return False
+            if title and title != new_title and title == other_title:
+                return False
+    return True
+
+
 def pair_units(old, new):
     """[(old row, new unit)] plus the old rows to delete, or None if impossible."""
+    paired = line_up(old, new)
+    return paired if paired and certain(paired[0]) else None
+
+
+def line_up(old, new):
     if len(old) == len(new):
         if all(same_passage(row[3], unit["content"]) for row, unit in zip(old, new)):
             return list(zip(old, new)), []
@@ -146,6 +198,18 @@ def pair_units(old, new):
     return pairs, removed
 
 
+def rights_change(conn, source_id, work):
+    """(license, notes) with the terms the units file states, or None if the
+    corpus already records them. `load_ccel.py` writes them in both places."""
+    rights = work.get("rights")
+    held, notes = conn.execute(
+        "SELECT license, notes FROM sources WHERE id = ?", (source_id,)).fetchone()
+    stated = RIGHTS_NOTE.search(notes or "")
+    if not rights or not stated or rights in (held, stated.group(1)):
+        return None
+    return rights, notes[:stated.start(1)] + rights + notes[stated.end(1):]
+
+
 def drop_derived(conn, unit_ids):
     """Embeddings and tags describe the old text; chunks are rebuilt whole later."""
     for start in range(0, len(unit_ids), 500):
@@ -173,6 +237,11 @@ def main():
     parser.add_argument("--remove", action="store_true",
                         help="delete the units a re-parse no longer has; without "
                              "it, nothing is written while there are any")
+    parser.add_argument("--rights", action="store_true",
+                        help="write the terms the units files state over the ones "
+                             "recorded, where they differ")
+    parser.add_argument("--changes", type=Path, metavar="FILE",
+                        help="write every changed and removed unit here, as JSON")
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
 
@@ -183,6 +252,7 @@ def main():
             by_url.setdefault(url, []).append((sid, title))
 
     updates, deletions, rebuilds = [], [], []
+    terms, changes = [], []
     unmatched, spacing_units, text_units = [], 0, 0
     worded = {}          # source title -> units whose words changed
     sources_touched = 0
@@ -194,6 +264,9 @@ def main():
             if source_id is None:
                 unmatched.append(f"{work.get('title')}  ({path.name})")
                 continue
+            rights = rights_change(conn, source_id, work)
+            if rights:
+                terms.append((source_id, work["title"], rights))
             old = stored_units(conn, source_id)
             paired = pair_units(old, work["units"])
             if paired is None:
@@ -206,6 +279,9 @@ def main():
                                                 unit.get("number")):
                     continue
                 updates.append((uid, unit))
+                changes.append({"work": work["title"], "id": uid, "change": "corrected",
+                                "title": title, "content": content,
+                                "newTitle": unit["title"], "newContent": unit["content"]})
                 touched = True
                 if squeeze(title) == squeeze(unit["title"]) and \
                         squeeze(content) == squeeze(unit["content"]):
@@ -216,8 +292,8 @@ def main():
             if removed:
                 deletions.extend(row[0] for row in removed)
                 shrunk.add(source_id)
-                worded.setdefault(work["title"], []).extend(
-                    f"(removed) {row[2]}" for row in removed)
+                changes.extend({"work": work["title"], "id": row[0], "change": "removed",
+                                "title": row[2], "content": row[3]} for row in removed)
                 touched = True
             sources_touched += touched
 
@@ -230,6 +306,23 @@ def main():
             shown = "; ".join(str(u)[:50] for u in units[:3])
             more = f" … +{len(units) - 3}" if len(units) > 3 else ""
             print(f"    {title[:46]:48} {len(units):>4}  {shown}{more}")
+    if deletions:
+        print(f"\nRemoved, with any note or highlight on them left without its text "
+              f"— check that none is the work's own:")
+        for change in changes:
+            if change["change"] == "removed":
+                opening = " ".join((change["content"] or "").split())[:60]
+                print(f"    {change['id']:>7}  {change['work'][:30]}: {change['title']}  "
+                      f"“{opening}”")
+    if terms:
+        print(f"\n{len(terms)} works whose units file states other terms than are "
+              f"recorded{'' if args.rights else ' (pass --rights to write them)'}:")
+        for source_id, title, (rights, _) in terms:
+            print(f"    {title[:46]:48} {rights}")
+    if args.changes:
+        args.changes.write_text(json.dumps(changes, indent=1, ensure_ascii=False) + "\n",
+                                encoding="utf-8")
+        print(f"\nEvery changed unit, as it was and as it would be -> {args.changes}")
     if rebuilds:
         verb = "rebuilt under fresh ids" if args.replace else \
             "NOT corrected (pass --replace to rebuild them under fresh ids)"
@@ -251,6 +344,7 @@ def main():
 
     if not args.write:
         print("\ndry run — pass --write to apply")
+        conn.close()
         return
 
     backup = args.db.with_name(BACKUP_NAME)
@@ -277,6 +371,9 @@ def main():
             (source_id,))]
         conn.executemany("UPDATE content_units SET sequence = ? WHERE id = ?",
                          [(n, uid) for n, uid in enumerate(ids, 1)])
+    if args.rights:
+        conn.executemany("UPDATE sources SET license = ?, notes = ? WHERE id = ?",
+                         [(*rights, source_id) for source_id, _, rights in terms])
     if args.replace:
         for source_id, work, _ in rebuilds:
             replace_units(conn, source_id, work["units"], tag_ids)

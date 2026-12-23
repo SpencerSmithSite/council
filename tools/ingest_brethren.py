@@ -168,7 +168,7 @@ def fetch():
     CACHE.mkdir(parents=True, exist_ok=True)
     for work_id, title, *_ in WORKS:
         path = CACHE / f"{work_id}.txt"
-        if path.exists():
+        if units_file.is_whole(path):
             print(f"  cached   {work_id:<7} {title[:52]}")
             continue
         result = subprocess.run(

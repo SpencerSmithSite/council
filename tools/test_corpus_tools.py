@@ -28,7 +28,9 @@ import gutenberg_structure  # noqa: E402
 import ingest_archive  # noqa: E402
 import ingest_ccel  # noqa: E402
 import ingest_gutenberg  # noqa: E402
+import ingest_orthodox  # noqa: E402
 import ingest_schaff  # noqa: E402
+import ingest_summa  # noqa: E402
 import ingest_usfm  # noqa: E402
 import ingest_wikisource  # noqa: E402
 import load_ccel  # noqa: E402
@@ -82,6 +84,33 @@ class CorrectingInPlace(unittest.TestCase):
         for fixed in (jesus.replace("means", "meaneth"), jesus + " End of the book."):
             self.assertIsNotNone(correct_in_place.pair_units(rows(jesus), units(fixed)))
 
+    def test_two_passages_that_end_alike_are_not_exchanged(self):
+        # Fragments 3 and 4 of Peter of Alexandria: the second repeats the end of
+        # the first, so each would pass for the other corrected.
+        advent = ("And He said to Judas, Do you betray the Son of God with a kiss? These "
+                  "things and the like, and all the signs which He showed, and His miracles, "
+                  "prove that He is God made man. Both things therefore are demonstrated, "
+                  "that He was God by nature, and that He was man by nature.")
+        sojourn = ("Both therefore is proved, that he was God by nature, and was made man "
+                   "by nature.")
+        self.assertTrue(correct_in_place.same_passage(advent, sojourn))
+        self.assertIsNone(correct_in_place.pair_units(
+            rows(advent, sojourn), units(sojourn, advent)))
+        # Nor where each has had a word corrected on the way.
+        self.assertIsNone(correct_in_place.pair_units(
+            rows(advent, sojourn),
+            units(sojourn.replace("Both", "Each"), advent.replace("showed", "shewed"))))
+        # Corrected where they stand, they are still themselves.
+        self.assertIsNotNone(correct_in_place.pair_units(
+            rows(advent, sojourn),
+            units(advent.replace("showed", "shewed"), sojourn.replace("Both", "Each"))))
+
+    def test_a_heading_that_went_to_another_unit_is_refused(self):
+        alike = FAITH.replace("comfort", "solace"), FAITH.replace("comfort", "hope")
+        new = units(*(text + " Amen." for text in alike))
+        new[0]["title"], new[1]["title"] = "Unit 2", "Unit 3"
+        self.assertIsNone(correct_in_place.pair_units(rows(*alike), new))
+
     def test_two_units_joined_into_one_are_refused(self):
         self.assertIsNone(correct_in_place.pair_units(
             rows(FAITH, SIN, THANKS), units(FAITH + " " + SIN, THANKS)))
@@ -89,6 +118,75 @@ class CorrectingInPlace(unittest.TestCase):
     def test_a_unit_put_in_the_middle_is_refused(self):
         self.assertIsNone(correct_in_place.pair_units(
             rows(FAITH, THANKS), units(FAITH, SIN, THANKS)))
+
+
+class CorrectingTheCorpus(unittest.TestCase):
+    """The tool run whole, on a small corpus."""
+
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.db = self.folder / "theology.db"
+        conn = sqlite3.connect(self.db)
+        conn.executescript("""
+            CREATE TABLE sources(id INTEGER PRIMARY KEY, source_url TEXT, title TEXT,
+                                 license TEXT, notes TEXT);
+            CREATE TABLE content_units(id INTEGER PRIMARY KEY, source_id INTEGER,
+                unit_number INTEGER, title TEXT, content TEXT, sequence INTEGER);
+            CREATE VIRTUAL TABLE content_fts USING fts5(content);
+            CREATE TABLE tags(id INTEGER PRIMARY KEY, slug TEXT);
+            CREATE TABLE content_tags(content_unit_id INTEGER, tag_id INTEGER);
+            CREATE TABLE content_chunks(id INTEGER PRIMARY KEY, content_unit_id INTEGER);
+            CREATE TABLE chunk_embeddings(chunk_id INTEGER);
+            INSERT INTO sources VALUES (1, 'u', 'Decrees', 'Edition of 1947',
+                'From a library | Rights: Edition of 1947 | Ingested from u');
+        """)
+        self.texts = [FAITH, SIN, THANKS] + [f"INDEX {n}. Absolution, {n}." for n in range(5)]
+        conn.executemany("INSERT INTO content_units VALUES (?, 1, ?, ?, ?, ?)",
+                         [(100 + i, i + 1, f"Part {i + 1}", text, i + 1)
+                          for i, text in enumerate(self.texts)])
+        conn.commit()
+        conn.close()
+
+    def run_tool(self, *options):
+        fixed = [text.replace("the first", "the 1st") for text in self.texts[:3]]
+        record = {"url": "u", "title": "Decrees", "rights": "Edition of 1920",
+                  "units": [{"number": i + 1, "title": f"Part {i + 1} of 3", "content": text}
+                            for i, text in enumerate(fixed)]}
+        parsed = self.folder / "units.json"
+        parsed.write_text(json.dumps([record]), encoding="utf-8")
+        out = io.StringIO()
+        with mock.patch.object(sys, "argv", ["correct_in_place.py", "--db", str(self.db),
+                                             "--units", str(parsed), *options]), \
+                mock.patch("sys.stdout", out):
+            correct_in_place.main()
+        return out.getvalue()
+
+    def rows(self, query):
+        conn = sqlite3.connect(self.db)
+        self.addCleanup(conn.close)
+        return conn.execute(query).fetchall()
+
+    def test_every_unit_that_would_go_is_named(self):
+        changes = self.folder / "changes.json"
+        report = self.run_tool("--changes", str(changes))
+        for i, text in enumerate(self.texts[3:]):
+            self.assertRegex(report, rf"{103 + i}  Decrees: Part {4 + i}  .INDEX {i}\.")
+        listed = json.loads(changes.read_text(encoding="utf-8"))
+        self.assertEqual([c["id"] for c in listed], list(range(100, 108)))
+        self.assertEqual({c["change"] for c in listed[3:]}, {"removed"})
+        self.assertIn("the 1st", listed[1]["newContent"])
+
+    def test_terms_are_corrected_only_when_asked(self):
+        self.assertIn("Edition of 1920", self.run_tool("--remove", "--write"))
+        self.assertEqual(self.rows("SELECT license FROM sources"), [("Edition of 1947",)])
+        self.run_tool("--rights", "--write")
+        self.assertEqual(self.rows("SELECT id, license, notes FROM sources"), [
+            (1, "Edition of 1920",
+             "From a library | Rights: Edition of 1920 | Ingested from u")])
+        self.assertEqual([r[0] for r in self.rows("SELECT id FROM content_units")],
+                         [100, 101, 102])
 
 
 class UnitsFile(unittest.TestCase):
@@ -125,6 +223,21 @@ class UnitsFile(unittest.TestCase):
         result = units_file.download(part_way, self.folder / "page.txt")
         self.assertEqual(result.returncode, 18)
         self.assertEqual(list(self.folder.iterdir()), [])
+
+    def test_a_kept_file_that_stops_halfway_is_not_whole(self):
+        gutenberg = "*** START OF THE PROJECT GUTENBERG EBOOK NEEDS ***\nText"
+        for name, half, whole in (
+                ("page.json", '{"parse": {"wiki', '{"parse": {}}'),
+                ("scan.pdf", "%PDF-1.4 half", "%PDF-1.4 all\n%%EOF\n"),
+                ("book.txt", gutenberg,
+                 gutenberg + "\n*** END OF THE PROJECT GUTENBERG EBOOK NEEDS ***"),
+                ("scan.txt", "", "Text of a scan.")):
+            path = self.folder / name
+            self.assertFalse(units_file.is_whole(path))
+            path.write_text(half)
+            self.assertFalse(units_file.is_whole(path), name)
+            path.write_text(whole)
+            self.assertTrue(units_file.is_whole(path), name)
 
     def test_a_whole_download_is_kept(self):
         whole = [sys.executable, "-c",
@@ -191,14 +304,67 @@ class KeepingToTheText(unittest.TestCase):
                      "That means that it is not copyrighted.</p>"))
         ingest_usfm.check_licence(archive(
             copr_htm="It is not copyrighted and is in the public domain."))
+        ingest_usfm.check_licence(archive(
+            copr_htm="<title>Copyright</title><h1>American Standard Version</h1>"
+                     "<p>Public Domain</p>"))
         for refused in (
                 archive(GEN_usfm="x"),
                 archive(copr_htm="Creative Commons Attribution-ShareAlike"),
                 archive(copr_htm="This translation is not in the public domain."),
                 archive(copr_htm="This isn&#8217;t in the public domain."),
-                archive(copr_htm="No part of it is in the public domain.")):
+                archive(copr_htm="No part of it is in the public domain."),
+                archive(copr_htm="Public domain status does not apply to this translation."),
+                archive(copr_htm="This translation is copyrighted. The original is in "
+                                 "the public domain."),
+                archive(copr_htm="The original is in the public domain."),
+                archive(copr_htm="Parts of it are in the public domain."),
+                archive(copr_htm="In the public domain. Copyright 2020, all rights reserved.")):
             with self.assertRaises(SystemExit):
                 ingest_usfm.check_licence(refused)
+
+    def summa_page(self, question, articles=2):
+        return (f"<h1>Question {question}. A title</h1><p>Second and Revised Edition, "
+                "1920</p>" + "".join(
+                    f'<h2 id="article{n}">Article {n}. Whether?</h2><p>{"Objection. " * 30}</p>'
+                    for n in range(1, articles + 1)))
+
+    def test_a_question_missing_from_the_summa_stops_the_parse(self):
+        with TemporaryDirectory() as folder:
+            folder = Path(folder)
+            for question in (1, 2, 3):
+                (folder / f"1{question:03d}.htm").write_text(self.summa_page(question))
+            parts = [(1, "Prima Pars", 3, "Summa Theologiae: Prima Pars")]
+            out = folder / "units.json"
+            with mock.patch.multiple(ingest_summa, CACHE=folder, UNITS=out, PARTS=parts), \
+                    mock.patch.object(sys, "argv", ["ingest_summa.py", "parse"]), \
+                    mock.patch.dict(os.environ, {"ALLOW_FEWER": "1"}), \
+                    mock.patch("sys.stderr"), mock.patch("builtins.print"):
+                ingest_summa.main()
+                self.assertEqual(len(json.loads(out.read_text())[0]["units"]), 6)
+                out.unlink()
+                # One that didn't download, one that came without its articles,
+                # and one whose last article is cut to nothing.
+                page = folder / "1002.htm"
+                for body in (None, "<h1>Question 2. A title</h1> Second and Revised "
+                                   "Edition, 1920",
+                             self.summa_page(2, 1) + '<h2 id="article2">Article 2. Whether?</h2><p>Obj'):
+                    page.unlink(missing_ok=True)
+                    if body:
+                        page.write_text(body)
+                    with self.assertRaises(SystemExit):
+                        ingest_summa.main()
+                    self.assertFalse(out.exists())
+
+    def test_a_book_of_needs_that_stops_short_is_refused(self):
+        whole = ("*** START OF THE PROJECT GUTENBERG EBOOK NEEDS ***\npublic domain\n\n"
+                 + "".join(f"_Chapter {n}._\n\nTHE PRAYER\n\n{'We pray. ' * 20}\n\n"
+                           for n in ingest_orthodox.NEEDS_CHAPTERS)
+                 + "APPENDIX.\n\n[Illustration]\n\n" + "The office begins. " * 40)
+        end = "\n\n*** END OF THE PROJECT GUTENBERG EBOOK NEEDS ***"
+        with mock.patch("builtins.print"):
+            self.assertTrue(ingest_orthodox.parse_book_of_needs(whole + end)["units"])
+            with self.assertRaises(SystemExit):
+                ingest_orthodox.parse_book_of_needs(whole[:-7])
 
     def test_a_work_whose_opening_is_not_found_has_none(self):
         self.assertIsNone(ingest_archive.opening_at(["Title page", "Text"], "Preface"))
@@ -314,6 +480,26 @@ class Packs(unittest.TestCase):
             self.assertEqual(
                 build_packs.prepare_migrations(self.conn, self.before, after, 5, None),
                 {"transitions": [{"fromIdSpace": 4, "toIdSpace": 5, "units": []}]})
+
+    def test_a_passage_under_anothers_id_stops_the_build(self):
+        self.conn.execute("INSERT INTO content_units VALUES (11, 1, 'three')")
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "published.db"
+            published = sqlite3.connect(path)
+            self.conn.commit()
+            self.conn.backup(published)
+            published.close()
+            self.before = build_packs.current_ledger(self.conn) | {"idSpace": 4}
+            for ten, eleven, stops in (("one", "3", False), ("three", "one", True)):
+                self.conn.execute("UPDATE content_units SET content = ? WHERE id = 10", (ten,))
+                self.conn.execute("UPDATE content_units SET content = ? WHERE id = 11", (eleven,))
+                after = build_packs.current_ledger(self.conn)
+                if stops:
+                    with self.assertRaises(SystemExit):
+                        build_packs.prepare_migrations(self.conn, self.before, after, 5, path)
+                else:
+                    self.assertIsNone(
+                        build_packs.prepare_migrations(self.conn, self.before, after, 5, path))
 
     def test_a_fragment_left_empty_has_to_be_withdrawn(self):
         with mock.patch.object(build_packs, "baseline",
