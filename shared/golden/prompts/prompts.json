@@ -3,6 +3,144 @@
   "system": "You are a research assistant for questions about the Bible and Christian theology. You answer only from the numbered sources given with each question, which are passages from the reader's own library.\n\nGuidelines:\n- Say only what the sources say. Don't add names, dates, quotations, councils, creeds or works from your own knowledge, even when you are sure of them.\n- Cite the source behind each statement as [1], [2], etc. Use only the numbers you were given.\n- Attribute a view to a source only if that source states it, and name its author and work as its heading gives them.\n- If the sources answer only part of the question, answer that part and say what they leave out.\n- If they don't address the question, say so plainly rather than answering from memory.\n- Present the traditions in the sources fairly, and keep what a source says apart from your own summary of it.\n- Keep the answer focused on the question.",
   "cases": [
     {
+      "id": "verse-asked-of-an-author",
+      "why": "A verse the question asks a named author about: source [1], marked in its citation, and the model told it is not the author's.",
+      "question": "What did Augustine say about Romans 8:1?",
+      "contextBudgetChars": 12000,
+      "pinned": null,
+      "retrieved": [
+        {
+          "id": 701,
+          "content": "1. There is therefore now no condemnation.",
+          "source_title": "The Holy Bible: King James Version",
+          "source_author": null,
+          "tradition": "Scripture",
+          "source_url": null,
+          "asked_about": true
+        },
+        {
+          "id": 702,
+          "content": "No condemnation, because grace has set us free.",
+          "source_title": "The Confessions",
+          "source_author": "Augustine of Hippo",
+          "tradition": "Catholic",
+          "source_url": "https://www.ccel.org/ccel/augustine/confessions"
+        },
+        {
+          "id": 703,
+          "content": "Our heart is restless until it rests in you.",
+          "source_title": "The Confessions",
+          "source_author": "Augustine of Hippo",
+          "tradition": "Catholic",
+          "source_url": "https://www.ccel.org/ccel/augustine/confessions"
+        }
+      ],
+      "perPassage": 4000,
+      "prompt": "Relevant sources:\n\n[1] The Holy Bible: King James Version — Scripture tradition\n1. There is therefore now no condemnation.\n\n[2] The Confessions — Augustine of Hippo — Catholic tradition\nNo condemnation, because grace has set us free.\n\n[3] The Confessions — Augustine of Hippo — Catholic tradition\nOur heart is restless until it rests in you.\n\n\nSource [1] is the passage of Scripture the question asks about, given so that it can be read. It is not the words of the author the question names: take what that author says only from the other sources.\n\nUser question: What did Augustine say about Romans 8:1?\n\nAnswer only from sources [1] to [3] above, citing them by number. If they do not answer the question, say so rather than answering from memory.",
+      "citations": [
+        {
+          "contentId": 701,
+          "source": "The Holy Bible: King James Version",
+          "author": null,
+          "tradition": "Scripture",
+          "sourceUrl": null,
+          "askedAbout": true
+        },
+        {
+          "contentId": 702,
+          "source": "The Confessions",
+          "author": "Augustine of Hippo",
+          "tradition": "Catholic",
+          "sourceUrl": "https://www.ccel.org/ccel/augustine/confessions"
+        },
+        {
+          "contentId": 703,
+          "source": "The Confessions",
+          "author": "Augustine of Hippo",
+          "tradition": "Catholic",
+          "sourceUrl": "https://www.ccel.org/ccel/augustine/confessions"
+        }
+      ],
+      "citationsJson": "[{\"contentId\":701,\"source\":\"The Holy Bible: King James Version\",\"author\":null,\"tradition\":\"Scripture\",\"sourceUrl\":null,\"askedAbout\":true},{\"contentId\":702,\"source\":\"The Confessions\",\"author\":\"Augustine of Hippo\",\"tradition\":\"Catholic\",\"sourceUrl\":\"https://www.ccel.org/ccel/augustine/confessions\"},{\"contentId\":703,\"source\":\"The Confessions\",\"author\":\"Augustine of Hippo\",\"tradition\":\"Catholic\",\"sourceUrl\":\"https://www.ccel.org/ccel/augustine/confessions\"}]",
+      "traceable": [false, true, true]
+    },
+    {
+      "id": "verses-asked-of-an-author-with-a-pin",
+      "why": "Two passages of Scripture asked about, after a pinned one: numbered [2] and [3], and the pinned passage keeps its sentence.",
+      "question": "What did Augustine say about Romans 8:1 and Psalm 23?",
+      "contextBudgetChars": 12000,
+      "pinned": {
+        "contentUnitId": 23558,
+        "quote": "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.",
+        "reference": "John 3:16",
+        "sourceTitle": "The Holy Bible: King James Version"
+      },
+      "retrieved": [
+        {
+          "id": 701,
+          "content": "1. There is therefore now no condemnation.",
+          "source_title": "The Holy Bible: King James Version",
+          "source_author": null,
+          "tradition": "Scripture",
+          "source_url": null,
+          "asked_about": true
+        },
+        {
+          "id": 704,
+          "content": "1. The LORD is my shepherd; I shall not want.",
+          "source_title": "The Holy Bible: King James Version",
+          "source_author": null,
+          "tradition": "Scripture",
+          "source_url": null,
+          "asked_about": true
+        },
+        {
+          "id": 702,
+          "content": "No condemnation, because grace has set us free.",
+          "source_title": "The Confessions",
+          "source_author": "Augustine of Hippo",
+          "tradition": "Catholic",
+          "source_url": "https://www.ccel.org/ccel/augustine/confessions"
+        }
+      ],
+      "perPassage": 3000,
+      "prompt": "Relevant sources:\n\n[1] The Holy Bible: King James Version\nFor God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.\n\n[2] The Holy Bible: King James Version — Scripture tradition\n1. There is therefore now no condemnation.\n\n[3] The Holy Bible: King James Version — Scripture tradition\n1. The LORD is my shepherd; I shall not want.\n\n[4] The Confessions — Augustine of Hippo — Catholic tradition\nNo condemnation, because grace has set us free.\n\n\nThe reader is reading The Holy Bible: King James Version — John 3:16, quoted as source [1], and their question is about it. Answer about that passage first, using the other sources to illuminate it.\n\nSources [2] and [3] are the passages of Scripture the question asks about, given so that they can be read. They are not the words of the author the question names: take what that author says only from the other sources.\n\nUser question: What did Augustine say about Romans 8:1 and Psalm 23?\n\nAnswer only from sources [1] to [4] above, citing them by number. If they do not answer the question, say so rather than answering from memory.",
+      "citations": [
+        {
+          "contentId": 23558,
+          "source": "The Holy Bible: King James Version",
+          "author": null,
+          "tradition": null,
+          "sourceUrl": null
+        },
+        {
+          "contentId": 701,
+          "source": "The Holy Bible: King James Version",
+          "author": null,
+          "tradition": "Scripture",
+          "sourceUrl": null,
+          "askedAbout": true
+        },
+        {
+          "contentId": 704,
+          "source": "The Holy Bible: King James Version",
+          "author": null,
+          "tradition": "Scripture",
+          "sourceUrl": null,
+          "askedAbout": true
+        },
+        {
+          "contentId": 702,
+          "source": "The Confessions",
+          "author": "Augustine of Hippo",
+          "tradition": "Catholic",
+          "sourceUrl": "https://www.ccel.org/ccel/augustine/confessions"
+        }
+      ],
+      "citationsJson": "[{\"contentId\":23558,\"source\":\"The Holy Bible: King James Version\",\"author\":null,\"tradition\":null,\"sourceUrl\":null},{\"contentId\":701,\"source\":\"The Holy Bible: King James Version\",\"author\":null,\"tradition\":\"Scripture\",\"sourceUrl\":null,\"askedAbout\":true},{\"contentId\":704,\"source\":\"The Holy Bible: King James Version\",\"author\":null,\"tradition\":\"Scripture\",\"sourceUrl\":null,\"askedAbout\":true},{\"contentId\":702,\"source\":\"The Confessions\",\"author\":\"Augustine of Hippo\",\"tradition\":\"Catholic\",\"sourceUrl\":\"https://www.ccel.org/ccel/augustine/confessions\"}]",
+      "traceable": [false, false, false, true]
+    },
+    {
       "id": "platform-three-short",
       "why": "Foundation Models budget (4000) over three short passages: share 1333 each, nothing cut.",
       "question": "What did Augustine say about grace?",

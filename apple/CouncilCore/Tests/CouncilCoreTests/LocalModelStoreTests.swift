@@ -351,6 +351,21 @@ import Testing
         }
     }
 
+    @Test func aDownloadThatHasEndedDoesNotHoldUpTheNext() async throws {
+        let (store, _) = store(freeBytes: 1_000_000)
+        for _ in 0..<200 {
+            do {
+                try await drain(store.download(fake.model))
+                Issue.record("expected notEnoughSpace")
+            } catch let error as LocalModelStoreError {
+                guard case .notEnoughSpace = error else {
+                    Issue.record("expected notEnoughSpace, got \(error)")
+                    return
+                }
+            }
+        }
+    }
+
     @Test func needsTheDownloadPlusHeadroom() {
         let total = fake.totalBytes
         let exact = LocalModelStore(root: root, freeBytes: { _ in total })

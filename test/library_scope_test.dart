@@ -1,8 +1,26 @@
 import 'package:council/src/services/database_service.dart';
 import 'package:council/src/services/search/entity_recogniser.dart';
 import 'package:council/src/services/search/library_scope.dart';
+import 'package:council/src/services/search/semantic_search.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// Ranks the units it is given, those the scope allows.
+class _Meaning implements SemanticSearch {
+  _Meaning(this.ranking);
+  final List<int> ranking;
+
+  @override
+  Future<List<int>> rankedUnits(String query,
+          {int limit = 30, Set<int>? allowedUnitIds}) async =>
+      [
+        for (final id in ranking)
+          if (allowedUnitIds == null || allowedUnitIds.contains(id)) id,
+      ];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 /// Keeping Search and Ask inside one author or work.
 ///
@@ -185,6 +203,139 @@ void main() {
     });
   });
 
+  group('Ask when the question names someone', () {
+    Future<Set<String?>> authors(String question) async => {
+          for (final row in await db.searchForRAG(question, limit: 6))
+            row['source_author'] as String?,
+        };
+
+    test('passages on the subject come from them alone', () async {
+      // Calvin's unit 100 carries the tag too, and used to come in by it.
+      expect(await authors('what does Thomas Aquinas say about grace?'),
+          {'Thomas Aquinas'});
+      expect(await authors('what does Calvin say about grace?'),
+          {'John Calvin'});
+    });
+
+    test('and from a tradition alone, when that is what is named', () async {
+      expect(await authors('what do Catholics teach about grace?'),
+          {'Thomas Aquinas'});
+    });
+
+    test('and what shares the meaning, not the words, does too', () async {
+      db.semantic = _Meaning([100, 200, 201]);
+      final rows = await db
+          .searchForRAG('what does Aquinas say about habits?', limit: 6);
+      expect(rows.map((r) => r['id']).toSet(), {200, 201});
+    });
+
+    test('nobody else answers when they say nothing of it', () async {
+      // No semantic search on this device.
+      expect(await authors('Aquinas electricity'), isEmpty);
+      expect(await db.authorsAnswering('Aquinas electricity'),
+          ['Thomas Aquinas']);
+      // Semantic search, but nothing of his was given a vector.
+      db.semantic = _Meaning([100, 101]);
+      expect(await authors('Aquinas electricity'), isEmpty);
+      expect(await authors('what does Aquinas say about faith?'), isEmpty);
+      // And with one, the nearest of his.
+      db.semantic = _Meaning([100, 201]);
+      expect(await authors('Aquinas electricity'), {'Thomas Aquinas'});
+    });
+
+    test('a tradition with nothing to say still gives way', () async {
+      expect(await authors('what do Catholics say about favour?'),
+          {'John Calvin'});
+      expect(await db.authorsAnswering('what do Catholics say?'), isEmpty);
+    });
+
+    test('the subject brings in nobody else', () async {
+      await corpus.insert('sources', {
+        'id': 41,
+        'title': 'On Infused Habits',
+        'author': 'Francis Turretin',
+        'tradition_id': 1,
+      });
+      await unit(410, 41, 'Habits', 'Of infused habits and grace.');
+      db.invalidateRecogniser();
+      expect(await authors('what does Aquinas say about infused habits?'),
+          {'Thomas Aquinas'});
+      expect(
+          await authors('compare Aquinas with Turretin on infused habits'),
+          {'Thomas Aquinas', 'Francis Turretin'});
+    });
+
+    test('both sides of a comparison answer, not whom it is about', () async {
+      await corpus.insert('sources', {
+        'id': 42,
+        'title': 'The City of God',
+        'author': 'Augustine of Hippo',
+      });
+      await unit(420, 42, 'Augustine', 'Augustine on grace.');
+      await unit(102, 10, 'Of Augustine', 'Augustine is wholly ours on grace.');
+      await unit(202, 20, 'Of authorities', 'As Augustine says of grace.');
+      db.invalidateRecogniser();
+      for (final question in [
+        'Compare Calvin and Aquinas on Augustine',
+        'Compare what Calvin says about Augustine with what Aquinas says '
+            'about him',
+        'How do Calvin and Aquinas compare on Augustine?',
+        'Compare Calvin and Aquinas on what Augustine taught about grace',
+        'According to Calvin, what is grace? And what does Aquinas say?',
+        "How does Calvin's view of Augustine differ from Aquinas's?",
+        "Can you summarize Calvin's view of grace? What about Aquinas?",
+        "Describe Calvin's position on grace. What about Aquinas?",
+        "Compare what Calvin says about Augustine and how Augustine reads Paul "
+            "with what Aquinas says about him.",
+        "In simple terms explain Calvin's view of grace. What about Aquinas?",
+        "Calvin's view of free will. What does Aquinas teach on grace?",
+        "Don't just quote Calvin; include Aquinas on grace.",
+        "Don't only ask Calvin about grace. Ask Aquinas too.",
+      ]) {
+        expect(await authors(question), {'John Calvin', 'Thomas Aquinas'},
+            reason: question);
+      }
+      for (final question in [
+        "What does Calvin say about grace? Please don't include Augustine's view.",
+        "Augustine's theology changed the West. What does Calvin say about grace?",
+        "The pastor cited Augustine's view. What does Calvin say about grace?",
+        "What does Calvin say about grace? Let's leave Augustine's view out.",
+        "Don't quote Augustine; include Calvin on grace.",
+      ]) {
+        expect(await authors(question), {'John Calvin'}, reason: question);
+      }
+      expect(await authors('Compare Calvin on grace with Augustine'),
+          {'John Calvin', 'Augustine of Hippo'});
+      expect(
+          await authors('Compare what Calvin says about grace, what Augustine '
+              'says about grace, and how Aquinas views grace.'),
+          {'John Calvin', 'Augustine of Hippo', 'Thomas Aquinas'});
+      expect(
+          await authors('Compare what Calvin says about grace and how '
+              'Augustine views it with what Aquinas says about grace.'),
+          {'John Calvin', 'Augustine of Hippo', 'Thomas Aquinas'});
+    });
+
+    test('the whole library answers when none of theirs is on the device',
+        () async {
+      await corpus.insert('sources', {
+        'id': 40,
+        'title': 'Letters',
+        'author': 'Ignatius Loyola',
+        'tradition_id': 2,
+      });
+      db.invalidateRecogniser();
+      expect(await db.authorsAnswering('what does Loyola say about grace?'),
+          isEmpty);
+      expect(await authors('what does Loyola say about grace?'),
+          containsAll(['John Calvin', 'Thomas Aquinas']));
+      // By meaning too, which the words alone would miss.
+      db.semantic = _Meaning([100]);
+      expect(await authors('what does Loyola say about retreats?'),
+          {'John Calvin'});
+    });
+  });
+
   group('Ask within a scope', () {
     test('answers only from the chosen author', () async {
       final calvin = LibraryScope.forAuthor('John Calvin', shelf())!;
@@ -239,7 +390,7 @@ void main() {
     test('tag matches are kept inside the scope', () async {
       final calvin = LibraryScope.forAuthor('John Calvin', shelf())!;
       final rows = await db
-          .searchByTags(['grace'], limit: 10, withinSources: calvin.sourceIds);
+          .searchByTags(['grace'], limit: 10, within: RecognisedEntities(sourceIds: calvin.sourceIds.toSet()));
       expect(rows.map((r) => r['id']), [100]);
       final all = await db.searchByTags(['grace'], limit: 10);
       expect(all.map((r) => r['id']), [100, 200]);

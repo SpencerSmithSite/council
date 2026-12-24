@@ -46,7 +46,7 @@ private actor LiveSemantic {
 
 /// A spread of query kinds: a reference, a keyword, a pure-meaning question,
 /// a scoped question, and the two whose vectors differ most between the apps'
-/// runtimes (`ent-catholic`, whose scope admits nothing in the core corpus,
+/// runtimes (`ent-catholic`, whose scope gives way to the whole library in the core corpus,
 /// and `edge-long`).
 private let smokeQueryIDs: Set<String> = [
     "ref-john-3-16", "kw-baptism", "sem-person-saved", "ent-kjv-work", "ent-catholic", "edge-long",
@@ -71,7 +71,6 @@ struct RetrievalSmokeTests {
         let rag = try await retrieval.retrieve(golden.query, limit: GoldenSearch.fixture.parameters.ragLimit)
 
         #expect(rag.semanticAvailable)
-        // Empty only where the scope admits nothing (`ent-catholic`).
         #expect(rag.semantic.isEmpty == golden.rag.semantic.isEmpty)
         #expect(!rag.rows.isEmpty)
 

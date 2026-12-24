@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:council/src/services/chat_history_service.dart';
+import 'package:council/src/services/database_service.dart';
 import 'package:council/src/services/inference/chat_prompt.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -86,6 +87,16 @@ void main() {
         reason: 'regenerate with --dart-define=UPDATE_GOLDENS=true');
   });
 
+  test('a stored citation keeps the mark, and one without it is unchanged',
+      () {
+    const verse = Citation(contentId: 1, source: 'S', askedAbout: true);
+    expect(Citation.fromJson(verse.toJson()).askedAbout, isTrue);
+    expect(verse.checked(null).askedAbout, isTrue);
+    const other = Citation(contentId: 1, source: 'S');
+    expect(other.toJson().containsKey('askedAbout'), isFalse);
+    expect(Citation.fromJson(other.toJson()).askedAbout, isFalse);
+  });
+
   test('every case id is unique', () {
     final ids = _cases().map((c) => c.id).toList();
     expect(ids.toSet(), hasLength(ids.length));
@@ -119,6 +130,7 @@ Map<String, dynamic> _row(
   String? author = 'Augustine of Hippo',
   String? tradition = 'Catholic',
   String? url = 'https://www.ccel.org/ccel/augustine/confessions',
+  bool askedAbout = false,
 }) =>
     {
       'id': id,
@@ -127,6 +139,7 @@ Map<String, dynamic> _row(
       'source_author': author,
       'tradition': tradition,
       'source_url': url,
+      if (askedAbout) DatabaseService.askedAbout: true,
     };
 
 /// Prose of exactly [length] UTF-16 code units, varied enough that a cut in
@@ -159,7 +172,40 @@ List<_Case> _cases() {
     sourceTitle: 'The Holy Bible: King James Version',
   );
 
+  Map<String, dynamic> verse(int id, String content) => _row(id, content,
+      title: 'The Holy Bible: King James Version',
+      author: null,
+      tradition: 'Scripture',
+      url: null,
+      askedAbout: true);
+
   return [
+    _Case(
+      id: 'verse-asked-of-an-author',
+      why: 'A verse the question asks a named author about: source [1], '
+          'marked in its citation, and the model told it is not the '
+          "author's.",
+      question: 'What did Augustine say about Romans 8:1?',
+      budget: 12000,
+      retrieved: [
+        verse(701, '1. There is therefore now no condemnation.'),
+        _row(702, 'No condemnation, because grace has set us free.'),
+        _row(703, 'Our heart is restless until it rests in you.'),
+      ],
+    ),
+    _Case(
+      id: 'verses-asked-of-an-author-with-a-pin',
+      why: 'Two passages of Scripture asked about, after a pinned one: '
+          'numbered [2] and [3], and the pinned passage keeps its sentence.',
+      question: 'What did Augustine say about Romans 8:1 and Psalm 23?',
+      budget: 12000,
+      pinned: kjv,
+      retrieved: [
+        verse(701, '1. There is therefore now no condemnation.'),
+        verse(704, '1. The LORD is my shepherd; I shall not want.'),
+        _row(702, 'No condemnation, because grace has set us free.'),
+      ],
+    ),
     _Case(
       id: 'platform-three-short',
       why: 'Foundation Models budget (4000) over three short passages: share '

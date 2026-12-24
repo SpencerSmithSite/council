@@ -93,12 +93,12 @@ The fields appear in pipeline order.
 
 | Field | Meaning |
 |---|---|
-| `lexicalCalls` | Every lexical query `searchForRAG` ran before fusion, in order, each as `{kind, limit, ids, ranks}`. `kind` is `ftsScoped` (the FTS query restricted to the recognised scope, `limit` 24, searching the question's terms less the words that named an author or tradition: `RecognisedEntities.nameWords`), `phrase`, `near` and `fts` (the unscoped `search`, `limit` 12), or `like` (its LIKE fallback). A scoped query that returns fewer than 2 rows falls back to the unscoped `search`, which can fall back to `like`. The test tells `search`'s three FTS queries apart by their MATCH argument, since their SQL is the same. |
+| `lexicalCalls` | Every lexical query `searchForRAG` ran before fusion, in order, each as `{kind, limit, ids, ranks}`. `kind` is `ftsScoped` (the FTS query restricted to the recognised scope, `limit` 24, searching the question's terms less the words that named an author or tradition: `RecognisedEntities.nameWords`), `phrase`, `near` and `fts` (the unscoped `search`, `limit` 12), or `like` (its LIKE fallback). When the scoped query, the tags and semantic search all find nothing in the scope, and the question named no author with works on the device, `search` runs too (it can fall back to `like`), and the tags and semantic search run again with it over the whole library. The test tells `search`'s three FTS queries apart by their MATCH argument, since their SQL is the same. |
 | `lexical` | The lexical ranking that was fused: the ids of the scoped query when it was the last to run, otherwise the rows `search(query, limit: 12)` returned (its phrase, near and OR rows merged, or its LIKE rows). |
-| `tagIds` | The tag-engine ranking (`searchByTags(tags, limit: 6)`). It is empty when `tags` is empty. |
+| `tagIds` | The tag-engine ranking (`searchByTags(tags, limit: 6)`, inside the scope when there is one). It is empty when `tags` is empty. |
 | `proximity` | The proximity ranking, as `{match, limit, ids, ranks}`: `proximityMatchQuery` (each term paired with the next two, any pair within 4 words) over the terms and scope the lexical ranking ended up using, `limit` 24. `null` when the question has fewer than two distinct terms and nothing ran. The test tells it from a `near` query by its window, 4, which no `nearMatchQuery` writes. |
 | `semanticLimit` | The `limit` passed to `SemanticSearch.rankedUnits` (24). |
-| `allowedUnitIds` | The scope passed to semantic search, as sorted inclusive `[start, end]` id runs. `null` means unscoped. `[]` means the scope admits no units, so semantic returns nothing. |
+| `allowedUnitIds` | The scope passed to semantic search, as sorted inclusive `[start, end]` id runs. `null` means unscoped, which is also what it is after a scope that found nothing gave way to the whole library. `[]` means the scope admits no units, so semantic returns nothing. |
 | `allowedUnitCount` | The number of ids in that scope, or `null`. |
 | `semantic` | The ranked unit ids semantic search returned: `vectorTop` in order, filtered to `allowedUnitIds`, deduplicated by unit, cut at `semanticLimit`. |
 | `fused` | `HybridRanker.fuse(lexical, semantic, tags: tagIds, proximity: proximity.ids, limit: 24)`, the proximity ranking at its default half weight. |
@@ -112,7 +112,11 @@ The `rag` stages are observed, not recomputed. The test runs the real
 rows, and against a `SemanticSearch` wrapper that records each call. It does
 this because `_searchScoped` and `_unitsInScope` are private. The one value the
 test computes itself is `fused`, by calling the real `HybridRanker.fuse` on the
-recorded inputs. The unit test checks it the same way.
+recorded inputs, and checks that against the order `searchForRAG` really fused
+(`DatabaseService.onFused`). The unit test checks the fusion the same way.
+When the rankings run twice, because a scope gave way to the whole library,
+`tagIds`, `semantic`, `allowedUnitIds` and `lexical` are the second run's: the
+ones that were fused.
 
 ## Tolerances for the Swift side
 
@@ -195,8 +199,9 @@ Things in the Dart code that are easy to get subtly wrong:
    mark (`\p{M}`) is a separator. Decomposed `Nicée` therefore becomes `"Nice"*`,
    while the tokenizer strips the mark and folds the word to `nicee`.
 9. **A scope that admits no units is not the same as no scope.**
-   `allowedUnitIds: []` makes semantic search return nothing. In the core
-   corpus that happens to every tradition except Scripture, which is why
-   `empty-result` and `ent-orthodox` come back empty.
+   A scope that admits none makes semantic search return nothing. In the core
+   corpus that happens to every tradition except Scripture, so those questions
+   are answered by the second run, over the whole library, and record
+   `allowedUnitIds: null`.
 10. **Empty input** still runs semantic search on `[CLS] [SEP]` and returns
     results (`edge-empty`), while `search('')` returns nothing.

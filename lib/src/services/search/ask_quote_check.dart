@@ -1,3 +1,4 @@
+import '../database_service.dart';
 import 'quote_check.dart';
 
 /// "Is this quote real?" and the Exact / Close labels, for Ask.
@@ -46,6 +47,9 @@ class AskQuoteCheck {
     return quotes.isEmpty ? null : '"${quotes.first}"';
   }
 
+  static bool _isAskedAbout(Map<String, dynamic> row) =>
+      row[DatabaseService.askedAbout] == true;
+
   /// Checks [question]'s quotation against what Ask will answer from, and
   /// says which passages to answer from.
   ///
@@ -58,7 +62,8 @@ class AskQuoteCheck {
   /// When the lookup found the line in a passage retrieval left out, or in a
   /// part of it retrieval didn't cut, that passage leads [AskQuotePlan
   /// .retrieved] as an [excerpt] around the line, and the last one drops so
-  /// there are still [limit].
+  /// there are still [limit], not counting the Scripture asked about
+  /// ([DatabaseService.askedAbout]).
   static AskQuotePlan plan({
     required String question,
     required List<Map<String, dynamic>> retrieved,
@@ -100,11 +105,17 @@ class AskQuoteCheck {
           // nothing to add.
           if (held.index > judged.kind.index) {
             rows = [
-              {...hit, 'content': excerpt(content, judged.match)},
+              {
+                ...hit,
+                'content': excerpt(content, judged.match),
+                if (at >= 0 && _isAskedAbout(rows[at]))
+                  DatabaseService.askedAbout: true,
+              },
               for (var i = 0; i < rows.length; i++)
                 if (i != at) rows[i],
             ];
-            if (rows.length > limit) rows = rows.sublist(0, limit);
+            final most = limit + rows.where(_isAskedAbout).length;
+            if (rows.length > most) rows = rows.sublist(0, most);
           }
         }
       }

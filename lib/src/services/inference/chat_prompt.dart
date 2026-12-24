@@ -1,4 +1,5 @@
 import '../chat_history_service.dart';
+import '../database_service.dart';
 import '../ollama_service.dart';
 import '../search/ask_quote_check.dart';
 import '../search/quote_check.dart';
@@ -29,6 +30,11 @@ class Citation {
   final String? tradition;
   final String? sourceUrl;
 
+  /// Whether this is the Scripture the question asks a named author about,
+  /// rather than one of the author's passages: labelled so, and never read as
+  /// what the author says ([DatabaseService.askedAbout]).
+  final bool askedAbout;
+
   /// How closely the passage holds the question's quotation
   /// ([AskQuoteCheck]): shown as Exact or Close, so a passage that is only on
   /// the topic is never read as the source of a line. Null when the question
@@ -46,6 +52,7 @@ class Citation {
     this.author,
     this.tradition,
     this.sourceUrl,
+    this.askedAbout = false,
     this.match,
     this.quoteCheck,
   });
@@ -61,6 +68,7 @@ class Citation {
         author: author,
         tradition: tradition,
         sourceUrl: sourceUrl,
+        askedAbout: askedAbout,
         match: match == QuoteMatchKind.none ? null : match,
         quoteCheck: quoteCheck,
       );
@@ -88,6 +96,7 @@ class Citation {
         'sourceUrl': sourceUrl,
         // Only when set, so a citation without them is stored as it always
         // was, and the Apple app writes the same text.
+        if (askedAbout) 'askedAbout': true,
         if (match != null) 'match': match!.name,
         if (quoteCheck != null) 'quoteCheck': quoteCheck!.toJson(),
       };
@@ -98,6 +107,7 @@ class Citation {
         author: json['author'] as String?,
         tradition: json['tradition'] as String?,
         sourceUrl: json['sourceUrl'] as String?,
+        askedAbout: json['askedAbout'] == true,
         match: _labelled(AskQuoteVerdict.matchKindNamed(json['match'])),
         quoteCheck: AskQuoteVerdict.fromJson(json['quoteCheck']),
       );
@@ -180,6 +190,7 @@ class ChatPrompt {
                 author: p['source_author'] as String?,
                 tradition: p['tradition'] as String?,
                 sourceUrl: p['source_url'] as String?,
+                askedAbout: p[DatabaseService.askedAbout] == true,
               ))
           .toList();
 
@@ -221,8 +232,32 @@ class ChatPrompt {
             '[1], and their question is about it. Answer about that passage '
             'first, using the other sources to illuminate it.\n\n';
 
-    return '$context\n${anchorSentence}User question: $question\n\n'
+    return '$context\n$anchorSentence${askedAboutSentence(citations)}'
+        'User question: $question\n\n'
         '${closingInstruction(passages.length)}';
+  }
+
+  /// Which sources are the Scripture the question asks a named author about,
+  /// or nothing when none is. Handed a verse and four passages of Luther under
+  /// equal headings, a model gives the verse's words as Luther's.
+  static String askedAboutSentence(List<Citation> citations) {
+    final numbers = [
+      for (var i = 0; i < citations.length; i++)
+        if (citations[i].askedAbout) '[${i + 1}]',
+    ];
+    if (numbers.isEmpty) return '';
+    if (numbers.length == 1) {
+      return 'Source ${numbers.single} is the passage of Scripture the '
+          'question asks about, given so that it can be read. It is not the '
+          'words of the author the question names: take what that author says '
+          'only from the other sources.\n\n';
+    }
+    final list = '${numbers.sublist(0, numbers.length - 1).join(', ')} and '
+        '${numbers.last}';
+    return 'Sources $list are the passages of Scripture the question asks '
+        'about, given so that they can be read. They are not the words of the '
+        'author the question names: take what that author says only from the '
+        'other sources.\n\n';
   }
 
   /// The last thing the model reads before it answers: stay inside these
