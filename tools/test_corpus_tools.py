@@ -19,6 +19,7 @@ import subprocess
 import sys
 import unittest
 import zipfile
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
@@ -682,6 +683,25 @@ class KeepingToTheText(unittest.TestCase):
         self.assertIn("license.htm", str(stopped.exception))
         self.assertIn("- ask the publisher first", str(stopped.exception))
         self.assertNotIn("- this bible", str(stopped.exception))
+
+    def test_a_dedication_counts_from_its_date(self):
+        class Clock(date):
+            @classmethod
+            def today(cls):
+                return cls(2026, 12, 23)
+
+        with mock.patch.object(ingest_usfm, "date", Clock):
+            for given in ("on December 31, 2026", "on 24 December 2026", "on January 1, 2027",
+                          "as of 31 December 2026", "since December 2026", "in 2026", "in 2027",
+                          "on February 30, 2023", "on 31 April 2023", "on April 0, 2023",
+                          "on 29 February 2023", "on 3 April 4, 2023", "in 0000"):
+                self.assertFalse(ingest_usfm.states_public_domain(
+                    f"This Bible is hereby dedicated to the public domain {given}."), given)
+            for given in ("on December 23, 2026", "on 23 December 2026",
+                          "since November 2026", "in 2025", "on 29 February 2024",
+                          "on April 30th, 2023", "as of 1st of May 2020", "in April 2023", ""):
+                self.assertTrue(ingest_usfm.states_public_domain(
+                    f"This Bible is hereby dedicated to the public domain {given}."), given)
 
     def test_a_bible_is_known_by_its_own_name(self):
         said = {

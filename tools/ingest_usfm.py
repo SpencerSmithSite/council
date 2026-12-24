@@ -241,8 +241,10 @@ OWN_TEXT = re.compile(r"bible|translation|version|text|edition")
 FILLER = set("this the our holy bible translation version text edition of in into from "
              "english modern god's word scripture scriptures entire whole complete".split())
 HEADING = set("copyright licence license notice information statement and".split())
-DATE = (r"(?:(?:\d{1,2}(?:st|nd|rd|th)?(?: of)? )?(?:january|february|march|april|may|june|july|"
-        r"august|september|october|november|december) (?:\d{1,2}(?:st|nd|rd|th)?,? )?)?(?P<year>\d{4})")
+MONTHS = ("january february march april may june july august september october november "
+          "december").split()
+DATE = (r"(?:(?:(?P<day>\d{1,2})(?:st|nd|rd|th)?(?: of)? )?(?P<month>" + "|".join(MONTHS) + r")"
+        r"(?: (?P<day_after>\d{1,2})(?:st|nd|rd|th)?)?,? )?(?P<year>\d{4})")
 GIVEN = re.compile(
     r"(?P<of>.+?) (?:is|are)(?: not copyrighted,? and is)?(?: now| entirely| also)? in the public domain"
     r"(?: worldwide| everywhere)?|"
@@ -264,6 +266,23 @@ ALSO_SAID = (
 )
 BLOCK_END = re.compile(r"</?(?:p|h\d|div|li|ul|ol|table|tr|t[dh]|title|br|hr|section|blockquote)\b[^>]*>",
                        re.I)
+
+
+def has_come(said):
+    """Whether the DATE in a match is a real one and is past, or is today. A month or
+    a year given by itself has to be over, since it doesn't say when in it."""
+    if not said["year"]:
+        return True
+    today, year = date.today(), int(said["year"])
+    if not said["month"]:
+        return 0 < year < today.year
+    month, days = MONTHS.index(said["month"]) + 1, [d for d in (said["day"], said["day_after"]) if d]
+    if not days:
+        return 0 < year and (year, month) < (today.year, today.month)
+    try:
+        return len(days) == 1 and date(year, month, int(days[0])) <= today
+    except ValueError:
+        return False
 
 
 def without_names(subject, names):
@@ -311,8 +330,7 @@ def unread(page, names=()):
         if bare:
             return is_own_text(above, names, by_name=not bare[1])
         if said := GIVEN.fullmatch(sentence):
-            return (is_own_text(said["of"] or said["by"], names)
-                    and int(said["year"] or 0) <= date.today().year)
+            return is_own_text(said["of"] or said["by"], names) and has_come(said)
         said = IS_ONE.fullmatch(sentence)
         return bool(said) and is_own_text(said["of"], names)
 
