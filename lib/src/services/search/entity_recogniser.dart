@@ -459,7 +459,9 @@ class _Sentence {
   /// "Luther's view" and "the Catholic view".
   bool has(_Name name) =>
       isOwner(name) && !EntityRecogniser._life.contains(word(name.end)) ||
-      name.author == null && EntityRecogniser._views.contains(word(name.end));
+      name.author == null &&
+          (EntityRecogniser._views.contains(word(name.end)) ||
+              word(name.end) == 'one');
 
   /// "Luther says".
   bool speaks(_Name name) =>
@@ -497,11 +499,16 @@ class _Sentence {
   bool isExcluded(_Name name) {
     var at = name.start - 1;
     while (EntityRecogniser._leadIns.contains(word(at)) ||
-        const {'about', 'by', 'for', 'from'}.contains(word(at))) {
+        const {'about', 'by', 'for', 'from'}.contains(word(at)) ||
+        // "Rather than quoting Luther".
+        word(at).endsWith('ing') &&
+            const {'of', 'than', 'without'}.contains(word(at - 1))) {
       at--;
     }
     if (EntityRecogniser._excluding.contains(word(at)) ||
         word(at) == 'instead' && word(at + 1) == 'of' ||
+        // "Luther please, no Calvin", but not "no, Calvin".
+        word(at) == 'no' && !commas.contains(at + 1) ||
         word(at) == 'than' &&
             const {'other', 'rather'}.contains(word(at - 1)) ||
         // "Leaving out Luther", "setting aside Luther", "apart from Luther".
@@ -512,7 +519,15 @@ class _Sentence {
     }
     for (; at >= 0; at--) {
       if (word(at) == 'without') return true;
+      // "And skip Luther", "and don't quote Luther", but not "don't forget
+      // Luther" and "why don't Luther and Calvin".
+      final isRefused = const {"don't", 'dont', 'not'}.contains(word(at - 1));
+      if (EntityRecogniser._omitting.contains(word(at))) return !isRefused;
+      if (isRefused && EntityRecogniser._requesting.contains(word(at))) {
+        return true;
+      }
       if (EntityRecogniser._joiners.contains(word(at)) ||
+          EntityRecogniser._turning.contains(word(at)) ||
           EntityRecogniser._requesting.contains(word(at)) ||
           commas.contains(at + 1)) {
         return false;
@@ -671,7 +686,10 @@ class _Sentence {
           EntityRecogniser._putting.contains(next) ||
           EntityRecogniser._requesting.contains(next) ||
           EntityRecogniser._setting.contains(next)) {
-        return comma;
+        // "When Calvin says 'sacrament', does he mean…?" still asks him.
+        return words.skip(comma).any(const {'he', 'his', 'she'}.contains)
+            ? 0
+            : comma;
       }
     }
     return 0;
@@ -724,6 +742,56 @@ class _Sentence {
     if (isKept && EntityRecogniser._influencing.contains(word(put))) {
       return false;
     }
+    // "Why did Luther reject it while Aquinas defended it?", and "Luther's view
+    // of grace plus Calvin's".
+    if ((isKept || !isInner(previous)) && _actsAlone(name, after: from)) {
+      return false;
+    }
+    // "I grew up on Luther but I'd like to see what Calvin says", and "from
+    // Augustine through Aquinas to Luther": nobody before is asked anything.
+    final earlier = names.where((n) => n.start < name.start);
+    // Not "was Luther right about Augustine?".
+    final isTopic = EntityRecogniser._abouts.contains(word(before(name))) &&
+            !const {'hear', 'learn', 'me', 'read', 'us'}
+                .contains(word(before(name) - 1)) ||
+        EntityRecogniser._abouts.contains(word(before(name) - 1));
+    if (!isTopic &&
+        !earlier.any((n) =>
+            gives(n) || isAsked(n) || isInner(n) || isAccorded(n))) {
+      return false;
+    }
+    // "Start with Augustine on pride and end with Aquinas": nothing before is a
+    // question put to somebody, that this could go on with.
+    final turn = words.lastIndexWhere(
+        EntityRecogniser._joiners.contains, math.max(to - 1, 0));
+    final begins = [turn + 1, ...commas.where((at) => at <= to)].reduce(math.max);
+    if (isKept &&
+        begins > from &&
+        !earlier.any((n) => isAsked(n) || isInner(n) || speaks(n)) &&
+        !only(
+            begins,
+            to,
+            (w) =>
+                EntityRecogniser._leading.contains(w) ||
+                EntityRecogniser._leadIns.contains(w))) {
+      return false;
+    }
+    // "How do I reconcile Luther on works with Aquinas on works?"
+    if (isKept &&
+        const {'to', 'with'}.contains(word(before(name))) &&
+        EntityRecogniser._abouts.contains(word(previous.end)) &&
+        EntityRecogniser._abouts.contains(word(name.end))) {
+      return false;
+    }
+    // "Can Augustine be blamed for what Calvin taught?", and "where did Luther
+    // learn it, was it Augustine?".
+    if (isInner(name) && word(before(name) - 1) == 'for' ||
+        word(before(name)) == 'it' &&
+            EntityRecogniser._putting.contains(word(before(name) - 1))) {
+      return false;
+    }
+    // "Is Calvin's doctrine of election in Augustine?"
+    if (isKept && word(name.start - 1) == 'in' && has(previous)) return false;
     // "How does Luther compare Augustine with Pelagius?" compares for himself.
     if (compares > 0 &&
         name.start > compares &&
@@ -771,7 +839,8 @@ class _Sentence {
       return false;
     }
     // "Something by Augustine and something by Aquinas".
-    if (const {'by', 'for', 'from', 'in'}.contains(link) &&
+    if (const {'by', 'for', 'from', 'in', 'like', 'through', 'to', 'with'}
+            .contains(link) &&
         link == word(before(_kept.last)) &&
         !only(from, to, (w) => !EntityRecogniser._joiners.contains(w))) {
       return false;
@@ -808,6 +877,60 @@ class _Sentence {
       return false;
     }
     return !_isOtherSide(name, previous, isKept: isKept);
+  }
+
+  /// Whether [name] does something of their own, or is one more beside whoever
+  /// came before [after], and so isn't what that one is asked about.
+  bool _actsAlone(_Name name, {required int after}) {
+    var at = name.start - 1;
+    while (EntityRecogniser._titles.contains(word(at))) {
+      at--;
+    }
+    // "But more importantly Calvin".
+    while (at > after &&
+        (word(at).endsWith('ly') ||
+            const {'also', 'even', 'more', 'now', 'then'}.contains(word(at)))) {
+      at--;
+    }
+    if (at < after) return false;
+    final link = word(at), last = word(at - 1), next = word(name.end);
+    if (link == 'plus' ||
+        // "Calvin over Aquinas on free will", and "…, with Luther as a foil".
+        link == 'over' && at == after && compares < 0 ||
+        link == 'with' && commas.contains(at) ||
+        link == 'as' && last == 'well' ||
+        link == 'with' && const {'along', 'together'}.contains(last) ||
+        link == 'by' && last == 'followed') {
+      return true;
+    }
+    if (EntityRecogniser._turning.contains(link)) {
+      // "Does Calvin say when Augustine wrote?" and "on when Augustine wrote".
+      return !EntityRecogniser._abouts.contains(last) &&
+          !EntityRecogniser._doing.contains(last);
+    }
+    if (isOwner(name)) return false;
+    final isHelped = EntityRecogniser._putting.contains(next) ||
+        EntityRecogniser._finite.contains(next) ||
+        next.endsWith("n't");
+    // "The way Calvin did" and "what does Luther teach that Aquinas doesn't?".
+    if (const {'as', 'than', 'that', 'way', 'which'}.contains(link)) {
+      return isHelped ||
+          link == 'that' &&
+              name.end < words.length &&
+              !EntityRecogniser._doing.contains(last) &&
+              only(after, at,
+                  (w) => w != 'of' && !EntityRecogniser._abouts.contains(w));
+    }
+    // "Why does Luther keep two and the Catholic Church seven?", and "Aquinas
+    // needs reason, Luther distrusts it".
+    return (EntityRecogniser._joiners.contains(link) ||
+            commas.contains(at + 1)) &&
+        name.end < words.length &&
+        !commas.contains(name.end) &&
+        !EntityRecogniser._joiners.contains(next) &&
+        !EntityRecogniser._leading.contains(next) &&
+        !EntityRecogniser._towards.contains(next) &&
+        !EntityRecogniser._abouts.contains(next);
   }
 
   /// Where one more clause starts that leads up to the name at [to], after
@@ -1171,9 +1294,12 @@ class EntityRecogniser {
 
   /// What a sentence that says what not to bring starts with.
   static const _declining = {
-    ..._excluding,
-    'avoid', 'cut', 'disregard', 'drop', 'exclude', 'forget', 'ignore', 'never',
-    'no', 'nothing', 'omit', 'remove', 'skip', 'stop',
+    ..._excluding, ..._omitting,
+    'never', 'no', 'nothing', 'stop',
+  };
+  static const _omitting = {
+    'avoid', 'cut', 'disregard', 'drop', 'exclude', 'forget', 'ignore', 'omit',
+    'remove', 'skip',
   };
 
   /// Words that only a statement has after what it is about: "Luther's position
@@ -1524,6 +1650,7 @@ class EntityRecogniser {
       if (isOfOne(end)) return end + 1;
       if (end == question.length ||
           word(end - 1).endsWith('s') ||
+          word(end) == 'one' ||
           _views.contains(word(end)) ||
           _breaks.contains(word(end))) {
         return end;
@@ -1551,6 +1678,13 @@ class EntityRecogniser {
       if (!_joiners.contains(word(end))) return null;
     }
   }
+
+  /// What turns from what one person does to what another does: "but Aquinas
+  /// defended it".
+  static const _turning = {
+    'although', 'because', 'but', 'if', 'once', 'since', 'so', 'though', 'unless',
+    'until', 'when', 'whereas', 'while', 'whilst', 'yet',
+  };
 
   /// What a sentence that says whom to leave out has before the name.
   static final _leaving = {
@@ -1582,8 +1716,8 @@ class EntityRecogniser {
   /// and what goes with it: "And now Luther's view of grace."
   static final _bare = {
     ..._abouts, ..._continuing, ..._leadingUp, ..._requested, ..._views,
-    'according', 'any', 'anything', 'do', 'just', 'more', 'please', 'some',
-    'to',
+    'according', 'any', 'anything', 'do', 'just', 'more', 'please', 'question',
+    'same', 'some', 'to',
   };
 
   /// What starts words that only lead up to a question: "Since Luther's view is

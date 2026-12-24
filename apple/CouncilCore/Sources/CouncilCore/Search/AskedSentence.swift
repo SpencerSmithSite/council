@@ -284,7 +284,7 @@ final class AskedSentence {
     /// "Luther's view" and "the Catholic view".
     private func has(_ name: Named) -> Bool {
         if isOwner(name), !word(name.end, isIn: Words.life) { return true }
-        return name.author == nil && word(name.end, isIn: Words.havings)
+        return name.author == nil && (word(name.end, isIn: Words.havings) || word(name.end) == "one")
     }
 
     /// "Luther says".
@@ -317,9 +317,17 @@ final class AskedSentence {
     /// "Not Luther", "without comparing it to Luther", "instead of Luther".
     private func isExcluded(_ name: Named) -> Bool {
         var at = name.start - 1
-        while word(at, isIn: Words.leadIns) || word(at, isIn: ["about", "by", "for", "from"]) { at -= 1 }
+        while true {
+            // "Rather than quoting Luther".
+            let isDoing = word(at).hasSuffix("ing") && word(at - 1, isIn: ["of", "than", "without"])
+            guard isDoing || word(at, isIn: Words.leadIns) || word(at, isIn: ["about", "by", "for", "from"])
+            else { break }
+            at -= 1
+        }
         if word(at, isIn: Words.excluding) { return true }
         if word(at) == "instead", word(at + 1) == "of" { return true }
+        // "Luther please, no Calvin", but not "no, Calvin".
+        if word(at) == "no", !commas.contains(at + 1) { return true }
         if word(at) == "than", word(at - 1, isIn: ["other", "rather"]) { return true }
         // "Leaving out Luther", "setting aside Luther", "apart from Luther".
         if word(at, isIn: ["apart", "aside", "out"]),
@@ -328,7 +336,12 @@ final class AskedSentence {
         }
         while at >= 0 {
             if word(at) == "without" { return true }
-            if word(at, isIn: Words.joiners) || word(at, isIn: Words.requesting) || commas.contains(at + 1) {
+            // "And skip Luther", "and don't quote Luther", but not "don't forget
+            // Luther" and "why don't Luther and Calvin".
+            let isRefused = word(at - 1, isIn: ["don't", "dont", "not"])
+            if word(at, isIn: Words.omitting) { return !isRefused }
+            if word(at, isIn: Words.requesting) { return isRefused }
+            if word(at, isIn: Words.joiners) || word(at, isIn: Words.turning) || commas.contains(at + 1) {
                 return false
             }
             at -= 1
@@ -442,10 +455,13 @@ final class AskedSentence {
             if !first.hasSuffix("ing") || first == "according" || Words.setting.contains(first) { return 0 }
         }
         if first == "now", word(1) != "that" { return 0 }
-        return commas.sorted().first { comma in
+        let end = commas.sorted().first { comma in
             word(comma, isIn: Words.questioning) || word(comma, isIn: Words.putting)
                 || word(comma, isIn: Words.requesting) || word(comma, isIn: Words.setting)
-        } ?? 0
+        }
+        // "When Calvin says 'sacrament', does he mean…?" still asks him.
+        guard let end, !words[end...].contains(where: { ["he", "his", "she"].contains($0) }) else { return 0 }
+        return end
     }
 
     /// Whether the last two kept are asked about the same thing: "Luther and
@@ -485,6 +501,7 @@ final class AskedSentence {
         // was Calvin influenced by Augustine?" about Augustine.
         let put = link == "by" ? before(name) - 1 : before(name)
         if isKept, word(put, isIn: Words.influencing) { return false }
+        if standsAlone(name, after: previous, isKept: isKept) { return false }
         // "How does Luther compare Augustine with Pelagius?" compares for
         // himself.
         if let compares, compares > 0, to > compares,
@@ -515,6 +532,89 @@ final class AskedSentence {
         return !isOtherSide(name, after: previous, isKept: isKept)
     }
 
+    /// Whether `name` is somebody apart from the ones before it, who can't be
+    /// what they are asked about.
+    private func standsAlone(_ name: Named, after previous: Named, isKept: Bool) -> Bool {
+        let from = previous.end
+        let to = name.start
+        let put = before(name)
+        // "Why did Luther reject it while Aquinas defended it?", and "Luther's
+        // view of grace plus Calvin's".
+        if isKept || !isInner(previous), actsAlone(name, after: from) { return true }
+        // "I grew up on Luther but I'd like to see what Calvin says", and "from
+        // Augustine through Aquinas to Luther": nobody before is asked anything.
+        let earlier = names.filter { $0.start < to }
+        // Not "was Luther right about Augustine?".
+        let isToldOf = word(put - 1, isIn: ["hear", "learn", "me", "read", "us"])
+        let isTopic = (word(put, isIn: Words.abouts) && !isToldOf) || word(put - 1, isIn: Words.abouts)
+        if !isTopic, !earlier.contains(where: { gives($0) || isAsked($0) || isInner($0) || isAccorded($0) }) {
+            return true
+        }
+        // "Start with Augustine on pride and end with Aquinas": nothing before
+        // is a question put to somebody, that this could go on with.
+        let turn = words[..<to].lastIndex(where: Words.joiners.contains) ?? -1
+        let begins = max(turn + 1, commas.filter { $0 <= to }.max() ?? 0)
+        if isKept, begins > from,
+           !earlier.contains(where: { isAsked($0) || isInner($0) || speaks($0) }),
+           !only(begins, to, { Words.leading.contains($0) || Words.leadIns.contains($0) }) {
+            return true
+        }
+        // "How do I reconcile Luther on works with Aquinas on works?"
+        if isKept, word(put, isIn: ["to", "with"]),
+           word(from, isIn: Words.abouts), word(name.end, isIn: Words.abouts) {
+            return true
+        }
+        // "Can Augustine be blamed for what Calvin taught?", and "where did
+        // Luther learn it, was it Augustine?".
+        if isInner(name), word(put - 1) == "for" { return true }
+        if word(put) == "it", word(put - 1, isIn: Words.putting) { return true }
+        // "Is Calvin's doctrine of election in Augustine?"
+        return isKept && word(to - 1) == "in" && has(previous)
+    }
+
+    /// Whether `name` does something of their own, or is one more beside whoever
+    /// came before `start`.
+    private func actsAlone(_ name: Named, after start: Int) -> Bool {
+        var at = name.start - 1
+        while word(at, isIn: Words.titles) { at -= 1 }
+        // "But more importantly Calvin".
+        while at > start,
+              word(at).hasSuffix("ly") || word(at, isIn: ["also", "even", "more", "now", "then"]) {
+            at -= 1
+        }
+        if at < start { return false }
+        let link = word(at)
+        let last = word(at - 1)
+        let next = word(name.end)
+        if link == "plus" { return true }
+        // "Calvin over Aquinas on free will", and "…, with Luther as a foil".
+        if link == "over", at == start, compares == nil { return true }
+        if link == "with", commas.contains(at) || last == "along" || last == "together" { return true }
+        if link == "as", last == "well" { return true }
+        if link == "by", last == "followed" { return true }
+        if Words.turning.contains(link) {
+            // "Does Calvin say when Augustine wrote?" and "on when Augustine
+            // wrote".
+            return !Words.abouts.contains(last) && !Words.doing.contains(last)
+        }
+        if isOwner(name) { return false }
+        let isHelped = Words.putting.contains(next) || Words.finite.contains(next) || next.hasSuffix("n't")
+        // "The way Calvin did" and "what does Luther teach that Aquinas
+        // doesn't?".
+        if ["as", "than", "that", "way", "which"].contains(link) {
+            if isHelped { return true }
+            guard link == "that", name.end < words.count, !Words.doing.contains(last) else { return false }
+            return only(start, at) { $0 != "of" && !Words.abouts.contains($0) }
+        }
+        // "Why does Luther keep two and the Catholic Church seven?", and
+        // "Aquinas needs reason, Luther distrusts it".
+        guard Words.joiners.contains(link) || commas.contains(at + 1),
+              name.end < words.count, !commas.contains(name.end)
+        else { return false }
+        return !Words.joiners.contains(next) && !Words.leading.contains(next)
+            && !Words.towards.contains(next) && !Words.abouts.contains(next)
+    }
+
     /// Whether `name` is one more who says or does something, however the
     /// question leads up to it.
     private func saysMore(_ name: Named, after previous: Named, isKept: Bool) -> Bool {
@@ -532,7 +632,7 @@ final class AskedSentence {
             return true
         }
         // "Something by Augustine and something by Aquinas".
-        if isJoined, ["by", "for", "from", "in"].contains(link), let last = kept.last,
+        if isJoined, ["by", "for", "from", "in", "like", "through", "to", "with"].contains(link), let last = kept.last,
            link == word(before(last)) {
             return true
         }

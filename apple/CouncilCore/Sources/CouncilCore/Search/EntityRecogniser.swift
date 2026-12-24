@@ -571,10 +571,20 @@ public struct EntityRecogniser: Sendable {
     ]
 
     /// What a sentence that says what not to bring starts with.
-    static let declining: Set<String> = excluding.union([
-        "avoid", "cut", "disregard", "drop", "exclude", "forget", "ignore", "never",
-        "no", "nothing", "omit", "remove", "skip", "stop",
+    static let declining: Set<String> = excluding.union(omitting).union([
+        "never", "no", "nothing", "stop",
     ])
+    static let omitting: Set<String> = [
+        "avoid", "cut", "disregard", "drop", "exclude", "forget", "ignore", "omit",
+        "remove", "skip",
+    ]
+
+    /// What turns from what one person does to what another does: "but Aquinas
+    /// defended it".
+    static let turning: Set<String> = [
+        "although", "because", "but", "if", "once", "since", "so", "though", "unless",
+        "until", "when", "whereas", "while", "whilst", "yet",
+    ]
 
     /// What a sentence that says whom to leave out has before the name.
     static let leaving: Set<String> = declining.union([
@@ -605,7 +615,8 @@ public struct EntityRecogniser: Sendable {
     /// and what goes with it: "And now Luther's view of grace."
     static let bare: Set<String> = abouts.union(continuing).union(leadingUp)
         .union(requested).union(havings).union([
-        "according", "any", "anything", "do", "just", "more", "please", "some", "to",
+        "according", "any", "anything", "do", "just", "more", "please", "question",
+        "same", "some", "to",
     ])
 
     /// What starts words that only lead up to a question: "Since Luther's view is
@@ -965,7 +976,7 @@ public struct EntityRecogniser: Sendable {
         while traditionTokens[Self.withoutPossessive(word(end))] != nil, end == at || !isOfOne(end) { end += 1 }
         if end > at {
             if isOfOne(end) { return end + 1 }
-            if end == question.count || word(end - 1).hasSuffix("s")
+            if end == question.count || word(end - 1).hasSuffix("s") || word(end) == "one"
                 || Self.havings.contains(word(end)) || Self.breaks.contains(word(end)) {
                 return end
             }
