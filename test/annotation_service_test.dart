@@ -85,6 +85,47 @@ void main() {
     ]);
   });
 
+  test('a corrected verse is found by the number in its reference', () async {
+    const after = '1. Let them confesse before the Lord his kindnesse.\n'
+        '2. For he satisfied the thirstie soule.\n'
+        '3. Let them confesse before the Lord his kindnesse.';
+    final verse = segmentPassage(after).segments[2];
+    // As the text read before: both ends of the verse were misprinted.
+    const quote = 'Let the confesse before the Lord his kindnes.';
+    final highlight = await annotations.addHighlight(
+        contentUnitId: 7,
+        charStart: 88,
+        charEnd: 136,
+        colour: 'yellow',
+        quote: quote,
+        reference: 'Psalms 107:3');
+    await annotations.createNote(
+        contentUnitId: 7,
+        charStart: 88,
+        charEnd: 136,
+        quote: quote,
+        reference: 'Psalms 107:3',
+        body: 'Mine');
+
+    final painted = await anchoredHighlights(annotations,
+        contentUnitId: 7, passage: segmentPassage(after), content: after);
+
+    expect(painted.map((h) => [h.id, h.charStart, h.charEnd]), [
+      [highlight.id, verse.start, verse.end]
+    ]);
+    final note = (await annotations.notesFor(7)).single;
+    expect([note.charStart, note.charEnd], [verse.start, verse.end]);
+
+    // Settled: a second read finds both in place and moves nothing.
+    final again = await anchoredHighlights(annotations,
+        contentUnitId: 7, passage: segmentPassage(after), content: after);
+    expect(again.map((h) => [h.id, h.charStart, h.charEnd]), [
+      [highlight.id, verse.start, verse.end]
+    ]);
+    final settled = (await annotations.notesFor(7)).single;
+    expect([settled.charStart, settled.charEnd], [verse.start, verse.end]);
+  });
+
   // A recolour is a delete and an insert. If the second fails, the first must
   // not stand, or changing a colour could lose the mark.
   test('a recolour that fails leaves the old mark', () async {

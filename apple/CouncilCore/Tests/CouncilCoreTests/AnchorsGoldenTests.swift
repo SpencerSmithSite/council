@@ -15,9 +15,11 @@ struct GoldenAnchorCase: Decodable, Sendable, CustomTestStringConvertible {
         let start: Int
         let end: Int
         let quote: String?
+        let reference: String?
+        let title: String?
         let result: AnnotationAnchor
 
-        enum CodingKeys: String, CodingKey { case start, end, quote, result }
+        enum CodingKeys: String, CodingKey { case start, end, quote, reference, title, result }
 
         /// `result` is `"inPlace"`, `"lost"` or `[start, end]`.
         init(from decoder: Decoder) throws {
@@ -25,6 +27,8 @@ struct GoldenAnchorCase: Decodable, Sendable, CustomTestStringConvertible {
             start = try container.decode(Int.self, forKey: .start)
             end = try container.decode(Int.self, forKey: .end)
             quote = try container.decodeIfPresent(String.self, forKey: .quote)
+            reference = try container.decodeIfPresent(String.self, forKey: .reference)
+            title = try container.decodeIfPresent(String.self, forKey: .title)
             if let word = try? container.decode(String.self, forKey: .result) {
                 switch word {
                 case "inPlace": result = .inPlace
@@ -70,8 +74,12 @@ struct AnchorsGoldenTests {
         // (tools/data/catechism_errata.json), made from highlights saved on
         // the text before the fixes. Counted apart so that new errata cases
         // do not need this line changed in step.
+        // Counted apart too: marks on numbered verses, found by the numbers in
+        // their reference.
         let errata = cases.filter { $0.id.hasPrefix("catechism-errata-") }
-        #expect(cases.count - errata.count == 47)
+        let verses = cases.filter { $0.id.hasPrefix("verses-") && $0.id != "verses-shift" }
+        #expect(cases.count - errata.count - verses.count == 47)
+        #expect(verses.count >= 20)
         #expect(errata.count >= 56)
         #expect(Set(cases.map(\.id)).count == cases.count)
         // Every outcome must be exercised, or a port that never moves
@@ -86,7 +94,8 @@ struct AnchorsGoldenTests {
     func anchors(_ golden: GoldenAnchorCase) {
         let anchors = PassageAnchors(passage: SegmentedPassage(golden.content), content: golden.content)
         for (i, annotation) in golden.annotations.enumerated() {
-            let actual = anchors.locate(start: annotation.start, end: annotation.end, quote: annotation.quote)
+            let actual = anchors.locate(start: annotation.start, end: annotation.end, quote: annotation.quote,
+                                        reference: annotation.reference, title: annotation.title)
             #expect(actual == annotation.result, "\(golden.id) annotation \(i): \(actual) != \(annotation.result)")
         }
     }

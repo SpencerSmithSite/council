@@ -267,7 +267,7 @@ public struct AnnotationStore: Sendable {
             // Where the page shows it: the words may have moved since its
             // offsets were stored.
             var place = (start: mark.charStart, end: mark.charEnd)
-            switch anchors?.locate(start: mark.charStart, end: mark.charEnd, quote: mark.quote) {
+            switch anchors?.locate(mark) {
             case .lost: continue
             case .moved(let start, let end): place = (start, end)
             case .inPlace, nil: break

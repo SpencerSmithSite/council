@@ -22,6 +22,13 @@
 // looked for instead. The result is always whole segments, as the reader makes
 // them.
 //
+// A mark made on numbered verses has something surer. Its reference names them
+// ("John 8:4–6"), and a correction in place never renumbers a verse, so those
+// verses are looked at before anything else, and taken unless they no longer
+// have even half of the quote in common. However much was corrected, and
+// wherever in the selection, the mark stays on its verses and off a refrain
+// that reads the same a few verses away.
+//
 // Like PassageSegments.swift this works on UTF-16 code units throughout, and
 // decides what a letter is per code unit with no Unicode tables, so that it
 // cannot disagree with Dart.
@@ -63,10 +70,13 @@ public final class PassageAnchors {
     }
 
     /// Where the annotation stored at `start..<end` with `quote` belongs now.
+    /// `reference` is the citation stored with it and `title` the title of the
+    /// passage it was made on, if there are any.
     ///
     /// A quote with no letters in it can't be looked for. Its offsets are kept
     /// while they still fall within the passage and cover a segment.
-    public func locate(start: Int, end: Int, quote: String?) -> AnnotationAnchor {
+    public func locate(start: Int, end: Int, quote: String?, reference: String? = nil,
+                       title: String? = nil) -> AnnotationAnchor {
         let pieces = Self.pieces(quote ?? "")
         if pieces.isEmpty {
             let valid = start >= 0 && start < end && end <= units.count
@@ -74,9 +84,20 @@ public final class PassageAnchors {
             return valid ? .inPlace : .lost
         }
 
-        if inPlace(start, end, pieces) { return .inPlace }
-        guard let region = search(oldStart: start, oldEnd: end, pieces),
-              let snapped = snap(region.start, region.end) else { return .lost }
+        // The reference before the offsets: words that read the same can have
+        // come to stand exactly where the mark was. But a mark that takes in
+        // anything without a number has only a title for a reference, and any
+        // numbers in that are the title's own.
+        let exact = inPlace(start, end, pieces)
+        if exact, passage.segments.contains(where: { $0.number == nil && $0.start >= start && $0.end <= end }) {
+            return .inPlace
+        }
+        var found = byVerse(Self.verses(in: reference, title: title), start, end, pieces, exact: exact)
+        if found == nil {
+            if exact { return .inPlace }
+            found = search(oldStart: start, oldEnd: end, pieces).flatMap { snap($0.start, $0.end) }
+        }
+        guard let snapped = found else { return .lost }
         if snapped.start == start && snapped.end == end { return .inPlace }
         return .moved(start: snapped.start, end: snapped.end)
     }
@@ -174,6 +195,149 @@ public final class PassageAnchors {
         }
         boundsCache = (starts, ends)
         return (starts, ends)
+    }
+
+    // MARK: Verses
+
+    /// The verses `reference` names, from the start of the first on the page to
+    /// the end of the last, if the passage has each of them once and together
+    /// they still read as the quote could.
+    ///
+    /// Every mark's reference is written with its quote, from the same verses,
+    /// so they should never disagree. If they do, the quote decides: where it
+    /// still stands (`exact`), where it stands whole across some of these
+    /// verses, or where it stands whole elsewhere, if these verses have less
+    /// than three quarters of it. Verses that have more keep the mark: they were
+    /// corrected, and the other place is a refrain that reads as they used to.
+    private func byVerse(_ named: [Int], _ start: Int, _ end: Int, _ pieces: [[UInt16]],
+                         exact: Bool) -> (start: Int, end: Int)? {
+        let numbers = Set(named)
+        if numbers.isEmpty { return nil }
+        let verses = passage.segments.filter { segment in segment.number.map(numbers.contains) ?? false }
+        // As many as were named, and none named twice: each once.
+        guard verses.count == numbers.count, Set(verses.map(\.number)).count == numbers.count,
+              let first = verses.first, let last = verses.last else { return nil }
+        let now = verses.flatMap { Letters(units, from: $0.start, to: $0.end).units }
+        let then = pieces.flatMap { $0 }
+        let place = (start: first.start, end: last.end)
+        if now == then { return place }
+        if exact || !Self.reads(now, then) { return nil }
+
+        guard let region = search(oldStart: start, oldEnd: end, pieces),
+              let whole = snap(region.start, region.end),
+              inPlace(whole.start, whole.end, pieces) else { return place }
+        // Across only some of these verses, or past them. Not for a quote with
+        // a gap whose verses have one too: between its pieces it may have
+        // stretched from another refrain.
+        let unbroken = pieces.count == 1 || last.index - first.index == verses.count - 1
+        if unbroken && whole.start < place.end && place.start < whole.end { return whole }
+        return Self.readsClosely(now, then) ? place : whole
+    }
+
+    /// The verses `reference` names in the passage titled `title`: the numbers
+    /// after the title and a colon, which is how `PassageCitation.reference`
+    /// puts them, or with no title to go by, after the last colon. A reference
+    /// that is only the title names none, and neither does one that begins with
+    /// another title. Trimmed and compared as Dart does it, by code unit.
+    static func verses(in reference: String?, title: String?) -> [Int] {
+        guard let reference else { return [] }
+        let unit = DartText.trimmed(title ?? "")
+        if unit.isEmpty { return verseNumbers(reference) }
+        let prefix = Array((unit + ":").utf16)
+        let named = Array(reference.utf16)
+        guard named.starts(with: prefix) else { return [] }
+        let verses = named.dropFirst(prefix.count)
+        return verses.contains(0x3A) ? [] : verseNumbers(String(decoding: verses, as: UTF16.self))
+    }
+
+    /// The verse numbers a reference ends in, as `PassageCitation.reference`
+    /// writes them (`Genesis 1:4–6, 9`); empty when it names none. That only
+    /// ever counts up, so a list that doesn't isn't one of its own.
+    /// Dart's `_verseNumbers`, whose pattern this reads by hand: numbers of one
+    /// to three ASCII digits, or two of them joined by an en dash, set apart by
+    /// a comma and a space.
+    static func verseNumbers(_ reference: String) -> [Int] {
+        let units = Array(reference.utf16)
+        let from = units.lastIndex(of: 0x3A).map { $0 + 1 } ?? 0
+        var numbers: [Int] = []
+        var i = from
+
+        func number() -> Int? {
+            let first = i
+            var value = 0
+            while i < units.count, units[i] >= 0x30, units[i] <= 0x39 {
+                value = value * 10 + Int(units[i] - 0x30)
+                i += 1
+                if i - first > 3 { return nil }
+            }
+            return i > first ? value : nil
+        }
+
+        while true {
+            guard let first = number() else { return [] }
+            var last = first
+            if i < units.count, units[i] == 0x2013 {
+                i += 1
+                guard let end = number() else { return [] }
+                last = end
+            }
+            if last < first { return [] }
+            if let before = numbers.last, first <= before { return [] }
+            numbers.append(contentsOf: first...last)
+            if i == units.count { return numbers }
+            guard i + 1 < units.count, units[i] == 0x2C, units[i + 1] == 0x20 else { return [] }
+            i += 2
+        }
+    }
+
+    /// Whether `now` could be `then` after corrections: at least half of the
+    /// runs of three letters in the shorter are in the other too.
+    ///
+    /// Counting runs rather than lining the two up means it doesn't matter
+    /// where the corrections are, how many verses apart, or whether a note was
+    /// taken out as well. One wrong letter costs three runs. Measured on the
+    /// Geneva Bible: its corrected verses keep 85% or more, verses with one
+    /// letter in twelve spoilt 76%, and a neighbouring verse has 20% at the
+    /// median.
+    ///
+    /// Any few words have most of their runs somewhere in a long enough text,
+    /// so where one is more than twice the other only that much of its
+    /// beginning, or of its end, is looked at: what a cut or an added note
+    /// would leave.
+    static func reads(_ now: [UInt16], _ then: [UInt16]) -> Bool {
+        let (shorter, longer) = now.count < then.count ? (now, then) : (then, now)
+        let most = shorter.count * 2
+        if longer.count <= most { return sharesHalf(shorter[...], longer[...]) }
+        return sharesHalf(shorter[...], longer.prefix(most)) || sharesHalf(shorter[...], longer.suffix(most))
+    }
+
+    private static func sharesHalf(_ shorter: ArraySlice<UInt16>, _ longer: ArraySlice<UInt16>) -> Bool {
+        shorter.count > 2 && shared(shorter, longer) * 2 >= shorter.count - 2
+    }
+
+    /// Whether at least three quarters of the runs of three letters in the
+    /// longer of the two are in the other: `reads`, but for all of both.
+    static func readsClosely(_ now: [UInt16], _ then: [UInt16]) -> Bool {
+        shared(now[...], then[...]) * 4 >= (max(now.count, then.count) - 2) * 3
+    }
+
+    /// How many runs of three letters `a` and `b` have in common.
+    private static func shared(_ a: ArraySlice<UInt16>, _ b: ArraySlice<UInt16>) -> Int {
+        func runs(_ of: ArraySlice<UInt16>) -> [UInt64] {
+            guard of.count > 2 else { return [] }
+            return (of.startIndex..<(of.endIndex - 2)).map {
+                UInt64(of[$0]) << 32 | UInt64(of[$0 + 1]) << 16 | UInt64(of[$0 + 2])
+            }
+        }
+        var left: [UInt64: Int] = [:]
+        for run in runs(b) { left[run, default: 0] += 1 }
+        var shared = 0
+        for run in runs(a) {
+            guard let n = left[run], n > 0 else { continue }
+            left[run] = n - 1
+            shared += 1
+        }
+        return shared
     }
 
     // MARK: Matching
@@ -292,11 +456,14 @@ public final class PassageAnchors {
     }
 
     /// The quote found by its opening and closing letters, for text whose
-    /// words were corrected inside the quote itself. See the README's rule 5.
+    /// words were corrected inside the quote itself. See the README's rule 6.
+    /// A quote with a gap leaves out what was skipped, so the most it spans is
+    /// judged by the letters its old offsets took in, if that is more.
     private func searchEdges(_ near: (Int, Int), _ pieces: [[UInt16]]) -> (start: Int, end: Int)? {
         let letters = all
         let hay = letters.units
         let length = pieces.reduce(0) { $0 + $1.count }
+        let span = pieces.count > 1 ? max(length, near.1 - near.0) : length
         let firstPiece = pieces[0]
         let lastPiece = pieces[pieces.count - 1]
         let edge = Self.edgeLength(length)
@@ -310,17 +477,17 @@ public final class PassageAnchors {
             for tailAt in tails where tailAt >= headAt {
                 let end = tailAt + tail.count
                 let found = end - headAt
-                if found * 2 >= length && found <= length * 2 {
+                if found * 2 >= length && found <= span * 2 {
                     pairs.append((headAt, end))
                 }
             }
         }
         var chosen = best(pairs, near)
         if chosen == nil {
-            chosen = best(heads.map { ($0, min($0 + length, hay.count)) }, near)
+            chosen = best(heads.map { ($0, min($0 + span, hay.count)) }, near)
         }
         if chosen == nil {
-            chosen = best(tails.map { (max($0 + tail.count - length, 0), $0 + tail.count) }, near)
+            chosen = best(tails.map { (max($0 + tail.count - span, 0), $0 + tail.count) }, near)
         }
         guard let chosen else { return nil }
         return (letters.at[chosen.0], letters.at[chosen.1 - 1] + 1)
@@ -360,6 +527,19 @@ public struct AnchoringPassage: Sendable {
     }
 }
 
+extension PassageAnchors {
+    /// Where `highlight` belongs now, by all that was stored with it. Dart's
+    /// `locateHighlight`.
+    ///
+    /// Painting a mark and choosing the marks to recolour or erase both ask
+    /// here. Asked with less, the second can find a mark on another verse than
+    /// the page shows it on, and take away one the reader never touched.
+    func locate(_ highlight: Highlight) -> AnnotationAnchor {
+        locate(start: highlight.charStart, end: highlight.charEnd, quote: highlight.quote,
+               reference: highlight.reference, title: highlight.unitTitle)
+    }
+}
+
 extension AnnotationStore {
     /// The highlights to paint on each passage, each where its quote now is.
     /// Dart's `anchoredHighlights`.
@@ -385,7 +565,7 @@ extension AnnotationStore {
             let anchors = PassageAnchors(passage: source.passage, content: source.content)
             var shown: [Highlight] = []
             for highlight in storedHighlights[id] ?? [] {
-                let result = anchors.locate(start: highlight.charStart, end: highlight.charEnd, quote: highlight.quote)
+                let result = anchors.locate(highlight)
                 if highlight.needsPlacement { highlightPlacement[highlight.id] = result != .lost }
                 switch result {
                 case .inPlace:
@@ -400,7 +580,10 @@ extension AnnotationStore {
             for note in storedNotes[id] ?? [] {
                 // A note without offsets belongs to the whole unit.
                 let result = note.charStart.flatMap { start in
-                    note.charEnd.map { anchors.locate(start: start, end: $0, quote: note.quote) }
+                    note.charEnd.map {
+                        anchors.locate(start: start, end: $0, quote: note.quote, reference: note.reference,
+                                       title: note.unitTitle)
+                    }
                 }
                 if note.needsPlacement { notePlacement[note.id] = result != .lost }
                 if case let .moved(start, end)? = result {
