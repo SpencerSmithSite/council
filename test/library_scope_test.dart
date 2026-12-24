@@ -280,6 +280,8 @@ void main() {
         'Compare what Calvin says about Augustine with what Aquinas says '
             'about him',
         'How do Calvin and Aquinas compare on Augustine?',
+        'Compare Calvin and Aquinas on what Augustine taught about grace',
+        'According to Calvin, what is grace? And what does Aquinas say?',
         "How does Calvin's view of Augustine differ from Aquinas's?",
       ]) {
         expect(await authors(question), {'John Calvin', 'Thomas Aquinas'},

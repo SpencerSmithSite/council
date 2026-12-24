@@ -360,6 +360,11 @@ struct EntityRecogniserTests {
             "Noah Webster",
             "infant baptism",
             "grace versus free will",
+            "what Augustine taught about grace",
+            "how Augustine understood predestination",
+            "what Augustine and Aquinas taught",
+            "Augustine's reply to what Aquinas taught",
+            "whether Augustine was right",
         ]
         for (a, b) in [("Luther", "Calvin"), ("John Calvin", "Martin Luther")] {
             for topic in topics {
@@ -399,6 +404,17 @@ struct EntityRecogniserTests {
         ("What is the difference between Luther's view of Augustine and Calvin's?", [1, 2, 16], []),
         ("What is the difference between Luther's view of Augustine's doctrine of grace and Calvin's?",
          [1, 2, 16], []),
+        ("Compare what Luther and Calvin think about how Augustine understood predestination", [1, 2, 16], []),
+        ("Compare Luther and Calvin on what Augustine taught and what Aquinas taught", [1, 2, 16], []),
+        ("Compare Luther with Calvin on what Augustine and Aquinas taught", [1, 2, 16], []),
+        ("Compare Luther and Calvin on what Catholics teach", [1, 2, 16], []),
+        ("Compare Luther and Calvin on what the Westminster Confession says", [1, 2, 16], []),
+        ("Compare Luther and Calvin on grace with what Augustine taught", [1, 2, 3, 4, 16], []),
+        ("Compare Luther on grace with what Augustine taught", [1, 2, 3, 4], []),
+        ("Compare what Luther says about grace, what Calvin says about it and what Aquinas says about it", [1, 2, 6, 16], []),
+        ("Do Luther and Calvin agree on what Augustine taught?", [1, 2, 16], []),
+        ("Luther on what Augustine taught", [1, 2], []),
+        ("Catholic teaching according to Luther", [1, 2], []),
         ("Compare Luther on Augustine and Aquinas", [1, 2], []),
         ("What did Luther say about how Augustine differs from Calvin?", [1, 2], []),
         ("How would Luther compare Augustine and Aquinas?", [1, 2], []),
@@ -409,6 +425,71 @@ struct EntityRecogniserTests {
     func aComparisonAsksItsSidesAndNotWhatTheyAreComparedOn(
         question: String, sources: Set<Int>, traditions: Set<Int>
     ) {
+        let found = Self.shelf.recognise(question)
+        #expect(Set(found.sourceIds) == sources)
+        #expect(Set(found.traditionIds) == traditions)
+    }
+
+    @Test(arguments: [
+        "According to {A}, what is {T}?",
+        "What did {A} say about {T}?",
+        "What is {A}'s view of {T}?",
+        "{A} on {T}.",
+        "Explain {A}'s teaching on {T}.",
+    ], [
+        "grace",
+        "Augustine",
+        "what Augustine taught",
+        "St. Augustine on grace",
+    ])
+    func oneQuestionAfterAnotherIsAskedOfWhoeverEachNames(first: String, topic: String) {
+        let asked = first
+            .replacingOccurrences(of: "{A}", with: "Luther")
+            .replacingOccurrences(of: "{T}", with: topic)
+        for second in [
+            "And what does {B} say about it?",
+            "What did {B} teach about Aquinas?",
+            "What about {B}?",
+            "And {B}'s?",
+            "According to {B}?",
+            "Does {B} agree?",
+            "How does that differ from {B}'s view?",
+        ] {
+            let question = asked + " " + second.replacingOccurrences(of: "{B}", with: "Calvin")
+            let found = Self.shelf.recognise(question)
+            #expect(Set(found.sourceIds) == [1, 2, 16], "\(question)")
+            #expect(found.traditionIds.isEmpty, "\(question)")
+        }
+        // Whoever these name is only spoken of.
+        for other in [
+            "Who was Aquinas?",
+            "Did he know Aquinas?",
+            "Was Aquinas right?",
+            "And what about baptism?",
+            "What does the Bible say about it?",
+        ] {
+            for question in [asked + " " + other, other + " " + asked] {
+                let found = Self.shelf.recognise(question)
+                #expect(Set(found.sourceIds) == [1, 2], "\(question)")
+                #expect(found.traditionIds.isEmpty, "\(question)")
+            }
+        }
+    }
+
+    @Test(arguments: [
+        ("According to Luther, what is grace? And what does Calvin say about it?", [1, 2, 16], []),
+        ("According to Luther what is grace and what does Calvin say about it", [1, 2, 16], []),
+        ("According to Luther, what did Augustine teach about grace?", [1, 2], []),
+        ("According to Luther, what is grace? And what do Catholics say?", [1, 2], [1]),
+        ("According to Luther, what is grace? What does the Westminster Confession say?", [1, 2, 7], []),
+        ("What does Luther say about St. Augustine? And Calvin?", [1, 2, 16], []),
+        ("Compare Luther and Calvin on Augustine. Who is right?", [1, 2, 16], []),
+        ("Compare Luther and Calvin on grace. What did Aquinas teach?", [1, 2, 6, 16], []),
+        ("What is grace in Luther? And in Calvin?", [1, 2, 16], []),
+        ("What did Luther say about grace versus Catholic teaching? Explain it simply.", [1, 2], []),
+        ("I've been reading Augustine. What does Luther say about grace?", [1, 2], []),
+    ] as [(String, Set<Int>, Set<Int>)])
+    func eachPartOfAQuestionKeepsItsOwnAuthor(question: String, sources: Set<Int>, traditions: Set<Int>) {
         let found = Self.shelf.recognise(question)
         #expect(Set(found.sourceIds) == sources)
         #expect(Set(found.traditionIds) == traditions)

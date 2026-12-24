@@ -345,6 +345,43 @@ class EntityRecogniser {
     'where', 'which', 'while', 'who', 'why',
   };
 
+  /// What a question puts first: "what does", "how is".
+  static const _questioning = {
+    'how', 'what', 'when', 'where', 'which', 'who', 'why',
+  };
+  static const _putting = {..._asking, 'are', 'is', 'was', 'were'};
+
+  /// What puts a question, or what somebody said, inside something else: "on
+  /// what Augustine taught".
+  static const _telling = {..._questioning, 'that', 'whether'};
+
+  /// What stands for something said before: "how does that differ from…".
+  static const _pronouns = {
+    'he', 'her', 'him', 'his', 'it', 'she', 'that', 'their', 'them', 'these',
+    'they', 'this', 'those',
+  };
+
+  /// What a part of a question may put before the name it is about.
+  static const _opening = {
+    ..._leadIns, ..._joiners, ..._putting,
+    'also', 'but', 'describe', 'explain', 'how', 'me', 'now', 'same',
+    'summarise', 'summarize', 'tell', 'then',
+  };
+
+  /// Words a full stop shortens and doesn't end.
+  static const _shortened = {
+    'abp', 'bp', 'cf', 'ch', 'chas', 'cor', 'dr', 'eph', 'etc', 'fr',
+    'gal', 'gen', 'geo', 'heb', 'jas', 'jno', 'jr', 'matt', 'mr', 'mrs', 'mt',
+    'pp', 'prof', 'ps', 'q', 'rev', 'rom', 'sr', 'st', 'sts', 'thos',
+    'tim', 'vol', 'vs', 'wm',
+  };
+
+  /// What leads on to the word after it: "Augustine's view of what…".
+  static const _leading = {
+    ..._abouts, ..._clauses, ..._towards,
+    'against', 'at', 'by', 'for', 'in', 'into', 'of', 'upon',
+  };
+
   /// Where a name in a question must have ended.
   static const _breaks = {..._clauses, ..._doing, ..._joiners, ..._towards};
 
@@ -445,11 +482,61 @@ class EntityRecogniser {
 
   /// The word before [at], past a title: "does" in "what does St Augustine…".
   static String _wordBefore(List<String> question, int at) {
+    final i = _indexBefore(question, at);
+    return i < 0 ? '' : question[i];
+  }
+
+  static int _indexBefore(List<String> question, int at) {
     var i = at - 1;
     while (i >= 0 && _titles.contains(question[i])) {
       i--;
     }
-    return i < 0 ? '' : question[i];
+    return i;
+  }
+
+  /// Whom a part of a question gives the words by starting with them: "Luther
+  /// on grace.", "And Calvin's view?", "What about Calvin?" and "What is grace
+  /// in Luther?". Anybody else named in it is only spoken of: "Who was
+  /// Augustine?"
+  static List<_Naming> _openingOf(List<String> question, List<_Naming> people,
+      bool Function(int at) isSpeaking) {
+    if (people.isEmpty) return const [];
+    var at = 0;
+    while (at < question.length && _opening.contains(question[at]) ||
+        // "What about Calvin?", and not "And about Calvin?"
+        at > 0 &&
+            at < question.length &&
+            question[at] == 'about' &&
+            const {'how', 'what'}.contains(question[at - 1])) {
+      at++;
+    }
+    if (people.first.start != at) {
+      final last = people.last;
+      return people.length == 1 &&
+              last.end == question.length &&
+              const {'for', 'in'}.contains(_wordBefore(question, last.start))
+          ? [last]
+          : const [];
+    }
+    final listed = <_Naming>[];
+    while (true) {
+      final next = people.where((n) => n.start == at).firstOrNull;
+      if (next == null) break;
+      listed.add(next);
+      at = next.end;
+      while (at < question.length &&
+          (_joiners.contains(question[at]) ||
+              _towards.contains(question[at]) ||
+              _titles.contains(question[at]))) {
+        at++;
+      }
+    }
+    final isTheirs = at == question.length ||
+        const {'instead', 'then', 'too'}.contains(question[at]) ||
+        _abouts.contains(question[at]) ||
+        isSpeaking(at) ||
+        _doing.contains(question[at]) && !_isPlain(question[at - 1]);
+    return isTheirs ? listed : const [];
   }
 
   /// Finds whose answer a question wants among the people and the works it
@@ -476,13 +563,82 @@ class EntityRecogniser {
   ///
   /// The answer holds the words of the voices, and null when the question
   /// names no person and every name in it counts.
-  Set<String>? _voices(
-      List<String> question, List<_Naming> namings, List<_Span> bibles) {
+  ///
+  /// A question of more than one [_parts] is asked part by part: "According to
+  /// Luther, what is grace? And what does Calvin say?" gives Luther the first
+  /// and not the second. Where no part says whose answer it wants, the whole of
+  /// it is read as one.
+  Set<String>? _voices(String query) {
+    final question = _questionWords(query);
+    if (!_namings(question).any((n) => n.isPerson)) return null;
+    final parts = _parts(query);
+    final words = <String>{};
+    if (parts.length > 1) {
+      for (final part in parts) {
+        words.addAll(_voicesIn(part, isPart: true, goesOn: words.isNotEmpty));
+      }
+    }
+    return words.isEmpty ? _voicesIn(question) : words;
+  }
+
+  /// What a question asks, one thing after another: its sentences, and "and
+  /// what does Calvin say?" by itself where it follows something else.
+  static List<List<String>> _parts(String query) {
+    final sentences = <String>[];
+    var from = 0;
+    for (var at = 0; at < query.length; at++) {
+      final mark = query[at];
+      final ends = '?!;\n'.contains(mark) ||
+          mark == '.' &&
+              (at + 1 == query.length || query[at + 1].trim().isEmpty) &&
+              !_isShortened(query.substring(from, at));
+      if (!ends) continue;
+      sentences.add(query.substring(from, at));
+      from = at + 1;
+    }
+    sentences.add(query.substring(from));
+
+    final parts = <List<String>>[];
+    for (final sentence in sentences) {
+      final words = _questionWords(sentence);
+      String word(int at) => at < words.length ? words[at] : '';
+      var start = 0;
+      for (var at = 1; at < words.length; at++) {
+        if (!_joiners.contains(words[at]) && words[at] != 'but') continue;
+        final next = word(at + 1);
+        if (_putting.contains(next) ||
+            _questioning.contains(next) &&
+                (_putting.contains(word(at + 2)) || word(at + 2) == 'about')) {
+          parts.add(words.sublist(start, at));
+          start = at;
+        }
+      }
+      if (start < words.length) parts.add(words.sublist(start));
+    }
+    return parts;
+  }
+
+  /// Whether the full stop after [text] only shortens a word: "St. Augustine".
+  static bool _isShortened(String text) {
+    final word = _words(text.length > 12 ? text.substring(text.length - 12) : text)
+        .lastOrNull;
+    return word == null ||
+        _shortened.contains(word) ||
+        word.length == 1 && !'0123456789'.contains(word);
+  }
+
+  /// The words of one part of a question ([isPart]), or of the whole of it, that
+  /// say whose answer it wants. [goesOn] where a part before it said so too.
+  Set<String> _voicesIn(List<String> question,
+      {bool isPart = false, bool goesOn = false}) {
+    final namings = _namings(question);
+    final bibles = [for (final bible in _bibles) ...bible.namedIn(question)];
     final people = [
       for (final naming in namings)
         if (naming.isPerson) naming,
     ];
-    if (people.isEmpty) return null;
+    // Where the first of them is named, or the end of a part that names nobody.
+    final firstStart = people.isEmpty ? question.length : people.first.start;
 
     String word(int at) =>
         at >= 0 && at < question.length ? question[at] : '';
@@ -654,7 +810,11 @@ class EntityRecogniser {
       if (asked.isNotEmpty && _ownVerbs.contains(word(at))) {
         final from = asked.reduce(math.max);
         final between = [for (var i = from; i < at; i++) i];
-        if (!between.any((i) => _clauses.contains(word(i)) || isSpeaking(i))) {
+        // "How does Luther's view of what Augustine taught differ" is too.
+        final isView = _sayings.contains(word(from));
+        if (!between.any((i) => isView
+            ? _asking.contains(word(i)) || _comparing.contains(word(i))
+            : _clauses.contains(word(i)) || isSpeaking(i))) {
           return true;
         }
       }
@@ -700,8 +860,21 @@ class EntityRecogniser {
       // "View" in "Luther's view of grace, Calvin's view of works and…".
       String? noun;
       var opened = start;
-      // Whether the side is how somebody does something: "how Luther reads".
-      var isHow = false;
+      // Whether the side is what somebody says or how they do something: "how
+      // Luther reads".
+      String? asks;
+      // Where a question first stands in what the side is about: "Luther on
+      // what Augustine taught". Whoever it asks is discussed.
+      int? nested;
+
+      /// The "what" or "how" that whoever is named at [at] comes after.
+      int? askedAt(int at) {
+        var i = at - 1;
+        while (i >= start && _titles.contains(word(i))) {
+          i--;
+        }
+        return i >= start && const {'how', 'what'}.contains(word(i)) ? i : null;
+      }
 
       int past(int at) {
         var i = at;
@@ -748,9 +921,34 @@ class EntityRecogniser {
         return false;
       }
 
+      /// Whether the other side still comes after [at].
+      bool leadsOnLater(int at) {
+        for (var i = at + 1; i < question.length; i++) {
+          if (word(i) == 'with' && (leadsToWords(i) || leadsToSource(i)) ||
+              word(i) == 'to' && leadsToWords(i)) {
+            return true;
+          }
+        }
+        // "…and Calvin's?"
+        final last = people.last;
+        return isJoinedLater(at) ||
+            last.start > at &&
+                last.end == question.length &&
+                !_isPlain(word(last.end - 1)) &&
+                _joiners.contains(_wordBefore(question, last.start));
+      }
+
       /// Whether the other side begins after the word at [at].
       bool divides(int at) {
         if (!const {'with', 'to'}.contains(word(at))) return false;
+        // "Compare Luther and Calvin on Augustine's reply to what Pelagius
+        // taught."
+        if (discussed != null &&
+            discussed.end == at - 1 &&
+            !_isPlain(word(discussed.end - 1)) &&
+            (sources + begins.length > 1 || leadsOnLater(at))) {
+          return false;
+        }
         if (leadsToWords(at)) return true;
         // "The difference between Luther's debt to Augustine and Calvin's",
         // "what Luther taught about Augustine's letters to Jerome and what
@@ -775,6 +973,13 @@ class EntityRecogniser {
                 !opensSubject(at);
       }
 
+      /// Whether whoever is joined on at [joiner] only makes a list of whom a
+      /// question in the subject asks: "on what Augustine and Pelagius taught".
+      /// Two sides that are there already need no other either.
+      bool isDiscussed(int joiner) =>
+          begins.isNotEmpty ||
+          nested != null && nested < joiner && discussed?.end == joiner;
+
       for (var at = start; at < question.length;) {
         final person = people.where((n) => n.start == at).firstOrNull;
         if (person != null) {
@@ -786,8 +991,24 @@ class EntityRecogniser {
           // else between the two sides.
           final isPossessive = !_isPlain(word(person.end - 1));
           bool isOtherSide() {
-            if (says(person.end) && const {'how', 'what'}.contains(word(at - 1))) {
-              return true;
+            // "Compare what Luther says and what Calvin says", but not "on what
+            // Augustine taught" nor "on what Augustine taught and what Pelagius
+            // taught", which is all one subject.
+            final asked = askedAt(at);
+            if (asked != null) {
+              if (!says(person.end)) return false;
+              final isAlike = asks == word(asked) && nested == asked;
+              return _joiners.contains(word(asked - 1))
+                  ? isAlike ||
+                      sources + begins.length == 1 &&
+                          (nested == asked || !leadsOnLater(at))
+                  // In a list with its "and" still to come: "what Luther says,
+                  // what Calvin says and what Zwingli says".
+                  : isAlike &&
+                      (opened == asked - 1
+                          ? isSpeaking(opened)
+                          : !_leading.contains(word(asked - 1)) &&
+                              !isSpeaking(asked - 1));
             }
             if (isPossessive &&
                 noun != null &&
@@ -801,7 +1022,7 @@ class EntityRecogniser {
                     !_towards.contains(word(before))) {
               return false;
             }
-            if (says(person.end)) return true;
+            if (says(person.end)) return !isDiscussed(before);
             // Two sides are wanted, and nothing after this can be the other.
             return begins.isEmpty &&
                 !question.sublist(person.end).contains('with') &&
@@ -814,9 +1035,10 @@ class EntityRecogniser {
 
           if (!about || isOtherSide()) {
             addVoice(person);
-            if (sources == 0) isHow = word(before) == 'how';
+            if (sources == 0) asks = word(askedAt(at) ?? -1);
             sources++;
             about = false;
+            nested = null;
           } else {
             discussed = person;
             subjects.addAll([for (var i = at; i < person.end; i++) i]);
@@ -830,11 +1052,13 @@ class EntityRecogniser {
             (!about ||
                 sources == 1 &&
                     says(end) &&
-                    _joiners.contains(_wordBefore(question, at)))) {
+                    _joiners.contains(_wordBefore(question, at)) &&
+                    !isDiscussed(_indexBefore(question, at)))) {
           addWords(at, end);
-          if (sources == 0) isHow = _wordBefore(question, at) == 'how';
+          if (sources == 0) asks = word(askedAt(at) ?? -1);
           sources++;
           about = false;
+          nested = null;
           at = end;
           continue;
         }
@@ -844,11 +1068,12 @@ class EntityRecogniser {
           about = false;
           discussed = null;
           noun = null;
+          nested = null;
         } else if (sources > 0 &&
             (opensSubject(at) ||
                 const {'to', 'with'}.contains(word(at)) ||
                 isSpeaking(at) && !_sayings.contains(word(at)) ||
-                isHow && !_breaks.contains(word(at)))) {
+                asks == 'how' && !_breaks.contains(word(at)))) {
           // At a verb too: "how Luther and Calvin interpret Augustine", where
           // whatever comes after "how" and the names is one.
           if (!about) {
@@ -862,15 +1087,27 @@ class EntityRecogniser {
           }
           about = true;
         }
-        if (about) subjects.add(at);
+        if (about) {
+          subjects.add(at);
+          if (const {'how', 'what'}.contains(word(at))) nested ??= at;
+        }
         at++;
       }
       return begins;
     }
 
+    // "According to Luther" gives him everything else in it.
+    final accorded = people.where((naming) {
+      var before = naming.start - 1;
+      while (_leadIns.contains(word(before))) {
+        before--;
+      }
+      return word(before) == 'to' && word(before - 1) == 'according';
+    }).toList();
+    accorded.forEach(addVoice);
+
     // Traditions and works that say something before anybody is named.
-    final first = people.first;
-    for (var i = 0; i < first.start; i++) {
+    for (var i = 0; i < firstStart && accorded.isEmpty; i++) {
       if (!_doing.contains(word(i)) || _abouts.contains(word(i))) continue;
       var start = clause(i);
       while (_leadIns.contains(word(start))) {
@@ -887,15 +1124,18 @@ class EntityRecogniser {
     }
     final spokenFor = spoken > 0;
 
-    // "According to Luther" gives him everything else in the question.
-    final accorded = people.where((naming) {
-      var before = naming.start - 1;
-      while (_leadIns.contains(word(before))) {
-        before--;
+    /// Whether what [naming] says is only what somebody else is asked about:
+    /// "Luther and Calvin on what Augustine and Pelagius taught".
+    bool isTold(_Naming naming) {
+      var at = _indexBefore(question, naming.start);
+      while (_joiners.contains(word(at))) {
+        final other = people.where((n) => n.end == at).firstOrNull;
+        if (other == null) return false;
+        at = _indexBefore(question, other.start);
       }
-      return word(before) == 'to' && word(before - 1) == 'according';
-    }).toList();
-    accorded.forEach(addVoice);
+      return _telling.contains(word(at)) &&
+          [for (var i = 0; i < at; i++) i].any(opensSubject);
+    }
 
     // People who are given the words. "Compare Calvin with Luther on grace"
     // gives them to both, and so does "on Augustine, compare Calvin with
@@ -906,8 +1146,8 @@ class EntityRecogniser {
     final comparesAll = firstCompared != null &&
         accorded.isEmpty &&
         !question.sublist(0, firstCompared.start).any(_asking.contains) &&
-        (compares < first.start ||
-            question.sublist(0, first.start).any(_abouts.contains));
+        (compares < firstStart ||
+            question.sublist(0, firstStart).any(_abouts.contains));
     var begins = const <int>[];
     if (comparesAll) {
       subjects.addAll([for (var i = 0; i < compares; i++) i]);
@@ -919,7 +1159,9 @@ class EntityRecogniser {
       final asked = _asking.contains(before);
       if (voices.isEmpty && !spokenFor) {
         if (asked ||
-            isSpeaking(naming.end) && word(naming.end + 1) != 'by' ||
+            isSpeaking(naming.end) &&
+                word(naming.end + 1) != 'by' &&
+                !isTold(naming) ||
             before == 'by') {
           addVoice(naming);
         }
@@ -930,24 +1172,29 @@ class EntityRecogniser {
         addVoice(naming);
       }
     }
-    if (voices.isEmpty && !comparesAll) {
+    if (voices.isEmpty && !comparesAll && isPart) {
+      _openingOf(question, people, isSpeaking).forEach(addVoice);
+    } else if (voices.isEmpty && !comparesAll) {
       // "Luther on Augustine and Calvin" asks Luther, and "what do Catholics
       // say about Luther and Calvin?" asks neither.
-      final about = subject(spokenFor ? spoken : first.end);
+      final about = subject(spokenFor ? spoken : people.first.end);
       final others = people.where((n) => n.start < about);
       (others.isEmpty && !spokenFor ? people : others).toList()
           .forEach(addVoice);
     }
 
     // "…and what do Catholics say about it?"
-    for (var i = first.start; i < question.length; i++) {
+    for (var i = isPart ? 0 : firstStart; i < question.length; i++) {
       if (!_asking.contains(word(i))) continue;
       var start = i + 1;
       while (_leadIns.contains(word(start))) {
         start++;
       }
       final end = source(start);
-      if (end != null && _doing.contains(word(end))) addWords(start, end);
+      if (end != null &&
+          (_doing.contains(word(end)) || isPart && end == question.length)) {
+        addWords(start, end);
+      }
     }
 
     /// Takes in whoever a voice is set against.
@@ -970,7 +1217,12 @@ class EntityRecogniser {
         while (_leadIns.contains(word(against))) {
           against++;
         }
-        if (!(isOfVoice(at, against) ?? question[at] == 'unlike')) continue;
+        // "And how does that differ from Calvin's view?" is still theirs.
+        if (!(isOfVoice(at, against) ??
+            (question[at] == 'unlike' ||
+                goesOn && question.sublist(0, at).any(_pronouns.contains)))) {
+          continue;
+        }
         operand(after,
             anyTitle: _setting.contains(question[at]) &&
                 voices.any((n) => n.end == at));
@@ -1010,7 +1262,8 @@ class EntityRecogniser {
         if (!_comparing.contains(word(verb))) verb--;
         if (_comparing.contains(word(verb)) ||
             const {'than', 'versus', 'vs'}.contains(word(before))) {
-          operand(clause(_comparing.contains(word(verb)) ? verb : before));
+          final at = _comparing.contains(word(verb)) ? verb : before;
+          if (isOfVoice(at, voice.start) != true) operand(clause(at));
         } else if (compares >= 0 && compares < before) {
           operand(compares + 1);
         }
@@ -1253,8 +1506,7 @@ class EntityRecogniser {
     final words = _questionWords(query);
     final namings = _namings(words);
     final bibles = [for (final bible in _bibles) (bible, bible.namedIn(words))];
-    final voices = _voices(
-        words, namings, [for (final (_, named) in bibles) ...named]);
+    final voices = _voices(query);
     bool isVoice(String token) => voices == null || voices.contains(token);
 
     // A name given in full wins its words: "Eastern Catholic" is one

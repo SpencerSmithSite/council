@@ -439,6 +439,11 @@ void main() {
         'Noah Webster',
         'infant baptism',
         'grace versus free will',
+        'what Augustine taught about grace',
+        'how Augustine understood predestination',
+        'what Augustine and Aquinas taught',
+        "Augustine's reply to what Aquinas taught",
+        'whether Augustine was right',
       ];
       for (final (a, b, sources) in [
         ('Luther', 'Calvin', {1, 2, 16}),
@@ -570,6 +575,61 @@ void main() {
           <int>{}
         ),
         (
+          'Compare what Luther and Calvin think about how Augustine understood predestination',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare Luther and Calvin on what Augustine taught and what Aquinas taught',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare Luther with Calvin on what Augustine and Aquinas taught',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare Luther and Calvin on what Catholics teach',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare Luther and Calvin on what the Westminster Confession says',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare Luther and Calvin on grace with what Augustine taught',
+          {1, 2, 3, 4, 16},
+          <int>{}
+        ),
+        (
+          'Compare Luther on grace with what Augustine taught',
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          'Compare what Luther says about grace, what Calvin says about it and what Aquinas says about it',
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          'Do Luther and Calvin agree on what Augustine taught?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Luther on what Augustine taught',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'Catholic teaching according to Luther',
+          {1, 2},
+          <int>{}
+        ),
+        (
           'Compare Luther on Augustine and Aquinas',
           {1, 2},
           <int>{}
@@ -596,6 +656,112 @@ void main() {
         ),
         (
           'What did Augustine teach according to Luther?',
+          {1, 2},
+          <int>{}
+        ),
+      ]) {
+        final found = shelf.recognise(question);
+        expect(found.sourceIds, sources, reason: question);
+        expect(found.traditionIds, traditions, reason: question);
+      }
+    });
+
+    test('one question after another is asked of whoever each names', () {
+      const firsts = [
+        'According to {A}, what is {T}?',
+        'What did {A} say about {T}?',
+        "What is {A}'s view of {T}?",
+        '{A} on {T}.',
+        "Explain {A}'s teaching on {T}.",
+      ];
+      const seconds = [
+        'And what does {B} say about it?',
+        'What did {B} teach about Aquinas?',
+        'What about {B}?',
+        "And {B}'s?",
+        'According to {B}?',
+        'Does {B} agree?',
+        "How does that differ from {B}'s view?",
+      ];
+      // Whoever these name is only spoken of.
+      const others = [
+        'Who was Aquinas?',
+        'Did he know Aquinas?',
+        'Was Aquinas right?',
+        'And what about baptism?',
+        'What does the Bible say about it?',
+      ];
+      for (final first in firsts) {
+        for (final topic in [
+          'grace',
+          'Augustine',
+          'what Augustine taught',
+          'St. Augustine on grace',
+        ]) {
+          final asked =
+              first.replaceAll('{A}', 'Luther').replaceAll('{T}', topic);
+          for (final second in seconds) {
+            only('$asked ${second.replaceAll('{B}', 'Calvin')}', {1, 2, 16});
+          }
+          for (final other in others) {
+            only('$asked $other', luther);
+            only('$other $asked', luther);
+          }
+        }
+      }
+      for (final (question, sources, traditions) in [
+        (
+          'According to Luther, what is grace? And what does Calvin say about it?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'According to Luther what is grace and what does Calvin say about it',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'According to Luther, what did Augustine teach about grace?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'According to Luther, what is grace? And what do Catholics say?',
+          {1, 2},
+          {1}
+        ),
+        (
+          'According to Luther, what is grace? What does the Westminster Confession say?',
+          {1, 2, 7},
+          <int>{}
+        ),
+        (
+          'What does Luther say about St. Augustine? And Calvin?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare Luther and Calvin on Augustine. Who is right?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare Luther and Calvin on grace. What did Aquinas teach?',
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          'What is grace in Luther? And in Calvin?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'What did Luther say about grace versus Catholic teaching? Explain it simply.',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          "I've been reading Augustine. What does Luther say about grace?",
           {1, 2},
           <int>{}
         ),

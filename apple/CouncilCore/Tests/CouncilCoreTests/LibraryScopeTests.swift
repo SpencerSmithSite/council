@@ -198,6 +198,8 @@ private func fixture() throws -> DatabaseQueue {
             "Compare Calvin and Aquinas on Augustine",
             "Compare what Calvin says about Augustine with what Aquinas says about him",
             "How do Calvin and Aquinas compare on Augustine?",
+            "Compare Calvin and Aquinas on what Augustine taught about grace",
+            "According to Calvin, what is grace? And what does Aquinas say?",
             "How does Calvin's view of Augustine differ from Aquinas's?",
         ] {
             #expect(try await authors(question, retrieval) == ["John Calvin", "Thomas Aquinas"], "\(question)")
