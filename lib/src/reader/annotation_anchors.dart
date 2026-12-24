@@ -503,11 +503,10 @@ class PassageAnchors {
   /// [_search] chooses, so long as it spans between half and twice the quote's
   /// letters; anything else is something else that happens to start or end
   /// the same way. With no such pair, one of them alone is taken and the other
-  /// end put the quote's length away: the opening, unless there is none, or it
-  /// stands inside a segment where the closing stands at the end of one. A
-  /// highlight is whole segments, so there the closing is the better witness:
-  /// a paragraph that began with a stray footnote stays where it is when the
-  /// note is moved away from it.
+  /// end put the quote's length away: the opening, unless what the closing gives
+  /// has more of the quote's runs of three letters. So a paragraph that began
+  /// with a stray footnote stays where it is when the note is moved away, and
+  /// so does one that ended with it.
   ///
   /// A quote with a gap leaves out what was skipped, so the most it spans is
   /// judged by the letters its old offsets took in, if that is more.
@@ -540,7 +539,6 @@ class PassageAnchors {
     }
     var best = _best(pairs, near);
     if (best == null) {
-      final (starts, ends) = _bounds;
       final opens = _best([
         for (final headAt in heads)
           (headAt, headAt + span > hay.length ? hay.length : headAt + span)
@@ -552,11 +550,13 @@ class PassageAnchors {
             tailAt + tail.length
           )
       ], near);
-      best = closes != null &&
-              (opens == null ||
-                  (!starts.contains(opens.$1) && ends.contains(closes.$2)))
-          ? closes
-          : opens;
+      best = opens ?? closes;
+      if (opens != null && closes != null) {
+        final quote = [for (final piece in pieces) ...piece];
+        int has((int, int) range) =>
+            _shared(hay.sublist(range.$1, range.$2), quote);
+        if (has(closes) > has(opens)) best = closes;
+      }
     }
     if (best == null) return null;
     return (letters.at[best.$1], letters.at[best.$2 - 1] + 1);

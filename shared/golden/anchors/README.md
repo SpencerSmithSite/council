@@ -134,12 +134,11 @@ passage), and `result` one of
    as in 5. If there are none, take the best (as in 5) of the head occurrences,
    each with the end `span` letters later (capped at the passage's letters), and
    the best of the tail occurrences, each with the start `span` letters earlier
-   (floored at 0). The head's is the result, unless there is none, or its start is
-   no segment's first letter while the tail's end is the end of some segment's
-   letters: then it is the tail's. A highlight is whole segments, so an opening
-   found in the middle of one is likely words that were moved, such as a footnote
-   that stood at the front of the paragraph. Nothing found: `lost`. Collection
-   order: heads outer, tails inner.
+   (floored at 0). With both, the result is the one that shares more runs of three
+   letters with the pieces' letters, one piece after another (`shared` in rule 4),
+   and the head's when they share as many: the other end is likely words that were
+   moved, such as a footnote that stood at the front of the paragraph or after it.
+   Nothing found: `lost`. Collection order: heads outer, tails inner.
 7. **Snap.** The letter range becomes UTF-16 offsets (first letter's offset,
    one past the last letter's), then the first and last segments overlapping
    it give `[first.start, last.end]`. None: `lost`. Equal to the stored

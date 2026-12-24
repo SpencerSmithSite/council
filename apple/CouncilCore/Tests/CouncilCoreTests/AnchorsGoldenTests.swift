@@ -70,7 +70,7 @@ enum GoldenAnchors {
 struct AnchorsGoldenTests {
     @Test func fixtureIsPresent() {
         let cases = GoldenAnchors.cases
-        // 47 written by hand, plus one per unit the catechism errata correct
+        // 50 written by hand, plus one per unit the catechism errata correct
         // (tools/data/catechism_errata.json), made from highlights saved on
         // the text before the fixes. Counted apart so that new errata cases
         // do not need this line changed in step.
@@ -78,7 +78,7 @@ struct AnchorsGoldenTests {
         // their reference.
         let errata = cases.filter { $0.id.hasPrefix("catechism-errata-") }
         let verses = cases.filter { $0.id.hasPrefix("verses-") && $0.id != "verses-shift" }
-        #expect(cases.count - errata.count - verses.count == 47)
+        #expect(cases.count - errata.count - verses.count == 50)
         #expect(verses.count >= 20)
         #expect(errata.count >= 56)
         #expect(Set(cases.map(\.id)).count == cases.count)
