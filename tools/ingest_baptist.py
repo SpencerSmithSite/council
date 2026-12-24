@@ -59,14 +59,13 @@ import subprocess
 import sys
 from pathlib import Path
 
+import units_file
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "baptist"
 UNITS = ROOT / "tools" / "data" / "baptist_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 WIKISOURCE_PAGE = "1689 Baptist Confession of Faith"
 WIKISOURCE_API = (
@@ -115,14 +114,13 @@ PROOF_RE = re.compile(r"^\(.*\)$", re.S)
 
 def run(url, path):
     path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists():
+    if units_file.is_whole(path):
         print(f"  cached   {path.name}")
         return
     print(f"  fetching {path.name}")
-    result = subprocess.run(
+    result = units_file.download(
         ["curl", "-fsSL", "--max-time", "180", "-A", USER_AGENT,
-         url, "-o", str(path)],
-        capture_output=True)
+         url], path)
     if result.returncode != 0:
         sys.exit(f"FAILED {path.name}: curl exit {result.returncode}")
 
@@ -389,10 +387,7 @@ def main():
         "units": units,
     }
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    with open(UNITS, "w") as handle:
-        json.dump([document], handle, indent=2)
-        handle.write("\n")
+    units_file.write(UNITS, [document])
     print(f"\nWrote {UNITS}")
 
 

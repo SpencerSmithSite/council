@@ -48,18 +48,16 @@ that is not the document.
 import argparse
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
+
+import units_file
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "westminster"
 UNITS = ROOT / "tools" / "data" / "westminster_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 PAGE = "Confession of Faith Ratification Act 1690"
 API = ("https://en.wikisource.org/w/api.php?action=parse&page="
@@ -125,14 +123,13 @@ def roman_to_int(value):
 def fetch():
     CACHE.mkdir(parents=True, exist_ok=True)
     path = CACHE / "act1690.json"
-    if path.exists():
+    if units_file.is_whole(path):
         print(f"  cached   {path.name}")
         return
     print(f"  fetching {path.name}")
-    result = subprocess.run(
+    result = units_file.download(
         ["curl", "-fsSL", "--max-time", "120", "-A", USER_AGENT,
-         API, "-o", str(path)],
-        capture_output=True)
+         API], path)
     if result.returncode != 0:
         sys.exit(f"FAILED: curl exit {result.returncode}")
 
@@ -203,12 +200,16 @@ def parse(wikitext):
             sys.exit(
                 f"REFUSED: chapter {number} ({title}) parsed "
                 f"{len(numbers)} paragraphs, expected {EXPECTED[number]}.")
-        missing = sorted(set(range(1, max(numbers) + 1)) - set(numbers))
+        missing = sorted(set(range(1, EXPECTED[number] + 1)) - set(numbers))
         if missing:
             sys.exit(
                 f"REFUSED: chapter {number} ({title}) is missing paragraph(s) "
                 f"{missing}. The transcription marks some numbers in bold and "
                 f"some as bare digits; the parser is matching only one form.")
+        # With the count right and none missing, only the order can be wrong.
+        if numbers != sorted(numbers):
+            sys.exit(f"REFUSED: chapter {number} ({title}) has its paragraphs "
+                     f"out of order: {numbers}.")
 
         for paragraph in paragraphs:
             content = clean("\n".join(paragraph["lines"]))
@@ -269,10 +270,7 @@ def main():
         "units": units,
     }
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    with open(UNITS, "w") as handle:
-        json.dump([document], handle, indent=2)
-        handle.write("\n")
+    units_file.write(UNITS, [document])
     print(f"\nWrote {UNITS}")
 
 

@@ -48,21 +48,20 @@ numbered points are set as paragraphs.
 
 import argparse
 import html
-import json
 import re
 import subprocess
 import sys
 import time
 from pathlib import Path
 
+import ingest_gutenberg as gutenberg
+import units_file
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "catechisms"
 UNITS = ROOT / "tools" / "data" / "catechisms_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 DELAY_SECONDS = 2.0
 
 # Known errors in a source's transcription, fixed here and nowhere else.
@@ -200,7 +199,7 @@ WORKS = [
 def fetch():
     for work in WORKS:
         path = CACHE / work["cache"]
-        if path.exists():
+        if units_file.is_whole(path):
             print(f"  cached {work['id']}")
             continue
         result = subprocess.run(
@@ -328,7 +327,7 @@ def gutenberg_text(raw):
     end = re.search(r"\*\*\* ?END OF TH(?:E|IS) PROJECT GUTENBERG EBOOK", text)
     if not start or not end:
         raise SystemExit("Gutenberg START or END marker missing")
-    return text[start.end():end.start()]
+    return gutenberg.cut_end_matter(text[start.end():end.start()])
 
 
 LESSON = re.compile(r"^LESSON ([A-Z-]+)\n([A-Z][^\n]*)$", re.M)
@@ -485,10 +484,7 @@ def parse():
         print(f"  {work['id']}: {asked} questions, {len(units)} units, "
               f"{chars:,} chars")
         records.append({**work["record"], "units": units})
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    with open(UNITS, "w", encoding="utf-8") as handle:
-        json.dump(records, handle, indent=2, ensure_ascii=False)
-        handle.write("\n")
+    units_file.write(UNITS, records, ensure_ascii=False)
     print(f"\nWrote {UNITS.relative_to(ROOT)}")
 
 

@@ -124,8 +124,14 @@ if live="$(curl -fsS --max-time 15 "$MANIFEST_URL" 2>/dev/null)"; then
   live_version="$(field platforms.macos.version || field version || true)"
   live_build="$(field platforms.macos.build || field build || echo 0)"
   # The build counter is shared by every platform, so it has to pass the
-  # highest one published anywhere, not only the Mac's.
-  top_build="$(field build || echo 0)"
+  # highest one published anywhere, not only the Mac's. The top of the file
+  # speaks for the platforms that have no entry of their own, so each entry
+  # counts too.
+  top_build=0
+  for key in build platforms.{macos,ios,android,windows,linux}.build; do
+    published="$(field "$key" || true)"
+    [[ "$published" =~ ^[0-9]+$ ]] && (( published > top_build )) && top_build="$published"
+  done
   echo "updates.json offers the Mac $live_version ($live_build); highest build published: $top_build"
   stale=""
   newer_than "$version" "$build" "$live_version" "$live_build" ||

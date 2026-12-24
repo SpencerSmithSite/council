@@ -68,22 +68,19 @@ subdivisions is split at paragraphs, as `ingest_gutenberg.py` does.
 
 import argparse
 import hashlib
-import json
 import re
-import subprocess
 import sys
 import unicodedata
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import units_file
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "eebo"
 UNITS = ROOT / "tools" / "data" / "eebo_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 RAW = "https://raw.githubusercontent.com/textcreationpartnership/{id}/master/{id}.xml"
 PAGE = "https://github.com/textcreationpartnership/{id}"
@@ -799,8 +796,9 @@ def fetch(args):
         if dest.exists() and not args.force:
             continue
         url = RAW.format(id=work["tcp"])
-        subprocess.run(["curl", "-sSfL", "-A", USER_AGENT, "-o", str(dest), url],
-                       check=True)
+        result = units_file.download(["curl", "-sSfL", "-A", USER_AGENT, url], dest)
+        if result.returncode != 0:
+            sys.exit(f"FAILED {work['tcp']}: curl exit {result.returncode}")
         print(f"  {work['tcp']}  {hashlib.sha256(dest.read_bytes()).hexdigest()[:16]}")
 
 
@@ -813,8 +811,7 @@ def parse(args):
         print(f"  {work['tcp']}  {record['title']}: {len(record['units'])} units, "
               f"{chars:,} chars")
         records.append(record)
-    UNITS.write_text(json.dumps(records, ensure_ascii=False, indent=1) + "\n",
-                     encoding="utf-8")
+    units_file.write(UNITS, records, ensure_ascii=False, indent=1)
     print(f"wrote {UNITS.relative_to(ROOT)}")
 
 

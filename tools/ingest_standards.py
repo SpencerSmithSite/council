@@ -31,21 +31,18 @@ all. The Confession stays unprovenanced until a clean edition is found.
 """
 
 import argparse
-import json
 import re
-import subprocess
 import sys
 import time
 from pathlib import Path
+
+import units_file
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache"
 UNITS = ROOT / "tools" / "data" / "standards_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 # CCEL's robots.txt sets Crawl-delay: 10 for '*'. Honour it.
 DELAY_SECONDS = 10.0
@@ -61,6 +58,7 @@ SOURCES = [
         "collection": "Christian Classics Ethereal Library",
         "rights": "Public Domain",
         "parser": "catechism",
+        "count": 107,
     },
     {
         "cache": "ccel/westminster2.txt",
@@ -72,6 +70,7 @@ SOURCES = [
         "collection": "Christian Classics Ethereal Library",
         "rights": "Public Domain",
         "parser": "catechism",
+        "count": 196,
     },
     {
         "cache": "gutenberg/bcp29622.txt",
@@ -83,6 +82,7 @@ SOURCES = [
         "collection": "The Book of Common Prayer (Project Gutenberg 29622)",
         "rights": "Public domain in the United States",
         "parser": "articles",
+        "count": 39,
     },
 ]
 
@@ -134,11 +134,9 @@ def fetch(source):
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     print(f"  fetching {source['title']}")
-    result = subprocess.run(
+    result = units_file.download(
         ["curl", "-fsSL", "--max-time", "180", "-A", USER_AGENT,
-         source["url"], "-o", str(path)],
-        capture_output=True,
-    )
+         source["url"]], path)
     if result.returncode != 0:
         sys.exit(f"FAILED {source['title']}: curl exit {result.returncode}")
     time.sleep(DELAY_SECONDS)
@@ -161,13 +159,16 @@ def assert_rights(source, text):
         )
 
 
-def parse_catechism(text):
+def parse_catechism(text, count=None):
     """Pair each numbered question with its answer.
 
     Questions and answers are separate paragraphs and either may wrap over
     several lines, so lines are accumulated into whichever of the two is open.
     """
     units, number, question, answer, mode = [], None, [], [], None
+    colophon = list(CCEL_COLOPHON.finditer(text))
+    if colophon:
+        text = text[:colophon[-1].start()]
 
     def flush():
         if number is None:
@@ -205,21 +206,36 @@ def parse_catechism(text):
         (question if mode == "q" else answer).append(stripped)
 
     flush()
-    assert_complete(units)
+    assert_complete(units, count)
     return units
 
 
-def assert_complete(units):
-    """Refuse a document with holes in its numbering.
+# Whichever comes first: the ratification, where an edition prints it, or the
+# end of the file Gutenberg made.
+ARTICLES_END = re.compile(
+    r"THE RATIFICATION|^\W*End of (?:the )?Project Gutenberg"
+    r"|\*\*\*\s*END OF TH(?:E|IS) PROJECT GUTENBERG", re.M | re.I)
+
+# CCEL's own last line, printed straight after the last answer.
+CCEL_COLOPHON = re.compile(r"^\s*This document is from the Christian Classics", re.M)
+
+
+def assert_complete(units, count=None):
+    """Refuse a document with holes in its numbering, or one short of `count`.
 
     A catechism that parses cleanly and is missing seven questions looks
     entirely correct from the outside — the count is plausible, every unit is
-    well-formed, and nothing errors. Only the numbering shows it.
+    well-formed, and nothing errors. Only the numbering shows it — and a
+    first or last question that went missing leaves no gap, so the count is
+    given and not read off what was found.
     """
     numbers = [u["number"] for u in units]
-    if not numbers:
-        return
-    expected = set(range(min(numbers), max(numbers) + 1))
+    if len(numbers) != len(set(numbers)):
+        sys.exit("REFUSED: a number appears twice")
+    expected = set(range(1, (count or max(numbers, default=0)) + 1))
+    if set(numbers) - expected:
+        sys.exit(f"REFUSED: numbered past {count}: "
+                 f"{sorted(set(numbers) - expected)[:12]}")
     missing = sorted(expected - set(numbers))
     if missing:
         sys.exit(
@@ -229,7 +245,7 @@ def assert_complete(units):
         )
 
 
-def parse_articles(text):
+def parse_articles(text, count=39):
     """Carve the Articles of Religion out of the prayer book.
 
     The Articles are one section of a 1.2 MB volume, so the section is bounded
@@ -243,8 +259,13 @@ def parse_articles(text):
     if start < 0:
         sys.exit("REFUSED Thirty-Nine Articles: section heading not found")
 
-    end = text.find("THE RATIFICATION", start)
-    body = text[start:end if end > 0 else len(text)]
+    body = text[start:]
+
+    # The book ends with the Articles, and Gutenberg's own pages follow it.
+    end = ARTICLES_END.search(body)
+    if not end:
+        sys.exit("REFUSED Thirty-Nine Articles: the end was not found")
+    body = body[:end.start()]
 
     matches = list(ARTICLE_RE.finditer(body))
     units = []
@@ -260,9 +281,7 @@ def parse_articles(text):
             "content": content,
         })
 
-    assert_complete(units)
-    if len(units) != 39:
-        sys.exit(f"REFUSED Thirty-Nine Articles: parsed {len(units)}, not 39")
+    assert_complete(units, count)
     return units
 
 
@@ -287,7 +306,7 @@ def main():
 
         text = path.read_text(encoding="utf-8", errors="replace")
         assert_rights(source, text)
-        units = PARSERS[source["parser"]](text)
+        units = PARSERS[source["parser"]](text, source["count"])
 
         chars = sum(len(u["content"]) for u in units)
         print(f"{source['title']:42} {len(units):4} units  {chars:7} chars")
@@ -306,10 +325,7 @@ def main():
             "units": units,
         })
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    with open(UNITS, "w") as handle:
-        json.dump(documents, handle, indent=2)
-        handle.write("\n")
+    units_file.write(UNITS, documents)
     print(f"\nWrote {UNITS}")
 
 

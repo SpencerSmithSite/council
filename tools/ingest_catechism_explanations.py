@@ -16,7 +16,6 @@ Small Catechism", because it is the wording the explanation quotes.
 """
 
 import argparse
-import json
 import re
 import sys
 from datetime import date
@@ -26,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import ingest_gutenberg as gutenberg  # noqa: E402
 from ingest_catechisms import title_case  # noqa: E402
+import units_file  # noqa: E402
 
 UNITS = gutenberg.ROOT / "tools" / "data" / "catechism_explanations_units.json"
 
@@ -252,7 +252,7 @@ def parse():
         chars = sum(len(u["content"]) for u in record["units"])
         print(f"  {record['title']:<60} {len(record['units']):>4} units  "
               f"{chars:>8,} chars")
-    UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

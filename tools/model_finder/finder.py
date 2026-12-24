@@ -246,7 +246,22 @@ def discover(work):
         if tier is None:
             skipped.append({"base": base["id"], "why": "larger than every tier"})
             continue
+        # Sized again at the context it would be given, which can put it past the
+        # tier that a short one fitted. Then it belongs to the tier above.
         build["ramMB"] = ram_mb(build, tier["maxTokens"])
+        while tier is not None:
+            fitting = tier_for(build["ramMB"], current)
+            if fitting is None or fitting["id"] == tier["id"]:
+                tier = fitting
+                break
+            grown = ram_mb(build, fitting["maxTokens"])
+            tier, larger = fitting, grown > build["ramMB"]
+            build["ramMB"] = grown
+            if not larger:
+                break
+        if tier is None:
+            skipped.append({"base": base["id"], "why": "larger than every tier"})
+            continue
         candidates.append({"base": base, "build": build, "tier": tier["id"]})
 
     evals = [{"id": m["id"], "repository": m["builds"]["mlx"]["repository"],
