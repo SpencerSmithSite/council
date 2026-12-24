@@ -151,9 +151,11 @@ passage), and `result` one of
      Of these places the ones to use are those where the piece stands *corrected*:
      the place has at least half of the piece's runs (`2·shared >= piece − 2`), and
      some stretch of the reach beyond the edge that was found has at least half of
-     the other edge's (`tail`'s for a head's place). The stretches are `2·edge` letters long
-     and begin `edge` apart, the last one cut at the reach's end. Heads' places
-     first, then tails'.
+     the other edge's (`tail`'s for a head's place). The stretches are `2·edge`
+     letters long and begin `edge` apart, the last one cut at the reach's end. Heads'
+     places first, then tails'. But if any other of these places has more of the piece's
+     runs than every corrected one, none counts as corrected: a note names the
+     words it belongs to, and those can be the piece's own first.
 
      With none corrected, the piece has been taken apart, and its parts stand in
      different places. Then the places are the heads' if there are no tails or the
@@ -175,8 +177,8 @@ passage), and `result` one of
      passage's letters), snapped. Counted from the segment's edge and not from the
      words, so that the mark doesn't grow each time.
    - A candidate of either kind at the stored offsets is the result. Otherwise the
-     best of the first kind, or if there are none of the second, by rule 5's choice
-     (the first kind is never aligned).
+     best of the first kind, or if there are none of the second, by rule 5's choice.
+     Neither kind is aligned: where the counted end falls is chance.
 
    Nothing found: `lost`.
 7. **Offsets.** The result is `[start of its first segment, end of its last]`.

@@ -525,12 +525,14 @@ public final class PassageAnchors {
                 across.append(Place(start: first.start, end: last.end))
             }
         }
-        let alone: [Place]
+        var alone: [Place]
         if lasts.isEmpty || (!firsts.isEmpty && firstPiece.count >= lastPiece.count) {
             alone = firsts.compactMap { snapped($0.start, max($0.end, clamped($0.start + before))) }
         } else {
             alone = lasts.compactMap { snapped(min($0.start, clamped($0.end - before)), $0.end) }
         }
+        // Whether the end counted from its length meets a segment's is chance.
+        alone = alone.map { Place(start: $0.start, end: $0.end) }
         if let same = (across + alone).first(where: { $0.start == near.0 && $0.end == near.1 }) { return same }
         return nearest(across.isEmpty ? alone : across, near)
     }
@@ -562,11 +564,18 @@ public final class PassageAnchors {
         if !pairs.isEmpty { return pairs }
 
         // One end alone. If the other end's letters are there too, only
-        // corrected, that is where the piece is.
+        // corrected, that is where the piece is, unless another place has more
+        // of it: a note names the words it belongs to, and those can be the
+        // piece's own first.
         var corrected: [Place] = []
+        var most = 0
+        var mostCorrected = 0
         func check(_ place: Place, _ other: [UInt16], _ from: Int, _ to: Int) {
-            if Self.sharesHalf(piece[...], hay[place.start..<place.end]) && hasNearly(other, from, to) {
+            let has = Self.shared(piece[...], hay[place.start..<place.end])
+            most = max(most, has)
+            if has * 2 >= piece.count - 2 && hasNearly(other, from, to) {
                 corrected.append(place)
+                mostCorrected = max(mostCorrected, has)
             }
         }
         var opened: [Place] = []
@@ -583,8 +592,8 @@ public final class PassageAnchors {
             closed.append(place)
             check(place, head, from, at)
         }
-        if !corrected.isEmpty { return corrected }
-        // They nowhere are, so the piece has been taken apart. A scan runs a
+        if !corrected.isEmpty && mostCorrected == most { return corrected }
+        // Otherwise the piece has been taken apart. A scan runs a
         // page's footnotes into its paragraphs, and a correction moves them to
         // the end of the passage. So what comes first in the passage is the
         // text and what comes after it the note, whichever is longer.

@@ -569,7 +569,7 @@ class PassageAnchors {
         _place(first.start, max(first.end, _clamped(first.start + before))),
       for (final last in byFirst ? const <_Place>[] : lasts)
         _place(min(last.start, _clamped(last.end - before)), last.end),
-    ].nonNulls.toList();
+    ].nonNulls.map((p) => _Place(p.start, p.end)).toList();
     for (final place in [...across, ...alone]) {
       if (place.start == near.$1 && place.end == near.$2) return place;
     }
@@ -601,17 +601,22 @@ class PassageAnchors {
     if (pairs.isNotEmpty) return pairs;
 
     // One end alone. If the other end's letters are there too, only corrected,
-    // that is where the piece is.
+    // that is where the piece is, unless another place has more of it: a note
+    // names the words it belongs to, and those can be the piece's own first.
     final corrected = <_Place>[];
     final opened = <_Place>[];
     final closed = <_Place>[];
+    var most = 0;
+    var mostCorrected = 0;
     void add(
         List<_Place> places, _Place? place, List<int> other, int from, int to) {
       if (place == null) return;
       places.add(place);
-      if (_sharesHalf(piece, hay.sublist(place.start, place.end)) &&
-          _hasNearly(other, from, to)) {
+      final has = _shared(piece, hay.sublist(place.start, place.end));
+      most = max(most, has);
+      if (has * 2 >= piece.length - 2 && _hasNearly(other, from, to)) {
         corrected.add(place);
+        mostCorrected = max(mostCorrected, has);
       }
     }
 
@@ -624,8 +629,8 @@ class PassageAnchors {
       add(closed, _grown(piece, from, at + edge, forward: false), head, from,
           at);
     }
-    if (corrected.isNotEmpty) return corrected;
-    // They nowhere are, so the piece has been taken apart. A scan runs a page's
+    if (corrected.isNotEmpty && mostCorrected == most) return corrected;
+    // Otherwise the piece has been taken apart. A scan runs a page's
     // footnotes into its paragraphs, and a correction moves them to the end of
     // the passage. So what comes first in the passage is the text and what comes
     // after it the note, whichever is longer.
