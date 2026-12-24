@@ -11,16 +11,20 @@ primary text.
 This replaces it with Waterworth's 1848 translation (archive.org scan of the
 1888 reprint), the standard English text and long out of copyright.
 
-The scan is OCR, but clean OCR — a garble check over the body found no obvious
-errors, unlike the 1851 Book of Concord scan that was rejected for one error
-per hundred characters. The one systematic artifact is doubled spaces from
-column justification, which normalises trivially.
+The scan is OCR, and it splits words at the ends of lines, misreads the italics,
+leaves page headings and footnotes in the middle of sentences and has lost most
+of a page (Session 24, chapter XVI of the second decree on reformation). Its
+corrections, each with the printed page it is on, are in
+`tools/data/trent_corrections.json`. They are made in the passages as they were
+first published, so that each keeps its number, order and title, and a reader's
+notes keep their place.
 
     python3 tools/ingest_trent.py fetch
     python3 tools/ingest_trent.py parse
 """
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -33,6 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "trent"
 UNITS = ROOT / "tools" / "data" / "trent_units.json"
 SESSION_22_UNITS = ROOT / "tools" / "data" / "trent_session_22_units.json"
+CORRECTIONS = ROOT / "tools" / "data" / "trent_corrections.json"
 
 USER_AGENT = units_file.USER_AGENT
 DELAY_SECONDS = 5.0
@@ -143,6 +148,68 @@ def split_oversized(units):
     return result
 
 
+NOTE_RE = re.compile(r"\[\[(.*?)\]\]", re.S)
+
+
+def correct(title, text, corrections):
+    """A passage with its corrections made, its notes still in their brackets.
+
+    Each `wrong` must be in the scan's passage once, and none may touch another.
+    """
+    spans = []
+    for place, page, wrong, right in corrections:
+        if place != title:
+            continue
+        if text.count(wrong) != 1:
+            sys.exit(f"REFUSED: {title}, printed page {page}, no longer reads "
+                     f"{wrong!r} once; check its corrections.")
+        start = text.index(wrong)
+        spans.append((start, start + len(wrong), right))
+    spans.sort()
+    for (_, end, _), (start, _, _) in zip(spans, spans[1:]):
+        if start < end:
+            sys.exit(f"REFUSED: two corrections of {title} touch: {text[start:end]!r}")
+    for start, end, right in reversed(spans):
+        text = text[:start] + right + text[end:]
+    return text
+
+
+def notes_at_end(text):
+    """The passage with the book's footnotes after it instead of in its sentences.
+
+    Each begins with the words its mark followed: the last four of the clause,
+    or as many more as it takes to be found once in the passage.
+    """
+    body, notes, last = "", [], 0
+    for match in NOTE_RE.finditer(text):
+        body += text[last:match.start()]
+        notes.append((len(body), match[1]))
+        last = match.end()
+    body += text[last:]
+    if not notes:
+        return body
+    listed = []
+    for at, note in notes:
+        clause = re.split(r"[.;:?!—]\s|\n\n", body[:at].rstrip(" ,;:.?!—\""))[-1].split()
+        for size in range(min(4, len(clause)), len(clause) + 1):
+            words = " ".join(clause[-size:])
+            if len(re.findall(rf"(?<!\w){re.escape(words)}(?!\w)", body)) == 1:
+                break
+        listed.append(f"{words} — {note}")
+    return "\n\n".join([body, "Notes", *listed])
+
+
+def corrected(found):
+    """The sessions of the scan, as the printed page has them."""
+    corrections = json.loads(CORRECTIONS.read_text(encoding="utf-8"))["corrections"]
+    titles = {unit["title"] for units in found.values() for unit in units}
+    if unknown := {place for place, *_ in corrections} - titles:
+        sys.exit(f"REFUSED: corrections for passages that are not there: {sorted(unknown)}")
+    return {word: [{**unit, "content": notes_at_end(
+                correct(unit["title"], unit["content"], corrections))} for unit in units]
+            for word, units in found.items()}
+
+
 def sessions(original):
     """The doctrinal sessions in the scan, as {session word: [units]}.
 
@@ -197,7 +264,7 @@ def parse():
 
     original = path.read_text(encoding="utf-8", errors="replace")
     rights = assert_public_domain(original)
-    found = sessions(original)
+    found = corrected(sessions(original))
 
     def record(title, date, units):
         return {

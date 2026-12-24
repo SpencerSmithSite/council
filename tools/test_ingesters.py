@@ -14,6 +14,7 @@ Each case here is one that was actually got wrong, and the comment says how.
 """
 
 import gzip
+import hashlib
 import json
 import re
 import sqlite3
@@ -35,6 +36,7 @@ import load_ccel  # noqa: E402
 import ingest_reformation as reformation  # noqa: E402
 import ingest_orthodox as orthodox  # noqa: E402
 import ingest_treasury as treasury  # noqa: E402
+import ingest_trent  # noqa: E402
 import ingest_usfm as usfm  # noqa: E402
 import ingest_wesley_notes as wesley_notes  # noqa: E402
 
@@ -1677,6 +1679,90 @@ def test_scripture_index():
           int(re.search(r"int version = (\d+);", dart)[1]), scripture_index.INDEX_VERSION)
 
 
+def test_trent():
+    """Issue 331: Trent as its printed pages have it, in the passages as published."""
+    trent, session_22 = (json.loads(path.read_text(encoding="utf-8"))
+                         for path in (ingest_trent.UNITS, ingest_trent.SESSION_22_UNITS))
+    trent, session_22 = trent[0]["units"], session_22[0]["units"]
+
+    # Readers' notes hang on these: a passage more, less or moved gives those after it new ids.
+    titles = [u["title"] for u in trent + session_22]
+    check("Trent's passages, and Session 22's", (len(trent), len(session_22)), (76, 6))
+    check("Trent's titles, in the published order",
+          hashlib.sha256("\n".join(titles).encode()).hexdigest()[:16], "f927d2b4e114e7a7")
+
+    corrections = json.loads(ingest_trent.CORRECTIONS.read_text(encoding="utf-8"))["corrections"]
+    bodies, notes = {}, {}
+    for unit in trent + session_22:
+        body, _, listed = unit["content"].partition("\n\nNotes\n\n")
+        bodies[unit["title"]], notes[unit["title"]] = body, listed.split("\n\n") if listed else []
+    missing = []
+    for title, page, wrong, right in corrections:
+        found = ingest_trent.NOTE_RE.findall(right)
+        if (ingest_trent.NOTE_RE.sub("", right) not in bodies[title]
+                or not all(any(line.endswith(f" — {note}") for line in notes[title])
+                           for note in found)):
+            missing.append((title, page, right))
+    check("Trent's corrections are all in it", missing, [])
+    check("Trent's footnotes", sum(map(len, notes.values())), 402)
+    # Each says what it belongs to, in words found once in its passage.
+    check("Trent's notes find their words",
+          [line for title in titles for line in notes[title]
+           if bodies[title].count(line.split(" — ")[0]) != 1], [])
+
+    text = "\n\n".join(bodies.values())
+    check("Trent has no footnote mark", re.findall(r"[*†‡§¶|\\^~_{}<>\[\]%$#@=+/]", text), [])
+    check("Trent has no page heading or number",
+          re.findall(r"(?mi)^(?:.*\bSESSION [IVXL]+\.|\W*\d[\d\s]*\W*)$", text), [])
+    check("Trent's only figures are Session 5's numbers and two verses",
+          re.findall(r"\d+", text), ["1", "2", "3", "4", "5", "17", "19"])
+    check("Trent has no split word",
+          [(title, wrong) for title, _, wrong, right in corrections
+           if " " in wrong and "[[" not in right
+           and wrong.replace(" ", "") == right.replace(" ", "") and wrong in bodies[title]], [])
+    check("Trent has no space inside a hyphen", re.findall(r"\w- \w|\w -\w", text), [])
+
+    check("Session 6: He died for all",
+          "But, though He died for all, yet do not all receive the benefit of His death"
+          in bodies["Session 6 — On Justification (1 of 9)"], True)
+    chapter = next(body for body in bodies.values()
+                   if "What duty devolves on the Chapter during the vacancy of a See." in body)
+    chapter = chapter[chapter.index("What duty devolves"):]
+    chapter = " ".join(chapter.split("CHAPTER XVII.")[0].split())
+    check("Session 24, chapter XVI: the lost lines",
+          (len(chapter.split()), chapter.endswith("have come into the possession thereof.")),
+          (335, True))
+
+    # Sessions 8 to 12 and 15 to 21 are left out, so none may run on into the next.
+    ends = [bodies[a][-24:] for a, b in zip(titles, titles[1:] + [""])
+            if a.split(" — ")[0] != b.split(" — ")[0]]
+    check("where Trent's sessions end", ends,
+          ["d festival of Pentecost.",
+           "nth of January, MDXLVII.",
+           "swered : It pleaseth us.",
+           "BISH. OF SPOL. B. MOTTA.",
+           "should savour of heresy.",
+           "tion will be prosecuted.",
+           "ay of November, MDLXIII.",
+           "he Session was abridged.",
+           "year of our pontificate.",
+           "th day of July, MDLXIII."])
+
+    # A correction that no longer fits stops the build.
+    rows = [["A", 1, "wrod", "word"], ["A", 1, "all,* yet", "all,[[2 Cor. v. 15.]] yet"]]
+    fixed = ingest_trent.correct("A", "The wrod for all,* yet.", rows)
+    check("a correction", fixed, "The word for all,[[2 Cor. v. 15.]] yet.")
+    check("a note after its passage", ingest_trent.notes_at_end(fixed),
+          "The word for all, yet.\n\nNotes\n\nThe word for all — 2 Cor. v. 15.")
+    for name, text in (("gone", "The word for all,* yet."),
+                       ("found twice", "The wrod wrod for all,* yet.")):
+        try:
+            ingest_trent.correct("A", text, rows)
+            check(f"a correction whose words are {name}", "built", "refused")
+        except SystemExit as stop:
+            check(f"a correction whose words are {name}", str(stop)[:8], "REFUSED:")
+
+
 def main():
     for test in (test_creators, test_public_domain, test_display_matter,
                  test_titles, test_containment, test_reference_apparatus,
@@ -1687,7 +1773,7 @@ def main():
                  test_eebo_formularies, test_loading_keeps_readers_ids,
                  test_wesley_notes, test_catechism_explanations,
                  test_daily_quotes, test_scripture_index, test_berean_bible,
-                 test_plain_bibles,
+                 test_plain_bibles, test_trent,
                  test_gutenberg_library_parser,
                  test_gutenberg_library_leftovers, test_gutenberg_library_units):
         test()

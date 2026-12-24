@@ -74,6 +74,12 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   highlight or note goes back to the verse it was made on, even when that verse
   was corrected at both ends or another verse of the chapter reads the same.
 
+- **The Council of Trent reads as the printed book does.** About 250 words that
+  were missing from Session 24 are back, and so is "all" in "He died for all"
+  (Session 6). Split and misread words are mended, page headings are gone from the
+  middle of sentences, and the footnotes follow each passage, with the words they
+  belong to.
+
 - **Collection buttons fit on iPhone.** Update and Remove no longer squeeze
   onto the line beside a collection's works count, where "Remove" broke as
   "Re-move" and the update size ran to three lines. When there isn't room,
