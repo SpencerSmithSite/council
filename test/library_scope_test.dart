@@ -285,9 +285,18 @@ void main() {
         "How does Calvin's view of Augustine differ from Aquinas's?",
         "Can you summarize Calvin's view of grace? What about Aquinas?",
         "Describe Calvin's position on grace. What about Aquinas?",
+        "Compare what Calvin says about Augustine and how Augustine reads Paul "
+            "with what Aquinas says about him.",
       ]) {
         expect(await authors(question), {'John Calvin', 'Thomas Aquinas'},
             reason: question);
+      }
+      for (final question in [
+        "What does Calvin say about grace? Please don't include Augustine's view.",
+        "Augustine's theology changed the West. What does Calvin say about grace?",
+        "The pastor cited Augustine's view. What does Calvin say about grace?",
+      ]) {
+        expect(await authors(question), {'John Calvin'}, reason: question);
       }
       expect(await authors('Compare Calvin on grace with Augustine'),
           {'John Calvin', 'Augustine of Hippo'});

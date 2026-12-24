@@ -613,6 +613,98 @@ struct EntityRecogniserTests {
         #expect(Set(found.traditionIds) == traditions)
     }
 
+    @Test(arguments: [
+        // What the reader says to leave out.
+        "Please don't include {A}'s view.",
+        "Leave {A}'s view out.",
+        "I don't want {A}'s opinion.",
+        "Ignore {A}'s commentary.",
+        "Skip {A}'s sermons.",
+        "Not {A}'s view.",
+        "No need for {A}'s take.",
+        "Tell me without using {A}'s view.",
+        "Could you please avoid {A}'s teaching?",
+        "You already gave me {A}'s view.",
+        "Do not quote {A}.",
+        "I'm not interested in {A}'s position.",
+        // What the reader says before asking.
+        "{A}'s theology changed the Reformation.",
+        "The pastor cited {A}'s view.",
+        "My small group is reading {A}'s commentary on Galatians.",
+        "I grew up with {A}'s teaching on baptism.",
+        "{A}'s view of the Mass caused an uproar.",
+        "{A}'s position on the Supper is well known.",
+        "{A}'s view of women upset her.",
+        "Many people quote {A}'s teaching on work.",
+        "Have you read {A}'s sermon on prayer?",
+        "Let me tell you, {A}'s writing is wild.",
+        "I disagree with {A}'s view of marriage.",
+        "{A}'s life fascinates me.",
+    ], [
+        "What does {B} say about grace?",
+        "How does {B} explain grace?",
+        "Summarise {B}'s view of grace.",
+        "Did {B} write about grace?",
+    ])
+    func whoeverIsLeftOutOrOnlySpokenOfAnswersNothing(aside: String, question: String) {
+        for (a, b, sources) in [("Luther", "Calvin", Set([16])), ("Augustine", "Luther", Set([1, 2]))] {
+            let said = aside.replacingOccurrences(of: "{A}", with: a)
+            let asked = question.replacingOccurrences(of: "{B}", with: b)
+            for whole in [said + " " + asked, asked + " " + said] {
+                let found = Self.shelf.recognise(whole)
+                #expect(Set(found.sourceIds) == sources, "\(whole)")
+                #expect(found.traditionIds.isEmpty, "\(whole)")
+            }
+        }
+    }
+
+    @Test(arguments: [
+        ("Compare what Luther says about Augustine and how Augustine reads Paul with what Calvin says about him.",
+         [1, 2, 16], []),
+        ("Compare what Luther says about grace, and why Augustine influenced him, with what Calvin says about grace.",
+         [1, 2, 16], []),
+        ("Compare Luther's view of original sin and how Augustine shaped it with Calvin's view.",
+         [1, 2, 16], []),
+        ("Compare Luther on free will, and how Augustine argued it, with Calvin on free will.", [1, 2, 16], []),
+        ("Compare how Aquinas orders the virtues and where Augustine differs with how Luther treats them.",
+         [1, 2, 6], []),
+        ("Compare Calvin's teaching on the law and how Aquinas divides it to Luther's teaching on the law.",
+         [1, 2, 16], []),
+        ("Compare what Luther says about grace and what Augustine says about it with what Calvin says about it.",
+         [1, 2, 3, 4, 16], []),
+        ("Compare how Calvin preached, how Augustine preached, and how Luther preached.", [1, 2, 3, 4, 16], []),
+        ("How does what Luther says about Augustine compare with what Calvin says about Augustine?",
+         [1, 2, 16], []),
+        ("Which is stricter, Luther's view of divorce or Calvin's?", [1, 2, 16], []),
+        ("Is Calvin's view of election the same as Augustine's?", [3, 4, 16], []),
+        ("I want Augustine's view of war and Aquinas's view of war.", [3, 4, 6], []),
+        ("Instead of Luther's view of grace, give me Calvin's.", [16], []),
+        ("Instead of Luther's view, what do Catholics say about grace?", [], [1]),
+        ("Summarize Calvin's view of grace, but leave out Luther's.", [16], []),
+        ("Compare Luther and Calvin on grace. Leave out Augustine's view.", [1, 2, 16], []),
+        ("Don't tell me what Luther says. What does Calvin say?", [16], []),
+        ("Don't Luther and Calvin agree on grace?", [1, 2, 16], []),
+        ("How did Augustine influence Calvin?", [3, 4, 16], []),
+        ("How was Calvin influenced by Augustine?", [3, 4, 16], []),
+        ("Was Luther right about Augustine? Explain Calvin's position too.", [1, 2, 16], []),
+        ("Why did the Catholic Church excommunicate Luther?", [], [1]),
+        ("Do Catholics accept Luther's view of faith?", [], [1]),
+        ("How is Luther viewed by Catholics?", [], [1]),
+        ("Catholic response to Luther", [], [1]),
+        ("Does the Westminster Confession quote Calvin?", [7], []),
+        ("How does the Council of Trent answer Luther?", [18], []),
+        ("Was Luther right according to the Council of Trent?", [18], []),
+        ("According to Catholics, why was Luther excommunicated?", [], [1]),
+        ("Compare Augustine's Confessions with the Westminster Confession", [3, 4, 7], []),
+    ] as [(String, Set<Int>, Set<Int>)])
+    func whatASideIsAboutStaysInsideItAndAChurchCanBeAsked(
+        question: String, sources: Set<Int>, traditions: Set<Int>
+    ) {
+        let found = Self.shelf.recognise(question)
+        #expect(Set(found.sourceIds) == sources)
+        #expect(Set(found.traditionIds) == traditions)
+    }
+
     @Test func aNameThatIsAlsoAPoliteWordIsStillAName() {
         let shelf = EntityRecogniser(
             sources: [

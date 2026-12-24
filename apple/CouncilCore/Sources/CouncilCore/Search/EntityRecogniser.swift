@@ -328,26 +328,30 @@ public struct EntityRecogniser: Sendable {
     private struct Asked {
         let words: [String]
         let commas: Set<Int>
+        /// Whether a question mark ends it.
+        let isQuestion: Bool
 
-        init(words: [String], commas: Set<Int>) {
+        init(words: [String], commas: Set<Int>, isQuestion: Bool) {
             self.words = words
             self.commas = commas
+            self.isQuestion = isQuestion
         }
 
-        init(_ text: String) {
+        init(_ text: String, isQuestion: Bool = false) {
             var words: [String] = []
             var commas = Set<Int>()
             for piece in text.unicodeScalars.split(separator: ",", omittingEmptySubsequences: false) {
                 if !words.isEmpty { commas.insert(words.count) }
                 words += EntityRecogniser.questionWords(String(String.UnicodeScalarView(piece)))
             }
-            self.init(words: words, commas: commas)
+            self.init(words: words, commas: commas, isQuestion: isQuestion)
         }
 
         func part(_ range: Range<Int>) -> Asked {
             Asked(
                 words: Array(words[range]),
-                commas: Set(commas.filter { range.contains($0) }.map { $0 - range.lowerBound }))
+                commas: Set(commas.filter { range.contains($0) }.map { $0 - range.lowerBound }),
+                isQuestion: isQuestion)
         }
     }
 
@@ -578,15 +582,71 @@ public struct EntityRecogniser: Sendable {
         "they", "this", "those",
     ]
 
-    /// What a part of a question may put before the name it is about.
-    static let openers: Set<String> = leadIns.union(joiners).union(putting).union([
-        "a", "again", "also", "an", "brief", "but", "cite", "define", "describe",
-        "discuss", "explain", "find", "for", "from", "give", "how", "let", "let's",
-        "list", "main", "me", "now", "outline", "overview", "please", "points",
-        "present", "quick", "quote", "same", "share", "short", "show", "state",
-        "sum", "summarise", "summarize", "summary", "talk", "tell", "then",
-        "through", "understand", "unpack", "up", "us", "walk", "with",
+    /// What a part of a question may put before the name it goes on with: "And
+    /// Calvin?", "Then the same for Calvin."
+    static let continuing: Set<String> = leadIns.union(joiners).union([
+        "again", "also", "but", "for", "from", "now", "same", "something", "then",
+        "with",
     ])
+
+    /// What asks for something to be shown or told, where a sentence starts with
+    /// it: "Summarise Luther's view of grace."
+    static let requesting: Set<String> = [
+        "analyse", "analyze", "assess", "break", "cite", "clarify", "condense",
+        "define", "describe", "detail", "discuss", "elaborate", "evaluate", "examine",
+        "expand", "explain", "explore", "expound", "find", "gather", "get", "give",
+        "identify", "illustrate", "interpret", "lay", "let's", "list", "name", "offer",
+        "outline", "paraphrase", "point", "present", "provide", "put", "quote",
+        "recap", "remind", "rephrase", "restate", "review", "share", "show",
+        "simplify", "sketch", "state", "sum", "summarise", "summarize", "teach",
+        "tell", "trace", "translate", "unpack", "walk",
+    ]
+
+    /// What a request may put before that, or have in its place: "Now explain…",
+    /// "A quick summary of…".
+    static let leadingUp: Set<String> = joiners.union([
+        "a", "again", "also", "an", "brief", "briefly", "finally", "first", "next",
+        "now", "quick", "quickly", "short", "simply", "the", "then",
+    ])
+    static let requested: Set<String> = ["explanation", "overview", "recap", "summary"]
+
+    /// What a request may have between its start and the name.
+    static let openers: Set<String> = continuing.union(putting).union(requesting)
+        .union(leadingUp).union(requested).union([
+        "how", "main", "me", "please", "points", "talk", "through", "understand", "up",
+        "us",
+    ])
+
+    /// What leaves out whoever is named after it: "not Luther", "without Luther's
+    /// view", "instead of Luther".
+    static let excluding: Set<String> = [
+        "except", "excluding", "ignoring", "not", "omitting", "skipping", "without",
+    ]
+
+    /// What a sentence that says what not to bring starts with.
+    static let declining: Set<String> = excluding.union([
+        "avoid", "cut", "disregard", "drop", "exclude", "forget", "ignore", "never",
+        "no", "nothing", "omit", "remove", "skip", "stop",
+    ])
+
+    /// Words that only a statement has after what it is about: "Luther's position
+    /// on the Supper is well known".
+    static let finite: Set<String> = [
+        "are", "came", "can", "could", "did", "does", "had", "has", "have", "is",
+        "led", "made", "makes", "may", "should", "was", "were", "will", "would",
+    ]
+
+    /// Words that end as a verb does in the past and aren't one.
+    static let notPast: Set<String> = [
+        "blessed", "creed", "creeds", "deed", "hundred", "indeed", "need", "sacred",
+        "seed", "speed",
+    ]
+
+    /// What one person does to another that is as much about the other.
+    static let influencing: Set<String> = [
+        "affect", "affected", "change", "changed", "influence", "influenced",
+        "influences", "inspire", "inspired", "shape", "shaped", "shapes",
+    ]
 
     /// Words that ask politely, and those of "I would like to know".
     static let politely: Set<String> = [
@@ -598,27 +658,21 @@ public struct EntityRecogniser: Sendable {
         "wish", "wondering",
     ]
     static let wishing: Set<String> = wishes.union([
-        "about", "am", "for", "get", "hear", "if", "in", "know", "learn", "like",
-        "love", "me", "more", "see", "to", "understand", "whether", "would", "you",
+        "about", "also", "am", "appreciate", "for", "get", "hear", "if", "in", "know",
+        "learn", "like", "love", "me", "more", "see", "to", "understand", "whether",
+        "would", "you",
     ])
-
-    /// What a sentence that states something, and asks nothing, starts with.
-    static let stating: Set<String> = [
-        "he", "her", "his", "i", "i'm", "i've", "it", "my", "our", "people", "she",
-        "someone", "their", "they", "we",
-    ]
 
     /// What somebody has whose words are wanted.
     static let havings: Set<String> = sayings.union([
-        "account", "answer", "approach", "argument", "arguments", "attitude",
-        "belief", "beliefs", "case", "commentary", "conception", "concept",
-        "criticism", "critique", "defence", "defense", "definition", "exposition",
-        "explanation", "idea", "ideas", "interpretation", "notion", "objection",
-        "objections", "opinion", "opinions", "perspective", "position",
-        "positions", "reading", "reasoning", "response", "sermon", "sermons",
-        "stance", "take", "theology", "thinking", "thought", "thoughts",
-        "treatment", "use", "words", "work", "works", "writing",
-        "writings",
+        "account", "answer", "approach", "argument", "arguments", "attitude", "belief",
+        "beliefs", "case", "commentary", "conception", "concept", "criticism",
+        "critique", "defence", "defense", "definition", "exposition", "explanation",
+        "idea", "ideas", "interpretation", "notion", "objection", "objections",
+        "opinion", "opinions", "perspective", "position", "positions", "reaction",
+        "reading", "reasoning", "response", "sermon", "sermons", "stance", "take",
+        "theology", "thinking", "thought", "thoughts", "treatment", "use", "words",
+        "work", "works", "writing", "writings",
     ])
 
     static let living: Set<String> = ["die", "grow", "live", "marry", "study", "travel"]
@@ -781,7 +835,7 @@ public struct EntityRecogniser: Sendable {
                 var end = at + 1
                 while wishing.contains(word(end)) { end += 1 }
                 let wish = question[at..<end]
-                let isLiking = wish.contains("like") || wish.contains("love")
+                let isLiking = wish.contains { ["appreciate", "like", "love"].contains($0) }
                 let isWish = wish.contains { wishes.contains($0) }
                     || (isLiking && (word(at) == "i'd" || wish.contains("would")))
                 if !isWish { break }
@@ -799,12 +853,16 @@ public struct EntityRecogniser: Sendable {
     /// grace.", "And Calvin?", "What is grace in Luther?". Anybody else named
     /// in it is only spoken of: "Who was Augustine?", "I've been reading
     /// Augustine."
+    ///
+    /// A name and a view beside each other don't show that anybody wants them:
+    /// "The pastor cited Luther's view." So it has to be a request or a question
+    /// (`isAsked`), or no more than the name and what goes with it.
     private static func given(
-        in question: [String], people: [Naming], isSpeaking: (Int) -> Bool
+        in question: [String], people: [Naming], isAsked: Bool, goesOn: Bool, isSpeaking: (Int) -> Bool
     ) -> [Naming] {
-        guard let first = people.first, let opening = question.first, !stating.contains(opening) else {
-            return []
-        }
+        guard let first = people.first else { return [] }
+        // "Tell me without using Luther's view."
+        if question[..<first.start].contains(where: { declining.contains($0) }) { return [] }
         func word(_ at: Int) -> String { question.indices.contains(at) ? question[at] : "" }
         let before = wordBefore(first.start, in: question)
         let isPossessive = !isPlain(word(first.end - 1))
@@ -824,13 +882,20 @@ public struct EntityRecogniser: Sendable {
         /// Whether they are given them wherever they are named in it.
         func isGiven() -> Bool {
             // "Where can I find Luther's view of grace?"
-            if isPossessive { return havings.contains(word(first.end)) }
+            if isPossessive, havings.contains(word(first.end)) { return true }
+            // "What is distinctive about Luther's theology? And what is about
+            // Calvin's?"
+            if isPossessive { return goesOn && first.end == question.count }
             // "What can you tell me about Luther on grace?"
             if abouts.contains(word(end)) || isSpeaking(end) { return true }
             // "Explain how Luther saw grace."
             if telling.contains(before), end < question.count, !putting.contains(word(end)) { return true }
-            // "The main points Luther makes about grace."
-            if after.contains(where: { abouts.contains($0) }), !leading.contains(before) { return true }
+            // "The main points Luther makes about grace.", and "Was Luther right
+            // about grace?"
+            if after.contains(where: { abouts.contains($0) }),
+               !leading.contains(before) || putting.contains(before) {
+                return true
+            }
             // "The position of Luther."
             if before == "of",
                havings.contains(wordBefore(indexBefore(first.start, in: question), in: question)) {
@@ -844,7 +909,16 @@ public struct EntityRecogniser: Sendable {
             // "How is Calvin different?"
             return after.contains { comparing.contains($0) }
         }
-        if isGiven() { return listed }
+        if isAsked {
+            if isGiven() { return listed }
+        } else {
+            // Only at its start, and only by themselves: "Luther's view of
+            // grace.", but not "Luther's view of the Mass caused an uproar."
+            for at in 0..<first.start where !continuing.contains(word(at)) {
+                if word(at) != "about" || !["how", "what"].contains(word(at - 1)) { return [] }
+            }
+            if isStated(question, from: end) { return [] }
+        }
 
         // Or at its start: "Summarise Luther.", "And Calvin's?", "What about
         // Calvin?", but not "And about Calvin?"
@@ -853,11 +927,86 @@ public struct EntityRecogniser: Sendable {
                 && (isPossessive || ["how", "what"].contains(word(at - 1)))
             if !isAbout { return [] }
         }
-        let isTheirs = end == question.count
-            || ["instead", "please", "then", "too"].contains(word(end))
-            || questioning.contains(word(end))
-            || (isPossessive && !life.contains(word(end)))
+        if end == question.count || ["instead", "please", "then", "too"].contains(word(end)) { return listed }
+        let isTheirs: Bool
+        if isAsked {
+            isTheirs = questioning.contains(word(end)) || (isPossessive && !life.contains(word(end)))
+        } else if isPossessive {
+            // With no sign that it is asked for, only what nobody has without
+            // its being words.
+            let rest = question.dropFirst(end + 2).filter { !titles.contains($0) }
+            isTheirs = sayings.contains(word(end))
+                && (end + 1 == question.count || (leading.contains(word(end + 1)) && rest.count < 2))
+        } else {
+            isTheirs = abouts.contains(word(end)) || isSpeaking(end)
+        }
         return isTheirs ? listed : []
+    }
+
+    /// Whether `question` says something, from `from` on, of what it has named.
+    private static func isStated(_ question: [String], from: Int) -> Bool {
+        for i in question.indices where i >= from {
+            let word = question[i]
+            let last = i == 0 ? "" : question[i - 1]
+            // "Luther on what grace is" asks.
+            if inner.contains(word) { return false }
+            if finite.contains(word) { return true }
+            // "Haunts me."
+            if ["him", "me", "them", "us"].contains(word), !leading.contains(last) { return true }
+            if i > from, word.hasSuffix("ed"), !notPast.contains(word),
+               !leading.contains(last), !joiners.contains(last), !["a", "all", "an", "the"].contains(last) {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Whether a part of a question asks for something: it is a question, or
+    /// starts as a request does. A wish ("I'd like to know") was one already.
+    private static func isRequest(_ part: Asked, isWish: Bool) -> Bool {
+        if isWish { return true }
+        let words = part.words
+        func word(_ at: Int) -> String { at < words.count ? words[at] : "" }
+        // "Have you read Luther's sermon?" tells more than it asks.
+        if ["did", "had", "has", "have"].contains(word(0)),
+           ["anyone", "he", "i", "my", "our", "she", "they", "we", "you"].contains(word(1)) {
+            return false
+        }
+        if part.isQuestion { return true }
+        var at = 0
+        while leadingUp.contains(word(at)) { at += 1 }
+        if at >= words.count { return false }
+        let first = word(at)
+        if requesting.contains(first) || requested.contains(first) || setting.contains(first) { return true }
+        if questioning.contains(first) || questioning.contains(withoutPossessive(first)) { return true }
+        if putting.contains(first) { return true }
+        if first == "read", ["me", "us"].contains(word(at + 1)) { return true }
+        // "Let me see Luther's words", but not "Let me tell you, Luther's…"
+        if first == "let", ["hear", "read", "see", "think"].contains(word(at + 2)) { return true }
+        if ["dig", "go", "look"].contains(first), ["at", "into", "over", "through"].contains(word(at + 1)) {
+            return true
+        }
+        // "For a sermon, summarise…"
+        return part.commas.contains { requesting.contains(word($0)) }
+    }
+
+    /// Whether a part of a question only says what to leave out: "Please don't
+    /// include Luther's view.", "Skip Luther."
+    private func declines(_ whole: Asked) -> Bool {
+        let polite = Self.politeness(of: whole.words)
+        let part = whole.part(polite..<whole.words.count)
+        let words = part.words
+        // "Could you leave Luther out?" is no question.
+        guard let first = words.first, !part.isQuestion || polite > 0 else { return false }
+        // "No, what does Luther say?"
+        if part.commas.contains(1) { return false }
+        if Self.declining.contains(first) { return true }
+        if first == "leave" { return words.contains("aside") || words.contains("out") }
+        let isDoNot = first == "do" && words.count > 1 && words[1] == "not"
+        if first != "don't", first != "dont", !isDoNot { return false }
+        // "Don't Luther and Calvin agree"
+        let next = isDoNot ? 2 : 1
+        return !namings(in: words).contains { $0.start == next }
     }
 
     /// Finds whose answer a question wants among the people and the works it
@@ -895,10 +1044,20 @@ public struct EntityRecogniser: Sendable {
         var words = Set<String>()
         // A part that names somebody without saying that it asks them.
         var unsure: Asked?
+        // Those that may be all there is to it: "Luther's view of free will."
+        var fragments: [Asked] = []
         for part in parts where parts.count > 1 {
+            if declines(part) { continue }
             let given = voices(in: part, isPart: true, goesOn: !words.isEmpty)
             if given.isEmpty {
-                if namings(in: part.words).contains(where: \.isPerson) { unsure = part }
+                if isFragment(part) {
+                    fragments.append(part)
+                    unsure = part
+                } else if Self.isRequest(part, isWish: false),
+                          namings(in: part.words).contains(where: \.isPerson) {
+                    // "Who was Luther?", but not "My pastor quoted Luther."
+                    unsure = part
+                }
                 continue
             }
             // "Who was Luther? And Calvin?" goes on about the one before it.
@@ -907,21 +1066,39 @@ public struct EntityRecogniser: Sendable {
             }
             words.formUnion(given)
         }
+        if words.isEmpty {
+            for part in fragments { words.formUnion(voices(in: part, isPart: false, goesOn: false)) }
+        }
         return words.isEmpty ? voices(in: whole, isPart: false, goesOn: false) : words
+    }
+
+    /// Whether a part of a question is somebody's view of something and no more
+    /// than that, as far as can be told: "Luther's view of free will.", though
+    /// "Luther's view of women upset her." looks the same.
+    private func isFragment(_ part: Asked) -> Bool {
+        let words = part.words
+        guard let first = namings(in: words).first(where: \.isPerson), first.end < words.count else {
+            return false
+        }
+        return !Self.isPlain(words[first.end - 1])
+            && Self.havings.contains(words[first.end])
+            && words[..<first.start].allSatisfy { Self.continuing.contains($0) }
+            && !Self.isStated(words, from: first.end)
     }
 
     /// Whether a part of a question only makes sense after the one before it:
     /// "And Calvin?", "What about Calvin?", "Is Calvin different?".
     private func followsOn(_ part: [String]) -> Bool {
-        if part.contains(where: { ["also", "same", "too"].contains($0) }) { return true }
         let people = namings(in: part).filter(\.isPerson)
         guard people.count == 1, let person = people.first, let opening = part.first else { return false }
-        if part.contains(where: { Self.comparing.contains($0) }) { return true }
+        // "Is Calvin different?" and "Does Calvin agree?", but not "What does
+        // Calvin say of the difference between them?"
+        if person.end < part.count, Self.comparing.contains(part[person.end]) { return true }
         let before = part[..<person.start]
         let isNext = Self.joiners.contains(opening) || before.contains("about")
-            || ["but", "now", "then"].contains(opening)
+            || ["but", "now", "same", "then"].contains(opening)
         return isNext
-            && before.allSatisfy { $0 == "about" || Self.openers.contains($0) }
+            && before.allSatisfy { ["about", "how", "what"].contains($0) || Self.continuing.contains($0) }
             && (person.end == part.count || Self.havings.contains(part[person.end]))
     }
 
@@ -934,7 +1111,7 @@ public struct EntityRecogniser: Sendable {
             text.append(contentsOf: scalars[range])
             return String(text)
         }
-        var sentences: [String] = []
+        var sentences: [(text: String, isQuestion: Bool)] = []
         var from = 0
         for at in scalars.indices {
             let ends: Bool
@@ -948,14 +1125,14 @@ public struct EntityRecogniser: Sendable {
                 ends = false
             }
             if !ends { continue }
-            sentences.append(text(from..<at))
+            sentences.append((text(from..<at), scalars[at] == "?"))
             from = at + 1
         }
-        sentences.append(text(from..<scalars.count))
+        sentences.append((text(from..<scalars.count), false))
 
         var parts: [Asked] = []
         for sentence in sentences {
-            let asked = Asked(sentence)
+            let asked = Asked(sentence.text, isQuestion: sentence.isQuestion)
             let words = asked.words
             func word(_ at: Int) -> String { at < words.count ? words[at] : "" }
             var start = 0
@@ -989,14 +1166,18 @@ public struct EntityRecogniser: Sendable {
         let polite = Self.politeness(of: asked.words)
         let namesOne = self.namings(in: asked.words).contains { $0.start < polite }
         let request = namesOne ? asked : asked.part(polite..<asked.words.count)
+        let isWish = asked.words[..<polite].contains {
+            Self.wishes.contains($0) || ["appreciate", "help", "like", "love"].contains($0)
+        }
+        let isRequest = Self.isRequest(request, isWish: isWish)
         let question = request.words
         let commas = request.commas
         let namings = self.namings(in: question)
         let bibles = self.bibles.flatMap { $0.named(in: question) }
-        let people = namings.filter(\.isPerson)
+        var people = namings.filter(\.isPerson)
         // Where the first of them is named, or the end of a part that names
         // nobody.
-        let firstStart = people.first?.start ?? question.count
+        var firstStart = people.first?.start ?? question.count
 
         func word(_ at: Int) -> String { question.indices.contains(at) ? question[at] : "" }
         var words = Set<String>()
@@ -1023,7 +1204,9 @@ public struct EntityRecogniser: Sendable {
         func source(_ at: Int, anyTitle: Bool) -> Int? {
             if let bible = bibles.filter({ $0.lowerBound == at }).map(\.upperBound).max() { return bible }
             var end = at
-            while isTradition(end) { end += 1 }
+            // "Catholic", of "the Catholic Church", also where another church
+            // has "Church" in its name.
+            while isTradition(end), end == at || !Self.ofTradition.contains(word(end)) { end += 1 }
             if end > at,
                end == question.count
                 || word(end - 1).hasSuffix("s")
@@ -1167,6 +1350,15 @@ public struct EntityRecogniser: Sendable {
                     if !isBroken { return true }
                 }
             }
+            // "How does what Luther says about Augustine compare with…"
+            if Self.ownVerbs.contains(word(at)) {
+                let isAskedOfWhat = voices.contains { voice in
+                    let before = Self.indexBefore(voice.start, in: question)
+                    return voice.end <= at && Self.inner.contains(word(before))
+                        && Self.asking.contains(word(before - 1))
+                }
+                if isAskedOfWhat { return true }
+            }
             guard let from = lastVoice(at), let interrupted = isInterrupted(at) else { return nil }
             if interrupted || (from..<at).contains(where: isSpeaking) { return false }
             // "Luther's view of grace differs from", but in "Luther on grace
@@ -1263,23 +1455,32 @@ public struct EntityRecogniser: Sendable {
                 while i < question.count {
                     if Self.joiners.contains(word(i)) {
                         var next = past(i + 1)
-                        if Self.inner.contains(word(next)) { next = past(next + 1) }
+                        let isInner = Self.inner.contains(word(next))
+                        if isInner { next = past(next + 1) }
                         let end = people.first { $0.start == next }?.end ?? source(next, anyTitle: false)
-                        if let end, says(end) { return true }
+                        if let end, isInner || says(end) { return true }
                     }
                     i += 1
                 }
                 return false
             }
 
-            /// Whether the other side still comes after `at`.
-            func leadsOnLater(_ at: Int) -> Bool {
-                var i = at + 1
-                while i < question.count {
+            /// Whether a "with" or a "to" after `at` begins the other side
+            /// outright.
+            func isDividedLater(_ at: Int) -> Bool {
+                for i in question.indices where i >= at {
+                    // "And where Calvin agrees with Augustine", though not
+                    // "differs, with how Calvin…".
+                    if Self.comparing.contains(word(i - 1)), !Self.inner.contains(word(i + 1)) { continue }
                     if word(i) == "with", leadsToWords(i) || leadsToSource(i) { return true }
                     if word(i) == "to", leadsToWords(i) { return true }
-                    i += 1
                 }
+                return false
+            }
+
+            /// Whether the other side still comes after `at`.
+            func leadsOnLater(_ at: Int) -> Bool {
+                if isDividedLater(at + 1) { return true }
                 if isJoinedLater(at) { return true }
                 // "…and Calvin's?"
                 guard let last = people.last, last.start > at, last.end == question.count else { return false }
@@ -1301,6 +1502,18 @@ public struct EntityRecogniser: Sendable {
                 return people.contains { subjects.contains($0.start) && $0.author == named.author }
             }
 
+            /// Whether whoever is named from `at` to `end` is only part of the
+            /// side before them, because the other side is still to come: "what
+            /// Luther says about Augustine and how Augustine reads Paul with what
+            /// Calvin says". Not where they say something of their own, put as
+            /// that side was: "what Luther says about grace and what Augustine
+            /// says about it with…".
+            func belongsToSide(_ at: Int, _ end: Int) -> Bool {
+                guard begins.isEmpty, isDividedLater(end), let asked = askedAt(at) else { return false }
+                let isAlike = asks == word(asked) && isSpeaking(end) && Self.abouts.contains(word(end + 1))
+                return !isAlike || isSpokenOf(at)
+            }
+
             /// Whether whoever is named from `at` to `end` is one more side with
             /// words of its own: "what Luther says about grace, what Calvin says
             /// about works and how Aquinas views hope".
@@ -1319,6 +1532,7 @@ public struct EntityRecogniser: Sendable {
                 if asked == nil, !says(end), !isPossessive || !Self.havings.contains(word(end)) {
                     return false
                 }
+                if belongsToSide(at, end) { return false }
                 // "Luther on grace and Augustine's view of it" can be one
                 // subject.
                 if isPossessive, asked == nil, !isAfterComma, !isListed,
@@ -1376,7 +1590,7 @@ public struct EntityRecogniser: Sendable {
                 // what Augustine taught" nor "on what Augustine taught and what
                 // Pelagius taught", which is all one subject.
                 if let asked = askedAt(at) {
-                    if !says(person.end) { return false }
+                    if !says(person.end) || belongsToSide(at, person.end) { return false }
                     let isAlike = asks == word(asked) && nested == asked
                     if Self.joiners.contains(word(asked - 1)) {
                         if isAlike { return true }
@@ -1421,6 +1635,11 @@ public struct EntityRecogniser: Sendable {
                         subjects.formUnion(at..<person.end)
                     }
                     at = person.end
+                    // "Luther's Small Catechism" is his, and no side of its own.
+                    if !Self.isPlain(word(at - 1)), !isTradition(at), let own = source(at, anyTitle: false) {
+                        if !isAbout { addWords(at, own) }
+                        at = own
+                    }
                     continue
                 }
                 // "Compare Luther on Augustine and Catholics on Augustine" too.
@@ -1471,6 +1690,48 @@ public struct EntityRecogniser: Sendable {
             return begins
         }
 
+        // "Calvin's view, not Luther's" and "instead of Luther" leave him out, so
+        // long as they leave somebody, or a church or a work.
+        func isExcluded(_ naming: Naming) -> Bool {
+            var before = naming.start - 1
+            while Self.leadIns.contains(word(before)) || ["about", "by", "for", "from"].contains(word(before)) {
+                before -= 1
+            }
+            if Self.excluding.contains(word(before)) { return true }
+            if word(before) == "instead", word(before + 1) == "of" { return true }
+            // "Leaving out Luther", "setting aside Luther", "apart from Luther".
+            if ["apart", "aside", "out"].contains(word(before)),
+               word(before + 1) == "from" || ["leave", "leaving", "setting"].contains(word(before - 1)) {
+                return true
+            }
+            return word(before) == "than" && word(before - 1) == "rather"
+        }
+        let excluded = people.filter { isExcluded($0) }
+        if isPart || excluded.count < people.count
+            || question.indices.contains(where: { source($0, anyTitle: false) != nil }) {
+            subjects.formUnion(excluded.map(\.start))
+            people.removeAll { naming in excluded.contains { $0.start == naming.start } }
+            firstStart = people.first?.start ?? question.count
+        }
+
+        /// Where the tradition or work ends that a question names at `at` and
+        /// asks something of before anybody else: "the Westminster Confession"
+        /// in "does the Westminster Confession quote Calvin?". Nil where it only
+        /// goes with the name ("the Catholics Augustine and Aquinas") or is
+        /// joined to it.
+        func askedSource(_ at: Int) -> Int? {
+            if at >= firstStart { return nil }
+            guard let whole = source(at, anyTitle: false) else { return nil }
+            var end = min(whole, firstStart)
+            // A work runs on to the next word that breaks it off.
+            while !isTradition(end - 1), end - 1 > at {
+                let phrase = OrderedSet(Self.tokenise(question[at..<(end - 1)].joined(separator: " ")))
+                if worksNamed(by: phrase.elements).isEmpty { break }
+                end -= 1
+            }
+            return end >= firstStart || Self.joiners.contains(word(end)) ? nil : end
+        }
+
         // "According to Luther" gives him everything else in it.
         let accorded = people.filter { naming in
             var before = naming.start - 1
@@ -1486,19 +1747,59 @@ public struct EntityRecogniser: Sendable {
             }
         }
         for naming in accorded { addVoice(naming) }
+        // So does "according to the Council of Trent", whoever else is named.
+        var isAccorded = !accorded.isEmpty
+        for i in question.indices where !isAccorded && word(i) == "to" && word(i - 1) == "according" {
+            var start = i + 1
+            while Self.leadIns.contains(word(start)) { start += 1 }
+            guard let end = source(start, anyTitle: false) else { continue }
+            addWords(start, end)
+            if Self.joiners.contains(word(end)) { operand(end + 1) }
+            isAccorded = true
+        }
 
         // Traditions and works that say something before anybody is named.
-        for i in 0..<firstStart where accorded.isEmpty {
-            if !Self.doing.contains(word(i)) || Self.abouts.contains(word(i)) { continue }
+        var isSaid = false
+        for i in 0..<firstStart where !isAccorded {
+            // "The Catholic response to Luther" is something said too.
+            let before = Self.wordBefore(i - 1, in: question)
+            let isHeld = Self.havings.contains(word(i)) && isTradition(i - 1)
+                // But not "on Catholic teaching".
+                && (!Self.leading.contains(before) || Self.clauses.contains(before))
+            if !Self.doing.contains(word(i)) && !isHeld || Self.abouts.contains(word(i)) { continue }
             var start = clause(i)
             while Self.leadIns.contains(word(start)) { start += 1 }
             if start >= i || Self.abouts.contains(word(start - 1)) { continue }
-            if let end = source(start, anyTitle: false), end <= i {
+            if let end = isHeld ? i : source(start, anyTitle: false), end <= i {
                 addWords(start, end)
                 spoken = end
+                isSaid = Self.doing.contains(word(i))
                 isSpokenAsked = Self.asking.contains(Self.wordBefore(start, in: question))
             }
             break
+        }
+        // And those that are asked about somebody, whatever it is they do: "why
+        // did the Catholic Church excommunicate Luther?".
+        for i in 0..<firstStart where !isAccorded && spoken == 0 && Self.putting.contains(word(i)) {
+            var start = i + 1
+            while Self.leadIns.contains(word(start)) { start += 1 }
+            guard let end = askedSource(start) else { continue }
+            addWords(start, end)
+            spoken = end
+            isSpokenAsked = true
+        }
+        // Whoever else is named is then who they are asked about.
+        var speaksAlone = spoken > 0 && !isSaid
+        // "How is Luther viewed by Catholics?"
+        if !isAccorded, Self.putting.contains(Self.wordBefore(firstStart, in: question)) {
+            for i in firstStart..<question.count where word(i) == "by" {
+                if Self.influencing.contains(word(i - 1)) { continue }
+                var start = i + 1
+                while Self.leadIns.contains(word(start)) { start += 1 }
+                guard let end = source(start, anyTitle: false) else { continue }
+                addWords(start, end)
+                speaksAlone = true
+            }
         }
         let isSpokenFor = spoken > 0
 
@@ -1508,7 +1809,7 @@ public struct EntityRecogniser: Sendable {
         let compares = question.firstIndex { Self.setting.contains($0) }
         var comparesAll = false
         var begins: [Int] = []
-        if let compares, accorded.isEmpty,
+        if let compares, !isAccorded,
            let compared = people.first(where: { $0.start > compares }),
            !(0..<compared.start).contains(where: {
                Self.asking.contains(word($0)) && !["i", "one", "we", "you"].contains(word($0 + 1))
@@ -1519,16 +1820,28 @@ public struct EntityRecogniser: Sendable {
             subjects.formUnion(0..<compares)
             begins = compare(compares + 1)
         }
-        if !comparesAll, accorded.isEmpty {
+        if !comparesAll, !isAccorded {
             for naming in people {
                 let before = Self.wordBefore(naming.start, in: question)
                 // "When did Calvin live?" asks nothing of him.
                 let isAsked = Self.asking.contains(before) && !Self.living.contains(word(naming.end))
                 let speaks = isSpeaking(naming.end)
                 if voices.isEmpty, !isSpokenFor {
+                    // "Passages by Luther", and not "I was surprised by Luther".
+                    let isBy = before == "by"
+                        && (isRequest || !question[..<naming.start].contains { Self.finite.contains($0) })
                     if isAsked
                         || (speaks && word(naming.end + 1) != "by" && !isTold(naming))
-                        || before == "by" {
+                        || isBy {
+                        // "How was Calvin influenced by Augustine?" asks after
+                        // both.
+                        let verb = Self.indexBefore(naming.start, in: question) - 1
+                        if before == "by", Self.influencing.contains(word(verb)) {
+                            for other in people where other.end <= naming.start
+                                && Self.putting.contains(Self.wordBefore(other.start, in: question)) {
+                                addVoice(other)
+                            }
+                        }
                         addVoice(naming)
                     }
                 } else if isAsked
@@ -1538,12 +1851,14 @@ public struct EntityRecogniser: Sendable {
                 }
             }
         }
-        if voices.isEmpty, !comparesAll, isPart {
+        if voices.isEmpty, isAccorded {
+            // They have the words already.
+        } else if voices.isEmpty, !comparesAll, isPart {
             // "What do Catholics say about Augustine's view of grace?" asks them.
-            if !isSpokenFor {
-                for naming in Self.given(in: question, people: people, isSpeaking: isSpeaking) {
-                    addVoice(naming)
-                }
+            if !isSpokenFor, !speaksAlone {
+                let given = Self.given(
+                    in: question, people: people, isAsked: isRequest, goesOn: goesOn, isSpeaking: isSpeaking)
+                for naming in given { addVoice(naming) }
             }
             if people.isEmpty, words.isEmpty {
                 // "Can you summarise the Catholic view of grace?"
@@ -1556,13 +1871,13 @@ public struct EntityRecogniser: Sendable {
                     break
                 }
             }
-        } else if voices.isEmpty, !comparesAll {
+        } else if voices.isEmpty, !comparesAll, !speaksAlone, !people.isEmpty {
             // "Luther on Augustine and Calvin" asks Luther, and "what do
             // Catholics say about Luther and Calvin?" asks neither.
-            let opens = isSpokenFor || people.isEmpty ? spoken : people[0].end
+            let opens = isSpokenFor ? spoken : people[0].end
             // "How Luther saw Augustine": whatever comes after "how" and the
             // names is a verb.
-            let isHow = !isSpokenFor && !people.isEmpty
+            let isHow = !isSpokenFor
                 && Self.wordBefore(people[0].start, in: question) == "how"
                 && !Self.breaks.contains(word(opens))
                 && !people.contains { $0.start == opens }
@@ -1583,7 +1898,7 @@ public struct EntityRecogniser: Sendable {
 
         // One thing after another, with commas: "Luther on grace, Calvin on
         // works" and "what does Luther say about grace, and Calvin about works?".
-        for naming in people where !comparesAll && accorded.isEmpty {
+        for naming in people where !comparesAll && !isAccorded {
             guard let first = voices.first, naming.start >= first.end else { continue }
             let before = Self.indexBefore(naming.start, in: question)
             let isThen = word(before) == "then"
@@ -1594,7 +1909,8 @@ public struct EntityRecogniser: Sendable {
             if Self.isPlain(word(naming.end - 1)) {
                 isTheirs = Self.abouts.contains(word(naming.end)) || (isThen && naming.end == question.count)
             } else {
-                isTheirs = Self.havings.contains(word(naming.end)) && !Self.isPlain(word(first.end - 1))
+                isTheirs = !Self.isPlain(word(first.end - 1))
+                    && (Self.havings.contains(word(naming.end)) || (isThen && naming.end == question.count))
             }
             if !isTheirs { continue }
             // Whoever ends what comes before it is part of that.
@@ -1602,6 +1918,37 @@ public struct EntityRecogniser: Sendable {
                 subjects.insert(other.start)
             }
             addVoice(naming)
+        }
+
+        if !comparesAll, let first = voices.first, let last = people.last {
+            // "Luther's view of divorce or Calvin's?" and "the same as Calvin's?":
+            // nothing after it, so it is the same thing of somebody else.
+            let before = Self.wordBefore(last.start, in: question)
+            if last.end == question.count, !Self.isPlain(word(last.end - 1)),
+               Self.joiners.contains(before) || Self.towards.contains(before) || ["as", "like"].contains(before),
+               voices.contains(where: { $0.end < last.start && !Self.isPlain(word($0.end - 1)) }) {
+                addVoice(last)
+            }
+            // "Luther's view of war and Calvin's view of war."
+            if !Self.isPlain(word(first.end - 1)), Self.havings.contains(word(first.end)) {
+                for naming in people where naming.start > first.end && word(naming.end) == word(first.end) {
+                    if !Self.isPlain(word(naming.end - 1)),
+                       Self.joiners.contains(Self.wordBefore(naming.start, in: question)),
+                       isInterrupted(naming.start) == false,
+                       !question[naming.end...].contains(where: { Self.comparing.contains($0) }) {
+                        addVoice(naming)
+                    }
+                }
+            }
+            // "How did Augustine influence Calvin?" is as much about Calvin.
+            for voice in voices {
+                // "How did Augustine's theology influence Calvin?" too.
+                let verb = Self.havings.contains(word(voice.end)) ? voice.end + 1 : voice.end
+                if !Self.influencing.contains(word(verb)) { continue }
+                var next = verb + 1
+                while Self.titles.contains(word(next)) { next += 1 }
+                for naming in people where naming.start == next { addVoice(naming) }
+            }
         }
 
         /// Takes in whoever a voice is set against.

@@ -997,6 +997,215 @@ void main() {
       }
     });
 
+    test('whoever is left out, or only spoken of, answers nothing', () {
+      const asides = [
+        // What the reader says to leave out.
+        "Please don't include {A}'s view.",
+        "Leave {A}'s view out.",
+        "I don't want {A}'s opinion.",
+        "Ignore {A}'s commentary.",
+        "Skip {A}'s sermons.",
+        "Not {A}'s view.",
+        "No need for {A}'s take.",
+        "Tell me without using {A}'s view.",
+        "Could you please avoid {A}'s teaching?",
+        "You already gave me {A}'s view.",
+        'Do not quote {A}.',
+        "I'm not interested in {A}'s position.",
+        // What the reader says before asking.
+        "{A}'s theology changed the Reformation.",
+        "The pastor cited {A}'s view.",
+        "My small group is reading {A}'s commentary on Galatians.",
+        "I grew up with {A}'s teaching on baptism.",
+        "{A}'s view of the Mass caused an uproar.",
+        "{A}'s position on the Supper is well known.",
+        "{A}'s view of women upset her.",
+        "Many people quote {A}'s teaching on work.",
+        "Have you read {A}'s sermon on prayer?",
+        "Let me tell you, {A}'s writing is wild.",
+        "I disagree with {A}'s view of marriage.",
+        "{A}'s life fascinates me.",
+      ];
+      const questions = [
+        'What does {B} say about grace?',
+        'How does {B} explain grace?',
+        "Summarise {B}'s view of grace.",
+        'Did {B} write about grace?',
+      ];
+      for (final aside in asides) {
+        for (final question in questions) {
+          for (final (a, b, sources) in [
+            ('Luther', 'Calvin', {16}),
+            ('Augustine', 'Luther', luther),
+          ]) {
+            final said = aside.replaceAll('{A}', a);
+            final asked = question.replaceAll('{B}', b);
+            only('$said $asked', sources);
+            only('$asked $said', sources);
+          }
+        }
+      }
+    });
+
+    test('what a side is about stays inside it, and a church can be asked', () {
+      for (final (question, sources, traditions) in [
+        (
+          'Compare what Luther says about Augustine and how Augustine reads Paul with what Calvin says about him.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare what Luther says about grace, and why Augustine influenced him, with what Calvin says about grace.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Compare Luther's view of original sin and how Augustine shaped it with Calvin's view.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare Luther on free will, and how Augustine argued it, with Calvin on free will.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare how Aquinas orders the virtues and where Augustine differs with how Luther treats them.',
+          {1, 2, 6},
+          <int>{}
+        ),
+        (
+          "Compare Calvin's teaching on the law and how Aquinas divides it to Luther's teaching on the law.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare what Luther says about grace and what Augustine says about it with what Calvin says about it.',
+          {1, 2, 3, 4, 16},
+          <int>{}
+        ),
+        (
+          'Compare how Calvin preached, how Augustine preached, and how Luther preached.',
+          {1, 2, 3, 4, 16},
+          <int>{}
+        ),
+        (
+          'How does what Luther says about Augustine compare with what Calvin says about Augustine?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Which is stricter, Luther's view of divorce or Calvin's?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Is Calvin's view of election the same as Augustine's?",
+          {3, 4, 16},
+          <int>{}
+        ),
+        (
+          "I want Augustine's view of war and Aquinas's view of war.",
+          {3, 4, 6},
+          <int>{}
+        ),
+        (
+          "Instead of Luther's view of grace, give me Calvin's.",
+          {16},
+          <int>{}
+        ),
+        (
+          "Instead of Luther's view, what do Catholics say about grace?",
+          <int>{},
+          {1}
+        ),
+        (
+          "Summarize Calvin's view of grace, but leave out Luther's.",
+          {16},
+          <int>{}
+        ),
+        (
+          "Compare Luther and Calvin on grace. Leave out Augustine's view.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Don't tell me what Luther says. What does Calvin say?",
+          {16},
+          <int>{}
+        ),
+        (
+          "Don't Luther and Calvin agree on grace?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'How did Augustine influence Calvin?',
+          {3, 4, 16},
+          <int>{}
+        ),
+        (
+          'How was Calvin influenced by Augustine?',
+          {3, 4, 16},
+          <int>{}
+        ),
+        (
+          "Was Luther right about Augustine? Explain Calvin's position too.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Why did the Catholic Church excommunicate Luther?',
+          <int>{},
+          {1}
+        ),
+        (
+          "Do Catholics accept Luther's view of faith?",
+          <int>{},
+          {1}
+        ),
+        (
+          'How is Luther viewed by Catholics?',
+          <int>{},
+          {1}
+        ),
+        (
+          'Catholic response to Luther',
+          <int>{},
+          {1}
+        ),
+        (
+          'Does the Westminster Confession quote Calvin?',
+          {7},
+          <int>{}
+        ),
+        (
+          'How does the Council of Trent answer Luther?',
+          {18},
+          <int>{}
+        ),
+        (
+          'Was Luther right according to the Council of Trent?',
+          {18},
+          <int>{}
+        ),
+        (
+          'According to Catholics, why was Luther excommunicated?',
+          <int>{},
+          {1}
+        ),
+        (
+          "Compare Augustine's Confessions with the Westminster Confession",
+          {3, 4, 7},
+          <int>{}
+        ),
+      ]) {
+        final found = shelf.recognise(question);
+        expect(found.sourceIds, sources, reason: question);
+        expect(found.traditionIds, traditions, reason: question);
+      }
+    });
+
     test('a name that is also a polite word is still a name', () {
       final shelf = EntityRecogniser.build(sources: const [
         {'id': 1, 'title': 'Grace', 'author': 'Christopher Love'},
