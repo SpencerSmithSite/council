@@ -184,20 +184,38 @@ class PackManifest {
     );
   }
 
+  /// The fragments of [collection] that installing or updating it would
+  /// download: those not on the device, and those there in another version.
+  ///
+  /// [installed] is what `PackService.installedFragmentChecksums` reads:
+  /// fragment id to the checksum it was installed from, null for a copy
+  /// installed before checksums were recorded, which can't be shown to be
+  /// current and so counts as another version. This is the rule
+  /// `PackService.install` follows, so what is quoted is what is fetched. A
+  /// fragment the catalogue doesn't list is left out: there is nothing to
+  /// fetch it from.
+  Set<String> fragmentsToFetch(
+          Collection collection, Map<String, String?> installed) =>
+      {
+        for (final id in collection.fragments)
+          if (fragment(id) case final offered?
+              when installed[id] != offered.sha256)
+            id,
+      };
+
+  /// The download those fragments come to, each counted once.
+  int bytesOf(Iterable<String> fragmentIds) => fragmentIds
+      .toSet()
+      .fold(0, (sum, id) => sum + (fragment(id)?.bytes ?? 0));
+
   /// What installing [collection] would actually cost, given what is already
   /// on the device.
   ///
   /// Not a fixed property of the collection: someone who already has "Church
   /// Fathers" pays nothing for "Augustine of Hippo", and the library should
   /// say so rather than quoting a download it will not perform.
-  int bytesToInstall(Collection collection, Set<String> installedFragments) {
-    var total = 0;
-    for (final id in collection.fragments) {
-      if (installedFragments.contains(id)) continue;
-      total += fragment(id)?.bytes ?? 0;
-    }
-    return total;
-  }
+  int bytesToInstall(Collection collection, Map<String, String?> installed) =>
+      bytesOf(fragmentsToFetch(collection, installed));
 
   /// Installed fragments this catalogue now offers in a different version.
   ///
@@ -213,17 +231,6 @@ class PackManifest {
       if (offered != null && offered.sha256 != checksum) stale.add(id);
     });
     return stale;
-  }
-
-  /// What bringing an installed [collection] up to date would download: its
-  /// [stale] fragments, each counted once.
-  int bytesToUpdate(Collection collection, Set<String> stale) {
-    var total = 0;
-    for (final id in collection.fragments.toSet()) {
-      if (!stale.contains(id)) continue;
-      total += fragment(id)?.bytes ?? 0;
-    }
-    return total;
   }
 }
 

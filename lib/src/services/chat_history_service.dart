@@ -199,8 +199,11 @@ class ChatHistoryService {
   /// Append a turn, and mark the conversation as active.
   ///
   /// Returns the row id so a streaming answer can be written once and then
-  /// updated in place as it arrives, rather than inserted per chunk.
-  Future<int> addMessage({
+  /// updated in place as it arrives, rather than inserted per chunk. Null when
+  /// the conversation is no longer there: the reader deleted it from History
+  /// while it was still open, and a turn stored for it now would be one they
+  /// could neither find nor delete.
+  Future<int?> addMessage({
     required int conversationId,
     required bool isUser,
     required String text,
@@ -209,25 +212,33 @@ class ChatHistoryService {
   }) async {
     final db = await _db;
     final now = DateTime.now();
-    final seq = (Sqflite.firstIntValue(await db.rawQuery(
-              'SELECT MAX(seq) FROM conversation_messages '
-              'WHERE conversation_id = ?',
-              [conversationId],
-            )) ??
-            -1) +
-        1;
+    // One transaction, so a delete can't land between the check and the write.
+    return db.transaction((txn) async {
+      final touched = await txn.update(
+        'conversations',
+        {'updated_at': now.toIso8601String()},
+        where: 'id = ?',
+        whereArgs: [conversationId],
+      );
+      if (touched == 0) return null;
 
-    final id = await db.insert('conversation_messages', {
-      'conversation_id': conversationId,
-      'seq': seq,
-      'is_user': isUser ? 1 : 0,
-      'text': text,
-      'citations': citations.isEmpty ? null : jsonEncode(citations),
-      'generated': generated ? 1 : 0,
-      'created_at': now.toIso8601String(),
+      final seq = (Sqflite.firstIntValue(await txn.rawQuery(
+                'SELECT MAX(seq) FROM conversation_messages '
+                'WHERE conversation_id = ?',
+                [conversationId],
+              )) ??
+              -1) +
+          1;
+      return txn.insert('conversation_messages', {
+        'conversation_id': conversationId,
+        'seq': seq,
+        'is_user': isUser ? 1 : 0,
+        'text': text,
+        'citations': citations.isEmpty ? null : jsonEncode(citations),
+        'generated': generated ? 1 : 0,
+        'created_at': now.toIso8601String(),
+      });
     });
-    await _touch(conversationId, now);
-    return id;
   }
 
   Future<void> updateMessage(
@@ -268,9 +279,11 @@ class ChatHistoryService {
 
   Future<void> deleteConversation(int id) async {
     final db = await _db;
-    await db.delete('conversation_messages',
-        where: 'conversation_id = ?', whereArgs: [id]);
-    await db.delete('conversations', where: 'id = ?', whereArgs: [id]);
+    await db.transaction((txn) async {
+      await txn.delete('conversation_messages',
+          where: 'conversation_id = ?', whereArgs: [id]);
+      await txn.delete('conversations', where: 'id = ?', whereArgs: [id]);
+    });
   }
 
   /// Discard a conversation that was opened and never used.

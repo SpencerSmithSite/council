@@ -144,6 +144,17 @@ public actor Retrieval {
     /// table, as the Dart code caches the future for the same reason.
     private var recogniserLoad: Task<EntityRecogniser, any Error>?
 
+    /// Counts `contentDidChange`, so work begun before one can tell that what
+    /// it read is out of date.
+    private var contentChanges = 0
+    /// Whether content changed before there was a semantic engine to tell.
+    private var changedBeforeSemantic = false
+
+    /// The units the last scoped question's scope admits. A reader who has
+    /// chosen what Ask searches asks one question after another inside the
+    /// same scope, and it can be most of the library.
+    private var lastScope: (entities: RecognisedEntities, units: Set<Int>)?
+
     public init(database: any DatabaseReader, semantic: (any SemanticRanker)? = nil) {
         self.database = database
         self.semantic = semantic
@@ -151,8 +162,15 @@ public actor Retrieval {
 
     /// Install or remove the semantic engine. The app starts lexical and sets
     /// this once `SemanticSearch.tryLoad` finishes.
-    public func setSemantic(_ semantic: (any SemanticRanker)?) {
+    ///
+    /// It read the corpus while it loaded. If a collection was added or
+    /// removed meanwhile, there was no engine yet to hear about it, so it
+    /// reads the corpus again here.
+    public func setSemantic(_ semantic: (any SemanticRanker)?) async {
         self.semantic = semantic
+        guard let semantic, changedBeforeSemantic else { return }
+        changedBeforeSemantic = false
+        await reload(semantic)
     }
 
     // MARK: - Content changes
@@ -183,7 +201,16 @@ public actor Retrieval {
     /// previous index, which is logged rather than failing the install.
     public func contentDidChange() async {
         invalidateRecogniser()
-        guard let semantic else { return }
+        contentChanges += 1
+        lastScope = nil
+        guard let semantic else {
+            changedBeforeSemantic = true
+            return
+        }
+        await reload(semantic)
+    }
+
+    private func reload(_ semantic: any SemanticRanker) async {
         do {
             try await semantic.reload()
         } catch {
@@ -489,7 +516,7 @@ public actor Retrieval {
         var allowedUnitIds: Set<Int>?
         var semanticUnits: [Int] = []
         if let semantic {
-            allowedUnitIds = scope.isEmpty ? nil : try await unitsInScope(scope)
+            allowedUnitIds = scope.isEmpty && within == nil ? nil : try await unitsInScope(scope)
             semanticUnits = try await semantic.rankedUnits(
                 for: query, limit: semanticLimit, allowedUnitIds: allowedUnitIds)
         }
@@ -652,9 +679,9 @@ public actor Retrieval {
                                           limit: Int,
                                           kind: LexicalCall.Kind = .ftsScoped) async throws -> LexicalCall? {
         if match.isEmpty { return nil }
-        // Callers only scope when something was recognised; an empty clause
-        // would be `AND ()`, a syntax error.
-        precondition(!scope.isEmpty, "searchScoped needs a non-empty scope")
+        // A scope with no works in it admits nothing, rather than everything,
+        // and its clause would be `AND ()`, a syntax error.
+        if scope.isEmpty { return nil }
 
         var clauses: [String] = []
         var arguments: StatementArguments = []
@@ -674,7 +701,15 @@ public actor Retrieval {
     }
 
     /// The content unit ids a recognised scope admits.
-    private nonisolated func unitsInScope(_ scope: RecognisedEntities) async throws -> Set<Int> {
+    private func unitsInScope(_ scope: RecognisedEntities) async throws -> Set<Int> {
+        if let lastScope, lastScope.entities == scope { return lastScope.units }
+        let changes = contentChanges
+        let units = try await readUnits(in: scope)
+        if changes == contentChanges { lastScope = (scope, units) }
+        return units
+    }
+
+    private nonisolated func readUnits(in scope: RecognisedEntities) async throws -> Set<Int> {
         var clauses: [String] = []
         var arguments = StatementArguments()
         if !scope.sourceIds.isEmpty {

@@ -1,5 +1,5 @@
 import CouncilCore
-import Foundation
+import SwiftUI
 
 /// Asking the reader, once per service, before a question is sent to an AI
 /// run by someone else.
@@ -16,12 +16,10 @@ import Foundation
 /// machine or the reader's own network (`BackendChoice.Privacy.server`) is
 /// too. A Custom service anywhere else asks, named by its host.
 ///
-/// The answers are lines of one string under `ai_sharing_allowed`. Reset All
+/// The answers are kept by `SharingConsent`. Reset All
 /// Settings leaves them, as it leaves the AI configuration they belong to;
 /// choosing another backend is how a reader stops sending.
 enum CloudConsent {
-    static let storageKey = "ai_sharing_allowed"
-
     /// One service to ask about.
     struct Request: Equatable {
         /// What the reader knows it as: "Claude", or a custom host.
@@ -58,12 +56,60 @@ enum CloudConsent {
     }
 
     static func isAllowed(_ request: Request, in defaults: UserDefaults = .standard) -> Bool {
-        (defaults.string(forKey: storageKey) ?? "").split(separator: "\n").contains { $0 == request.key }
+        SharingConsent.isAllowed(request.key, in: defaults)
     }
 
     static func allow(_ request: Request, in defaults: UserDefaults = .standard) {
-        guard !isAllowed(request, in: defaults) else { return }
-        let stored = defaults.string(forKey: storageKey) ?? ""
-        defaults.set(stored.isEmpty ? request.key : stored + "\n" + request.key, forKey: storageKey)
+        SharingConsent.allow(request.key, in: defaults)
+    }
+}
+
+extension View {
+    /// Asks before a cloud voice is sent its first line: in Settings for a
+    /// voice being chosen or tried there, and over the main window for a
+    /// reading, wherever it was started from.
+    func asksBeforeCloudVoice(_ player: ReadAloudPlayer, inSettings: Bool) -> some View {
+        modifier(CloudVoiceConsent(player: player, inSettings: inSettings))
+    }
+}
+
+private struct CloudVoiceConsent: ViewModifier {
+    let player: ReadAloudPlayer
+    let inSettings: Bool
+
+    private var request: ReadAloudPlayer.ConsentRequest? {
+        guard let request = player.consentNeeded, request.inSettings == inSettings else { return nil }
+        return request
+    }
+
+    /// Ends when the request does. Closing by itself says nothing: only the
+    /// buttons answer, since an answer to a request already answered (by the
+    /// closing, or in another window) counts for nothing.
+    private var shown: Binding<Bool> {
+        Binding { request != nil } set: { _ in }
+    }
+
+    func body(content: Content) -> some View {
+        content.alert(
+            request.map { Text("Send what you listen to to \($0.provider.label)?") } ?? Text(verbatim: ""),
+            isPresented: shown, presenting: request
+        ) { request in
+            Button("Allow") { player.allow(request) }
+            Button("Don't Allow", role: .cancel) { player.refuse(request) }
+        } message: { request in
+            Text(Self.message(request.provider))
+        }
+    }
+
+    private static func message(_ provider: CloudVoiceProvider) -> String {
+        let who = provider.label == provider.company
+            ? provider.company
+            : String(localized: "\(provider.company), the maker of \(provider.label)")
+        return String(localized: """
+            The text being read aloud will be sent to \(who), on your API key, so it can be spoken. \
+            \(provider.company)'s privacy policy covers what it receives. Council collects nothing itself.
+
+            You can choose another voice in Settings, under Read Aloud.
+            """)
     }
 }

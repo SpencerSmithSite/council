@@ -15,7 +15,12 @@ import SwiftUI
 /// written a moment after typing pauses, again when the screen goes away, and
 /// when the app goes to the background, so neither a back gesture nor the app
 /// being killed afterwards can lose what was typed. What is stored is the
-/// trimmed text; the field itself is never rewritten under the cursor.
+/// trimmed text; the field itself is never rewritten under the cursor. If it
+/// can't be written, the editor says so and keeps trying: with no Save
+/// button, a failure that only went to a log would look like a saved note.
+/// Words still unsaved as the screen goes are kept apart and saved at the next
+/// launch, or put back when the note is next opened. All of that is
+/// `NoteEditing`, in the core; this is how it looks.
 ///
 /// A note that was created by opening this screen and never written in is
 /// deleted again when the screen goes away (Flutter's `_commit`), or "Note"
@@ -33,20 +38,9 @@ struct NoteEditorView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private enum Phase {
-        case loading
-        case editing(Note)
-        /// Deleted here or elsewhere, or never existed.
-        case missing
-    }
-
-    @State private var phase: Phase = .loading
-    @State private var text = ""
-    /// The trimmed body as last written, to skip writes that change nothing.
-    @State private var savedBody = ""
-    /// The body the note had when it was opened; empty for a note just
-    /// created, which is what makes an untouched one abandonable.
-    @State private var originalBody = ""
+    /// The note and what becomes of what is typed.
+    @State private var editing = NoteEditing()
+    @State private var deleteFailed = false
     @State private var confirmingDelete = false
     /// Set while the passage is pushed over the editor, so the disappearance
     /// that causes saves but doesn't treat the note as abandoned.
@@ -75,25 +69,33 @@ struct NoteEditorView: View {
             } message: {
                 Text("What you wrote will be removed. The passage itself is untouched.")
             }
+            .alert("This Note Couldn’t Be Deleted", isPresented: $deleteFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("It is still in your notes. Try again.")
+            }
+            // In the sheet, a swipe down would throw away words that are
+            // nowhere else yet.
+            .interactiveDismissDisabled(editing.problem != nil)
             .task(id: model.annotations != nil) { await load() }
             // Write a moment after typing pauses. Restarted, and the pending
             // write cancelled, by every keystroke.
-            .task(id: text) {
+            .task(id: editing.text) {
                 do { try await Task.sleep(for: .milliseconds(600)) } catch { return }
-                save()
+                editing.save()
             }
             .onChange(of: model.annotationsRevision) { _, _ in
-                Task { await checkStillExists() }
+                Task { await editing.storeChanged() }
             }
             .onChange(of: scenePhase) { _, phase in
-                if phase != .active { save() }
+                if phase != .active { editing.setDown() }
             }
             .onAppear { openingPassage = false }
-            .onDisappear { commit() }
+            .onDisappear { editing.leave(toPassage: openingPassage) }
     }
 
     private var title: String {
-        if case .editing(let note) = phase, let reference = note.reference, !reference.isEmpty {
+        if editing.phase == .editing, let reference = editing.note?.reference, !reference.isEmpty {
             return reference
         }
         return "Note"
@@ -101,17 +103,26 @@ struct NoteEditorView: View {
 
     @ViewBuilder
     private var content: some View {
-        switch phase {
+        switch editing.phase {
         case .loading:
             ProgressView()
+        case .unreadable:
+            ContentUnavailableView {
+                Label("This Note Couldn’t Be Opened", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text("It is still in your library.")
+            } actions: {
+                Button("Try Again") { Task { await load() } }
+            }
         case .missing:
             ContentUnavailableView("Note Deleted", systemImage: "note.text",
                                    description: Text("This note is no longer in your library."))
-        case .editing(let note):
+        case .editing:
             VStack(alignment: .leading, spacing: QuietSpace.m) {
-                if let quote = note.quote, !quote.isEmpty {
+                if let note = editing.note, let quote = note.quote, !quote.isEmpty {
                     quotation(quote, note: note)
                 }
+                notice
                 editor
             }
             // A column held to the reader's measure and centred, with the
@@ -151,7 +162,7 @@ struct NoteEditorView: View {
                 .buttonStyle(.borderless)
                 .simultaneousGesture(TapGesture().onEnded {
                     openingPassage = true
-                    save()
+                    editing.save()
                 })
             }
         }
@@ -162,8 +173,44 @@ struct NoteEditorView: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// What the reader needs to know about the words on screen, if anything.
+    @ViewBuilder
+    private var notice: some View {
+        switch editing.problem {
+        case .notSaved:
+            noticeRow("This note couldn’t be saved. Keep it open and try again, or copy what you wrote.") {
+                Button("Try Again") { editing.save() }
+            }
+        case .changedElsewhere:
+            noticeRow("This note was also changed in another window.") {
+                Button("Keep This One") { editing.keepMine() }
+                Button("Use the Other") { Task { await editing.takeOther() } }
+            }
+        case nil:
+            if let earlier = editing.earlier {
+                noticeRow("Words you typed here before weren’t saved: “\(earlier)”") {
+                    Button("Add Them") { editing.addEarlier() }
+                    Button("Discard") { editing.discardEarlier() }
+                }
+            }
+        }
+    }
+
+    private func noticeRow(_ text: LocalizedStringKey, @ViewBuilder actions: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: QuietSpace.s) {
+            Label(text, systemImage: "exclamationmark.circle")
+                .font(.quietSecondary)
+                .foregroundStyle(palette.error)
+                .lineLimit(6)
+                .textSelection(.enabled)
+            HStack(spacing: QuietSpace.m) { actions() }
+                .buttonStyle(.borderless)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var editor: some View {
-        TextEditor(text: $text)
+        TextEditor(text: $editing.text)
             .focused($bodyFocused)
             .font(.councilStyle(.body))
             .lineSpacing(4)
@@ -179,7 +226,7 @@ struct NoteEditorView: View {
             .textInputAutocapitalization(.sentences)
             #endif
             .overlay(alignment: .topLeading) {
-                if text.isEmpty {
+                if editing.text.isEmpty {
                     // TextEditor has no placeholder; this sits where its first
                     // line starts and lets taps through.
                     Text("Your thoughts on this passage…")
@@ -202,7 +249,7 @@ struct NoteEditorView: View {
         // comes and goes in a customisable toolbar can crash the Mac's
         // toolbar (see the shelf's Collapse All).
         ToolbarItem(id: "share", placement: .primaryAction) {
-            if case .editing(let note) = phase {
+            if editing.phase == .editing, let note = editing.note {
                 ShareLink(item: shareText(note)) {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }
@@ -219,12 +266,8 @@ struct NoteEditorView: View {
             } label: {
                 Label("Delete", systemImage: "trash")
             }
-            .disabled(!isEditing)
+            .disabled(editing.phase != .editing)
         }
-    }
-
-    private var isEditing: Bool {
-        if case .editing = phase { true } else { false }
     }
 
     /// The quotation with its reference, then what the reader wrote.
@@ -237,7 +280,7 @@ struct NoteEditorView: View {
                 .joined(separator: ", ")
             if !provenance.isEmpty { parts.append("— \(provenance)") }
         }
-        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let body = editing.text.trimmingCharacters(in: .whitespacesAndNewlines)
         if !body.isEmpty { parts.append(body) }
         return parts.joined(separator: "\n\n")
     }
@@ -246,65 +289,20 @@ struct NoteEditorView: View {
 
     private func load() async {
         guard let store = model.annotations else { return }
-        // Only the first time: once editing, the field is the truth, and
-        // re-reading after our own writes would move the cursor.
-        guard case .loading = phase else { return }
-        do {
-            guard let note = try await store.note(id: noteID) else {
-                phase = .missing
-                return
-            }
-            text = note.body
-            savedBody = note.body.trimmingCharacters(in: .whitespacesAndNewlines)
-            originalBody = note.body
-            phase = .editing(note)
-            if autofocus { bodyFocused = true }
-        } catch {
-            phase = .missing
-        }
-    }
-
-    /// Notices the note being deleted somewhere else (the Notes list beside
-    /// this on an iPad, say), so the editor stops writing to it.
-    private func checkStillExists() async {
-        guard case .editing = phase, let store = model.annotations else { return }
-        // Only a read that succeeded and found nothing: a failed read says
-        // nothing about the note.
-        do {
-            if try await store.note(id: noteID) == nil { phase = .missing }
-        } catch {}
-    }
-
-    /// Write the body if it has changed. Unstructured, so a write started as
-    /// the screen goes away still finishes.
-    private func save() {
-        guard case .editing = phase, let store = model.annotations else { return }
-        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard body != savedBody else { return }
-        savedBody = body
-        let id = noteID
-        Task { try? await store.updateNoteBody(id: id, body: body) }
-    }
-
-    /// The screen is going away: save, or remove a note that was created by
-    /// opening it and never written in.
-    private func commit() {
-        guard case .editing(let note) = phase, let store = model.annotations else { return }
-        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if body.isEmpty && originalBody.isEmpty && !openingPassage && !note.unplaced {
-            phase = .missing
-            let id = noteID
-            Task { try? await store.deleteNote(id: id) }
-        } else {
-            save()
-        }
+        // Again when the passage opened from here is closed: only the first
+        // time puts the cursor in the body.
+        guard editing.phase != .editing else { return }
+        await editing.load(id: noteID, from: store)
+        if editing.phase == .editing, autofocus { bodyFocused = true }
     }
 
     private func deleteNote() async {
-        guard let store = model.annotations else { return }
-        phase = .missing
-        try? await store.deleteNote(id: noteID)
-        dismiss()
+        do {
+            try await editing.delete()
+            dismiss()
+        } catch {
+            deleteFailed = true
+        }
     }
 }
 

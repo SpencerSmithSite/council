@@ -178,6 +178,30 @@ import Testing
         #expect(secrets.apiKey(for: .xai) == "")
     }
 
+    /// A custom service's key goes only to the server it was entered for.
+    @Test(arguments: [
+        ("https://a.example:443\nsk", false, true),
+        ("https://b.example:443\nsk", false, false),
+        ("http://a.example:80\nsk", false, false),
+        // Saved alone, by a version that kept no server with it.
+        ("sk", false, true),
+        ("sk", true, false),
+        // The mark is about a key saved alone.
+        ("https://a.example:443\nsk", true, true),
+    ])
+    func aCustomKeyStaysWithItsServer(stored: String, unplaced: Bool, carried: Bool) {
+        setFlutter(["inference_backend": "cloud", "cloud_provider": "custom",
+                    "cloud_custom_url": "https://a.example/v1", "cloud_custom_key_unplaced": unplaced])
+        let secrets = InMemorySecretStore()
+        let migration = phone(flutterSecrets: InMemorySecretStore(["api_key_custom": stored]), secrets: secrets)
+        let outcome = migration.migrateSettings()
+        #expect(secrets.customKey(at: "https://a.example/v1") == (carried ? "sk" : ""))
+        #expect(secrets.customKey(at: "https://b.example") == "")
+        // The reader was using it, so is asked for it.
+        #expect(outcome.keyToReenter == (carried ? nil : .custom))
+        #expect(migration.completedSteps.contains(.keychain))
+    }
+
     /// The Mac: the data-protection keychain refuses this app, so the key the
     /// reader was using has to be entered again.
     @Test func anUnreadableKeyInUseIsReported() throws {
@@ -247,8 +271,30 @@ import Testing
         try write("flutter", "theology.db", in: flutterSupport)
         try await addNote(in: support)
         try write("native", "theology.db", in: support)
+        #expect(mac().migrateFiles().library == .separateNotes)
+        #expect(read("theology.db", in: support) == "native")
+
+        // Said again at each launch until the reader has answered.
+        #expect(!mac().completedSteps.contains(.files))
+        #expect(mac().migrateFiles().library == .separateNotes)
+        mac().skip(.files)
         #expect(mac().migrateFiles().library == nil)
         #expect(read("theology.db", in: support) == "native")
+    }
+
+    /// The container wouldn't open at first, so the reader began again and
+    /// downloaded a collection. Now it opens: the notes come, and the
+    /// collection stays.
+    @Test func notesComeOverBesideCollectionsDownloadedSince() async throws {
+        try await addNote(in: flutterSupport)
+        let corpus = try DatabaseQueue(path: support.appending(path: "theology.db").path)
+        try await corpus.write { db in
+            try db.execute(sql: "CREATE TABLE installed_collections (id TEXT); INSERT INTO installed_collections VALUES ('fathers')")
+        }
+        try corpus.close()
+        #expect(mac().migrateFiles().library == nil)
+        #expect(try await notes(in: support) == ["Grace"])
+        #expect(ExistingInstall.hasCollections(in: support))
         #expect(mac().completedSteps.contains(.files))
     }
 
@@ -265,11 +311,164 @@ import Testing
     @Test func resumesACopyCutShort() async throws {
         try await addNote(in: flutterSupport)
         try write("flutter", "theology.db", in: flutterSupport)
-        try await addNote(in: support)
+        for name in FlutterMigration.sqliteSidecars.map({ UserDatabase.fileName + $0 }) + [UserDatabase.fileName]
+        where FileManager.default.fileExists(atPath: flutterSupport.appending(path: name).path) {
+            try FileManager.default.copyItem(at: flutterSupport.appending(path: name), to: support.appending(path: name))
+        }
         defaults.set(true, forKey: FlutterMigration.copyInProgressKey)
         #expect(mac().migrateFiles().library == nil)
         #expect(read("theology.db", in: support) == "flutter")
         #expect(defaults.object(forKey: FlutterMigration.copyInProgressKey) == nil)
+    }
+
+    private func notes(in directory: URL) async throws -> [String] {
+        let database = try UserDatabase.open(at: directory.appending(path: UserDatabase.fileName))
+        return try await AnnotationStore(database: database).allNotes().map(\.body)
+    }
+
+    /// The first try failed, the reader carried on in this app, and the next
+    /// launch tries again: what they wrote meanwhile is not replaced.
+    @Test func aRetriedCopyKeepsWhatWasWrittenSince() async throws {
+        try await addNote(in: flutterSupport)
+        try write("flutter", "theology.db", in: flutterSupport)
+        let database = try UserDatabase.open(at: support.appending(path: UserDatabase.fileName))
+        try await AnnotationStore(database: database).createNote(
+            contentUnitId: nil, charStart: nil, charEnd: nil, quote: nil, body: "Written since",
+            sourceTitle: nil, unitTitle: nil, reference: nil)
+        defaults.set(true, forKey: FlutterMigration.copyInProgressKey)
+        // Nor are Flutter's notes, which aren't here, passed over in silence.
+        #expect(mac().migrateFiles().library == .separateNotes)
+        #expect(try await notes(in: support) == ["Written since"])
+        #expect(read("theology.db", in: support) == "flutter")
+        #expect(!mac().completedSteps.contains(.files))
+        #expect(mac().migrateFiles().library == .separateNotes)
+        #expect(try await notes(in: flutterSupport) == ["Grace"])
+    }
+
+    /// Everything there was copied, and then something in Flutter's was written
+    /// on without being made anew. The reader hears of both.
+    @Test(arguments: [
+        "UPDATE notes SET body = 'Grace upon grace'",
+        "UPDATE highlights SET colour = 'green'",
+        "INSERT INTO conversation_messages (conversation_id, seq, is_user, text, created_at) VALUES (1, 1, 1, 'And hope?', '2026-12-02')",
+        "UPDATE unplaced_bookmarks SET title = 'Another'",
+    ])
+    func writingGoneOnWithSinceTheCopyIsNotTakenForTheCopy(change: String) async throws {
+        try await addNote(in: flutterSupport)
+        func run(_ sql: String, in directory: URL) throws {
+            let queue = try DatabaseQueue(path: directory.appending(path: UserDatabase.fileName).path)
+            try queue.write { try $0.execute(sql: sql) }
+            try queue.close()
+        }
+        try run("""
+            INSERT INTO highlights (content_unit_id, char_start, char_end, colour, quote, created_at, updated_at)
+              VALUES (1, 0, 4, 'yellow', 'Love', '2026-12-01', '2026-12-01');
+            INSERT INTO conversations (id, title, created_at, updated_at) VALUES (1, 'Faith', '2026-12-01', '2026-12-01');
+            INSERT INTO conversation_messages (conversation_id, seq, is_user, text, created_at)
+              VALUES (1, 0, 1, 'What is faith?', '2026-12-01');
+            INSERT INTO unplaced_bookmarks VALUES (9, 'One', 'A Work', NULL, '2026-12-01');
+            """, in: flutterSupport)
+        #expect(mac().migrateFiles().library == nil)
+        // As far as the copy goes, and an update having moved a passage here.
+        try run("UPDATE highlights SET content_unit_id = 70, char_start = 2, unplaced = 2", in: support)
+        #expect(!ExistingInstall.hasWriting(in: flutterSupport, missingFrom: support))
+
+        try run(change, in: flutterSupport)
+        #expect(ExistingInstall.hasWriting(in: flutterSupport, missingFrom: support))
+        for step in [false, true] {
+            defaults.set(step, forKey: FlutterMigration.copyInProgressKey)
+            #expect(mac().copyLibrary() == .separateNotes)
+        }
+        #expect(try await notes(in: support) == ["Grace"])
+    }
+
+    /// Flutter's database has become unreadable by the second try. Nothing of
+    /// this app's is moved for it.
+    @Test func aRetryChecksFluttersDatabaseAgain() throws {
+        try write("not a database", UserDatabase.fileName, in: flutterSupport)
+        try write("nor is this", UserDatabase.fileName, in: support)
+        defaults.set(true, forKey: FlutterMigration.copyInProgressKey)
+        #expect(mac().migrateFiles().library == .unreadable)
+        #expect(read(UserDatabase.fileName, in: support) == "nor is this")
+    }
+
+    /// This app's own can't be read after a copy cut short: it is kept with
+    /// its sidecars, together and under their own names, and replaced.
+    @Test func anUnreadableDatabaseIsSetAsideWhole() async throws {
+        try await addNote(in: flutterSupport)
+        let name = UserDatabase.fileName
+        func setAside() throws -> [String] {
+            try FileManager.default.contentsOfDirectory(atPath: support.path)
+                .filter { $0.hasPrefix(FlutterMigration.unreadableDirectoryPrefix) }
+        }
+        try write("half a database", name, in: support)
+        defaults.set(true, forKey: FlutterMigration.copyInProgressKey)
+        #expect(mac().migrateFiles().library == nil)
+        #expect(try await notes(in: support) == ["Grace"])
+        let folder = try #require(try setAside().first)
+        #expect(read("\(folder)/\(name)", in: support) == "half a database")
+        try FileManager.default.removeItem(at: support.appending(path: folder))
+
+        // By hand for the sidecars, which SQLite would tidy away on looking.
+        for file in [name, name + "-wal", name + "-shm"] { try write(file, file, in: support) }
+        try mac().setAsideUserDatabase()
+        let whole = try #require(try setAside().first)
+        for file in [name, name + "-wal", name + "-shm"] {
+            #expect(read("\(whole)/\(file)", in: support) == file)
+            #expect(read(file, in: support) == nil)
+        }
+    }
+
+    /// One of its files can't be moved out of the way. Every one of them is
+    /// still where it was.
+    @Test func settingAsideThatFailsPartwayLosesNothing() throws {
+        let name = UserDatabase.fileName
+        let files = [name, name + "-wal", name + "-shm"]
+        for file in files { try write(file, file, in: support) }
+        let stuck = support.appending(path: name + "-shm")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: stuck.path)
+        #expect(throws: (any Error).self) { try mac().setAsideUserDatabase() }
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: stuck.path)
+        for file in files { #expect(read(file, in: support) == file) }
+        let folders = try FileManager.default.contentsOfDirectory(atPath: support.path)
+            .filter { $0.hasPrefix(FlutterMigration.unreadableDirectoryPrefix) }
+        #expect(folders.isEmpty)
+    }
+
+    @Test func aDatabaseThatCantBeReadIsNotTakenForAnEmptyOne() async throws {
+        try await addNote(in: flutterSupport)
+        try write("not a database", UserDatabase.fileName, in: support)
+        guard case .copyFailed = mac().migrateFiles().library else {
+            Issue.record("the unreadable database was replaced")
+            return
+        }
+        #expect(read(UserDatabase.fileName, in: support) == "not a database")
+        #expect(!mac().completedSteps.contains(.files))
+    }
+
+    @Test func aFlutterDatabaseThatCantBeReadIsReported() throws {
+        try write("not a database", UserDatabase.fileName, in: flutterSupport)
+        #expect(mac().migrateFiles().library == .unreadable)
+        #expect(!mac().completedSteps.contains(.files))
+    }
+
+    /// Nothing of this app's is touched until the whole copy is made.
+    @Test func aCopyThatFailsChangesNothing() async throws {
+        try await addNote(in: flutterSupport)
+        try write("flutter", "theology.db", in: flutterSupport)
+        try write("15", "theology.corpus-version", in: flutterSupport)
+        try write("native", "theology.db", in: support)
+        // Nothing can be written there, so the copy fails wherever this runs.
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: support.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: support.path) }
+        guard case .copyFailed = mac().migrateFiles().library else {
+            Issue.record("the copy didn't fail")
+            return
+        }
+        #expect(read("theology.db", in: support) == "native")
+        #expect(defaults.object(forKey: FlutterMigration.copyInProgressKey) == nil)
+        #expect(!FileManager.default.fileExists(
+            atPath: support.appending(path: FlutterMigration.stagingDirectoryName).path))
     }
 
     @Test func anUnreadableContainerIsReportedAndRetried() async throws {

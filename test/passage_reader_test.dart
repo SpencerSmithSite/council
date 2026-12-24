@@ -175,6 +175,60 @@ void main() {
     expect(find.byType(PassageActionBar), findsNothing);
   }, timeout: const Timeout(Duration(seconds: 60)));
 
+  testWidgets('a mark whose words have gone is left alone', (tester) async {
+    // Its old offsets fall on verse 1, which it was never made on.
+    final lost = await tester.runAsync(() => annotations.addHighlight(
+        contentUnitId: 23558,
+        charStart: 0,
+        charEnd: 40,
+        colour: 'green',
+        quote: 'Words that a correction took out of the passage altogether.'));
+    await open(tester);
+    await settleDatabase(tester);
+    await tapVerse(tester, 'In the beginning');
+    await tester.tap(find.byIcon(Icons.palette_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('highlight-swatch-yellow')));
+    await settleDatabase(tester);
+
+    final stored =
+        await tester.runAsync(() => annotations.highlightsFor(23558));
+    expect(stored!.map((h) => h.colour).toSet(), {'green', 'yellow'});
+    expect(stored.map((h) => h.id), contains(lost!.id));
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  testWidgets('a highlight that can\'t be saved says so and keeps the verse',
+      (tester) async {
+    await tester.runAsync(() => db.execute(
+        "CREATE TRIGGER full BEFORE INSERT ON highlights "
+        "BEGIN SELECT RAISE(ABORT, 'disk full'); END"));
+    await open(tester);
+    await tapVerse(tester, 'In the beginning');
+    await tester.tap(find.byIcon(Icons.palette_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('highlight-swatch-yellow')));
+    await settleDatabase(tester);
+
+    expect(find.text('The highlight couldn’t be saved.'), findsOneWidget);
+    expect(find.byType(PassageActionBar), findsOneWidget);
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  testWidgets('the toolbar stands down for what opens over the page',
+      (tester) async {
+    await open(tester);
+    await tapVerse(tester, 'In the beginning');
+    final context = tester.element(find.byType(PassageReader));
+    showModalBottomSheet<void>(
+        context: context, builder: (_) => const Text('Contents'));
+    await tester.pumpAndSettle();
+    expect(find.text('Contents'), findsOneWidget);
+    expect(find.byType(PassageActionBar), findsNothing);
+
+    Navigator.pop(context);
+    await tester.pumpAndSettle();
+    expect(find.byType(PassageActionBar), findsOneWidget);
+  });
+
   testWidgets('the note button stores the quotation with its reference',
       (tester) async {
     await open(tester);

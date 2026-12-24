@@ -290,9 +290,14 @@ class _UpdatesGroupState extends State<_UpdatesGroup> {
     if (!mounted) return;
     if (updates.release != null) {
       await UpdateSheet.show(context);
-    } else if (mounted) {
+    } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Council is up to date.')),
+        SnackBar(
+          content: Text(updates.checkFailed
+              ? 'Could not check for updates. Check your connection and try '
+                  'again.'
+              : 'Council is up to date.'),
+        ),
       );
     }
   }

@@ -210,6 +210,9 @@ struct OllamaSettingsSections: View {
         let (reachable, found) = await Self.probe(host)
         guard generation == testGeneration else { return }
         testing = false
+        // What this server has says nothing about another's: the reader may
+        // have saved a new address, here or in another window, meanwhile.
+        guard settings.ollamaHost == host else { return }
 
         guard reachable else {
             models = nil

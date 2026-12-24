@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import 'package:council/src/services/ollama_service.dart';
 import 'package:council/src/util/stream_lines.dart';
@@ -123,6 +124,24 @@ void main() {
         (await service.generateStream(prompt: 'anything').toList()).join(),
         'Amen.',
       );
+    });
+
+    test('the first word may be as slow as the model is to load', () async {
+      Stream<String> answer() async* {
+        // The headers are in; the model is still loading.
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        yield _token('Amen');
+        yield '${jsonEncode({'response': '.', 'done': true})}\n';
+      }
+
+      final service = OllamaService(
+        clientFactory: () => MockClient.streaming((_, __) async =>
+            http.StreamedResponse(answer().transform(utf8.encoder), 200)),
+        firstByteTimeout: const Duration(seconds: 5),
+        idleTimeout: const Duration(milliseconds: 50),
+      );
+      expect((await service.generateStream(prompt: 'x').toList()).join(),
+          'Amen.');
     });
 
     test('done stops the stream even with more lines behind it', () async {

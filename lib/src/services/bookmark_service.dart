@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'preference_writes.dart';
 import 'user_database.dart';
 
 class BookmarkService {
@@ -9,10 +10,14 @@ class BookmarkService {
   Future<SharedPreferences> get _prefs async => await SharedPreferences.getInstance();
   
   /// Get all bookmarks sorted by date added (newest first)
-  Future<List<Bookmark>> getBookmarks() async {
-    final prefs = await _prefs;
+  Future<List<Bookmark>> getBookmarks() async => _read(await _prefs).bookmarks;
+
+  /// The bookmarks that can be read and, if any of what is stored can't be,
+  /// all of it as stored.
+  ({List<Bookmark> bookmarks, String? unreadable}) _read(
+      SharedPreferences prefs) {
     final json = prefs.getString(key);
-    if (json == null) return [];
+    if (json == null) return (bookmarks: [], unreadable: null);
     
     // Entry by entry, and deliberately so. This used to decode the whole list
     // inside one try and return an empty list if anything in it threw — so a
@@ -24,10 +29,11 @@ class BookmarkService {
     final List<dynamic> decoded;
     try {
       final parsed = jsonDecode(json);
-      if (parsed is! List) return const [];
+      // Growable, since adding a bookmark adds to what this returns.
+      if (parsed is! List) return (bookmarks: [], unreadable: json);
       decoded = parsed;
     } catch (_) {
-      return const [];
+      return (bookmarks: [], unreadable: json);
     }
 
     final bookmarks = <Bookmark>[];
@@ -36,9 +42,42 @@ class BookmarkService {
       if (bookmark != null) bookmarks.add(bookmark);
     }
     bookmarks.sort((a, b) => b.addedAt.compareTo(a.addedAt));
-    return bookmarks;
+    return (
+      bookmarks: bookmarks,
+      unreadable: bookmarks.length == decoded.length ? null : json,
+    );
   }
   
+  /// Where a list that can't be read, or not all of it, is kept, so that the
+  /// next change to the bookmarks doesn't destroy it.
+  static const String unreadableKey = 'bookmarks_unreadable';
+
+  /// The ones kept after the first, if it happens again.
+  static const String moreUnreadableKey = 'bookmarks_unreadable_more';
+
+  /// Keeps [json] where no later write goes. Throws if it can't be kept, so
+  /// that the caller doesn't write over the only copy.
+  Future<void> _setAside(SharedPreferences prefs, String json) async {
+    final first = prefs.getString(unreadableKey);
+    final more = prefs.getStringList(moreUnreadableKey) ?? const [];
+    if (first == json || more.contains(json)) return;
+    await prefs.store((prefs) => first == null
+        ? prefs.setString(unreadableKey, json)
+        : prefs.setStringList(moreUnreadableKey, [...more, json]));
+  }
+
+  /// Applies [change] to the bookmarks and saves them, first keeping whatever
+  /// is stored that couldn't be read. Throws, with what was stored still in
+  /// place, if either can't be written.
+  Future<void> _change(void Function(List<Bookmark> bookmarks) change) async {
+    final prefs = await _prefs;
+    final (:bookmarks, :unreadable) = _read(prefs);
+    change(bookmarks);
+    if (unreadable != null) await _setAside(prefs, unreadable);
+    final json = jsonEncode(bookmarks.map((b) => b.toJson()).toList());
+    await prefs.store((prefs) => prefs.setString(key, json));
+  }
+
   /// Bookmarks which survived a replacement without a safe passage link.
   Future<List<Bookmark>> unplacedBookmarks() async {
     final db = await UserDatabase.open();
@@ -67,30 +106,20 @@ class BookmarkService {
     required String source,
     String? preview,
   }) async {
-    final bookmarks = await getBookmarks();
-    
-    // Check if already bookmarked
-    if (bookmarks.any((b) => b.contentId == contentId)) {
-      return; // Already bookmarked
-    }
-    
-    bookmarks.add(Bookmark(
-      contentId: contentId,
-      title: title,
-      source: source,
-      preview: preview,
-      addedAt: DateTime.now(),
-    ));
-    
-    await _saveBookmarks(bookmarks);
+    if (await isBookmarked(contentId)) return;
+
+    await _change((bookmarks) => bookmarks.add(Bookmark(
+          contentId: contentId,
+          title: title,
+          source: source,
+          preview: preview,
+          addedAt: DateTime.now(),
+        )));
   }
   
   /// Remove a bookmark
-  Future<void> removeBookmark(int contentId) async {
-    final bookmarks = await getBookmarks();
-    bookmarks.removeWhere((b) => b.contentId == contentId);
-    await _saveBookmarks(bookmarks);
-  }
+  Future<void> removeBookmark(int contentId) => _change((bookmarks) =>
+      bookmarks.removeWhere((b) => b.contentId == contentId));
   
   /// Toggle bookmark status
   Future<bool> toggleBookmark({
@@ -124,13 +153,6 @@ class BookmarkService {
   Future<int> getBookmarkCount() async {
     final bookmarks = await getBookmarks();
     return bookmarks.length;
-  }
-  
-  /// Save bookmarks to preferences
-  Future<void> _saveBookmarks(List<Bookmark> bookmarks) async {
-    final prefs = await _prefs;
-    final json = jsonEncode(bookmarks.map((b) => b.toJson()).toList());
-    await prefs.setString(key, json);
   }
 }
 

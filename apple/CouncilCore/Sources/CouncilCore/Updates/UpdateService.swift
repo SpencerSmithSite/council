@@ -149,13 +149,26 @@ public final class UpdateService: Sendable {
     /// The release to offer, or nil when this build is current, the platform
     /// publishes no releases, or the check failed.
     public func check() async -> AvailableUpdate? {
-        guard let manifest = await fetchManifest(), let release = manifest.platforms[platform] else {
-            return nil
-        }
+        await look().update
+    }
+
+    /// What a check found, and whether it got an answer at all: with nothing
+    /// to offer, "you have the latest" and "nobody could be asked" are
+    /// different things to tell someone who pressed a button to find out.
+    public struct Answer: Sendable {
+        public var answered: Bool
+        public var update: AvailableUpdate?
+    }
+
+    /// `check`, with that distinction kept.
+    public func look() async -> Answer {
+        guard let manifest = await fetchManifest() else { return Answer(answered: false) }
         // A release this system can't run is not an update (`minimum_os`).
-        guard release.runs(on: PlatformRelease.runningOSVersion) else { return nil }
-        guard release.version > currentVersion else { return nil }
-        return AvailableUpdate(release: release, notes: manifest.notes, page: manifest.page)
+        guard let release = manifest.platforms[platform],
+              release.runs(on: PlatformRelease.runningOSVersion), release.version > currentVersion
+        else { return Answer(answered: true) }
+        return Answer(answered: true,
+                      update: AvailableUpdate(release: release, notes: manifest.notes, page: manifest.page))
     }
 
     // MARK: - Downloading

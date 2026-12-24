@@ -72,22 +72,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final manifest = packs.manifest;
     if (manifest == null) return 0;
 
-    final fragments = <String>{};
-    for (final collection in manifest.collections) {
-      if (_chosen.contains(collection.id)) {
-        fragments.addAll(collection.fragments);
-      }
-    }
-    fragments.removeAll(packs.installedFragments);
-
-    var total = 0;
-    for (final id in fragments) {
-      total += manifest.fragment(id)?.bytes ?? 0;
-    }
-    return total;
+    return manifest.bytesOf([
+      for (final collection in manifest.collections)
+        if (_chosen.contains(collection.id))
+          ...manifest.fragmentsToFetch(collection, packs.installedChecksums),
+    ]);
   }
 
+  /// Whether the last step is under way. Skip and Get started both end here,
+  /// and either can be pressed again before the screen has moved on.
+  bool _finishing = false;
+
   Future<void> _finish({required bool download}) async {
+    if (_finishing) return;
+    _finishing = true;
+    try {
+      await _downloadAndLeave(download: download);
+    } finally {
+      _finishing = false;
+    }
+  }
+
+  Future<void> _downloadAndLeave({required bool download}) async {
     final settings = context.read<SettingsProvider>();
     final packs = context.read<PackProvider>();
     final inference = context.read<InferenceProvider>();
@@ -95,16 +101,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     if (download) await startChosenLocalModel(inference);
 
-    if (download && _chosen.isNotEmpty) {
+    var wanted = [
+      if (download)
+        for (final c in packs.manifest?.collections ?? const <Collection>[])
+          if (_chosen.contains(c.id)) c,
+    ];
+    while (wanted.isNotEmpty) {
+      if (!mounted) return;
       setState(() => _installing = true);
-      final manifest = packs.manifest;
-      if (manifest != null) {
-        for (final collection in manifest.collections) {
-          if (!_chosen.contains(collection.id)) continue;
-          setState(() => _currentName = collection.name);
-          await packs.install(collection);
-        }
+      final failed = <Collection>[];
+      for (final collection in wanted) {
+        if (!mounted) return;
+        setState(() => _currentName = collection.name);
+        if (await packs.install(collection) != null) failed.add(collection);
       }
+      if (failed.isEmpty || !mounted) break;
+      if (!await _askToTryAgain(failed, packs.error)) break;
+      wanted = failed;
     }
 
     await settings.completeOnboarding();
@@ -112,6 +125,38 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     // first-run home → there is nothing to pop, and completing onboarding flips
     // the app to the main screen on its own.
     if (mounted && navigator.canPop()) navigator.pop();
+  }
+
+  /// Says which collections did not arrive, and asks whether to try them
+  /// again. Without this the reader would start with less than they chose and
+  /// nothing to say so.
+  Future<bool> _askToTryAgain(List<Collection> failed, String? reason) async {
+    final names = failed.map((c) => c.name).join(', ');
+    final again = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Not everything downloaded'),
+        content: SingleChildScrollView(
+          child: Text([
+            'Still missing: $names.',
+            if (reason != null) reason,
+            'You can also add it later from Browse.',
+          ].join('\n\n')),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Continue without it'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Try again'),
+          ),
+        ],
+      ),
+    );
+    return again ?? false;
   }
 
   void _next() {
@@ -248,7 +293,7 @@ class _BiblesPage extends StatelessWidget {
             _Choice(
               collection: collection,
               bytes:
-                  manifest!.bytesToInstall(collection, packs.installedFragments),
+                  manifest!.bytesToInstall(collection, packs.installedChecksums),
               selected: chosen.contains(collection.id),
               onChanged: (v) => onChanged(collection.id, v),
             ),
@@ -301,7 +346,7 @@ class _StartHerePage extends StatelessWidget {
             _Choice(
               collection: collection,
               bytes:
-                  manifest!.bytesToInstall(collection, packs.installedFragments),
+                  manifest!.bytesToInstall(collection, packs.installedChecksums),
               selected: chosen.contains(collection.id),
               recommended: collection.id == 'creeds-and-confessions',
               onChanged: (v) => onChanged(collection.id, v),

@@ -55,8 +55,11 @@ class NotesScreenState extends State<NotesScreen>
   Future<void> reload() => _load();
 
   Future<void> _load() async {
-    final notes = await _annotations.allNotes(unplaced: false);
-    final highlights = await _annotations.allHighlights(unplaced: false);
+    // All of them. A list that stopped at some number would look like the
+    // older ones had been lost.
+    final notes = await _annotations.allNotes(unplaced: false, limit: -1);
+    final highlights =
+        await _annotations.allHighlights(unplaced: false, limit: -1);
     final unplacedNotes =
         await _annotations.allNotes(unplaced: true, limit: -1);
     final unplacedHighlights =
@@ -256,13 +259,7 @@ class _UnplacedList extends StatelessWidget {
         key: key,
         direction: DismissDirection.endToStart,
         background: const _DeleteBackground(),
-        confirmDismiss: (direction) async {
-          if (!await _confirmDelete(context)) return false;
-          await delete();
-          // The refreshed list removes the row only after the write succeeds.
-          await onChanged();
-          return false;
-        },
+        confirmDismiss: (_) => _deleteRow(context, delete, onChanged),
         child: child,
       );
 }
@@ -312,11 +309,8 @@ class _NotesList extends StatelessWidget {
             key: ValueKey('note-${note.id}'),
             direction: DismissDirection.endToStart,
             background: const _DeleteBackground(),
-            confirmDismiss: (_) => _confirmDelete(context),
-            onDismissed: (_) async {
-              await AnnotationService().deleteNote(note.id);
-              await onChanged();
-            },
+            confirmDismiss: (_) => _deleteRow(context,
+                () => AnnotationService().deleteNote(note.id), onChanged),
             child: ListTile(
               isThreeLine: true,
               title: Text(
@@ -403,11 +397,10 @@ class _HighlightsList extends StatelessWidget {
             key: ValueKey('highlight-${highlight.id}'),
             direction: DismissDirection.endToStart,
             background: const _DeleteBackground(),
-            confirmDismiss: (_) => _confirmDelete(context),
-            onDismissed: (_) async {
-              await AnnotationService().deleteHighlight(highlight.id);
-              await onChanged();
-            },
+            confirmDismiss: (_) => _deleteRow(
+                context,
+                () => AnnotationService().deleteHighlight(highlight.id),
+                onChanged),
             child: ListTile(
               leading: Container(
                 width: 4,
@@ -451,6 +444,26 @@ class _HighlightsList extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Asks, deletes, and reads the lists again, which is what takes the row
+/// away: it goes only once the write has succeeded. So this is always false,
+/// for `confirmDismiss`.
+Future<bool> _deleteRow(BuildContext context, Future<void> Function() delete,
+    Future<void> Function() onChanged) async {
+  if (!await _confirmDelete(context)) return false;
+  try {
+    await delete();
+  } catch (e) {
+    debugPrint('[notes] could not delete: $e');
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('That couldn’t be deleted. Try again.')));
+    }
+    return false;
+  }
+  await onChanged();
+  return false;
 }
 
 Future<bool> _confirmDelete(BuildContext context) async {

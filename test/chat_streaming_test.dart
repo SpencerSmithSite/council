@@ -44,6 +44,12 @@ class _ScriptedBackend implements InferenceBackend {
 
   final StreamController<String> controller;
 
+  /// Holds the last step before a question is sent, when a test sets it.
+  Completer<void>? gate;
+
+  /// How many questions reached the model.
+  int asked = 0;
+
   @override
   String get id => 'scripted';
   @override
@@ -55,10 +61,17 @@ class _ScriptedBackend implements InferenceBackend {
   @override
   int get contextBudgetChars => 4000;
   @override
-  Future<BackendStatus> checkStatus() async => const BackendStatus.available();
+  Future<BackendStatus> checkStatus() async {
+    await gate?.future;
+    return const BackendStatus.available();
+  }
+
   @override
-  Stream<String> generate({required String prompt, String? system}) =>
-      controller.stream;
+  Stream<String> generate({required String prompt, String? system}) {
+    asked++;
+    return controller.stream;
+  }
+
   @override
   Future<List<String>> availableModels() async => const [];
   @override
@@ -72,6 +85,7 @@ void main() {
   late PackProvider packs;
   late StreamController<String> tokens;
   late InferenceProvider inference;
+  late _ScriptedBackend backend;
 
   setUpAll(() {
     sqfliteFfiInit();
@@ -135,8 +149,8 @@ void main() {
     packs = PackProvider(PackService(corpus), await PackCatalogue.load());
 
     tokens = StreamController<String>();
-    inference = InferenceProvider()
-      ..useBackendForTesting(_ScriptedBackend(tokens));
+    backend = _ScriptedBackend(tokens);
+    inference = InferenceProvider()..useBackendForTesting(backend);
   });
 
   tearDown(() async {
@@ -313,6 +327,98 @@ void main() {
     expect(stored.any((t) => t.contains('Baptism is the sign')), isTrue,
         reason: 'what was generated belongs to the thread it was asked in');
   });
+
+  /// Every thread's messages, as History would show them.
+  Future<List<List<String>>> storedThreads(WidgetTester tester) async =>
+      (await tester.runAsync(() async {
+        final history = ChatHistoryService();
+        return [
+          for (final thread in await history.conversations())
+            [for (final m in await history.messages(thread.id)) m.text],
+        ];
+      }))!;
+
+  testWidgets('Stop before the answer begins keeps the question from being '
+      'sent', (tester) async {
+    tokens.stream.listen(null); // tearDown's close() waits for a listener.
+    await show(tester);
+    backend.gate = Completer<void>();
+    await ask(tester, 'What is baptism?');
+    expect(find.text('Stop'), findsOneWidget);
+
+    await tester.tap(find.text('Stop'));
+    await settle(tester);
+    expect(find.text('Stop'), findsNothing);
+    expect(tester.widget<TextField>(find.byType(TextField).first).enabled,
+        isTrue);
+
+    backend.gate!.complete();
+    await settle(tester);
+    expect(backend.asked, 0, reason: 'the reader stopped it first');
+    expect(await storedThreads(tester), [
+      ['What is baptism?']
+    ]);
+  });
+
+  testWidgets('a new thread started before the answer begins stays empty',
+      (tester) async {
+    tokens.stream.listen(null);
+    await show(tester);
+    backend.gate = Completer<void>();
+    await ask(tester, 'What is baptism?');
+
+    await tester.runAsync(() => key.currentState!.startNewConversation());
+    await settle(tester);
+    backend.gate!.complete();
+    await settle(tester);
+
+    expect(backend.asked, 0);
+    expect(find.text('What is baptism?'), findsNothing);
+    expect(await storedThreads(tester), [
+      ['What is baptism?']
+    ], reason: 'the question stays in the thread it was asked in');
+  });
+
+  testWidgets('a thread deleted from the history is not written to again',
+      (tester) async {
+    await show(tester);
+    await ask(tester, 'What is baptism?');
+    tokens.add('Baptism is the sign');
+    await settle(tester);
+
+    await tester.runAsync(() async {
+      final history = ChatHistoryService();
+      final open = (await history.conversations()).single;
+      await history.deleteConversation(open.id);
+      await tokens.close();
+    });
+    await settle(tester);
+    expect(await storedThreads(tester), isEmpty);
+    final orphans = await tester
+        .runAsync(() => userDb.query('conversation_messages'));
+    expect(orphans, isEmpty,
+        reason: 'a stored reply nobody could find or delete');
+
+    await tester.runAsync(() => key.currentState!.leaveIfDeleted());
+    await settle(tester);
+    expect(find.textContaining('Baptism is the sign'), findsNothing,
+        reason: 'the screen lets go of a thread the reader deleted');
+  });
+
+  testWidgets('a question that cannot be stored goes back to the composer',
+      (tester) async {
+    tokens.stream.listen(null);
+    await show(tester);
+    await tester
+        .runAsync(() => userDb.execute('DROP TABLE conversation_messages'));
+    await ask(tester, 'What is baptism?');
+
+    expect(backend.asked, 0);
+    expect(find.widgetWithText(TextField, 'What is baptism?'), findsOneWidget);
+    expect(find.text('Stop'), findsNothing);
+    expect(find.textContaining('could not be saved'), findsOneWidget);
+  });
+
   testWidgets('a question waits for a yes before it goes to a cloud AI',
       (tester) async {
     // The scripted backend's stream is never read here; tearDown's close()

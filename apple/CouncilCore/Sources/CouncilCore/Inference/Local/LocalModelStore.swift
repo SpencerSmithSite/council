@@ -41,6 +41,8 @@ public final class LocalModelStore: Sendable {
     static let markerName = "council-model.json"
     static let stagingName = ".downloads"
     static let partSuffix = ".part"
+    /// No model's id can hold a "~" (`LocalModelCatalogue.isPlainName`).
+    static let replacedSuffix = "~replaced"
 
     /// - Parameters:
     ///   - root: Usually `defaultRoot()`. Created on first download.
@@ -84,6 +86,12 @@ public final class LocalModelStore: Sendable {
             .appending(path: model.id, directoryHint: .isDirectory)
     }
 
+    /// Where a stale copy waits while the new one takes its place.
+    private func replacedDirectory(for model: LocalModel) -> URL {
+        stagingDirectory(for: model).deletingLastPathComponent()
+            .appending(path: model.id + Self.replacedSuffix, directoryHint: .isDirectory)
+    }
+
     /// Whether `model` is downloaded, complete and of the revision the
     /// catalogue pins. Cheap (a few `stat`s), so fine to call while drawing.
     ///
@@ -92,7 +100,10 @@ public final class LocalModelStore: Sendable {
     /// reader deleting files by hand changes them afterwards. Sizes are
     /// checked, which catches that.
     public func isDownloaded(_ model: LocalModel) -> Bool {
-        let directory = directory(for: model)
+        isComplete(model, in: directory(for: model))
+    }
+
+    private func isComplete(_ model: LocalModel, in directory: URL) -> Bool {
         guard let data = try? Data(contentsOf: directory.appending(path: Self.markerName)),
               let marker = try? JSONDecoder().decode(Marker.self, from: data),
               marker.id == model.id, marker.revision == model.revision
@@ -109,7 +120,8 @@ public final class LocalModelStore: Sendable {
 
     /// Bytes `model` occupies, complete or partial: what deleting it frees.
     public func bytesOnDisk(for model: LocalModel) -> Int64 {
-        Self.directorySize(directory(for: model)) + Self.directorySize(stagingDirectory(for: model))
+        [directory(for: model), stagingDirectory(for: model), replacedDirectory(for: model)]
+            .reduce(0) { $0 + Self.directorySize($1) }
     }
 
     /// Bytes of an interrupted download that a new one will keep rather than
@@ -152,7 +164,7 @@ public final class LocalModelStore: Sendable {
             running.cancel()
             await running.value
         }
-        for directory in [directory(for: model), stagingDirectory(for: model)]
+        for directory in [directory(for: model), stagingDirectory(for: model), replacedDirectory(for: model)]
         where FileManager.default.fileExists(atPath: directory.path) {
             try FileManager.default.removeItem(at: directory)
         }
@@ -237,8 +249,15 @@ public final class LocalModelStore: Sendable {
             try Task.checkCancellation()
             let destination = staging.appending(path: file.path)
             if Self.fileSize(destination) == file.bytes {
-                completed += file.bytes
-                continue
+                // It matched when it arrived, but that may have been days ago
+                // and it is about to count as part of a checked model.
+                var hasher = SHA256()
+                try Self.hash(destination, into: &hasher)
+                if Self.hex(hasher) == file.sha256 {
+                    completed += file.bytes
+                    continue
+                }
+                try fm.removeItem(at: destination)
             }
             let base = completed
             try await fetch(file, from: model.url(for: file), to: destination, model: model) { received in
@@ -253,18 +272,51 @@ public final class LocalModelStore: Sendable {
                                                      revision: model.revision))
         try marker.write(to: staging.appending(path: Self.markerName), options: .atomic)
 
-        // The one step that makes the model visible. A stale copy (an older
-        // revision the catalogue no longer pins) is replaced.
-        let destination = directory(for: model)
-        if fm.fileExists(atPath: destination.path) {
-            try fm.removeItem(at: destination)
+        try place(model)
+        progress(total, .finished)
+    }
+
+    /// Finishes putting in place the models whose download was complete and
+    /// checked when Council was closed: they are whole, but where nothing
+    /// looks, and only another Download would have found them. For launch.
+    public func finishInterruptedInstalls(of models: [LocalModel] = LocalModel.known) {
+        for model in models where !isDownloaded(model) {
+            // Held as a download is, so that one can't start in the middle.
+            downloads.withLock { running in
+                // The marker is the last thing written to a staged model, once
+                // every file in it has matched its hash.
+                guard running[model.id] == nil, isComplete(model, in: stagingDirectory(for: model)) else { return }
+                try? place(model)
+            }
         }
-        try fm.moveItem(at: staging, to: destination)
+    }
+
+    /// The one step that makes a downloaded model visible. A stale copy (an
+    /// older revision the catalogue no longer pins) is replaced, and is only
+    /// deleted once the new one is in its place.
+    private func place(_ model: LocalModel) throws {
+        let fm = FileManager.default
+        let staging = stagingDirectory(for: model)
+        let destination = directory(for: model)
+        let old = replacedDirectory(for: model)
+        if fm.fileExists(atPath: destination.path) {
+            try? fm.removeItem(at: old)
+            try fm.moveItem(at: destination, to: old)
+            do {
+                try fm.moveItem(at: staging, to: destination)
+            } catch {
+                try? fm.moveItem(at: old, to: destination)
+                throw error
+            }
+        } else {
+            try fm.moveItem(at: staging, to: destination)
+        }
+        // Also one left by an app closed between the two moves.
+        try? fm.removeItem(at: old)
         let downloads = staging.deletingLastPathComponent()
         if (try? fm.contentsOfDirectory(atPath: downloads.path))?.isEmpty == true {
             try? fm.removeItem(at: downloads)
         }
-        progress(total, .finished)
     }
 
     /// Fetches one file into `destination`, via `<destination>.part`.
@@ -337,8 +389,7 @@ public final class LocalModelStore: Sendable {
             // Kept: the next attempt resumes from here.
             throw LocalModelStoreError.interrupted(model: model.name)
         }
-        let digest = hasher.finalize().map { String(format: "%02x", $0) }.joined()
-        guard digest == file.sha256 else {
+        guard Self.hex(hasher) == file.sha256 else {
             try? fm.removeItem(at: part)
             throw LocalModelStoreError.corrupt(model: model.name, file: file.path)
         }
@@ -402,6 +453,10 @@ public final class LocalModelStore: Sendable {
             try Task.checkCancellation()
             hasher.update(data: chunk)
         }
+    }
+
+    private static func hex(_ hasher: SHA256) -> String {
+        hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
     static func describe(_ error: any Error) -> String {

@@ -2,13 +2,17 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' show Abi;
 import 'dart:io';
+import 'dart:isolate';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../device_memory.dart';
 import '../device_storage.dart';
+import '../preference_writes.dart';
 import 'inference_backend.dart';
 import 'local_model_catalogue.dart';
 import 'reasoning_filter.dart';
@@ -94,6 +98,18 @@ class LocalModelBackend implements InferenceBackend {
       throw InferenceException('$blocked Ollama or an API key will work here.');
     }
 
+    // One answer at a time. The engine holds one model, and a background
+    // upgrade tries the new one out by asking it a question: without this it
+    // could close the model the reader is being answered by.
+    final release = await _LocalModelRuntime.instance.acquire();
+    try {
+      yield* _generate(prompt, system);
+    } finally {
+      release();
+    }
+  }
+
+  Stream<String> _generate(String prompt, String? system) async* {
     final InferenceModel model;
     final InferenceModelSession session;
     try {
@@ -103,6 +119,7 @@ class LocalModelBackend implements InferenceBackend {
       // Nothing crashed: the engine said no. Not evidence against the
       // graphics chip, so the guard is stood down rather than tripped.
       await LocalModelAccelerator.instance.finished(succeeded: false);
+      if (e is InferenceException) rethrow;
       // Loading sat outside the try below, so anything the engine threw while
       // opening the weights reached the reader verbatim.
       throw InferenceException('The downloaded model could not be loaded: $e');
@@ -194,6 +211,49 @@ class LocalModelBackend implements InferenceBackend {
   void dispose() {}
 }
 
+/// The model files as flutter_gemma keeps them, by the calls Council makes.
+class LocalModelFiles {
+  const LocalModelFiles();
+
+  static InferenceInstallationBuilder _builder(LocalModelChoice choice) =>
+      FlutterGemma.installModel(
+              modelType: choice.modelType, fileType: choice.fileType)
+          .fromNetwork(choice.url);
+
+  /// As the package names it: the file, less its extension.
+  static InferenceModelSpec _spec(LocalModelChoice choice) =>
+      InferenceModelSpec.fromLegacyUrl(
+        name: p.basenameWithoutExtension(choice.fileName),
+        modelUrl: choice.url,
+        modelType: choice.modelType,
+        fileType: choice.fileType,
+      );
+
+  Future<bool> isOnDevice(LocalModelChoice choice) =>
+      FlutterGemma.isModelInstalled(choice.fileName);
+
+  Future<Map<String, String>?> paths(LocalModelChoice choice) =>
+      FlutterGemmaPlugin.instance.modelManager.getModelFilePaths(_spec(choice));
+
+  /// Fetches the file, unless one of its name is already here.
+  Future<void> download(LocalModelChoice choice, void Function(int) onProgress,
+      CancelToken? cancelToken) async {
+    var builder = _builder(choice).withProgress(onProgress);
+    if (cancelToken != null) builder = builder.withCancelToken(cancelToken);
+    await builder.install();
+  }
+
+  /// Makes a file that is already here the one the next model is made from.
+  Future<void> activate(LocalModelChoice choice) => _builder(choice).install();
+
+  /// The file the next model would be made from.
+  String? get active => FlutterGemmaPlugin
+      .instance.modelManager.activeInferenceModel?.files.firstOrNull?.filename;
+
+  Future<void> remove(LocalModelChoice choice) =>
+      FlutterGemma.uninstallModel(choice.fileName);
+}
+
 /// Loads the model once and keeps it.
 ///
 /// Loading is expensive and the weights are large; doing it per question would
@@ -204,6 +264,18 @@ class _LocalModelRuntime {
 
   InferenceModel? _model;
   String? _loadedId;
+
+  Future<void> _turn = Future.value();
+
+  /// Waits for whoever is using the model, then holds it until the returned
+  /// function is called.
+  Future<void Function()> acquire() async {
+    final before = _turn;
+    final mine = Completer<void>();
+    _turn = mine.future;
+    await before;
+    return mine.complete;
+  }
 
   Future<InferenceModel> model(LocalModelChoice choice) async {
     // Asked before every answer, not only before a load: the window the guard
@@ -231,10 +303,17 @@ class _LocalModelRuntime {
     return _model!;
   }
 
-  Future<void> unload() async {
-    await _model?.close();
-    _model = null;
-    _loadedId = null;
+  /// Lets go of the model [id], if it is the one loaded.
+  Future<void> unload(String id) async {
+    final release = await acquire();
+    try {
+      if (_loadedId != id) return;
+      await _model?.close();
+      _model = null;
+      _loadedId = null;
+    } finally {
+      release();
+    }
   }
 }
 
@@ -397,8 +476,7 @@ class LocalModelChoice {
   final String revision;
 
   /// The file's SHA-256 as Hugging Face publishes it (its LFS object id), in
-  /// lowercase hex. Recorded so the pinned file is identified exactly, and for
-  /// checking a download once the model list moves to a remote catalogue.
+  /// lowercase hex. Every download is checked against it ([install]).
   final String sha256;
 
   final String approximateSize;
@@ -493,13 +571,121 @@ class LocalModelChoice {
   String get url =>
       'https://huggingface.co/$repository/resolve/$revision/$fileName';
 
+  /// What keeps the files: flutter_gemma, or a stand-in for it in tests.
+  @visibleForTesting
+  static LocalModelFiles files = const LocalModelFiles();
+
+  /// Whether the model is here and is known to be the one published.
+  ///
+  /// Known because its file was checked and passed, never because nothing was
+  /// said against it. One that no check is on record for (downloaded by a
+  /// version that didn't make them, or Council was closed in the middle of
+  /// one) is checked now, which takes some seconds for each gigabyte, once.
   Future<bool> isInstalled() async {
+    if (!await isOnDevice()) return false;
+    return (await _checked()).contains(_checkedAs) || await _problem() == null;
+  }
+
+  /// Whether the model's file is here, checked or not.
+  Future<bool> isOnDevice() async {
     try {
-      return await FlutterGemma.isModelInstalled(fileName);
+      return await files.isOnDevice(this);
     } catch (_) {
       return false;
     }
   }
+
+  /// The files that have passed their check, each with the checksum it was
+  /// checked against: a name can be published again with other contents. One
+  /// name has one file, so it has at most one record.
+  static const checkedKey = 'local_models_checked';
+  String get _checkedAs => '$fileName:$sha256';
+
+  static Future<Set<String>> _checked() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getStringList(checkedKey) ?? const []).toSet();
+  }
+
+  bool _isOfThisFile(String checkedAs) => checkedAs.startsWith('$fileName:');
+
+  /// Writes down that the file here passed as this model's, or that nothing is
+  /// known of it. Either way, whatever was on record for another file of its
+  /// name goes. Throws when that could not be written down.
+  ///
+  /// One at a time, so that a check ending as its file is let go of can't
+  /// write after it. One that has been let go of since ([goes]) writes nothing.
+  Future<void> _record({required bool checked, int? goes}) {
+    final turn = _recording.then((_) async {
+      if (checked && goes != _lettingsGo[fileName]) return;
+      await _write(checked: checked);
+    });
+    _recording = turn.catchError((_) {});
+    return turn;
+  }
+
+  static Future<void> _recording = Future.value();
+
+  Future<void> _write({required bool checked}) async {
+    final before = await _checked();
+    final after = {
+      ...before.where((entry) => !_isOfThisFile(entry)),
+      if (checked) _checkedAs,
+    };
+    if (setEquals(before, after)) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs
+        .store((prefs) => prefs.setStringList(checkedKey, after.toList()));
+  }
+
+  /// The checks made or under way since Council was opened, so that everyone
+  /// who asks waits for the same one.
+  static final Map<String, Future<String?>> _checks = {};
+
+  /// How many times each file has been let go of. A check that was reading the
+  /// file before that has nothing to say about the one there now.
+  static final Map<String, int> _lettingsGo = {};
+
+  /// What is wrong with the file here, as [problemWith] says it, or null once
+  /// it has passed.
+  Future<String?> _problem() => _checks[_checkedAs] ??= () async {
+        final goes = _lettingsGo[fileName];
+        Map<String, String>? paths;
+        try {
+          paths = await files.paths(this);
+        } catch (e) {
+          debugPrint('[local_model] no paths for $fileName: $e');
+        }
+        final problem = await problemWith(paths);
+        if (problem == null) {
+          try {
+            await _record(checked: true, goes: goes);
+          } catch (e) {
+            // Not essential: the file is only checked once more.
+            debugPrint('[local_model] no record of checking $fileName: $e');
+          }
+        }
+        if (goes != _lettingsGo[fileName]) return _notChecked;
+        // Looked for again the next time anyone asks. A damaged file isn't:
+        // it takes seconds to read, and won't mend itself.
+        if (problem == _notChecked) unawaited(_checks.remove(_checkedAs));
+        return problem;
+      }();
+
+  /// Forgets that a file of this name ever passed, as this model's or
+  /// another's, before another takes its place, and lets no check still
+  /// reading it say so afterwards.
+  ///
+  /// Throws if it can't, and then the file must stay: whatever took its place
+  /// would be trusted on its record if Council closed before checking it.
+  Future<void> _forget() async {
+    _lettingsGo[fileName] = (_lettingsGo[fileName] ?? 0) + 1;
+    _checks.removeWhere((checkedAs, _) => _isOfThisFile(checkedAs));
+    await _record(checked: false);
+  }
+
+  /// Forgets checks made, for a test that starts afresh.
+  @visibleForTesting
+  static void forgetChecks() => _checks.clear();
 
   /// Points the engine at this model's weights.
   ///
@@ -509,13 +695,18 @@ class LocalModelChoice {
   /// upgrade that downloaded its successor, or (seen on the emulator) a
   /// cancelled download that the system finished anyway. Installing an
   /// installed model downloads nothing and only makes it the active one.
-  /// Does nothing when the weights aren't here, so it can never start a
-  /// download.
+  /// Throws when the weights aren't here or aren't the ones published, so it
+  /// can never start a download, and never leaves whichever model was active
+  /// before to answer in this one's name.
   Future<void> makeActive() async {
-    if (!await isInstalled()) return;
-    await FlutterGemma.installModel(modelType: modelType, fileType: fileType)
-        .fromNetwork(url)
-        .install();
+    if (!await isInstalled()) {
+      throw InferenceException('$name is not on this device, or its file is '
+          'damaged. Download it again in the AI settings.');
+    }
+    await files.activate(this);
+    if (files.active != fileName) {
+      throw InferenceException('$name could not be loaded. Try again.');
+    }
   }
 
   /// Delete the downloaded weights.
@@ -526,8 +717,11 @@ class LocalModelChoice {
   Future<void> uninstall() async {
     // Unloaded first: the runtime holds the file open, and on Windows deleting
     // it underneath a live handle fails outright rather than quietly.
-    await _LocalModelRuntime.instance.unload();
-    await FlutterGemma.uninstallModel(fileName);
+    await _LocalModelRuntime.instance.unload(id);
+    await _forget();
+    await files.remove(this);
+    // Again, for a check begun while it was going.
+    await _forget();
   }
 
   /// Download and install, reporting progress 0-100.
@@ -540,16 +734,22 @@ class LocalModelChoice {
     final progress = StreamController<int>();
     () async {
       try {
-        var builder = FlutterGemma.installModel(
-                modelType: modelType, fileType: fileType)
-            .fromNetwork(url)
-            .withProgress(progress.add);
-        if (cancelToken != null) builder = builder.withCancelToken(cancelToken);
-        await builder.install();
+        // A file that is here and isn't the one published would be taken for
+        // the download, and nothing fetched.
+        final had = await isInstalled();
+        if (!had) await isOnDevice() ? await uninstall() : await _forget();
+        await files.download(this, progress.add, cancelToken);
+        if (!had) await _forget();
+        // Whatever was fetched is checked, whatever is on record.
+        final problem = had ? null : await _problem();
+        if (problem != null) {
+          await uninstall();
+          throw InferenceException(problem);
+        }
         if (!progress.isClosed) progress.add(100);
       } catch (e) {
         if (kDebugMode) debugPrint('[local_model] install failed: $e');
-        if (CancelToken.isCancel(e)) {
+        if (CancelToken.isCancel(e) || e is InferenceException) {
           if (!progress.isClosed) progress.addError(e);
         } else if (!progress.isClosed) {
           progress.addError(
@@ -562,6 +762,41 @@ class LocalModelChoice {
     }();
     return progress.stream;
   }
+
+  /// What to tell the reader is wrong with the file just installed at one of
+  /// [paths], or null when it is the one that was published.
+  ///
+  /// A file that can't be found or read is not taken as good: it would be run
+  /// without anyone knowing what it was, and most likely fail at the first
+  /// question instead of here.
+  @visibleForTesting
+  Future<String?> problemWith(Map<String, String>? paths) async {
+    final path = paths?.values
+        .where((path) => p.basename(path) == fileName)
+        .firstOrNull;
+    try {
+      if (path != null) {
+        return await sha256OfFile(path) == sha256
+            ? null
+            : 'The download of $name arrived damaged, so it was removed. '
+                'Try again.';
+      }
+      debugPrint('[local_model] no path for $fileName in $paths');
+    } catch (e) {
+      debugPrint('[local_model] $fileName could not be read: $e');
+    }
+    return _notChecked;
+  }
+
+  String get _notChecked =>
+      'The download of $name could not be checked, so it was removed. '
+      'Try again.';
+
+  /// The SHA-256 of the file at [path] in lowercase hex, read off the main
+  /// isolate: the larger models are gigabytes.
+  @visibleForTesting
+  static Future<String> sha256OfFile(String path) => Isolate.run(() async =>
+      (await crypto.sha256.bind(File(path).openRead()).first).toString());
 
   /// What to tell the reader when a download fails, in place of the raw
   /// exception.
@@ -730,8 +965,9 @@ class LocalModelChoice {
   static List<LocalModelChoice> get catalogue =>
       LocalModelCatalogue.active ?? builtIn;
 
-  /// Every model this device could have downloaded: [catalogue], then
-  /// [builtIn], then anything published once and since dropped. For
+  /// Every model this device could have downloaded: [catalogue] and what it
+  /// replaced, then [builtIn], then anything published once and since dropped.
+  /// For
   /// resolving a stored id and for finding weights on disk, never for
   /// offering: a reader who picked the 4B on a laptop and opens settings on a
   /// phone, or who downloaded a model the list has since replaced, must not
@@ -741,6 +977,7 @@ class LocalModelChoice {
     return [
       for (final m in [
         ...catalogue,
+        ...LocalModelCatalogue.superseded,
         ...builtIn,
         ...LocalModelCatalogue.retired,
       ])
@@ -875,13 +1112,13 @@ class LocalModelChoice {
   static Future<List<LocalModelChoice>> installedHere() async {
     final found = <LocalModelChoice>[];
     for (final model in known) {
-      if (await model.isInstalled()) found.add(model);
+      if (await model.isOnDevice()) found.add(model);
     }
     return found;
   }
 
   /// Whether this model's download will fit in the space left on the device.
-  Future<bool> fitsOnDisk() => DeviceStorage.hasRoomFor(downloadMb);
+  Future<bool> fitsOnDisk() => DeviceStorage.hasRoomFor(downloadMb, models: true);
 
   /// The two or three models worth putting in front of this reader.
   ///

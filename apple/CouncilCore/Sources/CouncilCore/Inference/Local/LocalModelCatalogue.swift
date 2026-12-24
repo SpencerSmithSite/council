@@ -32,6 +32,7 @@ public enum LocalModelCatalogue {
     private struct State {
         var active: [LocalModel]?
         var retired: [LocalModel] = []
+        var superseded: [LocalModel] = []
     }
 
     private static let state = Mutex(State())
@@ -43,9 +44,15 @@ public enum LocalModelCatalogue {
     /// downloaded one can still have it recognised, used and deleted.
     public static var retired: [LocalModel] { state.withLock { $0.retired } }
 
+    /// Models still listed but replaced by one this app can use, so no longer
+    /// offered. Kept for the readers who have one: it must still be found on
+    /// disk, and it is a link in the chain from their model to the newest
+    /// (`LocalModelUpgrade.successor`).
+    public static var superseded: [LocalModel] { state.withLock { $0.superseded } }
+
     /// Test seam, and what `loadCached` ends in.
-    public static func set(active: [LocalModel]?, retired: [LocalModel] = []) {
-        state.withLock { $0 = State(active: active, retired: retired) }
+    public static func set(active: [LocalModel]?, retired: [LocalModel] = [], superseded: [LocalModel] = []) {
+        state.withLock { $0 = State(active: active, retired: retired, superseded: superseded) }
     }
 
     // MARK: - The kept copy
@@ -56,9 +63,11 @@ public enum LocalModelCatalogue {
         guard let data = try? Data(contentsOf: directory.appending(path: cacheName)),
               let stored = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         else { return }
-        let active = (stored["catalogue"] as? [String: Any]).flatMap { parse($0, appVersion: appVersion) }
+        let catalogue = stored["catalogue"] as? [String: Any]
+        let active = catalogue.flatMap { parse($0, appVersion: appVersion) }
+        let superseded = active == nil ? [] : catalogue.map { supersededIn($0, appVersion: appVersion) } ?? []
         let retired = (stored["retired"] as? [[String: Any]] ?? []).compactMap { model($0, appVersion: nil) }
-        set(active: active, retired: retired)
+        set(active: active, retired: retired, superseded: superseded)
     }
 
     /// Fetches the published list and keeps it in `directory` for the next
@@ -83,7 +92,7 @@ public enum LocalModelCatalogue {
         let kept: [String: Any] = [
             "checked": ISO8601DateFormatter().string(from: Date()),
             "catalogue": next,
-            "retired": retiredAfter(stored: stored, next: next),
+            "retired": retiredAfter(stored: stored, next: next, appVersion: appVersion),
         ]
         guard let out = try? JSONSerialization.data(withJSONObject: kept) else { return }
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -97,10 +106,12 @@ public enum LocalModelCatalogue {
         return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
     }
 
-    /// The raw entries no longer in `next`: those already retired, plus those
-    /// the stored list had and `next` drops.
-    static func retiredAfter(stored: [String: Any]?, next: [String: Any]) -> [[String: Any]] {
-        let nextIDs = Set((next["models"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String })
+    /// The raw entries `next` no longer has in a form this app can read: those
+    /// already retired, plus those the stored list had and `next` drops or has
+    /// rewritten for a later app. Raw, so they read back exactly as they were
+    /// published.
+    static func retiredAfter(stored: [String: Any]?, next: [String: Any], appVersion: AppVersion) -> [[String: Any]] {
+        let nextIDs = Set((usable(next, appVersion: appVersion) ?? []).map(\.id))
         var out: [String: [String: Any]] = [:]
         var order: [String] = []
         func keep(_ list: Any?) {
@@ -111,7 +122,10 @@ public enum LocalModelCatalogue {
             }
         }
         keep(stored?["retired"])
-        keep((stored?["catalogue"] as? [String: Any])?["models"])
+        // Only what this build could once have downloaded. An entry it never
+        // understood has left nothing on the device to keep track of.
+        let previous = (stored?["catalogue"] as? [String: Any])?["models"] as? [[String: Any]] ?? []
+        keep(previous.filter { model($0, appVersion: appVersion) != nil })
         return order.compactMap { out[$0] }
     }
 
@@ -124,6 +138,27 @@ public enum LocalModelCatalogue {
     /// leaves nothing to offer on a phone is refused, since the picker always
     /// needs a smallest model to fall back on.
     public static func parse(_ catalogue: [String: Any], appVersion: AppVersion) -> [LocalModel]? {
+        guard var out = usable(catalogue, appVersion: appVersion) else { return nil }
+        // A model replaced by one this runtime can use is no longer offered
+        // here, though it stays listed for the other app if its successor has
+        // no build there yet. (It stays resolvable through `known`: see
+        // `supersededIn`.)
+        let replaced = Set(out.flatMap(\.replaces))
+        out.removeAll { replaced.contains($0.id) }
+        guard out.contains(where: { $0.minPhoneRAMMB != nil }) else { return nil }
+        return out.sorted { $0.ramMB < $1.ramMB }
+    }
+
+    /// The models in `catalogue` that `parse` leaves out because another one
+    /// replaces them.
+    static func supersededIn(_ catalogue: [String: Any], appVersion: AppVersion) -> [LocalModel] {
+        let all = usable(catalogue, appVersion: appVersion) ?? []
+        let replaced = Set(all.flatMap(\.replaces))
+        return all.filter { replaced.contains($0.id) }
+    }
+
+    /// Every entry this build can read, in the order listed.
+    private static func usable(_ catalogue: [String: Any], appVersion: AppVersion) -> [LocalModel]? {
         guard let schema = catalogue["schema"] as? Int, schema >= 1, schema <= supportedSchema,
               let entries = catalogue["models"] as? [[String: Any]]
         else { return nil }
@@ -133,13 +168,7 @@ public enum LocalModelCatalogue {
             guard let model = model(entry, appVersion: appVersion), ids.insert(model.id).inserted else { continue }
             out.append(model)
         }
-        // A model replaced by one this runtime can use is no longer offered
-        // here, though it stays listed for the other app if its successor has
-        // no build there yet. (It stays resolvable through `known`.)
-        let replaced = Set(out.flatMap(\.replaces))
-        out.removeAll { replaced.contains($0.id) }
-        guard out.contains(where: { $0.minPhoneRAMMB != nil }) else { return nil }
-        return out.sorted { $0.ramMB < $1.ramMB }
+        return out
     }
 
     public static func parse(_ data: Data, appVersion: AppVersion) -> [LocalModel]? {
@@ -150,7 +179,7 @@ public enum LocalModelCatalogue {
     /// skips the `minAppVersion` check, for entries already downloaded.
     static func model(_ m: [String: Any], appVersion: AppVersion?) -> LocalModel? {
         guard let build = (m["builds"] as? [String: Any])?["mlx"] as? [String: Any],
-              let id = m["id"] as? String, !id.isEmpty,
+              let id = m["id"] as? String, isPlainName(id),
               let name = m["name"] as? String, !name.isEmpty,
               let note = m["note"] as? String,
               let maxTokens = int(m["maxTokens"]), maxTokens > 0,
@@ -202,6 +231,14 @@ public enum LocalModelCatalogue {
         return !path.split(separator: "/").contains { $0 == "." || $0 == ".." }
     }
 
+    /// Letters, digits, dots, hyphens and underscores, beginning and ending
+    /// with a letter or digit. A model's id is the name of its folder, which
+    /// `LocalModelStore` replaces and deletes whole, so it must never be able
+    /// to mean another one.
+    static func isPlainName(_ name: String) -> Bool {
+        matches(name, "^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?\\z")
+    }
+
     private static func matches(_ text: String, _ pattern: String) -> Bool {
         text.range(of: pattern, options: .regularExpression) != nil
     }
@@ -225,18 +262,23 @@ public enum LocalModelUpgrade {
     /// one line in Settings.
     public static let upgradedFromKey = "local_model_upgraded_from"
     public static let upgradedToKey = "local_model_upgraded_to"
-    /// Successors that failed to download or to answer, so a broken one isn't
-    /// fetched at every launch.
+    /// Successors that failed their first answer, or that the reader stopped
+    /// downloading, so they aren't fetched again at every launch.
     public static let failedKey = "local_model_upgrade_failed"
 
     /// What the reader's model `id` should become, following `replaces`
-    /// through any number of generations, or nil when nothing replaces it.
-    public static func successor(of id: String, in catalogue: [LocalModel]) -> LocalModel? {
+    /// through any number of generations, or nil when nothing replaces it. A
+    /// `retired` model, no longer published, is a step on the way to its own
+    /// successor and never where the line ends.
+    public static func successor(of id: String, in catalogue: [LocalModel],
+                                 retired: [LocalModel] = []) -> LocalModel? {
+        let gone = Set(retired.map(\.id))
         var found: LocalModel?
         var current = id
         var seen: Set<String> = [id]
-        while let next = catalogue.first(where: { $0.replaces.contains(current) }), seen.insert(next.id).inserted {
-            found = next
+        while let next = (catalogue + retired).first(where: { $0.replaces.contains(current) }),
+              seen.insert(next.id).inserted {
+            if !gone.contains(next.id) { found = next }
             current = next.id
         }
         return found

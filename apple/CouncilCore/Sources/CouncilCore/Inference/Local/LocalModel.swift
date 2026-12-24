@@ -329,11 +329,14 @@ public extension LocalModel {
     static var catalogue: [LocalModel] { LocalModelCatalogue.active ?? builtIn }
 
     /// Every model this device could have downloaded: `catalogue`, then
-    /// `builtIn`, then anything published once and since dropped. For
+    /// anything published and since replaced, `builtIn`, then what was
+    /// dropped: a replaced model's published entry is newer than the shipped
+    /// one of the same id. For
     /// resolving a stored id and finding weights on disk, never for offering.
     static var known: [LocalModel] {
         var seen = Set<String>()
-        return (catalogue + builtIn + LocalModelCatalogue.retired).filter { seen.insert($0.id).inserted }
+        return (catalogue + LocalModelCatalogue.superseded + builtIn + LocalModelCatalogue.retired)
+            .filter { seen.insert($0.id).inserted }
     }
 
     /// The tokenizer files are byte-identical across all four repositories.

@@ -48,7 +48,20 @@ class DatabaseService {
   /// then asked "what did Augustine say about grace?" got an empty scope and an
   /// unscoped search — the very bug the scoping code exists to fix — until the
   /// app was restarted.
-  void invalidateRecogniser() => _recogniserLoad = null;
+  void invalidateRecogniser() {
+    _recogniserLoad = null;
+    _contentChanges++;
+    _lastScope = null;
+  }
+
+  /// Counts [invalidateRecogniser], so a scope read before a change to the
+  /// library isn't kept after it.
+  int _contentChanges = 0;
+
+  /// The units the last scoped question's scope admits. A reader who has
+  /// chosen what Ask searches asks one question after another inside the same
+  /// scope, and it can be most of the library.
+  ({RecognisedEntities scope, Set<int> units})? _lastScope;
 
   /// Bumped when the bundled corpus changes, so an installed copy of an older
   /// database is replaced rather than kept forever.
@@ -631,6 +644,9 @@ class DatabaseService {
     }
     args.add(limit);
 
+    // An empty scope admits nothing, rather than everything.
+    if (clauses.isEmpty) return const [];
+
     // Sources OR traditions: naming both ("what does the Belgic Confession
     // say, and Reformed teaching generally") should widen the scope, not
     // demand a passage satisfy both at once.
@@ -719,7 +735,9 @@ class DatabaseService {
       semanticUnits = await semantic!.rankedUnits(
         query,
         limit: limit * 4,
-        allowedUnitIds: scope.isNotEmpty ? await _unitsInScope(scope) : null,
+        allowedUnitIds: within != null || scope.isNotEmpty
+            ? await _unitsInScope(scope)
+            : null,
       );
     }
 
@@ -890,6 +908,18 @@ class DatabaseService {
 
   /// The content unit ids a recognised scope admits.
   Future<Set<int>> _unitsInScope(RecognisedEntities scope) async {
+    if (_lastScope case final last?
+        when setEquals(last.scope.sourceIds, scope.sourceIds) &&
+            setEquals(last.scope.traditionIds, scope.traditionIds)) {
+      return last.units;
+    }
+    final changes = _contentChanges;
+    final units = await _readUnitsInScope(scope);
+    if (changes == _contentChanges) _lastScope = (scope: scope, units: units);
+    return units;
+  }
+
+  Future<Set<int>> _readUnitsInScope(RecognisedEntities scope) async {
     final clauses = <String>[];
     final args = <Object?>[];
     if (scope.sourceIds.isNotEmpty) {
@@ -1152,16 +1182,6 @@ class DatabaseService {
     };
   }
 
-  /// Get content units for a source
-  Future<List<Map<String, dynamic>>> getContentForSource(int sourceId) async {
-    return await database.query(
-      'content_units',
-      where: 'source_id = ?',
-      whereArgs: [sourceId],
-      orderBy: 'sequence',
-    );
-  }
-  
   /// Columns shared by every query that returns a content unit with its source.
   ///
   /// Callers rely on `source_title` being present — bookmarks, recently viewed,

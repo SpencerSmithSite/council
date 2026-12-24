@@ -246,7 +246,7 @@ struct BackendChoice: Identifiable {
         /// network, nil for anywhere else.
         static func nearby(_ host: String) -> Privacy? {
             let name = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
-            if name == "localhost" || name == "::1" || name.hasPrefix("127.") || name.hasSuffix(".localhost") {
+            if name == "localhost" || name == "::1" || name.hasSuffix(".localhost") {
                 return .onDevice
             }
             if name.hasSuffix(".local") || name.hasSuffix(".lan") || name.hasSuffix(".home.arpa") {
@@ -257,10 +257,15 @@ struct BackendChoice: Identifiable {
                 return name.hasPrefix("fe8") || name.hasPrefix("fe9") || name.hasPrefix("fea") || name.hasPrefix("feb")
                     || name.hasPrefix("fc") || name.hasPrefix("fd") ? .localNetwork : nil
             }
-            // IPv4: 10/8, 172.16/12, 192.168/16 and link-local 169.254/16.
-            let parts = name.split(separator: ".", omittingEmptySubsequences: false).compactMap { Int($0) }
-            guard parts.count == 4 else { return nil }
+            // IPv4: 127/8 is this machine; 10/8, 172.16/12, 192.168/16 and
+            // link-local 169.254/16 the reader's network. All four labels have
+            // to be numbers, or it is a name that only starts like an address,
+            // which could be anywhere.
+            let labels = name.split(separator: ".", omittingEmptySubsequences: false)
+            let parts = labels.compactMap { UInt8($0) }
+            guard labels.count == 4, parts.count == 4 else { return nil }
             switch (parts[0], parts[1]) {
+            case (127, _): return .onDevice
             case (10, _), (192, 168), (169, 254): return .localNetwork
             case (172, 16...31): return .localNetwork
             default: return nil
