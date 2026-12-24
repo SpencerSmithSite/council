@@ -52,6 +52,36 @@ describe("sign-in and accounts", () => {
     expect(back.body.user.id).not.toBe(body.user.id);
   });
 
+  it("makes one account when the same first sign-in arrives twice at once", async () => {
+    const identity_token = `${uid("apple")}|t@example.com`;
+    const both = await Promise.all([1, 2, 3].map(() => call(deps, "POST", "/v1/auth/apple", { body: { identity_token } })));
+    expect(both.map((r) => r.status)).toEqual([200, 200, 200]);
+    expect(new Set(both.map((r) => r.body.user.id)).size).toBe(1);
+    expect(both.filter((r) => r.body.created)).toHaveLength(1);
+  });
+
+  it("answers a body that isn't an object with 400", async () => {
+    for (const body of [null, [], 3, "text"]) {
+      const r = await call(deps, "POST", "/v1/auth/apple", { body });
+      expect(r.status).toBe(400);
+      expect(r.body.error.code).toBe("bad_json");
+    }
+  });
+
+  it("slows down an address that keeps trying to sign in, and only that", async () => {
+    const seen: string[] = [];
+    const env = testEnvWith({
+      SIGN_IN_LIMITER: { limit: async ({ key }: { key: string }) => ({ success: seen.push(key) <= 1 }) } as RateLimit,
+    });
+    const options = { body: { identity_token: "bad" }, env, address: "192.0.2.1" };
+    expect((await call(deps, "POST", "/v1/auth/apple", options)).status).toBe(401);
+    const r = await call(deps, "POST", "/v1/auth/apple", options);
+    expect(r.status).toBe(429);
+    expect(r.body.error.code).toBe("too_many_requests");
+    expect((await call(deps, "GET", "/v1/plans", { env, address: "192.0.2.1" })).status).toBe(200);
+    expect(seen).toEqual(["POST /v1/auth/apple 192.0.2.1", "POST /v1/auth/apple 192.0.2.1"]);
+  });
+
   it("lists the plans", async () => {
     const r = await call(deps, "GET", "/v1/plans");
     expect(r.body.plans.map((p: { key: string }) => p.key)).toEqual(["ai", "sync", "both", "supporter"]);

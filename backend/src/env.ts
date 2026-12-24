@@ -5,6 +5,8 @@ export interface Env {
   GOOGLE_AUDIENCES: string;
   APPLE_BUNDLE_ID: string;
   APPSTORE_ENVIRONMENTS: string;
+  /** Limits calls that need no session, by address. Off where it isn't bound. */
+  SIGN_IN_LIMITER?: RateLimit;
 }
 
 /** Claims the server needs from an Apple or Google sign-in token. */
@@ -18,6 +20,8 @@ export interface IdClaims {
 export interface ChatStream {
   /** Text pieces as the model writes them. */
   text(): AsyncIterable<string>;
+  /** Whether the model has begun, from when the question is paid for. */
+  begun(): boolean;
   /** Token counts and stop reason, once the text has ended. */
   done(): Promise<{ inputTokens: number; outputTokens: number; stopReason: string | null }>;
 }
