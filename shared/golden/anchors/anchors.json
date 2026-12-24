@@ -5549,6 +5549,17 @@
             0,
             137
           ]
+        },
+        {
+          "start": 138,
+          "end": 217,
+          "quote": "And the earth was without forme and void, and darkenesse was vpon the deepe.",
+          "reference": "Genesis 1:3",
+          "title": "Genesis 1",
+          "result": [
+            58,
+            137
+          ]
         }
       ]
     },

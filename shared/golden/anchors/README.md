@@ -102,9 +102,7 @@ passage), and `result` one of
    - Look for the quote by rules 5 to 7. If the result passes rule 3's test, so
      that it has the whole quote, call it `whole`. It is the result in two cases.
      First, if it overlaps the place, and the quote has one piece or the named
-     segments are neighbours. Second, if `|start − place.start| + |end −
-     place.end|`, with the stored offsets held within the text, is more than the
-     same sum for `whole`, and `now` and `then` don't *read closely*:
+     segments are neighbours. Second, if `now` and `then` don't *read closely*:
      `4·shared >= 3·(longer − 2)`, with `longer` not cut.
    - Otherwise the result is the place.
 
@@ -112,8 +110,8 @@ passage), and `result` one of
    the reference and the quote together, from the same verses, so they should never
    disagree; the last rules say what happens if they do. The quote decides, except
    against verses that still have three quarters of it, because then the quote's
-   other place is a refrain (Psalm 107:6 and 13), and the nearer of two refrains is
-   the wrong one once enough text before them has changed.
+   other place is a refrain (Psalm 107:6 and 13). Which of the two is nearer the
+   stored offsets says little once enough text before them has changed.
 5. **Search.** Otherwise every candidate is collected, as letter-index ranges
    in the whole passage: for each occurrence of the first piece, the middle
    pieces each at their earliest after the previous one, then every occurrence

@@ -206,10 +206,9 @@ public final class PassageAnchors {
     /// Every mark's reference is written with its quote, from the same verses,
     /// so they should never disagree. If they do, the quote decides: where it
     /// still stands (`exact`), where it stands whole across some of these
-    /// verses, or where it stands whole nearer the stored offsets, if these
-    /// verses have less than three quarters of it. Verses that have more keep
-    /// the mark, however far the text has shifted: they were corrected, and the
-    /// other place is a refrain that reads as they used to.
+    /// verses, or where it stands whole elsewhere, if these verses have less
+    /// than three quarters of it. Verses that have more keep the mark: they were
+    /// corrected, and the other place is a refrain that reads as they used to.
     private func byVerse(_ named: [Int], _ start: Int, _ end: Int, _ pieces: [[UInt16]],
                          exact: Bool) -> (start: Int, end: Int)? {
         let numbers = Set(named)
@@ -232,10 +231,7 @@ public final class PassageAnchors {
         // stretched from another refrain.
         let unbroken = pieces.count == 1 || last.index - first.index == verses.count - 1
         if unbroken && whole.start < place.end && place.start < whole.end { return whole }
-        func away(_ at: (start: Int, end: Int)) -> Int {
-            abs(at.start - min(max(start, 0), units.count)) + abs(at.end - min(max(end, 0), units.count))
-        }
-        return away(whole) < away(place) && !Self.readsClosely(now, then) ? whole : place
+        return Self.readsClosely(now, then) ? place : whole
     }
 
     /// The verses `reference` names in the passage titled `title`: the numbers

@@ -376,10 +376,9 @@ class PassageAnchors {
   /// Every mark's reference is written with its quote, from the same verses, so
   /// they should never disagree. If they do, the quote decides: where it still
   /// stands ([exact]), where it stands whole across some of these verses, or
-  /// where it stands whole nearer the stored offsets, if these verses have less
-  /// than three quarters of it. Verses that have more keep the mark, however
-  /// far the text has shifted: they were corrected, and the other place is a
-  /// refrain that reads as they used to.
+  /// where it stands whole elsewhere, if these verses have less than three
+  /// quarters of it. Verses that have more keep the mark: they were corrected,
+  /// and the other place is a refrain that reads as they used to.
   (int, int)? _byVerse(
       List<int> named, int start, int end, List<List<int>> pieces,
       {required bool exact}) {
@@ -410,12 +409,7 @@ class PassageAnchors {
     final unbroken = pieces.length == 1 ||
         verses.last.index - verses.first.index == verses.length - 1;
     if (unbroken && whole.$1 < place.$2 && place.$1 < whole.$2) return whole;
-    int away((int, int) at) =>
-        (at.$1 - start.clamp(0, content.length)).abs() +
-        (at.$2 - end.clamp(0, content.length)).abs();
-    return away(whole) < away(place) && !_readsClosely(now, then)
-        ? whole
-        : place;
+    return _readsClosely(now, then) ? place : whole;
   }
 
   /// Where each segment's letters begin and end, as letter indices: the
