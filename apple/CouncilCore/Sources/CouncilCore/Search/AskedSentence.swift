@@ -121,7 +121,7 @@ final class AskedSentence {
             return true
         }
         if asked.isQuestion, Words.politeness(of: words) == 0,
-           !word(0, isIn: ["can", "could", "shall"]) {
+           !word(0, isIn: ["can", "can't", "could", "shall"]) {
             return false
         }
         // "Don't Luther and Calvin agree"
@@ -135,11 +135,64 @@ final class AskedSentence {
         return before.count > 1 && word(0) == "do" && word(1) == "not"
     }
 
-    /// "Not just Luther" and "Don't forget Calvin".
+    /// Whether it asks for more than the one it names: "Not just Luther", "Don't
+    /// only quote Luther" and "Don't forget Calvin", but not "My pastor doesn't
+    /// just quote Luther".
     private var isMore: Bool {
-        if word(0) == "not", word(1, isIn: ["just", "only"]) { return true }
-        if word(0, isIn: ["don't", "dont", "not"]), word(1) == "forget" { return true }
-        return word(0) == "do" && word(1) == "not" && word(2) == "forget"
+        guard let first = names.first else { return false }
+        return !word(0, isIn: ["he", "my", "our", "she", "someone", "they"]) && isNotAlone(first)
+    }
+
+    /// Whether what refuses `name` refuses only that they stand alone: "don't
+    /// just quote Luther", "let's not stop at Luther", "not Luther alone". Or
+    /// refuses to leave them out: "don't skip Luther".
+    private func isNotAlone(_ name: Named) -> Bool {
+        // From where the words about them start.
+        var start = name.start
+        while start > 0, !commas.contains(start), !word(start - 1, isIn: Words.joiners) {
+            // "Don't use nothing but Luther".
+            let isExcept = word(start - 1) == "but"
+                && word(start - 2, isIn: ["anyone", "anything", "nobody", "nothing", "one"])
+            if word(start - 1, isIn: Words.turning), !isExcept { break }
+            start -= 1
+        }
+        var isRefused = false
+        for at in start..<name.start {
+            let next = word(at + 1)
+            if word(at) == "beyond" || (word(at) == "more" && next == "than") { return true }
+            if !isRefused {
+                // "Just don't quote Luther" refuses him.
+                isRefused = Self.refuses(word(at))
+                continue
+            }
+            if word(at, isIn: Words.alone), next != "now", next != "yet" { return true }
+            if word(at, isIn: Words.omitting) || word(at, isIn: Words.overlooking)
+                || word(at, isIn: Words.limiting) {
+                return true
+            }
+            // "Don't stop at Luther", but not "can't you stop quoting Luther?".
+            if word(at, isIn: ["end", "finish", "keep", "settle", "stay", "stop"]),
+               ["at", "for", "on", "to", "with"].contains(next) {
+                return true
+            }
+            if at == name.start - 1, word(at) == "all" || word(at) == "but" { return true }
+        }
+        // "Don't quote Luther alone", and "Luther alone isn't enough".
+        var isLone = false
+        var at = name.end
+        while at < words.count, !commas.contains(at), !word(at, isIn: Words.joiners) {
+            if word(at, isIn: ["alone", "enough", "exclusively", "only", "solely"]),
+               !word(at + 1, isIn: ["because", "if", "now", "to", "when", "yet"]) {
+                isLone = true
+            }
+            if Self.refuses(word(at)) { isRefused = true }
+            at += 1
+        }
+        return isRefused && isLone
+    }
+
+    private static func refuses(_ word: String) -> Bool {
+        word.hasSuffix("n't") || Words.refusing.contains(word)
     }
 
     /// Whether it tells something and asks for nothing: "The pastor cited
@@ -316,6 +369,7 @@ final class AskedSentence {
 
     /// "Not Luther", "without comparing it to Luther", "instead of Luther".
     private func isExcluded(_ name: Named) -> Bool {
+        if isNotAlone(name) { return false }
         var at = name.start - 1
         while true {
             // "Rather than quoting Luther".
@@ -541,6 +595,13 @@ final class AskedSentence {
         // "Why did Luther reject it while Aquinas defended it?", and "Luther's
         // view of grace plus Calvin's".
         if isKept || !isInner(previous), actsAlone(name, after: from) { return true }
+        // "Tell me what Luther says, include Calvin on grace."
+        let isOrdered = commas.contains { at in
+            at > from && at < to
+                && (word(at, isIn: Words.requesting) || word(at, isIn: ["add", "include"]))
+                && only(at + 1, to, Words.leadIns.contains)
+        }
+        if isOrdered { return true }
         // "I grew up on Luther but I'd like to see what Calvin says", and "from
         // Augustine through Aquinas to Luther": nobody before is asked anything.
         let earlier = names.filter { $0.start < to }

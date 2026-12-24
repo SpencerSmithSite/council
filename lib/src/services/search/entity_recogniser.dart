@@ -252,7 +252,7 @@ class _Sentence {
     }
     if (asked.isQuestion &&
         EntityRecogniser._politeness(words) == 0 &&
-        !const {'can', 'could', 'shall'}.contains(words.first)) {
+        !const {'can', "can't", 'could', 'shall'}.contains(words.first)) {
       return false;
     }
     // "Don't Luther and Calvin agree"
@@ -268,11 +268,72 @@ class _Sentence {
         word(0) == 'do' && before.length > 1 && word(1) == 'not';
   }
 
-  /// "Not just Luther" and "Don't forget Calvin".
+  /// Whether it asks for more than the one it names: "Not just Luther", "Don't
+  /// only quote Luther" and "Don't forget Calvin", but not "My pastor doesn't
+  /// just quote Luther".
   bool get _isMore =>
-      word(0) == 'not' && const {'just', 'only'}.contains(word(1)) ||
-      const {"don't", 'dont', 'not'}.contains(word(0)) && word(1) == 'forget' ||
-      word(0) == 'do' && word(1) == 'not' && word(2) == 'forget';
+      !const {'he', 'my', 'our', 'she', 'someone', 'they'}.contains(word(0)) &&
+      _isNotAlone(names.first);
+
+  /// Whether what refuses [name] refuses only that they stand alone: "don't
+  /// just quote Luther", "let's not stop at Luther", "not Luther alone". Or
+  /// refuses to leave them out: "don't skip Luther".
+  bool _isNotAlone(_Name name) {
+    // From where the words about them start.
+    var start = name.start;
+    while (start > 0 &&
+        !commas.contains(start) &&
+        !EntityRecogniser._joiners.contains(word(start - 1)) &&
+        (!EntityRecogniser._turning.contains(word(start - 1)) ||
+            // "Don't use nothing but Luther".
+            word(start - 1) == 'but' &&
+                const {'anyone', 'anything', 'nobody', 'nothing', 'one'}
+                    .contains(word(start - 2)))) {
+      start--;
+    }
+    var isRefused = false;
+    for (var at = start; at < name.start; at++) {
+      final next = word(at + 1);
+      if (word(at) == 'beyond' || word(at) == 'more' && next == 'than') {
+        return true;
+      }
+      if (!isRefused) {
+        // "Just don't quote Luther" refuses him.
+        isRefused = _refuses(word(at));
+        continue;
+      }
+      if (EntityRecogniser._alone.contains(word(at)) &&
+              !const {'now', 'yet'}.contains(next) ||
+          EntityRecogniser._omitting.contains(word(at)) ||
+          EntityRecogniser._overlooking.contains(word(at)) ||
+          EntityRecogniser._limiting.contains(word(at)) ||
+          // "Don't stop at Luther", but not "can't you stop quoting Luther?".
+          const {'end', 'finish', 'keep', 'settle', 'stay', 'stop'}
+                  .contains(word(at)) &&
+              const {'at', 'for', 'on', 'to', 'with'}.contains(next) ||
+          const {'all', 'but'}.contains(word(at)) && at == name.start - 1) {
+        return true;
+      }
+    }
+    // "Don't quote Luther alone", and "Luther alone isn't enough".
+    var isLone = false;
+    for (var at = name.end;
+        at < words.length &&
+            !commas.contains(at) &&
+            !EntityRecogniser._joiners.contains(word(at));
+        at++) {
+      isLone = isLone ||
+          const {'alone', 'enough', 'exclusively', 'only', 'solely'}
+                  .contains(word(at)) &&
+              !const {'because', 'if', 'now', 'to', 'when', 'yet'}
+                  .contains(word(at + 1));
+      isRefused = isRefused || _refuses(word(at));
+    }
+    return isRefused && isLone;
+  }
+
+  static bool _refuses(String word) =>
+      word.endsWith("n't") || EntityRecogniser._refusing.contains(word);
 
   /// Whether it tells something and asks for nothing: "The pastor cited
   /// Luther's view."
@@ -497,6 +558,7 @@ class _Sentence {
 
   /// "Not Luther", "without comparing it to Luther", "instead of Luther".
   bool isExcluded(_Name name) {
+    if (_isNotAlone(name)) return false;
     var at = name.start - 1;
     while (EntityRecogniser._leadIns.contains(word(at)) ||
         const {'about', 'by', 'for', 'from'}.contains(word(at)) ||
@@ -745,6 +807,15 @@ class _Sentence {
     // "Why did Luther reject it while Aquinas defended it?", and "Luther's view
     // of grace plus Calvin's".
     if ((isKept || !isInner(previous)) && _actsAlone(name, after: from)) {
+      return false;
+    }
+    // "Tell me what Luther says, include Calvin on grace."
+    if (commas.any((at) =>
+        at > from &&
+        at < to &&
+        (EntityRecogniser._requesting.contains(word(at)) ||
+            const {'add', 'include'}.contains(word(at))) &&
+        only(at + 1, to, EntityRecogniser._leadIns.contains))) {
       return false;
     }
     // "I grew up on Luther but I'd like to see what Calvin says", and "from
@@ -1337,8 +1408,8 @@ class EntityRecogniser {
   static const _wishing = {
     ..._wishes,
     'about', 'also', 'am', 'appreciate', 'for', 'get', 'hear', 'if', 'in',
-    'know', 'learn', 'like', 'love', 'me', 'more', 'see', 'to', 'understand',
-    'whether', 'would', 'you',
+    'just', 'know', 'learn', 'like', 'love', 'me', 'more', 'only', 'see', 'to',
+    'understand', 'whether', 'would', 'you',
   };
 
   /// What somebody has whose words are wanted.
@@ -1678,6 +1749,31 @@ class EntityRecogniser {
       if (!_joiners.contains(word(end))) return null;
     }
   }
+
+  /// What says no to what comes after it, beside "don't" and the like.
+  static const _refusing = {
+    'avoid', 'cannot', 'dont', 'enough', 'never', 'not', 'sick', 'stop', 'tired',
+    'without',
+  };
+
+  /// After one of those, what says that somebody shouldn't stand alone: "don't
+  /// just quote Luther", "don't limit it to Luther".
+  static const _alone = {
+    'always', 'enough', 'entirely', 'exclusively', 'just', 'mainly', 'merely',
+    'mostly', 'only', 'purely', 'simply', 'solely',
+  };
+  static const _limiting = {
+    'confine', 'confining', 'limit', 'limited', 'limiting', 'restrict',
+    'restricting', 'stick', 'sticking',
+  };
+
+  /// After one of those, what says that somebody shouldn't be left out, beside
+  /// [_omitting].
+  static const _overlooking = {
+    'avoiding', 'dropping', 'excluding', 'forgetting', 'ignoring', 'leave',
+    'leaving', 'miss', 'missing', 'neglect', 'neglecting', 'omitting',
+    'overlook', 'overlooking', 'skipping',
+  };
 
   /// What turns from what one person does to what another does: "but Aquinas
   /// defended it".

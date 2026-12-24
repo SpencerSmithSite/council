@@ -1119,8 +1119,383 @@ void main() {
       }
     });
 
+    test('not only somebody is not without them', () {
+      const more = [
+        "Don't just quote Luther",
+        "Don't only quote Luther",
+        "Don't only ask Luther",
+        'Do not just quote Luther',
+        'Do not only use Luther',
+        "Please don't just quote Luther",
+        'Please do not only quote Luther',
+        "Don't merely quote Luther",
+        "Don't simply quote Luther",
+        "Don't solely quote Luther",
+        "Don't quote only Luther",
+        "Don't quote just Luther",
+        "Don't quote Luther only",
+        "Don't quote Luther alone",
+        "Don't rely on Luther alone",
+        "Don't rely only on Luther",
+        "Don't stop at Luther",
+        "Don't stop with Luther",
+        "Don't limit it to Luther",
+        "Don't limit yourself to Luther",
+        "Don't restrict it to Luther",
+        "Don't confine yourself to Luther",
+        "Don't stick to Luther",
+        "Don't end with Luther",
+        "Don't leave Luther out",
+        "Don't leave out Luther",
+        "Don't forget Luther",
+        "Don't skip Luther",
+        "Don't ignore Luther",
+        "Don't omit Luther",
+        "Please don't exclude Luther",
+        'Do not drop Luther',
+        'Can we not just quote Luther',
+        'Can you not just quote Luther?',
+        'Could you not only use Luther?',
+        'Can we not stop at Luther?',
+        "Let's not just quote Luther",
+        "Let's not stop at Luther",
+        "I don't just want Luther",
+        "I don't want only Luther",
+        "I don't want just Luther's view",
+        "I don't only want Luther's view",
+        'Not just Luther',
+        'Not only Luther',
+        'Not Luther alone',
+        'Not Luther only',
+        'Not merely Luther',
+        'No, not just Luther',
+        'Never just quote Luther',
+        'Stop just quoting Luther',
+        'Stop quoting only Luther',
+        "You don't need to stick to Luther",
+        "It shouldn't be only Luther",
+        "This isn't just about Luther",
+        "Don't just give me Luther's view",
+        "Don't give me Luther's view only",
+        "Don't just tell me what Luther says",
+        'Go beyond Luther',
+        'More than Luther, please',
+        'More than just Luther',
+        'Look beyond Luther',
+        "Don't let it be all Luther",
+        'Use more than Luther',
+        "Don't use Luther exclusively",
+        "Don't use nothing but Luther",
+      ];
+      const without = [
+        "Don't quote Luther",
+        'Do not quote Luther',
+        "Please don't quote Luther",
+        "Don't use Luther",
+        "Don't ask Luther",
+        "Don't include Luther's view",
+        'Can we not quote Luther',
+        'Can you not quote Luther?',
+        "Let's not use Luther",
+        "Let's not include Luther",
+        "I don't want Luther",
+        "I don't want Luther's view",
+        "Just don't quote Luther",
+        "Only don't quote Luther",
+        "Please just don't use Luther",
+        'Simply leave Luther out',
+        'Just leave Luther out',
+        'Just skip Luther',
+        'Not Luther',
+        'Never quote Luther',
+        'Stop quoting Luther',
+        'No Luther',
+        'No more Luther',
+        'Leave Luther out',
+        'Forget Luther',
+        'Ignore Luther',
+        'Skip Luther',
+        "Don't bring up Luther at all",
+        "Don't quote Luther again",
+        "Don't even quote Luther",
+        "Don't bother with Luther",
+        "Don't mention Luther",
+        "Don't just now quote Luther",
+      ];
+      for (final (sayings, sources) in [
+        (more, {1, 2, 16}),
+        (without, {16}),
+      ]) {
+        for (final saying in sayings) {
+          final isQuestion = saying.endsWith('?');
+          for (final question in [
+            '$saying${isQuestion ? '' : '.'} What does Calvin say about grace?',
+            '$saying${isQuestion ? '' : ';'} include Calvin on grace.',
+            '$saying${isQuestion ? '' : '.'} Ask Calvin too.',
+            'What does Calvin say about grace? $saying${isQuestion ? '' : '.'}',
+            // Beside a comma it is one sentence, that may take in one more.
+            if (sayings == more && !isQuestion)
+              '$saying, include Calvin on grace.',
+          ]) {
+            only(question, sources);
+            only(question.replaceAll("'", '’'), sources);
+          }
+        }
+      }
+    });
+
     test('nobody the reader asks for is left out, and nobody else let in', () {
       for (final (question, sources, traditions) in [
+        (
+          'You keep quoting Luther. I want Calvin too, not just Luther.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Don't make it only about Luther. What does Calvin say?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "I'd rather not hear only from Luther; what does Calvin say about grace?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "We can't only read Luther. What does Calvin say about grace?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Please don't focus only on Luther. Calvin on grace?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Don't focus solely on Luther; add Calvin.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Don't just summarise Luther. Summarise Calvin as well.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Don't use Luther by himself; bring in Calvin.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Don't use Luther on his own; bring in Calvin.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Could you quote more people than just Luther? Calvin on grace, say.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Isn't there more than Luther? Show me Calvin.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'There must be more than Luther here. Show me Calvin.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Don't only cite Luther's catechism; cite Calvin's too.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Don't just cite the Catholic Church. What does Luther say?",
+          {1, 2},
+          {1}
+        ),
+        (
+          "Don't only use the Westminster Confession; what does Calvin say?",
+          {7, 16},
+          <int>{}
+        ),
+        (
+          "Don't stop at the Council of Trent. What does Luther say on merit?",
+          {1, 2, 18},
+          <int>{}
+        ),
+        (
+          "Don't just quote Luther and Calvin; include Aquinas on grace.",
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          "Don't only ask Luther or Calvin. Ask Aquinas too.",
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          "Don't just quote Luther on grace; quote Calvin on grace and Aquinas on grace.",
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          "What does Calvin say about grace? And don't just quote Calvin.",
+          {16},
+          <int>{}
+        ),
+        (
+          "What does Luther say about grace? Don't just give his view; what about Calvin?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Luther alone won't do; include Calvin on grace.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Include Calvin on grace, and don't just quote Luther.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Explain grace from Calvin but don't leave out Luther.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Explain grace from Calvin without leaving out Luther.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Do not merely repeat Luther. What does Calvin add?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Don't cite Luther. What does Calvin say about grace?",
+          {16},
+          <int>{}
+        ),
+        (
+          "Don't bring Luther into it; what does Calvin say about grace?",
+          {16},
+          <int>{}
+        ),
+        (
+          "Don't tell me about Luther. What does Calvin say about grace?",
+          {16},
+          <int>{}
+        ),
+        (
+          "I just don't want Luther. What does Calvin say about grace?",
+          {16},
+          <int>{}
+        ),
+        (
+          "I only want Calvin on grace. Don't quote Luther.",
+          {16},
+          <int>{}
+        ),
+        (
+          "Just Calvin on grace please. Don't quote Luther.",
+          {16},
+          <int>{}
+        ),
+        (
+          "Only quote Calvin on grace. Don't quote Luther.",
+          {16},
+          <int>{}
+        ),
+        (
+          "Don't quote Luther because he's not relevant. What does Calvin say?",
+          {16},
+          <int>{}
+        ),
+        (
+          "Don't quote Luther just yet. What does Calvin say?",
+          {16},
+          <int>{}
+        ),
+        (
+          "We don't need Luther. What does Calvin say about grace?",
+          {16},
+          <int>{}
+        ),
+        (
+          "I'm not asking about Luther. What does Calvin say about grace?",
+          {16},
+          <int>{}
+        ),
+        (
+          'Stop using Luther; what does Calvin say about grace?',
+          {16},
+          <int>{}
+        ),
+        (
+          "Can't you stop quoting Luther? What does Calvin say about grace?",
+          {16},
+          <int>{}
+        ),
+        (
+          'Enough Luther. What does Calvin say about grace?',
+          {16},
+          <int>{}
+        ),
+        (
+          'Enough of Luther. What does Calvin say about grace?',
+          {16},
+          <int>{}
+        ),
+        (
+          "Don't rely on Luther. What does Calvin say about grace?",
+          {16},
+          <int>{}
+        ),
+        (
+          "Don't explain it with Luther; use Calvin.",
+          {16},
+          <int>{}
+        ),
+        (
+          "Explain Calvin on grace and don't quote Luther.",
+          {16},
+          <int>{}
+        ),
+        (
+          'Explain Calvin on grace without Luther.',
+          {16},
+          <int>{}
+        ),
+        (
+          'Explain Calvin on grace without quoting Luther.',
+          {16},
+          <int>{}
+        ),
+        (
+          "My pastor doesn't just quote Luther. What does Calvin say about grace?",
+          {16},
+          <int>{}
+        ),
+        (
+          'My pastor only quotes Luther. What does Calvin say about grace?',
+          {16},
+          <int>{}
+        ),
+        (
+          "Don't quote Luther or Aquinas. What does Calvin say about grace?",
+          {16},
+          <int>{}
+        ),
+        (
+          'Not Luther, only Calvin: what is grace?',
+          {16},
+          <int>{}
+        ),
         (
           'What did the Catholic Church and Luther teach about grace?',
           {1, 2},

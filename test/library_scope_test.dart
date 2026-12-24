@@ -289,6 +289,8 @@ void main() {
             "with what Aquinas says about him.",
         "In simple terms explain Calvin's view of grace. What about Aquinas?",
         "Calvin's view of free will. What does Aquinas teach on grace?",
+        "Don't just quote Calvin; include Aquinas on grace.",
+        "Don't only ask Calvin about grace. Ask Aquinas too.",
       ]) {
         expect(await authors(question), {'John Calvin', 'Thomas Aquinas'},
             reason: question);
@@ -298,6 +300,7 @@ void main() {
         "Augustine's theology changed the West. What does Calvin say about grace?",
         "The pastor cited Augustine's view. What does Calvin say about grace?",
         "What does Calvin say about grace? Let's leave Augustine's view out.",
+        "Don't quote Augustine; include Calvin on grace.",
       ]) {
         expect(await authors(question), {'John Calvin'}, reason: question);
       }

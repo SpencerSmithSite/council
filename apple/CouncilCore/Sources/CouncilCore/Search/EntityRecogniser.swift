@@ -579,6 +579,31 @@ public struct EntityRecogniser: Sendable {
         "remove", "skip",
     ]
 
+    /// What says no to what comes after it, beside "don't" and the like.
+    static let refusing: Set<String> = [
+        "avoid", "cannot", "dont", "enough", "never", "not", "sick", "stop", "tired",
+        "without",
+    ]
+
+    /// After one of those, what says that somebody shouldn't stand alone: "don't
+    /// just quote Luther", "don't limit it to Luther".
+    static let alone: Set<String> = [
+        "always", "enough", "entirely", "exclusively", "just", "mainly", "merely",
+        "mostly", "only", "purely", "simply", "solely",
+    ]
+    static let limiting: Set<String> = [
+        "confine", "confining", "limit", "limited", "limiting", "restrict",
+        "restricting", "stick", "sticking",
+    ]
+
+    /// After one of those, what says that somebody shouldn't be left out, beside
+    /// `omitting`.
+    static let overlooking: Set<String> = [
+        "avoiding", "dropping", "excluding", "forgetting", "ignoring", "leave",
+        "leaving", "miss", "missing", "neglect", "neglecting", "omitting",
+        "overlook", "overlooking", "skipping",
+    ]
+
     /// What turns from what one person does to what another does: "but Aquinas
     /// defended it".
     static let turning: Set<String> = [
@@ -659,9 +684,9 @@ public struct EntityRecogniser: Sendable {
         "wish", "wondering",
     ]
     static let wishing: Set<String> = wishes.union([
-        "about", "also", "am", "appreciate", "for", "get", "hear", "if", "in", "know",
-        "learn", "like", "love", "me", "more", "see", "to", "understand", "whether",
-        "would", "you",
+        "about", "also", "am", "appreciate", "for", "get", "hear", "if", "in", "just",
+        "know", "learn", "like", "love", "me", "more", "only", "see", "to",
+        "understand", "whether", "would", "you",
     ])
 
     /// What somebody has whose words are wanted.
