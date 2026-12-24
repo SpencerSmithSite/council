@@ -503,10 +503,10 @@ class PassageAnchors {
   /// [_search] chooses, so long as it spans between half and twice the quote's
   /// letters; anything else is something else that happens to start or end
   /// the same way. With no such pair, one of them alone is taken and the other
-  /// end put the quote's length away: the opening, unless what the closing gives
-  /// has more of the quote's runs of three letters. So a paragraph that began
-  /// with a stray footnote stays where it is when the note is moved away, and
-  /// so does one that ended with it.
+  /// end put the quote's length away: the opening, unless it stands inside a
+  /// segment and what the closing gives has more of the quote's runs of three
+  /// letters. So a paragraph that began with a stray footnote stays where it is
+  /// when the note is moved away, and so does one that ended with it.
   ///
   /// A quote with a gap leaves out what was skipped, so the most it spans is
   /// judged by the letters its old offsets took in, if that is more.
@@ -551,7 +551,7 @@ class PassageAnchors {
           )
       ], near);
       best = opens ?? closes;
-      if (opens != null && closes != null) {
+      if (opens != null && closes != null && !_bounds.$1.contains(opens.$1)) {
         final quote = [for (final piece in pieces) ...piece];
         int has((int, int) range) =>
             _shared(hay.sublist(range.$1, range.$2), quote);

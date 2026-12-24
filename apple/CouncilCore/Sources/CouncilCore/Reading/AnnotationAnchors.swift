@@ -487,7 +487,7 @@ public final class PassageAnchors {
             let opens = best(heads.map { ($0, min($0 + span, hay.count)) }, near)
             let closes = best(tails.map { (max($0 + tail.count - span, 0), $0 + tail.count) }, near)
             chosen = opens ?? closes
-            if let opens, let closes {
+            if let opens, let closes, !bounds.starts.contains(opens.0) {
                 let quote = ArraySlice(pieces.flatMap { $0 })
                 func has(_ range: (Int, Int)) -> Int { Self.shared(hay[range.0..<range.1], quote) }
                 if has(closes) > has(opens) { chosen = closes }

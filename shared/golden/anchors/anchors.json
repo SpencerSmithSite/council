@@ -5759,6 +5759,22 @@
       ]
     },
     {
+      "id": "edges-footnote-longer-than-its-paragraph",
+      "why": "The footnote taken from the end is longer than the paragraph, so more of the quote is in the note. The opening words still begin a paragraph, and the mark stays there.",
+      "content": "Such customs the holy Synod doth reject and abolish. So it was decreed.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nNotes\n\ncalled Turnorum lucra — Perquisites arising from presentations attached to the office of Hebdomadarius, and from the fruits of a vacant benefice.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 176,
+          "quote": "Such customs the holy Synod doth reject and abolish. * Perquisites arising from presentations attached to the office of Hebdomadarius, and from the fruits of a vacant benefice.",
+          "result": [
+            0,
+            199
+          ]
+        }
+      ]
+    },
+    {
       "id": "edges-footnote-in-a-longer-text",
       "why": "A footnote taken from the front, with much text put in before the paragraph, so that the note stands nearer the old place than the paragraph does: more of the quote decides, not which is nearer.",
       "content": "called Turnorum lucra — Perquisites arising from presentations attached to the office of Hebdomadarius.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nIn many churches there are certain gains ; and whereas in divers churches these customs are known to have grown up, the holy Synod doth reject and abolish them as corrupt and scandalous. So it was decreed.",
