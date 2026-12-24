@@ -190,22 +190,24 @@ public final class LocalModelStore: Sendable {
         let task = downloads.withLock { running -> Task<Void, Never>? in
             guard running[model.id] == nil else { return nil }
             let task = Task {
+                var failure: (any Error)?
                 do {
                     try await self.install(model) { continuation.yield($0) }
-                    continuation.finish()
                 } catch where error is CancellationError || Task.isCancelled {
                     // Including the URLError(.cancelled) a stopped request
                     // may surface as.
-                    continuation.finish(throwing: CancellationError())
+                    failure = CancellationError()
                 } catch let error as LocalModelStoreError {
-                    continuation.finish(throwing: error)
+                    failure = error
                 } catch {
-                    continuation.finish(throwing: LocalModelStoreError.failed(
-                        model: model.name, reason: Self.describe(error)))
+                    failure = LocalModelStoreError.failed(model: model.name, reason: Self.describe(error))
                 }
                 // Blocks until the enclosing `withLock` has returned, so the
-                // entry is always there to remove.
+                // entry is always there to remove. Before the stream ends, so
+                // that whoever tries again once it has isn't told that this
+                // download is still running.
                 self.downloads.withLock { _ = $0.removeValue(forKey: model.id) }
+                continuation.finish(throwing: failure)
             }
             running[model.id] = task
             return task
