@@ -46,6 +46,7 @@ import json
 import re
 import sys
 import time
+import unicodedata
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -54,6 +55,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import ingest_reformation as ccel  # noqa: E402
+import units_file  # noqa: E402
 
 CACHE = ROOT / ".cache" / "wikisource"
 UNITS = ROOT / "tools" / "data" / "wikisource_units.json"
@@ -61,9 +63,10 @@ UNITS = ROOT / "tools" / "data" / "wikisource_units.json"
 API = "https://en.wikisource.org/w/api.php"
 
 # Wikimedia asks for a descriptive User-Agent that identifies the client and a
-# way to reach whoever runs it, and throttles anything that does not supply one.
-USER_AGENT = ("council-corpus/1.0 (offline theology corpus; "
-              "https://github.com/SpencerSmithSite/council)")
+# way to reach whoever runs it, and may throttle or refuse one that lacks it. No
+# contact is sent. If a request is refused for that, ask Captain whether to give
+# one: don't add it here.
+USER_AGENT = units_file.USER_AGENT
 
 # Wikimedia's guidance is to keep serial requests slow rather than parallel.
 DELAY_SECONDS = 3.0
@@ -507,25 +510,36 @@ def declared_author(wikitext):
 def author_agrees(claimed, declared):
     """Whether the archive corroborates the author this file claims.
 
-    Compares the **last** name-word of the claim, after honorifics are removed,
-    against everything the archive states. Last rather than longest: "Pope Leo
-    XIII" has no long word in it, and a longest-word rule picked "Pope" and
-    refused all thirty encyclicals. Last rather than any: "Thomas Campbell" and
-    "Thomas Aquinas" share a word, and a match on a shared forename is not
-    identification.
+    The last name-word of the claim, honorifics aside, must be a whole word of
+    what the archive states, and so must one of the others, or its initial.
+    Last rather than longest: "Pope Leo XIII" has no long word in it. A second
+    one besides, because the last alone takes Thomas Campbell for Alexander,
+    and part of a word would take Huskisson for Hus.
 
     Loose on form, strict on identity. It accepts "Jan Hus" against "Jan Hus",
     "John Amos Comenius" against the archive's "Johan Amos Comenius", and "Pope
     Leo XIII" against "Leo XIII". It refuses "Alexander Campbell" against
     "Arthur Schopenhauer", which is the case it was written for.
+
+    An archive that states no author corroborates none. A work it is true of
+    says so in its `author_override`.
     """
-    if not claimed or not declared:
-        return True          # nothing claimed, or nothing stated: not a conflict
-    words = [w for w in re.findall(r"[A-Za-zÀ-ÿ]{2,}", claimed)
-             if w.lower() not in HONORIFICS]
-    if not words:
-        return True
-    return words[-1].lower() in declared.lower()
+    if not claimed:
+        return True          # nothing claimed: nothing to corroborate
+    if not declared:
+        return False
+    claim, stated = name_words(claimed), name_words(declared)
+    if not claim or claim[-1] not in stated:
+        return False
+    rest = [w for w in stated if w != claim[-1]]
+    return len(claim) == 1 or any(
+        w in rest or w[0] in rest for w in claim[:-1])
+
+
+def name_words(name):
+    plain = "".join(c for c in unicodedata.normalize("NFD", name.lower())
+                    if not unicodedata.combining(c))
+    return [w for w in re.findall(r"[^\W\d_]+", plain) if w not in HONORIFICS]
 
 
 HONORIFICS = {"pope", "saint", "st", "mr", "mrs", "rev", "reverend", "bishop",
@@ -533,6 +547,10 @@ HONORIFICS = {"pope", "saint", "st", "mr", "mrs", "rev", "reverend", "bishop",
 
 
 # --- the archive -------------------------------------------------------------
+
+class NoAnswer(Exception):
+    """The archive didn't answer, which says nothing about the page asked for."""
+
 
 def api(params):
     """One API call, or None. Retries on the transport, not on a bad answer."""
@@ -556,7 +574,7 @@ def root_wikitext(title):
     """The work's header source, where Wikisource states its author."""
     data = api({"action": "parse", "page": title, "prop": "wikitext"})
     if not data or "parse" not in data:
-        return ""
+        raise NoAnswer(title)
     return data["parse"]["wikitext"]["*"]
 
 
@@ -572,7 +590,11 @@ def licence_of(title):
     """
     data = api({"action": "query", "prop": "categories", "titles": title,
                 "cllimit": 100})
-    pages = (data or {}).get("query", {}).get("pages", {})
+    if not data or "query" not in data:
+        # Not "states no licence": that would be kept, and the work refused for
+        # good on the strength of one failed request.
+        raise NoAnswer(title)
+    pages = data["query"].get("pages", {})
     for page in pages.values():
         for category in page.get("categories", []):
             if PD_CATEGORIES.match(category["title"]):
@@ -812,12 +834,27 @@ def root_of(page):
 def fetch():
     CACHE.mkdir(parents=True, exist_ok=True)
     wanted = list(dict.fromkeys(all_pages()))
-    pending = [p for p in wanted if not path_for(p).exists()]
+    # A page kept with no licence, or with no author where the work claims one,
+    # is asked for again: it may be one whose request for them failed.
+    claims = {p for work in WORKS if work.get("author") and not work.get("author_override")
+              for p in work["pages"]}
+
+    def whole(page):
+        kept = load(page)
+        return kept and kept["licence"] and (
+            page not in claims or kept.get("declared_author"))
+
+    pending = [p for p in wanted if not whole(p)]
     print(f"{len(wanted)} pages, {len(pending)} to fetch "
           f"({len(wanted) - len(pending)} cached)\n")
-    licences, headers = {}, {}
+    licences, headers, silent = {}, {}, set()
 
     for i, title in enumerate(pending, 1):
+        root = root_of(title)
+        if root in silent:
+            print(f"  [{i}/{len(pending)}] SKIPPED  {title}: no answer about "
+                  f"its licence or author", file=sys.stderr, flush=True)
+            continue
         html = page_html(title)
         if html is None:
             print(f"  [{i}/{len(pending)}] FAILED   {title}", file=sys.stderr,
@@ -833,10 +870,15 @@ def fetch():
                   f"{title}", file=sys.stderr, flush=True)
             continue
 
-        root = root_of(title)
         if root not in licences:
-            licences[root] = licence_of(root)
-            headers[root] = root_wikitext(root)
+            try:
+                licence, header = licence_of(root), root_wikitext(root)
+            except NoAnswer:
+                silent.add(root)
+                print(f"  [{i}/{len(pending)}] FAILED   {title}: no answer about "
+                      f"its licence or author", file=sys.stderr, flush=True)
+                continue
+            licences[root], headers[root] = licence, header
         licence = licences[root]
         path_for(title).write_text(json.dumps(
             {"title": title, "licence": licence, "html": html,
@@ -976,8 +1018,7 @@ def parse():
         for page, why in skipped:
             print(f"    {page[:64]:<66} {why}")
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

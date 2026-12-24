@@ -26,6 +26,8 @@ Dry run by default.
     python3 tools/apply_errata.py --db assets/theology.db
     python3 tools/apply_errata.py --db assets/theology.db --write
     python3 tools/apply_errata.py --units tools/data/standards_units.json --write
+
+`--check` writes nothing and fails if any correction is still to be made.
 """
 
 import argparse
@@ -145,7 +147,11 @@ def main():
     parser.add_argument("--units", type=Path, action="append", default=[])
     parser.add_argument("--errata", type=Path, default=ERRATA)
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--check", action="store_true",
+                        help="fail if any correction is still to be made")
     args = parser.parse_args()
+    if args.check and args.write:
+        parser.error("--check writes nothing; leave out --write")
     if not args.db and not args.units:
         parser.error("give --db, --units or both")
     sources = json.loads(args.errata.read_text(encoding="utf-8"))["sources"]
@@ -162,7 +168,7 @@ def main():
         print("next: tag_units.py --write, build_chunks.py --write, "
               "build_embeddings.py --incremental --write, build_packs.py --write, "
               "build_daily_catechism.py")
-    return 0
+    return 1 if args.check and total else 0
 
 
 if __name__ == "__main__":

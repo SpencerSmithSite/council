@@ -44,22 +44,20 @@ fetch is meant to run in the background.
 """
 
 import argparse
-import json
 import re
-import subprocess
 import sys
 import time
 from datetime import date
 from pathlib import Path
 
+import ingest_gutenberg as pg
+import units_file
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "reformation"
 UNITS = ROOT / "tools" / "data" / "reformation_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 DELAY_SECONDS = 10.0
 
 
@@ -796,11 +794,8 @@ def fetch():
         path = path_for(entry)
         url = (f"https://www.ccel.org/ccel/{author_slug}/{work_id}"
                f"/cache/{work_id}.txt")
-        result = subprocess.run(
-            ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, url,
-             "-o", str(path)],
-            capture_output=True,
-        )
+        result = units_file.download(
+            ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, url], path)
         if result.returncode != 0:
             path.unlink(missing_ok=True)
             print(f"  [{i}/{len(pending)}] FAILED  {author_slug}/{work_id} "
@@ -811,15 +806,54 @@ def fetch():
         time.sleep(DELAY_SECONDS)
 
 
+# Characters CCEL's own files have wrong, by work: what is there, and what the
+# book has. Only what cannot be told from the character alone belongs here. A
+# space stands for any run of them, line ends included.
+MISREAD = {
+    # Psalm 2:9. One closing quotation mark, whose three UTF-8 bytes were read
+    # as three characters.
+    ("calvin", "calcom08"): (("enemies.\u00e2\x80\x9d", "enemies.\u201d"),),
+    # Sermon 1042. In Windows-1252 the character is a florin sign; the printed
+    # volume has "In form\u00e2 pauperis".
+    ("spurgeon", "sermons18"): (("In form\x83 pauperis", "In form\u00e2 pauperis"),),
+}
+
+
+def repaired(text, entry):
+    """`text` with the characters its file has wrong put right.
+
+    Ten volumes of Spurgeon's sermons have some of their dashes as control
+    characters, which a reader sees as nothing at all.
+    """
+    for wrong, right in MISREAD.get(entry[:2], ()):
+        # The file breaks its lines wherever they fall, and keeps them so.
+        text, found = re.subn(
+            r"(\s+)".join(map(re.escape, wrong.split(" "))),
+            lambda match: "".join(
+                word + space for word, space in zip(right.split(" "), [*match.groups(), ""])),
+            text)
+        if not found and not re.search(r"\s+".join(map(re.escape, right.split(" "))), text):
+            sys.exit(f"REFUSED: {'/'.join(entry[:2])} has neither {wrong!r} nor {right!r}. "
+                     f"Look the passage up and correct MISREAD.")
+    return pg.repair_control_characters(text, "/".join(entry[:2]))
+
+
 def parse():
     records, skipped = [], []
+    missing = [entry for entry in WORKS if not path_for(entry).exists()]
+    if missing and not units_file.fewer_allowed():
+        sys.exit(f"{len(missing)} of {len(WORKS)} works have no page in {CACHE}: "
+                 + ", ".join("/".join(entry[:2]) for entry in missing[:10])
+                 + (", …" if len(missing) > 10 else "")
+                 + "\nFetch them, or put the kept pages there. If they can't be had, "
+                   "parse without them with ALLOW_FEWER=1.")
 
     for entry in WORKS:
         path = path_for(entry)
         if not path.exists():
             skipped.append((entry, "not fetched"))
             continue
-        text = path.read_bytes().decode("utf-8", errors="replace")
+        text = repaired(path.read_bytes().decode("utf-8", errors="replace"), entry)
         record, why = parse_work(entry, text)
         if record is None:
             skipped.append((entry, why))
@@ -849,8 +883,7 @@ def parse():
         for (author_slug, work_id, _, _), why in skipped:
             print(f"    {author_slug}/{work_id:<24} {why}")
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

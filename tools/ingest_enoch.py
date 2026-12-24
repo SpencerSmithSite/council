@@ -42,11 +42,12 @@ Two normalisations, both recorded because they alter quoted text:
 """
 
 import argparse
-import json
 import re
 import sys
 import urllib.request
 from pathlib import Path
+
+import units_file
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "enoch"
@@ -56,10 +57,7 @@ EBOOK = 77935
 TEXT_URL = f"https://www.gutenberg.org/ebooks/{EBOOK}.txt.utf-8"
 CACHED = CACHE / f"{EBOOK}.txt"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 # Gutenberg wraps every text in these; everything outside is licence
 # boilerplate and must not reach the corpus.
@@ -213,8 +211,7 @@ def parse():
         "units": units,
     }
 
-    UNITS.write_text(json.dumps([work], indent=2, ensure_ascii=False) + "\n",
-                     encoding="utf-8")
+    units_file.write(UNITS, [work], ensure_ascii=False)
     print(f"{len(units)} chapters, {total:,} characters -> {UNITS}")
     print(f"  first: {units[0]['title']}  {units[0]['content'][:70]}…")
     print(f"  last:  {units[-1]['title']}  {units[-1]['content'][:70]}…")

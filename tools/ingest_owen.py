@@ -50,15 +50,14 @@ threshold has cleared it despite the measurement, not because of it.
 """
 
 import argparse
-import json
 import re
-import subprocess
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ingest_reformation as reformation  # noqa: E402
+import units_file  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 WITNESS_CACHE = ROOT / ".cache" / "goold"
@@ -230,11 +229,8 @@ def fetch():
         url = (f"https://archive.org/download/{identifier}/"
                f"{identifier}_djvu.txt")
         path = witness_path(volume)
-        result = subprocess.run(
-            ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, url,
-             "-o", str(path)],
-            capture_output=True,
-        )
+        result = units_file.download(
+            ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, url], path)
         if result.returncode != 0:
             path.unlink(missing_ok=True)
             print(f"  [{i}/{len(pending)}] FAILED  vol {volume} ({identifier}): "
@@ -284,6 +280,10 @@ def parse():
         r"_{20,}",
         NEGATIVE_CONTROL.read_bytes().decode("utf-8", errors="replace"))[3:])
     targets[CONTROL_KEY] = bigrams(control_text)
+    if len(targets[CONTROL_KEY]) < 1000:
+        # An empty control scores nothing against anything, and would pass.
+        sys.exit(f"the negative control, {NEGATIVE_CONTROL.name}, has almost no "
+                 f"text — refusing to ingest without it")
 
     print(f"Scoring {len(provisional)} works against Goold's edition:")
     scores = score_against_edition(targets)
@@ -348,8 +348,7 @@ def parse():
         for work_id, why in skipped:
             print(f"    {work_id:<24} {why}")
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

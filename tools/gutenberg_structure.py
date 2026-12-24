@@ -91,21 +91,26 @@ def blocks_of(body):
 
 # --- what Gutenberg added ----------------------------------------------------
 
-def drop_bracketed(text, opening):
-    """Remove `[Illustration ...]`-style matter, brackets inside it included."""
+def drop_bracketed(text, opening, log=None):
+    """Remove `[Illustration ...]`-style matter, brackets inside it included.
+
+    One that never closes stays, and goes in the log: nothing says where the
+    matter ends and the author's words begin again."""
     out, at = [], 0
     for mark in re.finditer(re.escape("[") + opening, text, re.I):
         if mark.start() < at:
             continue
         depth, end = 0, mark.start()
-        while end < len(text):
+        while end < len(text) and end - mark.start() <= 6000:
             depth += {"[": 1, "]": -1}.get(text[end], 0)
             end += 1
             if depth == 0:
                 break
-            if end - mark.start() > 6000:      # unbalanced: take only the tag
-                end = text.find("\n", mark.start())
-                break
+        if depth:
+            if log is not None:
+                log.append(("a bracket that never closes, kept",
+                            text[mark.start():mark.start() + 60].split("\n")[0], 1))
+            continue
         out.append(text[at:mark.start()])
         at = end
     out.append(text[at:])
@@ -168,7 +173,7 @@ def without_apparatus(body, pages=None, log=None):
     body = re.sub(r"^ *Illustration:.*(?:\n(?! *$).*)*", "", body, flags=re.M)
     for tag in ("Illustration", "Transcriber", "Sidenote", "Side-?note", "Cover Art", "Picture:",
                 "TN:", "Frontispiece", "Handwritten"):
-        body = drop_bracketed(body, tag)
+        body = drop_bracketed(body, tag, log)
     body = re.sub(r"\{(?:Transcriber|T\. ?N\.)[^}]*\}|\[Processor.s note:[^\]]*\]", "", body)
     body = re.sub(r"^ *_?Printed (?:by|in)\b[^\n]*\n?[^\n]*\b(?:Aylesbury|Edinburgh|London|Great Britain|U\. ?S\. ?A)\b\.?_?\]? *$",
                   "", body, flags=re.M | re.I)

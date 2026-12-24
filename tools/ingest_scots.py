@@ -30,18 +30,16 @@ import argparse
 import html
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
+
+import units_file
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "reformed"
 UNITS = ROOT / "tools" / "data" / "scots_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 API = ("https://en.wikisource.org/w/api.php?action=parse&page=Scots%20Confession"
        "&prop=wikitext&format=json")
@@ -71,9 +69,9 @@ def fetch():
             print(f"  cached   {name}")
             continue
         print(f"  fetching {name}")
-        result = subprocess.run(
+        result = units_file.download(
             ["curl", "-fsSL", "--max-time", "120", "-A", USER_AGENT,
-             url, "-o", str(path)], capture_output=True)
+             url], path)
         if result.returncode != 0:
             sys.exit(f"FAILED {name}: curl exit {result.returncode}")
 
@@ -82,7 +80,7 @@ def clean(fragment):
     """Wikitext fragment -> plain prose."""
     text = REF_RE.sub("", fragment)
     text = re.sub(r"\{\{[^{}]*\}\}", "", text)
-    text = re.sub(r"\[\[File:[^\]]*\]\]", "", text, flags=re.I)
+    text = re.sub(r"\[\[(?:File|Category):[^\]]*\]\]", "", text, flags=re.I)
     text = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", text)
     text = re.sub(r"<references\s*/?>", "", text)
     text = re.sub(r"<[^>]+>", "", text)
@@ -192,10 +190,7 @@ def main():
         "units": units,
     }
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    with open(UNITS, "w") as handle:
-        json.dump([document], handle, indent=2)
-        handle.write("\n")
+    units_file.write(UNITS, [document])
     print(f"\nWrote {UNITS}")
 
 

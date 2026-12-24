@@ -69,13 +69,21 @@ def ensure_provenance_column(conn):
 
 
 def backfill_provenance(conn):
-    """Label the pre-existing corpus using the audit classifier."""
-    verdicts = classify(load_units(conn))
-    conn.executemany(
-        "UPDATE content_units SET provenance = ? WHERE id = ?",
-        [(verdict, uid) for uid, (verdict, _) in verdicts.items()],
-    )
-    return verdicts
+    """Label the units that have no label yet, using the audit classifier.
+
+    Only those. A loader that read its text from a stated edition has already
+    said where it is from, and knows better than a guess from the wording.
+
+    Returns what was stated already and what is labelled now, each as
+    {unit id: provenance}.
+    """
+    stated = dict(tuple(row) for row in conn.execute(
+        "SELECT id, provenance FROM content_units WHERE provenance IS NOT NULL"))
+    labelled = {uid: verdict for uid, (verdict, _) in classify(load_units(conn)).items()
+                if uid not in stated}
+    conn.executemany("UPDATE content_units SET provenance = ? WHERE id = ?",
+                     [(verdict, uid) for uid, verdict in labelled.items()])
+    return stated, labelled
 
 
 def parse_years(author_dates):
@@ -96,6 +104,13 @@ def tags_for(text, tag_ids):
         if slug in tag_ids and re.search(rf"\b{re.escape(keyword)}(s|es)?\b", lower):
             found.add(tag_ids[slug])
     return found
+
+
+def not_held(conn, works):
+    """`works` less those the corpus already has. Run a second time, this would
+    otherwise add every one of them again under new ids."""
+    held = {tuple(row) for row in conn.execute("SELECT source_url, title FROM sources")}
+    return [w for w in works if (w["url"], w["title"]) not in held]
 
 
 def insert_works(conn, works, tag_ids):
@@ -247,22 +262,29 @@ def main():
     added = ensure_provenance_column(conn)
     print(f"provenance column: {'added' if added else 'already present'}")
 
-    verdicts = backfill_provenance(conn)
-    generated = [uid for uid, (v, _) in verdicts.items() if v != PRIMARY]
-    print(f"backfilled {len(verdicts)} existing units ({len(generated)} not primary)")
+    stated, labelled = backfill_provenance(conn)
+    verdicts = {**stated, **labelled}
+    generated = [uid for uid, v in verdicts.items() if v != PRIMARY]
+    print(f"backfilled {len(labelled)} existing units; {len(generated)} of "
+          f"{len(verdicts)} are not primary")
 
     tag_ids = {r["slug"]: r["id"] for r in conn.execute("SELECT id, slug FROM tags")}
-    s, u, t = insert_works(conn, works, tag_ids)
+    new = not_held(conn, works)
+    if len(new) < len(works):
+        print(f"{len(works) - len(new)} works are here already and were left alone "
+              f"(correct_in_place.py corrects them)")
+    s, u, t = insert_works(conn, new, tag_ids)
     print(f"inserted {s} sources, {u} units, {t} tag associations")
 
     if args.drop_generated:
         # Per-unit classification has false negatives — generated text still
         # surfaces as the top FTS hit for "incarnation". Judge at source level
         # too: a source that is a quarter generated was produced by the
-        # generator, and its remaining units are not trustworthy either.
+        # generator, and its remaining units are not trustworthy either, unless
+        # the loader that read them had said where they are from.
         doomed_units = set(generated)
         by_source = {}
-        for uid, (verdict, _) in verdicts.items():
+        for uid, verdict in verdicts.items():
             sid = conn.execute(
                 "SELECT source_id FROM content_units WHERE id = ?", (uid,)
             ).fetchone()[0]
@@ -279,7 +301,8 @@ def main():
                 f"SELECT id FROM content_units WHERE source_id IN ({marks})",
                 doomed_sources,
             ):
-                doomed_units.add(uid)
+                if stated.get(uid) != PRIMARY:
+                    doomed_units.add(uid)
 
         units_list = list(doomed_units)
         marks = ",".join("?" * len(units_list))

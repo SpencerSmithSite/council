@@ -52,21 +52,19 @@ Then load it like any other ingester's output:
 """
 
 import argparse
-import json
 import re
 import subprocess
 import sys
 import time
 from pathlib import Path
 
+import units_file
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "ccel"
 UNITS = ROOT / "tools" / "data" / "schaff_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 # CCEL's robots.txt sets Crawl-delay: 10 for '*'. Honour it.
 DELAY_SECONDS = 10.0
@@ -153,13 +151,19 @@ CANDIDATES = [
     {
         "take": True,
         "start": "ARTICLES OF RELIGION OF THE REFORMED EPISCOPAL CHURCH IN AMERICA",
-        "end": "APPENDIX:\n\nTHE SECOND HELVETIC CONFESSION",
+        "end": "THE DOCTRINAL BASIS OF THE EVANGELICAL ALLIANCE, 1846.",
         "title": "Articles of Religion of the Reformed Episcopal Church",
         "date": "1875",
         "tradition": "Anglican",
         "kind": "Confession",
-        "unit_re": r"^\s*ARTICLE ([IVXLC]+)\.\s*$",
+        # The transcription has "AKTICLE XXI."
+        "unit_re": r"^\s*A[RK]TICLE ([IVXLC]+)\.\s*$",
         "subtitle": True,
+        "count": 35,
+        # Published as one unit, before the misprint was noticed. Parting them
+        # now would give every article after them a new id, and lose readers
+        # their notes there.
+        "together": ("XX", "XXI"),
         "notes": (
             "Schaff's text numbers two consecutive articles 'II'; the "
             "misnumbering is his edition's and is reproduced rather than "
@@ -258,14 +262,19 @@ def segment_for(text, candidate):
 
 def clean(block):
     """CCEL indents body text; footnote markers are bracketed numerals."""
-    lines = []
+    lines, fresh, note = [], True, False
     for line in block.split("\n"):
         line = line.strip()
         if not line or line.startswith(RULE):
+            fresh, note = True, False
             continue
-        if re.match(r"^\[\d+\]", line):
-            continue
-        lines.append(line)
+        # A footnote is a paragraph of its own, over as many lines as it needs.
+        # A marker that only happens to begin a wrapped line is in the text.
+        if fresh:
+            note = bool(re.match(r"^\[\d+\]", line))
+        fresh = False
+        if not note:
+            lines.append(line)
     text = " ".join(lines)
     text = re.sub(r"\[\d+\]", "", text)
     return re.sub(r"\s+", " ", text).strip()
@@ -319,7 +328,27 @@ def carve(segment, candidate):
             "title": f"{label} — {heading.rstrip('.')}" if heading else label,
             "content": content,
         })
+    if "count" in candidate and len(units) != candidate["count"]:
+        sys.exit(f"{candidate['title']}: {len(units)} units, not "
+                 f"{candidate['count']} — refusing to ingest.")
+    if "together" in candidate:
+        units = join(units, *(_to_int(n) for n in candidate["together"]))
     return units
+
+
+def join(units, first, second):
+    """The units numbered `first` and `second`, which follows it, as one."""
+    i = next(i for i, unit in enumerate(units) if unit["number"] == first)
+    a, b = units[i:i + 2]
+    if b["number"] != second:
+        sys.exit(f"{b['title']} follows {a['title']}: cannot join")
+    (label, name), (other, other_name) = (u["title"].split(" — ") for u in (a, b))
+    return [*units[:i], {
+        "number": first,
+        "title": f"{label.replace('Article', 'Articles')} and "
+                 f"{other.replace('Article ', '')} — {name}; {other_name}",
+        "content": f"{a['content']}\n\n{b['title']}\n\n{b['content']}",
+    }, *units[i + 2:]]
 
 
 def survey(text):
@@ -389,8 +418,7 @@ def parse():
         print(f"  {candidate['title'][:46]:<46} {len(units):>3} units  "
               f"{chars:>8,} chars")
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

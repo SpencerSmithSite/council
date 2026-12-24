@@ -53,12 +53,12 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import ingest_reformation as ccel  # noqa: E402
+import units_file  # noqa: E402
 
 CACHE = ROOT / ".cache" / "archive"
 UNITS = ROOT / "tools" / "data" / "archive_units.json"
 
-USER_AGENT = ("council-corpus/1.0 (offline theology corpus; "
-              "https://github.com/SpencerSmithSite/council)")
+USER_AGENT = units_file.USER_AGENT
 DELAY_SECONDS = 2.0
 
 MIN_UNIT_CHARS = 200
@@ -166,9 +166,8 @@ WORKS = [
 
 def curl(url, out=None):
     args = ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, url]
-    if out:
-        args += ["-o", str(out)]
-    result = subprocess.run(args, capture_output=True)
+    result = (units_file.download(args, out) if out
+              else subprocess.run(args, capture_output=True))
     time.sleep(DELAY_SECONDS)
     return result.stdout if result.returncode == 0 else None
 
@@ -324,7 +323,7 @@ def opening_at(paragraphs, marker):
     for i, paragraph in enumerate(paragraphs):
         if wanted in paragraph.lower():
             return i
-    return 0
+    return None
 
 
 def section_of(text, start_at, end_at):
@@ -434,7 +433,12 @@ def parse():
             continue
 
         paragraphs = readable(raw)
-        paragraphs = paragraphs[opening_at(paragraphs, work["start"]):]
+        opening = opening_at(paragraphs, work["start"])
+        if opening is None:
+            skipped.append((work["identifier"],
+                            f"no {work['start']!r}, where the work begins"))
+            continue
+        paragraphs = paragraphs[opening:]
         paragraphs = strip_running_heads(paragraphs, work["title"])
         text = "\n\n".join(paragraphs)
 
@@ -507,8 +511,7 @@ def parse():
         for identifier, why in skipped:
             print(f"    {identifier:<28} {why}")
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

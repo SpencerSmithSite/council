@@ -71,22 +71,19 @@ import argparse
 import json
 import random
 import re
-import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ingest_orthodox as orthodox  # noqa: E402
+import units_file  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "wesley_notes"
 UNITS = ROOT / "tools" / "data" / "wesley_notes_units.json"
 SERMONS = ROOT / "tools" / "data" / "wesley_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 # `www.ccel.org` and `ccel.org` serve the same files.
 URL = "https://ccel.org/ccel/w/wesley/notes/cache/notes.txt"
@@ -196,10 +193,8 @@ def roman(numeral):
 
 def curl(url, path):
     print(f"  fetching {path.name}")
-    result = subprocess.run(
-        ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, url,
-         "-o", str(path)],
-        capture_output=True)
+    result = units_file.download(
+        ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, url], path)
     if result.returncode != 0:
         sys.exit(f"FAILED: curl exit {result.returncode} for {url}")
 
@@ -546,10 +541,7 @@ def main():
         "units": units,
     }
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    with open(UNITS, "w") as handle:
-        json.dump([document], handle, indent=2)
-        handle.write("\n")
+    units_file.write(UNITS, [document])
     print(f"\nWrote {UNITS}")
 
 

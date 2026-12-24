@@ -50,9 +50,7 @@ exactly as it does there.
 """
 
 import argparse
-import json
 import re
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -60,7 +58,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
+import ingest_gutenberg as pg  # noqa: E402
 import ingest_reformation as ccel  # noqa: E402
+import units_file  # noqa: E402
 
 CACHE = ROOT / ".cache" / "adventist_holiness"
 UNITS = ROOT / "tools" / "data" / "adventist_holiness_units.json"
@@ -221,11 +221,8 @@ def fetch():
         path = path_for(entry)
         url = (f"https://www.ccel.org/ccel/{author_slug}/{work_id}"
                f"/cache/{work_id}.txt")
-        result = subprocess.run(
-            ["curl", "-fsSL", "--max-time", "300", "-A", ccel.USER_AGENT, url,
-             "-o", str(path)],
-            capture_output=True,
-        )
+        result = units_file.download(
+            ["curl", "-fsSL", "--max-time", "300", "-A", ccel.USER_AGENT, url], path)
         if result.returncode != 0:
             path.unlink(missing_ok=True)
             print(f"  [{i}/{len(pending)}] FAILED  {author_slug}/{work_id} "
@@ -253,6 +250,9 @@ def parse():
         # string than the one printed in a refusal message.
         text = (path.read_bytes().decode("utf-8", errors="replace")
                 .replace("\r\n", "\n").replace("\r", "\n"))
+        # Half the quotation marks in Smith's *Types and Teachings* are control
+        # characters, which a reader sees as nothing at all.
+        text = pg.repair_control_characters(text, f"{author_slug}/{work_id}")
         rights, why = rights_for(author_slug, ccel.read_header(text))
         if rights is None:
             skipped.append((entry, why))
@@ -281,8 +281,7 @@ def parse():
         for (author_slug, work_id, _, _), why in skipped:
             print(f"    {author_slug}/{work_id:<24} {why}")
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

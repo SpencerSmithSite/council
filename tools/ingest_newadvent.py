@@ -27,6 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from html_text import drop_inline_tags, tidy_punctuation  # noqa: E402
+import units_file  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "newadvent"
@@ -40,7 +41,7 @@ INDEX = BASE
 
 # Polite: newadvent.org is a small volunteer-run site and robots.txt only
 # disallows /cgi-bin/ and /tmp/. One request per second, identified.
-USER_AGENT = "council-research/0.1 (offline theology corpus; contact via github SpencerSmithSite/council)"
+USER_AGENT = units_file.USER_AGENT
 DELAY_SECONDS = 1.0
 
 # Ad slots interleaved with the text. Deliberately does NOT match
@@ -504,14 +505,18 @@ def parse_work(work, body, minimum=MIN_WORK_CHARS):
     }
 
 
-def parse_multipart(work, parts):
-    """Assemble a hub work from its fetched parts into one record."""
+def parse_multipart(work, parts, absent):
+    """Assemble a hub work from its fetched parts into one record. The parts
+    that weren't fetched are added to `absent`, and without them there is no
+    record: the rest would read as the whole work."""
     units, provenance = [], {}
+    missing = [part for part in parts if not (CACHE / f"{part['id']}.html").exists()]
+    if missing:
+        absent.extend(f"{work['title']}, {part['title']}" for part in missing)
+        return None
 
     for part in sorted(parts, key=lambda p: p["order"]):
         path = CACHE / f"{part['id']}.html"
-        if not path.exists():
-            continue
         record = parse_work(
             part, path.read_text(encoding="utf-8"), minimum=MIN_PART_CHARS
         )
@@ -570,25 +575,43 @@ def parse_all():
             parts_by_parent.setdefault(part["parent_id"], []).append(part)
 
     parsed, skipped, multipart = [], 0, 0
+    absent, unparted = [], []
 
     for w in works:
         path = CACHE / f"{w['id']}.html"
         if not path.exists():
+            absent.append(w["title"])
             continue
 
+        body = path.read_text(encoding="utf-8")
         if w["id"] in parts_by_parent:
-            record = parse_multipart(w, parts_by_parent[w["id"]])
+            record = parse_multipart(w, parts_by_parent[w["id"]], absent)
             multipart += record is not None
+        elif is_hub(w, body):
+            # Its page is a list of links to its parts. Read as the work itself,
+            # that list would go in as the text.
+            unparted.append(w["title"])
+            continue
         else:
-            record = parse_work(w, path.read_text(encoding="utf-8"))
+            record = parse_work(w, body)
 
         if record is None:
             skipped += 1
             continue
         parsed.append(record)
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(parsed, indent=2) + "\n", encoding="utf-8")
+    if unparted:
+        sys.exit(f"{len(unparted)} works are in several parts that "
+                 f"{PARTS.name} does not list: {', '.join(unparted[:8])}. Run "
+                 f"`expand` again, then `fetch --parts`.")
+    if absent:
+        print(f"{len(absent)} pages not fetched, and so not here:")
+        for title in absent[:20]:
+            print(f"    {title}")
+        if not units_file.fewer_allowed():
+            sys.exit("Nothing was written. Run `fetch` again, or, if the site no "
+                     "longer has them, parse with ALLOW_FEWER=1.")
+    units_file.write(UNITS, parsed)
 
     total_units = sum(len(r["units"]) for r in parsed)
     chars = sum(len(u["content"]) for r in parsed for u in r["units"])

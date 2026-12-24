@@ -94,7 +94,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, default=DB_PATH)
     parser.add_argument("--write", action="store_true")
-    parser.add_argument("--limit", type=int, help="only process N chunks")
+    parser.add_argument("--limit", type=int,
+                        help="only process N chunks, leaving the other vectors as they are")
     parser.add_argument("--incremental", action="store_true",
                         help="embed missing vectors and changed spelling-normalised inputs")
     args = parser.parse_args()
@@ -144,7 +145,7 @@ def main():
     tokenizer, session = load_model()
     conn.executescript(SCHEMA)
     conn.execute('DELETE FROM search_embedding_inputs WHERE chunk_id NOT IN (SELECT id FROM content_chunks)')
-    if not args.incremental:
+    if not args.incremental and not args.limit:
         conn.execute("DELETE FROM chunk_embeddings")
         conn.execute("DELETE FROM search_embedding_inputs")
 

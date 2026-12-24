@@ -43,21 +43,18 @@ been silently re-edited fails here instead of shipping.
 
 import argparse
 import html
-import json
 import re
 import statistics
-import subprocess
 import sys
 from pathlib import Path
+
+import units_file
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "baptist"
 UNITS = ROOT / "tools" / "data" / "first_london_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 CONFESSION_URL = "https://www.reformedreader.org/ccc/1644lbc.htm"
 
@@ -113,10 +110,8 @@ def run(url, path):
         print(f"  cached   {path.name}")
         return
     print(f"  fetching {path.name}")
-    result = subprocess.run(
-        ["curl", "-fsSL", "--max-time", "180", "-A", USER_AGENT, url, "-o", str(path)],
-        capture_output=True,
-    )
+    result = units_file.download(
+        ["curl", "-fsSL", "--max-time", "180", "-A", USER_AGENT, url], path)
     if result.returncode != 0:
         sys.exit(f"FAILED {path.name}: curl exit {result.returncode}")
 
@@ -376,8 +371,7 @@ def main():
         "units": units,
     }
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps([document], indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, [document])
     print(f"\nWrote {UNITS}")
 
 
