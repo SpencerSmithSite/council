@@ -772,6 +772,243 @@ void main() {
       }
     });
 
+    test('a request for what somebody holds asks them, and so does the next',
+        () {
+      const requests = [
+        "Can you summarize {A}'s view of {T}?",
+        "Describe {A}'s position on {T}.",
+        'Could you please explain {A}’s doctrine of {T}?',
+        "I'd like to know {A}'s thoughts on {T}.",
+        "Help me understand {A}'s teaching on {T}.",
+        "Give me a short summary of {A}'s view of {T}.",
+        "Walk me through {A}'s argument about {T}.",
+        'Summarise {A} on {T}.',
+        'Can you tell me what {A} says about {T}?',
+        'I want to know how {A} understood {T}.',
+        'Explain how {A} saw {T}.',
+        'What are the main points {A} makes about {T}?',
+        'Show me where {A} writes about {T}.',
+        'In {A}, what is {T}?',
+      ];
+      const nexts = [
+        'What about {B}?',
+        'And {B}?',
+        'What does {B} say?',
+        "How about {B}'s view?",
+        'Now do {B}.',
+        'Can you do the same for {B}?',
+        "Could you also summarize {B}'s view?",
+        'Is {B} different?',
+        'How is {B} different?',
+        'Please compare with {B}.',
+      ];
+      for (final request in requests) {
+        for (final topic in ['grace', 'Augustine', 'what Augustine taught']) {
+          final asked =
+              request.replaceAll('{A}', 'Luther').replaceAll('{T}', topic);
+          only(asked, luther);
+          for (final next in nexts) {
+            only('$asked ${next.replaceAll('{B}', 'Calvin')}', {1, 2, 16});
+          }
+        }
+      }
+    });
+
+    test('a comparison asks every side, however each of them is put', () {
+      const sides = [
+        'what {A} says about {T}',
+        'how {A} views {T}',
+        '{A} on {T}',
+        "{A}'s view of {T}",
+        "{A}'s teaching on {T}",
+        'why {A} defended {T}',
+        'what {A} taught about {T}',
+      ];
+      String side(String shape, String author, String topic) =>
+          shape.replaceAll('{A}', author).replaceAll('{T}', topic);
+      for (final one in sides) {
+        for (final two in sides) {
+          for (final three in sides) {
+            for (final list in [
+              'Compare {1}, {2} and {3}',
+              'Compare {1}, {2}, and {3}.',
+              'Compare {1} with {2} and {3}',
+            ]) {
+              only(
+                  list
+                      .replaceAll('{1}', side(one, 'Luther', 'grace'))
+                      .replaceAll('{2}', side(two, 'Calvin', 'faith'))
+                      .replaceAll('{3}', side(three, 'Aquinas', 'hope')),
+                  {1, 2, 6, 16});
+            }
+          }
+          // Whoever they all speak about is none of them.
+          for (final joined in ['with', 'and']) {
+            only(
+                'Compare ${side(one, 'Luther', 'Augustine')} $joined '
+                '${side(two, 'Calvin', 'Augustine')}',
+                {1, 2, 16});
+          }
+        }
+      }
+    });
+
+    test('a question put in other words asks whoever it names', () {
+      for (final (question, sources, traditions) in [
+        (
+          'Can you compare Luther and Calvin?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Could you please compare Luther's view of grace with Calvin's?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'I want you to compare Luther and Calvin on Augustine.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Summarise the Catholic view of grace. What about Luther?',
+          {1, 2},
+          {1}
+        ),
+        (
+          'Who was Augustine? What does Luther say about him?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          "Tell me about Luther's life. What did Calvin teach about baptism?",
+          {16},
+          <int>{}
+        ),
+        (
+          'Who was Aquinas? According to Luther, what is grace?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'My pastor quoted Luther on grace. What does Calvin say?',
+          {16},
+          <int>{}
+        ),
+        (
+          'According to Calvin, was Luther right about grace?',
+          {16},
+          <int>{}
+        ),
+        (
+          'In Augustine, what does Luther find most helpful?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          "From Luther's works, what is grace?",
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'Compare what Luther says about grace, what Calvin says about faith and what the Westminster Confession says about hope',
+          {1, 2, 7, 16},
+          <int>{}
+        ),
+        (
+          'Compare what Luther says about grace, what Catholics say about faith, and how Calvin views hope.',
+          {1, 2, 16},
+          {1}
+        ),
+        (
+          'Compare Luther, Calvin, and Aquinas on what Augustine taught.',
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          "Compare Luther's view of grace with Calvin's and Aquinas's.",
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          'Compare Luther and Calvin on where Augustine went wrong and why Aquinas followed him.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare Luther and Calvin on grace, on faith, and on Augustine.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare Luther and Calvin on Augustine, Aquinas and grace.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare Luther on Augustine, grace and works with Calvin on the same.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare where Luther agrees with Augustine and where Calvin agrees with Augustine.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare what Luther says about how Augustine understood grace with how Calvin understood it.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Compare Luther on grace and Augustine's view of free will with Calvin's",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'What does Luther say about grace, and Calvin about faith?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Luther on grace, Calvin on faith, Aquinas on hope',
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          'Luther on Augustine, Calvin on Aquinas',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Luther on Augustine, Aquinas and grace',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'What did Luther say about Zwingli, Calvin and grace?',
+          {1, 2},
+          <int>{}
+        ),
+      ]) {
+        final found = shelf.recognise(question);
+        expect(found.sourceIds, sources, reason: question);
+        expect(found.traditionIds, traditions, reason: question);
+      }
+    });
+
+    test('a name that is also a polite word is still a name', () {
+      final shelf = EntityRecogniser.build(sources: const [
+        {'id': 1, 'title': 'Grace', 'author': 'Christopher Love'},
+        {'id': 2, 'title': 'Utopia', 'author': 'Thomas More'},
+        {'id': 3, 'title': 'Institutes', 'author': 'John Calvin'},
+      ], traditions: const []);
+      expect(shelf.recognise('I would like Christopher Love').sourceIds, {1});
+      expect(shelf.recognise('I want to hear Thomas More on Calvin').sourceIds,
+          {2});
+      expect(shelf.recognise('Could you please help me?').isEmpty, isTrue);
+    });
+
     test('a tradition or a work asked about an author speaks for itself', () {
       final catholics = shelf.recognise('What do Catholics say about Luther?');
       expect(catholics.traditionIds, {1});

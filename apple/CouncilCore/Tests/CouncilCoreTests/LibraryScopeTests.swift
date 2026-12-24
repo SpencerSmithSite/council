@@ -201,11 +201,17 @@ private func fixture() throws -> DatabaseQueue {
             "Compare Calvin and Aquinas on what Augustine taught about grace",
             "According to Calvin, what is grace? And what does Aquinas say?",
             "How does Calvin's view of Augustine differ from Aquinas's?",
+            "Can you summarize Calvin's view of grace? What about Aquinas?",
+            "Describe Calvin's position on grace. What about Aquinas?",
         ] {
             #expect(try await authors(question, retrieval) == ["John Calvin", "Thomas Aquinas"], "\(question)")
         }
         #expect(try await authors("Compare Calvin on grace with Augustine", retrieval)
             == ["John Calvin", "Augustine of Hippo"])
+        let three = "Compare what Calvin says about grace, what Augustine says about grace, "
+            + "and how Aquinas views grace."
+        #expect(try await authors(three, retrieval)
+            == ["John Calvin", "Augustine of Hippo", "Thomas Aquinas"])
     }
 
     @Test func theSubjectBringsInNobodyElse() async throws {
