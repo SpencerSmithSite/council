@@ -5725,6 +5725,54 @@
           ]
         }
       ]
+    },
+    {
+      "id": "edges-footnote-taken-from-the-front",
+      "why": "The marked paragraph began with a footnote the scan had put there. The note now stands after the passage, inside a line of its own, and the paragraph is joined to the one before it: the mark is where its closing words end a paragraph.",
+      "content": "In many churches there are certain gains called Turnorum lucra, which are divided among the canons ; and whereas in divers churches these customs are known to have grown up, the holy Synod doth reject and abolish them as corrupt and scandalous.\n\nBishops shall see that this decree is observed in every place.\n\nNotes\n\ncalled Turnorum lucra — Perquisites arising from presentations attached to the office of Hebdomadarius.",
+      "annotations": [
+        {
+          "start": 106,
+          "end": 327,
+          "quote": "* Perquisites arising from presentations attached to the office of Hebdomadarius. whereas in divers churches these customs are known to have grown up, the holy Synod doth reject and abolish them as corrupt and scandalous.",
+          "result": [
+            0,
+            244
+          ]
+        }
+      ]
+    },
+    {
+      "id": "edges-opening-begins-a-segment",
+      "why": "Opening and closing words both stand, too far apart to be one mark, and each at the edge of a paragraph: the opening is taken.",
+      "content": "Perquisites arising from presentations attached to the office of Hebdomadarius. It is so called from the week in which each one serves in his turn, and it is divided among them all at the end of the year, unless custom has it otherwise in that church and the bishop has approved of the same.\n\nIn many churches there are certain gains called Turnorum lucra, which are divided among the canons ; and whereas in divers churches these customs are known to have grown up, the holy Synod doth reject and abolish them as corrupt and scandalous.",
+      "annotations": [
+        {
+          "start": 106,
+          "end": 327,
+          "quote": "* Perquisites arising from presentations attached to the office of Hebdomadarius. whereas in divers churches these customs are known to have grown up, the holy Synod doth reject and abolish them as corrupt and scandalous.",
+          "result": [
+            0,
+            291
+          ]
+        }
+      ]
+    },
+    {
+      "id": "edges-neither-at-an-edge",
+      "why": "The footnote moved away, as before, but the closing words no longer end their paragraph either: with nothing to choose by, the opening is taken.",
+      "content": "In many churches there are certain gains called Turnorum lucra, which are divided among the canons ; and whereas in divers churches these customs are known to have grown up, the holy Synod doth reject and abolish them as corrupt and scandalous. So it was decreed.\n\nBishops shall see that this decree is observed in every place.\n\nNotes\n\ncalled Turnorum lucra — Perquisites arising from presentations attached to the office of Hebdomadarius.",
+      "annotations": [
+        {
+          "start": 106,
+          "end": 327,
+          "quote": "* Perquisites arising from presentations attached to the office of Hebdomadarius. whereas in divers churches these customs are known to have grown up, the holy Synod doth reject and abolish them as corrupt and scandalous.",
+          "result": [
+            336,
+            439
+          ]
+        }
+      ]
     }
   ]
 }

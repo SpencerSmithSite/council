@@ -484,10 +484,14 @@ public final class PassageAnchors {
         }
         var chosen = best(pairs, near)
         if chosen == nil {
-            chosen = best(heads.map { ($0, min($0 + span, hay.count)) }, near)
-        }
-        if chosen == nil {
-            chosen = best(tails.map { (max($0 + tail.count - span, 0), $0 + tail.count) }, near)
+            let opens = best(heads.map { ($0, min($0 + span, hay.count)) }, near)
+            let closes = best(tails.map { (max($0 + tail.count - span, 0), $0 + tail.count) }, near)
+            chosen = opens ?? closes
+            // An opening inside a segment, against a closing that ends one: a
+            // highlight is whole segments, so the closing is where it was.
+            if let opens, let closes, !bounds.starts.contains(opens.0), bounds.ends.contains(closes.1) {
+                chosen = closes
+            }
         }
         guard let chosen else { return nil }
         return (letters.at[chosen.0], letters.at[chosen.1 - 1] + 1)
