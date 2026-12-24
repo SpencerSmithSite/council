@@ -68,6 +68,11 @@ private struct PassageActionsModifier: ViewModifier {
                     #endif
                 }
             }
+            .alert(selection.problem ?? "", isPresented: Binding { selection.problem != nil } set: { shown in
+                if !shown { selection.problem = nil }
+            }) {
+                Button("OK") {}
+            }
             .sheet(item: $selection.studying) { study in
                 VerseSheet(study: study)
                     .councilSheet()

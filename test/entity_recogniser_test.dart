@@ -157,6 +157,126 @@ void main() {
     });
   });
 
+  group('Bibles', () {
+    const kjv = {
+      'id': 970,
+      'title': 'The Holy Bible: King James Version',
+      'author': 'Anonymous',
+    };
+    const web = {
+      'id': 1100,
+      'title': 'The Holy Bible: World English Bible',
+      'author': 'World English Bible',
+    };
+    const asv = {
+      'id': 1101,
+      'title': 'The Holy Bible: American Standard Version',
+      'author': 'American Standard Version',
+    };
+    const berean = {
+      'id': 1800,
+      'title': 'The Holy Bible: Berean Standard Bible',
+      'author': 'Berean Standard Bible',
+    };
+    const young = {
+      'id': 1801,
+      'title': "The Holy Bible: Young's Literal Translation",
+      'author': 'Robert Young',
+    };
+    const darby = {
+      'id': 1802,
+      'title': 'The Holy Bible: Darby Translation',
+      'author': 'John Nelson Darby',
+    };
+    const webster = {
+      'id': 1803,
+      'title': "The Holy Bible: Webster's Revision",
+      'author': 'Noah Webster',
+    };
+    const geneva = {
+      'id': 1804,
+      'title': 'The Holy Bible: Geneva Bible (1599)',
+      'author': 'Geneva Bible',
+    };
+    const douay = {
+      'id': 1102,
+      'title': 'The Holy Bible: Douay-Rheims (Challoner Revision)',
+      'author': 'Richard Challoner',
+    };
+    const all = [kjv, web, asv, douay, berean, young, darby, webster, geneva];
+    EntityRecogniser of(List<Map<String, Object?>> sources) =>
+        EntityRecogniser.build(sources: sources, traditions: const []);
+
+    test('an ordinary question names none, with one installed or all', () {
+      final libraries = [
+        for (final bible in all) of([kjv, bible]),
+        of(all),
+      ];
+      for (final question in [
+        'Why did Noah build the ark?',
+        'What did God promise Noah?',
+        'Where in the Bible is Noah?',
+        'What should young people do?',
+        'What does the Bible say to young people?',
+        'Should we read the Bible as literal?',
+        'What does the Bible teach about grace?',
+        'What did Calvin do in Geneva?',
+        'Did Robert write to John?',
+        'Who was James, and which king killed him?',
+        'Is the English Bible a good translation?',
+        'What is the standard for an elder?',
+      ]) {
+        for (final library in libraries) {
+          expect(library.recognise(question).isEmpty, isTrue, reason: question);
+        }
+      }
+    });
+
+    test('its name or its translator names it', () {
+      final library = of(all);
+      const named = {
+        'What does the King James Bible say about grace?': 970,
+        'faith in the World English Bible': 1100,
+        'the American Standard Version on hope': 1101,
+        'Tobit in the Douay-Rheims': 1102,
+        'What does the Berean Bible say about grace?': 1800,
+        "Romans 3 in Young's Literal Translation": 1801,
+        'Romans 3 in Young’s translation': 1801,
+        'How did Robert Young put John 1?': 1801,
+        'What did Darby say about the church?': 1802,
+        "love in Darby's Bible": 1802,
+        'the John Nelson Darby translation': 1802,
+        'What did Noah Webster change?': 1803,
+        'What did Webster change?': 1803,
+        "Webster's Revision on marriage": 1803,
+        'What does the Geneva Bible say about bishops?': 1804,
+      };
+      for (final MapEntry(key: question, value: id) in named.entries) {
+        expect(library.recognise(question).sourceIds, {id}, reason: question);
+      }
+    });
+
+    test('the words that named it are not searched for', () {
+      final library = of(all);
+      expect(library.recognise('What did Noah Webster say of the ark?').nameWords,
+          {'noah', 'webster'});
+      expect(library.recognise('the ark in Webster').nameWords, {'webster'});
+      expect(
+          library.recognise('grace in the King James Bible').nameWords, isEmpty);
+    });
+
+    test('a translator with other works is still their author', () {
+      final library = of([
+        ...all,
+        {'id': 5, 'title': 'Synopsis', 'author': 'John Nelson Darby'},
+        {'id': 6, 'title': 'Sermons', 'author': 'Daniel Webster'},
+      ]);
+      expect(library.recognise('What did Darby say?').sourceIds, {5, 1802});
+      // Two Websters now, so the surname alone is the other one's.
+      expect(library.recognise('What did Webster say?').sourceIds, {6});
+    });
+  });
+
   test('reports what it understood, for showing the user', () {
     // Silently narrowing a search is worse than saying what was narrowed to.
     final result = recogniser.recognise('What did Augustine say about the Trinity?');

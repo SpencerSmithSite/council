@@ -142,7 +142,7 @@ void main() {
       // This is what the two-layer design buys. "Nicene & Post-Nicene Writers"
       // includes Augustine, who is already here, so only the rest is fetched.
       final before = manifest.bytesToInstall(
-          fathers, await packs.installedFragments());
+          fathers, await packs.installedFragmentChecksums());
       final standalone =
           fathers.fragments.map((f) => manifest.fragment(f)!.bytes).reduce(
                 (a, b) => a + b,

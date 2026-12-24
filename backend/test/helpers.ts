@@ -11,6 +11,7 @@ export function testEnvWith(overrides: Partial<Env> = {}): Env {
     ...(testEnv as unknown as Env),
     ANTHROPIC_API_KEY: "test-key",
     GOOGLE_AUDIENCES: "google-client",
+    SIGN_IN_LIMITER: undefined,
     ...overrides,
   };
 }
@@ -28,6 +29,10 @@ export interface FakeChat {
   outputTokens: number;
   stopReason: string;
   requests: ChatRequest[];
+  /** Set to have the model fail, after the pieces. */
+  fails?: boolean;
+  /** Set to have it fail before it begins. */
+  refusesToBegin?: boolean;
 }
 
 export function makeDeps(root: string, clock: { now: number }, chat?: Partial<FakeChat>) {
@@ -42,8 +47,11 @@ export function makeDeps(root: string, clock: { now: number }, chat?: Partial<Fa
       return {
         async *text() {
           for (const p of state.pieces) yield p;
+          if (state.fails) throw new Error("overloaded");
         },
+        begun: () => !state.refusesToBegin,
         async done() {
+          if (state.fails) throw new Error("overloaded");
           return { inputTokens: state.inputTokens, outputTokens: state.outputTokens, stopReason: state.stopReason };
         },
       };
@@ -56,12 +64,13 @@ export async function call(
   deps: Deps,
   method: string,
   path: string,
-  options: { body?: unknown; token?: string; env?: Env } = {},
+  options: { body?: unknown; token?: string; env?: Env; address?: string } = {},
 ): Promise<{ status: number; body: any; text: string }> {
   const app = createApp(deps);
   const ctx = createExecutionContext();
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (options.token) headers.authorization = `Bearer ${options.token}`;
+  if (options.address) headers["cf-connecting-ip"] = options.address;
   const response = await app.fetch(
     new Request(`https://council.test${path}`, {
       method,
@@ -88,7 +97,7 @@ const INTERMEDIATE_OID = "1.2.840.113635.100.6.2.1";
 const ASN1_NULL = new Uint8Array([5, 0]);
 
 /** A stand-in for Apple's App Store signing chain: root, intermediate and leaf. */
-export async function makeAppStoreSigner(options: { leafOid?: boolean } = {}) {
+export async function makeAppStoreSigner(options: { leafOid?: boolean; intermediateOid?: boolean } = {}) {
   const keys = async () => (await crypto.subtle.generateKey(ALG, true, ["sign", "verify"])) as CryptoKeyPair;
   const rootKeys = await keys();
   const interKeys = await keys();
@@ -102,7 +111,10 @@ export async function makeAppStoreSigner(options: { leafOid?: boolean } = {}) {
   const intermediate = await x509.X509CertificateGenerator.create({
     serialNumber: "02", subject: "CN=Test Intermediate", issuer: root.subject, notBefore, notAfter,
     publicKey: interKeys.publicKey, signingKey: rootKeys.privateKey, signingAlgorithm: ALG,
-    extensions: [new x509.BasicConstraintsExtension(true, 0, true), new x509.Extension(INTERMEDIATE_OID, false, ASN1_NULL)],
+    extensions: [
+      new x509.BasicConstraintsExtension(true, 0, true),
+      ...(options.intermediateOid === false ? [] : [new x509.Extension(INTERMEDIATE_OID, false, ASN1_NULL)]),
+    ],
   });
   const leaf = await x509.X509CertificateGenerator.create({
     serialNumber: "03", subject: "CN=Test Leaf", issuer: intermediate.subject, notBefore, notAfter,
@@ -113,9 +125,11 @@ export async function makeAppStoreSigner(options: { leafOid?: boolean } = {}) {
   const x5c = [leaf, intermediate, root].map((c) => c.toString("base64"));
   return {
     fingerprint,
-    async sign(payload: unknown): Promise<string> {
+    x5c,
+    /** `chain` changes the certificates sent along, for a test of a bad set. */
+    async sign(payload: unknown, chain = (c: string[]) => c): Promise<string> {
       return new CompactSign(new TextEncoder().encode(JSON.stringify(payload)))
-        .setProtectedHeader({ alg: "ES256", x5c })
+        .setProtectedHeader({ alg: "ES256", x5c: chain(x5c) })
         .sign(leafKeys.privateKey);
     },
   };
@@ -130,7 +144,7 @@ export function transaction(overrides: Record<string, unknown> = {}) {
     originalTransactionId: `otx-${Date.now()}-${counter}`,
     transactionId: `tx-${counter}`,
     expiresDate: Date.parse("2027-01-13T00:00:00Z"),
-    environment: "Sandbox",
+    environment: "Production",
     type: "Auto-Renewable Subscription",
     ...overrides,
   };

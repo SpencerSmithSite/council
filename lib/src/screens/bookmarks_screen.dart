@@ -35,7 +35,16 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   }
 
   Future<void> _removeBookmark(int contentId) async {
-    await _bookmarkService.removeBookmark(contentId);
+    try {
+      await _bookmarkService.removeBookmark(contentId);
+    } catch (error) {
+      debugPrint('Could not remove the bookmark: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('The bookmark could not be removed. Try again.')));
+      }
+      return;
+    }
     _loadBookmarks();
 
     if (mounted) {

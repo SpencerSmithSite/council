@@ -51,9 +51,10 @@ class HomeScreenState extends State<HomeScreen> {
   Map<int, String> _authors = const {};
 
   /// The reading plans, and their works' section titles (by source id) to
-  /// name each day's portion. A plan whose work isn't installed has none.
+  /// name each day's portion: null for a work that isn't installed, and no
+  /// entry until it has been looked for.
   List<ReadingPlan> _plans = const [];
-  Map<int, List<String?>> _planTitles = const {};
+  Map<int, List<String?>?> _planTitles = const {};
 
   /// M'Cheyne's calendar, for plans that follow it.
   ReadingSchedule? _mcheyne;
@@ -134,8 +135,16 @@ class HomeScreenState extends State<HomeScreen> {
     final store = ReadingPlanStore();
     await change(store);
     final plans = await store.load();
+    // A plan just begun may be the first to follow the calendar, which isn't
+    // read until one does.
+    final mcheyne = plans.any((p) => p.schedule != null)
+        ? await ReadingSchedule.loadMcheyne()
+        : null;
     if (!mounted) return;
-    setState(() => _plans = plans);
+    setState(() {
+      _plans = plans;
+      _mcheyne = mcheyne;
+    });
     await _loadDetails(_recent ?? const []);
   }
 
@@ -208,12 +217,12 @@ class HomeScreenState extends State<HomeScreen> {
     ReadingProgress? progress;
     var authors = const <int, String>{};
     final installed = <int>{};
-    final planTitles = <int, List<String?>>{};
+    final planTitles = <int, List<String?>?>{};
     try {
       for (final plan in _plans) {
         if (planTitles.containsKey(plan.sourceId)) continue;
         final titles = await db.getSectionTitles(plan.sourceId);
-        if (titles.isNotEmpty) planTitles[plan.sourceId] = titles;
+        planTitles[plan.sourceId] = titles.isEmpty ? null : titles;
       }
       for (final c in _catechisms?.catechisms ?? const <Catechism>[]) {
         if (await db.hasSource(c.sourceId)) installed.add(c.sourceId);
@@ -237,7 +246,7 @@ class HomeScreenState extends State<HomeScreen> {
       _progress = progress;
       _authors = authors;
       _installedCatechisms = installed;
-      _planTitles = planTitles;
+      _planTitles = {..._planTitles, ...planTitles};
     });
   }
 
@@ -404,6 +413,7 @@ class HomeScreenState extends State<HomeScreen> {
                   _PlanToday(
                     plan: plan,
                     titles: _planTitles[plan.sourceId],
+                    loading: !_planTitles.containsKey(plan.sourceId),
                     calendar: plan.schedule == null ? null : _mcheyne,
                     now: now,
                     onOpen: (index) =>
@@ -789,6 +799,9 @@ class _PlanToday extends StatelessWidget {
 
   /// The work's section titles, or null when the work isn't installed.
   final List<String?>? titles;
+
+  /// The work hasn't been looked for yet, so nothing is said of it.
+  final bool loading;
   final DateTime now;
   final ValueChanged<int> onOpen;
   final ValueChanged<int> onMarkRead;
@@ -800,6 +813,7 @@ class _PlanToday extends StatelessWidget {
   const _PlanToday({
     required this.plan,
     required this.titles,
+    required this.loading,
     required this.calendar,
     required this.now,
     required this.onOpen,
@@ -869,7 +883,7 @@ class _PlanToday extends StatelessWidget {
               Text(dayLine, style: meta),
             ],
           ),
-          if (titles == null || plan.schedule != null) ...[
+          if (!loading && (titles == null || plan.schedule != null)) ...[
             const SizedBox(height: 4),
             Text('Install this work again to carry on.', style: meta),
           ] else if (name != null && name.more > 0) ...[

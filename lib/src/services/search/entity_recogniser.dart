@@ -1,5 +1,96 @@
 import 'package:sqflite/sqflite.dart';
 
+/// One English Bible, and the ways a question names it.
+///
+/// A Bible is not found by single words, as an author or a work is. Its
+/// credits and title are made of ordinary ones: with Webster's Bible installed,
+/// "Why did Noah build the ark?" named Noah Webster and was answered from his
+/// Bible alone, and "What should young people do?" named Robert Young. So a
+/// question names a Bible by consecutive words of its name ("Geneva Bible",
+/// "Robert Young", "Young's Literal", "King James"), or by its translator's
+/// surname, where that is no ordinary word.
+class _Bible {
+  static const _titlePrefix = 'The Holy Bible: ';
+
+  /// Words that name no Bible by themselves.
+  static const _ordinary = {'bible', 'version', 'young'};
+
+  /// What may follow the first word of its name: "Darby version".
+  static const _kinds = ['bible', 'translation', 'version', 'revision'];
+
+  /// First words that say nothing even then: "the American Bible Society".
+  static const _vague = {'american', 'world'};
+
+  final int id;
+
+  /// Whether the question's words for it are left out of the search, as an
+  /// author's name is. Not for the King James, which credits nobody: it is
+  /// named by its title alone, and a title's words stay.
+  final bool credited;
+
+  /// Runs of words that name it, without a possessive's 's.
+  final List<List<String>> names;
+
+  const _Bible(this.id, this.credited, this.names);
+
+  static bool isOne(String? title) => title?.startsWith(_titlePrefix) ?? false;
+
+  static String _plain(String word) =>
+      word.endsWith("'s") ? word.substring(0, word.length - 2) : word;
+
+  factory _Bible.of(int id, String title, String author,
+      {required bool Function(String word) namesAnother}) {
+    List<String> words(String text) =>
+        EntityRecogniser._tokenise(text).map(_plain).toList();
+    final edition = words(title.substring(_titlePrefix.length));
+    final credited = !_uncredited(author);
+    final credit = credited ? words(author) : const <String>[];
+    final names = <List<String>>[
+      for (final name in [edition, credit])
+        for (var length = 2; length <= name.length; length++)
+          name.sublist(0, length),
+      // "Nelson Darby", but not the "English Bible" of the World English.
+      if (credit.length > 2 && !_ordinary.contains(credit.last))
+        credit.sublist(credit.length - 2),
+    ];
+    if (edition.isNotEmpty && !_vague.contains(edition.first)) {
+      for (final kind in _kinds) {
+        // "Young Bible readers" are not reading Robert Young's.
+        if (kind == 'bible' && _ordinary.contains(edition.first)) continue;
+        names.add([edition.first, kind]);
+      }
+    }
+    if (credit.length > 1 &&
+        !_ordinary.contains(credit.last) &&
+        !namesAnother(credit.last)) {
+      names.add([credit.last]);
+    }
+    return _Bible(id, credited, names);
+  }
+
+  /// The words of [question] that name it, empty when it isn't named.
+  Set<String> namedBy(List<String> question) {
+    final found = <String>{};
+    for (final name in names) {
+      for (var at = 0; at + name.length <= question.length; at++) {
+        var same = true;
+        for (var i = 0; same && i < name.length; i++) {
+          same = _plain(question[at + i]) == name[i];
+        }
+        if (same) found.addAll(question.sublist(at, at + name.length));
+      }
+    }
+    return found;
+  }
+}
+
+/// Whether [author] is a placeholder rather than somebody's name.
+bool _uncredited(String author) =>
+    author.isEmpty ||
+    author == 'Anonymous' ||
+    author == 'Miscellaneous' ||
+    author == 'Apocrypha';
+
 /// What a question named, resolved to rows in the database.
 class RecognisedEntities {
   final Set<int> sourceIds;
@@ -108,6 +199,8 @@ class EntityRecogniser {
   final Map<String, String> _authorTokens;
   final Map<String, Set<int>> _authorSources;
 
+  final List<_Bible> _bibles;
+
   EntityRecogniser._(
     this._sourceTokens,
     this._sourceNames,
@@ -117,6 +210,7 @@ class EntityRecogniser {
     this._traditionPhrases,
     this._authorTokens,
     this._authorSources,
+    this._bibles,
   );
 
   static List<String> _tokenise(String text) => text
@@ -154,6 +248,7 @@ class EntityRecogniser {
       final author = row['author'] as String? ?? '';
 
       sourceNames[id] = title;
+      if (_Bible.isOne(title)) continue;
       final tokens = {..._tokenise(title), ..._tokenise(author)};
       sourceTokenCounts[id] = tokens.length;
       for (final token in tokens) {
@@ -166,6 +261,7 @@ class EntityRecogniser {
     // while "chrysostom" names exactly one.
     final authorSources = <String, Set<int>>{};
     for (final row in sources) {
+      if (_Bible.isOne(row['title'] as String?)) continue;
       final author = (row['author'] as String? ?? '').trim();
       if (author.isEmpty || author == 'Miscellaneous' || author == 'Apocrypha') {
         continue;
@@ -185,6 +281,21 @@ class EntityRecogniser {
       for (final entry in tokenAuthors.entries)
         if (entry.value.length == 1) entry.key: entry.value.first,
     };
+
+    final bibles = [
+      for (final row in sources)
+        if (_Bible.isOne(row['title'] as String?))
+          () {
+            final author = (row['author'] as String? ?? '').trim();
+            return _Bible.of(
+              row['id'] as int,
+              row['title'] as String,
+              author,
+              namesAnother: (word) =>
+                  tokenAuthors[word]?.any((other) => other != author) ?? false,
+            );
+          }(),
+    ];
 
     final traditionTokens = <String, int>{};
     final traditionNames = <int, String>{};
@@ -239,6 +350,7 @@ class EntityRecogniser {
       traditionPhrases,
       authorTokens,
       authorSources,
+      bibles,
     );
   }
 
@@ -255,7 +367,8 @@ class EntityRecogniser {
   /// Resolve whatever [query] names. Returns empty when it names nothing,
   /// which is the common case and must stay cheap.
   RecognisedEntities recognise(String query) {
-    final tokens = _tokenise(query).toSet();
+    final words = _tokenise(query);
+    final tokens = words.toSet();
     if (tokens.isEmpty) return const RecognisedEntities();
 
     final traditionIds = <int>{};
@@ -291,6 +404,13 @@ class EntityRecogniser {
         sourceIds.addAll(_authorSources[author]!);
         labels.add(author);
       }
+    }
+    for (final bible in _bibles) {
+      final named = bible.namedBy(words);
+      if (named.isEmpty) continue;
+      if (bible.credited) nameWords.addAll(named);
+      sourceIds.add(bible.id);
+      labels.add(_sourceNames[bible.id]!);
     }
     final namedAuthor = sourceIds.isNotEmpty;
 

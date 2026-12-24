@@ -60,7 +60,10 @@ class UpdateService {
   UpdateService({http.Client? client}) : _client = client ?? http.Client();
 
   AppVersion? _currentOverride;
-  bool _cancelled = false;
+
+  /// Completed when the reader stops the download under way. Null when none
+  /// is.
+  Completer<void>? _cancel;
 
   /// The version this build is, read from the platform rather than from
   /// `pubspec.yaml`, since the pubspec is not shipped.
@@ -89,15 +92,21 @@ class UpdateService {
   /// — or a site being redeployed — should see nothing at all rather than an
   /// error about a thing they did not ask for.
   Future<ReleaseManifest?> fetchManifest() async {
+    // Giving up ends the request too, rather than leaving it open behind
+    // whatever comes next.
+    final abort = Completer<void>();
     try {
       final response = await _client
-          .get(Uri.parse(manifestUrl))
+          .send(http.AbortableRequest('GET', Uri.parse(manifestUrl),
+              abortTrigger: abort.future))
+          .then(http.Response.fromStream)
           .timeout(checkTimeout);
       if (response.statusCode != 200) return null;
       final decoded = json.decode(response.body);
       if (decoded is! Map<String, dynamic>) return null;
       return ReleaseManifest.fromJson(decoded);
     } catch (e) {
+      abort.complete();
       debugPrint('Update check failed: $e');
       return null;
     }
@@ -105,13 +114,22 @@ class UpdateService {
 
   /// The release to offer, or null when this build is current, the platform
   /// publishes no releases, or the check failed.
-  Future<PlatformRelease?> check() async {
+  Future<PlatformRelease?> check() async => (await look()).release;
+
+  /// [check], and whether the question was answered at all: with no release
+  /// to offer, "you have the latest" and "nobody could be asked" are different
+  /// things to tell someone who pressed a button to find out.
+  Future<({bool answered, PlatformRelease? release, String? notes})>
+      look() async {
+    const nothing = (answered: true, release: null, notes: null);
     final manifest = await fetchManifest();
-    if (manifest == null) return null;
+    if (manifest == null) return (answered: false, release: null, notes: null);
     final release = manifest.forCurrentPlatform();
-    if (release == null) return null;
-    if (!release.runsOn(runningOsVersion())) return null;
-    return release.version > await currentVersion() ? release : null;
+    if (release == null) return nothing;
+    if (!release.runsOn(runningOsVersion())) return nothing;
+    return release.version > await currentVersion()
+        ? (answered: true, release: release, notes: manifest.notes)
+        : nothing;
   }
 
   /// This system's version as numbers, on macOS and iOS, where a release's
@@ -143,19 +161,35 @@ class UpdateService {
     return dir;
   }
 
-  /// Removes anything staged by an earlier attempt.
-  Future<void> clearStaging() async {
+  /// Removes anything staged by an earlier attempt, or only what is
+  /// [olderThan] a given age, and never the one named [except].
+  ///
+  /// Except the AppImage Council is running from, for a reader on Linux who
+  /// opened an update where it was saved and never moved it: deleting that
+  /// would leave them with no Council at all if the next download failed.
+  Future<void> clearStaging({Duration? olderThan, String? except}) async {
     try {
       final dir = await stagingDirectory();
+      final running = Platform.environment['APPIMAGE'];
       await for (final entry in dir.list()) {
-        if (entry is File) await entry.delete();
+        if (entry is! File) continue;
+        if (running != null && p.equals(entry.path, running)) continue;
+        if (p.basename(entry.path) == except) continue;
+        if (olderThan != null) {
+          final age = DateTime.now().difference(await entry.lastModified());
+          if (age < olderThan) continue;
+        }
+        await entry.delete();
       }
     } catch (_) {
       // Housekeeping. Never worth failing an update over.
     }
   }
 
-  void cancel() => _cancelled = true;
+  void cancel() {
+    final download = _cancel;
+    if (download != null && !download.isCompleted) download.complete();
+  }
 
   /// Fetches [release] and returns the verified file.
   ///
@@ -167,71 +201,164 @@ class UpdateService {
     PlatformRelease release, {
     void Function(int received, int total)? onProgress,
   }) async {
-    _cancelled = false;
-
     if (release.delivery != ReleaseDelivery.download) {
       throw const UpdateException('This platform installs updates elsewhere.');
     }
 
-    // Asked before the bytes rather than after: the model download taught this
-    // exact lesson, where a full fetch failed at the install step on a device
-    // that never had room for it, having spent the reader's data getting there.
-    if (!await DeviceStorage.hasRoomFor(release.megabytes)) {
-      throw UpdateException(
-        'There is not enough free space for the ${release.megabytes} MB '
-        'download. Free some up and try again.',
-      );
-    }
-
-    await clearStaging();
-    final destination =
-        File(p.join((await stagingDirectory()).path, release.fileName));
-
-    final http.StreamedResponse response;
+    // From the first moment, since Cancel is on screen from the first moment.
+    final cancelled = _cancel = Completer<void>();
+    // Ends the request itself, however the download is given up. Not reading
+    // the rest isn't enough: the server would go on sending it.
+    final abort = Completer<void>();
+    File? destination;
+    IOSink? sink;
     try {
-      response = await _client
-          .send(http.Request('GET', release.url))
-          .timeout(checkTimeout);
-    } on TimeoutException {
-      throw const UpdateException(
-          'Could not start the download: the connection timed out.');
-    } catch (e) {
-      throw UpdateException('Could not start the download: $e');
-    }
-    if (response.statusCode != 200) {
-      throw UpdateException('Download failed (HTTP ${response.statusCode}).');
-    }
+      final file = await _destination(release);
+      await clearStaging(except: p.basename(file.path));
+      if (await _alreadyHere(release, file)) return file;
+      if (cancelled.isCompleted) throw const UpdateCancelled();
 
-    // Streamed to disk rather than buffered. Holding 200 MB in memory on a
-    // phone to write it out again afterwards is avoidable.
-    final total = response.contentLength ?? release.bytes ?? 0;
-    final sink = destination.openWrite();
-    var received = 0;
-    try {
-      await for (final chunk in response.stream.timeout(chunkTimeout)) {
-        if (_cancelled) throw const UpdateCancelled();
-        sink.add(chunk);
-        received += chunk.length;
-        onProgress?.call(received, total);
+      // Asked before the bytes rather than after: the model download taught
+      // this exact lesson, where a full fetch failed at the install step on a
+      // device that never had room for it, having spent the reader's data
+      // getting there.
+      if (!await _orCancelled(
+          DeviceStorage.hasRoomFor(release.megabytes), cancelled)) {
+        throw UpdateException(
+          'There is not enough free space for the ${release.megabytes} MB '
+          'download. Free some up and try again.',
+        );
       }
-    } on TimeoutException {
-      await sink.close();
-      await _discard(destination);
-      throw const UpdateException('The download stalled and was stopped.');
-    } on UpdateCancelled {
-      await sink.close();
-      await _discard(destination);
-      rethrow;
-    } catch (e) {
-      await sink.close();
-      await _discard(destination);
-      throw UpdateException('The download failed: $e');
-    }
-    await sink.close();
 
-    await _verify(release, destination);
-    return destination;
+      destination = file;
+      final response = await _start(release, cancelled, abort.future);
+      if (response.statusCode != 200) {
+        throw UpdateException('Download failed (HTTP ${response.statusCode}).');
+      }
+
+      // Streamed to disk rather than buffered. Holding 200 MB in memory on a
+      // phone to write it out again afterwards is avoidable.
+      final published = release.bytes;
+      final total = response.contentLength ?? published ?? 0;
+      final out = sink = file.openWrite();
+      final chunks = StreamIterator(response.stream);
+      var received = 0;
+      try {
+        while (await _orCancelled(
+            chunks.moveNext().timeout(chunkTimeout), cancelled)) {
+          out.add(chunks.current);
+          received += chunks.current.length;
+          // Stopped as soon as it is known to be wrong, not once a server
+          // that never stops sending has filled the disk.
+          if (published != null && received > published) throw _wrongSize;
+          onProgress?.call(received, total);
+        }
+      } finally {
+        // Not waited for: a connection that has stalled may never answer.
+        unawaited(chunks.cancel());
+      }
+      await out.flush();
+      await out.close();
+      if (published != null && received != published) throw _wrongSize;
+
+      await _verify(release, file);
+      return file;
+    } catch (e) {
+      abort.complete();
+      try {
+        await sink?.close();
+      } catch (_) {
+        // The failure being reported is very likely this same one.
+      }
+      if (destination != null) await _discard(destination);
+      throw switch (e) {
+        UpdateException() || UpdateCancelled() => e,
+        TimeoutException() =>
+          const UpdateException('The download stalled and was stopped.'),
+        FileSystemException() => const UpdateException(
+            'The update could not be saved to this device. Check that there '
+            'is free space and try again.'),
+        _ => UpdateException('The download failed: $e'),
+      };
+    } finally {
+      if (identical(_cancel, cancelled)) _cancel = null;
+    }
   }
+
+  /// The published name, if every system this runs on can store a file under
+  /// it. Windows keeps some names for devices, whatever their extension, and
+  /// no system takes one of any length, so those become a plain name with the
+  /// same extension: that is what the system goes by to open the file.
+  @visibleForTesting
+  static String storableName(String published) {
+    final device =
+        RegExp(r'^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)', caseSensitive: false);
+    if (published.length <= 120 &&
+        !device.hasMatch(published) &&
+        !published.endsWith('.')) {
+      return published;
+    }
+    final extension = p.extension(published);
+    return 'Council-update${extension.length > 1 && extension.length <= 10 ? extension : ''}';
+  }
+
+  /// Where [release] is staged: under its own name, unless Council is running
+  /// from the file that has it, which must not be written over.
+  Future<File> _destination(PlatformRelease release) async {
+    final file = File(p.join(
+        (await stagingDirectory()).path, storableName(release.fileName)));
+    final running = Platform.environment['APPIMAGE'];
+    if (running == null || !p.equals(file.path, running)) return file;
+    return File(p.join(file.parent.path, 'new-${p.basename(file.path)}'));
+  }
+
+  /// Whether [file] is [release] already, fetched before Council was closed.
+  /// Checked as strictly as a download is; anything else there is removed.
+  Future<bool> _alreadyHere(PlatformRelease release, File file) async {
+    if (!await file.exists()) return false;
+    try {
+      if (release.bytes == null || await file.length() == release.bytes) {
+        await _verify(release, file);
+        return true;
+      }
+    } on UpdateException {
+      // Not it.
+    }
+    await _discard(file);
+    return false;
+  }
+
+  static const _wrongSize = UpdateException(
+      'The download was not the size it should be and was discarded. Check '
+      'your connection and try again.');
+
+  Future<http.StreamedResponse> _start(PlatformRelease release,
+      Completer<void> cancelled, Future<void> abort) async {
+    final sending = _client.send(
+        http.AbortableRequest('GET', release.url, abortTrigger: abort));
+    try {
+      return await _orCancelled(sending.timeout(checkTimeout), cancelled);
+    } catch (e) {
+      // It may still answer, with nobody left to read it.
+      unawaited(sending.then<void>(
+          (answer) => answer.stream.listen(null, onError: (_) {}).cancel(),
+          onError: (_) {}));
+      if (e is UpdateCancelled) rethrow;
+      throw UpdateException(e is TimeoutException
+          ? 'Could not start the download: the connection timed out.'
+          : 'Could not start the download: $e');
+    }
+  }
+
+  /// [work], or [UpdateCancelled] the moment the reader stops the download.
+  /// Waiting for the next piece to arrive before noticing would leave Cancel
+  /// doing nothing on a connection that has stopped, which is when it is
+  /// wanted most.
+  Future<T> _orCancelled<T>(Future<T> work, Completer<void> cancelled) =>
+      Future.any([
+        work,
+        cancelled.future.then<T>((_) => throw const UpdateCancelled()),
+      ]);
 
   /// Rejects anything whose bytes are not the ones the manifest published.
   ///

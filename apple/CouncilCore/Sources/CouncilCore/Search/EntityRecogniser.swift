@@ -148,6 +148,98 @@ public struct EntityRecogniser: Sendable {
     /// that differ only in normalisation are two authors there.
     private let authorSources: [ExactString: OrderedSet<Int>]
 
+    private let bibles: [Bible]
+
+    /// One English Bible, and the ways a question names it.
+    ///
+    /// A Bible is not found by single words, as an author or a work is. Its
+    /// credits and title are made of ordinary ones: with Webster's Bible
+    /// installed, "Why did Noah build the ark?" named Noah Webster and was
+    /// answered from his Bible alone, and "What should young people do?" named
+    /// Robert Young. So a question names a Bible by consecutive words of its
+    /// name ("Geneva Bible", "Robert Young", "Young's Literal", "King James"),
+    /// or by its translator's surname, where that is no ordinary word.
+    private struct Bible: Sendable {
+        static let titlePrefix = "The Holy Bible: "
+
+        /// Words that name no Bible by themselves.
+        static let ordinary: Set<String> = ["bible", "version", "young"]
+
+        /// What may follow the first word of its name: "Darby version".
+        static let kinds = ["bible", "translation", "version", "revision"]
+
+        /// First words that say nothing even then: "the American Bible
+        /// Society".
+        static let vague: Set<String> = ["american", "world"]
+
+        let id: Int
+
+        /// Whether the question's words for it are left out of the search, as
+        /// an author's name is. Not for the King James, which credits nobody:
+        /// it is named by its title alone, and a title's words stay.
+        let credited: Bool
+
+        /// Runs of words that name it, without a possessive's 's.
+        let names: [[String]]
+
+        static func isOne(_ title: String?) -> Bool {
+            title?.unicodeScalars.starts(with: titlePrefix.unicodeScalars) ?? false
+        }
+
+        static func plain(_ word: String) -> String {
+            word.hasSuffix("'s") ? String(word.dropLast(2)) : word
+        }
+
+        init(id: Int, title: String, author: String, namesAnother: (String) -> Bool) {
+            func words(_ text: String) -> [String] {
+                EntityRecogniser.tokenise(text).map(Self.plain)
+            }
+            let edition = words(String(title.unicodeScalars.dropFirst(Self.titlePrefix.unicodeScalars.count)))
+            let credited = !EntityRecogniser.isUncredited(author)
+            let credit = credited ? words(author) : []
+            var names: [[String]] = []
+            for name in [edition, credit] where name.count >= 2 {
+                for length in 2...name.count { names.append(Array(name.prefix(length))) }
+            }
+            // "Nelson Darby", but not the "English Bible" of the World English.
+            if credit.count > 2, !Self.ordinary.contains(credit.last!) {
+                names.append(Array(credit.suffix(2)))
+            }
+            if let first = edition.first, !Self.vague.contains(first) {
+                // "Young Bible readers" are not reading Robert Young's.
+                for kind in Self.kinds where kind != "bible" || !Self.ordinary.contains(first) {
+                    names.append([first, kind])
+                }
+            }
+            if credit.count > 1, let surname = credit.last,
+               !Self.ordinary.contains(surname), !namesAnother(surname) {
+                names.append([surname])
+            }
+            self.id = id
+            self.credited = credited
+            self.names = names
+        }
+
+        /// The words of `question` that name it, empty when it isn't named.
+        func named(by question: [String]) -> Set<String> {
+            let plain = question.map(Self.plain)
+            var found = Set<String>()
+            for name in names where name.count <= question.count {
+                for at in 0...(question.count - name.count)
+                where plain[at..<(at + name.count)].elementsEqual(name) {
+                    found.formUnion(question[at..<(at + name.count)])
+                }
+            }
+            return found
+        }
+    }
+
+    /// Whether `author` is a placeholder rather than somebody's name.
+    private static func isUncredited(_ author: String) -> Bool {
+        author.isEmpty || ["Anonymous", "Miscellaneous", "Apocrypha"]
+            .contains { DartText.equal(author, $0) }
+    }
+
     /// `[a-z0-9']` runs of the Dart-lowercased text, longer than two
     /// characters and not stopwords, in order and with repeats.
     static func tokenise(_ text: String) -> [String] {
@@ -193,6 +285,7 @@ public struct EntityRecogniser: Sendable {
 
         for row in sources {
             sourceNames[row.id] = row.title ?? ""
+            if Bible.isOne(row.title) { continue }
             var tokens = OrderedSet(Self.tokenise(row.title ?? ""))
             tokens.insert(contentsOf: Self.tokenise(row.author ?? ""))
             sourceTokenCounts[row.id] = tokens.count
@@ -206,7 +299,7 @@ public struct EntityRecogniser: Sendable {
         // while "chrysostom" names exactly one.
         var authorSources: [ExactString: OrderedSet<Int>] = [:]
         var authorOrder: [String] = []
-        for row in sources {
+        for row in sources where !Bible.isOne(row.title) {
             let author = DartText.trimmed(row.author ?? "")
             if author.isEmpty || DartText.equal(author, "Miscellaneous") || DartText.equal(author, "Apocrypha") {
                 continue
@@ -225,6 +318,13 @@ public struct EntityRecogniser: Sendable {
         var authorTokens: [String: String] = [:]
         for (token, authors) in tokenAuthors where authors.count == 1 {
             authorTokens[token] = authors.first!.value
+        }
+
+        let bibles = sources.filter { Bible.isOne($0.title) }.map { row in
+            let author = DartText.trimmed(row.author ?? "")
+            return Bible(id: row.id, title: row.title ?? "", author: author) { word in
+                tokenAuthors[word]?.contains { $0 != ExactString(author) } ?? false
+            }
         }
 
         var traditionNames: [Int: String] = [:]
@@ -284,6 +384,7 @@ public struct EntityRecogniser: Sendable {
         self.traditionPhrases = traditionPhrases
         self.authorTokens = authorTokens
         self.authorSources = authorSources
+        self.bibles = bibles
     }
 
     /// The forms a tradition is named by in a question: the last word of its
@@ -308,7 +409,8 @@ public struct EntityRecogniser: Sendable {
     /// Resolve whatever `query` names. Returns empty when it names nothing,
     /// which is the common case and must stay cheap.
     public func recognise(_ query: String) -> RecognisedEntities {
-        let tokens = OrderedSet(Self.tokenise(query))
+        let words = Self.tokenise(query)
+        let tokens = OrderedSet(words)
         if tokens.isEmpty { return .none }
         let tokenSet = Set(tokens.elements)
 
@@ -341,6 +443,13 @@ public struct EntityRecogniser: Sendable {
                 sourceIds.insert(contentsOf: authorSources[ExactString(author)]!)
                 labels.append(author)
             }
+        }
+        for bible in bibles {
+            let named = bible.named(by: words)
+            if named.isEmpty { continue }
+            if bible.credited { nameWords.formUnion(named) }
+            sourceIds.insert(bible.id)
+            labels.append(sourceNames[bible.id]!)
         }
         let namedAuthor = !sourceIds.isEmpty
 

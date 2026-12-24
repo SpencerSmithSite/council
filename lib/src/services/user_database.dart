@@ -29,7 +29,10 @@ class UserDatabase {
   static Future<Database> open() {
     final existing = _db;
     if (existing != null) return Future.value(existing);
-    return _opening ??= _open();
+    // A failure isn't kept: the file may only have been locked or out of
+    // reach for a moment, and a remembered one would leave the reader without
+    // their notes until they restarted the app.
+    return _opening ??= _open().whenComplete(() => _opening = null);
   }
 
   static Future<Database> _open() async {

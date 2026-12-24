@@ -48,6 +48,28 @@ class FakeEngine extends SpeechEngine {
   }
 }
 
+/// A voice that sends what it says to someone else.
+class FakeCloud extends FakeEngine {
+  static const gemini = SpeechVoice(
+    id: 'cloud:gemini:Kore',
+    name: 'Kore',
+    detail: 'Firm',
+    kind: SpeechVoiceKind.cloud,
+    language: 'en-US',
+  );
+  final prepared = <String>[];
+
+  @override
+  Future<List<SpeechVoice>> voices() async => [gemini];
+
+  @override
+  bool owns(SpeechVoice voice) => voice.id.startsWith('cloud:');
+
+  @override
+  void prepare(String text, SpeechVoice voice, double rate) =>
+      prepared.add(text);
+}
+
 const _sections = <ReadAloudSection>[
   (id: 1, title: 'Psalms 1'),
   (id: 2, title: 'Psalms 2'),
@@ -82,6 +104,88 @@ void main() {
         segment: segment,
         fetch: _fetch,
       );
+
+  group('a cloud voice', () {
+    late FakeCloud cloud;
+    setUp(() async {
+      cloud = FakeCloud();
+      engine = cloud;
+      player = ReadAloudPlayer(engines: [cloud]);
+      await player.loadVoices();
+      player.select(FakeCloud.gemini);
+    });
+
+    test('is sent nothing until the reader allows its service, once', () async {
+      play();
+      await pumpEventQueue();
+      expect(cloud.said, isEmpty);
+      expect(cloud.prepared, isEmpty);
+      expect(player.status, ReadAloudStatus.paused);
+      final request = player.consentNeeded!;
+      expect(request.title, 'Send what you listen to to Gemini?');
+      expect(request.message, contains('sent to Google, the maker of Gemini'));
+
+      await player.answerConsent(request, true);
+      await pumpEventQueue();
+      expect(cloud.said, ['Psalms 1']);
+      expect(player.consentNeeded, isNull);
+
+      player.stop();
+      play();
+      await pumpEventQueue();
+      expect(cloud.said, ['Psalms 1', 'Psalms 1']);
+    });
+
+    test('stays quiet after a no, and asks again next time', () async {
+      play();
+      await pumpEventQueue();
+      await player.answerConsent(player.consentNeeded!, false);
+      await pumpEventQueue();
+      expect(cloud.said, isEmpty);
+      expect(player.consentNeeded, isNull);
+
+      player.resume();
+      await pumpEventQueue();
+      expect(player.consentNeeded, isNotNull);
+    });
+
+    test('asks before a sample too', () async {
+      await player.preview(FakeCloud.gemini);
+      expect(cloud.said, isEmpty);
+      await player.answerConsent(player.consentNeeded!, true);
+      await pumpEventQueue();
+      expect(cloud.said, [ReadAloudSettings.sample]);
+    });
+
+    test('stopping while the question is up starts nothing afterwards',
+        () async {
+      play();
+      await pumpEventQueue();
+      final request = player.consentNeeded!;
+      player.stop();
+      await player.answerConsent(request, true);
+      await pumpEventQueue();
+      expect(cloud.said, isEmpty);
+
+      // Nor does a yes to a question no longer being asked allow anything.
+      play();
+      await pumpEventQueue();
+      expect(cloud.said, isEmpty);
+      expect(player.consentNeeded, request);
+    });
+
+    test('a second yes to the same question starts nothing', () async {
+      play();
+      await pumpEventQueue();
+      final request = player.consentNeeded!;
+      await Future.wait([
+        player.answerConsent(request, true),
+        player.answerConsent(request, true),
+      ]);
+      await pumpEventQueue();
+      expect(cloud.said, ['Psalms 1']);
+    });
+  });
 
   test('reads the heading, each verse, then on into the next section',
       () async {
@@ -151,6 +255,57 @@ void main() {
     player.skipForward();
     await pumpEventQueue();
     expect(engine.said.last, 'Psalms 2');
+  });
+
+  test('text that arrives after the reader has moved on is dropped', () async {
+    final slow = Completer<void>();
+    player.play(
+      sourceId: 9,
+      title: 'Psalms',
+      sections: _sections,
+      start: 0,
+      fetch: (id) async {
+        if (id == 1) await slow.future;
+        return _fetch(id);
+      },
+    );
+    await pumpEventQueue();
+    player.nextSection();
+    await pumpEventQueue();
+    expect(engine.said, ['Psalms 2']);
+
+    slow.complete();
+    await pumpEventQueue();
+    await engine.finish();
+    expect(engine.said.last, 'Why do the heathen rage?');
+    expect(player.position?.unitId, 2);
+  });
+
+  test('before the text arrives, skipping waits and pausing keeps the verse',
+      () async {
+    final slow = Completer<void>();
+    player.play(
+      sourceId: 9,
+      title: 'Psalms',
+      sections: _sections,
+      start: 0,
+      segment: 1,
+      fetch: (id) async {
+        await slow.future;
+        return _fetch(id);
+      },
+    );
+    await pumpEventQueue();
+    player.skipForward();
+    player.pause();
+    slow.complete();
+    await pumpEventQueue();
+    expect(engine.said, isEmpty);
+    expect(player.status, ReadAloudStatus.paused);
+
+    player.resume();
+    await pumpEventQueue();
+    expect(engine.said, ['But his delight is in the law.']);
   });
 
   test('changing speed while reading says the line again at the new speed',

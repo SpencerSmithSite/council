@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../database_service.dart';
@@ -89,8 +91,16 @@ class PackProvider extends ChangeNotifier {
   /// already has every fragment "Augustine of Hippo" needs, and quoting a
   /// download that will not happen would be a lie the library tells routinely.
   int bytesToInstall(Collection collection) =>
-      _manifest?.bytesToInstall(collection, _fragments) ?? 0;
+      _manifest?.bytesToInstall(collection, _checksums) ?? 0;
   String? get error => _error;
+
+  /// [error], if it is about [id]'s own download or removal.
+  String? errorFor(String id) => _errors[id];
+
+  /// By collection, since several can be downloading at once and one failure
+  /// mustn't hide another.
+  final Map<String, String> _errors = {};
+
   bool get loading => _loading;
   /// Whether anything is downloading or being removed.
   bool get busy => _progress.isNotEmpty || _removingId != null;
@@ -111,17 +121,36 @@ class PackProvider extends ChangeNotifier {
   bool isInstalled(String id) => _installed.contains(id);
 
   /// Installed fragments the catalogue now offers in a newer version, such as
-  /// corrected text. Nothing replaces them until the reader chooses to:
-  /// `PackService.install` swaps a stale fragment, but an installed collection
-  /// otherwise only offers Remove, so without this a correction never reached
-  /// anyone who already had the text.
+  /// corrected text.
   Set<String> get staleFragments =>
       _manifest?.staleFragments(_checksums) ?? const {};
 
+  /// What this installed collection is missing: text the catalogue now offers
+  /// in a newer version, and text added to the collection since.
+  ///
+  /// Nothing fetches it until the reader chooses to. An installed collection
+  /// otherwise only offers Remove, so without this neither a correction nor an
+  /// addition reached anyone who already had the collection.
+  Set<String> _toUpdate(Collection collection) => isInstalled(collection.id)
+      ? _manifest?.fragmentsToFetch(collection, _checksums) ?? const {}
+      : const {};
+
   /// What updating this installed collection would download now.
-  int bytesToUpdate(Collection collection) => isInstalled(collection.id)
-      ? _manifest?.bytesToUpdate(collection, staleFragments) ?? 0
-      : 0;
+  int bytesToUpdate(Collection collection) =>
+      _manifest?.bytesOf(_toUpdate(collection)) ?? 0;
+
+  /// The installed collections by name, for a screen that has no catalogue to
+  /// list: offline, the reader still sees what they have and can remove it.
+  List<Collection> get installedCollections => [
+        for (final id in _installed)
+          Collection(
+            id: id,
+            name: nameOf(id),
+            description: '',
+            kind: CollectionKind.other,
+            fragments: const [],
+          ),
+      ]..sort((a, b) => a.name.compareTo(b.name));
 
   /// Installed collections with something newer to download.
   List<Collection> get collectionsToUpdate => [
@@ -134,11 +163,9 @@ class PackProvider extends ChangeNotifier {
   int get updateBytes {
     final manifest = _manifest;
     if (manifest == null) return 0;
-    final wanted = <String>{
-      for (final c in collectionsToUpdate)
-        ...c.fragments.where(staleFragments.contains),
-    };
-    return wanted.fold(0, (sum, id) => sum + (manifest.fragment(id)?.bytes ?? 0));
+    return manifest.bytesOf([
+      for (final c in manifest.collections) ..._toUpdate(c),
+    ]);
   }
 
   /// Brings every installed collection up to date, one at a time, stopping at
@@ -163,6 +190,7 @@ class PackProvider extends ChangeNotifier {
   Future<void> refresh() async {
     _loading = true;
     _error = null;
+    _errors.clear();
     notifyListeners();
 
     await _loadLocal();
@@ -170,25 +198,46 @@ class PackProvider extends ChangeNotifier {
 
     try {
       _manifest = await _service.fetchManifest();
+      _catalogueWaits = true;
     } catch (error) {
       _error = 'Could not load the list of available content. $error';
     }
 
-    // Works taken out of the library leave the reader's device too. Runs
-    // whenever the catalogue is fetched, which is at every launch; not while
-    // a download is merging into the same tables.
-    final withdrawn = _manifest?.withdrawn ?? const <String>{};
-    final traditions = _manifest?.withdrawnTraditions ?? const <String>{};
+    await _applyCatalogue();
+    _loading = false;
+    notifyListeners();
+  }
+
+  /// Whether a catalogue has been fetched that the library on the device has
+  /// not yet been brought into line with.
+  bool _catalogueWaits = false;
+
+  /// Does what a new catalogue asks of the text already here: works taken out
+  /// of the library leave the device, and each collection is recorded as
+  /// holding what the catalogue now lists in it.
+  ///
+  /// Not while a download is merging into the same tables. It then waits, and
+  /// so does one that failed, for the next download or removal to end or the
+  /// next refresh, which is at every launch.
+  Future<void> _applyCatalogue() async {
+    final manifest = _manifest;
+    if (!_catalogueWaits || manifest == null || busy) return;
+    _catalogueWaits = false;
     try {
-      if (!busy &&
-          await _service.removeWithdrawn(withdrawn, traditions: traditions)) {
+      if (await _service.removeWithdrawn(manifest.withdrawn,
+          traditions: manifest.withdrawnTraditions, manifest: manifest)) {
         await _loadLocal();
       }
     } catch (error) {
+      _catalogueWaits = true;
       _error = 'Could not remove content withdrawn from the library. $error';
-    } finally {
-      _loading = false;
-      notifyListeners();
+    }
+    try {
+      await _service.reconcileFragments(manifest);
+    } catch (error) {
+      // Not said: nothing the reader asked for failed.
+      _catalogueWaits = true;
+      debugPrint('Could not record what the collections hold: $error');
     }
   }
 
@@ -199,12 +248,23 @@ class PackProvider extends ChangeNotifier {
     final running = _running[collection.id];
     if (running != null) return running;
     final manifest = _manifest;
-    if (manifest == null || _removingId != null) return Future.value();
+    // Said rather than passed over: null means it worked.
+    if (_removingId != null) {
+      return Future.value('Another collection is being removed. Try again '
+          'when that has finished.');
+    }
+    if (manifest == null) {
+      return Future.value('The list of available content has not loaded. '
+          'Check your connection and try again.');
+    }
 
     // A block, not an arrow: remove() returns this very future, and
     // whenComplete would wait for it, forever.
     final future = _install(collection, manifest).whenComplete(() {
       _running.remove(collection.id);
+      if (_catalogueWaits) {
+        unawaited(_applyCatalogue().whenComplete(notifyListeners));
+      }
     });
     _running[collection.id] = future;
     return future;
@@ -213,6 +273,7 @@ class PackProvider extends ChangeNotifier {
   Future<String?> _install(Collection collection, PackManifest manifest) async {
     _progress[collection.id] = 0;
     _error = null;
+    _errors.remove(collection.id);
     notifyListeners();
 
     String? failure;
@@ -233,10 +294,16 @@ class PackProvider extends ChangeNotifier {
           }
         },
       );
-      await _loadLocal();
     } catch (error) {
       failure = '$error';
-      _error = failure;
+      _error = _errors[collection.id] = failure;
+    }
+    try {
+      // After a failure too: the fragments merged before it are here to stay.
+      await _loadLocal();
+    } catch (error) {
+      failure ??= '$error';
+      _error = _errors[collection.id] = failure;
     } finally {
       _progress.remove(collection.id);
       notifyListeners();
@@ -248,15 +315,17 @@ class PackProvider extends ChangeNotifier {
     if (busy) return;
     _removingId = collection.id;
     _error = null;
+    _errors.remove(collection.id);
     notifyListeners();
 
     try {
-      await _service.uninstall(collection.id);
+      await _service.uninstall(collection.id, manifest: _manifest);
       await _loadLocal();
     } catch (error) {
-      _error = '$error';
+      _error = _errors[collection.id] = '$error';
     } finally {
       _removingId = null;
+      await _applyCatalogue();
       notifyListeners();
     }
   }

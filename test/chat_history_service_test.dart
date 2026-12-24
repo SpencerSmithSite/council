@@ -93,6 +93,19 @@ void main() {
     expect(stored.citations, isEmpty);
   });
 
+  test('a deleted conversation takes no more messages', () async {
+    final conversation = await history.createConversation();
+    await history.addMessage(
+        conversationId: conversation.id, isUser: true, text: 'question');
+    await history.deleteConversation(conversation.id);
+
+    expect(
+        await history.addMessage(
+            conversationId: conversation.id, isUser: false, text: 'answer'),
+        isNull);
+    expect(await db.query('conversation_messages'), isEmpty);
+  });
+
   test('empty conversations stay out of the history list', () async {
     // One is created the moment a reader taps "ask about this passage"; going
     // back without asking anything must not leave a thread behind.

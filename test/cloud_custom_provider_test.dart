@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -190,6 +191,57 @@ void main() {
           PlatformLlmState.notEligible, 'No.'));
     });
     tearDown(() => PlatformLlmBackend.debugSetAvailability(null));
+
+    test('a key read before the address moved is not used after it', () async {
+      final keys = {'api_key_custom': 'old-key'};
+      Completer<void>? hold;
+      final inference = InferenceProvider(
+        readKey: (name) async {
+          final key = keys[name];
+          await hold?.future;
+          return key;
+        },
+        writeKey: (name, value) async =>
+            value == null ? keys.remove(name) : keys[name] = value,
+      );
+      await inference.load();
+      await inference.setBackend('cloud');
+      await inference.setCustomService(
+          'https://old.example.com/v1', 'old-key');
+
+      // The switch reads the old key, then waits; the address moves meanwhile.
+      final held = hold = Completer<void>();
+      final switching = inference.setCloudProvider(CloudProvider.custom);
+      await pumpEventQueue();
+      hold = null;
+      final moving = inference.setCustomBaseUrl('https://new.example.com/v1');
+      await pumpEventQueue();
+      held.complete();
+      await Future.wait([switching, moving]);
+
+      final backend = inference.backend as CloudBackend;
+      expect(backend.baseUrl, 'https://new.example.com/v1');
+      expect(backend.apiKey, '');
+    });
+
+    test('a key is stored for the provider it was typed for', () async {
+      final keys = <String, String>{};
+      final inference = InferenceProvider(
+        readKey: (name) async => keys[name],
+        writeKey: (name, value) async =>
+            value == null ? keys.remove(name) : keys[name] = value,
+      );
+      await inference.load();
+      await inference.setCloudProvider(CloudProvider.gemini);
+      // A key for a custom service needs one to be for.
+      await expectLater(
+          inference.setCloudKey('mine', provider: CloudProvider.custom),
+          throwsStateError);
+      await inference.setCustomBaseUrl('https://one.example.com/v1');
+      await inference.setCloudKey('mine', provider: CloudProvider.custom);
+      expect(keys, {'api_key_custom': 'https://one.example.com:443\nmine'});
+      expect(inference.hasCloudKey, isFalse);
+    });
 
     test('a custom service keeps its address and model across a switch',
         () async {

@@ -26,6 +26,12 @@ final class FakeUpdateServer: HTTPTransport {
         state = Mutex((config, []))
     }
 
+    /// For a test where the server's answer changes between two checks.
+    var manifestStatus: Int {
+        get { state.withLock { $0.config.manifestStatus } }
+        set { state.withLock { $0.config.manifestStatus = newValue } }
+    }
+
     var requests: [URL] { state.withLock { $0.requests } }
     var installerRequests: Int { requests.filter { !$0.path.hasSuffix("updates.json") }.count }
 

@@ -23,16 +23,63 @@ public extension SecretStore {
     /// Empty when the store can't be read, too (a locked device, a missing
     /// entitlement): "no key" rather than a crash, as Dart's `_readKey` has it.
     /// The cloud backend then reports itself unavailable and says to add one.
+    /// Empty too for a custom service, whose key is only for `customKey(at:)`.
     func apiKey(for provider: CloudProvider) -> String {
-        (try? secret(for: provider.id)) ?? ""
+        guard provider != .custom else { return "" }
+        return (try? secret(for: provider.id)) ?? ""
     }
 
     /// Saves `key` for `provider`, trimmed; an empty key deletes the saved one
-    /// (`setCloudKey`).
+    /// (`setCloudKey`). A custom service's is saved with `setCustomKey(_:at:)`.
     func setAPIKey(_ key: String, for provider: CloudProvider) throws {
         let trimmed = DartText.trimmed(key)
+        guard trimmed.isEmpty || provider != .custom else { throw CustomKey.NoServer() }
         try setSecret(trimmed.isEmpty ? nil : trimmed, for: provider.id)
     }
+
+    /// The key saved for the custom service at `address`, or empty: when there
+    /// is none, or it was entered for another server. The address is an
+    /// ordinary preference, which a restore or a failed write can leave behind
+    /// the key, so the two are compared each time rather than trusted to match.
+    func customKey(at address: String) -> String {
+        guard let saved = (try? secret(for: CloudProvider.custom.id)).flatMap(CustomKey.init(stored:)),
+              saved.origin == CloudProvider.customOrigin(address) else { return "" }
+        return saved.key
+    }
+
+    /// Saves `key`, trimmed, for the custom service at `address`; an empty key
+    /// deletes the saved one.
+    func setCustomKey(_ key: String, at address: String) throws {
+        let trimmed = DartText.trimmed(key)
+        guard !trimmed.isEmpty else { return try setSecret(nil, for: CloudProvider.custom.id) }
+        guard let origin = CloudProvider.customOrigin(address) else { throw CustomKey.NoServer() }
+        try setSecret(CustomKey(origin: origin, key: trimmed).stored, for: CloudProvider.custom.id)
+    }
+}
+
+/// A custom service's key and the server it was entered for
+/// (`CloudProvider.customOrigin`), stored as one secret: the server on the
+/// first line, the key on the next. Flutter's `CustomKey` is the same.
+struct CustomKey: Equatable {
+    /// A key with no address to keep it to.
+    struct NoServer: Error {}
+
+    let origin: String
+    let key: String
+
+    init(origin: String, key: String) {
+        self.origin = origin
+        self.key = key
+    }
+
+    /// Nil for a key saved alone, before the server was kept with it.
+    init?(stored: String) {
+        guard let end = stored.firstIndex(of: "\n") else { return nil }
+        origin = String(stored[..<end])
+        key = String(stored[stored.index(after: end)...])
+    }
+
+    var stored: String { origin + "\n" + key }
 }
 
 /// A Keychain failure, with Security.framework's status code.

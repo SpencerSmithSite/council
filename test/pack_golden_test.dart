@@ -377,6 +377,371 @@ void main() {
     service.dispose();
   });
 
+  // The catalogue lists f-beta in golden-alpha from now on. A reader with both
+  // collections already has it, so there is nothing to update.
+  test('text a collection gains without a download is kept with it', () async {
+    final release = _Release('.');
+    final service = PackService(db,
+        client: release.client, manifestUrl: release.manifestUrl);
+    final manifest = await service.fetchManifest();
+    Collection named(PackManifest m, String id) =>
+        m.collections.firstWhere((c) => c.id == id);
+    await service.install(named(manifest, 'golden-alpha'), manifest,
+        idSpace: appIdSpace);
+    await service.install(named(manifest, 'golden-beta'), manifest,
+        idSpace: appIdSpace);
+
+    final published = _readJson('manifest.json') as Map<String, dynamic>;
+    ((published['collections'] as List).first as Map)['fragments'] = [
+      'f-alpha',
+      'f-beta',
+    ];
+    final wider = PackService(db,
+        client: MockClient((_) async =>
+            http.Response(jsonEncode(published), 200)));
+    addTearDown(wider.dispose);
+    final packs = PackProvider(wider, const PackCatalogue({}, {}));
+    await packs.refresh();
+    expect(packs.error, isNull);
+    expect(packs.collectionsToUpdate, isEmpty);
+
+    await service.uninstall('golden-beta');
+    expect(await service.installedFragments(), {'f-alpha', 'f-beta'});
+    service.dispose();
+  });
+
+  // The other way about: golden-all stops listing f-beta.
+  test('text a collection no longer lists goes with the last one that has it',
+      () async {
+    final release = _Release('.');
+    final service = PackService(db,
+        client: release.client, manifestUrl: release.manifestUrl);
+    final manifest = await service.fetchManifest();
+    final published = _readJson('manifest.json') as Map<String, dynamic>;
+    ((published['collections'] as List).last as Map)['fragments'] = ['f-alpha'];
+    final narrower = PackManifest.parse(jsonEncode(published));
+    Collection named(PackManifest m, String id) =>
+        m.collections.firstWhere((c) => c.id == id);
+
+    // Nothing else holds it, so removing another collection leaves it.
+    await service.install(named(manifest, 'golden-all'), manifest,
+        idSpace: appIdSpace);
+    await service.install(named(narrower, 'golden-all'), narrower,
+        idSpace: appIdSpace);
+    await service.install(named(narrower, 'golden-alpha'), narrower,
+        idSpace: appIdSpace);
+    await service.uninstall('golden-alpha');
+    expect(await service.installedFragments(), {'f-alpha', 'f-beta'});
+
+    // golden-beta does now, so it goes with golden-beta.
+    await service.install(named(narrower, 'golden-beta'), narrower,
+        idSpace: appIdSpace);
+    await service.install(named(narrower, 'golden-all'), narrower,
+        idSpace: appIdSpace);
+    await service.uninstall('golden-beta');
+    expect(await service.installedFragments(), {'f-alpha'});
+    service.dispose();
+  });
+
+  /// The published catalogue with each of [fragments] listed in its place.
+  PackManifest listing(Map<String, List<String>> fragments,
+      {List<String> withdrawn = const []}) {
+    final published = _readJson('manifest.json') as Map<String, dynamic>;
+    published['withdrawn'] = withdrawn;
+    for (final collection in published['collections'] as List) {
+      final other = fragments[(collection as Map)['id']];
+      if (other != null) collection['fragments'] = other;
+    }
+    return PackManifest.parse(jsonEncode(published));
+  }
+
+  /// A provider whose catalogue is whatever [catalogue] is at each refresh.
+  (PackProvider, PackService) browsing(PackManifest Function() catalogue) {
+    final release = _Release('.');
+    final service = _Listed(db,
+        client: release.client,
+        manifestUrl: release.manifestUrl,
+        catalogue: catalogue);
+    addTearDown(service.dispose);
+    return (PackProvider(service, const PackCatalogue({}, {})), service);
+  }
+
+  test('a refresh lets go of text that moved to another collection', () async {
+    var catalogue = listing({});
+    final (packs, service) = browsing(() => catalogue);
+    await packs.refresh();
+    Collection named(String id) =>
+        packs.manifest!.collections.firstWhere((c) => c.id == id);
+    await packs.install(named('golden-all'));
+    await packs.install(named('golden-beta'));
+
+    // Nothing to download, so no update is offered.
+    catalogue = listing({
+      'golden-all': ['f-alpha']
+    });
+    await packs.refresh();
+    expect(packs.collectionsToUpdate, isEmpty);
+    await packs.uninstall(named('golden-beta'));
+    expect(packs.error, isNull);
+    expect(await service.installedFragments(), {'f-alpha'});
+  });
+
+  test('a collection given other text as its own is withdrawn keeps that',
+      () async {
+    var catalogue = listing({});
+    final (packs, service) = browsing(() => catalogue);
+    await packs.refresh();
+    Collection named(String id) =>
+        packs.manifest!.collections.firstWhere((c) => c.id == id);
+    await packs.install(named('golden-alpha'));
+    await packs.install(named('golden-beta'));
+    catalogue = listing({
+      'golden-all': ['f-alpha'],
+      'golden-beta': ['f-alpha'],
+    }, withdrawn: [
+      'f-beta'
+    ]);
+    await packs.refresh();
+    expect(packs.error, isNull);
+    expect(await service.installedCollections(),
+        {'golden-alpha', 'golden-beta'});
+    await packs.uninstall(named('golden-alpha'));
+    expect(await service.installedFragments(), {'f-alpha'});
+  });
+
+  test('a refresh keeps text no collection lists with all that had it',
+      () async {
+    var catalogue = listing({});
+    final (packs, service) = browsing(() => catalogue);
+    await packs.refresh();
+    Collection named(String id) =>
+        packs.manifest!.collections.firstWhere((c) => c.id == id);
+    await packs.install(named('golden-all'));
+    await packs.install(named('golden-beta'));
+    catalogue = listing({
+      'golden-all': ['f-alpha'],
+      'golden-beta': ['f-alpha'],
+    });
+    for (final leaving in ['golden-all', 'golden-beta']) {
+      await packs.refresh();
+      expect(await service.installedFragments(), {'f-alpha', 'f-beta'});
+      await packs.uninstall(named(leaving));
+    }
+    expect(await service.installedFragments(), isEmpty);
+  });
+
+  test('text that arrives with one collection is kept for another that lists it',
+      () async {
+    var catalogue = listing({});
+    final (packs, service) = browsing(() => catalogue);
+    await packs.refresh();
+    Collection named(String id) =>
+        packs.manifest!.collections.firstWhere((c) => c.id == id);
+    await packs.install(named('golden-alpha'));
+    catalogue = listing({
+      'golden-alpha': ['f-alpha', 'f-beta']
+    });
+    await packs.refresh();
+    await packs.install(named('golden-beta'));
+    expect(packs.collectionsToUpdate, isEmpty);
+    await packs.uninstall(named('golden-beta'));
+    expect(await service.installedFragments(), {'f-alpha', 'f-beta'});
+  });
+
+  test('a catalogue fetched during a download is applied when it ends',
+      () async {
+    var catalogue = listing({});
+    final (packs, service) = browsing(() => catalogue);
+    await packs.refresh();
+    Collection named(String id) =>
+        packs.manifest!.collections.firstWhere((c) => c.id == id);
+    await packs.install(named('golden-alpha'));
+
+    final download = packs.install(named('golden-beta'));
+    catalogue = listing({
+      'golden-alpha': ['f-alpha', 'f-beta']
+    });
+    await packs.refresh();
+    expect(await download, isNull);
+    // By the service alone, so nothing at the removal puts it right.
+    await pumpEventQueue();
+    for (var i = 0; i < 100 && packs.busy; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await service.uninstall('golden-beta');
+    expect(await service.installedFragments(), {'f-alpha', 'f-beta'});
+  });
+
+  test('a refresh whose record could not be kept is made up for at a removal',
+      () async {
+    var catalogue = listing({});
+    final (packs, service) = browsing(() => catalogue);
+    await packs.refresh();
+    Collection named(String id) =>
+        packs.manifest!.collections.firstWhere((c) => c.id == id);
+    await packs.install(named('golden-alpha'));
+    await packs.install(named('golden-beta'));
+    catalogue = listing({
+      'golden-alpha': ['f-alpha', 'f-beta']
+    });
+    await db.execute('''
+      CREATE TRIGGER refuse BEFORE INSERT ON collection_fragments
+      BEGIN SELECT RAISE(ABORT, 'refused'); END
+    ''');
+    await packs.refresh();
+    await db.execute('DROP TRIGGER refuse');
+    await packs.uninstall(named('golden-beta'));
+    expect(await service.installedFragments(), {'f-alpha', 'f-beta'});
+  });
+
+  test('a collection is recorded with all of its fragments or not at all',
+      () async {
+    final release = _Release('.');
+    final service = PackService(db,
+        client: release.client, manifestUrl: release.manifestUrl);
+    final manifest = await service.fetchManifest();
+    final all = manifest.collections.firstWhere((c) => c.id == 'golden-all');
+    await db.execute('''
+      CREATE TRIGGER refuse_beta BEFORE INSERT ON collection_fragments
+      WHEN NEW.fragment_id = 'f-beta'
+      BEGIN SELECT RAISE(ABORT, 'refused'); END
+    ''');
+    await expectLater(service.install(all, manifest, idSpace: appIdSpace),
+        throwsA(isA<DatabaseException>()));
+    expect(await service.installedCollections(), isEmpty);
+    expect(await db.query('collection_fragments'), isEmpty);
+
+    // Trying again completes it without fetching anything twice.
+    await db.execute('DROP TRIGGER refuse_beta');
+    release.requests.clear();
+    await service.install(all, manifest, idSpace: appIdSpace);
+    expect(release.requests, isEmpty);
+    expect(await db.query('collection_fragments'), hasLength(2));
+    service.dispose();
+  });
+
+  test('a download that runs past its size is stopped', () async {
+    var sent = 0;
+    final endless = PackService(db,
+        manifestUrl: 'https://golden.invalid/manifest.json',
+        client: MockClient.streaming((_, __) async => http.StreamedResponse(
+            Stream.periodic(Duration.zero, (_) => List.filled(1024, 0))
+                .take(4096)
+                .map((piece) {
+              sent += piece.length;
+              return piece;
+            }),
+            200)));
+    addTearDown(endless.dispose);
+    final manifest = PackManifest.parse(
+        File(p.join(_golden, 'manifest.json')).readAsStringSync());
+    final alpha = manifest.collections.first;
+    await expectLater(endless.install(alpha, manifest, idSpace: appIdSpace),
+        throwsA(isA<PackException>()));
+    expect(sent, lessThan(64 * 1024));
+    expect(await endless.installedFragments(), isEmpty);
+  });
+
+  test('a download is given longer the larger it is, but not for ever', () {
+    expect(PackService.deadlineFor(0), PackService.downloadTimeout);
+    expect(PackService.deadlineFor(100 << 20), greaterThan(
+        const Duration(hours: 7)));
+    expect(PackService.deadlineFor(100 << 20),
+        lessThan(const Duration(hours: 8)));
+  });
+
+  test('a collection naming a fragment the catalogue lacks is refused',
+      () async {
+    final release = _Release('.');
+    final service = PackService(db,
+        client: release.client, manifestUrl: release.manifestUrl);
+    final published = _readJson('manifest.json') as Map<String, dynamic>;
+    ((published['collections'] as List).first as Map)['fragments'] = [
+      'f-alpha',
+      'f-gone',
+    ];
+    final manifest = PackManifest.parse(jsonEncode(published));
+    await expectLater(
+        service.install(manifest.collections.first, manifest,
+            idSpace: appIdSpace),
+        throwsA(isA<PackException>()));
+    expect(release.requests, isEmpty, reason: 'nothing is downloaded first');
+    expect(await service.installedCollections(), isEmpty);
+    service.dispose();
+  });
+
+  // The second fragment fails its checksum, so the first is merged with no
+  // collection recorded (expected/4-alpha-without-collection.json).
+  test('a download that fails partway is searched, and cleared up later',
+      () async {
+    var changed = 0;
+    Future<(PackService, PackManifest)> serve(String dir) async {
+      final release = _Release(dir);
+      final service = PackService(
+        db,
+        client: release.client,
+        manifestUrl: release.manifestUrl,
+        onContentChanged: () async => changed++,
+      );
+      return (service, await service.fetchManifest());
+    }
+
+    Collection named(PackManifest manifest, String id) =>
+        manifest.collections.firstWhere((c) => c.id == id);
+
+    final (broken, brokenList) = await serve('negative/checksum-mismatch');
+    await expectLater(
+        broken.install(named(brokenList, 'golden-all'), brokenList,
+            idSpace: appIdSpace),
+        throwsA(isA<PackException>()));
+    expect(changed, 1, reason: 'semantic search hears about what did arrive');
+    broken.dispose();
+
+    // Never tried again. It goes with the next collection removed, since no
+    // other collection has a claim on it.
+    final (service, manifest) = await serve('.');
+    await service.install(named(manifest, 'golden-beta'), manifest,
+        idSpace: appIdSpace);
+    expect(await service.installedFragments(), {'f-alpha', 'f-beta'});
+    await service.uninstall('golden-beta');
+    expect(await service.installedFragments(), isEmpty);
+    service.dispose();
+  });
+
+  test('a catalogue that names a file outside the download folder is refused',
+      () async {
+    final release = _Release('.');
+    final service = PackService(db,
+        client: release.client, manifestUrl: release.manifestUrl);
+    final published = _readJson('manifest.json') as Map<String, dynamic>;
+    for (final field in ['id', 'file']) {
+      for (final name in ['../elsewhere', '/tmp/x', r'..\x', '..', '']) {
+        final edited = json.decode(json.encode(published)) as Map;
+        final fragment = (edited['fragments'] as List).first as Map;
+        final old = fragment[field];
+        fragment[field] = name;
+        if (field == 'id') {
+          for (final c in edited['collections'] as List) {
+            final ids = (c as Map)['fragments'] as List;
+            c['fragments'] = [for (final id in ids) id == old ? name : id];
+          }
+        }
+        final manifest = PackManifest.parse(json.encode(edited));
+        await expectLater(
+            service.install(
+                manifest.collections
+                    .firstWhere((c) => c.id == 'golden-alpha'),
+                manifest,
+                idSpace: appIdSpace),
+            throwsA(isA<PackException>()),
+            reason: '$field "$name"');
+      }
+    }
+    expect(release.requests, isEmpty, reason: 'refused before downloading');
+    service.dispose();
+  });
+
   test('Browse starts a second download while the first is still going',
       () async {
     final release = _Release('.');
@@ -463,4 +828,15 @@ void main() {
         reason: 'nothing is left to remove');
     service.dispose();
   });
+}
+
+/// The real service, with a catalogue the test chooses.
+class _Listed extends PackService {
+  final PackManifest Function() catalogue;
+
+  _Listed(super.db,
+      {super.client, super.manifestUrl, required this.catalogue});
+
+  @override
+  Future<PackManifest> fetchManifest() async => catalogue();
 }

@@ -47,12 +47,17 @@ export const deps: Deps = {
     });
     const final = stream.finalMessage();
     final.catch(() => {});
+    let begun = false;
+    stream.on("streamEvent", () => {
+      begun = true;
+    });
     return {
       async *text() {
         for await (const event of stream) {
           if (event.type === "content_block_delta" && event.delta.type === "text_delta") yield event.delta.text;
         }
       },
+      begun: () => begun,
       async done() {
         const message = await final;
         return {

@@ -85,6 +85,29 @@ void main() {
     ]);
   });
 
+  // A recolour is a delete and an insert. If the second fails, the first must
+  // not stand, or changing a colour could lose the mark.
+  test('a recolour that fails leaves the old mark', () async {
+    await annotations.addHighlight(
+        contentUnitId: 7,
+        charStart: 0,
+        charEnd: 10,
+        colour: 'yellow',
+        quote: 'a quotation');
+    await db.execute("CREATE TRIGGER full BEFORE INSERT ON highlights "
+        "BEGIN SELECT RAISE(ABORT, 'disk full'); END");
+
+    await expectLater(
+        annotations.addHighlight(
+            contentUnitId: 7,
+            charStart: 0,
+            charEnd: 10,
+            colour: 'blue',
+            quote: 'a quotation'),
+        throwsA(isA<DatabaseException>()));
+    expect((await annotations.highlightsFor(7)).single.colour, 'yellow');
+  });
+
   group('highlights', () {
     Future<void> mark(int start, int end, String colour) => annotations
         .addHighlight(
@@ -138,6 +161,29 @@ void main() {
           contentUnitId: 23558, charStart: 10, charEnd: 20);
       expect(removed, 1);
       expect(await annotations.highlightsFor(23558), isEmpty);
+    });
+
+    test('removal goes by where the page shows a mark', () async {
+      await mark(0, 57, 'yellow');
+      (int, int)? moved(Highlight h) => (100, 157);
+      expect(
+          await annotations.removeHighlightsIn(
+              contentUnitId: 23558, charStart: 0, charEnd: 57, placeOf: moved),
+          0);
+      expect(
+          await annotations.removeHighlightsIn(
+              contentUnitId: 23558,
+              charStart: 100,
+              charEnd: 120,
+              placeOf: (_) => null),
+          0);
+      expect(
+          await annotations.removeHighlightsIn(
+              contentUnitId: 23558,
+              charStart: 100,
+              charEnd: 120,
+              placeOf: moved),
+          1);
     });
 
     test('highlights are scoped to their passage', () async {

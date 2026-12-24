@@ -73,11 +73,26 @@ void main() {
     });
 
     test('an update costs only the stale fragments', () {
-      final stale =
-          manifest.staleFragments({'f-augustine': 'old', 'f-chrysostom': 'bb'});
-      expect(manifest.bytesToUpdate(nicene, stale), 4194304);
-      expect(manifest.bytesToUpdate(augustine, stale), 4194304);
-      expect(manifest.bytesToUpdate(nicene, {}), 0);
+      const held = {'f-augustine': 'old', 'f-chrysostom': 'bb'};
+      expect(manifest.fragmentsToFetch(nicene, held), {'f-augustine'});
+      expect(manifest.bytesOf(manifest.fragmentsToFetch(nicene, held)), 4194304);
+      expect(
+          manifest.bytesOf(manifest.fragmentsToFetch(augustine, held)), 4194304);
+      expect(
+          manifest.fragmentsToFetch(
+              nicene, {'f-augustine': 'aa', 'f-chrysostom': 'bb'}),
+          isEmpty);
+    });
+
+    test('text added to a collection since is part of the update', () {
+      // The reader took the collection when it was Augustine alone.
+      expect(manifest.fragmentsToFetch(nicene, {'f-augustine': 'aa'}),
+          {'f-chrysostom'});
+      // Installed before checksums were recorded, and no longer known current.
+      expect(
+          manifest.fragmentsToFetch(
+              nicene, {'f-augustine': 'aa', 'f-chrysostom': null}),
+          {'f-chrysostom'});
     });
   });
 
@@ -93,12 +108,18 @@ void main() {
     test('only the missing fragment, when one is already held', () {
       // The whole reason fragments exist: a reader who already has Augustine
       // must not be quoted — or charged — for him a second time.
-      expect(manifest.bytesToInstall(nicene, {'f-augustine'}), 6291456);
+      expect(manifest.bytesToInstall(nicene, {'f-augustine': 'aa'}), 6291456);
+    });
+
+    test('an old copy too, since installing replaces it', () {
+      expect(manifest.bytesToInstall(nicene, {'f-augustine': 'old'}),
+          4194304 + 6291456);
     });
 
     test('nothing at all, when the collection is already covered', () {
       expect(
-        manifest.bytesToInstall(nicene, {'f-augustine', 'f-chrysostom'}),
+        manifest.bytesToInstall(
+            nicene, {'f-augustine': 'aa', 'f-chrysostom': 'bb'}),
         0,
       );
     });

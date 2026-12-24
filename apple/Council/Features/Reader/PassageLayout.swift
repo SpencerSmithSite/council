@@ -180,16 +180,24 @@ struct PassageLayout {
     /// there.
     static func displayRange(ofContent range: Range<Int>, passage: SegmentedPassage,
                              ranges: [NSRange]) -> NSRange? {
-        for segment in passage.segments where ranges.indices.contains(segment.index) {
+        displayRanges(ofContent: range, passage: passage, ranges: ranges).first
+    }
+
+    /// All of `range`, a piece for each segment it runs through: a search's
+    /// phrase can begin in one verse and end in the next, with that verse's
+    /// number between them, which isn't part of it.
+    static func displayRanges(ofContent range: Range<Int>, passage: SegmentedPassage,
+                              ranges: [NSRange]) -> [NSRange] {
+        passage.segments.compactMap { segment -> NSRange? in
+            guard ranges.indices.contains(segment.index) else { return nil }
             let length = segment.text.utf16.count
             let contentStart = segment.end - length
             let start = max(range.lowerBound, contentStart)
             let end = min(range.upperBound, segment.end)
-            guard start < end else { continue }
+            guard start < end else { return nil }
             let displayStart = NSMaxRange(ranges[segment.index]) - length
             return NSRange(location: displayStart + start - contentStart, length: end - start)
         }
-        return nil
     }
 
     /// What VoiceOver says for a segment: "verse 4. In the beginning…" for a
@@ -315,9 +323,10 @@ enum PassageGeometry {
             storage.addAttribute(.backgroundColor, value: rendering.speakingColour, range: range)
         }
         for hit in rendering.found {
-            guard let range = PassageLayout.displayRange(ofContent: hit, passage: rendering.passage, ranges: ranges),
-                  NSMaxRange(range) <= storage.length else { continue }
-            storage.addAttribute(.backgroundColor, value: rendering.findColour, range: range)
+            for range in PassageLayout.displayRanges(ofContent: hit, passage: rendering.passage, ranges: ranges)
+            where NSMaxRange(range) <= storage.length {
+                storage.addAttribute(.backgroundColor, value: rendering.findColour, range: range)
+            }
         }
         storage.endEditing()
     }

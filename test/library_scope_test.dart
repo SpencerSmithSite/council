@@ -205,6 +205,13 @@ void main() {
       expect(open.map((r) => r['id']), contains(201));
     });
 
+    test('an empty scope answers nothing rather than from everything',
+        () async {
+      const nothing = LibraryScope(
+          kind: LibraryScopeKind.author, name: 'Nobody', sourceIds: []);
+      expect(await db.searchForRAG('what is grace?', within: nothing), isEmpty);
+    });
+
     test('a question naming another author stays inside the scope', () async {
       final calvin = LibraryScope.forAuthor('John Calvin', shelf())!;
       final rows = await db.searchForRAG(
