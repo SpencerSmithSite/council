@@ -130,7 +130,9 @@ def main():
         print("\nDry run. Pass --write to rekey the ledger in place.")
         return
 
-    LEDGER_PATH.write_text(json.dumps(after, indent=1) + "\n", encoding="utf-8")
+    part = LEDGER_PATH.with_name(LEDGER_PATH.name + ".part")
+    part.write_text(json.dumps(after, indent=1) + "\n", encoding="utf-8")
+    part.replace(LEDGER_PATH)
     print(f"\nWrote {LEDGER_PATH.name}  format {LEDGER_FORMAT}, "
           f"{len(after['sources'])} sources, id space {after['idSpace']}.")
     print("The next build compares against this. It should report id space "

@@ -20,9 +20,7 @@ division is too long to read as one passage.
 
 import argparse
 import difflib
-import json
 import re
-import subprocess
 import sys
 import time
 from datetime import date
@@ -34,6 +32,7 @@ import gutenberg_structure as structure  # noqa: E402
 import ingest_gutenberg as gutenberg  # noqa: E402
 from gutenberg_library_works import GROUPS, LEFT_OUT, WORKS  # noqa: E402,F401
 from gutenberg_structure import MAX, SMALL, TOKEN  # noqa: E402
+import units_file  # noqa: E402
 
 CACHE = gutenberg.ROOT / ".cache" / "gutenberg-library"
 DATA = gutenberg.ROOT / "tools" / "data"
@@ -77,15 +76,13 @@ def fetch(works):
         path = CACHE / f"{number}.txt"
         if path.exists():
             continue
-        result = subprocess.run(
+        result = units_file.download(
             ["curl", "-fsSL", "--max-time", "180", "--retry", "3", "-A", USER_AGENT,
-             f"https://www.gutenberg.org/cache/epub/{number}/pg{number}.txt"],
-            capture_output=True)
+             f"https://www.gutenberg.org/cache/epub/{number}/pg{number}.txt"], path)
         if result.returncode != 0:
             print(f"  FAILED  {number}: curl exit {result.returncode}", file=sys.stderr)
             continue
-        path.write_bytes(result.stdout)
-        print(f"  fetched {number} ({len(result.stdout):,} bytes)")
+        print(f"  fetched {number} ({path.stat().st_size:,} bytes)")
         time.sleep(gutenberg.DELAY_SECONDS)
 
 
@@ -533,7 +530,7 @@ def parse(groups):
             print(f"  {ids_of(work)[0]:<6} {record['title'][:62]:<64} {len(record['units']):>5} units "
                   f"{sum(len(u['content']) for u in record['units']):>10,} chars")
         path = DATA / f"{group}_units.json"
-        path.write_text(json.dumps(records, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        units_file.write(path, records, ensure_ascii=False)
         print(f"-> {path.name}: {len(records)} works, "
               f"{sum(len(r['units']) for r in records):,} units, "
               f"{path.stat().st_size / 1e6:.1f} MB\n")

@@ -27,19 +27,17 @@ the same way. Verse numbers are kept inline so a citation can still be located.
 import argparse
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
+
+import units_file
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "gutenberg" / "kjv10.txt"
 UNITS = ROOT / "tools" / "data" / "kjv_units.json"
 
 URL = "https://www.gutenberg.org/cache/epub/10/pg10.txt"
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 START = "*** START OF THE PROJECT GUTENBERG EBOOK"
 END = "*** END OF THE PROJECT GUTENBERG EBOOK"
@@ -159,9 +157,8 @@ def fetch():
         print(f"cached {CACHE}")
         return
     CACHE.parent.mkdir(parents=True, exist_ok=True)
-    result = subprocess.run(
-        ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, URL,
-         "-o", str(CACHE)], capture_output=True)
+    result = units_file.download(
+        ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, URL], CACHE)
     if result.returncode != 0:
         sys.exit(f"fetch failed: curl exit {result.returncode}")
     print(f"fetched {CACHE}")

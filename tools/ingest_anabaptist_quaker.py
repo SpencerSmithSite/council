@@ -49,21 +49,19 @@ imply the tradition is covered.
 """
 
 import argparse
-import json
 import re
 import sys
 import time
 import urllib.request
 from pathlib import Path
 
+import units_file
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "anabaptist_quaker"
 UNITS = ROOT / "tools" / "data" / "anabaptist_quaker_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 DELAY_SECONDS = 2.0
 
 START = re.compile(r"^\*\*\* START OF THE PROJECT GUTENBERG EBOOK.*$", re.M)
@@ -328,8 +326,7 @@ def parse():
 
     total_units = sum(len(r["units"]) for r in records)
     total_chars = sum(len(u["content"]) for r in records for u in r["units"])
-    UNITS.write_text(json.dumps(records, indent=2, ensure_ascii=False) + "\n",
-                     encoding="utf-8")
+    units_file.write(UNITS, records, ensure_ascii=False)
     print(f"\n{len(records)} works, {total_units:,} units, {total_chars:,} "
           f"characters -> {UNITS}")
 

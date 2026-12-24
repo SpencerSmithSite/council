@@ -39,22 +39,20 @@ import argparse
 import html
 import json
 import re
-import subprocess
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from html_text import drop_inline_tags, tidy_punctuation  # noqa: E402
+import units_file  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "summa"
 UNITS = ROOT / "tools" / "data" / "summa_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 # robots.txt disallows only /cgi-bin/ and /tmp/ and sets no crawl delay. One
 # second anyway: 611 pages is not a load worth imposing quickly.
@@ -92,8 +90,20 @@ WS_RE = re.compile(r"[ \t\r\f\v]+")
 
 # New Advent's page furniture, which sits inside the body and is not Aquinas.
 FURNITURE = re.compile(
-    r"(New Advent|Copyright © |Kevin Knight|Home\s+Encyclopedia|"
-    r"Fathers of the Church|Contact us|ADVERTISEMENT)", re.I)
+    r"Copyright © |Kevin Knight|Home\s+Encyclopedia|Contact us|ADVERTISEMENT")
+# Words the menu shares with the text. "The Fathers of the Church" is how St.
+# Thomas names them too, and looking for it anywhere in a line, in any case,
+# dropped whole paragraphs of his. In the menu it is all there is.
+MENU = re.compile(r"\W*(?:New Advent|Fathers of the Church|Home|Summa|Bible|"
+                  r"Library|Encyclopedia)\W*(?:\s+(?:New Advent|Fathers of the "
+                  r"Church|Home|Summa|Bible|Library|Encyclopedia)\W*)*", re.I)
+
+# Every page says which edition it is. The first of the two years is the one
+# that counts: the reprint of 1947 is only where the site took its copy from.
+EDITION = re.compile(r"Second\s+and\s+Revised\s+Edition,\s+1920")
+RIGHTS = ("Public domain in the US: translated by the Fathers of the English "
+          "Dominican Province, Second and Revised Edition, 1920, as the page "
+          "states")
 
 
 def page_id(part, question):
@@ -114,10 +124,9 @@ def fetch_all():
             if path.exists():
                 cached += 1
                 continue
-            result = subprocess.run(
+            result = units_file.download(
                 ["curl", "-fsSL", "--max-time", "60", "-A", USER_AGENT,
-                 url_for(part, question), "-o", str(path)],
-                capture_output=True)
+                 url_for(part, question)], path)
             if result.returncode != 0:
                 print(f"  FAILED {page_id(part, question)}: "
                       f"curl exit {result.returncode}", file=sys.stderr)
@@ -133,6 +142,41 @@ def clean(fragment):
     text = html.unescape(TAG_RE.sub(" ", drop_inline_tags(fragment)))
     text = tidy_punctuation(WS_RE.sub(" ", text))
     return re.sub(r"\s*\n\s*", "\n", text).strip()
+
+
+def wrong_articles(body, articles, held=0):
+    """What is wrong with the articles found on a page, or None if they are whole.
+
+    Every question's articles run 1, 2, 3 to its last, in that order and each
+    once. A page cut before its last heading still reads that way, so it is held
+    to what else says how many there are: the list of them at its top, where it
+    has one, and the count in the units file already reviewed (`held`). Only the
+    list: the articles themselves link to others, by number alone, and one
+    that names Article 72 doesn't promise 72 articles.
+    """
+    got = [a["article"] for a in articles]
+    headings = list(ARTICLE_RE.finditer(body))
+    headed = [int(re.match(r"Article\s+(\d+)", clean(m.group(1))).group(1))
+              for m in headings]
+    top = body[:headings[0].start()] if headings else body
+    listed = [int(n) for n in re.findall(r'href="#article(\d+)"', top, re.I)]
+    expected = list(range(1, max([held, *headed, *listed]) + 1))
+    if got == headed == expected:
+        return None
+    absent = [n for n in expected if n not in got]
+    if absent:
+        return f"article {', '.join(map(str, absent))} is missing"
+    return f"its articles run {', '.join(map(str, headed))}"
+
+
+def held_articles(path):
+    """{(part title, question): articles} in a units file already reviewed."""
+    if not path.exists():
+        return {}
+    return Counter(
+        (document["title"], int(re.match(r"Q(\d+) A\d+\.", unit["title"]).group(1)))
+        for document in json.loads(path.read_text(encoding="utf-8"))
+        for unit in document["units"])
 
 
 def parse_page(body, part_name, question):  # noqa: ARG001
@@ -162,7 +206,8 @@ def parse_page(body, part_name, question):  # noqa: ARG001
 
         # Drop the trailing page furniture on the last article.
         lines = [line for line in text.split("\n")
-                 if line.strip() and not FURNITURE.search(line)]
+                 if line.strip() and not FURNITURE.search(line)
+                 and not MENU.fullmatch(line)]
         text = "\n".join(lines).strip()
         if len(text) < 200:
             continue
@@ -186,7 +231,8 @@ def main():
         fetch_all()
         return
 
-    documents = []
+    documents, incomplete = [], []
+    held = held_articles(UNITS)
     for part, part_name, count, source_title in PARTS:
         units, sequence, skipped = [], 0, []
 
@@ -197,10 +243,17 @@ def main():
                 continue
 
             body = path.read_text(encoding="utf-8", errors="replace")
+            if not EDITION.search(TAG_RE.sub(" ", body)):
+                sys.exit(f"REFUSED {page_id(part, question)}: the page does not "
+                         f"say it is the edition of 1920, which is what puts the "
+                         f"translation in the public domain")
             question_title, articles = parse_page(body, part_name, question)
             if not articles:
                 skipped.append(question)
                 continue
+            wrong = wrong_articles(body, articles, held.get((source_title, question), 0))
+            if wrong:
+                incomplete.append(f"{part_name}, question {question}: {wrong}")
 
             for article in articles:
                 sequence += 1
@@ -216,29 +269,32 @@ def main():
         chars = sum(len(u["content"]) for u in units)
         print(f"{source_title:38} {len(units):5} articles  {chars / 1e6:6.2f} M"
               f"{'  skipped ' + str(len(skipped)) if skipped else ''}")
-        if skipped:
-            print(f"    questions with nothing parsed: {skipped[:12]}"
-                  f"{'...' if len(skipped) > 12 else ''}")
-        if not units:
-            sys.exit(f"REFUSED {source_title}: parsed nothing")
+        incomplete += [f"{part_name}, question {question}: no articles" for question in skipped]
 
         documents.append({
             "title": source_title,
             "date": "1265-1274",
             "tradition": "Catholic",
             "kind": "Treatise",
-            "url": f"https://www.newadvent.org/summa/",
-            "rights": "Public domain (Benziger Bros. edition, 1947)",
+            "url": "https://www.newadvent.org/summa/",
+            "rights": RIGHTS,
             "collection": "New Advent",
             "author": "Thomas Aquinas",
             "editor": "",
             "units": units,
         })
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    with open(UNITS, "w") as handle:
-        json.dump(documents, handle, indent=2)
-        handle.write("\n")
+    # All 611 questions have articles, and each question's are numbered without a
+    # gap, so there is no exception to make. ALLOW_FEWER is about a text that was
+    # trimmed on purpose; it does not let a part of the Summa go missing.
+    if incomplete:
+        for line in incomplete[:20]:
+            print(f"    {line}", file=sys.stderr)
+        sys.exit(f"REFUSED: {len(incomplete)} questions are missing, incomplete or out of order. "
+                 f"Nothing was written. Run fetch again; if a page is wrong, delete "
+                 f"it from {CACHE} first.")
+
+    units_file.write(UNITS, documents)
     print(f"\nWrote {UNITS}")
 
 

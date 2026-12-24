@@ -758,7 +758,11 @@ only assert. The rights were never the problem; the transcription always was.
   replies — and not a chapter list. That check matters here specifically,
   because two sources already in the corpus turned out to hold New Advent index
   pages rather than text.
-- **Council of Trent** — already ingested. **Vatican I** — **ingested
+- **Council of Trent** — already ingested, but for Session 22 (the sacrifice of
+  the Mass), whose heading the scan misprints. Found on 2026-12-22 in the same
+  scan, the 1888 reprint of Waterworth's 1848 translation, and parsed as a work of its own, so that no later
+  passage of Trent changes its id; it goes in with the text corrections of that
+  day. **Vatican I** — **ingested
   2026-08-30** from English Wikisource, `ingest_wikisource.py`: the dogmatic
   constitutions *Dei Filius* and *Pastor Aeternus* as their prologues and
   chapters, the definition of papal infallibility among them. *Petri

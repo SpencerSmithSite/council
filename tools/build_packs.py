@@ -58,6 +58,7 @@ import json
 import re
 import shutil
 import sqlite3
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -71,6 +72,10 @@ CONFIG_PATH = ROOT / "tools" / "data" / "packs.json"
 CATALOGUE_PATH = ROOT / "assets" / "pack_catalogue.json"
 MIGRATIONS_PATH = ROOT / "assets" / "unit_id_migrations.json"
 LEDGER_PATH = ROOT / "tools" / "data" / "id_ledger.json"
+
+# Set by --unpublished: see `baseline`.
+UNPUBLISHED = False
+
 DIST = ROOT / "dist" / "packs"
 
 # Which model produced every vector in these packs, and therefore which model a
@@ -554,8 +559,28 @@ def packed_columns(conn):
     }
 
 
+def baseline(path):
+    """The JSON at `path` as the last published build left it.
+
+    That is the file itself, except under --unpublished. A build writes its
+    ledger and migrations over the ones readers' packs came from; when it is
+    then not published, the next build would measure itself against packs nobody
+    has, and raise the id space for ids that never went out. The committed copy
+    is the last one that did.
+    """
+    if not UNPUBLISHED:
+        return json.loads(path.read_text(encoding="utf-8"))
+    shown = subprocess.run(
+        ["git", "-C", str(ROOT), "show", f"HEAD:{path.relative_to(ROOT).as_posix()}"],
+        capture_output=True)
+    if shown.returncode != 0:
+        sys.exit(f"--unpublished needs the committed {path.name}: "
+                 f"{shown.stderr.decode(errors='replace').strip()}")
+    return json.loads(shown.stdout)
+
+
 def read_ledger():
-    """The previous build's ledger, or None if there has never been one.
+    """The ledger of the packs readers have, or None if there has never been one.
 
     Fails closed on a format it does not recognise. That matters more than it
     looks: an unreadable baseline makes every key look new, every settled source
@@ -565,7 +590,7 @@ def read_ledger():
     """
     if not LEDGER_PATH.exists():
         return None
-    ledger = json.loads(LEDGER_PATH.read_text(encoding="utf-8"))
+    ledger = baseline(LEDGER_PATH)
     if ledger.get("format") != LEDGER_FORMAT:
         sys.exit(
             f"{LEDGER_PATH.name} is format {ledger.get('format', 1)}; this build "
@@ -574,7 +599,16 @@ def read_ledger():
     return ledger
 
 
-def check_id_space(conn):
+def vanished_sources(before, after):
+    """Works the last build had and this one has neither kept nor replaced
+    (one whose replacement can't be told counts too): [(source id, title)]. A withdrawal looks like this, and so does a load that
+    went wrong, so it has to be said which it is."""
+    replaced = replacement_sources(before["sources"], after["sources"])
+    return [(key, entry["title"]) for key, entry in before["sources"].items()
+            if key not in after["sources"] and replaced.get(key) is None]
+
+
+def check_id_space(conn, assignment=None):
     """Decide this build's id-space number, and say why it is what it is.
 
     A source is *settled* if it sits entirely at or below the previous build's
@@ -588,13 +622,21 @@ def check_id_space(conn):
       moved     a source changed its unit ID range or was loaded under a new source ID
       rewritten a source kept its ids and changed its text
       occupied  new content landed on ids the previous build had already used
+      regrouped a source went from one fragment to another
 
     The first two are what a careless rebuild does. The third is what reusing
     freed ids does, and it is the genuinely dangerous one: the reader's copy
     would keep the old text under an id the new pack expects to insert, and the
-    merge fails on a primary-key collision halfway through.
+    merge fails on a primary-key collision halfway through. The last is the same
+    collision by another road: a reader who has the old fragment and adds the new
+    one is given the same rows twice.
+
+    `assignment` is each source's fragment, recorded beside its ids.
     """
     now = current_ledger(conn)
+    for sid, fragment in (assignment or {}).items():
+        if str(sid) in now["sources"]:
+            now["sources"][str(sid)]["fragment"] = fragment
     before = read_ledger()
 
     if before is None:
@@ -605,7 +647,7 @@ def check_id_space(conn):
     was = before["sources"]
     replacements = replacement_sources(was, now["sources"])
     moved = [f"{was[key]['title']} (source {key})" for key in replacements]
-    rewritten, occupied = [], []
+    rewritten, occupied, regrouped = [], [], []
 
     def label(key, entry):
         """What to call a faulting source in the report.
@@ -626,10 +668,17 @@ def check_id_space(conn):
         same_ids = (old["min"], old["max"], old["count"]) == (
             entry["min"], entry["max"], entry["count"])
         same_text = old["hash"] == entry["hash"]
+        if old.get("fragment", entry.get("fragment")) != entry.get("fragment"):
+            regrouped.append(f"{label(key, entry)}  {old['fragment']} -> "
+                             f"{entry['fragment']}")
         if same_ids and same_text:
             continue
         if same_ids and not same_text:
             rewritten.append(label(key, entry))
+
+    if assignment and not any("fragment" in entry for entry in was.values()):
+        print("  (the ledger records no fragments yet, so works that changed "
+              "fragment cannot be checked on this build)")
 
     # A table the previous build did not carry is no fault: an app that predates
     # it never names it in its merge, so it is not read. A table both builds
@@ -647,7 +696,7 @@ def check_id_space(conn):
             reshaped.append(f"{table}  ({change or 'reordered'})")
 
     faults = [("moved", moved), ("rewritten", rewritten), ("occupied", occupied),
-              ("reshaped", reshaped)]
+              ("regrouped", regrouped), ("reshaped", reshaped)]
     if not any(items for _, items in faults):
         space = before.get("idSpace", ID_SPACE_START)
         print(f"id space: {space} (unchanged — this build only appends, so its "
@@ -666,24 +715,83 @@ def check_id_space(conn):
     return space, now
 
 
+def report_vanished(before, after, removed):
+    """Prints the works that have gone without being named in `removed`, and
+    returns whether there are any."""
+    gone = [(key, title) for key, title in vanished_sources(before, after)
+            if key not in removed] if before else []
+    if gone:
+        print(f"\n{len(gone)} works in the last build are not in this one:")
+        for key, title in gone[:20]:
+            print(f"    {title[:56]}  (source {key})")
+        print("If they were taken out on purpose, pass --removed "
+              + ",".join(key for key, _ in gone))
+    return bool(gone)
+
+
+def unwithdrawn_fragments(by_fragment, withdrawn):
+    """Fragments the last build published that hold nothing now and aren't
+    withdrawn. The apps keep a fragment that is merely missing, so its text would
+    stay on readers' devices for good."""
+    if not CATALOGUE_PATH.exists():
+        return []
+    published = baseline(CATALOGUE_PATH).get("fragments", {})
+    return sorted(set(published) - {f for f, held in by_fragment.items() if held}
+                  - {w["id"] for w in withdrawn})
+
+
+def regrouped_sources(before, after):
+    """Works that went from one fragment to another."""
+    return [key for key, entry in after["sources"].items()
+            if (old := before["sources"].get(key)) and "fragment" in old
+            and old["fragment"] != entry.get("fragment")]
+
+
+def rewritten_sources(before, after):
+    """Works that kept their ids and changed their text."""
+    return [key for key, entry in after["sources"].items()
+            if (old := before["sources"].get(key)) and old["hash"] != entry["hash"]]
+
+
 def prepare_migrations(conn, before, after, id_space, previous_path):
+    """The transition the apps need out of the last id space, if any.
+
+    One with no moves in it is still needed when works changed fragment: it is
+    what makes an app put its library back to the bundled one. Without that, a
+    reader who has the old fragment is given the same rows twice by the new one.
+    """
     if before is None:
         return None
     replacements = replacement_sources(before["sources"], after["sources"])
-    if not replacements:
-        return None
+    # With the published corpus to hand, works corrected in place are looked at
+    # too: a passage that is now under another's id stops the build.
+    looked_at = {**({key: key for key in rewritten_sources(before, after)}
+                    if previous_path else {}), **replacements}
+
+    def unmoved():
+        return add_transition(before, id_space, []) if regrouped_sources(before, after) else None
+
+    if not looked_at:
+        return unmoved()
     if previous_path is None:
         sys.exit("Reassigned unit ids need --previous-db pointing to the corpus matching the published ledger")
     with sqlite3.connect(previous_path.resolve().as_uri() + "?mode=ro", uri=True) as previous:
         snapshot = current_ledger(previous)
-        if any(snapshot["sources"].get(key) != before["sources"][key] for key in replacements):
+        # A corpus on its own doesn't say which fragment a work was put in.
+        recorded = {key: {field: value for field, value in before["sources"][key].items()
+                          if field != "fragment"} for key in looked_at}
+        if any(snapshot["sources"].get(key) != recorded[key] for key in looked_at):
             sys.exit("--previous-db does not match the published ledger for the affected works")
         try:
-            entries = migration_entries(previous, conn, before["sources"], replacements,
+            entries = migration_entries(previous, conn, before["sources"], looked_at,
                                         before["maxUnitId"])
         except ValueError as error:
             sys.exit(str(error))
-    data = json.loads(MIGRATIONS_PATH.read_text(encoding="utf-8"))
+    return add_transition(before, id_space, entries) if replacements else unmoved()
+
+
+def add_transition(before, id_space, entries):
+    data = baseline(MIGRATIONS_PATH)
     start = before.get("idSpace", ID_SPACE_START)
     transition = {"fromIdSpace": start, "toIdSpace": id_space, "units": entries}
     for prior in data["transitions"]:
@@ -700,7 +808,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true", help="build the packs")
     parser.add_argument("--previous-db", type=Path, help="published corpus for matching reassigned units")
+    parser.add_argument("--removed", type=lambda ids: set(ids.split(",")), default=set(),
+                        metavar="IDS", help="source ids taken out on purpose, comma-separated")
+    parser.add_argument("--unpublished", action="store_true",
+                        help="the last build was never published: measure against the "
+                             "committed ledger, not the one it left")
     args = parser.parse_args()
+    global UNPUBLISHED
+    UNPUBLISHED = args.unpublished
 
     if not DB_PATH.exists():
         sys.exit(f"No corpus at {DB_PATH}")
@@ -739,13 +854,24 @@ def main():
         # reach readers without an app release is the thing worth knowing
         # *before* spending ten minutes compressing 74 MB.
         print()
-        check_id_space(conn)
+        _, now = check_id_space(conn, assignment)
+        report_vanished(read_ledger(), now, args.removed)
+        for fragment in unwithdrawn_fragments(by_fragment, withdrawn):
+            print(f"\n{fragment} holds nothing now: list it under `withdrawn` in "
+                  f"packs.json.")
         print("\nDry run. Pass --write to build.")
         return
 
     previous = read_ledger()
     published_space = (previous or {}).get("idSpace", ID_SPACE_START)
-    id_space, ledger = check_id_space(conn)
+    id_space, ledger = check_id_space(conn, assignment)
+    if report_vanished(previous, ledger, args.removed):
+        sys.exit("Nothing was built.")
+    emptied = unwithdrawn_fragments(by_fragment, withdrawn)
+    if emptied:
+        sys.exit(f"{', '.join(emptied)} were published and hold nothing now. The "
+                 f"apps only remove a fragment listed under `withdrawn` in "
+                 f"packs.json. Nothing was built.")
     migrations = prepare_migrations(conn, previous, ledger, id_space, args.previous_db)
 
     DIST.mkdir(parents=True, exist_ok=True)
@@ -833,7 +959,9 @@ def main():
         MIGRATIONS_PATH.write_text(json.dumps(migrations, indent=2, ensure_ascii=False) + "\n",
                                    encoding="utf-8")
         print(f"Wrote {MIGRATIONS_PATH.name} for the app bundle")
-    LEDGER_PATH.write_text(json.dumps(ledger, indent=1) + "\n", encoding="utf-8")
+    part = LEDGER_PATH.with_name(LEDGER_PATH.name + ".part")
+    part.write_text(json.dumps(ledger, indent=1) + "\n", encoding="utf-8")
+    part.replace(LEDGER_PATH)
 
     total = sum(f["bytes"] for f in manifest["fragments"])
     naive = sum(

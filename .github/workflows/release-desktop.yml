@@ -43,7 +43,10 @@ jobs:
     if: inputs.platforms != 'linux'
     runs-on: windows-latest
     steps:
+      # The code the release was tagged at, not whatever the branch has now.
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
 
       - uses: subosito/flutter-action@v2
         with:
@@ -114,6 +117,8 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
 
       - name: Install build and packaging dependencies
         run: |

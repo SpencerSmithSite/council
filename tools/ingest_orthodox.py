@@ -56,24 +56,20 @@ it, not an anonymous web page.
 
 import argparse
 import html
-import json
 import re
 import statistics
-import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from html_text import drop_inline_tags  # noqa: E402
+import units_file  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "orthodox"
 UNITS = ROOT / "tools" / "data" / "orthodox_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 # --- sources -----------------------------------------------------------------
 
@@ -173,15 +169,12 @@ def fetch():
     CACHE.mkdir(parents=True, exist_ok=True)
     for name, url in FILES.items():
         path = CACHE / name
-        if path.exists():
+        if units_file.is_whole(path):
             print(f"  cached   {name:<20} {path.stat().st_size:>10,} bytes")
             continue
         print(f"  fetching {name:<20} {url}")
-        result = subprocess.run(
-            ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, url,
-             "-o", str(path)],
-            capture_output=True,
-        )
+        result = units_file.download(
+            ["curl", "-fsSL", "--max-time", "300", "-A", USER_AGENT, url], path)
         if result.returncode != 0:
             sys.exit(f"  FAILED {name}: curl exit {result.returncode}")
         print(f"           {'':<20} {path.stat().st_size:>10,} bytes")
@@ -596,9 +589,14 @@ def parse_book_of_needs(text):
     end = GUTENBERG_END.search(text)
     if not start:
         sys.exit("Book of Needs: no Gutenberg start marker — refusing to ingest")
+    if not end:
+        # Without it the last of the appendix may be cut off mid-sentence, and
+        # every chapter is still there to be counted.
+        sys.exit("Book of Needs: no Gutenberg end marker, so the text may stop "
+                 "short — refusing to ingest; run fetch again")
     if not re.search(r"public domain", text, re.I):
         sys.exit("Book of Needs: no public-domain statement — refusing to ingest")
-    body = text[start.end(): end.start() if end else len(text)]
+    body = text[start.end():end.start()]
 
     marks = list(CHAPTER.finditer(body))
     numerals = [m.group(1) for m in marks]
@@ -679,8 +677,7 @@ def parse():
         print(f"  {record['title'][:52]:<54} {len(record['units']):>4} units  "
               f"{chars:>9,} chars")
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

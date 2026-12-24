@@ -19,27 +19,46 @@ standard English text, and old enough to be unambiguously public domain.
 """
 
 import argparse
-import json
 import re
 import subprocess
 import sys
 import time
 from pathlib import Path
 
+import units_file
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "gutenberg"
 UNITS = ROOT / "tools" / "data" / "gutenberg_units.json"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 DELAY_SECONDS = 2.0
 
 # Gutenberg wraps every text in these markers; everything outside is licence
 # boilerplate and must not reach the corpus.
 START_RE = re.compile(r"\*\*\*\s*START OF TH(?:E|IS) PROJECT GUTENBERG EBOOK.*?\*\*\*", re.I)
 END_RE = re.compile(r"\*\*\*\s*END OF TH(?:E|IS) PROJECT GUTENBERG EBOOK.*?\*\*\*", re.I)
+
+# What volunteers added after the work and before that END marker: the older
+# files' own sign-off, the transcriber's notes, the credit for the cover. It
+# reads as the work's last words if it is left in.
+END_MATTER = re.compile(
+    r"^\W*(?:End of (?:the |this )?Project Gutenberg"
+    r"|Transcriber[s'’]{0,2} notes?\b[ \t]*[:.]?[ \t]*$"
+    # The same notes where the volunteer gave them no heading: this sentence whole.
+    r"|Variations\s+in\s+spelling,\s+punctuation\s+and\s+hyphenation\s+have\s+been"
+    r"\s+retained\s+except\s+in\s+obvious\s+cases\s+of\s+typographical\s+error\."
+    r"|The cover for the e-?book version of this book was created by"
+    r"|This text was translated in \d{4}[^.]*Project\s+Wittenberg"
+    r"|<pre id=.pg-footer)", re.M | re.I)
+
+# Rules, and marks for pictures the text does not carry, left at the very end
+# once that is gone.
+ORNAMENT = re.compile(r"(?:\s|\*|_{3,}|\[Illustration[^\]]*\])+\Z")
+
+# Control characters no text has a use for. Where a file has them, they are
+# Windows-1252 bytes that were read as Latin-1: 0x92 was an apostrophe.
+CONTROL = re.compile(r"[\x80-\x9f]")
 
 CHUNK_TARGET = 2200
 
@@ -81,6 +100,9 @@ WORKS = [
         "date": "1529",
         "tradition": "Lutheran",
         "kind": "Catechism",
+        # Another translation than the other three: Project Wittenberg's, made in
+        # 1994 and revised to 2004, and released by the translator.
+        "released_by": "Robert E. Smith",
         # Structured by commandment and article of the creed, not by number.
         "unit_re": r"^(The (?:First|Second|Third|Fourth|Fifth|Sixth|Seventh|"
                    r"Eighth|Ninth|Tenth) (?:Commandment|Article|Petition))\s*$",
@@ -104,7 +126,7 @@ def to_int(value):
 def fetch(works=WORKS):
     for work in works:
         path = CACHE / f"{work['id']}.txt"
-        if path.exists():
+        if units_file.is_whole(path):
             print(f"  cached  {work['title']} ({path.stat().st_size:,} bytes)")
             continue
         result = subprocess.run(
@@ -128,7 +150,47 @@ def body_of(text, work_id):
     end = END_RE.search(text)
     if not start:
         raise SystemExit(f"{work_id}: no Gutenberg start marker — refusing to ingest")
-    return text[start.end(): end.start() if end else len(text)]
+    if not end:
+        # The licence is after it, and so is the end of a download cut short.
+        raise SystemExit(f"{work_id}: no Gutenberg end marker — refusing to ingest")
+    return text[start.end():end.start()]
+
+
+def repair_control_characters(text, work):
+    """`text` with each character from U+0080 to U+009F as the one it was in
+    Windows-1252: an apostrophe, a quotation mark, a dash.
+
+    One character for one, so nothing after it moves, and nothing else changes.
+    Five of the 32 mean nothing there. One of those has another cause, so it is
+    refused and not guessed at.
+    """
+    def repaired(match):
+        try:
+            return bytes([ord(match.group())]).decode("cp1252")
+        except UnicodeDecodeError:
+            at = match.start()
+            around = " ".join(text[max(0, at - 40):at + 40].split())
+            raise SystemExit(
+                f"{work}: U+{ord(match.group()):04X} on line "
+                f"{text.count(chr(10), 0, at) + 1} is no Windows-1252 character "
+                f"({around!r}): refusing to ingest") from None
+
+    return CONTROL.sub(repaired, text)
+
+
+def cut_end_matter(body):
+    """`body` without what the volunteers wrote after the work.
+
+    Looked for in the last fifth only: a note further in belongs to the page it
+    is on, and cutting there would lose the rest of the work.
+    """
+    found = END_MATTER.search(body, len(body) * 4 // 5)
+    if not found:
+        return body
+    cut = body[found.start():]
+    print(f"  left out, after the work: {len(cut):,} characters from "
+          f"{' '.join(cut.split())[:60]!r}")
+    return ORNAMENT.sub("\n", body[:found.start()])
 
 
 def assert_public_domain(text, work_id):
@@ -223,9 +285,17 @@ def split_oversized(units):
 
 
 def parse_work(work, text):
-    body = body_of(text, work["id"])
+    body = cut_end_matter(body_of(text, work["id"]))
     rights = assert_public_domain(text, work["id"])
     translator = translator_of(text)
+    if "released_by" in work:
+        # Not the Bente and Dau translation, so not its date either.
+        translator = work["released_by"]
+        if not re.search(r"placed\s+in\s+the\s+public\s+domain\s+by\s+him", text):
+            raise SystemExit(f"{work['id']}: the translator's release is not in "
+                             f"the file — refusing to ingest")
+        rights = (f"Placed in the public domain by its translator, {translator}, "
+                  f"as the file states")
 
     marks = list(re.compile(work["unit_re"], re.M).finditer(body))
     units = []
@@ -276,8 +346,7 @@ def parse():
         print(f"  {record['title']:<42} {len(record['units']):>4} units  "
               f"{chars:>8,} chars  ({record['translator'] or 'translator not stated'})")
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

@@ -41,7 +41,6 @@ digitised anywhere found.
 """
 
 import argparse
-import json
 import re
 import subprocess
 import sys
@@ -53,6 +52,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import ingest_gutenberg as pg  # noqa: E402
 import ingest_reformation as ccel  # noqa: E402
+import units_file  # noqa: E402
 
 CACHE = ROOT / ".cache" / "brethren"
 UNITS = ROOT / "tools" / "data" / "brethren_units.json"
@@ -124,19 +124,32 @@ AUTHOR_OF = {
 
 # Gutenberg's older files sign off in prose — "End of Project Gutenberg's Notes
 # on the Book of Leviticus, by C. H. Mackintosh" — *before* the `***` marker
-# that `ingest_gutenberg.body_of` cuts at, so the sign-off survives into the
-# last unit. Two of the seventeen works ended that way.
-SIGN_OFF = re.compile(r"^End of (?:the )?Project Gutenberg.*$", re.I | re.M)
-
-# And they open with the volunteer's credit, which is not part of the work.
+# that `ingest_gutenberg.body_of` cuts at, and most of these print the
+# transcriber's own notes there too. `ingest_gutenberg.cut_end_matter` takes
+# both off. They also open with the volunteer's credit, which is not part of the work.
 PRODUCED_BY = re.compile(r"\A\s*Produced by[^\n]*\n+", re.I)
+
+
+# Project Gutenberg replaced these late in 2026 with plain ASCII versions: "L5"
+# for "£5", "Mueller" for "Müller". Each has pounds in the work itself in the
+# version downloaded on 30 August 2026, and none in the later one.
+PLAINER_SINCE = {20379, 22034, 20245, 24293}
+
+
+def assert_not_plainer(work_id, title, body):
+    """Refuse the later version. It has as many passages as the good one, so
+    nothing else would notice that it had taken the place of a better text."""
+    if work_id in PLAINER_SINCE and "£" not in body:
+        raise SystemExit(
+            f"REFUSED {work_id}.txt, {title}: this is Project Gutenberg's plainer "
+            f"version, which has lost its £ signs and accents. Use the file "
+            f"downloaded on 30 August 2026: put it in {CACHE} and parse again, "
+            f"without fetching.")
 
 
 def trimmed(body):
     """The work, with Gutenberg's own opening and closing lines removed."""
-    body = PRODUCED_BY.sub("", body)
-    sign_off = SIGN_OFF.search(body)
-    return body[:sign_off.start()] if sign_off else body
+    return pg.cut_end_matter(PRODUCED_BY.sub("", body))
 
 
 # Life dates, used as the work's date wherever the text does not state its own
@@ -172,7 +185,7 @@ def fetch():
     CACHE.mkdir(parents=True, exist_ok=True)
     for work_id, title, *_ in WORKS:
         path = CACHE / f"{work_id}.txt"
-        if path.exists():
+        if units_file.is_whole(path):
             print(f"  cached   {work_id:<7} {title[:52]}")
             continue
         result = subprocess.run(
@@ -198,10 +211,14 @@ def parse():
             skipped.append((work_id, title, "not fetched"))
             continue
 
-        text = path.read_text(encoding="utf-8", errors="replace")
+        # Parts 2 to 4 of Müller's Narrative have their apostrophes and dashes as
+        # control characters, which a reader sees as nothing at all.
+        text = pg.repair_control_characters(
+            path.read_text(encoding="utf-8", errors="replace"), f"{work_id} {title}")
         author = AUTHOR_OF[work_id]
         rights = rights_for(author, text, work_id)
         body = trimmed(pg.body_of(text, work_id))
+        assert_not_plainer(work_id, title, body)
 
         units = []
         if unit_re:
@@ -252,8 +269,7 @@ def parse():
         for work_id, title, why in skipped:
             print(f"    {work_id:<8} {title[:40]:<42} {why}")
 
-    UNITS.parent.mkdir(parents=True, exist_ok=True)
-    UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    units_file.write(UNITS, records)
     print(f"\n-> {UNITS}")
 
 

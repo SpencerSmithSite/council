@@ -49,16 +49,17 @@ import json
 import re
 import sys
 import zipfile
+from datetime import date
+from html import unescape
 from pathlib import Path
+
+import units_file
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "bibles"
 DATA = ROOT / "tools" / "data"
 
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
+USER_AGENT = units_file.USER_AGENT
 
 # The three translations this tool is expected to ingest, with the metadata the
 # corpus needs. `author` doubles as the packaging key: build_packs assigns these
@@ -357,17 +358,155 @@ def parse_book(usfm):
             yield number, "\n".join(lines)
 
 
-def check_licence(zf):
-    for name in zf.namelist():
-        if name.lower().endswith(("copr.htm", "copyright.htm", "license.htm")):
-            body = zf.read(name).decode("utf-8", "replace").lower()
-            if "public domain" in body or "creative commons" in body:
-                return True
-            print(f"  WARNING: {name} does not state public domain / CC; "
-                  f"check the licence before shipping.", file=sys.stderr)
-            return False
-    print("  WARNING: no copyright file found in the zip.", file=sys.stderr)
-    return False
+# What a licence page may call its own text, besides its name. Anything else in the
+# subject ("The illustrations", "The original text", "Parts of it") is another
+# thing, or not the whole of this one.
+OWN_TEXT = re.compile(r"bible|translation|version|text|edition")
+FILLER = set("this the our holy bible translation version text edition of in into from "
+             "english modern god's word scripture scriptures entire whole complete".split())
+HEADING = set("copyright licence license notice information statement and".split())
+MONTHS = ("january february march april may june july august september october november "
+          "december").split()
+DATE = (r"(?:(?:(?P<day>\d{1,2})(?:st|nd|rd|th)?(?: of)? )?(?P<month>" + "|".join(MONTHS) + r")"
+        r"(?: (?P<day_after>\d{1,2})(?:st|nd|rd|th)?)?,? )?(?P<year>\d{4})")
+GIVEN = re.compile(
+    r"(?P<of>.+?) (?:is|are)(?: not copyrighted,? and is)?(?: now| entirely| also)? in the public domain"
+    r"(?: worldwide| everywhere)?|"
+    r"(?P<by>.+?) (?:is|are|was|were|has been|have been)(?: now| hereby| entirely| also)?"
+    r" (?:dedicated|released|placed|given|committed)(?: (?:fully|wholly|entirely|freely))? (?:to|in|into)"
+    rf" the public domain(?: worldwide| everywhere)?(?: (?:as of|on|since|in) {DATE})?")
+# "The World English Bible is a Public Domain (no copyright) translation of the Holy Bible."
+IS_ONE = re.compile(r"(?P<of>.+?) is an? public domain (?:no copyright )?(?:modern |english )*"
+                    r"(?:bible|translation|version|text|edition)(?: of the (?:holy )?bible)?")
+# What a page may say beside that. Somebody has read each of these and found that it
+# takes nothing back, and each has a test. NAME is any of the edition's own names.
+ALSO_SAID = (
+    r"(?:that|this) means that it is not copyrighted",
+    r"you (?:do not|don't) need to ask for permission to copy it",
+    r"all we ask is that if you change the actual text(?: of (?:the )?NAME)? in any way, "
+    r"you not call the result (?:the )?NAME(?: any more)?",
+    r"(?:the holy bible, )?(?:NAME,? )+is produced in cooperation with bible hub, discovery bible, "
+    r"openbible\.com,? and the berean bible translation committee",
+)
+BLOCK_END = re.compile(r"</?(?:p|h\d|div|li|ul|ol|table|tr|t[dh]|title|br|hr|section|blockquote)\b[^>]*>",
+                       re.I)
+
+
+def has_come(said):
+    """Whether the DATE in a match is a real one and is past, or is today. A month or
+    a year given by itself has to be over, since it doesn't say when in it."""
+    if not said["year"]:
+        return True
+    today, year = date.today(), int(said["year"])
+    if not said["month"]:
+        return 0 < year < today.year
+    month, days = MONTHS.index(said["month"]) + 1, [d for d in (said["day"], said["day_after"]) if d]
+    if not days:
+        return 0 < year and (year, month) < (today.year, today.month)
+    try:
+        return len(days) == 1 and date(year, month, int(days[0])) <= today
+    except ValueError:
+        return False
+
+
+def without_names(subject, names):
+    for name in sorted((name.lower() for name in names), key=len, reverse=True):
+        subject = re.sub(rf"\b{re.escape(name)}\b", " ", subject)
+    return subject
+
+
+def is_only(words, known):
+    """Whether there is nothing in `words` but `known` ones, figures included."""
+    return set(re.sub(r"[,:]", " ", words).split()) <= known
+
+
+def is_own_text(subject, names, by_name=False):
+    """Whether the subject of a sentence is the text itself, by name or (unless
+    `by_name`) as "this translation", and nothing beside it."""
+    rest = without_names(subject, names)
+    named = rest != subject
+    return ((named or not by_name and bool(OWN_TEXT.search(subject)))
+            and is_only(rest, FILLER))
+
+
+def unread(page, names=()):
+    """What keeps a licence page from giving its own text to the public domain:
+    the sentences nobody has read yet, and a line saying so if nothing gives it.
+
+    It has to be plainly said that the text (one of `names`, or "this Bible") is
+    in the public domain or has been given to it. "Public Domain" by itself says
+    so only right under the edition's own name. And every other sentence has to
+    be a heading or one of ALSO_SAID. A list of the words that take a gift back
+    never ends ("Commercial use is prohibited", "This claim is disputed"), so
+    whatever isn't known to be harmless is for a person to read.
+    """
+    words = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", page)
+    words = unescape(re.sub(r"<[^>]+>", " ", BLOCK_END.sub(" . ", words)))
+    words = re.sub(r"[\u2018\u2019]", "'", words)
+    words = re.sub(r"[()\[\]\"*\u201c\u201d\u2122\u00ae]", " ", words)
+    words = re.sub(r"\s+", " ", words).lower()
+    name = "|".join(re.escape(name.lower()) for name in sorted(names, key=len, reverse=True))
+    also_said = [re.compile(said.replace("NAME", f"(?:{name})")) for said in ALSO_SAID
+                 if name or "NAME" not in said]
+
+    def gives(sentence, above):
+        bare = re.fullmatch(r"(it is )?(?:in the )?public domain", sentence)
+        if bare:
+            return is_own_text(above, names, by_name=not bare[1])
+        if said := GIVEN.fullmatch(sentence):
+            return is_own_text(said["of"] or said["by"], names) and has_come(said)
+        said = IS_ONE.fullmatch(sentence)
+        return bool(said) and is_own_text(said["of"], names)
+
+    given, strange, above = False, [], ""
+    for sentence in re.split(r"[.!?;](?=\s|$)", words):
+        sentence = re.sub(r"\s+", " ", sentence).replace(" ,", ",").strip(" ,:")
+        if not sentence:
+            continue
+        if gives(sentence, above):
+            given = True
+        elif not (is_only(without_names(sentence, names), FILLER | HEADING)
+                  or any(said.fullmatch(sentence) for said in also_said)):
+            strange.append(sentence)
+        above = sentence
+    return strange if given else [*strange, "(nothing says the text is in the public domain)"]
+
+
+def states_public_domain(page, names=()):
+    """Whether a licence page gives its own text to the public domain, and says
+    nothing else that hasn't been read."""
+    return not unread(page, names)
+
+
+def refuse(name, faults):
+    sys.exit(f"REFUSED: {name} doesn't say the text is in the public domain, plainly and "
+             f"with nothing beside it that nobody has read, which is what EDITIONS records "
+             f"for it. Read the page. Where it does say so, add what is harmless here to "
+             f"ALSO_SAID, with a test:\n" + "\n".join(f"  - {fault}" for fault in faults))
+
+
+def names_of(ebible_id):
+    """What an edition is called, on a page of its own."""
+    meta = EDITIONS[ebible_id]
+    title = meta["title"].split(": ")[-1]
+    return {title, meta["author"], *re.findall(r"[A-Z]{3}", ebible_id.split("-")[-1].upper())}
+
+
+def check_licence(zf, names=()):
+    """Stop unless the zip's own licence page says what EDITIONS records.
+
+    Every edition here is recorded as public domain, so that is what the page
+    has to say: any other licence, Creative Commons included, would have to be
+    recorded as what it is.
+    """
+    pages = [n for n in zf.namelist()
+             if n.lower().endswith(("copr.htm", "copyright.htm", "license.htm"))]
+    if not pages:
+        sys.exit("REFUSED: the zip has no copyright page, so nothing says "
+                 "what its licence is.")
+    for name in pages:
+        if faults := unread(zf.read(name).decode("utf-8", "replace"), names):
+            refuse(name, faults)
 
 
 def build(ebible_id):
@@ -379,8 +518,16 @@ def build(ebible_id):
     units = []
     sequence = 0
     with zipfile.ZipFile(zip_path) as zf:
-        pd = (CACHE / f"{ebible_id}_terms.htm").exists() if "terms" in meta \
-            else check_licence(zf)
+        if "terms" in meta:
+            # The publisher's own page, saved by --fetch.
+            terms = CACHE / f"{ebible_id}_terms.htm"
+            if not terms.exists():
+                sys.exit(f"REFUSED: no saved terms page for {ebible_id}; run with --fetch.")
+            if faults := unread(terms.read_text(encoding="utf-8", errors="replace"),
+                                names_of(ebible_id)):
+                refuse(terms.name, faults)
+        else:
+            check_licence(zf, names_of(ebible_id))
         order = list(BOOKS)
 
         def place(name):
@@ -417,8 +564,7 @@ def build(ebible_id):
         sys.exit("REFUSED: parsed zero chapters; the USFM shape is unexpected.")
 
     chars = sum(len(u["content"]) for u in units)
-    print(f"  {len(units)} chapters, {chars / 1e6:.2f} M chars, "
-          f"licence-ok={pd}")
+    print(f"  {len(units)} chapters, {chars / 1e6:.2f} M chars")
 
     document = {
         "title": meta["title"],
@@ -436,7 +582,7 @@ def build(ebible_id):
     out = DATA / f"{ebible_id.replace('-', '_')}_units.json"
     DATA.mkdir(parents=True, exist_ok=True)
     import json
-    with open(out, "w") as handle:
+    with open(out, "w", encoding="utf-8") as handle:
         json.dump([document], handle, indent=2)
         handle.write("\n")
     print(f"  wrote {out}")

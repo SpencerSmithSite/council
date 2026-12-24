@@ -51,6 +51,19 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ### Fixes
 
+- **Council says when something couldn't be saved, and keeps what you had.** A
+  note, highlight, conversation or key stays as it was until its
+  replacement is safely stored, and you're told if it couldn't be. A note keeps
+  the last words you typed, whichever way you leave it.
+
+- **Read Aloud asks before using a cloud voice.** The first time, it says which
+  service the text would go to, and nothing is sent until you agree.
+
+- **The reader recovers.** A section that couldn't be read can be tried again.
+
+- **Keep the model up to date, turned off, means off.** The model then never
+  changes by itself, and a downloaded one is used only once it has been checked.
+
 - **Asking about Noah no longer means Noah Webster.** With Webster's, Young's,
   Darby's, the Geneva or the Berean Bible downloaded, an ordinary word such as
   "Noah", "young" or "Geneva" could make Ask look in that Bible alone. It now
