@@ -25,10 +25,15 @@ struct ContentDetailView: View {
         /// A bookmark or citation can outlive the passage it points at:
         /// corpus pruning removes units.
         case missing
+        /// The library couldn't be read just now, which says nothing about
+        /// whether the passage is in it.
+        case failed
     }
 
     @State private var phase: Phase = .loading
     @State private var selection = PassageSelection()
+    /// Counts reads of the marks, so an older one can't undo a newer.
+    @State private var marksRead = 0
     @State private var isBookmarked = false
 
     var body: some View {
@@ -66,11 +71,18 @@ struct ContentDetailView: View {
             .passageActions(selection)
             .passageBookmarkCommand(bookmarkCommand)
             .councilScreenBackground(grouped: true)
-            .task(id: model.library != nil) { await load() }
+            .task(id: LoadKey(ready: model.library != nil, revision: model.contentRevision)) { await load() }
             .task(id: model.annotationsRevision) { await reloadHighlights() }
             .task(id: model.bookmarksRevision) {
                 isBookmarked = model.bookmarks.isBookmarked(contentID)
             }
+    }
+
+    /// What the passage is read for: the library opening, or a collection
+    /// being added, updated or removed.
+    private struct LoadKey: Equatable {
+        let ready: Bool
+        let revision: Int
     }
 
     /// Bookmarks ▸ Add Bookmark, once the passage is loaded.
@@ -96,6 +108,14 @@ struct ContentDetailView: View {
             ContentUnavailableView(
                 "This Passage Is No Longer Available", systemImage: "text.badge.xmark",
                 description: Text("It may have been removed from the library. Saved links to it can be deleted."))
+        case .failed:
+            ContentUnavailableView {
+                Label("Library Unavailable", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text("The library couldn't be read just now.")
+            } actions: {
+                Button("Try Again") { Task { await load() } }
+            }
         case .loaded(let section, let tags):
             passageList(section, tags: tags)
         }
@@ -104,7 +124,7 @@ struct ContentDetailView: View {
     private func passageList(_ section: LoadedSection, tags: [Tag]) -> some View {
         let unit = section.unit
         let source = PassageSource(unitID: unit.id, unitTitle: unit.title, sourceTitle: unit.sourceTitle,
-                                   passage: section.passage)
+                                   passage: section.passage, content: unit.content)
         return List {
             Section {
                 ProvenanceView(unit: unit)
@@ -191,23 +211,49 @@ struct ContentDetailView: View {
         do {
             async let unit = library.contentUnit(id: contentID)
             async let tags = library.tags(forUnit: contentID)
-            guard let row = try await unit else {
+            let row = try await unit
+            let found = (try? await tags) ?? []
+            guard !Task.isCancelled else { return }
+            guard let row else {
+                selection.clear()
                 phase = .missing
                 return
             }
             let passage = await Self.segment(row.content)
-            let highlights = await anchoredHighlights(row.content, passage) ?? []
-            phase = .loaded(LoadedSection(unit: row, passage: passage, highlights: highlights),
-                            tags: (try? await tags) ?? [])
+            marksRead += 1
+            let reading = marksRead
+            let read = await anchoredHighlights(row.content, passage)
+            guard !Task.isCancelled else { return }
+            var highlights = read ?? []
+            if case .loaded(let shown, _) = phase {
+                if shown.unit.content != row.content {
+                    // Verses chosen in wording that has since been corrected.
+                    selection.clear()
+                } else if read == nil {
+                    // The marks couldn't be read, but these are still right.
+                    highlights = shown.highlights
+                }
+            }
+            phase = .loaded(LoadedSection(unit: row, passage: passage, highlights: highlights), tags: found)
+            // Marked or cleared while this was reading.
+            if reading != marksRead { await reloadHighlights() }
         } catch {
-            phase = .missing
+            if Task.isCancelled { return }
+            // What is on screen can still be read.
+            if case .loaded = phase { return }
+            phase = .failed
         }
     }
 
     private func reloadHighlights() async {
+        marksRead += 1
+        let reading = marksRead
         guard case .loaded(var section, let tags) = phase, model.annotations != nil else { return }
         guard let highlights = await anchoredHighlights(section.unit.content, section.passage),
-              highlights != section.highlights else { return }
+              // A later read has the newer marks.
+              reading == marksRead, highlights != section.highlights,
+              // Text read again meanwhile came with marks of its own.
+              case .loaded(let shown, _) = phase, shown.unit.content == section.unit.content else { return }
         section.highlights = highlights
         phase = .loaded(section, tags: tags)
         selection.update(highlights: highlights, forUnit: contentID)

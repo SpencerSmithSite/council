@@ -1105,6 +1105,12 @@ struct LibraryScopePicker: View {
     @State private var works: [LibraryScope] = []
     @State private var failed = false
 
+    /// What the works are listed for: the library opening, or changing.
+    private struct LibraryKey: Equatable {
+        let content: Int
+        let ready: Bool
+    }
+
     var body: some View {
         NavigationStack {
             content
@@ -1123,7 +1129,7 @@ struct LibraryScopePicker: View {
                 }
                 .councilScreenBackground(grouped: true)
         }
-        .task(id: model.contentRevision) { await load() }
+        .task(id: LibraryKey(content: model.contentRevision, ready: model.library != nil)) { await load() }
         .presentationDetents([.medium, .large])
         #if os(macOS)
         .frame(minWidth: 440, idealWidth: 480, minHeight: 520, idealHeight: 620)
@@ -1221,7 +1227,7 @@ struct LibraryScopePicker: View {
             works = LibraryScope.works(in: shelf)
             failed = false
         } catch {
-            failed = true
+            if !Task.isCancelled { failed = true }
         }
     }
 }

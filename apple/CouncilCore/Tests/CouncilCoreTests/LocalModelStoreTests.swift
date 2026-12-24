@@ -123,6 +123,32 @@ import Testing
         #expect(!store.isDownloaded(fake.model))
     }
 
+    /// Closed between checking the last file and putting the model where it is
+    /// looked for, with an older copy already moved out of its way.
+    @Test func anInstallCutShortIsFinishedAtTheNextLaunch() async throws {
+        let (store, transport) = store()
+        try await drain(store.download(fake.model))
+        let fm = FileManager.default
+        let staging = store.stagingDirectory(for: fake.model)
+        try fm.createDirectory(at: staging.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.moveItem(at: store.directory(for: fake.model), to: staging)
+        #expect(!store.isDownloaded(fake.model))
+        let asked = transport.requests.count
+
+        store.finishInterruptedInstalls(of: [fake.model])
+        #expect(store.isDownloaded(fake.model))
+        #expect(transport.requests.count == asked)
+        #expect(!fm.fileExists(atPath: root.appending(path: ".downloads").path))
+
+        // Not one whose last file never got there.
+        try fm.createDirectory(at: staging.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.moveItem(at: store.directory(for: fake.model), to: staging)
+        try fm.removeItem(at: staging.appending(path: "model.safetensors"))
+        store.finishInterruptedInstalls(of: [fake.model])
+        #expect(!store.isDownloaded(fake.model))
+        #expect(fm.fileExists(atPath: staging.path))
+    }
+
     @Test func downloadedModelsListsOnlyCatalogueModelsThatAreComplete() async throws {
         let (store, _) = store()
         try await drain(store.download(fake.model))
@@ -217,6 +243,20 @@ import Testing
         #expect(resumed.map(\.path) == ["model.safetensors"])
         #expect(resumed.first?.offset == kept - 120, "config.json (120 bytes) was already complete")
         #expect(!transport.requests.contains { $0.path == "config.json" })
+    }
+
+    @Test func aFileDamagedSinceItArrivedIsFetchedAgain() async throws {
+        let (first, _) = store(.dropsOnceAfter(30_000))
+        _ = try? await drain(first.download(fake.model))
+        let arrived = first.stagingDirectory(for: fake.model).appending(path: "config.json")
+        #expect(try Data(contentsOf: arrived) == fake.files["config.json"])
+        try Data(repeating: 0, count: 120).write(to: arrived)
+
+        let (second, transport) = store()
+        try await drain(second.download(fake.model))
+        #expect(transport.requests.contains { $0.path == "config.json" })
+        #expect(try Data(contentsOf: second.directory(for: fake.model).appending(path: "config.json"))
+            == fake.files["config.json"])
     }
 
     @Test func aServerThatIgnoresRangeIsStartedAgainNotAppended() async throws {

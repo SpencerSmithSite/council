@@ -165,7 +165,8 @@ final class OnboardingGate {
                 }
                 self?.installs[collection.id] = .installing
                 let failure = await library.install(collection)
-                self?.installs[collection.id] = library.installed.contains(collection.id)
+                // One already here whose update failed is still not up to date.
+                self?.installs[collection.id] = failure == nil && library.installed.contains(collection.id)
                     ? .installed
                     : .failed(failure ?? String(localized: "The download didn’t finish."))
             }

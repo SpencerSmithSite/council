@@ -39,18 +39,69 @@ public enum ExistingInstall {
     ///
     /// Synchronous and touches the disk: call it off the main actor.
     public static func hasReaderData(in supportDirectory: URL) -> Bool {
-        hasRows(in: supportDirectory.appending(path: UserDatabase.fileName),
-                tables: ["highlights", "notes", "conversations"])
-            || hasRows(in: supportDirectory.appending(path: CorpusConstants.databaseFileName),
-                       tables: ["installed_collections"])
+        ownWriting(in: supportDirectory) == .present || hasCollections(in: supportDirectory)
+    }
+
+    /// Whether a file holds something of the reader's. `unknown` when the file
+    /// is there but can't be read: whoever is about to replace it must not
+    /// take that for an empty one.
+    enum Evidence: Equatable, Sendable { case present, absent, unknown }
+
+    /// The reader's own highlights, notes, chats and bookmarks set aside with
+    /// no passage: what can't be downloaded again.
+    static func ownWriting(in supportDirectory: URL) -> Evidence {
+        rows(in: supportDirectory.appending(path: UserDatabase.fileName),
+             tables: ["highlights", "notes", "conversations", "unplaced_bookmarks"])
+    }
+
+    /// Whether the library in `directory` holds writing of the reader's that
+    /// the one in `other` doesn't. A thing counts as there only if it was made
+    /// at the same time, which a copy keeps, and says the same: a note written
+    /// on since it was copied, or a chat gone on with, does not. True if either
+    /// can't be read: better to say so than to leave something behind in
+    /// silence.
+    static func hasWriting(in directory: URL, missingFrom other: URL) -> Bool {
+        guard let theirs = writing(in: directory), let ours = writing(in: other) else { return true }
+        return !theirs.isSubset(of: ours)
+    }
+
+    private static func writing(in directory: URL) -> Set<String>? {
+        let file = directory.appending(path: UserDatabase.fileName)
+        guard FileManager.default.fileExists(atPath: file.path) else { return [] }
+        var configuration = Configuration()
+        configuration.readonly = true
+        guard let queue = try? DatabaseQueue(path: file.path, configuration: configuration) else { return nil }
+        return try? queue.read { db in
+            var found = Set<String>()
+            // What the reader made, and not where it stands in a text: an
+            // update can move that in the one library and not the other.
+            for (table, parts) in [("highlights", ["created_at", "colour", "quote"]),
+                                   ("notes", ["created_at", "quote", "body"]),
+                                   ("conversations", ["created_at", "title"]),
+                                   ("conversation_messages", ["created_at", "is_user", "text"]),
+                                   ("unplaced_bookmarks", ["added_at", "title", "preview"])]
+            where try db.tableExists(table) {
+                // The names are this file's own constants, never input.
+                // `quote` keeps the parts apart, and a null from an empty one.
+                let row = parts.map { "quote(\($0))" }.joined(separator: " || ' ' || ")
+                found.formUnion(try String.fetchAll(db, sql: "SELECT '\(table) ' || \(row) FROM \(table)"))
+            }
+            return found
+        }
+    }
+
+    /// Whether the corpus there holds a downloaded collection.
+    static func hasCollections(in supportDirectory: URL) -> Bool {
+        rows(in: supportDirectory.appending(path: CorpusConstants.databaseFileName),
+             tables: ["installed_collections"]) == .present
     }
 
     /// Whether any of `tables` in the SQLite file at `file` has a row.
-    static func hasRows(in file: URL, tables: [String]) -> Bool {
-        guard FileManager.default.fileExists(atPath: file.path) else { return false }
+    static func rows(in file: URL, tables: [String]) -> Evidence {
+        guard FileManager.default.fileExists(atPath: file.path) else { return .absent }
         var configuration = Configuration()
         configuration.readonly = true
-        guard let queue = try? DatabaseQueue(path: file.path, configuration: configuration) else { return false }
+        guard let queue = try? DatabaseQueue(path: file.path, configuration: configuration) else { return .unknown }
         let found = try? queue.read { db -> Bool in
             for table in tables where try db.tableExists(table) {
                 // The names are this file's own constants, never input.
@@ -60,6 +111,6 @@ public enum ExistingInstall {
             }
             return false
         }
-        return found ?? false
+        return found.map { $0 ? .present : .absent } ?? .unknown
     }
 }

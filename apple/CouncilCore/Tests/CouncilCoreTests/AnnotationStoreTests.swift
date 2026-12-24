@@ -65,6 +65,17 @@ import Testing
 
         // Settled: a second read finds everything in place and writes nothing.
         #expect(try await store.anchoredHighlights(for: [7: passage])[7] == painted)
+
+        // The lost one's old offsets fall on the first paragraph now. Marking
+        // that, or clearing it, leaves a mark never made on it alone.
+        let first = passage.passage.segments[0]
+        try await store.addHighlight(
+            contentUnitId: 7, charStart: first.start, charEnd: first.end, colour: "green",
+            quote: "The first paragraph, short.", sourceTitle: nil, unitTitle: nil, reference: nil, on: passage)
+        #expect(try await store.highlights(forUnit: 7).count == 3)
+        #expect(try await store.removeHighlights(inUnit: 7, charStart: first.start, charEnd: first.end,
+                                                 on: passage) == 1)
+        #expect(Set(try await store.highlights(forUnit: 7).map(\.colour)) == ["yellow", "blue"])
     }
 
     @Test func anchoredHighlightsFollowTheNewPassageOrderOnFirstRead() async throws {
@@ -87,6 +98,23 @@ import Testing
         #expect(shown.map(\.id) == [betaMark.id, alphaMark.id])
         #expect(shown.map(\.charStart) == passage.passage.segments.map(\.start))
         #expect(try await store.highlights(forUnit: 7).map(\.id) == shown.map(\.id))
+    }
+
+    /// A mark whose new place couldn't be stored is still the one on the page
+    /// there, so it is what clearing those words takes.
+    @Test func clearingGoesByWhereThePageShowsAMark() async throws {
+        let alpha = "The alpha paragraph."
+        let beta = "The beta paragraph."
+        try await store.addHighlight(
+            contentUnitId: 7, charStart: 0, charEnd: 20, colour: "yellow",
+            quote: alpha, sourceTitle: nil, unitTitle: nil, reference: nil)
+        let after = beta + "\n\n" + alpha
+        let passage = AnchoringPassage(content: after, passage: SegmentedPassage(after))
+        let (first, second) = (passage.passage.segments[0], passage.passage.segments[1])
+        #expect(try await store.removeHighlights(inUnit: 7, charStart: first.start, charEnd: first.end,
+                                                 on: passage) == 0)
+        #expect(try await store.removeHighlights(inUnit: 7, charStart: second.start, charEnd: second.end,
+                                                 on: passage) == 1)
     }
 
     // MARK: Highlights

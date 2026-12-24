@@ -39,6 +39,27 @@ public enum CloudVoiceProvider: String, CaseIterable, Sendable, Identifiable {
     /// (by bare id).
     public static let elevenLabsAccount = "elevenlabs"
 
+    /// Who receives what is read aloud, and whose privacy policy applies.
+    public var company: String {
+        switch self {
+        case .gemini: "Google"
+        case .xai: "xAI"
+        case .elevenlabs: "ElevenLabs"
+        }
+    }
+
+    /// What the reader's yes to it is kept under (`SharingConsent`). Not the
+    /// answers providers' key, since what is sent is something else.
+    var consentKey: String { "voice:\(rawValue)" }
+
+    /// The provider whose voice `id` names ("cloud:gemini:Kore"), or nil for
+    /// a voice of the device's.
+    static func ofVoice(_ id: SpeechVoice.ID) -> CloudVoiceProvider? {
+        let parts = id.split(separator: ":")
+        guard parts.count > 2, parts[0] == "cloud" else { return nil }
+        return CloudVoiceProvider(rawValue: String(parts[1]))
+    }
+
     /// The model's own pace control, where it has one: the range a reading
     /// speed is clamped to before the rest is made up in playback.
     var speedRange: ClosedRange<Double>? {
@@ -145,18 +166,29 @@ enum CloudSpeechRequest {
                   let base64 = inline["data"] as? String,
                   let audio = Data(base64Encoded: base64)
             else { throw CloudSpeechError.noAudio(provider) }
-            if let wav = PCMAudio.wav(audio) { return wav }
+            if let wav = PCMAudio.wav(audio) { return try playable(wav, from: provider) }
             // Raw L16; its rate is in the MIME type ("audio/L16;codec=pcm;rate=24000").
             let mime = inline["mimeType"] as? String ?? ""
             let rate = mime.split(separator: ";").lazy
-                .compactMap { $0.hasPrefix("rate=") ? Int($0.dropFirst(5)) : nil }.first ?? sampleRate
-            return (PCMAudio.samples(int16: audio), rate)
+                .compactMap { $0.hasPrefix("rate=") ? Int($0.dropFirst(5)) ?? 0 : nil }.first ?? sampleRate
+            return try playable((PCMAudio.samples(int16: audio), rate), from: provider)
         case .xai:
-            if let wav = PCMAudio.wav(data) { return wav }
-            return (PCMAudio.samples(int16: data), sampleRate)
+            // A WAV is what was asked for. Anything else read as sound is
+            // noise.
+            guard let wav = PCMAudio.wav(data) else { throw CloudSpeechError.noAudio(provider) }
+            return try playable(wav, from: provider)
         case .elevenlabs:
             return (PCMAudio.samples(int16: data), sampleRate)
         }
+    }
+
+    /// `audio`, if its sample rate is one speech comes in. A rate far outside
+    /// that is a damaged answer, and the silence added after each line is
+    /// measured by it.
+    private static func playable(_ audio: (samples: [Float], sampleRate: Int),
+                                 from provider: CloudVoiceProvider) throws -> (samples: [Float], sampleRate: Int) {
+        guard (8_000...96_000).contains(audio.sampleRate) else { throw CloudSpeechError.noAudio(provider) }
+        return audio
     }
 
     /// A reader-facing reason for a refusal.
@@ -176,6 +208,7 @@ public enum CloudSpeechError: LocalizedError, Equatable {
     case noKey(CloudVoiceProvider)
     case refused(CloudVoiceProvider, status: Int, message: String?)
     case noAudio(CloudVoiceProvider)
+    case noAnswer(CloudVoiceProvider)
 
     public var errorDescription: String? {
         switch self {
@@ -193,6 +226,8 @@ public enum CloudSpeechError: LocalizedError, Equatable {
             }
         case .noAudio(let provider):
             "\(provider.label) sent no audio. Try again, or choose another voice."
+        case .noAnswer(let provider):
+            "\(provider.label) didn't answer in time. Check your connection and try again."
         }
     }
 }
@@ -213,11 +248,23 @@ public final class CloudSpeechEngine: SpeechEngine {
     @ObservationIgnored private var lines: [(key: String, task: Task<Samples, any Error>)] = []
     @ObservationIgnored private var listed: [CloudVoiceProvider: [SpeechVoice]] = [:]
     @ObservationIgnored private var releaseTask: Task<Void, Never>?
+    /// Which providers have a key, as last read: Settings asks while it draws,
+    /// and the Keychain isn't something to wait for there. The key itself is
+    /// read afresh each time it is used.
+    @ObservationIgnored private var keyed: [CloudVoiceProvider: Bool] = [:]
 
     /// Bumped when a key changes, so Settings re-reads `hasKey`.
     public private(set) var keysRevision = 0
 
     nonisolated static let cacheLimitBytes: Int64 = 300_000_000
+
+    /// How long a provider may take over a line before it is given up, and
+    /// how long over its list of voices, which reading waits for.
+    nonisolated static let lineTimeout = Duration.seconds(90)
+    nonisolated static let listTimeout = Duration.seconds(15)
+
+    /// Far more than a line of speech comes to, even as JSON.
+    nonisolated static let responseLimitBytes = 64 * 1024 * 1024
 
     struct Samples: Sendable {
         let samples: [Float]
@@ -239,13 +286,20 @@ public final class CloudSpeechEngine: SpeechEngine {
     // MARK: - Keys
 
     public func key(for provider: CloudVoiceProvider) -> String {
+        Self.key(for: provider, in: secrets)
+    }
+
+    private nonisolated static func key(for provider: CloudVoiceProvider, in secrets: any SecretStore) -> String {
         if let shared = provider.sharedKey { return secrets.apiKey(for: shared) }
         return (try? secrets.secret(for: CloudVoiceProvider.elevenLabsAccount)) ?? ""
     }
 
     public func hasKey(_ provider: CloudVoiceProvider) -> Bool {
         _ = keysRevision
-        return !key(for: provider).isEmpty
+        if let known = keyed[provider] { return known }
+        let known = !key(for: provider).isEmpty
+        keyed[provider] = known
+        return known
     }
 
     /// Saves the ElevenLabs key (trimmed; empty removes it).
@@ -253,26 +307,34 @@ public final class CloudSpeechEngine: SpeechEngine {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
         try secrets.setSecret(trimmed.isEmpty ? nil : trimmed, for: CloudVoiceProvider.elevenLabsAccount)
         listed[.elevenlabs] = nil
+        keyed[.elevenlabs] = nil
         keysRevision += 1
     }
 
     /// Call when a shared key changes in Settings ▸ AI.
     public func keysChanged() {
         listed = [:]
+        keyed = [:]
         keysRevision += 1
     }
 
     // MARK: - SpeechEngine
 
     public func voices() async -> [SpeechVoice] {
+        let secrets = secrets
+        let keys = await Task.detached {
+            Dictionary(uniqueKeysWithValues: CloudVoiceProvider.allCases.map { ($0, Self.key(for: $0, in: secrets)) })
+        }.value
         var all: [SpeechVoice] = []
-        for provider in CloudVoiceProvider.allCases where hasKey(provider) {
+        for provider in CloudVoiceProvider.allCases {
+            guard let key = keys[provider], !key.isEmpty else { continue }
             if let cached = listed[provider] {
                 all += cached
                 continue
             }
-            let voices = await list(provider)
-            listed[provider] = voices
+            let (voices, complete) = await list(provider, key: key)
+            // A list that couldn't be fetched is asked for again next time.
+            if complete { listed[provider] = voices }
             all += voices
         }
         return all
@@ -307,21 +369,22 @@ public final class CloudSpeechEngine: SpeechEngine {
                               tempo: CloudSpeechRequest.tempo(rate, for: provider))
     }
 
-    /// The provider's voices, or none if it can't be reached.
-    private func list(_ provider: CloudVoiceProvider) async -> [SpeechVoice] {
+    /// The provider's voices, and whether that is its own answer rather than
+    /// what can be offered without one.
+    private func list(_ provider: CloudVoiceProvider, key: String) async -> (voices: [SpeechVoice], complete: Bool) {
         func voice(_ id: String, _ name: String, _ detail: String) -> SpeechVoice {
             SpeechVoice(id: "\(Self.prefix)\(provider.rawValue):\(id)", name: name,
                         detail: "\(provider.label) · \(detail)", kind: .cloud, language: "en-US")
         }
         switch provider {
         case .gemini:
-            return CloudSpeechRequest.geminiVoices.map { voice($0.name, $0.name, "\($0.style), \($0.gender)") }
+            return (CloudSpeechRequest.geminiVoices.map { voice($0.name, $0.name, "\($0.style), \($0.gender)") }, true)
         case .xai:
             var request = URLRequest(url: URL(string: "https://api.x.ai/v1/tts/voices")!)
-            request.setValue("Bearer \(key(for: provider))", forHTTPHeaderField: "Authorization")
-            if let result = try? await session.data(for: request),
-               (result.1 as? HTTPURLResponse)?.statusCode == 200,
-               let json = try? JSONSerialization.jsonObject(with: result.0) as? [String: Any],
+            request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+            if let answer = try? await Self.answer(to: request, from: provider, in: session, within: Self.listTimeout),
+               answer.status == 200,
+               let json = try? JSONSerialization.jsonObject(with: answer.body) as? [String: Any],
                let voices = json["voices"] as? [[String: Any]] {
                 let english = voices.compactMap { entry -> SpeechVoice? in
                     guard let id = entry["voice_id"] as? String, let name = entry["name"] as? String else { return nil }
@@ -329,18 +392,19 @@ public final class CloudSpeechEngine: SpeechEngine {
                     guard language == nil || language?.hasPrefix("en") == true else { return nil }
                     return voice(id, name, "English")
                 }
-                if !english.isEmpty { return english }
+                if !english.isEmpty { return (english, true) }
             }
-            return CloudSpeechRequest.xaiVoices.map { voice($0.lowercased(), $0, "English") }
+            return (CloudSpeechRequest.xaiVoices.map { voice($0.lowercased(), $0, "English") }, false)
         case .elevenlabs:
             var request = URLRequest(url: URL(string: "https://api.elevenlabs.io/v2/voices?page_size=100")!)
-            request.setValue(key(for: provider), forHTTPHeaderField: "xi-api-key")
-            guard let result = try? await session.data(for: request),
-                  (result.1 as? HTTPURLResponse)?.statusCode == 200,
-                  let json = try? JSONSerialization.jsonObject(with: result.0) as? [String: Any],
+            request.setValue(key, forHTTPHeaderField: "xi-api-key")
+            guard let answer = try? await Self.answer(to: request, from: provider, in: session,
+                                                      within: Self.listTimeout),
+                  answer.status == 200,
+                  let json = try? JSONSerialization.jsonObject(with: answer.body) as? [String: Any],
                   let voices = json["voices"] as? [[String: Any]]
-            else { return [] }
-            return voices.compactMap { entry in
+            else { return ([], false) }
+            let own = voices.compactMap { entry -> SpeechVoice? in
                 guard let id = entry["voice_id"] as? String, let name = entry["name"] as? String else { return nil }
                 let labels = entry["labels"] as? [String: String] ?? [:]
                 let detail = [labels["accent"], labels["gender"], labels["description"] ?? labels["descriptive"]]
@@ -348,7 +412,39 @@ public final class CloudSpeechEngine: SpeechEngine {
                     .joined(separator: ", ")
                 return voice(id, name.components(separatedBy: " - ").first ?? name, detail.isEmpty ? "Voice" : detail)
             }
-            .sorted { $0.name < $1.name }
+            return (own.sorted { $0.name < $1.name }, true)
+        }
+    }
+
+    /// What `request` is answered with, given up once it has taken longer than
+    /// `limit` in all. Read as it arrives, so an answer that never ends is
+    /// stopped rather than held in memory.
+    private nonisolated static func answer(
+        to request: URLRequest, from provider: CloudVoiceProvider, in session: URLSession, within limit: Duration
+    ) async throws -> (status: Int, body: Data, type: String) {
+        try await withThrowingTaskGroup(of: (status: Int, body: Data, type: String).self) { group in
+            group.addTask {
+                let (bytes, response) = try await session.bytes(for: request)
+                guard response.expectedContentLength <= Int64(responseLimitBytes) else {
+                    throw CloudSpeechError.noAudio(provider)
+                }
+                var body: [UInt8] = []
+                body.reserveCapacity(max(0, Int(response.expectedContentLength)))
+                for try await byte in bytes {
+                    body.append(byte)
+                    if body.count > responseLimitBytes { throw CloudSpeechError.noAudio(provider) }
+                }
+                let http = response as? HTTPURLResponse
+                return (http?.statusCode ?? 0, Data(body),
+                        (http?.value(forHTTPHeaderField: "Content-Type") ?? "").lowercased())
+            }
+            group.addTask {
+                try await Task.sleep(for: limit)
+                throw CloudSpeechError.noAnswer(provider)
+            }
+            defer { group.cancelAll() }
+            guard let first = try await group.next() else { throw CloudSpeechError.noAnswer(provider) }
+            return first
         }
     }
 
@@ -373,33 +469,54 @@ public final class CloudSpeechEngine: SpeechEngine {
         let key = "\(voice.id)|\(speed.map { String($0) } ?? "-")|\(text)"
         if let existing = lines.first(where: { $0.key == key }) { return existing.task }
 
-        let apiKey = self.key(for: provider)
+        let secrets = secrets
         let session = session
         let cache = cacheDirectory.map { $0.appending(path: Self.cacheName(key)) }
         let task = Task<Samples, any Error>.detached(priority: .userInitiated) {
-            if let cache, let data = try? Data(contentsOf: cache), let wav = PCMAudio.wav(data) {
-                return Samples(samples: wav.samples, sampleRate: wav.sampleRate)
-            }
+            if let cache, let saved = Self.saved(at: cache) { return saved }
+            let apiKey = Self.key(for: provider, in: secrets)
             guard !apiKey.isEmpty else { throw CloudSpeechError.noKey(provider) }
             let request = try CloudSpeechRequest.request(text, provider: provider, voice: name, rate: rate, key: apiKey)
-            let (data, response) = try await session.data(for: request)
-            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            guard status == 200 else {
-                throw CloudSpeechRequest.failure(status: status, body: data, provider: provider)
+            let answer = try await Self.answer(to: request, from: provider, in: session, within: Self.lineTimeout)
+            guard answer.status == 200 else {
+                throw CloudSpeechRequest.failure(status: answer.status, body: answer.body, provider: provider)
             }
-            let decoded = try CloudSpeechRequest.decode(data, from: provider)
+            // ElevenLabs' sound has no header to know it by, so words would
+            // play as noise.
+            if provider == .elevenlabs, answer.type.hasPrefix("text/") || answer.type.contains("json") {
+                throw CloudSpeechError.noAudio(provider)
+            }
+            let decoded = try CloudSpeechRequest.decode(answer.body, from: provider)
             guard !decoded.samples.isEmpty else { throw CloudSpeechError.noAudio(provider) }
             if let cache {
                 try? FileManager.default.createDirectory(at: cache.deletingLastPathComponent(),
                                                          withIntermediateDirectories: true)
-                try? PCMAudio.wavData(decoded.samples, sampleRate: decoded.sampleRate).write(to: cache)
+                try? PCMAudio.wavData(decoded.samples, sampleRate: decoded.sampleRate)
+                    .write(to: cache, options: .atomic)
                 Self.trimCache(cache.deletingLastPathComponent())
             }
             return Samples(samples: decoded.samples, sampleRate: decoded.sampleRate)
         }
         lines.append((key, task))
         if lines.count > 3 { lines.removeFirst() }
+        // One fetched ahead that failed is let go of at once, so that it is
+        // asked for afresh when its turn comes.
+        Task { [weak self] in
+            if case .failure = await task.result { self?.lines.removeAll { $0.task == task } }
+        }
         return task
+    }
+
+    /// The line saved at `file`. Every line is saved as `PCMAudio.wavData`
+    /// makes it, so one of another length was cut short: it is fetched again
+    /// rather than ending mid-word for good.
+    nonisolated static func saved(at file: URL) -> Samples? {
+        guard let data = try? Data(contentsOf: file), data.count >= 44, let wav = PCMAudio.wav(data) else { return nil }
+        let declared = data.withUnsafeBytes {
+            Int(UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: 40, as: UInt32.self)))
+        }
+        guard declared == data.count - 44, declared == wav.samples.count * 2 else { return nil }
+        return Samples(samples: wav.samples, sampleRate: wav.sampleRate)
     }
 
     nonisolated static func cacheName(_ key: String) -> String {

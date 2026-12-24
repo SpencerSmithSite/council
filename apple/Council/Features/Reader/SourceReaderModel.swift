@@ -7,6 +7,8 @@ nonisolated struct LoadedSection: Sendable {
     let unit: ContentUnitRow
     let passage: SegmentedPassage
     var highlights: [Highlight]
+    /// False when they couldn't be read, which isn't the same as having none.
+    var highlightsRead = true
 }
 
 /// The continuous reader's data: the work's running order, the sections
@@ -39,6 +41,9 @@ final class SourceReaderModel {
     private(set) var phase: Phase = .loading
     private(set) var sections: [SectionHeader] = []
     private(set) var loaded: [Int: LoadedSection] = [:]
+    /// Sections whose text couldn't be read, for the page to say so and offer
+    /// to try again, rather than show a spinner for good.
+    private(set) var unread: Set<Int> = []
 
     /// The scroll view's position, by section id, anchored at the top: where
     /// the reader is. Set to jump; read to know which section is at the top.
@@ -53,6 +58,14 @@ final class SourceReaderModel {
     /// Bumped by `reload`, so a fetch that set out before it doesn't land
     /// text the corpus has since replaced.
     @ObservationIgnored private var generation = 0
+    /// The sections in the lazy stack now.
+    @ObservationIgnored private var onScreen: Set<Int> = []
+    /// Fetched sections off screen whose marks may have changed since: read
+    /// again when they come back.
+    @ObservationIgnored private var staleMarks: Set<Int> = []
+    /// Counts reads of the marks, so one begun before a change to them can't
+    /// put the page back as it was.
+    @ObservationIgnored private var marksRead = 0
 
     /// How many sections to fetch around one that comes on screen: a few
     /// behind for scrolling back, more ahead for reading on. A KJV chapter is
@@ -101,6 +114,7 @@ final class SourceReaderModel {
     /// anything.
     func sectionLeft(_ id: Int) {
         laidOut.left(id)
+        onScreen.remove(id)
     }
 
     private func findTop() {
@@ -171,16 +185,20 @@ final class SourceReaderModel {
     @discardableResult
     func reload(revision: Int) async -> Bool {
         guard let library, phase != .loading, revision != self.revision else { return false }
+        let previous = self.revision
         self.revision = revision
         generation += 1
         let keptID = currentID
         let keptIndex = currentIndex ?? 0
         do {
             let fresh = try await library.sections(ofSource: sourceID)
+            // A newer change began while this one was reading.
+            guard revision == self.revision else { return true }
             guard !fresh.isEmpty else {
                 sections = []
                 indexByID = [:]
                 loaded = [:]
+                unread = []
                 openingID = nil
                 topID = nil
                 // So nothing (the bookmark button) still names a section.
@@ -191,13 +209,18 @@ final class SourceReaderModel {
             let freshIndex = Dictionary(fresh.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
             let kept = keptID.flatMap { freshIndex[$0] }
             let start = kept ?? min(keptIndex, fresh.count - 1)
-            let fetched = try await Self.fetch(Self.window(around: start, in: fresh), library: library,
-                                               annotations: annotations)
-            // A newer change began while this one was reading.
+            let around = Self.window(around: start, in: fresh)
+            let marks = marksRead
+            let fetched = try await Self.fetch(around, library: library, annotations: annotations)
             guard revision == self.revision else { return true }
             sections = fresh
             indexByID = freshIndex
             loaded = fetched
+            unread = Set(around).subtracting(fetched.keys)
+            // Marked or cleared while this was reading.
+            staleMarks = marks == marksRead ? [] : Set(fetched.keys)
+            readMissingMarks(in: fetched)
+            if !staleMarks.isEmpty { Task { await readMarks(of: staleMarks.intersection(onScreen)) } }
             if phase != .ready {
                 openingID = fresh[start].id
                 scrollPosition = ScrollPosition(id: fresh[start].id, anchor: .top)
@@ -208,21 +231,31 @@ final class SourceReaderModel {
                 scrollPosition.scrollTo(id: fresh[start].id, anchor: .top)
             }
         } catch {
+            guard revision == self.revision else { return true }
+            // Not read at this revision after all, so the next chance is taken.
+            self.revision = previous
             // A reader already on the page keeps it rather than trading the
             // text for an error.
             if phase != .ready { phase = .failed(error.localizedDescription) }
+            return false
         }
         return true
     }
+
+    /// Whether the page is still at an earlier `AppModel.contentRevision`.
+    func isBehind(_ revision: Int) -> Bool { phase != .loading && self.revision != revision }
 
     /// Jumps to a section (the contents sheet), fetching its batch first so
     /// it lands at its true height.
     func jump(to index: Int) async {
         guard sections.indices.contains(index) else { return }
+        let id = sections[index].id
         await fetch(window(around: index))
-        openingID = sections[index].id
+        // A pack change can have replaced the running order meanwhile.
+        guard indexByID[id] != nil else { return }
+        openingID = id
         topID = nil
-        scrollPosition.scrollTo(id: sections[index].id, anchor: .top)
+        scrollPosition.scrollTo(id: id, anchor: .top)
         await settle()
     }
 
@@ -262,22 +295,60 @@ final class SourceReaderModel {
     /// and its neighbours should be fetched.
     func sectionAppeared(_ id: Int) {
         laidOut.appeared(id)
+        onScreen.insert(id)
         findTop()
+        if staleMarks.contains(id) { Task { await readMarks(of: staleMarks.intersection(onScreen)) } }
         guard let index = indexByID[id] else { return }
         let wanted = window(around: index).filter { loaded[$0] == nil && !inFlight.contains($0) }
         guard !wanted.isEmpty else { return }
         Task { await fetch(wanted) }
     }
 
-    /// Re-reads the highlights of every fetched section, after the store
-    /// announces a write (`AppModel.annotationsRevision`).
+    /// Re-reads the highlights of the sections on screen, after the store
+    /// announces a write (`AppModel.annotationsRevision`), and of the others
+    /// when they come back to it: a long sitting can have fetched hundreds.
     func reloadHighlights() async {
-        guard let annotations, !loaded.isEmpty else { return }
-        let passages = loaded.mapValues { AnchoringPassage(content: $0.unit.content, passage: $0.passage) }
-        guard let highlights = try? await annotations.anchoredHighlights(for: passages) else { return }
-        for (id, marks) in highlights where loaded[id] != nil && loaded[id]?.highlights != marks {
-            loaded[id]?.highlights = marks
+        guard !loaded.isEmpty else { return }
+        marksRead += 1
+        staleMarks = Set(loaded.keys)
+        await readMarks(of: staleMarks.intersection(onScreen))
+    }
+
+    private func readMarks(of ids: Set<Int>) async {
+        guard let annotations else { return }
+        let passages = loaded.filter { ids.contains($0.key) }
+            .mapValues { AnchoringPassage(content: $0.unit.content, passage: $0.passage) }
+        guard !passages.isEmpty else { return }
+        let (started, reading) = (generation, marksRead)
+        guard let highlights = try? await annotations.anchoredHighlights(for: passages),
+              // Text or marks changed meanwhile: whoever changed them reads
+              // them again, and these belong to what was there before.
+              started == generation, reading == marksRead else { return }
+        staleMarks.subtract(ids)
+        for (id, marks) in highlights where loaded[id] != nil {
+            if loaded[id]?.highlights != marks { loaded[id]?.highlights = marks }
+            loaded[id]?.highlightsRead = true
         }
+    }
+
+    /// Marks that couldn't be read with their text are asked for once more
+    /// shortly, and again whenever their section comes back on screen.
+    private func readMissingMarks(in fetched: [Int: LoadedSection]) {
+        let missing = Set(fetched.filter { !$0.value.highlightsRead }.keys)
+        guard !missing.isEmpty else { return }
+        staleMarks.formUnion(missing)
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            await readMarks(of: missing)
+        }
+    }
+
+    /// Fetches section `id` and those around it again (Try Again).
+    func retry(_ id: Int) async {
+        guard let index = indexByID[id] else { return }
+        let ids = window(around: index)
+        unread.subtract(ids)
+        await fetch(ids)
     }
 
     private func window(around index: Int) -> [Int] {
@@ -295,11 +366,26 @@ final class SourceReaderModel {
         let started = generation
         inFlight.formUnion(wanted)
         defer { inFlight.subtract(wanted) }
-        guard let fetched = try? await Self.fetch(wanted, library: library, annotations: annotations),
-              started == generation else { return }
-        for (id, section) in fetched {
+        let marks = marksRead
+        // A second try before saying it can't be read: the first can meet the
+        // database busy with a pack being added.
+        var fetched = try? await Self.fetch(wanted, library: library, annotations: annotations)
+        if fetched == nil, started == generation {
+            try? await Task.sleep(for: .milliseconds(500))
+            fetched = try? await Self.fetch(wanted, library: library, annotations: annotations)
+        }
+        guard started == generation else { return }
+        let read = fetched ?? [:]
+        for (id, section) in read {
             loaded[id] = section
         }
+        unread.subtract(read.keys)
+        unread.formUnion(wanted.filter { read[$0] == nil })
+        // Marked or cleared while this was reading.
+        if marks != marksRead { staleMarks.formUnion(read.keys) }
+        readMissingMarks(in: read)
+        let stale = staleMarks.intersection(onScreen)
+        if !stale.isEmpty { await readMarks(of: stale) }
     }
 
     /// The query and the segmentation, off the main actor: segmenting a long
@@ -315,7 +401,8 @@ final class SourceReaderModel {
         var out: [Int: LoadedSection] = [:]
         for (id, row) in rows {
             out[id] = LoadedSection(unit: row, passage: passages[id]?.passage ?? SegmentedPassage(row.content),
-                                    highlights: highlights?[id] ?? [])
+                                    highlights: highlights?[id] ?? [],
+                                    highlightsRead: highlights != nil || annotations == nil)
         }
         return out
     }

@@ -41,8 +41,8 @@ import Testing
     @Test func costIsEverythingWhenNothingIsInstalled() throws {
         let manifest = try PackManifest.parse(Self.body)
         let nicene = try #require(manifest.collection("nicene"))
-        #expect(manifest.bytesToInstall(nicene, installedFragments: []) == 4194304 + 6291456)
-        #expect(PackManifest.formatBytes(manifest.bytesToInstall(nicene, installedFragments: [])) == "10.0 MB")
+        #expect(manifest.bytesToInstall(nicene, installed: [:]) == 4194304 + 6291456)
+        #expect(PackManifest.formatBytes(manifest.bytesToInstall(nicene, installed: [:])) == "10.0 MB")
     }
 
     @Test func costIsOnlyTheMissingFragmentWhenOneIsHeld() throws {
@@ -50,8 +50,8 @@ import Testing
         // must not be quoted — or charged — for him a second time.
         let manifest = try PackManifest.parse(Self.body)
         let nicene = try #require(manifest.collection("nicene"))
-        #expect(manifest.bytesToInstall(nicene, installedFragments: ["f-augustine"]) == 6291456)
-        #expect(manifest.bytesToInstall(nicene, installedFragments: ["f-augustine", "f-chrysostom"]) == 0)
+        #expect(manifest.bytesToInstall(nicene, installed: ["f-augustine": "aa"]) == 6291456)
+        #expect(manifest.bytesToInstall(nicene, installed: ["f-augustine": "aa", "f-chrysostom": "bb"]) == 0)
     }
 
     @Test func staleFragmentsAreTheInstalledOnesOfferedInANewVersion() throws {
@@ -71,10 +71,23 @@ import Testing
         let manifest = try PackManifest.parse(Self.body)
         let nicene = try #require(manifest.collection("nicene"))
         let augustine = try #require(manifest.collection("author-augustine"))
-        let stale = manifest.staleFragments(installedChecksums: ["f-augustine": "old", "f-chrysostom": "bb"])
-        #expect(manifest.bytesToUpdate(nicene, stale: stale) == 4194304)
-        #expect(manifest.bytesToUpdate(augustine, stale: stale) == 4194304)
-        #expect(manifest.bytesToUpdate(nicene, stale: []) == 0)
+        let held: [String: String?] = ["f-augustine": "old", "f-chrysostom": "bb"]
+        #expect(manifest.fragmentsToFetch(nicene, installed: held) == ["f-augustine"])
+        #expect(manifest.bytes(of: manifest.fragmentsToFetch(nicene, installed: held)) == 4194304)
+        #expect(manifest.fragmentsToFetch(augustine, installed: held) == ["f-augustine"])
+        #expect(manifest.fragmentsToFetch(nicene, installed: ["f-augustine": "aa", "f-chrysostom": "bb"]).isEmpty)
+        // Installing over an old copy replaces it, so it is quoted too.
+        #expect(manifest.bytesToInstall(nicene, installed: ["f-augustine": "old"]) == 4194304 + 6291456)
+    }
+
+    /// The reader took the collection when it was Augustine alone.
+    @Test func textAddedToACollectionSinceIsPartOfTheUpdate() throws {
+        let manifest = try PackManifest.parse(Self.body)
+        let nicene = try #require(manifest.collection("nicene"))
+        #expect(manifest.fragmentsToFetch(nicene, installed: ["f-augustine": "aa"]) == ["f-chrysostom"])
+        // Installed before checksums were recorded, and no longer known current.
+        #expect(manifest.fragmentsToFetch(nicene, installed: ["f-augustine": "aa", "f-chrysostom": String?.none])
+            == ["f-chrysostom"])
     }
 
     @Test func anUnknownFragmentContributesNothingRatherThanThrowing() throws {
@@ -86,7 +99,7 @@ import Testing
             fragments: manifest.fragments,
             collections: [PackCollection(id: "x", name: "X", fragments: ["f-augustine", "f-new"])]
         )
-        #expect(stale.bytesToInstall(stale.collections[0], installedFragments: []) == 4194304)
+        #expect(stale.bytesToInstall(stale.collections[0], installed: [:]) == 4194304)
     }
 
     @Test func aCatalogueWithNoIdSpaceIsReadAsTheFirstOne() throws {

@@ -36,6 +36,13 @@ final class PackLibrary {
     /// which ones the catalogue now offers in a newer version.
     private(set) var installedChecksums: [String: String?] = [:]
     private(set) var error: String?
+    /// Each collection's own, since several can be downloading at once and one
+    /// failure mustn't hide another.
+    private var errors: [String: String] = [:]
+
+    /// Why this collection's last download or removal failed, if it did.
+    func error(for id: String) -> String? { errors[id] }
+
     private(set) var loading = false
     /// The collections downloading, each with its progress in 0...1. Several
     /// at once: a reader who starts a second download while the first is
@@ -128,7 +135,7 @@ final class PackLibrary {
     /// answer: someone holding "Church Fathers" already has every fragment
     /// "Augustine of Hippo" needs.
     func bytesToInstall(_ collection: PackCollection) -> Int {
-        manifest?.bytesToInstall(collection, installedFragments: installedFragments) ?? 0
+        manifest?.bytesToInstall(collection, installed: installedChecksums) ?? 0
     }
 
     func isInstalled(_ id: String) -> Bool {
@@ -144,28 +151,29 @@ final class PackLibrary {
         manifest?.staleFragments(installedChecksums: installedChecksums) ?? []
     }
 
+    /// What this installed collection is missing: text the catalogue now
+    /// offers in a newer version, and text added to the collection since, which
+    /// would otherwise never reach anyone who already had the collection.
+    private func toUpdate(_ collection: PackCollection) -> Set<String> {
+        guard isInstalled(collection.id), let manifest else { return [] }
+        return manifest.fragmentsToFetch(collection, installed: installedChecksums)
+    }
+
     /// What updating this installed collection would download now.
     func bytesToUpdate(_ collection: PackCollection) -> Int {
-        guard isInstalled(collection.id), let manifest else { return 0 }
-        return manifest.bytesToUpdate(collection, stale: staleFragments)
+        manifest?.bytes(of: toUpdate(collection)) ?? 0
     }
 
     /// Installed collections with something newer to download.
     var collectionsToUpdate: [PackCollection] {
-        let stale = staleFragments
-        guard let manifest, !stale.isEmpty else { return [] }
-        return manifest.collections.filter {
-            isInstalled($0.id) && manifest.bytesToUpdate($0, stale: stale) > 0
-        }
+        manifest?.collections.filter { bytesToUpdate($0) > 0 } ?? []
     }
 
     /// The whole download for `updateAll`, each fragment counted once however
     /// many collections share it.
     var updateBytes: Int {
         guard let manifest else { return 0 }
-        let stale = staleFragments
-        let wanted = Set(collectionsToUpdate.flatMap(\.fragments)).intersection(stale)
-        return wanted.reduce(0) { $0 + (manifest.fragment($1)?.bytes ?? 0) }
+        return manifest.bytes(of: Set(manifest.collections.flatMap(toUpdate)))
     }
 
     /// Brings every installed collection up to date, one at a time, stopping
@@ -196,24 +204,48 @@ final class PackLibrary {
         guard let service, !loading else { return }
         loading = true
         error = nil
+        errors = [:]
         defer { loading = false }
         await loadInstalled()
         do {
             manifest = try await service.fetchManifest()
+            catalogueWaits = true
         } catch {
             if Task.isCancelled { return }
             self.error = "Could not load the list of available content. \(error.localizedDescription)"
         }
-        // Works taken out of the library leave the reader's device too. Runs
-        // whenever the catalogue is fetched, which includes every launch
-        // (`AppModel`); not while a download is merging into the same tables.
-        guard let manifest, !busy else { return }
+        await applyCatalogue()
+    }
+
+    /// Whether a catalogue has been fetched that the library on the device has
+    /// not yet been brought into line with.
+    @ObservationIgnored private var catalogueWaits = false
+
+    /// Does what a new catalogue asks of the text already here: works taken
+    /// out of the library leave the device, and each collection is recorded as
+    /// holding what the catalogue now lists in it.
+    ///
+    /// Not while a download is merging into the same tables. It then waits,
+    /// and so does one that failed, for the next download or removal to end or
+    /// the next refresh, which is at every launch (`AppModel`).
+    private func applyCatalogue() async {
+        guard catalogueWaits, let service, let manifest, !busy else { return }
+        catalogueWaits = false
         do {
-            if try await service.removeWithdrawn(manifest.withdrawn, traditions: manifest.withdrawnTraditions) {
+            if try await service.removeWithdrawn(manifest.withdrawn, traditions: manifest.withdrawnTraditions,
+                                                 manifest: manifest) {
                 await loadInstalled()
             }
         } catch {
+            catalogueWaits = true
             self.error = "Could not remove content withdrawn from the library. \(error.localizedDescription)"
+        }
+        do {
+            try await service.reconcileFragments(with: manifest)
+        } catch {
+            // Not said: nothing the reader asked for failed.
+            catalogueWaits = true
+            Self.logger.error("Couldn't record what the collections hold: \(String(describing: error), privacy: .public)")
         }
     }
 
@@ -224,11 +256,18 @@ final class PackLibrary {
     @discardableResult
     func install(_ collection: PackCollection) async -> String? {
         if let task = running[collection.id] { return await task.value }
-        guard let service, let manifest, removingID == nil else { return nil }
+        // Said rather than passed over: nil means it worked.
+        guard removingID == nil else {
+            return String(localized: "Another collection is being removed. Try again when that has finished.")
+        }
+        guard let service, let manifest else {
+            return String(localized: "The list of available content hasn’t loaded. Check your connection and try again.")
+        }
         let task = Task { await self.run(collection, service: service, manifest: manifest) }
         running[collection.id] = task
         let failure = await task.value
         running[collection.id] = nil
+        await applyCatalogue()
         return failure
     }
 
@@ -236,6 +275,7 @@ final class PackLibrary {
         let id = collection.id
         downloads[id] = 0
         error = nil
+        errors[id] = nil
         defer { downloads[id] = nil }
         do {
             try await service.install(collection, from: manifest) { received, total in
@@ -254,6 +294,10 @@ final class PackLibrary {
         } catch {
             let failure = error.localizedDescription
             self.error = failure
+            errors[id] = failure
+            // After a failure too: the fragments merged before it are here to
+            // stay.
+            await loadInstalled()
             return failure
         }
     }
@@ -262,7 +306,7 @@ final class PackLibrary {
     /// installed collection still needs. Afterwards `error` says why if it
     /// failed. `PackProvider.uninstall` in Dart.
     ///
-    /// Takes an id rather than a `PackCollection` because removal reads only
+    /// Takes an id rather than a `PackCollection` because removal works from
     /// the local record (`PackService.uninstall`), so it works offline, when
     /// Browse has no manifest to take a collection from.
     ///
@@ -275,12 +319,15 @@ final class PackLibrary {
         guard let service, !busy else { return }
         removingID = id
         error = nil
-        defer { removingID = nil }
+        errors[id] = nil
         do {
-            try await service.uninstall(id)
+            try await service.uninstall(id, manifest: manifest)
         } catch {
             self.error = error.localizedDescription
+            errors[id] = error.localizedDescription
         }
         await loadInstalled()
+        removingID = nil
+        await applyCatalogue()
     }
 }

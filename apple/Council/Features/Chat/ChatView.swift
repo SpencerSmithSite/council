@@ -71,7 +71,7 @@ struct ChatView: View {
             .councilScreenBackground(grouped: true)
             .safeAreaBar(edge: .top) {
                 if let passage = session.passage {
-                    PassageBanner(passage: passage) {
+                    PassageBanner(passage: passage, within: session.scope?.name) {
                         withAnimation { session.unpin() }
                     }
                 }
@@ -103,6 +103,19 @@ struct ChatView: View {
             // Intelligence switched on, Ollama started), as Flutter refreshes
             // the status when the screen opens.
             .task { await model.inference.refreshStatus() }
+            // The thread on screen may be deleted from the history, here or
+            // in another window.
+            .task(id: model.chatHistory != nil) {
+                guard let history = model.chatHistory else { return }
+                let changes = history.changes()
+                await session.leaveIfDeleted(app: model)
+                for await _ in changes { await session.leaveIfDeleted(app: model) }
+            }
+            .alert("This Conversation Couldn’t Be Opened", isPresented: Bindable(session).openFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("It is still in your history. Try again in a moment.")
+            }
             .onChange(of: request, initial: true) { _, new in
                 guard let new else { return }
                 request = nil
@@ -244,6 +257,21 @@ struct ChatView: View {
                 }
                 .buttonStyle(.glass)
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
+            }
+            if session.notSaved {
+                HStack(alignment: .firstTextBaseline) {
+                    Label("Part of this conversation couldn’t be saved, so it won’t all be in your history. Copy anything you want to keep.",
+                          systemImage: "exclamationmark.circle")
+                        .font(.quietMeta)
+                        .foregroundStyle(palette.error)
+                    if session.canSaveAgain {
+                        Spacer(minLength: 8)
+                        Button("Try Again") { Task { await session.saveAgain(app: model) } }
+                            .buttonStyle(.borderless)
+                    }
+                }
+                    .padding(.horizontal)
+                    .frame(maxWidth: 760, alignment: .leading)
             }
             if let gap = session.gaps.first, !session.isLoading {
                 // Scrolls inside a capped height: at the largest text size on
@@ -851,6 +879,8 @@ private struct ProgressRow: View {
 /// On the palette's surface, not glass: it is body text.
 private struct PassageBanner: View {
     let passage: PinnedPassage
+    /// The author or work answers are kept to beside it, when one is chosen.
+    let within: String?
     let dismiss: () -> Void
 
     @Environment(\.councilPalette) private var palette
@@ -876,6 +906,13 @@ private struct PassageBanner: View {
                 .font(.quietSecondary)
                 .foregroundStyle(palette.text)
                 .lineLimit(3)
+            // Two choices the reader made at different times, so what they
+            // come to together is said.
+            if let within {
+                Text("Answers use this passage and \(within).")
+                    .font(.quietMeta)
+                    .foregroundStyle(palette.secondaryLabel)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .quietQuotationMark(.banner)

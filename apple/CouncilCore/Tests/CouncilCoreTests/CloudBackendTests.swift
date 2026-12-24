@@ -174,7 +174,8 @@ enum RecordedSSE {
         _ = await drain(backend(.gemini, transport, key: "AIzaKey-_1").generate(prompt: "P", system: "S"))
         let request = try #require(transport.requests.first)
         #expect(request.url?.absoluteString == "https://generativelanguage.googleapis.com/v1beta/models/"
-            + "gemini-2.0-flash:streamGenerateContent?alt=sse&key=AIzaKey-_1")
+            + "gemini-2.0-flash:streamGenerateContent?alt=sse")
+        #expect(request.value(forHTTPHeaderField: "x-goog-api-key") == "AIzaKey-_1")
         #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
         #expect(request.value(forHTTPHeaderField: "x-api-key") == nil)
         #expect(request.bodyText == #"{"systemInstruction":{"parts":[{"text":"S"}]},"#
@@ -341,6 +342,20 @@ enum RecordedSSE {
         #expect(CloudProvider.customEndpoint(typed)?.absoluteString == endpoint)
         #expect(CloudProvider.customModelsURL(typed)?.absoluteString
             == endpoint.replacingOccurrences(of: "/chat/completions", with: "/models"))
+    }
+
+    @Test func aQueryStaysAtTheEndAndAFragmentGoes() {
+        #expect(CloudProvider.customEndpoint("https://api.example.com/v1/?api-version=2#docs")?.absoluteString
+            == "https://api.example.com/v1/chat/completions?api-version=2")
+        #expect(CloudProvider.customModelsURL("https://api.example.com/v1/chat/completions?api-version=2")?
+            .absoluteString == "https://api.example.com/v1/models?api-version=2")
+    }
+
+    @Test func anOriginIsTheServerAlone() {
+        #expect(CloudProvider.customOrigin("https://API.example.com/v1/") == "https://api.example.com:443")
+        #expect(CloudProvider.customOrigin("https://api.example.com:443/v2") == "https://api.example.com:443")
+        #expect(CloudProvider.customOrigin("http://api.example.com/v1") == "http://api.example.com:80")
+        #expect(CloudProvider.customOrigin("nowhere") == nil)
     }
 
     @Test(arguments: ["", "api.example.com/v1", "ftp://example.com", "https://", "not a url"])

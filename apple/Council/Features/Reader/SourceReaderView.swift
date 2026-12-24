@@ -51,6 +51,7 @@ struct SourceReaderView: View {
     /// The reading plans through this work, so the last section of a day's
     /// portion can offer to mark it read.
     @State private var plans: [ReadingPlan] = []
+    @State private var dayEnds = PlanDayEnds()
     /// The section a portion was just marked read at, the plan as it was,
     /// and what to say there.
     @State private var marked: (sectionID: Int, plan: ReadingPlan, day: Int, text: String)?
@@ -238,6 +239,8 @@ struct SourceReaderView: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(reader.sections) { section in
                     ReaderSection(header: section, loaded: reader.loaded[section.id],
+                                  unread: reader.unread.contains(section.id),
+                                  retry: { Task { await reader.retry(section.id) } },
                                   sourceTitle: title,
                                   bible: isKJVNumbered ? .init(id: sourceID, title: title) : nil,
                                   selection: selection,
@@ -333,7 +336,15 @@ struct SourceReaderView: View {
         let selectedUnit = selection.source?.unitID
         let selectedText = selectedUnit.flatMap { reader.loaded[$0]?.unit.content }
         let foundText = initialUnitID.flatMap { reader.loaded[$0]?.unit.content }
-        guard await reader.reload(revision: model.contentRevision) else { return }
+        // Tried a few times: a pack still being written can keep the first
+        // read out, and nothing else would ask again until the next change.
+        let revision = model.contentRevision
+        var read = await reader.reload(revision: revision)
+        for delay in [500, 2000] where !read && reader.isBehind(revision) {
+            do { try await Task.sleep(for: .milliseconds(delay)) } catch { return }
+            read = await reader.reload(revision: revision)
+        }
+        guard read else { return }
         contentsIndex = reader.sections.isEmpty ? nil : ContentsIndex(titles: reader.sections.map(\.title))
         if let selectedUnit, reader.loaded[selectedUnit]?.unit.content != selectedText {
             selection.clear()
@@ -348,23 +359,8 @@ struct SourceReaderView: View {
     /// and that day: today's (the first unread, self-paced), or, going by
     /// the date, a missed day being caught up on.
     private func plansEnding(at id: Int) -> [PlanDayEnd] {
-        let now = Date.now
-        let sections = reader.sections
-        return plans.compactMap { plan in
-            guard let today = plan.day(on: now) else { return nil }
-            let titles = sections.map(\.title)
-            let calendar = ReadingSchedule.forPlan(plan)
-            // A day ends with the end of its last reading.
-            func endsHere(_ day: Int) -> Bool {
-                guard !plan.isRead(day),
-                      let last = plan.readings(day, titles: titles, schedule: calendar).last?.sections.upperBound
-                else { return false }
-                return sections.indices.contains(last - 1) && sections[last - 1].id == id
-            }
-            if endsHere(today) { return PlanDayEnd(plan: plan, day: today) }
-            guard let dateDay = plan.dateDay(now) else { return nil }
-            return (0..<max(0, min(dateDay, plan.days))).first(where: endsHere).map { PlanDayEnd(plan: plan, day: $0) }
-        }
+        guard !plans.isEmpty else { return [] }
+        return dayEnds.ends(of: plans, in: reader.sections, on: .now)[id] ?? []
     }
 
     private func markRead(_ plan: ReadingPlan, day: Int, at sectionID: Int) {
@@ -493,6 +489,9 @@ extension EnvironmentValues {
 private struct ReaderSection: View {
     let header: SectionHeader
     let loaded: LoadedSection?
+    /// Whether the text couldn't be read, and how to try again.
+    let unread: Bool
+    let retry: () -> Void
     let sourceTitle: String
     let bible: PassageSource.Bible?
     let selection: PassageSelection
@@ -543,7 +542,17 @@ private struct ReaderSection: View {
                 Color.clear
                     .frame(height: SourceReaderModel.placeholderHeight)
                     .overlay(alignment: .top) {
-                        ProgressView().padding(.top, 24)
+                        if unread {
+                            VStack(spacing: 12) {
+                                Text("This section couldn't be opened.")
+                                    .foregroundStyle(palette.secondaryLabel)
+                                Button("Try Again", action: retry)
+                                    .buttonStyle(.glass)
+                            }
+                            .padding(.top, 24)
+                        } else {
+                            ProgressView().padding(.top, 24)
+                        }
                     }
             }
         }
@@ -556,6 +565,7 @@ private struct ReaderSection: View {
                                    unitTitle: loaded.unit.title ?? header.title,
                                    sourceTitle: loaded.unit.sourceTitle ?? sourceTitle,
                                    passage: loaded.passage,
+                                   content: loaded.unit.content,
                                    bible: bible)
         return PassageText(
             passage: loaded.passage,
@@ -587,6 +597,51 @@ struct PlanDayEnd: Identifiable {
     let plan: ReadingPlan
     let day: Int
     var id: String { plan.id }
+}
+
+/// Which sections end a day's portion, kept until the plans, the running order
+/// or the date change. Every section on the page asks, each time the page is
+/// drawn, and finding a year's readings among a Bible's 1,189 titles is too
+/// much to do again for each.
+@MainActor
+private final class PlanDayEnds {
+    private struct Key: Equatable {
+        let plans: [ReadingPlan]
+        let sections: [SectionHeader]
+        let day: Date
+    }
+    private var key: Key?
+    private var found: [Int: [PlanDayEnd]] = [:]
+
+    func ends(of plans: [ReadingPlan], in sections: [SectionHeader], on now: Date) -> [Int: [PlanDayEnd]] {
+        let key = Key(plans: plans, sections: sections, day: Calendar.current.startOfDay(for: now))
+        if key == self.key { return found }
+        let titles = sections.map(\.title)
+        found = [:]
+        for plan in plans {
+            guard let today = plan.day(on: now) else { continue }
+            let calendar = ReadingSchedule.forPlan(plan)
+            // A day ends with the end of its last reading.
+            func end(of day: Int) -> Int? {
+                guard !plan.isRead(day),
+                      let last = plan.readings(day, titles: titles, schedule: calendar).last?.sections.upperBound,
+                      sections.indices.contains(last - 1) else { return nil }
+                return sections[last - 1].id
+            }
+            // Today's first, then the missed days of a plan by the date,
+            // the earliest first: one day of a plan to a section.
+            var days: [Int: Int] = [:]
+            if let id = end(of: today) { days[id] = today }
+            if let dateDay = plan.dateDay(now) {
+                for day in 0..<max(0, min(dateDay, plan.days)) {
+                    if let id = end(of: day), days[id] == nil { days[id] = day }
+                }
+            }
+            for (id, day) in days { found[id, default: []].append(PlanDayEnd(plan: plan, day: day)) }
+        }
+        self.key = key
+        return found
+    }
 }
 
 /// At the foot of the last section of a day's portion: a short rule in the

@@ -27,6 +27,26 @@ private func good(_ id: Int, _ title: String, _ day: String) -> String {
         #expect(store.count == 2)
     }
 
+    @Test func aListThatCannotBeReadAtAllIsSetAsideNotWrittenOver() {
+        storeRaw(#"[{"contentId":1,"#)
+        #expect(store.bookmarks().isEmpty)
+        store.add(contentId: 2, title: "Book II", source: "S", preview: nil)
+        #expect(store.bookmarks().map(\.contentId) == [2])
+        #expect(suite.defaults.string(forKey: BookmarkStore.unreadableKey) == #"[{"contentId":1,"#)
+    }
+
+    /// Each list that can't be read is kept, not only the first, and one with
+    /// only some unreadable entries is kept whole.
+    @Test func everyUnreadableListIsKept() {
+        let partly = "[\(good(1, "Book I", "01")),42]"
+        for stored in ["first broken", "second broken", partly, "second broken"] {
+            storeRaw(stored)
+            store.add(contentId: 2, title: "Book II", source: "S", preview: nil)
+        }
+        #expect(suite.defaults.string(forKey: BookmarkStore.unreadableKey) == "first broken")
+        #expect(suite.defaults.stringArray(forKey: BookmarkStore.moreUnreadableKey) == ["second broken", partly])
+    }
+
     /// One unreadable entry must cost one bookmark. Each kind of damage the
     /// Dart casts reject, among good entries.
     @Test func oneMalformedEntryCostsOneBookmark() {
@@ -319,6 +339,7 @@ private func good(_ id: Int, _ title: String, _ day: String) -> String {
         let cleared = ["dark_mode", "theme_choice", "theme_mode", "theme_id", "quiet_accent",
                        "font_size", "show_citations", "auto_check_updates", "privacy_notices_dismissed", "daily_catechism", "daily_devotional",
                        "reading_reminder", "reading_reminder_minutes", "read_aloud_rate", "read_aloud_voice",
+                       "window_translucency_scope", "window_transparency", "window_blur",
                        "reader_font", "reader_line_spacing",
                        "reader_margins", "reader_justified"]
         for key in cleared {
