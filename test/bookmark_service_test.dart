@@ -2,8 +2,19 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import 'package:council/src/services/bookmark_service.dart';
+
+/// A key store that says no to one key, as a full disk does.
+class _RefusingStore extends InMemorySharedPreferencesStore {
+  _RefusingStore(super.data, {required this.refuse}) : super.withData();
+  final String refuse;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async =>
+      key != refuse && await super.setValue(valueType, key, value);
+}
 
 /// One unreadable entry must cost one bookmark.
 ///
@@ -55,6 +66,15 @@ void main() {
         reason: 'the two readable bookmarks survive the unreadable one');
   });
 
+  test('a bookmark can be added where the stored list is unreadable', () async {
+    for (final stored in ['not json', '{"a": 1}']) {
+      SharedPreferences.setMockInitialValues({'bookmarks': stored});
+      final service = BookmarkService();
+      await service.addBookmark(contentId: 1, title: 'Book I', source: 'A');
+      expect((await service.getBookmarks()).single.title, 'Book I');
+    }
+  });
+
   test('a missing required field costs only its own entry', () async {
     await store([
       good(1, 'Book I', '01'),
@@ -101,5 +121,65 @@ void main() {
   test('unparsable JSON is not a crash', () async {
     SharedPreferences.setMockInitialValues({'bookmarks': '{{{'});
     expect(await BookmarkService().getBookmarks(), isEmpty);
+  });
+
+  test('a list that cannot be read at all is set aside, not written over',
+      () async {
+    SharedPreferences.setMockInitialValues({'bookmarks': '[{"contentId":1,'});
+
+    final service = BookmarkService();
+    expect(await service.getBookmarks(), isEmpty);
+    await service.addBookmark(contentId: 2, title: 'Book II', source: 'S');
+
+    expect((await service.getBookmarks()).single.contentId, 2);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(BookmarkService.unreadableKey), '[{"contentId":1,');
+  });
+
+  test('each list that cannot be read is kept, not only the first', () async {
+    final service = BookmarkService();
+    final prefs = await SharedPreferences.getInstance();
+    for (final stored in ['first broken', 'second broken', 'third broken']) {
+      await prefs.setString(BookmarkService.key, stored);
+      await service.addBookmark(contentId: 2, title: 'Book II', source: 'S');
+    }
+    expect(prefs.getString(BookmarkService.unreadableKey), 'first broken');
+    expect(prefs.getStringList(BookmarkService.moreUnreadableKey),
+        ['second broken', 'third broken']);
+  });
+
+  test('a list with an entry that cannot be read is kept whole', () async {
+    final stored = jsonEncode([good(1, 'Book I', '01'), 'not an object']);
+    SharedPreferences.setMockInitialValues({'bookmarks': stored});
+    await BookmarkService().removeBookmark(1);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(BookmarkService.unreadableKey), stored);
+  });
+
+  test('what cannot be set aside is not written over', () async {
+    SharedPreferencesStorePlatform.instance = _RefusingStore(
+        {'flutter.bookmarks': 'broken'},
+        refuse: 'flutter.${BookmarkService.unreadableKey}');
+    SharedPreferences.resetStatic();
+    addTearDown(SharedPreferences.resetStatic);
+    // However often it is tried: the first time must not pass for a copy kept.
+    for (var i = 0; i < 3; i++) {
+      await expectLater(
+          BookmarkService().addBookmark(contentId: 2, title: 'II', source: 'S'),
+          throwsStateError);
+    }
+    final stored = await SharedPreferencesStorePlatform.instance.getAll();
+    expect(stored['flutter.bookmarks'], 'broken');
+  });
+
+  test('a bookmark that was not saved is not shown as saved', () async {
+    SharedPreferencesStorePlatform.instance =
+        _RefusingStore({}, refuse: 'flutter.bookmarks');
+    SharedPreferences.resetStatic();
+    addTearDown(SharedPreferences.resetStatic);
+    await expectLater(
+        BookmarkService().addBookmark(contentId: 2, title: 'II', source: 'S'),
+        throwsStateError);
+    expect(await BookmarkService().isBookmarked(2), isFalse);
   });
 }

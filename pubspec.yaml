@@ -129,6 +129,8 @@ dev_dependencies:
   # download tests could not run on the host at all — and the checksum test is
   # the one that must never be skipped.
   path_provider_platform_interface: ^2.1.3
+  # The same for the bookmark tests, which need a key store that refuses.
+  shared_preferences_platform_interface: ^2.4.1
 
 # App icon: Quiet's open book, the gutter between its pages opening into a
 # cross, slate blue on a white page. The Apple apps draw it with Icon Composer

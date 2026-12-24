@@ -14,6 +14,7 @@ import 'package:provider/provider.dart';
 import 'package:council/src/services/device_storage.dart';
 import 'package:council/src/services/updates/app_version.dart';
 import 'package:council/src/services/updates/release_manifest.dart';
+import 'package:council/src/services/updates/update_installer.dart';
 import 'package:council/src/services/updates/update_provider.dart';
 import 'package:council/src/services/updates/update_service.dart';
 import 'package:council/src/widgets/update_sheet.dart';
@@ -41,6 +42,7 @@ void main() {
   String manifestJson({String kind = 'download'}) => jsonEncode({
         'version': '2026.8.9',
         'build': 12,
+        'notes': 'Maps, and larger type.',
         'platforms': {
           hostId: {
             'kind': kind,
@@ -71,12 +73,14 @@ void main() {
   ({UpdateProvider provider, StreamController<List<int>> body}) harness({
     String manifest = '',
     List<int>? payload,
+    Future<InstallResult> Function(File file)? handOff,
+    bool Function()? offline,
   }) {
     final body = StreamController<List<int>>();
     final client = MockClient.streaming((request, _) async {
       if (request.url.path.endsWith('updates.json')) {
-        return http.StreamedResponse(
-            Stream.value(utf8.encode(manifest)), 200);
+        return http.StreamedResponse(Stream.value(utf8.encode(manifest)),
+            (offline?.call() ?? false) ? 503 : 200);
       }
       return http.StreamedResponse(body.stream, 200,
           contentLength: payload?.length ?? installer.length);
@@ -84,7 +88,10 @@ void main() {
 
     final service = UpdateService(client: client)
       ..debugSetCurrentVersion(AppVersion.tryParse('2026.8.2', build: 7));
-    return (provider: UpdateProvider(service: service), body: body);
+    return (
+      provider: UpdateProvider(service: service, handOff: handOff),
+      body: body,
+    );
   }
 
   Widget wrap(UpdateProvider provider) => MaterialApp(
@@ -114,6 +121,7 @@ void main() {
     expect(find.textContaining('MB'), findsOneWidget);
     expect(find.text('Download'), findsOneWidget);
     expect(find.text('Not now'), findsOneWidget);
+    expect(find.text('Maps, and larger type.'), findsOneWidget);
 
   });
 
@@ -176,6 +184,59 @@ void main() {
     expect(find.text('Try again'), findsOneWidget);
     expect(find.text('Install'), findsNothing,
         reason: 'an installer that cannot be verified is never offered');
+  });
+
+  testWidgets('Install stays while Android waits for permission, and one '
+      'press opens one installer', (tester) async {
+    final answers = [
+      InstallOutcome.needsPermission,
+      InstallOutcome.saved,
+    ];
+    var asked = 0;
+    final h = harness(
+      manifest: manifestJson(),
+      handOff: (file) async {
+        final outcome = answers[asked++];
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        return InstallResult(outcome, path: file.path);
+      },
+    );
+    await real(tester, () => h.provider.check());
+    await tester.pumpWidget(wrap(h.provider));
+    await real(tester, () async {
+      final downloading = h.provider.download();
+      h.body.add(installer);
+      await h.body.close();
+      await downloading;
+    });
+
+    await real(tester, () async {
+      await Future.wait([h.provider.install(), h.provider.install()]);
+    });
+    expect(asked, 1);
+    expect(find.text('Install'), findsOneWidget);
+
+    await real(tester, () => h.provider.install());
+    expect(asked, 2);
+    expect(h.provider.stage, UpdateStage.handedOff);
+  });
+
+  testWidgets('a check that gets no answer says so and keeps the offer',
+      (tester) async {
+    var offline = false;
+    final h = harness(manifest: manifestJson(), offline: () => offline);
+    await real(tester, () => h.provider.check());
+    expect(h.provider.stage, UpdateStage.available);
+
+    offline = true;
+    await real(tester, () => h.provider.check());
+    expect(h.provider.checkFailed, isTrue);
+    expect(h.provider.stage, UpdateStage.available);
+    expect(h.provider.release, isNotNull);
+
+    offline = false;
+    await real(tester, () => h.provider.check());
+    expect(h.provider.checkFailed, isFalse);
   });
 
   testWidgets('a store platform is sent to TestFlight instead', (tester) async {

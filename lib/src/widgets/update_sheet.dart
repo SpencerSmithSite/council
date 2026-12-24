@@ -52,8 +52,10 @@ class UpdateSheet extends StatelessWidget {
     // has gone there is nothing left to draw.
     if (release == null) return const SizedBox.shrink();
 
+    // Scrolls when the window is too short for it, so the buttons can always
+    // be reached.
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           24,
           8,
@@ -85,6 +87,27 @@ class UpdateSheet extends StatelessWidget {
                       style: theme.textTheme.bodyMedium
                           ?.copyWith(color: scheme.onSurfaceVariant)),
                 ],
+              ),
+            ],
+            if (updates.notes != null) ...[
+              const SizedBox(height: 12),
+              // Its own scroll, so long notes never push the buttons off a
+              // short screen.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(context).size.height * 0.3),
+                child: SingleChildScrollView(
+                  child: Text(updates.notes!, style: theme.textTheme.bodyMedium),
+                ),
+              ),
+            ],
+            if (updates.checkFailed) ...[
+              const SizedBox(height: 12),
+              Text(
+                'The latest check got no answer, so there may be something '
+                'newer still.',
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
             const SizedBox(height: 16),

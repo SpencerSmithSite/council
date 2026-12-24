@@ -160,6 +160,16 @@ void main() {
       expect(ranges, ['a.json bytes=1500-', 'onnx/b.onnx -']);
     });
 
+    test('a finished file of another edition is fetched again', () async {
+      final staged = File('${root.path}/.downloads/supertonic-3/a.json');
+      staged.parent.createSync(recursive: true);
+      staged.writeAsBytesSync(List.filled(3000, 7));
+      final store = SupertonicStore(root: root, client: server(), files: files);
+      await store.download();
+      expect(File('${store.directory.path}/a.json').readAsBytesSync(),
+          bodies['a.json']);
+    });
+
     test('a damaged file is thrown away', () async {
       final bad = [
         SupertonicFile('a.json', 3000, '1' * 64),

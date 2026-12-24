@@ -285,12 +285,17 @@ class ReadingReminders {
     return await android.areNotificationsEnabled() ?? false;
   }
 
+  int _runs = 0;
+
   /// Schedules the reminders for the days ahead, as the plans and the
   /// setting now stand, replacing those scheduled before; with the
   /// reminder off, takes them away. Called at launch, on coming back to the
   /// front, and whenever a plan or the setting changes.
   Future<void> reschedule({DateTime? now}) async {
     if (!supported || !_ready) return;
+    // Every change asks again, so only the latest goes on: an older one could
+    // put back reminders the reader has just turned off.
+    final run = ++_runs;
     final at = now ?? DateTime.now();
     try {
       final settings = await ReadingReminderSettings.load();
@@ -324,6 +329,7 @@ class ReadingReminders {
         // The library isn't open yet; the app calls again once it is.
         return;
       }
+      if (run != _runs) return;
       final dueToday = reminders.any((r) =>
           r.when.year == at.year &&
           r.when.month == at.month &&
@@ -336,6 +342,7 @@ class ReadingReminders {
         await _plugin.cancelAll();
       }
       for (final r in reminders) {
+        if (run != _runs) return;
         await _plugin.zonedSchedule(
           id: r.id,
           title: r.title,

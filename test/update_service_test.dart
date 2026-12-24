@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -10,6 +11,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 
 import 'package:council/src/services/device_storage.dart';
 import 'package:council/src/services/updates/app_version.dart';
+import 'package:council/src/services/updates/update_provider.dart';
 import 'package:council/src/services/updates/update_service.dart';
 
 /// Staging goes to a temp directory rather than the real application support
@@ -20,6 +22,31 @@ class _FakePathProvider extends PathProviderPlatform {
 
   @override
   Future<String?> getApplicationSupportPath() async => root;
+}
+
+/// A server that serves [manifest], if there is one, and never finishes
+/// anything else: it either sends no answer or answers and then sends nothing.
+/// Counts the requests the app itself ended.
+class _Transport extends http.BaseClient {
+  _Transport(this.manifest, {required this.answered});
+  final String? manifest;
+  final bool answered;
+  final asked = Completer<void>();
+  int aborted = 0;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final list = manifest;
+    if (list != null && request.url.path.endsWith('updates.json')) {
+      return http.StreamedResponse(Stream.value(utf8.encode(list)), 200);
+    }
+    if (request case http.Abortable(:final abortTrigger?)) {
+      unawaited(abortTrigger.then((_) => aborted++));
+    }
+    if (!asked.isCompleted) asked.complete();
+    if (!answered) return Completer<http.StreamedResponse>().future;
+    return http.StreamedResponse(StreamController<List<int>>().stream, 200);
+  }
 }
 
 void main() {
@@ -126,6 +153,13 @@ void main() {
       expect(await serviceOn(serving('', status: 500)).check(), isNull);
       expect(await serviceOn(serving('not json at all')).check(), isNull);
       expect(await serviceOn(serving('{"version":"nightly"}')).check(), isNull);
+
+      // Though someone who pressed the button is told the difference.
+      expect((await serviceOn(serving('', status: 500)).look()).answered,
+          isFalse);
+      expect((await serviceOn(serving(manifestJson(version: '2026.7.27')))
+              .look())
+          .answered, isTrue);
     });
   });
 
@@ -200,6 +234,96 @@ void main() {
           reason: 'half an installer is worse than none');
     });
 
+    test('a download that is not the published size is discarded', () async {
+      for (final body in [
+        [...installer, 1, 2, 3],
+        installer.sublist(0, 20 * 1024),
+      ]) {
+        final service = serviceOn(serving(manifestJson(), body: body));
+        final release = (await service.check())!;
+        await expectLater(
+          service.download(release),
+          throwsA(isA<UpdateException>()
+              .having((e) => e.message, 'message', contains('size'))),
+        );
+        final staged = await service.stagingDirectory();
+        expect(await staged.list().isEmpty, isTrue);
+      }
+    });
+
+    test('cancelling stops a download that has stalled', () async {
+      final body = StreamController<List<int>>();
+      final reached = Completer<void>();
+      final service = serviceOn(MockClient.streaming((request, _) async =>
+          request.url.path.endsWith('updates.json')
+              ? http.StreamedResponse(
+                  Stream.value(utf8.encode(manifestJson())), 200)
+              : http.StreamedResponse(body.stream, 200)));
+      final release = (await service.check())!;
+
+      final download = service.download(release,
+          onProgress: (_, __) => reached.complete());
+      body.add(installer.sublist(0, 1024));
+      await reached.future;
+      // Nothing more arrives.
+      service.cancel();
+      await expectLater(
+          download.timeout(const Duration(seconds: 5)),
+          throwsA(isA<UpdateCancelled>()));
+      final staged = await service.stagingDirectory();
+      expect(await staged.list().isEmpty, isTrue);
+    });
+
+    test('cancelling stops a download the server has not answered', () async {
+      final service = serviceOn(MockClient.streaming((request, _) async =>
+          request.url.path.endsWith('updates.json')
+              ? http.StreamedResponse(
+                  Stream.value(utf8.encode(manifestJson())), 200)
+              : await Completer<http.StreamedResponse>().future));
+      final release = (await service.check())!;
+      final download = service.download(release);
+      Timer(const Duration(milliseconds: 200), service.cancel);
+      await expectLater(
+          download.timeout(const Duration(seconds: 5)),
+          throwsA(isA<UpdateCancelled>()));
+    });
+
+    test('stopping a download ends the request, answered or not', () async {
+      for (final answered in [true, false]) {
+        final client = _Transport(manifestJson(), answered: answered);
+        final service = serviceOn(client);
+        final release = (await service.check())!;
+        final download = service.download(release);
+        await client.asked.future;
+        service.cancel();
+        await expectLater(download.timeout(const Duration(seconds: 5)),
+            throwsA(isA<UpdateCancelled>()));
+        expect(client.aborted, 1, reason: 'answered: $answered');
+      }
+    });
+
+    testWidgets('a check that is given up on ends its request', (tester) async {
+      final client = _Transport(null, answered: false);
+      final service = serviceOn(client);
+      for (var tries = 1; tries <= 2; tries++) {
+        final check = service.fetchManifest();
+        await tester.pump(UpdateService.checkTimeout);
+        expect(await check, isNull);
+        expect(client.aborted, tries);
+      }
+    });
+
+    test('an installer is stored under a name the system can take', () {
+      const same = 'Council-2026.8.2-setup.exe';
+      expect(UpdateService.storableName(same), same);
+      expect(UpdateService.storableName('CON.exe'), 'Council-update.exe');
+      expect(UpdateService.storableName('lpt1'), 'Council-update');
+      expect(UpdateService.storableName('Console.exe'), 'Console.exe');
+      expect(UpdateService.storableName('${'a' * 300}.exe'),
+          'Council-update.exe');
+      expect(UpdateService.storableName('a.${'b' * 300}'), 'Council-update');
+    });
+
     test('a cancel from an abandoned attempt does not kill the next one',
         () async {
       final service = serviceOn(serving(manifestJson()));
@@ -222,6 +346,59 @@ void main() {
       final left = await staged.list().toList();
       expect(left.length, 1);
       expect(left.single.path, endsWith(release.fileName));
+    });
+
+    test('a verified download from before a restart is used again', () async {
+      final service = serviceOn(serving(manifestJson()));
+      final release = (await service.check())!;
+      final file = await service.download(release);
+
+      // As at the next launch, on the way back from allowing the install.
+      await service.clearStaging(olderThan: const Duration(days: 1));
+      expect(await file.exists(), isTrue);
+
+      final offline =
+          serviceOn(MockClient((_) async => throw http.ClientException('no')));
+      expect((await offline.download(release)).path, file.path);
+
+      // Not if it is no longer what was published.
+      await file.writeAsBytes(List.filled(installer.length, 1));
+      await expectLater(
+          offline.download(release), throwsA(isA<UpdateException>()));
+      expect(await file.exists(), isFalse);
+    });
+
+    test('an old download is cleared at launch', () async {
+      final service = serviceOn(serving(manifestJson()));
+      final file = await service.download((await service.check())!);
+      await file.setLastModified(
+          DateTime.now().subtract(const Duration(days: 2)));
+      await service.clearStaging(olderThan: const Duration(days: 1));
+      expect(await file.exists(), isFalse);
+    });
+
+    test('a launch check that answers late brings back no dismissed offer',
+        () async {
+      final late = Completer<void>();
+      var asked = 0;
+      final updates = UpdateProvider(
+        service: serviceOn(MockClient((_) async {
+          if (asked++ == 0) await late.future;
+          return http.Response(manifestJson(), 200);
+        })),
+      );
+      final launch = updates.checkOnLaunch(enabled: true);
+      while (asked == 0) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      await updates.check();
+      expect(updates.stage, UpdateStage.available);
+      updates.dismiss();
+
+      late.complete();
+      await launch;
+      expect(updates.stage, UpdateStage.idle);
+      expect(updates.release, isNull);
     });
   });
 }

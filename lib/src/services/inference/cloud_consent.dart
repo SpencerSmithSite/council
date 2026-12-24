@@ -74,6 +74,26 @@ class CloudConsentRequest {
   }
 }
 
+/// The same question about a service that reads aloud. Asked apart from the
+/// one about answers, even where one key serves both, because what is sent is
+/// something else.
+class VoiceConsentRequest extends CloudConsentRequest {
+  const VoiceConsentRequest(
+      {required super.service, required super.company, required super.key});
+
+  @override
+  String get title => 'Send what you listen to to $service?';
+
+  @override
+  String get message {
+    final who = isCustom ? company : '$company, the maker of $service';
+    return 'The text being read aloud will be sent to $who, on your API key, '
+        "so it can be spoken. $company's privacy policy covers what it "
+        'receives. Council collects nothing itself.\n\n'
+        'You can choose another voice in Settings, under Read aloud.';
+  }
+}
+
 /// The service [backend] sends questions to, when it needs asking about.
 CloudConsentRequest? cloudConsentRequestFor(InferenceBackend backend) {
   if (backend is! CloudBackend) return null;
@@ -146,7 +166,9 @@ bool isOwnNetworkAddress(String address) {
     return RegExp(r'^(fe[89ab]|f[cd])').hasMatch(host);
   }
   final parts = host.split('.').map(int.tryParse).toList();
-  if (parts.length != 4 || parts.any((p) => p == null)) return false;
+  if (parts.length != 4 || parts.any((p) => p == null || p < 0 || p > 255)) {
+    return false;
+  }
   final a = parts[0]!, b = parts[1]!;
   return a == 127 ||
       a == 10 ||

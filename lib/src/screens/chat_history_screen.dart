@@ -89,11 +89,21 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
             ],
           ),
         );
-        return confirmed ?? false;
-      },
-      onDismissed: (_) async {
-        await _history.deleteConversation(conversation.id);
+        if (confirmed != true) return false;
+        try {
+          await _history.deleteConversation(conversation.id);
+        } catch (e) {
+          debugPrint('[chat] could not delete a conversation: $e');
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('This conversation couldn’t be deleted. Try again.'),
+            ));
+          }
+          return false;
+        }
+        // The list read again takes the row away, once it is gone.
         await _load();
+        return false;
       },
       child: ListTile(
         isThreeLine: preview.isNotEmpty,

@@ -25,6 +25,7 @@ import '../theme/floating_insets.dart';
 import '../theme/floating_controls.dart';
 import '../theme/app_theme.dart';
 import '../theme/quiet_widgets.dart';
+import '../widgets/cloud_consent_dialog.dart';
 import '../widgets/library_scope_picker.dart';
 import '../widgets/quote_check_widgets.dart';
 import '../widgets/tail_follower.dart';
@@ -73,19 +74,13 @@ class _Generation {
   _Generation(this.subscription, this.finished);
 
   final StreamSubscription<String> subscription;
-  final Completer<void> finished;
 
-  void complete() {
-    if (!finished.isCompleted) finished.complete();
-  }
-
-  void fail(Object error, StackTrace stack) {
-    if (!finished.isCompleted) finished.completeError(error, stack);
-  }
+  /// Completes when the answer is over: true when it was stopped.
+  final Completer<bool> finished;
 
   /// Cancel the request, and release whoever is waiting on it.
   Future<void> stop() async {
-    complete();
+    if (!finished.isCompleted) finished.complete(true);
     await subscription.cancel();
   }
 }
@@ -126,10 +121,20 @@ class ChatScreenState extends State<ChatScreen> {
   void keepWithin(LibraryScope? scope) => setState(() => _scope = scope);
   bool _isLoading = false;
 
-  /// Set by the stop button, for the label and the "(stopped)" suffix. The
-  /// stopping itself goes through [_generation]: a flag alone cannot stop a
-  /// stream that has gone silent.
+  /// Set by the stop button, for its label. The stopping itself goes through
+  /// [_generation] and [_question]: a flag alone cannot stop a stream that has
+  /// gone silent.
   bool _cancelled = false;
+
+  /// Which question the screen is waiting on. Asking one takes the next
+  /// number, and stopping before the answer has begun, or changing thread,
+  /// retires the one in hand.
+  ///
+  /// Finding the passages for a question takes several steps before any of it
+  /// reaches a model. A question retired during them has to notice at the next
+  /// step: it must not be sent after the reader pressed Stop, and nothing about
+  /// it belongs in whichever thread is on screen by then.
+  int _question = 0;
 
   /// The answer in flight, if there is one.
   _Generation? _generation;
@@ -182,11 +187,15 @@ class ChatScreenState extends State<ChatScreen> {
 
   /// Drive [stream] into [onChunk], with the subscription held somewhere the
   /// stop button can reach it. See [_Generation].
-  Future<void> _stream(
+  ///
+  /// True when it was stopped rather than finished. Kept with the answer
+  /// instead of read from [_cancelled], which by then may be about the next
+  /// question.
+  Future<bool> _stream(
     Stream<String> stream,
     void Function(String chunk) onChunk,
   ) {
-    final finished = Completer<void>();
+    final finished = Completer<bool>();
     // Every completion is guarded, because stop() may already have completed
     // this future by the time a late error or done event arrives.
     final subscription = stream.listen(
@@ -195,7 +204,7 @@ class ChatScreenState extends State<ChatScreen> {
         if (!finished.isCompleted) finished.completeError(error, stack);
       },
       onDone: () {
-        if (!finished.isCompleted) finished.complete();
+        if (!finished.isCompleted) finished.complete(false);
       },
       cancelOnError: true,
     );
@@ -211,7 +220,20 @@ class ChatScreenState extends State<ChatScreen> {
   /// happens to arrive.
   Future<void> _stopGenerating() async {
     if (mounted) setState(() => _cancelled = true);
-    await _generation?.stop();
+    final generation = _generation;
+    if (generation == null) {
+      // Still looking for passages, so there is no request to cancel yet.
+      // Retiring the question is what keeps it from being sent.
+      _retireQuestion();
+      return;
+    }
+    await generation.stop();
+  }
+
+  /// Stop waiting on the question in hand, and give the composer back.
+  void _retireQuestion() {
+    _question++;
+    if (mounted && _isLoading) setState(() => _isLoading = false);
   }
 
   /// The first Bible reference in the question being typed, offered for
@@ -291,6 +313,8 @@ class ChatScreenState extends State<ChatScreen> {
     // in the new thread — or, before the epoch existed, throwing on an index the
     // cleared transcript no longer has.
     await _stopGenerating();
+    if (!mounted) return;
+    _retireQuestion();
     final previous = _conversation;
     setState(() {
       _epoch++;
@@ -303,6 +327,17 @@ class ChatScreenState extends State<ChatScreen> {
     if (previous != null) await _history.deleteIfEmpty(previous.id);
   }
 
+  /// Leave the thread on screen if it has been deleted from the history.
+  ///
+  /// Called on the way back from the history list, where the reader may have
+  /// deleted the very thread that is open here. Going on with it would show
+  /// them something they asked to be rid of.
+  Future<void> leaveIfDeleted() async {
+    final open = _conversation;
+    if (open == null || await _history.conversation(open.id) != null) return;
+    if (mounted && _conversation?.id == open.id) await startNewConversation();
+  }
+
   /// Show an existing thread in this screen. Used by the history list, which
   /// hands its selection back to the Ask tab rather than opening a second copy
   /// of the same conversation somewhere else.
@@ -310,8 +345,14 @@ class ChatScreenState extends State<ChatScreen> {
     final conversation = await _history.conversation(id);
     if (conversation == null) return;
     await _stopGenerating();
+    _retireQuestion();
     final stored = await _history.messages(id);
     if (!mounted) return;
+    // Again, for a question asked in the old thread while this one was read,
+    // which may have an answer on its way by now.
+    if (_generation != null) await _stopGenerating();
+    if (!mounted) return;
+    _retireQuestion();
     setState(() {
       _epoch++;
       _conversation = conversation;
@@ -327,10 +368,30 @@ class ChatScreenState extends State<ChatScreen> {
     _scrollToBottom(force: true);
   }
 
-  /// The thread to write to, created if this is the first message in it.
-  Future<Conversation> _ensureConversation(String firstQuestion) async {
+  /// Stores [question] in the thread it belongs to, and returns that thread:
+  /// the open one, or a new one if this is its first message.
+  Future<Conversation> _storeQuestion(int asked, String question) async {
+    Future<bool> stored(Conversation thread) async =>
+        await _history.addMessage(
+          conversationId: thread.id,
+          isUser: true,
+          text: question,
+        ) !=
+        null;
+
     final existing = _conversation;
-    if (existing != null) return existing;
+    if (existing != null && await stored(existing)) return existing;
+
+    // No thread yet, or it has been deleted since it was opened.
+    final created = await _createConversation(asked, question);
+    if (!await stored(created)) {
+      throw StateError('conversation ${created.id} went as it was created');
+    }
+    return created;
+  }
+
+  Future<Conversation> _createConversation(
+      int asked, String firstQuestion) async {
 
     final created = await _history.createConversation(
       passage: _passage,
@@ -340,9 +401,10 @@ class ChatScreenState extends State<ChatScreen> {
           ? _passage!.reference
           : 'New conversation',
     );
-    if (mounted) setState(() => _conversation = created);
-    _conversation = created;
-    if (_passage == null) {
+    // Not if the reader has moved to another thread meanwhile: that one is
+    // what the screen is showing now.
+    if (mounted && _question == asked) setState(() => _conversation = created);
+    if (created.passage == null) {
       await _history.retitleIfUnnamed(created.id, firstQuestion);
     }
     return created;
@@ -363,7 +425,7 @@ class ChatScreenState extends State<ChatScreen> {
     final consent = cloudConsentRequestFor(backend);
     if (consent != null && !await isCloudConsentGiven(consent)) {
       if (!mounted) return;
-      final allowed = await _askCloudConsent(consent);
+      final allowed = await askCloudConsent(context, consent);
       if (!mounted) return;
       if (!allowed) {
         if (_messageController.text.trim().isEmpty) {
@@ -386,8 +448,16 @@ class ChatScreenState extends State<ChatScreen> {
       _isLoading = true;
       _cancelled = false;
     });
+    final asked = ++_question;
+    final asking = _messages.last;
 
-    _messageController.clear();
+    /// Whether the reader is still waiting on this question, in this thread.
+    /// Checked after every wait below; see [_question].
+    bool waiting() => mounted && _question == asked;
+
+    // Only what was sent. A question asked again after a collection arrived
+    // didn't come from the composer, where the next one may be half written.
+    if (question == null) _messageController.clear();
     // Forced, and it also re-arms following: asking a question is a statement
     // that you want to see the answer.
     _tail.reattach();
@@ -407,12 +477,29 @@ class ChatScreenState extends State<ChatScreen> {
     // them retype the question is most of a feature.
     _gapQuestion = _gaps.isEmpty ? null : text;
 
-    final conversation = await _ensureConversation(text);
-    await _history.addMessage(
-      conversationId: conversation.id,
-      isUser: true,
-      text: text,
-    );
+    final Conversation conversation;
+    try {
+      conversation = await _storeQuestion(asked, text);
+    } catch (e) {
+      debugPrint('[chat] could not store a question: $e');
+      if (!mounted || !waiting()) return;
+      // Back to the composer rather than lost: nothing was sent.
+      setState(() {
+        _messages.remove(asking);
+        _isLoading = false;
+        _gaps = const [];
+        _gapQuestion = null;
+      });
+      if (_messageController.text.trim().isEmpty) {
+        _messageController.text = text;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Your question could not be saved, so it was not asked. '
+            'Try again.'),
+      ));
+      return;
+    }
+    if (!waiting()) return;
 
     try {
       final pinned = _passage;
@@ -423,6 +510,7 @@ class ChatScreenState extends State<ChatScreen> {
           // chapter would otherwise cite it twice.
           if (row['id'] != pinned?.contentUnitId) row,
       ];
+      if (!waiting()) return;
 
       // A quotation in the question is looked up as Search would look it up,
       // so "is this quote real?" gets Search's answer, and the passage that
@@ -455,6 +543,7 @@ class ChatScreenState extends State<ChatScreen> {
         known: known,
         within: within?.name,
       ));
+      if (!waiting()) return;
 
       // The selected passage leads, ahead of anything retrieval found. See
       // ChatPrompt.passagesFor.
@@ -462,6 +551,7 @@ class ChatScreenState extends State<ChatScreen> {
 
       if (passages.isEmpty) {
         _addAssistantMessage(
+          conversation,
           within == null
               ? "I couldn't find anything in the library for that. Try "
                   'different wording, or browse by tradition.'
@@ -481,6 +571,7 @@ class ChatScreenState extends State<ChatScreen> {
       // Search-only mode: the retrieved passages *are* the answer.
       if (backend is RetrievalOnlyBackend) {
         _addAssistantMessage(
+          conversation,
           'Search-only mode is on, so no answer is generated. '
           'These ${sources.length} passages matched your question:',
           citations: sources,
@@ -489,16 +580,18 @@ class ChatScreenState extends State<ChatScreen> {
       }
 
       final status = await backend.checkStatus();
+      if (!waiting()) return;
       if (!status.available) {
-        _addAssistantMessage(status.detail ?? 'That backend is unavailable.');
+        _addAssistantMessage(
+            conversation, status.detail ?? 'That backend is unavailable.');
         return;
       }
 
       await _streamAnswer(backend, conversation, text, passages, sources);
     } catch (e) {
-      if (mounted) _addAssistantMessage(_friendlyError(e));
+      if (waiting()) _addAssistantMessage(conversation, _friendlyError(e));
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (waiting()) setState(() => _isLoading = false);
     }
   }
 
@@ -569,8 +662,9 @@ class ChatScreenState extends State<ChatScreen> {
         );
 
     final buffer = StringBuffer();
+    final bool stopped;
     try {
-      await _stream(
+      stopped = await _stream(
         backend.generate(prompt: prompt, system: _systemPrompt),
         (chunk) {
           buffer.write(chunk);
@@ -599,7 +693,7 @@ class ChatScreenState extends State<ChatScreen> {
       rethrow;
     }
 
-    if (buffer.isEmpty && _cancelled) {
+    if (buffer.isEmpty && stopped) {
       // Stopped before a single token arrived. Nothing to keep, and nothing to
       // tell the reader that they do not already know.
       if (stillOurs()) setState(() => _messages.removeAt(index));
@@ -613,7 +707,7 @@ class ChatScreenState extends State<ChatScreen> {
         // sentence about it either way.
         ? 'The model returned an empty answer. Ask again, or choose a '
             'different backend in Settings.'
-        : _cancelled
+        : stopped
             ? '${buffer.toString()}\n\n_(stopped)_'
             : buffer.toString());
     if (stillOurs()) setState(() => _messages[index] = answer);
@@ -628,17 +722,18 @@ class ChatScreenState extends State<ChatScreen> {
     await _persistMessage(thread, answer);
   }
 
-  void _addAssistantMessage(String text, {List<Citation>? citations}) {
-    setState(() {
-      _messages.add(ChatMessage(
-        text: text,
-        isUser: false,
-        timestamp: DateTime.now(),
-        citations: citations,
-      ));
-    });
+  /// The app's own reply, on screen and in [thread], the one it answers in.
+  void _addAssistantMessage(Conversation thread, String text,
+      {List<Citation>? citations}) {
+    final message = ChatMessage(
+      text: text,
+      isUser: false,
+      timestamp: DateTime.now(),
+      citations: citations,
+    );
+    setState(() => _messages.add(message));
     _scrollToBottom();
-    _persist(_messages.length - 1);
+    unawaited(_persistMessage(thread, message));
   }
 
   /// Which message carries the "a model wrote this" caveat: the first one in
@@ -650,26 +745,34 @@ class ChatScreenState extends State<ChatScreen> {
   int get _disclaimerIndex =>
       _messages.indexWhere((m) => !m.isUser && m.generated);
 
-  /// Store the message at [index], if there is a conversation to store it in.
-  Future<void> _persist(int index) async {
-    final conversation = _conversation;
-    if (conversation == null || index >= _messages.length) return;
-    await _persistMessage(conversation, _messages[index]);
-  }
-
   /// Store [message] against [thread], named explicitly rather than read from
   /// state — an answer that was streaming when the reader started a new
   /// conversation belongs to the thread they asked it in, not to the one that
   /// happens to be on screen by the time the last token lands.
   Future<void> _persistMessage(Conversation thread, ChatMessage message) async {
     if (message.text.isEmpty) return;
-    await _history.addMessage(
-      conversationId: thread.id,
-      isUser: message.isUser,
-      text: message.text,
-      generated: message.generated,
-      citations: [for (final c in message.citations ?? const []) c.toJson()],
-    );
+    try {
+      // Null when the reader deleted the thread meanwhile: nothing to say.
+      await _history.addMessage(
+        conversationId: thread.id,
+        isUser: message.isUser,
+        text: message.text,
+        generated: message.generated,
+        citations: [for (final c in message.citations ?? const []) c.toJson()],
+      );
+    } catch (e) {
+      // The answer stays on screen, with the failure said beside it: one that
+      // looked kept would be gone when the thread is next opened.
+      debugPrint('[chat] could not store a reply: $e');
+      if (!mounted || _conversation?.id != thread.id) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: const Text("This answer couldn't be saved to your history."),
+        action: SnackBarAction(
+          label: 'Try again',
+          onPressed: () => unawaited(_persistMessage(thread, message)),
+        ),
+      ));
+    }
   }
 
   /// Whether new content should pull the view along with it, and the rule for
@@ -823,7 +926,8 @@ class ChatScreenState extends State<ChatScreen> {
         // the one in scope. See [floatingBottomInset].
         builder: (context) => Column(
           children: [
-            if (_passage != null) _PassageBanner(passage: _passage!),
+            if (_passage != null)
+              _PassageBanner(passage: _passage!, within: _scope?.name),
             Expanded(
               child: _restoring
                   ? const SizedBox.shrink()
@@ -975,27 +1079,6 @@ class ChatScreenState extends State<ChatScreen> {
             ];
 
   /// Whether the reader allows sending questions to [request]'s service.
-  Future<bool> _askCloudConsent(CloudConsentRequest request) async {
-    final allowed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(request.title),
-        content: Text(request.message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text("Don't Allow"),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Allow'),
-          ),
-        ],
-      ),
-    );
-    return allowed ?? false;
-  }
-
   void _submitSuggestion(String text) {
     _messageController.text = text;
     _sendMessage();
@@ -1054,7 +1137,10 @@ class _PinReferenceChip extends StatelessWidget {
 class _PassageBanner extends StatelessWidget {
   final PinnedPassage passage;
 
-  const _PassageBanner({required this.passage});
+  /// The author or work answers are kept to beside it, when one is chosen.
+  final String? within;
+
+  const _PassageBanner({required this.passage, this.within});
 
   @override
   Widget build(BuildContext context) {
@@ -1114,6 +1200,16 @@ class _PassageBanner extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: text.bodySmall?.copyWith(height: 1.4),
             ),
+            // Two choices the reader made at different times, so what they
+            // come to together is said.
+            if (within != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Answers use this passage and $within.',
+                style:
+                    text.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ],
           ],
         ),
       ),

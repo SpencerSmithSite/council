@@ -56,5 +56,20 @@ void main() {
       ]);
       expect(next?.id, 'b');
     });
+
+    test('passes through a model no longer published, and never stops at one',
+        () {
+      final retired = [
+        model('b', replaces: ['a'])
+      ];
+      expect(
+          LocalModelUpgrade.successor('a', [
+            model('c', replaces: ['b'])
+          ], retired: retired)?.id,
+          'c');
+      expect(
+          LocalModelUpgrade.successor('a', [model('z')], retired: retired),
+          isNull);
+    });
   });
 }

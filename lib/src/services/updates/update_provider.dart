@@ -33,14 +33,23 @@ enum UpdateStage {
 class UpdateProvider extends ChangeNotifier {
   final UpdateService _service;
 
-  UpdateProvider({UpdateService? service})
-      : _service = service ?? UpdateService();
+  /// [UpdateInstaller.install], unless a test says otherwise.
+  final Future<InstallResult> Function(File file) _handOff;
+
+  UpdateProvider({
+    UpdateService? service,
+    Future<InstallResult> Function(File file)? handOff,
+  })  : _service = service ?? UpdateService(),
+        _handOff = handOff ?? UpdateInstaller.install;
 
   UpdateStage _stage = UpdateStage.idle;
   PlatformRelease? _release;
   AppVersion? _current;
   File? _downloaded;
+  String? _notes;
   String? _error;
+  bool _checkFailed = false;
+  bool _installing = false;
   int _received = 0;
   int _total = 0;
 
@@ -56,7 +65,14 @@ class UpdateProvider extends ChangeNotifier {
   /// The installed version, for display. Null until first read.
   AppVersion? get currentVersion => _current;
 
+  /// What changed in [release], when it was published with a word about it.
+  String? get notes => _notes;
+
   String? get error => _error;
+
+  /// True when the last check the reader asked for got no answer, which is not
+  /// the same as finding nothing newer.
+  bool get checkFailed => _checkFailed;
 
   /// Where a verified download is waiting.
   File? get downloadedFile => _downloaded;
@@ -93,26 +109,64 @@ class UpdateProvider extends ChangeNotifier {
   /// nothing on a device with no network. It was not asked for, so it must not
   /// interrupt.
   Future<void> checkOnLaunch({required bool enabled}) async {
-    if (_checkedThisLaunch || !enabled) return;
+    if (_checkedThisLaunch) return;
     _checkedThisLaunch = true;
-    await check(quiet: true);
+    // The installer that brought this version, or one never used. Not on
+    // Linux, where the file is what the reader was told to go and open.
+    // One fetched in the last day is kept: Android can close Council while the
+    // reader allows it to install, and they come back to finish.
+    if (_downloaded == null && !Platform.isLinux) {
+      await _service.clearStaging(olderThan: const Duration(days: 1));
+    }
+    if (enabled) await check(quiet: true);
   }
+
+  /// Which check is the latest; [dismiss] retires one still running too.
+  int _checks = 0;
 
   /// [quiet] suppresses the checking state and any error, for the launch check.
   /// A reader who pressed "Check for updates" gets both.
   Future<void> check({bool quiet = false}) async {
     if (busy) return;
+    final check = ++_checks;
+    final before = _stage;
     if (!quiet) {
       _stage = UpdateStage.checking;
-      _error = null;
+      _checkFailed = false;
       notifyListeners();
     }
+    final asked = _stage;
 
-    _current ??= await _service.currentVersion();
-    final found = await _service.check();
+    ({bool answered, PlatformRelease? release, String? notes}) found;
+    try {
+      _current ??= await _service.currentVersion();
+      found = await _service.look();
+    } catch (e) {
+      debugPrint('Update check failed: $e');
+      found = (answered: false, release: null, notes: null);
+    }
 
-    _release = found;
-    _stage = found == null ? UpdateStage.idle : UpdateStage.available;
+    // The launch check runs unseen, and the reader may have checked for
+    // themselves, put an offer away or started a download before it came back.
+    if (_stage != asked || check != _checks) return;
+
+    if (!found.answered) {
+      // Whatever was on offer still is.
+      _stage = before;
+      _checkFailed = !quiet;
+    } else if (found.release != null &&
+        found.release!.version == _release?.version &&
+        (before == UpdateStage.ready || before == UpdateStage.handedOff) &&
+        (_downloaded?.existsSync() ?? false)) {
+      // Already downloaded and verified, and perhaps handed over to an
+      // installer the reader then closed. No reason to fetch it twice.
+      _stage = UpdateStage.ready;
+    } else {
+      _release = found.release;
+      _notes = found.notes;
+      _error = null;
+      _stage = found.release == null ? UpdateStage.idle : UpdateStage.available;
+    }
     notifyListeners();
   }
 
@@ -158,17 +212,29 @@ class UpdateProvider extends ChangeNotifier {
   /// Linux there is nothing to hand off to at all.
   Future<InstallResult?> install() async {
     final file = _downloaded;
-    if (file == null) return null;
+    // A second press while the first is being answered would open two
+    // installers.
+    if (file == null || _installing) return null;
+    _installing = true;
 
-    final result = await UpdateInstaller.install(file);
-    if (result.outcome == InstallOutcome.failed) {
-      _error = result.message;
-      _stage = UpdateStage.failed;
-    } else {
-      _stage = UpdateStage.handedOff;
+    try {
+      final result = await _handOff(file);
+      switch (result.outcome) {
+        case InstallOutcome.failed:
+          _error = result.message;
+          _stage = UpdateStage.failed;
+        case InstallOutcome.needsPermission:
+          // Nothing has been installed. The reader comes back from Android's
+          // settings and presses Install again, so the button has to be there.
+          _stage = UpdateStage.ready;
+        case InstallOutcome.saved || InstallOutcome.handedOff:
+          _stage = UpdateStage.handedOff;
+      }
+      notifyListeners();
+      return result;
+    } finally {
+      _installing = false;
     }
-    notifyListeners();
-    return result;
   }
 
   /// iOS: TestFlight or the App Store.
@@ -188,8 +254,10 @@ class UpdateProvider extends ChangeNotifier {
   /// make that point.
   void dismiss() {
     if (_stage == UpdateStage.available || _stage == UpdateStage.failed) {
+      _checks++;
       _stage = UpdateStage.idle;
       _release = null;
+      _notes = null;
       _error = null;
       notifyListeners();
     }

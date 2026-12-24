@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'src/widgets/cloud_consent_dialog.dart';
 import 'src/services/database_service.dart';
 import 'src/services/unit_id_migrations.dart';
 import 'src/services/reading_plans.dart';
@@ -325,7 +326,7 @@ class TheologyApp extends StatelessWidget {
             // empty library, so someone who deliberately removed everything is
             // not walked through setup again on every launch.
             home: settings.hasOnboarded
-                ? const MainScreen()
+                ? const VoiceConsentAsker(child: MainScreen())
                 : const OnboardingScreen(),
           );
         },
@@ -465,7 +466,12 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       context,
       MaterialPageRoute(builder: (_) => const ChatHistoryScreen()),
     );
-    if (id == null || !mounted) return;
+    if (!mounted) return;
+    if (id == null) {
+      // Nothing chosen, but the open thread may have been deleted there.
+      await _chatKey.currentState?.leaveIfDeleted();
+      return;
+    }
     setState(() => _area = _Area.ask);
     await _chatKey.currentState?.openConversation(id);
   }

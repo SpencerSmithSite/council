@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:council/src/services/inference/local_model_backend.dart';
 import 'package:council/src/services/inference/local_model_catalogue.dart';
+import 'package:council/src/services/inference/local_model_upgrade.dart';
 import 'package:council/src/services/updates/app_version.dart';
 
 /// The published model list (`models/catalogue.json`, served from the site as
@@ -179,6 +180,7 @@ void main() {
       final retired = LocalModelCatalogue.retiredAfter(
         {'catalogue': previous},
         next,
+        appVersion: today,
       );
       expect(retired.map((m) => m['id']), ['qwen3-0.6b']);
 
@@ -186,8 +188,47 @@ void main() {
       final again = LocalModelCatalogue.retiredAfter(
         {'catalogue': next, 'retired': retired},
         next,
+        appVersion: today,
       );
       expect(again.map((m) => m['id']), ['qwen3-0.6b']);
+    });
+
+    test('a model rewritten for a later app stays known too', () {
+      // Still listed under the same id, but this build can no longer read the
+      // entry, so without its old one the weights on disk would be orphaned.
+      final next = withFirst((m) => litert(m)['minAppVersion'] = '2027.1.1');
+      final retired = LocalModelCatalogue.retiredAfter(
+        {'catalogue': shipped()},
+        next,
+        appVersion: today,
+      );
+      expect(retired.map((m) => m['id']), ['qwen3-0.6b']);
+    });
+
+    test('a replaced model stays known, and links to the newest', () {
+      Map<String, dynamic> built(String id, List<String> replaces) => {
+            ...json.decode(json.encode((shipped()['models'] as List).first))
+                as Map<String, dynamic>,
+            'id': id,
+            'replaces': replaces,
+          };
+      final c = shipped();
+      (c['models'] as List)
+        ..add(built('second', ['qwen3-0.6b']))
+        ..add(built('third', ['second']));
+      final active = LocalModelCatalogue.parse(c, appVersion: today)!;
+      final superseded =
+          LocalModelCatalogue.supersededIn(c, appVersion: today);
+      expect(active.map((m) => m.id), isNot(contains('second')));
+      expect(superseded.map((m) => m.id), ['qwen3-0.6b', 'second']);
+
+      LocalModelCatalogue.debugSet(active: active, superseded: superseded);
+      expect(LocalModelChoice.byId('second').id, 'second');
+      // Two generations behind goes straight to the newest.
+      expect(
+          LocalModelUpgrade.successor(
+              'qwen3-0.6b', [...active, ...superseded])?.id,
+          'third');
     });
   });
 }
