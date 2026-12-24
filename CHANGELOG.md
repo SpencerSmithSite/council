@@ -64,6 +64,12 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 - **Keep the model up to date, turned off, means off.** The model then never
   changes by itself, and a downloaded one is used only once it has been checked.
 
+- **Ask stays with the author you name.** Ask "what did Augustine say about
+  baptism?" and every passage it answers from is Augustine's. If he says
+  nothing on it, Ask tells you so rather than answering from someone else.
+  Name two authors, or set a confession beside one, and it draws on both. Ask
+  an author about a verse, and the verse is shown beside what they wrote.
+
 - **Asking about Noah no longer means Noah Webster.** With Webster's, Young's,
   Darby's, the Geneva or the Berean Bible downloaded, an ordinary word such as
   "Noah", "young" or "Geneva" could make Search and Ask look in that Bible
