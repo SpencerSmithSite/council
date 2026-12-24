@@ -135,6 +135,206 @@ private func fixture() throws -> DatabaseQueue {
         #expect(try await retrieval.searchForRAG("what is grace?", limit: 6, within: nothing).isEmpty)
     }
 
+    // MARK: Ask, when the question names someone
+
+    private func authors(_ question: String, _ retrieval: Retrieval) async throws -> Set<String> {
+        Set(try await retrieval.searchForRAG(question, limit: 6).compactMap(\.sourceAuthor))
+    }
+
+    @Test func aQuestionNamingAnAuthorIsAnsweredFromThemAlone() async throws {
+        let retrieval = Retrieval(database: try fixture())
+        // Calvin's unit 100 carries the tag too, and used to come in by it.
+        #expect(try await authors("what does Thomas Aquinas say about grace?", retrieval) == ["Thomas Aquinas"])
+        #expect(try await authors("what does Calvin say about grace?", retrieval) == ["John Calvin"])
+        #expect(try await authors("what do Catholics teach about grace?", retrieval) == ["Thomas Aquinas"])
+    }
+
+    /// Ranks the units it is given, those the scope allows.
+    private struct Meaning: SemanticRanker {
+        let ranking: [Int]
+        func rankedUnits(for query: String, limit: Int, allowedUnitIds: Set<Int>?) async throws -> [Int] {
+            ranking.filter { allowedUnitIds?.contains($0) ?? true }
+        }
+    }
+
+    @Test func nobodyElseAnswersWhenTheNamedAuthorSaysNothingOfIt() async throws {
+        let database = try fixture()
+        // No semantic search on this device.
+        let lexical = Retrieval(database: database)
+        #expect(try await authors("Aquinas electricity", lexical).isEmpty)
+        #expect(try await lexical.authorsAnswering("Aquinas electricity") == ["Thomas Aquinas"])
+        // Semantic search, but nothing of his was given a vector.
+        let unembedded = Retrieval(database: database, semantic: Meaning(ranking: [100, 101]))
+        #expect(try await authors("Aquinas electricity", unembedded).isEmpty)
+        #expect(try await authors("what does Aquinas say about faith?", unembedded).isEmpty)
+        // And with one, the nearest of his.
+        let embedded = Retrieval(database: database, semantic: Meaning(ranking: [100, 201]))
+        #expect(try await authors("Aquinas electricity", embedded) == ["Thomas Aquinas"])
+    }
+
+    @Test func aTraditionWithNothingToSayStillGivesWay() async throws {
+        let retrieval = Retrieval(database: try fixture())
+        #expect(try await authors("what do Catholics say about favour?", retrieval) == ["John Calvin"])
+        #expect(try await retrieval.authorsAnswering("what do Catholics say?").isEmpty)
+    }
+
+    @Test func bothSidesOfAComparisonAnswerAndNotWhomItIsAbout() async throws {
+        let database = try fixture()
+        try await database.write { db in
+            try db.execute(sql: """
+                INSERT INTO sources (id, title, author) VALUES (42, 'The City of God', 'Augustine of Hippo');
+                INSERT INTO content_units (id, source_id, sequence, title, content) VALUES
+                    (420, 42, 420, 'Augustine', 'Augustine on grace.'),
+                    (102, 10, 102, 'Of Augustine', 'Augustine is wholly ours on grace.'),
+                    (202, 20, 202, 'Of authorities', 'As Augustine says of grace.');
+                INSERT INTO content_fts (rowid, content, title) VALUES
+                    (420, 'Augustine on grace.', 'Augustine'),
+                    (102, 'Augustine is wholly ours on grace.', 'Of Augustine'),
+                    (202, 'As Augustine says of grace.', 'Of authorities');
+                """)
+        }
+        let retrieval = Retrieval(database: database)
+        for question in [
+            "Compare Calvin and Aquinas on Augustine",
+            "Compare what Calvin says about Augustine with what Aquinas says about him",
+            "How do Calvin and Aquinas compare on Augustine?",
+            "Compare Calvin and Aquinas on what Augustine taught about grace",
+            "According to Calvin, what is grace? And what does Aquinas say?",
+            "How does Calvin's view of Augustine differ from Aquinas's?",
+            "Can you summarize Calvin's view of grace? What about Aquinas?",
+            "Describe Calvin's position on grace. What about Aquinas?",
+            "Compare what Calvin says about Augustine and how Augustine reads Paul with what Aquinas says about him.",
+            "In simple terms explain Calvin's view of grace. What about Aquinas?",
+            "Calvin's view of free will. What does Aquinas teach on grace?",
+            "Don't just quote Calvin; include Aquinas on grace.",
+            "Don't only ask Calvin about grace. Ask Aquinas too.",
+        ] {
+            #expect(try await authors(question, retrieval) == ["John Calvin", "Thomas Aquinas"], "\(question)")
+        }
+        for question in [
+            "What does Calvin say about grace? Please don't include Augustine's view.",
+            "Augustine's theology changed the West. What does Calvin say about grace?",
+            "The pastor cited Augustine's view. What does Calvin say about grace?",
+            "What does Calvin say about grace? Let's leave Augustine's view out.",
+            "Don't quote Augustine; include Calvin on grace.",
+        ] {
+            #expect(try await authors(question, retrieval) == ["John Calvin"], "\(question)")
+        }
+        #expect(try await authors("Compare Calvin on grace with Augustine", retrieval)
+            == ["John Calvin", "Augustine of Hippo"])
+        let three = "Compare what Calvin says about grace, what Augustine says about grace, "
+            + "and how Aquinas views grace."
+        #expect(try await authors(three, retrieval)
+            == ["John Calvin", "Augustine of Hippo", "Thomas Aquinas"])
+        let mixed = "Compare what Calvin says about grace and how Augustine views it "
+            + "with what Aquinas says about grace."
+        #expect(try await authors(mixed, retrieval)
+            == ["John Calvin", "Augustine of Hippo", "Thomas Aquinas"])
+    }
+
+    @Test func theSubjectBringsInNobodyElse() async throws {
+        let database = try fixture()
+        try await database.write { db in
+            try db.execute(sql: """
+                INSERT INTO sources (id, title, author, tradition_id) VALUES (41, 'On Infused Habits', 'Francis Turretin', 1);
+                INSERT INTO content_units (id, source_id, sequence, title, content)
+                    VALUES (410, 41, 410, 'Habits', 'Of infused habits and grace.');
+                INSERT INTO content_fts (rowid, content, title) VALUES (410, 'Of infused habits and grace.', 'Habits');
+                """)
+        }
+        let retrieval = Retrieval(database: database)
+        #expect(try await authors("what does Aquinas say about infused habits?", retrieval) == ["Thomas Aquinas"])
+        #expect(try await authors("compare Aquinas with Turretin on infused habits", retrieval)
+            == ["Thomas Aquinas", "Francis Turretin"])
+    }
+
+    /// The King James beside the two authors, with a slug to find it by.
+    private func fixtureWithScripture() throws -> DatabaseQueue {
+        let database = try fixture()
+        try database.write { db in
+            try db.execute(sql: """
+                ALTER TABLE sources ADD COLUMN slug TEXT;
+                INSERT INTO sources (id, slug, title) VALUES (970, ?, 'The Holy Bible: King James Version');
+                """, arguments: [ScripturePassage.kjvSourceSlug])
+            try db.execute(sql: """
+                INSERT INTO content_units (id, source_id, sequence, title, content)
+                    VALUES (900, 970, 1, 'Romans 3', '27. Where is boasting then?' || char(10) || '28. Therefore we conclude.');
+                INSERT INTO content_fts (rowid, content, title)
+                    VALUES (900, '27. Where is boasting then? 28. Therefore we conclude.', 'Romans 3');
+                """)
+        }
+        return database
+    }
+
+    @Test func aVerseAskedOfANamedAuthorNeverTakesTheirPlace() async throws {
+        let retrieval = Retrieval(database: try fixtureWithScripture())
+        // At a limit of one the verse used to be the whole answer.
+        let rows = try await retrieval.searchForRAG("What did Aquinas say about Romans 3:28 and grace?", limit: 1)
+        #expect(rows.map(\.id) == [900, 200])
+        #expect(rows.first?.content == "28. Therefore we conclude.")
+        #expect(rows.map(\.isAskedAbout) == [true, false])
+        #expect(ChatPrompt.citations(retrieved: rows, pinned: nil).map(\.askedAbout) == [true, false])
+
+        // It is no answer when they have none.
+        #expect(try await retrieval.searchForRAG("Aquinas electricity Romans 3:28", limit: 3).isEmpty)
+
+        // Asked of nobody, it leads as before.
+        let open = try await retrieval.searchForRAG("Romans 3:28 and grace", limit: 1)
+        #expect(open.map(\.id) == [900])
+        #expect(open.first?.isAskedAbout == false)
+    }
+
+    @Test func aVerseAskedAboutKeepsItsPlaceWhenAQuotationIsLookedUp() async throws {
+        let retrieval = Retrieval(database: try fixtureWithScripture())
+        var rows = try await retrieval.searchForRAG("What did Aquinas say about Romans 3:28 and grace?", limit: 1)
+        try #require(rows.count == 2)
+        rows[1].content = "Another part."
+        let lookup = try await retrieval.search("\"Grace perfects nature, grace grace\"", limit: 40)
+        let plan = AskQuoteCheck.plan(question: "Did Aquinas say \"Grace perfects nature, grace grace\" about Romans 3:28?",
+                                      retrieved: rows, lookup: lookup, limit: 1)
+        #expect(Set(plan.retrieved.map(\.id)) == [900, 200])
+        #expect(plan.retrieved.first { $0.id == 900 }?.isAskedAbout == true)
+    }
+
+    @Test func theWholeLibraryAnswersWhenNoneOfTheirsIsOnTheDevice() async throws {
+        let database = try fixture()
+        try await database.write { db in
+            try db.execute(sql: """
+                INSERT INTO sources (id, title, author, tradition_id) VALUES (40, 'Letters', 'Ignatius Loyola', 2)
+                """)
+        }
+        #expect(try await Retrieval(database: database).authorsAnswering("what does Loyola say about grace?").isEmpty)
+        let found = try await authors("what does Loyola say about grace?", Retrieval(database: database))
+        #expect(found.isSuperset(of: ["John Calvin", "Thomas Aquinas"]))
+    }
+
+    /// Before the nearest are cut to a number, not after: the best of a small
+    /// work stay findable however many of the rest of the library are nearer.
+    @Test func meaningIsRankedInsideTheScope() throws {
+        let database = try DatabaseQueue()
+        let chunks: [(id: Int, nearness: UInt8)] = (1...50).map { ($0, 127) } + [(98, 60), (99, 90)]
+        try database.write { db in
+            try db.execute(sql: """
+                CREATE TABLE chunk_embeddings (chunk_id INTEGER PRIMARY KEY, vector BLOB);
+                CREATE TABLE content_chunks (id INTEGER PRIMARY KEY, content_unit_id INTEGER,
+                    char_start INTEGER, char_end INTEGER);
+                """)
+            for (id, nearness) in chunks {
+                var vector = Data(count: VectorIndex.dims)
+                vector[0] = nearness
+                try db.execute(sql: "INSERT INTO chunk_embeddings VALUES (?, ?)", arguments: [id, vector])
+                try db.execute(sql: "INSERT INTO content_chunks VALUES (?, ?, 0, 1)", arguments: [id, id])
+            }
+        }
+        let index = try database.read { try VectorIndex.load(from: $0) }
+        var question = [Float](repeating: 0, count: VectorIndex.dims)
+        question[0] = 1
+        #expect(index.search(query: question, limit: 10, allowedUnitIds: [98, 99]).map(\.contentUnitId) == [99, 98])
+        #expect(index.rankedUnits(query: question, limit: 1, allowedUnitIds: [98]) == [98])
+        #expect(index.search(query: question, limit: 10, allowedUnitIds: []).isEmpty)
+        #expect(index.search(query: question, limit: 10).count == 10)
+    }
+
     // MARK: Ask
 
     @Test func answersOnlyFromTheChosenAuthor() async throws {
@@ -177,7 +377,8 @@ private func fixture() throws -> DatabaseQueue {
     @Test func tagMatchesAreKeptInsideTheScope() async throws {
         let retrieval = Retrieval(database: try fixture())
         let calvin = try #require(LibraryScope.author("John Calvin", in: shelf))
-        #expect(try await retrieval.searchByTags(["grace"], limit: 10, withinSources: calvin.sourceIds).map(\.id)
+        #expect(try await retrieval.searchByTags(["grace"], limit: 10,
+                                                 within: RecognisedEntities(sourceIds: calvin.sourceIds)).map(\.id)
             == [100])
         #expect(try await retrieval.searchByTags(["grace"], limit: 10).map(\.id) == [100, 200])
     }
@@ -185,5 +386,8 @@ private func fixture() throws -> DatabaseQueue {
     @Test func theNoResultsReplyNamesTheScope() {
         #expect(ChatText.noResults(within: "John Calvin")
             == "I couldn't find anything in John Calvin for that. Try different wording, or ask the whole library.")
+        #expect(ChatText.noResults(by: ["Thomas Aquinas"])
+            == "I couldn't find anything by Thomas Aquinas for that. Try different wording, "
+            + "or ask again without the name to search the whole library.")
     }
 }

@@ -12,6 +12,8 @@ import 'package:council/src/services/packs/pack_service.dart';
 import 'package:council/src/services/scripture_reference.dart';
 import 'package:council/src/services/search/library_scope.dart';
 import 'package:council/src/services/settings_provider.dart';
+import 'package:council/src/services/inference/chat_prompt.dart';
+import 'package:council/src/services/search/ask_quote_check.dart';
 import 'package:council/src/services/user_database.dart';
 import 'package:council/src/speech/read_aloud_player.dart';
 
@@ -167,6 +169,53 @@ void main() {
       expect(rows.first['content'],
           startsWith('28. Therefore we conclude that a man'));
       expect(ids(rows).where((id) => id == 102), hasLength(1));
+    });
+
+    group('asked of a named author', () {
+      const question = 'What did Calvin say about Romans 3:28 and grace?';
+
+      test('comes as well as their passages, never in place of one',
+          () async {
+        // At a limit of one the verse used to be the whole answer.
+        final rows = await db.searchForRAG(question, limit: 1);
+        expect(ids(rows), [102, 201]);
+        expect(rows.first['content'], startsWith('28. Therefore'));
+        expect([for (final r in rows) r[DatabaseService.askedAbout] == true],
+            [true, false]);
+        expect([for (final c in ChatPrompt.citationsFor(rows)) c.askedAbout],
+            [true, false]);
+      });
+
+      test('is no answer when they have none', () async {
+        expect(
+            await db.searchForRAG('What did Calvin say about Genesis 1:1?',
+                limit: 3),
+            isEmpty);
+        expect(await db.searchForRAG('Calvin electricity Romans 3:28', limit: 3),
+            isEmpty);
+      });
+
+      test('keeps its place when a quotation is looked up', () async {
+        final rows = await db.searchForRAG(question, limit: 1);
+        final plan = AskQuoteCheck.plan(
+          question: 'Did Calvin say "a man is justified by faith and grace" '
+              'about Romans 3:28?',
+          retrieved: [rows.first, {...rows.last, 'content': 'Another part.'}],
+          lookup: await db.search('"a man is justified by faith and grace"'),
+          limit: 1,
+        );
+        expect(ids(plan.retrieved), unorderedEquals([102, 201]));
+        expect(
+            plan.retrieved.singleWhere(
+                (r) => r['id'] == 102)[DatabaseService.askedAbout],
+            isTrue);
+      });
+
+      test('asked of nobody, it leads as before', () async {
+        final rows = await db.searchForRAG('Romans 3:28 and grace', limit: 1);
+        expect(ids(rows), [102]);
+        expect(rows.single.containsKey(DatabaseService.askedAbout), isFalse);
+      });
     });
 
     test('kept to one author, Scripture outside it is not added', () async {

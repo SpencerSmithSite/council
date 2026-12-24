@@ -53,7 +53,7 @@ Each case:
 | `question` | The question as passed to `ChatPrompt.build` (the screen has already trimmed what was typed; the cases don't always, on purpose). |
 | `contextBudgetChars` | The backend's budget: 0 (search-only), 4000 (Foundation Models), 12000 (Ollama), 60000 (cloud), and some in between. |
 | `pinned` | The passage the reader selected (`contentUnitId`, `quote`, `reference`, `sourceTitle`), or null. |
-| `retrieved` | What `searchForRAG` returned, only the columns the prompt reads: `id`, `content`, `source_title`, `source_author`, `tradition`, `source_url`. The Swift test turns each into a `ContentUnitRow`. |
+| `retrieved` | What `searchForRAG` returned, only the columns the prompt reads: `id`, `content`, `source_title`, `source_author`, `tradition`, `source_url`. `asked_about` is there, and true, on a passage of Scripture that the question asks a named author about; its citation carries `askedAbout`, and a sentence before the question says that it is not the author's. The Swift test turns each into a `ContentUnitRow`. |
 | `perPassage` | Each passage's share of the budget, `floor(budget / count)` clamped to 400–8000. |
 | `prompt` | The prompt, as a backend receives it (see below). |
 | `citations` | `Citation.toJson()` for each source, in prompt order: `citations[0]` is source [1]. |

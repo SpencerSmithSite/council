@@ -550,15 +550,23 @@ class ChatScreenState extends State<ChatScreen> {
       final passages = ChatPrompt.passagesFor(quote.retrieved, pinned: pinned);
 
       if (passages.isEmpty) {
+        final named = within == null
+            ? await _databaseService.authorsAnswering(text)
+            : const <String>[];
+        if (!waiting()) return;
         _addAssistantMessage(
           conversation,
-          within == null
-              ? "I couldn't find anything in the library for that. Try "
-                  'different wording, or browse by tradition.'
+          within != null
               // Said plainly, so a thin author reads as thin rather than as
               // the library having nothing: the way out is one tap away.
-              : "I couldn't find anything in ${within.name} for that. Try "
-                  'different wording, or ask the whole library.',
+              ? "I couldn't find anything in ${within.name} for that. Try "
+                  'different wording, or ask the whole library.'
+              : named.isNotEmpty
+                  ? "I couldn't find anything by ${named.join(' or ')} for "
+                      'that. Try different wording, or ask again without the '
+                      'name to search the whole library.'
+                  : "I couldn't find anything in the library for that. Try "
+                      'different wording, or browse by tradition.',
         );
         return;
       }
@@ -1278,6 +1286,12 @@ class _CitationTile extends StatelessWidget {
                     runSpacing: 2,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
+                      if (citation.askedAbout)
+                        _Badge(
+                          label: 'Asked about',
+                          background: scheme.surfaceContainerHighest,
+                          foreground: scheme.onSurfaceVariant,
+                        ),
                       if (citation.tradition != null &&
                           citation.tradition!.isNotEmpty)
                         _Badge(

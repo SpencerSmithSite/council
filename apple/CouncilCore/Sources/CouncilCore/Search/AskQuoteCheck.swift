@@ -56,7 +56,8 @@ public enum AskQuoteCheck {
     /// When the lookup found the line in a passage retrieval left out, or in
     /// a part of it retrieval didn't cut, that passage leads
     /// `AskQuotePlan.retrieved` as an `excerpt` around the line, and the last
-    /// one drops so there are still `limit`.
+    /// one drops so there are still `limit`, not counting the Scripture asked
+    /// about (`ContentUnitRow.isAskedAbout`).
     public static func plan(question: String, retrieved: [ContentUnitRow], lookup: [ContentUnitRow]? = nil,
                             pinned: PinnedPassage? = nil, known: [String]? = nil, within: String? = nil,
                             limit: Int = 6) -> AskQuotePlan {
@@ -84,9 +85,10 @@ public enum AskQuoteCheck {
                     // as well: nothing to add.
                     if held > judged.kind {
                         hit.content = excerpt(hit.content, judged.match)
-                        if let at { rows.remove(at: at) }
+                        if let at { hit.isAskedAbout = rows.remove(at: at).isAskedAbout }
                         rows.insert(hit, at: 0)
-                        if rows.count > limit { rows = Array(rows.prefix(limit)) }
+                        let most = limit + rows.count(where: \.isAskedAbout)
+                        if rows.count > most { rows = Array(rows.prefix(most)) }
                     }
                 }
             }

@@ -210,7 +210,8 @@ final class ChatSession {
             let citations = Citation.labelled(ChatPrompt.citations(retrieved: retrieved, pinned: pinned),
                                               matches: quote.matches, verdict: quote.verdict)
             guard !citations.isEmpty else {
-                await reply(Self.noResults(within: within), in: thread, history: history, epoch: epoch)
+                await reply(Self.noResults(for: text, within: within, from: retrieval), in: thread,
+                            history: history, epoch: epoch)
                 return
             }
 
@@ -232,7 +233,8 @@ final class ChatSession {
 
             guard let prompt = ChatPrompt(question: text, retrieved: retrieved, pinned: pinned,
                                           contextBudgetChars: backend.contextBudgetChars) else {
-                await reply(Self.noResults(within: within), in: thread, history: history, epoch: epoch)
+                await reply(Self.noResults(for: text, within: within, from: retrieval), in: thread,
+                            history: history, epoch: epoch)
                 return
             }
             await stream(prompt, citations: citations, from: backend, in: thread, history: history, epoch: epoch)
@@ -320,8 +322,11 @@ final class ChatSession {
 
     /// What to say when nothing was found, naming the author or work looked
     /// in when the answer was kept inside one.
-    private static func noResults(within: LibraryScope?) -> String {
-        within.map { ChatText.noResults(within: $0.name) } ?? ChatText.noResults
+    private static func noResults(for question: String, within: LibraryScope?,
+                                  from retrieval: Retrieval) async -> String {
+        if let within { return ChatText.noResults(within: within.name) }
+        let authors = (try? await retrieval.authorsAnswering(question)) ?? []
+        return authors.isEmpty ? ChatText.noResults : ChatText.noResults(by: authors)
     }
 
     /// Ends the answer in flight now, keeping what has arrived. While the
