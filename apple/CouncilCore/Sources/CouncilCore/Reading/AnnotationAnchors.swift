@@ -527,6 +527,19 @@ public struct AnchoringPassage: Sendable {
     }
 }
 
+extension PassageAnchors {
+    /// Where `highlight` belongs now, by all that was stored with it. Dart's
+    /// `locateHighlight`.
+    ///
+    /// Painting a mark and choosing the marks to recolour or erase both ask
+    /// here. Asked with less, the second can find a mark on another verse than
+    /// the page shows it on, and take away one the reader never touched.
+    func locate(_ highlight: Highlight) -> AnnotationAnchor {
+        locate(start: highlight.charStart, end: highlight.charEnd, quote: highlight.quote,
+               reference: highlight.reference, title: highlight.unitTitle)
+    }
+}
+
 extension AnnotationStore {
     /// The highlights to paint on each passage, each where its quote now is.
     /// Dart's `anchoredHighlights`.
@@ -552,9 +565,7 @@ extension AnnotationStore {
             let anchors = PassageAnchors(passage: source.passage, content: source.content)
             var shown: [Highlight] = []
             for highlight in storedHighlights[id] ?? [] {
-                let result = anchors.locate(start: highlight.charStart, end: highlight.charEnd,
-                                            quote: highlight.quote, reference: highlight.reference,
-                                            title: highlight.unitTitle)
+                let result = anchors.locate(highlight)
                 if highlight.needsPlacement { highlightPlacement[highlight.id] = result != .lost }
                 switch result {
                 case .inPlace:

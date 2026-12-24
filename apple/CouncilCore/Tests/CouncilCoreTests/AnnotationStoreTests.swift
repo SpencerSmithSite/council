@@ -145,6 +145,59 @@ import Testing
                                                  on: passage) == 1)
     }
 
+    /// Clearing has to ask for a mark as the page does, reference and all.
+    /// Lines of the Geneva Bible as readers marked them and as corrected: the
+    /// quote alone takes the first mark for verses 20 and 21 together, and
+    /// finds the second nowhere.
+    @Test func clearingAsksForAMarkByItsReferenceToo() async throws {
+        let altar = "20. Then Noah built an altar to the Lord and tooke of euery cleane beast, and of euery "
+            + "cleane foule, and offered burnt offerings vpon the altar.\n"
+        let sauour = "a sauour of rest, and the Lord said in his heart, I will hencefoorth curse the ground no "
+            + "more for mans cause: for the imagination of mans heart is euill, euen from his youth: neither "
+            + "will I smite any more all things liuing, as I haue done."
+        let genesis = try await markedBeforeACorrection(
+            unit: 7, title: "Genesis 8", verses: [1],
+            before: altar + "21. And the Lord smellled " + sauour,
+            after: altar + "21. And the Lord smelled " + sauour)
+        let (twenty, twentyOne) = (genesis.passage.segments[0], genesis.passage.segments[1])
+        #expect(try await store.removeHighlights(inUnit: 7, charStart: twenty.start, charEnd: twenty.end,
+                                                 on: genesis) == 0)
+        #expect(try await store.removeHighlights(inUnit: 7, charStart: twentyOne.start, charEnd: twentyOne.end,
+                                                 on: genesis) == 1)
+
+        let praying = "3. Praying also for vs, that God may open vnto vs the doore of vtterance, to speake ye "
+            + "mysterie of Christ: wherefore I am also in bonds,\n"
+            + "18. The salutation by the hand of me Paul. Remember my bands. Grace be with you, Amen."
+        let colossians = try await markedBeforeACorrection(
+            unit: 8, title: "Colossians 4", verses: [0, 2],
+            before: "2. Continue in prayer, and watch in the fame with thankesgiuing,\n" + praying
+                + " ‘Written from Rome to the Colossians, and sent by Tychicus, and Onesimus.’",
+            after: "2. Continue in prayer, and watch in the same with thankesgiuing,\n" + praying)
+        let two = colossians.passage.segments[0]
+        try await store.addHighlight(
+            contentUnitId: 8, charStart: two.start, charEnd: two.end, colour: "yellow", quote: two.text,
+            sourceTitle: nil, unitTitle: "Colossians 4", reference: "Colossians 4:2", on: colossians)
+        #expect(try await store.highlights(forUnit: 8).map(\.colour) == ["yellow"])
+    }
+
+    /// Marks `verses` of `before` green and shows the unit as `after`, which
+    /// stores where the mark is now. Returns the passage shown.
+    private func markedBeforeACorrection(unit: Int, title: String, verses: [Int], before: String,
+                                         after: String) async throws -> AnchoringPassage {
+        let segments = SegmentedPassage(before).segments
+        let marked = verses.map { segments[$0] }
+        let numbers = marked.compactMap(\.number).map(String.init).joined(separator: ", ")
+        try await store.addHighlight(
+            contentUnitId: unit, charStart: marked[0].start, charEnd: marked[marked.count - 1].end, colour: "green",
+            quote: marked.map(\.text).joined(separator: " "), sourceTitle: nil, unitTitle: title,
+            reference: "\(title):\(numbers)")
+        let passage = AnchoringPassage(content: after, passage: SegmentedPassage(after))
+        let shown = try #require(try await store.anchoredHighlights(for: [unit: passage])[unit])
+        #expect(shown.map(\.charStart) == [passage.passage.segments[verses[0]].start])
+        #expect(shown.map(\.charEnd) == [passage.passage.segments[verses[verses.count - 1]].end])
+        return passage
+    }
+
     // MARK: Highlights
 
     @Test func highlightsRoundTrip() async throws {

@@ -565,6 +565,17 @@ class PassageAnchors {
   }
 }
 
+extension HighlightAnchors on PassageAnchors {
+  /// Where [highlight] belongs now, by all that was stored with it.
+  ///
+  /// Painting a mark and choosing the marks to recolour or erase both ask
+  /// here. Asked with less, the second can find a mark on another verse than
+  /// the page shows it on, and take away one the reader never touched.
+  Anchor locateHighlight(Highlight highlight) =>
+      locate(highlight.charStart, highlight.charEnd, highlight.quote,
+          reference: highlight.reference, title: highlight.unitTitle);
+}
+
 /// The highlights to paint on a passage, each where its quote now is.
 ///
 /// Reads the passage's highlights and notes, stores any that corrected text
@@ -586,9 +597,7 @@ Future<List<Highlight>> anchoredHighlights(
   final movedHighlights = <int, (int, int)>{};
   final highlightPlacement = <int, bool>{};
   for (final highlight in highlights) {
-    final result = anchors.locate(
-        highlight.charStart, highlight.charEnd, highlight.quote,
-        reference: highlight.reference, title: highlight.unitTitle);
+    final result = anchors.locateHighlight(highlight);
     if (highlight.needsPlacement) {
       highlightPlacement[highlight.id] = result is! AnchorLost;
     }
