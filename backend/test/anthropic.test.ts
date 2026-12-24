@@ -29,8 +29,17 @@ describe("the real Claude call", () => {
     let text = "";
     for await (const piece of stream.text()) text += piece;
     expect(text).toBe("Grace upon grace.");
+    expect(stream.begun()).toBe(true);
     expect(await stream.done()).toEqual({ inputTokens: 150, outputTokens: 42, stopReason: "end_turn" });
     expect(sent).toMatchObject({ model: "claude-haiku-5-5", max_tokens: 1024, output_config: { effort: "low" }, system: "Quote only.", stream: true });
     expect(sent.thinking).toBeUndefined();
+  });
+
+  it("has not begun when Claude refuses the call", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      Response.json({ type: "error", error: { type: "authentication_error", message: "no" } }, { status: 401 }));
+    const stream = await deps.chat(testEnvWith(), { messages: [{ role: "user", content: "Grace?" }], maxTokens: 1024 });
+    await expect(stream.done()).rejects.toThrow();
+    expect(stream.begun()).toBe(false);
   });
 });

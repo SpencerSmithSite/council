@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { AI_MONTHLY_CAP_MICRO_USD, PLANS, PRODUCTS, STORE_SHARE, TRIAL_QUESTION_CAP, featuresFor } from "../src/config";
-import { costMicroUsd } from "../src/ai";
+import { AI_MODEL, AI_MONTHLY_CAP_MICRO_USD, PLANS, PRODUCTS, STORE_SHARE, TRIAL_QUESTION_CAP, featuresFor } from "../src/config";
+import { costMicroUsd, highestCost } from "../src/ai";
 
 describe("plan settings", () => {
   it("keeps every AI plan's cap below what it earns after Apple's share, monthly and yearly", () => {
@@ -11,10 +11,12 @@ describe("plan settings", () => {
     }
   });
 
-  it("keeps a trial near ten cents typically and under thirty cents at worst", () => {
+  it("keeps a trial near ten cents typically and under seventy cents whatever is sent", () => {
     expect(TRIAL_QUESTION_CAP * costMicroUsd(15_000, 800)).toBeLessThan(100_000);
-    // The longest question the server forwards (about 30,000 tokens) and the longest answer.
+    // The longest question the server forwards in English, about 30,000 tokens, and the longest answer.
     expect(TRIAL_QUESTION_CAP * costMicroUsd(30_000, 4_096)).toBeLessThan(300_000);
+    const longest = { messages: [{ role: "user" as const, content: "x".repeat(AI_MODEL.maxInputTokens) }], maxTokens: AI_MODEL.maxOutputTokens };
+    expect(TRIAL_QUESTION_CAP * highestCost(longest)).toBeLessThan(700_000);
   });
 
   it("prices a typical question near $0.002", () => {
