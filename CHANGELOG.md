@@ -66,9 +66,13 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 - **Asking about Noah no longer means Noah Webster.** With Webster's, Young's,
   Darby's, the Geneva or the Berean Bible downloaded, an ordinary word such as
-  "Noah", "young" or "Geneva" could make Search and Ask look in that Bible
-  alone. They now do so only when you name it: "the Geneva Bible", "Young's
-  Literal Translation", "Noah Webster".
+  "Noah", "young" or "Geneva" could make Ask look in that Bible alone. It now
+  does so only when you name it: "the Geneva Bible", "Young's Literal
+  Translation", "Noah Webster".
+
+- **Highlights stay on their verse when a Bible's text is corrected.** A
+  highlight or note goes back to the verse it was made on, even when that verse
+  was corrected at both ends or another verse of the chapter reads the same.
 
 - **Collection buttons fit on iPhone.** Update and Remove no longer squeeze
   onto the line beside a collection's works count, where "Remove" broke as

@@ -91,16 +91,20 @@ found.
 ## After the review, 2026-12-23
 
 A second reviewer read this work after the packs were published. What it found,
-and what changed:
+and what changed. **None of these changes has reached readers.** The corrected
+Geneva is only in `tools/data/enggnv_units.json`, and the app changes wait for the
+next release. The last column says who has the fault meanwhile. What was checked
+above, in the simulator and against the source file, was the text as published.
 
-| Finding | What was done | Readers have it now? |
+| Finding | What was done | Do readers have the fault today? |
 |---|---|---|
-| The Geneva has lost letters | 828 corrections, each read in print (`tools/data/enggnv_corrections.json`; see `SOURCES.md`) | yes, in `corpus-v23` |
+| The Geneva has lost letters, and has typing slips | 1,032 corrections in 963 verses, each read in print (`tools/data/enggnv_corrections.json`; see `SOURCES.md`) | yes, in `corpus-v23` |
 | Fourteen notes on where a letter was written sat in its last verse | taken out by `tools/ingest_usfm.py` | yes, in `corpus-v23` |
 | *About this verse* could show another verse's commentaries in Young and Darby | no longer offered in either; issue 323 for mapping the verses, and for a few in Bibles already offered | no, the sheet isn't released |
 | "Noah", "young" or "Geneva" in a question named a Bible | a Bible is named by consecutive words of its name or by its translator's surname (`EntityRecogniser`, both apps) | yes, in the released app |
 | A passage named with a Bible comes from the King James | issue 324; it was so before this work | yes |
 | The tests passed empty and surplus verses | `bible_gaps` reports both, and the Geneva's own numbers are pinned | no |
+| The test missed some corrections being undone | it now sees every one | no |
 | The README's totals were old | taken from the `corpus-v23` manifest | no |
 
 **Publishing the corrected Geneva.** `enggnv_units.json` is ahead of the published
@@ -108,14 +112,23 @@ pack. The change rewrites published text under its own ids, so:
 
 1. On a copy of the corpus, with the text corrections:
    `python3 tools/correct_in_place.py --units tools/data/enggnv_units.json`, read
-   the report (1,189 units, none added or removed), then again with `--write`.
+   the report (the text of 580 of the 1,189 chapters changes, and none is added or
+   removed), then again with `--write`.
    Then the remaining steps of *Publishing a corpus change* in `TODO.md`.
 2. `build_packs.py` will ask for a new id space (4 to 5). The packs ship with an
    app release that has it, and only on Captain's approval.
-3. **Before that release, issue 325:** every highlight of one, two or three
-   neighbouring verses in the changed chapters was made on the old text and
-   looked for in the new. All but 16 of 43,557 come back on their own verses. The
-   16 have corrections at both ends of a short quote.
+3. That release must also have the anchoring by verse number (issue 325, rule 4 in
+   `shared/golden/anchors/README.md`). Marks were made on the published text of
+   the changed chapters and looked for in the corrected one: every pair of verses,
+   however far apart (304,797), every verse and every run of verses (322,046), and
+   476,113 marks on three or more scattered verses. All come back on their own
+   verses. By their quotes alone, 594 of the first 626,843 would not.
+   An earlier check of 65,426 marks took only neighbours and pairs with exactly
+   one verse between, and so missed 20 on verses far apart that the rule of the
+   time lost. `test/geneva_marks_test.dart` now makes every pair on each run of the
+   tests, on the published text of all 580 chapters: `test/geneva_v23.json` has the
+   977 lines that differ. After any new correction run `python3
+   tools/geneva_v23.py`, which writes that file, and then the test.
 
 ## Tested
 

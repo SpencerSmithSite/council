@@ -196,8 +196,8 @@ class _PassageReaderState extends State<PassageReader> {
   /// the passage. Such a mark is left alone by what is done to the words its
   /// old offsets fall on.
   (int, int)? _placeOf(Highlight highlight) =>
-      switch (PassageAnchors(_passage, widget.content)
-          .locate(highlight.charStart, highlight.charEnd, highlight.quote)) {
+      switch (
+          PassageAnchors(_passage, widget.content).locateHighlight(highlight)) {
         AnchorInPlace() => (highlight.charStart, highlight.charEnd),
         AnchorMoved(:final start, :final end) => (start, end),
         AnchorLost() => null,

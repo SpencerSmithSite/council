@@ -32,14 +32,23 @@ by the segmenter on the same unit as it read before them. The v19 cases were cut
 once from the corpus before and after (`assets/theology.pre-v19.db.presafe` and
 `assets/theology.db` on the machine that built it): one short unit from each of
 24 sources whose letters didn't change, and the first ten short units whose
-words did. To add a case, add its inputs by hand and run the update test.
+words did. The `verses-geneva-*` cases are chapters
+of the Geneva Bible as corrected in December 2026, with marks made on the text of
+corpus v23 that went to the wrong verse or were lost by an earlier rule: sixteen
+of one, two or three neighbouring verses, from when only the quote was gone by
+(issue 325), marks with a gap from the same chapters, and marks on verses far
+apart in four letters whose end notes were taken out. Their results are also
+checked against the page itself. `test/geneva_marks_test.dart` makes every verse
+and every pair of verses in every corrected chapter, which is too many to keep
+here. To add a case, add its inputs by hand and run the update test.
 
 ## Format
 
 `cases` is a list of `{id, why, content, annotations}`. `content` is the
-passage as it reads now. Each annotation is `{start, end, quote, result}`:
-`start`, `end` and `quote` as stored (`quote` may be `null`, as a note's can be),
-and `result` one of
+passage as it reads now. Each annotation is `{start, end, quote, reference,
+title, result}`: `start`, `end`, `quote` and `reference` as stored (`quote` may be
+`null`, as a note's can be, and `reference` is left out where there is none, as is `title`, the title of the
+passage), and `result` one of
 
 | `result` | Meaning |
 |---|---|
@@ -63,8 +72,47 @@ and `result` one of
    `end`, `0 <= start < end <= length`, and the letters of `start..<end` are
    exactly the pieces: the first at the beginning, the last at the end, each
    middle one at its earliest after the one before and ending no later than
-   where the last begins.
-4. **Search.** Otherwise every candidate is collected, as letter-index ranges
+   where the last begins. This settles it at once when a segment without a number
+   lies within `start..<end`: such a mark has only a title for a reference.
+   Otherwise rule 4 comes first: verses that read exactly as the quote does are
+   taken even from here, because a refrain can have come to stand at the stored
+   offsets. If rule 4 names no such verses, the mark stays.
+4. **Verses.** The reference names verses in a list of numbers as `referenceFor`
+   writes them: one to three ASCII digits, or two such numbers joined by an en
+   dash (every number from the first to the last), set apart by a comma and a
+   space, and always counting up. A list with a range or a number that doesn't
+   count up names none. With a title (trimmed as Dart's `trim` does, and not empty)
+   the reference must be the title, code unit for code unit, then a colon, then
+   the list and nothing else; so the title alone names none, whatever numbers it
+   ends in. Without one, the list is the whole reference or what follows its last
+   colon. Each number must be that of exactly one segment. The *place* is `[start
+   of the first of those segments on the page, end of the last]`.
+
+   Compare the letters of those segments, one after another in the order of the
+   page (`now`), with the letters of the pieces, one after another (`then`), by
+   their runs of three letters; `shared` counts the runs of one that find an equal
+   run of the other not yet taken.
+   - If `now` and `then` are the same letters, the result is the place.
+   - Otherwise, if rule 3's test holds at the stored offsets, the result is
+     `inPlace`.
+   - Otherwise they must *read alike*: of the two, `longer` is cut to its first
+     `2·shorter` letters, or to its last, if it has more than that, and either way
+     `2·shared >= shorter - 2`, with `shorter` at least 3. If they don't, the
+     reference says nothing.
+   - Look for the quote by rules 5 to 7. If the result passes rule 3's test, so
+     that it has the whole quote, call it `whole`. It is the result in two cases.
+     First, if it overlaps the place, and the quote has one piece or the named
+     segments are neighbours. Second, if `now` and `then` don't *read closely*:
+     `4·shared >= 3·(longer − 2)`, with `longer` not cut.
+   - Otherwise the result is the place.
+
+   A place or `whole` equal to the stored offsets is `inPlace`. The reader writes
+   the reference and the quote together, from the same verses, so they should never
+   disagree; the last rules say what happens if they do. The quote decides, except
+   against verses that still have three quarters of it, because then the quote's
+   other place is a refrain (Psalm 107:6 and 13). Which of the two is nearer the
+   stored offsets says little once enough text before them has changed.
+5. **Search.** Otherwise every candidate is collected, as letter-index ranges
    in the whole passage: for each occurrence of the first piece, the middle
    pieces each at their earliest after the previous one, then every occurrence
    of the last piece at or after that (for one piece, just the piece itself).
@@ -74,18 +122,20 @@ and `result` one of
    `start` and before the stored `end`, the best candidate is aligned if any
    is, then has the smallest `|start − near.start| + |end − near.end|`, the
    first in collection order winning ties.
-5. **Edges.** With no candidate, take `edge` = 32 when the quote has 64
+6. **Edges.** With no candidate, take `edge` = 32 when the quote has 64
    letters or more, else half its letters (rounded down) but at least 12.
+   `span` is the quote's letters, or for a quote of more than one piece the
+   letters between the stored `start` and `end` (`near.end − near.start`) if that
+   is more, since the quote leaves out what was skipped.
    `head` is the first `edge` letters of the first piece (all of it if
    shorter) and `tail` the last `edge` of the last piece. Pairs
    of a head occurrence and a tail occurrence at or after it, spanning between
-   half and twice the quote's total letters (`2·span >= total` and
-   `span <= 2·total`), are candidates chosen between as in 4. If there are none,
-   each head occurrence with the end `total` letters later (capped at the
+   half the quote's total letters and twice `span`, are candidates chosen between
+   as in 5. If there are none, each head occurrence with the end `span` letters later (capped at the
    passage's letters) is; failing that, each tail occurrence with the start
-   `total` letters earlier (floored at 0). Nothing found: `lost`. Collection
+   `span` letters earlier (floored at 0). Nothing found: `lost`. Collection
    order: heads outer, tails inner.
-6. **Snap.** The letter range becomes UTF-16 offsets (first letter's offset,
+7. **Snap.** The letter range becomes UTF-16 offsets (first letter's offset,
    one past the last letter's), then the first and last segments overlapping
    it give `[first.start, last.end]`. None: `lost`. Equal to the stored
    offsets: `inPlace`.

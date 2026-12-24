@@ -1,5 +1,6 @@
 import 'package:council/src/reader/passage_action_bar.dart';
 import 'package:council/src/reader/passage_reader.dart';
+import 'package:council/src/reader/passage_segments.dart';
 import 'package:council/src/screens/chat_history_screen.dart';
 import 'package:council/src/screens/notes_screen.dart';
 import 'package:council/src/services/annotation_service.dart';
@@ -196,6 +197,87 @@ void main() {
     expect(stored!.map((h) => h.colour).toSet(), {'green', 'yellow'});
     expect(stored.map((h) => h.id), contains(lost!.id));
   }, timeout: const Timeout(Duration(seconds: 60)));
+
+  group('marks made before a correction, recoloured after it', () {
+    // Lines of the Geneva Bible as readers marked them and as corrected. The
+    // quote alone takes the first mark for verses 20 and 21 together, and
+    // finds the second nowhere: only the reference says where they are.
+    const altar = '20. Then Noah built an altar to the Lord and tooke of euery '
+        'cleane beast, and of euery cleane foule, and offered burnt offerings '
+        'vpon the altar.\n';
+    const sauour = '21. And the Lord smelled a sauour of rest, and the Lord '
+        'said in his heart, I will hencefoorth curse the ground no more for '
+        'mans cause: for the imagination of mans heart is euill, euen from his '
+        'youth: neither will I smite any more all things liuing, as I haue '
+        'done.';
+    const colossians = '2. Continue in prayer, and watch in the same with '
+        'thankesgiuing,\n'
+        '3. Praying also for vs, that God may open vnto vs the doore of '
+        'vtterance, to speake ye mysterie of Christ: wherefore I am also in '
+        'bonds,\n'
+        '18. The salutation by the hand of me Paul. Remember my bands. Grace '
+        'be with you, Amen.';
+
+    /// Marks [verses] of [before] green, opens [after] and colours the verse
+    /// that [tapped] is in yellow. Returns the marks stored then.
+    Future<List<Highlight>> recolour(
+      WidgetTester tester, {
+      required String title,
+      required String before,
+      required String after,
+      required List<int> verses,
+      required String tapped,
+    }) async {
+      final segments = segmentPassage(before).segments;
+      final marked = [for (final index in verses) segments[index]];
+      await tester.runAsync(() => annotations.addHighlight(
+          contentUnitId: 23558,
+          charStart: marked.first.start,
+          charEnd: marked.last.end,
+          colour: 'green',
+          quote: marked.map((s) => s.text).join(' '),
+          unitTitle: title,
+          reference: '$title:${marked.map((s) => s.number).join(', ')}'));
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: PassageReader(
+                contentUnitId: 23558, content: after, unitTitle: title),
+          ),
+        ),
+      ));
+      await settleDatabase(tester);
+      await tapVerse(tester, tapped);
+      await tester.tap(find.byIcon(Icons.palette_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('highlight-swatch-yellow')));
+      await settleDatabase(tester);
+      return (await tester.runAsync(() => annotations.highlightsFor(23558)))!;
+    }
+
+    testWidgets('leaves the mark on the next verse alone', (tester) async {
+      final stored = await recolour(tester,
+          title: 'Genesis 8',
+          before: altar + sauour.replaceFirst('smelled', 'smellled'),
+          after: altar + sauour,
+          verses: [1],
+          tapped: 'Noah built an altar');
+      expect(stored.map((h) => (h.colour, h.reference)),
+          [('yellow', 'Genesis 8:20'), ('green', 'Genesis 8:21')]);
+    }, timeout: const Timeout(Duration(seconds: 60)));
+
+    testWidgets('replaces the mark the page shows there', (tester) async {
+      final stored = await recolour(tester,
+          title: 'Colossians 4',
+          before: '${colossians.replaceFirst('same', 'fame')} ‘Written from '
+              'Rome to the Colossians, and sent by Tychicus, and Onesimus.’',
+          after: colossians,
+          verses: [0, 2],
+          tapped: 'Continue in prayer');
+      expect(stored.map((h) => (h.colour, h.reference)),
+          [('yellow', 'Colossians 4:2')]);
+    }, timeout: const Timeout(Duration(seconds: 60)));
+  });
 
   testWidgets('a highlight that can\'t be saved says so and keeps the verse',
       (tester) async {
