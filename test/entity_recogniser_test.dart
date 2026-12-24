@@ -360,13 +360,6 @@ void main() {
         'Compare Luther on grace with free will',
         'What does Luther say about grace and free will?',
         'Did Luther think works matter more than infant baptism?',
-        // Whatever else it names, one side of it is a topic.
-        'What did Luther say about justification by faith versus Catholic teaching?',
-        'What did Luther say about the gospel versus the Catholic tradition?',
-        'What did Luther say about how grace differs from Catholic teaching?',
-        'Luther on grace versus the Catholic church',
-        'What did Luther teach about grace versus the Westminster Confession?',
-        'What does Luther say about grace compared with Augustine?',
         // Somebody else's comparison.
         'What did Luther say about Augustine compared with Calvin?',
         'What did Luther say about the difference between Augustine and Calvin?',
@@ -451,12 +444,17 @@ void main() {
       ]) {
         for (final shape in shapes) {
           for (final topic in topics) {
+            // "Luther's view of grace and Augustine's view of free will with
+            // Calvin's" is as good as three sides.
+            final isThree = topic == "grace and Augustine's view of free will" &&
+                RegExp("^(Compare|How does) \\{A\\}['’]s (view|teaching|use) ")
+                    .hasMatch(shape);
             only(
                 shape
                     .replaceAll('{A}', a)
                     .replaceAll('{B}', b)
                     .replaceAll('{T}', topic),
-                sources);
+                isThree ? {...sources, 3, 4} : sources);
           }
         }
       }
@@ -758,7 +756,7 @@ void main() {
         (
           'What did Luther say about grace versus Catholic teaching? Explain it simply.',
           {1, 2},
-          <int>{}
+          {1}
         ),
         (
           "I've been reading Augustine. What does Luther say about grace?",
@@ -1047,6 +1045,1520 @@ void main() {
       }
     });
 
+    test('somebody joined to a church, a council or a confession answers too',
+        () {
+      const shapes = [
+        'What did {a} and {b} teach about grace?',
+        'What do {a} and {b} believe about baptism?',
+        'How did {a} and {b} disagree on justification?',
+        'How do {a} and {b} view good works?',
+        'Where do {a} and {b} agree?',
+        'Do {a} and {b} agree on baptism?',
+        'Why did {a} and {b} disagree?',
+        'Compare {a} and {b} on grace.',
+        'Compare {a} with {b} on grace.',
+        'Compare what {a} and {b} say about grace.',
+        'What is the difference between {a} and {b} on grace?',
+        'Explain what {a} and {b} teach about grace.',
+        'What do both {a} and {b} say about sin?',
+        "Summarise {a} and {b} on the Lord's Supper.",
+        '{a} and {b} on baptism',
+        '{a} versus {b} on justification',
+        'How does {a} differ from {b} on grace?',
+        'According to {a} and {b}, what is grace?',
+        'What did {a} teach about grace, and what did {b} teach?',
+        'What does {a} say about grace? And {b}?',
+        'Who was right about justification, {a} or {b}?',
+        'What did {a} or {b} teach about purgatory?',
+        'Show me passages from {a} and {b} on hope.',
+        'What did {a}, {b} and Aquinas teach about communion?',
+      ];
+      for (final (source, sourceIds, traditionIds) in [
+        ('the Catholic Church', <int>{}, {1}),
+        ('Catholics', <int>{}, {1}),
+        ('the Council of Trent', {18}, <int>{}),
+        ('the Westminster Confession', {7}, <int>{}),
+      ]) {
+        for (final (person, theirs) in [
+          ('Luther', {1, 2}),
+          ('Martin Luther', {1, 2}),
+          ('Calvin', {16}),
+        ]) {
+          for (final shape in shapes) {
+            for (final (a, b) in [(source, person), (person, source)]) {
+              final question =
+                  shape.replaceAll('{a}', a).replaceAll('{b}', b);
+              final found = shelf.recognise(question);
+              expect(
+                  found.sourceIds,
+                  {
+                    ...sourceIds,
+                    ...theirs,
+                    if (shape.contains('Aquinas')) 6,
+                  },
+                  reason: question);
+              expect(found.traditionIds, traditionIds, reason: question);
+            }
+          }
+        }
+      }
+    });
+
+    test('a topic set against somebody takes them in as well', () {
+      for (final (question, sources, traditions) in [
+        ('What did Luther say about justification by faith versus Catholic teaching?', {1, 2}, {1}),
+        ('What did Luther say about the gospel versus the Catholic tradition?', {1, 2}, {1}),
+        ('What did Luther say about how grace differs from Catholic teaching?', {1, 2}, {1}),
+        ('Luther on grace versus the Catholic church', {1, 2}, {1}),
+        ('What did Luther teach about grace versus the Westminster Confession?', {1, 2, 7}, <int>{}),
+        ('What does Luther say about grace compared with Augustine?', {1, 2, 3, 4}, <int>{}),
+      ]) {
+        final found = shelf.recognise(question);
+        expect(found.sourceIds, sources, reason: question);
+        expect(found.traditionIds, traditions, reason: question);
+      }
+    });
+
+    test('nobody the reader asks for is left out, and nobody else let in', () {
+      for (final (question, sources, traditions) in [
+        (
+          'What did the Catholic Church and Luther teach about grace?',
+          {1, 2},
+          {1}
+        ),
+        (
+          'What did the Catholic Church and Luther say about grace?',
+          {1, 2},
+          {1}
+        ),
+        (
+          'How did the Catholic Church and Luther disagree on justification?',
+          {1, 2},
+          {1}
+        ),
+        (
+          'How do the Catholic Church and Calvin differ on grace?',
+          {16},
+          {1}
+        ),
+        (
+          'What did Luther and the Catholic Church teach about grace?',
+          {1, 2},
+          {1}
+        ),
+        (
+          'Compare what Luther says about grace and how Calvin views faith with what Aquinas says about hope.',
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          'Compare how Luther explains grace and what Calvin says about grace, with what Aquinas says.',
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          'Compare where Luther sees grace and why Calvin believes it with what Aquinas writes about it.',
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          'Compare what Luther says about grace, how Calvin views faith, and what Aquinas says about hope.',
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          'In simple terms explain Augustine’s view of the soul. What about Aquinas?',
+          {3, 4, 6},
+          <int>{}
+        ),
+        (
+          'In simple terms, explain Augustine’s view of the soul. What about Aquinas?',
+          {3, 4, 6},
+          <int>{}
+        ),
+        (
+          'In brief explain Luther’s view on grace. What about Calvin?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Start with Luther’s view of grace. Then Calvin’s.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'In a few words give me Luther’s view of grace. What does Calvin say?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Keep it simple and explain Luther’s view of grace. What about Calvin?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Read Luther’s view of grace to me. And Calvin?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Luther’s view of free will. What does Calvin teach on grace?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Luther’s view of predestination. What does Calvin teach on grace?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Luther’s position on predestination. What does Calvin teach on grace?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Luther’s view of free will. Calvin’s view of grace.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'What does Calvin say about grace? Let’s leave Luther’s view out.',
+          {16},
+          <int>{}
+        ),
+        (
+          'What does Calvin say about grace? Can we dispense with Luther’s view?',
+          {16},
+          <int>{}
+        ),
+        (
+          'What does Calvin say about grace? Please skip Luther’s view.',
+          {16},
+          <int>{}
+        ),
+        (
+          'What does Calvin say about grace? Could you leave Luther out?',
+          {16},
+          <int>{}
+        ),
+        (
+          'What does Calvin say about grace? Please don’t include Luther’s view.',
+          {16},
+          <int>{}
+        ),
+        (
+          'Luther’s theology changed the Reformation. What does Calvin teach?',
+          {16},
+          <int>{}
+        ),
+        (
+          'The pastor cited Luther’s view. What does Calvin say?',
+          {16},
+          <int>{}
+        ),
+        (
+          'Compare what Luther says about Augustine and how Augustine reads Paul with what Calvin says about him.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare what Luther says about grace, and why Augustine influenced him, with what Calvin says about grace.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Compare what Luther says about grace and what Augustine says about it with what Calvin says about it.',
+          {1, 2, 3, 4, 16},
+          <int>{}
+        ),
+        (
+          'What did Augustine and the Catholic Church teach about original sin?',
+          {3, 4},
+          {1}
+        ),
+        (
+          'Where did the Council of Trent and Luther part ways?',
+          {1, 2, 18},
+          <int>{}
+        ),
+        (
+          'How did the Council of Trent answer Luther?',
+          {18},
+          <int>{}
+        ),
+        (
+          'What do the Westminster Confession and Calvin say about assurance?',
+          {7, 16},
+          <int>{}
+        ),
+        (
+          'Is Calvin or the Westminster Confession stricter on the Sabbath?',
+          {7, 16},
+          <int>{}
+        ),
+        (
+          'Did Luther or the Catholic Church first use that phrase?',
+          {1, 2},
+          {1}
+        ),
+        (
+          "Explain the Catholic Church's and Luther's views of penance.",
+          {1, 2},
+          {1}
+        ),
+        (
+          "Explain Luther's and the Catholic Church's views of penance.",
+          {1, 2},
+          {1}
+        ),
+        (
+          "Why couldn't Luther and the Catholic Church agree?",
+          {1, 2},
+          {1}
+        ),
+        (
+          "Why couldn't the Catholic Church and Luther agree?",
+          {1, 2},
+          {1}
+        ),
+        (
+          'Did the Catholic Church condemn Luther?',
+          <int>{},
+          {1}
+        ),
+        (
+          'How did Rome and Luther differ?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'What have the Catholic Church, Luther and Calvin said about Mary?',
+          {1, 2, 16},
+          {1}
+        ),
+        (
+          'Compare how Luther prays and why Calvin fasts with what Augustine says about both.',
+          {1, 2, 3, 4, 16},
+          <int>{}
+        ),
+        (
+          "Compare Luther's view of grace and how Calvin views faith with what Aquinas says about hope.",
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          'Compare what Luther says about grace, and why Calvin disagrees, with what Aquinas says.',
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          'Tell me how Luther explains faith and where Calvin goes further.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Explain why Luther rejected indulgences and how Calvin treated them.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Show how Augustine defines love, how Aquinas builds on it, and what Luther changes.',
+          {1, 2, 3, 4, 6},
+          <int>{}
+        ),
+        (
+          'Contrast how Calvin reads Romans 9 with how Luther and Augustine read it.',
+          {1, 2, 3, 4, 16},
+          <int>{}
+        ),
+        (
+          'Compare when Luther fasted and how Calvin fasted.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Set out what Luther taught on vows and whether Aquinas would agree.',
+          {1, 2, 6},
+          <int>{}
+        ),
+        (
+          'Compare Luther on prayer, Calvin on fasting and how Augustine did both.',
+          {1, 2, 3, 4, 16},
+          <int>{}
+        ),
+        (
+          "In plain English explain Calvin's view of providence. What about Luther?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "For a school essay give me Luther's view of works. And Aquinas?",
+          {1, 2, 6},
+          <int>{}
+        ),
+        (
+          "Begin with Augustine's view of time. Then Aquinas's.",
+          {3, 4, 6},
+          <int>{}
+        ),
+        (
+          "Keep it short and tell me Luther's view of music. What did Calvin say?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Without jargon explain Luther's view of faith. And Calvin's?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Unpick Calvin's argument about idols. What does Luther say?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "As simply as you can explain Aquinas's view of law. And Luther's?",
+          {1, 2, 6},
+          <int>{}
+        ),
+        (
+          "To start with, Luther's view of baptism. What did Calvin teach?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "In your own words describe Luther's view of prayer. What about Augustine?",
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          "In two sentences sum up Calvin's teaching on work. Does Luther agree?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Luther's stance on usury. What does Aquinas say?",
+          {1, 2, 6},
+          <int>{}
+        ),
+        (
+          "Calvin's idea of free will. How does Luther see it?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Augustine's take on lying. Aquinas's take on lying.",
+          {3, 4, 6},
+          <int>{}
+        ),
+        (
+          "Luther's hymns. Calvin's psalms.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Aquinas on angels. What does Augustine teach about them?',
+          {3, 4, 6},
+          <int>{}
+        ),
+        (
+          "Luther's position on the free will debate. Now Augustine's.",
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          "Calvin's use of the law. What did Luther write?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Luther's belief about purgatory. What do Catholics say?",
+          {1, 2},
+          {1}
+        ),
+        (
+          "Calvin's doctrine of the will. Is Luther's the same?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Luther's thoughts on marriage. What would Augustine say?",
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          "What does Aquinas say about fasting? Let's skip Luther for now.",
+          {6},
+          <int>{}
+        ),
+        (
+          "What does Aquinas say about fasting? Let's not bring Luther's view into it.",
+          {6},
+          <int>{}
+        ),
+        (
+          'What does Aquinas say about fasting? Can we leave Luther aside?',
+          {6},
+          <int>{}
+        ),
+        (
+          "What does Aquinas say about fasting? We can do without Luther's view.",
+          {6},
+          <int>{}
+        ),
+        (
+          "What does Aquinas say about fasting? I'd rather not hear Luther's view.",
+          {6},
+          <int>{}
+        ),
+        (
+          'What does Aquinas say about fasting? Keep Luther out of it.',
+          {6},
+          <int>{}
+        ),
+        (
+          "What does Aquinas say about fasting? Luther's view isn't needed.",
+          {6},
+          <int>{}
+        ),
+        (
+          'What does Aquinas say about fasting? No quotes from Luther.',
+          {6},
+          <int>{}
+        ),
+        (
+          'What does Aquinas say about fasting? Set Luther aside.',
+          {6},
+          <int>{}
+        ),
+        (
+          'What does Aquinas say about fasting, leaving Luther out of it?',
+          {6},
+          <int>{}
+        ),
+        (
+          'What does Aquinas say about fasting? Luther can wait.',
+          {6},
+          <int>{}
+        ),
+        (
+          "What does Aquinas say about fasting? Put Luther's view to one side.",
+          {6},
+          <int>{}
+        ),
+        (
+          "My sister thinks Luther's view is harsh. What does Calvin say about mercy?",
+          {16},
+          <int>{}
+        ),
+        (
+          "We sang Luther's hymn today. What does Calvin say about music?",
+          {16},
+          <int>{}
+        ),
+        (
+          "Luther's Bible shaped German. What does Calvin say about translation?",
+          {16},
+          <int>{}
+        ),
+        (
+          "Last night I finished Augustine's Confessions. What does Aquinas say about memory?",
+          {6},
+          <int>{}
+        ),
+        (
+          "Our church follows Calvin's order of worship. What did Luther say about worship?",
+          {1, 2},
+          <int>{}
+        ),
+        (
+          "The film about Luther's life was good. What does Augustine say about courage?",
+          {3, 4},
+          <int>{}
+        ),
+        (
+          "Having read Luther's sermon, what does Calvin say about it?",
+          {16},
+          <int>{}
+        ),
+        (
+          "I agree with Luther's view of faith. What does Aquinas say about faith?",
+          {6},
+          <int>{}
+        ),
+        (
+          "Luther's opponents were many. What did Calvin say about enemies?",
+          {16},
+          <int>{}
+        ),
+        (
+          "Somebody told me Calvin's view was strict. What did Luther teach about dancing?",
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'What did Luther think of Aquinas?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'Did Calvin ever quote Augustine?',
+          {16},
+          <int>{}
+        ),
+        (
+          "What does Augustine say about Paul's thorn?",
+          {3, 4},
+          <int>{}
+        ),
+        (
+          "How did Calvin use Augustine's writings?",
+          {16},
+          <int>{}
+        ),
+        (
+          "What was Luther's opinion of Aquinas?",
+          {1, 2},
+          <int>{}
+        ),
+        (
+          "What is Calvin's reply to the Council of Trent?",
+          {16},
+          <int>{}
+        ),
+        (
+          'What did Luther write to Erasmus?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'What did Luther say against the pope?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'Does Luther mention Aquinas in his sermons?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'What does Calvin say in answer to Luther about communion?',
+          {16},
+          <int>{}
+        ),
+        (
+          'Which passages of Augustine does Calvin quote?',
+          {16},
+          <int>{}
+        ),
+        (
+          "What did Aquinas teach about Augustine's doctrine of grace?",
+          {6},
+          <int>{}
+        ),
+        (
+          'Has the Catholic Church changed its view of Luther?',
+          <int>{},
+          {1}
+        ),
+        (
+          'What would Luther say to Aquinas about merit?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'Between Luther and the Council of Trent, who had the better argument on works?',
+          {1, 2, 18},
+          <int>{}
+        ),
+        (
+          "Give me the Catholic Church's position on indulgences and Luther's response.",
+          {1, 2},
+          {1}
+        ),
+        (
+          "Give me Luther's response to indulgences and the Catholic Church's position.",
+          {1, 2},
+          {1}
+        ),
+        (
+          'What did both the Council of Trent and Calvin mean by grace?',
+          {16, 18},
+          <int>{}
+        ),
+        (
+          'Would the Catholic Church and Augustine give the same answer on original sin?',
+          {3, 4},
+          {1}
+        ),
+        (
+          'Contrast the Westminster Confession and Luther on law and gospel.',
+          {1, 2, 7},
+          <int>{}
+        ),
+        (
+          'Contrast Luther and the Westminster Confession on law and gospel.',
+          {1, 2, 7},
+          <int>{}
+        ),
+        (
+          "Put Luther and Calvin side by side on the Lord's Supper.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Is there anything Luther and Aquinas agree on?',
+          {1, 2, 6},
+          <int>{}
+        ),
+        (
+          'Explain predestination the way Calvin does, then the way Augustine does.',
+          {3, 4, 16},
+          <int>{}
+        ),
+        (
+          'How does Aquinas prove God exists, and would Luther accept that?',
+          {1, 2, 6},
+          <int>{}
+        ),
+        (
+          'Did Luther believe in purgatory, and did Calvin?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'What does Luther say about prayer and how is that different from Calvin?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'What does Augustine say about evil, and where does Aquinas pick it up?',
+          {3, 4, 6},
+          <int>{}
+        ),
+        (
+          "Outline Calvin's teaching on election, noting where Luther differs.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'List three things Augustine says about grace and three things Luther says about it.',
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          "Tell me Luther's best argument for infant baptism and Calvin's.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Summarise Augustine's City of God. How would Calvin respond?",
+          {3, 4, 16},
+          <int>{}
+        ),
+        (
+          'Summarise what Luther says about marriage, and add what Calvin says.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Describe Luther's conversion. How does he describe it himself?",
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'What is grace? Use Luther and Calvin.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'What is grace? Answer from Augustine.',
+          {3, 4},
+          <int>{}
+        ),
+        (
+          'What is grace? I want to hear from Aquinas and Luther.',
+          {1, 2, 6},
+          <int>{}
+        ),
+        (
+          "I want both Luther's and Calvin's views on images.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "I'm writing about Luther and Calvin. What do they say about law?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "I'm studying Aquinas. What does he say about virtue?",
+          {6},
+          <int>{}
+        ),
+        (
+          'Tell me about Augustine. What did he believe about time?',
+          {3, 4},
+          <int>{}
+        ),
+        (
+          'Luther and Calvin both wrote on Romans. What do they say about chapter 9?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Augustine or Aquinas: who says more about angels?',
+          {3, 4, 6},
+          <int>{}
+        ),
+        (
+          'Luther. What did he say about death?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'Calvin, Luther, Augustine: how do they read Genesis 1?',
+          {1, 2, 3, 4, 16},
+          <int>{}
+        ),
+        (
+          'Can you find where Calvin talks about Augustine?',
+          {16},
+          <int>{}
+        ),
+        (
+          "Where does Aquinas talk about Augustine's view of lying?",
+          {6},
+          <int>{}
+        ),
+        (
+          "How do Luther's and Aquinas's ideas of faith relate?",
+          {1, 2, 6},
+          <int>{}
+        ),
+        (
+          'Does what Calvin says about providence fit with what Luther says?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "What would Calvin make of Aquinas's proofs?",
+          {16},
+          <int>{}
+        ),
+        (
+          'How did Luther respond to Aquinas on transubstantiation?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          "What does Calvin's commentary say about Romans 5? Does Augustine's reading differ?",
+          {3, 4, 16},
+          <int>{}
+        ),
+        (
+          'Quote Luther on faith. Quote Aquinas on faith.',
+          {1, 2, 6},
+          <int>{}
+        ),
+        (
+          'First tell me what Luther says about hope, then what Augustine says.',
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          'On the question of images, did Luther and Calvin see eye to eye?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Why does Calvin reject the Catholic view of the Mass?',
+          {16},
+          <int>{}
+        ),
+        (
+          'Why did Luther leave the Catholic Church?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          "Does the Catholic Church accept Augustine's view of predestination?",
+          <int>{},
+          {1}
+        ),
+        (
+          'What do Catholics make of Luther today?',
+          <int>{},
+          {1}
+        ),
+        (
+          'How does the Council of Trent respond to Calvin on justification?',
+          {18},
+          <int>{}
+        ),
+        (
+          'What do Luther and Augustine have in common with Calvin?',
+          {1, 2, 3, 4, 16},
+          <int>{}
+        ),
+        (
+          'Who explains the Trinity better, Augustine or Aquinas?',
+          {3, 4, 6},
+          <int>{}
+        ),
+        (
+          'Which of Luther or Calvin says more about assurance?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Luther said we are beggars. What did he mean?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'Calvin called the heart an idol factory. Where?',
+          {16},
+          <int>{}
+        ),
+        (
+          '"Our heart is restless" - is that Augustine?',
+          {3, 4},
+          <int>{}
+        ),
+        (
+          'What about Aquinas?',
+          {6},
+          <int>{}
+        ),
+        (
+          'Aquinas',
+          {6},
+          <int>{}
+        ),
+        (
+          'Luther and Calvin',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'luther vs calvin predestination',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'luther calvin aquinas on free will',
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          'augustine grace',
+          {3, 4},
+          <int>{}
+        ),
+        (
+          'calvin institutes prayer',
+          {16},
+          <int>{}
+        ),
+        (
+          'what luther thinks about calvin',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'aquinas view on lying vs augustine',
+          {3, 4, 6},
+          <int>{}
+        ),
+        (
+          'catholic vs luther on justification',
+          {1, 2},
+          {1}
+        ),
+        (
+          'difference luther calvin communion',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'What do Catholics and Luther mean by the word faith?',
+          {1, 2},
+          {1}
+        ),
+        (
+          'Where does the Council of Trent part from Calvin?',
+          {16, 18},
+          <int>{}
+        ),
+        (
+          'How far apart are Luther and the Council of Trent on merit?',
+          {1, 2, 18},
+          <int>{}
+        ),
+        (
+          'Did Augustine or the Council of Trent say more about concupiscence?',
+          {3, 4, 18},
+          <int>{}
+        ),
+        (
+          'What would the Westminster Confession and Aquinas say about the Trinity?',
+          {6, 7},
+          <int>{}
+        ),
+        (
+          'Have Luther and Catholics ever agreed about confession?',
+          {1, 2},
+          {1}
+        ),
+        (
+          'Could the Catholic Church and Calvin have reconciled?',
+          {16},
+          {1}
+        ),
+        (
+          "Which came first, Luther's view of the Mass or the Council of Trent's?",
+          {1, 2, 18},
+          <int>{}
+        ),
+        (
+          "I'd like to compare the Catholic Church with Calvin on saints.",
+          {16},
+          {1}
+        ),
+        (
+          'Help me see where the Westminster Confession and Augustine overlap on grace.',
+          {3, 4, 7},
+          <int>{}
+        ),
+        (
+          'How do Calvin and the Westminster Confession treat the law?',
+          {7, 16},
+          <int>{}
+        ),
+        (
+          'What did Aquinas and the Council of Trent say about penance?',
+          {6, 18},
+          <int>{}
+        ),
+        (
+          'Tell me about the quarrel between Luther and the Catholic Church.',
+          {1, 2},
+          {1}
+        ),
+        (
+          'Compare how Luther reads James, what Calvin makes of it, and where Aquinas lands.',
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          'What does Luther say on vows, what does Aquinas say, and who is right?',
+          {1, 2, 6},
+          <int>{}
+        ),
+        (
+          'Compare why Luther hated relics and where Calvin mocked them with how Aquinas defended them.',
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          "Compare Augustine's idea of time and how Aquinas uses time with what Calvin says about eternity.",
+          {3, 4, 6, 16},
+          <int>{}
+        ),
+        (
+          'Show me Luther, Calvin and Augustine on the Psalms.',
+          {1, 2, 3, 4, 16},
+          <int>{}
+        ),
+        (
+          'Compare what Augustine wrote about marriage and what Luther preached about it with Calvin.',
+          {1, 2, 3, 4, 16},
+          <int>{}
+        ),
+        (
+          'What do Luther, Calvin, Augustine and Aquinas each say about anger?',
+          {1, 2, 3, 4, 6, 16},
+          <int>{}
+        ),
+        (
+          'Compare Luther and Calvin, then bring in Aquinas.',
+          {1, 2, 6, 16},
+          <int>{}
+        ),
+        (
+          'Compare how Luther sings and how Calvin sings to how Augustine sings.',
+          {1, 2, 3, 4, 16},
+          <int>{}
+        ),
+        (
+          "In a paragraph describe Luther's view of angels. How about Calvin?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'In everyday words what did Aquinas mean by virtue? And Augustine?',
+          {3, 4, 6},
+          <int>{}
+        ),
+        (
+          "At a high level explain Calvin's view of the church. Compare Luther's.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "For my sermon explain Luther's view of Easter. Add Augustine's.",
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          "Quickly run through Aquinas's five ways. What did Calvin think of proofs?",
+          {6, 16},
+          <int>{}
+        ),
+        (
+          "Take me through Augustine's view of memory. What of Aquinas's?",
+          {3, 4, 6},
+          <int>{}
+        ),
+        (
+          "Just Luther's view of confession. And Calvin's.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Back to Luther's view of vows. What did Calvin say?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Luther's reading of Galatians. How did Calvin read it?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Luther's reasons for rejecting purgatory. What are Calvin's?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Calvin's prayer before study. Aquinas's prayer before study.",
+          {6, 16},
+          <int>{}
+        ),
+        (
+          "What did Luther say about work? I also want Calvin's view.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'What did Luther say about work? Calvin too, please.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'What did Luther say about work? Include Aquinas.',
+          {1, 2, 6},
+          <int>{}
+        ),
+        (
+          "What did Luther say about work? Don't forget Calvin.",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'What did Luther say about work? Not just Luther, Calvin as well.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'What did Luther say about work? I know what Calvin thinks.',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'What did Luther say about work? Leave Calvin for another time.',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'What did Luther say about work? No Calvin, please.',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'What did Luther say about work, but not Calvin?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'What did Luther, not Calvin, say about work?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'What did Luther say about work? Please exclude anything by Calvin.',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          "What did Luther say about work? I don't need Calvin.",
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'What did Luther say about work? Do it without Calvin.',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'Calvin was a lawyer first. What did Luther study?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'Luther died in 1546. What did Calvin say about death?',
+          {16},
+          <int>{}
+        ),
+        (
+          'I read that Luther liked beer. What does Augustine say about wine?',
+          {3, 4},
+          <int>{}
+        ),
+        (
+          'Someone at work quoted Aquinas. What does Augustine say about work?',
+          {3, 4},
+          <int>{}
+        ),
+        (
+          'The sermon was on Luther. What does Calvin say about sermons?',
+          {16},
+          <int>{}
+        ),
+        (
+          "We're reading Calvin this month. What does Luther say about reading Scripture?",
+          {1, 2},
+          <int>{}
+        ),
+        (
+          "Augustine's mother prayed for him. What does Luther say about prayer for children?",
+          {1, 2},
+          <int>{}
+        ),
+        (
+          "My pastor prefers Calvin's commentary. What does Luther say about Genesis 3?",
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'What did Luther think Paul meant by law?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'Why did Calvin write the Institutes?',
+          {16},
+          <int>{}
+        ),
+        (
+          'How does Aquinas answer the problem of evil?',
+          {6},
+          <int>{}
+        ),
+        (
+          'Does Augustine think babies are guilty?',
+          {3, 4},
+          <int>{}
+        ),
+        (
+          "What does Calvin say about Luther's temper?",
+          {16},
+          <int>{}
+        ),
+        (
+          'How did Luther defend himself against the pope?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'What does Aquinas say about the Catholic Church?',
+          {6},
+          <int>{}
+        ),
+        (
+          'What did Augustine say to the Donatists?',
+          {3, 4},
+          <int>{}
+        ),
+        (
+          "What does Calvin add to Augustine's account of sin?",
+          {16},
+          <int>{}
+        ),
+        (
+          "How is Aquinas's view of the soul different from Plato's?",
+          {6},
+          <int>{}
+        ),
+        (
+          'Does Luther agree with Paul about circumcision?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'What did Calvin say about the Council of Trent?',
+          {16},
+          <int>{}
+        ),
+        (
+          'What does Luther say about Augustine and Aquinas?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'Is it true that Luther threw an inkpot at the devil?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'Where does Calvin discuss Augustine and Luther on the Supper?',
+          {16},
+          <int>{}
+        ),
+        (
+          'How did the Council of Trent describe Luther?',
+          {18},
+          <int>{}
+        ),
+        (
+          'Explain to a child what Luther meant by grace.',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'Please find Calvin on usury.',
+          {16},
+          <int>{}
+        ),
+        (
+          'Were the Catholic Church and Luther both wrong about vows?',
+          {1, 2},
+          {1}
+        ),
+        (
+          'Weigh up Luther and the Council of Trent on faith alone.',
+          {1, 2, 18},
+          <int>{}
+        ),
+        (
+          'Give both sides: Luther and the Catholic Church on the papacy.',
+          {1, 2},
+          {1}
+        ),
+        (
+          'Sketch how Augustine sees the will, and how Luther sharpens it.',
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          'What did Luther preach on Christmas? What did Augustine preach?',
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          'Whose view of the sacraments is stricter, Calvin’s or Luther’s?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'From Calvin’s sermons and Luther’s, what is prayer?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Luther’s advice on doubt. Calvin’s too.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Luther’s best lines on fear, and Calvin’s.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'I need Aquinas’s five ways explained. Then Augustine’s proof.',
+          {3, 4, 6},
+          <int>{}
+        ),
+        (
+          'Talk me through Calvin’s third use of the law. Is it in Luther?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Augustine’s rule for monks. Did Aquinas keep it?',
+          {3, 4, 6},
+          <int>{}
+        ),
+        (
+          'Why does Calvin sound harsher than Luther on reprobation?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Does Luther’s catechism teach what Calvin’s teaches?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Explain how Luther, unlike Calvin, saw the bread.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Calvin says the law has three uses. Does Luther say that too?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'What do Augustine’s Confessions and Luther’s letters show about guilt?',
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          'Where do we see Luther borrow from Augustine?',
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          'Can Aquinas’s view of nature live beside Luther’s view of sin?',
+          {1, 2, 6},
+          <int>{}
+        ),
+        (
+          'What do Calvin and, before him, Augustine say about election?',
+          {3, 4, 16},
+          <int>{}
+        ),
+        (
+          'What has Luther got to say about dying well, and has Calvin anything to add?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Read me something by Augustine and something by Aquinas on joy.',
+          {3, 4, 6},
+          <int>{}
+        ),
+        (
+          'Two quotes please: one from Luther, one from Calvin.',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Between them, what do Luther and Calvin leave unanswered about hell?',
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          'Short answer from Aquinas, long answer from Augustine: what is sin?',
+          {3, 4, 6},
+          <int>{}
+        ),
+        (
+          'What does Calvin teach on oaths? Never mind Luther.',
+          {16},
+          <int>{}
+        ),
+        (
+          'What does Calvin teach on oaths? Other than Luther, who agrees?',
+          {16},
+          <int>{}
+        ),
+        (
+          'What does Calvin teach on oaths? Luther isn’t relevant here.',
+          {16},
+          <int>{}
+        ),
+        (
+          'What does Calvin teach on oaths? This isn’t about Luther.',
+          {16},
+          <int>{}
+        ),
+        (
+          'Setting Luther aside, what does Calvin teach on oaths?',
+          {16},
+          <int>{}
+        ),
+        (
+          'What does Calvin teach on oaths? My professor only ever cites Luther.',
+          {16},
+          <int>{}
+        ),
+        (
+          'Everyone talks about Luther. What does Calvin teach on oaths?',
+          {16},
+          <int>{}
+        ),
+        (
+          'What does Calvin say about Luther’s marriage?',
+          {16},
+          <int>{}
+        ),
+        (
+          'What does Calvin think Augustine got wrong?',
+          {16},
+          <int>{}
+        ),
+        (
+          'What did Luther write in his letters to his wife?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'How did Aquinas interpret Augustine on the Trinity?',
+          {6},
+          <int>{}
+        ),
+        (
+          'Which psalm does Luther call his favourite?',
+          {1, 2},
+          <int>{}
+        ),
+        (
+          'What is Calvin’s quarrel with the Council of Trent?',
+          {16},
+          <int>{}
+        ),
+        (
+          'In which book does Augustine confess stealing pears?',
+          {3, 4},
+          <int>{}
+        ),
+        (
+          'How did Calvin’s view of Augustine change?',
+          {16},
+          <int>{}
+        ),
+        (
+          'Why did Augustine leave the Manichees?',
+          {3, 4},
+          <int>{}
+        ),
+      ]) {
+        // However the reader's phone types the apostrophe.
+        for (final asked in {
+          question.replaceAll('’', "'"),
+          question.replaceAll("'", '’'),
+        }) {
+          final found = shelf.recognise(asked);
+          expect(found.sourceIds, sources, reason: asked);
+          expect(found.traditionIds, traditions, reason: asked);
+        }
+      }
+    });
+
     test('what a side is about stays inside it, and a church can be asked', () {
       for (final (question, sources, traditions) in [
         (
@@ -1071,7 +2583,7 @@ void main() {
         ),
         (
           'Compare how Aquinas orders the virtues and where Augustine differs with how Luther treats them.',
-          {1, 2, 6},
+          {1, 2, 3, 4, 6},
           <int>{}
         ),
         (

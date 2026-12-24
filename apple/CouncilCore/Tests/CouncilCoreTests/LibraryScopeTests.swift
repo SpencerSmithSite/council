@@ -204,6 +204,8 @@ private func fixture() throws -> DatabaseQueue {
             "Can you summarize Calvin's view of grace? What about Aquinas?",
             "Describe Calvin's position on grace. What about Aquinas?",
             "Compare what Calvin says about Augustine and how Augustine reads Paul with what Aquinas says about him.",
+            "In simple terms explain Calvin's view of grace. What about Aquinas?",
+            "Calvin's view of free will. What does Aquinas teach on grace?",
         ] {
             #expect(try await authors(question, retrieval) == ["John Calvin", "Thomas Aquinas"], "\(question)")
         }
@@ -211,6 +213,7 @@ private func fixture() throws -> DatabaseQueue {
             "What does Calvin say about grace? Please don't include Augustine's view.",
             "Augustine's theology changed the West. What does Calvin say about grace?",
             "The pastor cited Augustine's view. What does Calvin say about grace?",
+            "What does Calvin say about grace? Let's leave Augustine's view out.",
         ] {
             #expect(try await authors(question, retrieval) == ["John Calvin"], "\(question)")
         }
@@ -219,6 +222,10 @@ private func fixture() throws -> DatabaseQueue {
         let three = "Compare what Calvin says about grace, what Augustine says about grace, "
             + "and how Aquinas views grace."
         #expect(try await authors(three, retrieval)
+            == ["John Calvin", "Augustine of Hippo", "Thomas Aquinas"])
+        let mixed = "Compare what Calvin says about grace and how Augustine views it "
+            + "with what Aquinas says about grace."
+        #expect(try await authors(mixed, retrieval)
             == ["John Calvin", "Augustine of Hippo", "Thomas Aquinas"])
     }
 
