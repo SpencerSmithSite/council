@@ -70,7 +70,7 @@ enum GoldenAnchors {
 struct AnchorsGoldenTests {
     @Test func fixtureIsPresent() {
         let cases = GoldenAnchors.cases
-        // 51 written by hand, plus one per unit the catechism errata correct
+        // 54 written by hand, plus one per unit the catechism errata correct
         // (tools/data/catechism_errata.json), made from highlights saved on
         // the text before the fixes. Counted apart so that new errata cases
         // do not need this line changed in step.
@@ -78,7 +78,7 @@ struct AnchorsGoldenTests {
         // their reference.
         let errata = cases.filter { $0.id.hasPrefix("catechism-errata-") }
         let verses = cases.filter { $0.id.hasPrefix("verses-") && $0.id != "verses-shift" }
-        #expect(cases.count - errata.count - verses.count == 51)
+        #expect(cases.count - errata.count - verses.count == 54)
         #expect(verses.count >= 20)
         #expect(errata.count >= 56)
         #expect(Set(cases.map(\.id)).count == cases.count)
@@ -97,6 +97,13 @@ struct AnchorsGoldenTests {
             let actual = anchors.locate(start: annotation.start, end: annotation.end, quote: annotation.quote,
                                         reference: annotation.reference, title: annotation.title)
             #expect(actual == annotation.result, "\(golden.id) annotation \(i): \(actual) != \(annotation.result)")
+            // The result is written back, so a second look has to find it
+            // where the first one put it.
+            if case .moved(let start, let end) = actual {
+                let again = anchors.locate(start: start, end: end, quote: annotation.quote,
+                                           reference: annotation.reference, title: annotation.title)
+                #expect(again == .inPlace, "\(golden.id) annotation \(i): \(again) on a second look")
+            }
         }
     }
 }
