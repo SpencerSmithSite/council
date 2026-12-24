@@ -74,25 +74,46 @@ passage), and `result` one of
    middle one at its earliest after the one before and ending no later than
    where the last begins. This settles it at once when a segment without a number
    lies within `start..<end`: such a mark has only a title for a reference.
-   Otherwise rule 4 comes first, because words that read the same can have come to
-   stand exactly there, and this holds only if rule 4 says nothing.
-4. **Verses.** A reference equal to the title (its outer white space trimmed)
-   names none: that is what a mark taking in a segment without a number gets, and
-   any numbers in it are the title's own. Otherwise it names verses when it is, or ends after its last `:`
-   in, a list of numbers as `referenceFor` writes them: one to three ASCII digits,
-   or two such numbers joined by an en dash (every number from the first to the
-   last), set apart by a comma and a space, and always counting up. A list with a
-   range or a number that doesn't count up names none. Each number must be that of
-   exactly one segment. The letters of those segments, one after another in the
-   order of the page, are compared with the letters of the pieces, one after
-   another. Of the two, `longer` is cut to its first `2·shorter` letters, or to
-   its last, if it has more than that. They are the same passage when at least
-   half of the runs of three letters in `shorter` are in `longer` as cut, either
-   way: with `runs = shorter - 2`, which must be at least 1, and `shared` the
-   number of its runs that find an equal one not yet taken, `2·shared >= runs`.
-   Then the result is `[start of the first of the segments on the page, end of the
-   last]`, or `inPlace` if those are the stored offsets. Anything else: the
-   reference says nothing.
+   Otherwise rule 4 comes first: verses that read exactly as the quote does are
+   taken even from here, because a refrain can have come to stand at the stored
+   offsets. If rule 4 names no such verses, the mark stays.
+4. **Verses.** The reference names verses in a list of numbers as `referenceFor`
+   writes them: one to three ASCII digits, or two such numbers joined by an en
+   dash (every number from the first to the last), set apart by a comma and a
+   space, and always counting up. A list with a range or a number that doesn't
+   count up names none. With a title (trimmed as Dart's `trim` does, and not empty)
+   the reference must be the title, code unit for code unit, then a colon, then
+   the list and nothing else; so the title alone names none, whatever numbers it
+   ends in. Without one, the list is the whole reference or what follows its last
+   colon. Each number must be that of exactly one segment. The *place* is `[start
+   of the first of those segments on the page, end of the last]`.
+
+   Compare the letters of those segments, one after another in the order of the
+   page (`now`), with the letters of the pieces, one after another (`then`), by
+   their runs of three letters; `shared` counts the runs of one that find an equal
+   run of the other not yet taken.
+   - If `now` and `then` are the same letters, the result is the place.
+   - Otherwise, if rule 3's test holds at the stored offsets, the result is
+     `inPlace`.
+   - Otherwise they must *read alike*: of the two, `longer` is cut to its first
+     `2·shorter` letters, or to its last, if it has more than that, and either way
+     `2·shared >= shorter - 2`, with `shorter` at least 3. If they don't, the
+     reference says nothing.
+   - Look for the quote by rules 5 to 7. If the result passes rule 3's test, so
+     that it has the whole quote, call it `whole`. It is the result in two cases.
+     First, if it overlaps the place, and the quote has one piece or the named
+     segments are neighbours. Second, if `|start − place.start| + |end −
+     place.end|`, with the stored offsets held within the text, is more than the
+     same sum for `whole`, and `now` and `then` don't *read closely*:
+     `4·shared >= 3·(longer − 2)`, with `longer` not cut.
+   - Otherwise the result is the place.
+
+   A place or `whole` equal to the stored offsets is `inPlace`. The reader writes
+   the reference and the quote together, from the same verses, so they should never
+   disagree; the last rules say what happens if they do. The quote decides, except
+   against verses that still have three quarters of it, because then the quote's
+   other place is a refrain (Psalm 107:6 and 13), and the nearer of two refrains is
+   the wrong one once enough text before them has changed.
 5. **Search.** Otherwise every candidate is collected, as letter-index ranges
    in the whole passage: for each occurrence of the first piece, the middle
    pieces each at their earliest after the previous one, then every occurrence

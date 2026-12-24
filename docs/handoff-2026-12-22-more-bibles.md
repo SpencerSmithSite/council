@@ -126,7 +126,9 @@ pack. The change rewrites published text under its own ids, so:
    An earlier check of 65,426 marks took only neighbours and pairs with exactly
    one verse between, and so missed 20 on verses far apart that the rule of the
    time lost. `test/geneva_marks_test.dart` now makes every pair on each run of the
-   tests; run it again after any new correction.
+   tests, on the published text of all 580 chapters: `test/geneva_v23.json` has the
+   977 lines that differ. After any new correction run `python3
+   tools/geneva_v23.py`, which writes that file, and then the test.
 
 ## Tested
 

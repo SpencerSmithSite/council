@@ -194,6 +194,19 @@ int _indexOf(List<int> hay, List<int> needle, int from) {
   return -1;
 }
 
+/// The verses [reference] names in the passage titled [title]: the numbers after
+/// the title and a colon, which is how `referenceFor` puts them, or with no
+/// title to go by, after the last colon. A reference that is only the title
+/// names none, and neither does one that begins with another title.
+List<int> _versesIn(String? reference, String? title) {
+  if (reference == null) return const [];
+  final unit = title?.trim() ?? '';
+  if (unit.isEmpty) return _verseNumbers(reference);
+  if (!reference.startsWith('$unit:')) return const [];
+  final verses = reference.substring(unit.length + 1);
+  return verses.contains(':') ? const [] : _verseNumbers(verses);
+}
+
 /// The verse numbers a reference ends in, as `referenceFor` writes them
 /// (`Genesis 1:4–6, 9`); empty when it names none. `referenceFor` only ever
 /// counts up, so a list that doesn't isn't one of its own and names none.
@@ -236,23 +249,32 @@ bool _reads(List<int> now, List<int> then) {
       _sharesHalf(shorter, longer.sublist(longer.length - most));
 }
 
-bool _sharesHalf(List<int> shorter, List<int> longer) {
-  final runs = shorter.length - 2;
-  if (runs < 1) return false;
+bool _sharesHalf(List<int> shorter, List<int> longer) =>
+    shorter.length > 2 && _shared(shorter, longer) * 2 >= shorter.length - 2;
+
+/// Whether at least three quarters of the runs of three letters in the longer
+/// of the two are in the other: [_reads], but for all of both.
+bool _readsClosely(List<int> now, List<int> then) {
+  final longer = now.length < then.length ? then.length : now.length;
+  return _shared(now, then) * 4 >= (longer - 2) * 3;
+}
+
+/// How many runs of three letters [a] and [b] have in common.
+int _shared(List<int> a, List<int> b) {
   int run(List<int> of, int i) => of[i] << 32 | of[i + 1] << 16 | of[i + 2];
   final left = <int, int>{};
-  for (var i = 0; i < longer.length - 2; i++) {
-    left.update(run(longer, i), (n) => n + 1, ifAbsent: () => 1);
+  for (var i = 0; i < b.length - 2; i++) {
+    left.update(run(b, i), (n) => n + 1, ifAbsent: () => 1);
   }
   var shared = 0;
-  for (var i = 0; i < runs; i++) {
-    final key = run(shorter, i);
+  for (var i = 0; i < a.length - 2; i++) {
+    final key = run(a, i);
     final n = left[key] ?? 0;
     if (n == 0) continue;
     left[key] = n - 1;
     shared++;
   }
-  return shared * 2 >= runs;
+  return shared;
 }
 
 /// Whether [pieces] make up [hay] from end to end: the first at its start,
@@ -291,8 +313,7 @@ class PassageAnchors {
 
   /// Where the annotation stored at [start]–[end] with [quote] belongs now.
   /// [reference] is the citation stored with it and [title] the title of the
-  /// passage it was made on, if there are any. A reference that is only the
-  /// title names no verses, even when the title ends in some ("Ps. 62:5").
+  /// passage it was made on, if there are any.
   ///
   /// A quote with no letters in it can't be looked for. Its offsets are kept
   /// while they still fall within the passage and cover a segment, as they
@@ -319,7 +340,7 @@ class PassageAnchors {
       return const AnchorInPlace();
     }
     var snapped =
-        reference == title?.trim() ? null : _byVerse(reference, pieces);
+        _byVerse(_versesIn(reference, title), start, end, pieces, exact: exact);
     if (snapped == null) {
       if (exact) return const AnchorInPlace();
       final region = _search(start, end, pieces);
@@ -351,8 +372,18 @@ class PassageAnchors {
   /// The verses [reference] names, from the start of the first on the page to
   /// the end of the last, if the passage has each of them once and together
   /// they still read as the quote could.
-  (int, int)? _byVerse(String? reference, List<List<int>> pieces) {
-    final numbers = _verseNumbers(reference ?? '').toSet();
+  ///
+  /// Every mark's reference is written with its quote, from the same verses, so
+  /// they should never disagree. If they do, the quote decides: where it still
+  /// stands ([exact]), where it stands whole across some of these verses, or
+  /// where it stands whole nearer the stored offsets, if these verses have less
+  /// than three quarters of it. Verses that have more keep the mark, however
+  /// far the text has shifted: they were corrected, and the other place is a
+  /// refrain that reads as they used to.
+  (int, int)? _byVerse(
+      List<int> named, int start, int end, List<List<int>> pieces,
+      {required bool exact}) {
+    final numbers = named.toSet();
     if (numbers.isEmpty) return null;
     final verses =
         passage.segments.where((s) => numbers.contains(s.number)).toList();
@@ -361,12 +392,30 @@ class PassageAnchors {
         verses.map((s) => s.number).toSet().length != numbers.length) {
       return null;
     }
+    final place = (verses.first.start, verses.last.end);
     final now = [
       for (final verse in verses)
         ..._Letters.of(content, verse.start, verse.end).units,
     ];
-    if (!_reads(now, [for (final piece in pieces) ...piece])) return null;
-    return (verses.first.start, verses.last.end);
+    final then = [for (final piece in pieces) ...piece];
+    if (now.length == then.length && _matchesAt(now, then, 0)) return place;
+    if (exact || !_reads(now, then)) return null;
+
+    final region = _search(start, end, pieces);
+    final whole = region == null ? null : _snap(region.$1, region.$2);
+    if (whole == null || !_inPlace(whole.$1, whole.$2, pieces)) return place;
+    // Across only some of these verses, or past them. Not for a quote with a
+    // gap whose verses have one too: between its pieces it may have stretched
+    // from another refrain.
+    final unbroken = pieces.length == 1 ||
+        verses.last.index - verses.first.index == verses.length - 1;
+    if (unbroken && whole.$1 < place.$2 && place.$1 < whole.$2) return whole;
+    int away((int, int) at) =>
+        (at.$1 - start.clamp(0, content.length)).abs() +
+        (at.$2 - end.clamp(0, content.length)).abs();
+    return away(whole) < away(place) && !_readsClosely(now, then)
+        ? whole
+        : place;
   }
 
   /// Where each segment's letters begin and end, as letter indices: the

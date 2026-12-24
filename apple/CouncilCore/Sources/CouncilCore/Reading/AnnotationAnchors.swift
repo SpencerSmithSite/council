@@ -71,8 +71,7 @@ public final class PassageAnchors {
 
     /// Where the annotation stored at `start..<end` with `quote` belongs now.
     /// `reference` is the citation stored with it and `title` the title of the
-    /// passage it was made on, if there are any. A reference that is only the
-    /// title names no verses, even when the title ends in some ("Ps. 62:5").
+    /// passage it was made on, if there are any.
     ///
     /// A quote with no letters in it can't be looked for. Its offsets are kept
     /// while they still fall within the passage and cover a segment.
@@ -93,8 +92,7 @@ public final class PassageAnchors {
         if exact, passage.segments.contains(where: { $0.number == nil && $0.start >= start && $0.end <= end }) {
             return .inPlace
         }
-        let onlyTheTitle = reference == title?.trimmingCharacters(in: .whitespacesAndNewlines)
-        var found = onlyTheTitle ? nil : byVerse(reference, pieces)
+        var found = byVerse(Self.verses(in: reference, title: title), start, end, pieces, exact: exact)
         if found == nil {
             if exact { return .inPlace }
             found = search(oldStart: start, oldEnd: end, pieces).flatMap { snap($0.start, $0.end) }
@@ -204,16 +202,56 @@ public final class PassageAnchors {
     /// The verses `reference` names, from the start of the first on the page to
     /// the end of the last, if the passage has each of them once and together
     /// they still read as the quote could.
-    private func byVerse(_ reference: String?, _ pieces: [[UInt16]]) -> (start: Int, end: Int)? {
-        let numbers = Set(Self.verseNumbers(reference ?? ""))
+    ///
+    /// Every mark's reference is written with its quote, from the same verses,
+    /// so they should never disagree. If they do, the quote decides: where it
+    /// still stands (`exact`), where it stands whole across some of these
+    /// verses, or where it stands whole nearer the stored offsets, if these
+    /// verses have less than three quarters of it. Verses that have more keep
+    /// the mark, however far the text has shifted: they were corrected, and the
+    /// other place is a refrain that reads as they used to.
+    private func byVerse(_ named: [Int], _ start: Int, _ end: Int, _ pieces: [[UInt16]],
+                         exact: Bool) -> (start: Int, end: Int)? {
+        let numbers = Set(named)
         if numbers.isEmpty { return nil }
         let verses = passage.segments.filter { segment in segment.number.map(numbers.contains) ?? false }
         // As many as were named, and none named twice: each once.
         guard verses.count == numbers.count, Set(verses.map(\.number)).count == numbers.count,
               let first = verses.first, let last = verses.last else { return nil }
         let now = verses.flatMap { Letters(units, from: $0.start, to: $0.end).units }
-        guard Self.reads(now, pieces.flatMap { $0 }) else { return nil }
-        return (first.start, last.end)
+        let then = pieces.flatMap { $0 }
+        let place = (start: first.start, end: last.end)
+        if now == then { return place }
+        if exact || !Self.reads(now, then) { return nil }
+
+        guard let region = search(oldStart: start, oldEnd: end, pieces),
+              let whole = snap(region.start, region.end),
+              inPlace(whole.start, whole.end, pieces) else { return place }
+        // Across only some of these verses, or past them. Not for a quote with
+        // a gap whose verses have one too: between its pieces it may have
+        // stretched from another refrain.
+        let unbroken = pieces.count == 1 || last.index - first.index == verses.count - 1
+        if unbroken && whole.start < place.end && place.start < whole.end { return whole }
+        func away(_ at: (start: Int, end: Int)) -> Int {
+            abs(at.start - min(max(start, 0), units.count)) + abs(at.end - min(max(end, 0), units.count))
+        }
+        return away(whole) < away(place) && !Self.readsClosely(now, then) ? whole : place
+    }
+
+    /// The verses `reference` names in the passage titled `title`: the numbers
+    /// after the title and a colon, which is how `PassageCitation.reference`
+    /// puts them, or with no title to go by, after the last colon. A reference
+    /// that is only the title names none, and neither does one that begins with
+    /// another title. Trimmed and compared as Dart does it, by code unit.
+    static func verses(in reference: String?, title: String?) -> [Int] {
+        guard let reference else { return [] }
+        let unit = DartText.trimmed(title ?? "")
+        if unit.isEmpty { return verseNumbers(reference) }
+        let prefix = Array((unit + ":").utf16)
+        let named = Array(reference.utf16)
+        guard named.starts(with: prefix) else { return [] }
+        let verses = named.dropFirst(prefix.count)
+        return verses.contains(0x3A) ? [] : verseNumbers(String(decoding: verses, as: UTF16.self))
     }
 
     /// The verse numbers a reference ends in, as `PassageCitation.reference`
@@ -278,22 +316,32 @@ public final class PassageAnchors {
     }
 
     private static func sharesHalf(_ shorter: ArraySlice<UInt16>, _ longer: ArraySlice<UInt16>) -> Bool {
-        let runs = shorter.count - 2
-        if runs < 1 { return false }
-        func run(_ of: ArraySlice<UInt16>, _ i: Int) -> UInt64 {
-            let at = of.startIndex + i
-            return UInt64(of[at]) << 32 | UInt64(of[at + 1]) << 16 | UInt64(of[at + 2])
+        shorter.count > 2 && shared(shorter, longer) * 2 >= shorter.count - 2
+    }
+
+    /// Whether at least three quarters of the runs of three letters in the
+    /// longer of the two are in the other: `reads`, but for all of both.
+    static func readsClosely(_ now: [UInt16], _ then: [UInt16]) -> Bool {
+        shared(now[...], then[...]) * 4 >= (max(now.count, then.count) - 2) * 3
+    }
+
+    /// How many runs of three letters `a` and `b` have in common.
+    private static func shared(_ a: ArraySlice<UInt16>, _ b: ArraySlice<UInt16>) -> Int {
+        func runs(_ of: ArraySlice<UInt16>) -> [UInt64] {
+            guard of.count > 2 else { return [] }
+            return (of.startIndex..<(of.endIndex - 2)).map {
+                UInt64(of[$0]) << 32 | UInt64(of[$0 + 1]) << 16 | UInt64(of[$0 + 2])
+            }
         }
         var left: [UInt64: Int] = [:]
-        for i in 0..<(longer.count - 2) { left[run(longer, i), default: 0] += 1 }
+        for run in runs(b) { left[run, default: 0] += 1 }
         var shared = 0
-        for i in 0..<runs {
-            let key = run(shorter, i)
-            guard let n = left[key], n > 0 else { continue }
-            left[key] = n - 1
+        for run in runs(a) {
+            guard let n = left[run], n > 0 else { continue }
+            left[run] = n - 1
             shared += 1
         }
-        return shared * 2 >= runs
+        return shared
     }
 
     // MARK: Matching

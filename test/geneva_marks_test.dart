@@ -7,11 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Marks made on the Geneva Bible before its corrections, looked for after.
 ///
-/// Every chapter that `tools/data/enggnv_corrections.json` touches is put back
-/// as it was, with a note after its last verse like those taken off the ends of
-/// the letters. Then every verse, every pair of verses however far apart, and
-/// runs of neighbouring verses are marked on that text as the reader would mark
-/// them, and have to be found on the same verses of the corrected one.
+/// `geneva_v23.json` has every line that differs in the published corpus v23, so
+/// the chapters are the ones readers have marked, end notes and all;
+/// `tools/geneva_v23.py` writes it again after new corrections. Every verse,
+/// every pair of verses however far apart, and runs of neighbouring verses are
+/// marked on that text as the reader would mark them, and have to be found on
+/// the same verses of the corrected one.
 ///
 /// Every pair rather than a sample: the first check of these corrections took
 /// neighbours and near neighbours only, and passed while marks on verses far
@@ -32,22 +33,28 @@ void main() {
           as Map)['corrections'] as List)
       .map((c) => (c as List).cast<String>());
 
-  const note = ' \u2018Written from Rome vnto the Ephesians, '
-      'and sent by Tychicus the minister.\u2019';
-  final before = <String, List<String>>{};
-  for (final [place, wrong, right] in corrections) {
-    final colon = place.lastIndexOf(':');
-    final title = place.substring(0, colon);
-    final lines = before[title] ??= corrected[title]!.split('\n');
-    final at = lines
-        .indexWhere((l) => l.startsWith('${place.substring(colon + 1)}. '));
-    lines[at] = lines[at].replaceFirst(right, wrong);
-  }
-  for (final lines in before.values) {
-    lines.last += note;
-  }
+  final published =
+      (jsonDecode(File('test/geneva_v23.json').readAsStringSync()) as Map)
+          .cast<String, Map<String, dynamic>>();
+  final before = {
+    for (final MapEntry(key: title, value: lines) in published.entries)
+      title: [
+        for (final line in corrected[title]!.split('\n'))
+          lines[line.split('. ').first] as String? ?? line,
+      ],
+  };
 
-  void check(String what, int atLeast,
+  test('the published lines are there for every correction', () {
+    expect(before, hasLength(580));
+    for (final [place, wrong, _] in corrections) {
+      final colon = place.lastIndexOf(':');
+      expect(published[place.substring(0, colon)]?[place.substring(colon + 1)],
+          contains(wrong),
+          reason: '$place: run tools/geneva_v23.py');
+    }
+  });
+
+  void check(String what, int expected,
       Iterable<List<int>> Function(int verses) selections) {
     test('$what lands on its own verses', () {
       final astray = <String>[];
@@ -71,7 +78,7 @@ void main() {
           final (start, end) = (segments.first.start, segments.last.end);
           final found = switch (anchors.locate(
               start, end, quoteFor(passage, chosen),
-              reference: reference)) {
+              reference: reference, title: title)) {
             AnchorInPlace() => (start, end),
             AnchorMoved(:final start, :final end) => (start, end),
             AnchorLost() => null,
@@ -82,12 +89,12 @@ void main() {
           }
         }
       }
-      expect(marks, greaterThan(atLeast));
+      expect(marks, expected);
       expect(astray, isEmpty);
     }, timeout: const Timeout(Duration(minutes: 3)));
   }
 
-  check('every verse, and every pair of verses,', 300000, (verses) sync* {
+  check('every verse, and every pair of verses,', 322046, (verses) sync* {
     for (var a = 0; a < verses; a++) {
       yield [a];
       for (var b = a + 1; b < verses; b++) {
@@ -96,7 +103,7 @@ void main() {
     }
   });
 
-  check('a run of verses', 80000, (verses) sync* {
+  check('a run of verses', 91314, (verses) sync* {
     for (var a = 0; a < verses; a++) {
       for (var b = a + 1; b < verses; b++) {
         if (b - a < 6 || b == verses - 1) {
