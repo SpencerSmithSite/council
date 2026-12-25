@@ -14,6 +14,7 @@ import AppKit
 // are offsets into the text, so the words of a verse must be drawn whole and
 // at the length they are stored in, whatever lines they are broken into.
 
+@MainActor
 @Suite("Chapter page")
 struct ChapterPageTests {
     init() {

@@ -601,7 +601,9 @@ private struct ReaderSection: View {
         let type = style.typography.chapterType(dynamicTypeSize, text: PlatformColor(palette.text),
                                                 accent: PlatformColor(palette.accent))
         return DroppedNumeral(opening.number, beside: type, startsWithPoetry: layout?.startsWithPoetry ?? false,
-                              widest: sizeClass == .compact ? 120 : 170, face: ReaderTypography.displayFont)
+                              widest: sizeClass == .compact ? 120 : 170) {
+            ReaderTypography.displayFont($0)
+        }
     }
 
     private func figures(_ numeral: DroppedNumeral, _ opening: ChapterOpening) -> some View {
@@ -609,7 +611,7 @@ private struct ReaderSection: View {
             .font(.custom("InstrumentSerif-Regular", fixedSize: numeral.size))
             .foregroundStyle(palette.text)
             // A search that matched the chapter's name.
-            .background(foundInTitle.isEmpty ? .clear : Color(FindMarks.colour(dark: colorScheme == .dark)))
+            .background(foundInTitle.isEmpty ? Color.clear : Color(FindMarks.colour(dark: colorScheme == .dark)))
             .fixedSize()
             .alignmentGuide(.top) { $0[.firstTextBaseline] - numeral.baseline }
             .allowsHitTesting(false)

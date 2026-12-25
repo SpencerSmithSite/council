@@ -217,12 +217,13 @@ public struct DroppedNumeral: Equatable, Sendable {
         // own: the space over is all above the letters.
         let descent = abs(body.descender) + body.leading
         let line = (body.ascender + descent) * type.lineSpacing
-        func set(_ depth: Int) -> (size: CGFloat, width: CGFloat, baseline: CGFloat) {
-            let size = (line * CGFloat(depth - 1) + body.capHeight) / Self.figureHeight
+        var fit: (size: CGFloat, width: CGFloat, baseline: CGFloat)?
+        for depth: CGFloat in [3, 2] where fit == nil {
+            let size = (line * (depth - 1) + body.capHeight) / Self.figureHeight
             let width = ("\(number)" as NSString).size(withAttributes: [.font: face(size)]).width
-            return (size, width, line * CGFloat(depth) - descent)
+            if width <= widest { fit = (size, width, line * depth - descent) }
         }
-        guard let fit = [3, 2].map(set).first(where: { $0.width <= widest }) else { return nil }
+        guard let fit else { return nil }
         let gap = startsWithPoetry ? Self.gapBeforePoetry : Self.gap
         self.number = number
         size = fit.size

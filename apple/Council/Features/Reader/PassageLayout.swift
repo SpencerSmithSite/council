@@ -137,14 +137,14 @@ struct PassageLayout {
     init(_ metrics: PassageRendering.Metrics) {
         let typography = metrics.typography
         if let page = metrics.page, metrics.passage.kind == .verse {
-            let set = ChapterPage(metrics.passage,
-                                  blocks: PageBlock.blocks(of: metrics.passage, content: page.content,
-                                                           layout: page.layout),
-                                  type: typography.chapterType(metrics.dynamicType, text: metrics.textColor,
-                                                               accent: metrics.accent),
-                                  hasNumeral: page.numeral != nil)
-            string = set.string
-            ranges = set.ranges
+            let chapter = ChapterPage(metrics.passage,
+                                      blocks: PageBlock.blocks(of: metrics.passage, content: page.content,
+                                                               layout: page.layout),
+                                      type: typography.chapterType(metrics.dynamicType, text: metrics.textColor,
+                                                                   accent: metrics.accent),
+                                      hasNumeral: page.numeral != nil)
+            self.string = chapter.string
+            self.ranges = chapter.ranges
             return
         }
         let body = typography.bodyFont(metrics.dynamicType)
