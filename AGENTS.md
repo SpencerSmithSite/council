@@ -44,7 +44,7 @@ history.
   or ranking change lands in both apps, or is recorded in `TODO.md` as
   deliberately platform-specific.
 - **Golden tests hold the two apps to the same answers.** Fixtures live in
-  `shared/golden/` (search, packs, anchors, prompts, references, segments,
+  `shared/golden/` (search, packs, anchors, prompts, references, segments, layout,
   export, speech, themes, updates), each with a README saying how it is
   generated and verified. Never edit a golden by hand: regenerate it from the
   Flutter side and commit it with the change, then make the Swift side match.
