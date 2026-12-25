@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:council/src/services/database_service.dart';
 import 'package:council/src/services/search/entity_recogniser.dart';
 
 /// Fixtures mirroring the shape of the real corpus: an author with many works,
@@ -4534,6 +4535,13 @@ void main() {
         'Who was James, and which king killed him?',
         'Is the English Bible a good translation?',
         'What is the standard for an elder?',
+        'Who was the first king in the Bible?',
+        'Who was the last king? Bible names are hard.',
+        'Is the Bible for the young, literal or not?',
+        'What did Calvin preach in Geneva? Bible study matters.',
+        'What is the American standard of preaching?',
+        "What does Webster's dictionary say about grace?",
+        'What does the New King James Version say about grace?',
       ]) {
         for (final library in libraries) {
           expect(library.recognise(question).isEmpty, isTrue, reason: question);
@@ -4580,8 +4588,25 @@ void main() {
       expect(library.recognise('What did Noah Webster say of the ark?').nameWords,
           {'noah', 'webster'});
       expect(library.recognise('the ark in Webster').nameWords, {'webster'});
-      expect(
-          library.recognise('grace in the King James Bible').nameWords, isEmpty);
+      expect(library.recognise('grace in the King James Bible').nameWords,
+          {'king', 'james', 'bible'});
+    });
+
+    test('and the subject of the question still is', () {
+      final library = of(all);
+      const left = {
+        "Is Noah in Webster's Bible?": ['Noah'],
+        "Where is Noah in Noah Webster's Bible?": ['Noah', 'Noah'],
+        'Is Noah in the Geneva Bible?': ['Noah'],
+        'Does the King James Bible name a king?': ['King', 'name', 'king'],
+        "Is faith in Young's Literal Translation?": ['faith'],
+      };
+      for (final MapEntry(key: question, value: words) in left.entries) {
+        for (final typed in [question, question.replaceAll("'", '\u2019')]) {
+          expect(DatabaseService.scopedTerms(typed, library.recognise(typed)),
+              words, reason: typed);
+        }
+      }
     });
 
     test('a translator with other works is still their author', () {
@@ -4591,6 +4616,8 @@ void main() {
         {'id': 6, 'title': 'Sermons', 'author': 'Daniel Webster'},
       ]);
       expect(library.recognise('What did Darby say?').sourceIds, {5, 1802});
+      // His Bible, and not the rest of his works.
+      expect(library.recognise("What does Darby's Bible say?").sourceIds, {1802});
       // Two Websters now, so the surname alone is the other one's.
       expect(library.recognise('What did Webster say?').sourceIds, {6});
     });

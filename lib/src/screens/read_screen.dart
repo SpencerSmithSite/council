@@ -297,17 +297,10 @@ class _ReadScreenState extends State<ReadScreen> {
     // the app. A reader is owed a sentence and a usable tab.
     final db = context.read<DatabaseService>();
     try {
-      // A reference goes to its verse: looked up in the King James Version,
-      // unless the search is kept to works that leave it out.
-      final reference = ScriptureReference.parse(text);
-      var scripture =
-          reference == null ? null : await db.scripturePassage(reference);
+      // A reference goes to its verse: in the Bible named beside it, or the
+      // one the search is kept to, or else the King James Version.
       final scope = _scope;
-      if (scripture != null &&
-          scope != null &&
-          !scope.sourceIds.contains(scripture.sourceId)) {
-        scripture = null;
-      }
+      final scripture = await db.searchedPassage(text, within: scope);
       if (superseded()) return;
       if (scripture != null) _openScripture(scripture);
 

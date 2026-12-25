@@ -349,11 +349,15 @@ struct ChatView: View {
     }
 
     /// Pins `reference`'s verses (the whole chapter for a chapter) from the
-    /// KJV. The question stays in the composer, unsent.
+    /// Bible the question names, or else the KJV. The question stays in the
+    /// composer, unsent.
     private func pin(_ reference: ScriptureReference) {
+        let question = draft
+        let within = session.scope
         Task {
             guard let retrieval = model.retrieval,
-                  let found = try? await retrieval.scripturePassage(reference) else { return }
+                  let found = try? await retrieval.passageToPin(reference, from: question, within: within)
+            else { return }
             withAnimation(.smooth) {
                 session.pinBeforeAsking(PinnedPassage(contentUnitId: found.unitID, quote: found.quote(),
                                                       reference: reference.display,

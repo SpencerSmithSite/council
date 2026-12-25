@@ -147,6 +147,12 @@ class ScriptureReference {
   /// "Romans 3", "Song of Solomon 2", "Jude 1".
   String get chapterTitle => '${book.name} $chapter';
 
+  /// The same place where its chapter counts [verses] more verses before it.
+  ScriptureReference shifted(int verses) => ScriptureReference(book, chapter,
+      verse: verse == null ? null : verse! + verses,
+      endChapter: endChapter,
+      endVerse: endVerse == null ? null : endVerse! + verses);
+
   /// The verses to mark in the first chapter, first and last; null for a
   /// whole chapter. A run into a later chapter marks to the end of the
   /// first ([last] null).
@@ -376,11 +382,12 @@ class ScriptureReference {
   }
 }
 
-/// The bundled King James Version, where a reference is looked up: it is in
-/// the core corpus, so every install has it.
+/// The bundled King James Version, where a reference is looked up unless
+/// another Bible is named or chosen: it is in the core corpus, so every install
+/// has it.
 const String kjvSourceSlug = 'the-holy-bible-king-james-version';
 
-/// The lines of a KJV chapter's [content] that hold verses [first] to [last]
+/// The lines of a Bible chapter's [content] that hold verses [first] to [last]
 /// (null: to the end of the chapter), as stored ("28. Therefore we
 /// conclude…"), joined by newlines. Empty when the chapter has none of them.
 ///
@@ -397,6 +404,10 @@ String scriptureVerseLines(String content, int first, int? last) {
   }
   return kept.join('\n');
 }
+
+/// How many numbered verses a chapter's [content] has.
+int scriptureVerseCount(String content) =>
+    content.split('\n').where((line) => _verseNumber(line) != null).length;
 
 int? _verseNumber(String line) {
   var i = 0;
@@ -415,8 +426,8 @@ int? _verseNumber(String line) {
   return int.parse(line.substring(start, i));
 }
 
-/// A reference found in the library: the KJV chapter's row (the columns
-/// every passage query returns) and, for a reference to verses, their lines.
+/// A reference found in the library: the row of its chapter in one Bible (the
+/// columns every passage query returns) and, for a reference to verses, their lines.
 class ScripturePassage {
   final ScriptureReference reference;
   final Map<String, dynamic> row;
