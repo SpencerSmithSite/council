@@ -90,6 +90,10 @@ final class AppModel {
     /// shows Home and, when the reminder named one plan's portion, opens it
     /// there. The first window to see it clears it.
     var reminderTap: ReminderTap?
+    /// What the reminder is for, or when the next comes, for the line under
+    /// its switch; nil until it is worked out.
+    private(set) var reminderOutlook: ReadingReminderOutlook?
+    @ObservationIgnored private var reminderRun = 0
     /// Hears the reminders' taps (`ReadingReminderDelegate`). Held for the
     /// life of the app: the notification centre keeps only a weak reference.
     @ObservationIgnored private var reminderDelegate: ReadingReminderDelegate?
@@ -360,10 +364,15 @@ final class AppModel {
     /// Centre, as the plans and the reminder setting now stand, replacing
     /// those put there before; with the reminder off, takes them away.
     /// Called at launch, on coming back to the foreground, and whenever a
-    /// plan or the setting changes.
+    /// plan, the setting or what is installed changes.
     func scheduleReadingReminders() async {
+        // Every change asks again, so only the latest goes on: an older one,
+        // slower to read the library, could put back a day just marked read.
+        reminderRun += 1
+        let run = reminderRun
         guard ReadingReminderSettings.isEnabled() else {
-            await ReadingReminderScheduler.replace(with: [])
+            reminderOutlook = .whenOff(plans: readingPlans.plans())
+            await ReadingReminderScheduler.replace(with: [], unreadToday: false)
             return
         }
         // Before the library opens there are no portions to name; `start`
@@ -372,10 +381,17 @@ final class AppModel {
         let plans = readingPlans.plans().filter { !$0.isFinished }
         var sections: [Int: [SectionHeader]] = [:]
         for plan in plans where sections[plan.sourceID] == nil {
-            if let found = try? await library.sections(ofSource: plan.sourceID), !found.isEmpty {
-                sections[plan.sourceID] = found
+            do {
+                let found = try await library.sections(ofSource: plan.sourceID)
+                if !found.isEmpty { sections[plan.sourceID] = found }
+            } catch {
+                // The library couldn't be read just now, which isn't the
+                // same as having nothing due: what waits already stays.
+                Self.logger.error("Reminders left as they were: \(String(describing: error), privacy: .public)")
+                return
             }
         }
+        guard run == reminderRun else { return }
         var schedules: [String: ReadingSchedule] = [:]
         for plan in plans {
             if let id = plan.schedule, schedules[id] == nil, let found = ReadingSchedule.forPlan(plan) {
@@ -385,7 +401,10 @@ final class AppModel {
         let reminders = ReadingReminderSchedule.reminders(plans: plans, sections: sections,
                                                           minutes: ReadingReminderSettings.minutes(),
                                                           schedules: schedules)
-        await ReadingReminderScheduler.replace(with: reminders)
+        reminderOutlook = ReadingReminderOutlook(reminders: reminders, plans: plans,
+                                                 installed: Set(sections.keys))
+        await ReadingReminderScheduler.replace(with: reminders,
+                                               unreadToday: ReadingReminderSchedule.isUnread(plans))
     }
 
     /// Adds or removes the bookmark on a passage and tells the screens.
@@ -433,6 +452,8 @@ final class AppModel {
     private func contentDidChange() {
         contentRevision += 1
         widgets.refresh(redraw: true)
+        // A plan's work may have come or gone, and its reminders with it.
+        Task { await scheduleReadingReminders() }
     }
 
     /// Opens `council_user.db` once and hands the one `UserDatabase` to every

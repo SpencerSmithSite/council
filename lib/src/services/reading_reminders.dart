@@ -197,6 +197,11 @@ class ReadingReminderSchedule {
     return out;
   }
 
+  /// Whether any plan's reading for [now]'s day is still to do, so a
+  /// reminder already shown for it should stay.
+  static bool isUnread(List<ReadingPlan> plans, DateTime now) =>
+      plans.any((p) => p.reminderDay(now) != null);
+
   /// "Genesis 4–6", or "Chapter I. Of the Holy Scripture and 2 more sections".
   static String portionName(PortionTitle title) => switch (title.more) {
         0 => title.title,
@@ -209,6 +214,97 @@ class ReadingReminderSchedule {
     if (names.length < 2) return names.isEmpty ? '' : names.first;
     return '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
   }
+}
+
+/// What the reminder is for, or whether and when the next one comes, for the
+/// line under the switch. The switch sits in Settings beside the catechism
+/// and the devotional, so without the line it reads as a reminder of those
+/// too; and on with nothing to say it looks broken. The Apple app's
+/// `ReadingReminderOutlook`.
+sealed class ReadingReminderOutlook {
+  const ReadingReminderOutlook();
+
+  /// [reminders] is what [ReadingReminderSchedule.reminders] gave, and
+  /// [installed] the source ids of the plans' works that are installed.
+  factory ReadingReminderOutlook.of({
+    required List<ReadingReminder> reminders,
+    required List<ReadingPlan> plans,
+    required Set<int> installed,
+  }) {
+    if (reminders.isNotEmpty) return NextReminder(reminders.first.when);
+    final going = plans.where((p) => !p.isFinished);
+    if (going.isEmpty) return const NoPlanToRemindOf();
+    return going.any((p) => installed.contains(p.sourceId))
+        ? const NothingDue()
+        : const PlanWorkMissing();
+  }
+
+  /// The outlook while the reminder is off.
+  factory ReadingReminderOutlook.whenOff(List<ReadingPlan> plans) =>
+      plans.any((p) => !p.isFinished)
+          ? const ReminderOff()
+          : const NoPlanToRemindOf();
+
+  static const _weekdays = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+
+  /// What to say under the switch, or null when there is nothing to add to
+  /// the time shown there: the reminder comes today.
+  String? line(DateTime now) {
+    switch (this) {
+      case NoPlanToRemindOf():
+        return 'Reminds you of the day’s reading in a reading plan. Begin a '
+            'plan on Home first.';
+      case ReminderOff():
+        return 'Reminds you of the day’s reading in your reading plan.';
+      case PlanWorkMissing():
+        return 'Install your reading plan’s work again to be reminded of it.';
+      case NothingDue():
+        return 'You’ve read ahead. The reminder comes back when a day is '
+            'unread.';
+      case NextReminder(when: final next):
+        // In UTC, so a day with a clock change in it still counts as one.
+        final days = DateTime.utc(next.year, next.month, next.day)
+            .difference(DateTime.utc(now.year, now.month, now.day))
+            .inDays;
+        if (days <= 0) return null;
+        if (days == 1) return 'The next reminder comes tomorrow.';
+        return 'The next reminder comes on ${_weekdays[next.weekday - 1]}.';
+    }
+  }
+}
+
+/// Off, with a plan to remind of.
+class ReminderOff extends ReadingReminderOutlook {
+  const ReminderOff();
+}
+
+/// On or off, no plan has a day left to read, so no reminder will come.
+class NoPlanToRemindOf extends ReadingReminderOutlook {
+  const NoPlanToRemindOf();
+}
+
+/// The plans' works aren't installed, so their days can't be named.
+class PlanWorkMissing extends ReadingReminderOutlook {
+  const PlanWorkMissing();
+}
+
+/// Every day ahead has been read already.
+class NothingDue extends ReadingReminderOutlook {
+  const NothingDue();
+}
+
+class NextReminder extends ReadingReminderOutlook {
+  final DateTime when;
+
+  const NextReminder(this.when);
 }
 
 /// Puts the reminders in the notification shade and hears their taps.
@@ -233,6 +329,10 @@ class ReadingReminders {
   /// A tapped reminder, for the app's shell to carry out and clear: Home,
   /// and the portion it named opened there.
   final taps = ValueNotifier<ReminderTap?>(null);
+
+  /// What the reminder is for, or when the next comes, for the line under
+  /// its switch; null until it is worked out.
+  final outlook = ValueNotifier<ReadingReminderOutlook?>(null);
 
   static const _channel = AndroidNotificationDetails(
     'reading_plan',
@@ -300,6 +400,8 @@ class ReadingReminders {
     try {
       final settings = await ReadingReminderSettings.load();
       var reminders = const <ReadingReminder>[];
+      var unreadToday = false;
+      ReadingReminderOutlook? ahead;
       final titlesOf = sectionTitles;
       if (settings.enabled && titlesOf != null) {
         final plans = [
@@ -325,18 +427,20 @@ class ReadingReminders {
             minutes: settings.minutes,
             now: at,
             calendars: calendars);
+        unreadToday = ReadingReminderSchedule.isUnread(plans, at);
+        ahead = ReadingReminderOutlook.of(
+            reminders: reminders, plans: plans, installed: titles.keys.toSet());
       } else if (settings.enabled) {
         // The library isn't open yet; the app calls again once it is.
         return;
+      } else {
+        ahead = ReadingReminderOutlook.whenOff(await ReadingPlanStore().load());
       }
       if (run != _runs) return;
-      final dueToday = reminders.any((r) =>
-          r.when.year == at.year &&
-          r.when.month == at.month &&
-          r.when.day == at.day);
+      outlook.value = ahead;
       // Council posts no other notifications, so these are all reminders.
       // One already shown stays while today's reading is still to do.
-      if (dueToday) {
+      if (unreadToday) {
         await _plugin.cancelAllPendingNotifications();
       } else {
         await _plugin.cancelAll();

@@ -118,16 +118,46 @@ class _ReadingReminderTilesState extends State<ReadingReminderTiles>
                   ?.copyWith(color: cautionColor(theme.brightness)),
             ),
           )
-        else if (on)
-          ListTile(
-            leading: Icon(AppIcons.time),
-            title: const Text('Time'),
-            trailing: Text(time.format(context),
-                style: theme.textTheme.bodyLarge
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            onTap: _pickTime,
-          ),
+        else ...[
+          if (on)
+            ListTile(
+              leading: Icon(AppIcons.time),
+              title: const Text('Time'),
+              trailing: Text(time.format(context),
+                  style: theme.textTheme.bodyLarge
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              onTap: _pickTime,
+            ),
+          const ReadingReminderOutlookLine(),
+        ],
       ],
+    );
+  }
+}
+
+/// Says while the reminder is off that it is for a reading plan, and that one
+/// has to be begun first; and while it is on, when none comes today
+/// ([ReadingReminderOutlook]). The switch was taken for a reminder of
+/// everything on Home, and with no plan begun it sat there on and no
+/// reminder ever came (issue 330). Empty when one comes today.
+class ReadingReminderOutlookLine extends StatelessWidget {
+  const ReadingReminderOutlookLine({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ValueListenableBuilder(
+      valueListenable: ReadingReminders.instance.outlook,
+      builder: (context, outlook, _) {
+        final line = outlook?.line(DateTime.now());
+        if (line == null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Text(line,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        );
+      },
     );
   }
 }
@@ -147,7 +177,7 @@ Future<void> showReadingReminderSheet(BuildContext context) {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text('Daily Reminder',
+              child: Text('Reading Plan Reminder',
                   style: Theme.of(context).textTheme.titleLarge),
             ),
             const ReadingReminderTiles(),
