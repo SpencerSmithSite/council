@@ -191,9 +191,14 @@ object ReadingWidgets {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
+    /**
+     * Does [tap] without opening the app. The address says what it does, so
+     * that a button still showing an older plan keeps its own [tap], which is
+     * then refused, and isn't given the newer one's.
+     */
     private fun inPlace(context: Context, id: Int, index: Int, tap: WidgetTap): PendingIntent = PendingIntent.getBroadcast(
         context, 0,
-        WidgetReceiver.intent(context, tap).setData(Uri.parse("council-widget://$id/$index")),
+        WidgetReceiver.intent(context, tap).setData(Uri.parse("council-widget://$id/$index/${Uri.encode(tap.toString())}")),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 

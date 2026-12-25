@@ -98,6 +98,22 @@ class ReadingWidgetsTest {
             .associateBy { it.contentDescription.toString() }
     }
 
+    /**
+     * Presses a widget's own button. The broadcast it sends is checked against
+     * the manifest and then handed over here, because Robolectric delivers one
+     * to a receiver in the manifest under some builds and not under others.
+     * Delivered twice, the second changes nothing.
+     */
+    private fun press(button: View) {
+        assertTrue(button.performClick())
+        ShadowLooper.idleMainLooper()
+        val sent = shadowOf(RuntimeEnvironment.getApplication()).broadcastIntents.last()
+        assertNotNull(context.packageManager.getReceiverInfo(sent.component!!, 0))
+        assertEquals(WidgetReceiver::class.java.name, sent.component!!.className)
+        WidgetReceiver().onReceive(context, sent)
+        settle()
+    }
+
     @Test
     fun `a widget shows its picture for the day, and at night the other`() {
         val id = place(TrackerWidget::class.java, 360, 180)
@@ -144,9 +160,7 @@ class ReadingWidgetsTest {
         val id = place(TodayWidget::class.java, 360, 180)
         var told = 0
         ReadingWidgets.onChanged = { told++ }
-        assertTrue(spots(id).getValue("Mark today read").performClick())
-        settle()
-        settle()
+        press(spots(id).getValue("Mark today read"))
         assertEquals(setOf(0, 1, 2), plans().single().readDays)
         assertEquals("""["$today"]""", app.getString("flutter.reading_log", null))
         assertEquals(1, told)
@@ -161,9 +175,7 @@ class ReadingWidgetsTest {
         val id = place(TodayWidget::class.java, 360, 180)
         val button = spots(id).getValue("Mark today read")
         store(plan(read = emptyList()))
-        button.performClick()
-        settle()
-        settle()
+        press(button)
         assertEquals(emptySet<Int>(), plans().single().readDays)
         assertNull(app.getString("flutter.reading_log", null))
     }
