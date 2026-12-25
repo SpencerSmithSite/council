@@ -8,14 +8,22 @@ permissions:
   contents: read
 jobs:
   probe:
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [old, new]
     steps:
       - uses: actions/checkout@v4
-      - run: |
+        with: { fetch-depth: 0 }
+      - env: { CODE: "${{ matrix.code }}" }
+        run: |
           set -e
-          newest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i -E 'beta|rc' | sort -V | tail -1 || true)
-          if [ -n "$newest" ]; then sudo xcode-select -s "$newest"; fi
+          if [ "$CODE" = old ]; then
+            git show 7afd9e2:apple/CouncilCore/Sources/CouncilCore/UserData/ReadingReminders.swift > apple/CouncilCore/Sources/CouncilCore/UserData/ReadingReminders.swift
+            flag="-D OLD"
+          fi
           mkdir -p Probe.app
           cat > Probe.app/Info.plist <<'P'
           <?xml version="1.0" encoding="UTF-8"?>
@@ -33,7 +41,7 @@ jobs:
           P
           core=apple/CouncilCore/Sources
           xcrun -sdk iphonesimulator swiftc -target arm64-apple-ios26.0-simulator -swift-version 6 \
-            -package-name probe -parse-as-library -o Probe.app/Probe tools/reminder_probe/Probe.swift \
+            -package-name probe -parse-as-library $flag -o Probe.app/Probe tools/reminder_probe/Probe.swift \
             $core/CouncilCore/UserData/ReadingReminders.swift \
             $core/CouncilShared/Plans/ReadingPlans.swift $core/CouncilShared/Widgets/AppGroup.swift
           codesign -s - --force Probe.app
@@ -41,5 +49,38 @@ jobs:
           id=$(xcrun simctl list devices available | grep -E '^ +iPhone' | head -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl bootstatus "$id" -b
           xcrun simctl install "$id" Probe.app
-          xcrun simctl launch --console-pty "$id" org.example.reminderprobe | tee out.txt
+          xcrun simctl launch --console-pty "$id" org.example.reminderprobe | tee out.txt &
+          for i in $(seq 90); do sleep 5; grep -q 'PROBE done' out.txt && break; done
           grep -q 'PROBE done' out.txt
+  unit:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          core=apple/CouncilCore
+          mkdir -p mini/Sources/CouncilCore mini/Tests/CouncilCoreTests
+          cp $core/Sources/CouncilCore/UserData/ReadingReminders.swift $core/Sources/CouncilShared/Plans/ReadingPlans.swift $core/Sources/CouncilShared/Widgets/AppGroup.swift mini/Sources/CouncilCore/
+          echo 'public struct SectionHeader: Sendable, Hashable { public let id: Int; public let title: String?; public let unitNumber: Int? }' > mini/Sources/CouncilCore/Section.swift
+          cp $core/Tests/CouncilCoreTests/ReadingReminderTests.swift mini/Tests/CouncilCoreTests/
+          cp "$(grep -rlE '(class|struct) ScratchDefaults' $core/Tests | head -1)" mini/Tests/CouncilCoreTests/
+          cat > mini/Package.swift <<'P'
+          // swift-tools-version: 6.2
+          import PackageDescription
+          let package = Package(name: "CouncilCore", platforms: [.macOS(.v26)],
+              targets: [.target(name: "CouncilCore"), .testTarget(name: "CouncilCoreTests", dependencies: ["CouncilCore"])],
+              swiftLanguageModes: [.v6])
+          P
+          cd mini
+          echo "== the new code"; swift test 2>&1 | grep -E "error|✔|✘|Test run" | cut -c1-300
+          f=Sources/CouncilCore/ReadingReminders.swift; cp $f /tmp/new.swift
+          echo "== the old rule for a reminder already shown"
+          sed -i '' 's/if !unreadToday {/if !reminders.contains(where: { $0.identifier == "reading-reminder-2026-12-13" }) {/' $f
+          ! cmp -s $f /tmp/new.swift
+          swift test 2>&1 | grep -E "error|✘|Test run" | cut -c1-300 || true
+          cp /tmp/new.swift $f
+          echo "== the old way of taking every day away first"
+          sed -i '' 's/ \&\& !wanted.contains(\$0)//' $f
+          ! cmp -s $f /tmp/new.swift
+          swift test 2>&1 | grep -E "error|✘|Test run" | cut -c1-300 || true

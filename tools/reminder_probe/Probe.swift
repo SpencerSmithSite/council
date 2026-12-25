@@ -23,6 +23,13 @@ final class Hear: NSObject, UNUserNotificationCenterDelegate {
     static func delivered(_ l: String) async {
         print("PROBE \(l): delivered \(await center.deliveredNotifications().map(\.request.identifier))")
     }
+    static func replace(_ reminders: [ReadingReminder], unread: Bool) async {
+        #if OLD
+        await ReadingReminderScheduler.replace(with: reminders)
+        #else
+        await ReadingReminderScheduler.replace(with: reminders, unreadToday: unread)
+        #endif
+    }
     static func go() async {
         setvbuf(stdout, nil, _IONBF, 0)
         center.delegate = hear
@@ -39,17 +46,17 @@ final class Hear: NSObject, UNUserNotificationCenterDelegate {
         let c = Calendar.current.dateComponents([.hour, .minute], from: t)
         let m = c.hour! * 60 + c.minute!
         print("PROBE now \(Date.now), reminder set for \(c.hour!):\(c.minute!)")
-        await ReadingReminderScheduler.replace(with: due(m, []), unreadToday: false)
+        await replace(due(m, []), unread: false)
         await pending("no plan")
-        await ReadingReminderScheduler.replace(with: due(m, [plan]), unreadToday: ReadingReminderSchedule.isUnread([plan]))
+        await replace(due(m, [plan]), unread: true)
         await pending("one plan, first time")
         var least = 7, leastSettled = 7
         for _ in 0..<40 {
-            await ReadingReminderScheduler.replace(with: due(m, [plan]), unreadToday: ReadingReminderSchedule.isUnread([plan]))
+            await replace(due(m, [plan]), unread: true)
             least = min(least, await center.pendingNotificationRequests().count)
         }
         for _ in 0..<10 {
-            await ReadingReminderScheduler.replace(with: due(m, [plan]), unreadToday: ReadingReminderSchedule.isUnread([plan]))
+            await replace(due(m, [plan]), unread: true)
             try? await Task.sleep(for: .milliseconds(700))
             leastSettled = min(leastSettled, await center.pendingNotificationRequests().count)
         }
@@ -58,7 +65,7 @@ final class Hear: NSObject, UNUserNotificationCenterDelegate {
         let left = Calendar.current.date(bySettingHour: c.hour!, minute: c.minute!, second: 0, of: .now)!.timeIntervalSinceNow
         try? await Task.sleep(for: .seconds(max(left, 0) + 8))
         await delivered("after the time")
-        await ReadingReminderScheduler.replace(with: due(m, [plan]), unreadToday: ReadingReminderSchedule.isUnread([plan]))
+        await replace(due(m, [plan]), unread: true)
         try? await Task.sleep(for: .seconds(2))
         await delivered("Council in front again, nothing read")
         print("PROBE done")
