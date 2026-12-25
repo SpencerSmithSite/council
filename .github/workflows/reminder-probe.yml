@@ -64,7 +64,7 @@ jobs:
           cp $core/Sources/CouncilCore/UserData/ReadingReminders.swift $core/Sources/CouncilShared/Plans/ReadingPlans.swift $core/Sources/CouncilShared/Widgets/AppGroup.swift mini/Sources/CouncilCore/
           echo 'public struct SectionHeader: Sendable, Hashable { public let id: Int; public let title: String?; public let unitNumber: Int? }' > mini/Sources/CouncilCore/Section.swift
           cp $core/Tests/CouncilCoreTests/ReadingReminderTests.swift mini/Tests/CouncilCoreTests/
-          cp "$(grep -rlE '(class|struct) ScratchDefaults' $core/Tests | head -1)" mini/Tests/CouncilCoreTests/
+          cp $core/Tests/CouncilSharedTests/Support.swift mini/Tests/CouncilCoreTests/
           cat > mini/Package.swift <<'P'
           // swift-tools-version: 6.2
           import PackageDescription
@@ -81,6 +81,6 @@ jobs:
           swift test 2>&1 | grep -E "error|✘|Test run" | cut -c1-300 || true
           cp /tmp/new.swift $f
           echo "== the old way of taking every day away first"
-          sed -i '' 's/ \&\& !wanted.contains(\$0)//' $f
+          sed -i '' 's/ && !wanted.contains(\$0)//' $f
           ! cmp -s $f /tmp/new.swift
           swift test 2>&1 | grep -E "error|✘|Test run" | cut -c1-300 || true
