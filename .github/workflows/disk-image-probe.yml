@@ -1,5 +1,6 @@
-# Temporary, for issue 294: the new mounting code on macOS 26, which the Apple
-# workflow doesn't run, and the release script's part of it. Removed before review.
+# Temporary, for issue 294: the updater's tests on macOS 26, which the Apple
+# workflow doesn't run. The whole package needs the 27 SDK, which the macOS 26
+# image lacks, so this builds only the updater's own files. Removed before review.
 name: Disk image probe
 on:
   push:
@@ -7,35 +8,30 @@ on:
 permissions:
   contents: read
 jobs:
-  script:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, xcode-27]
-    runs-on: ${{ matrix.os }}
+  updater:
+    runs-on: macos-26
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: The release script's mount and eject
+      - name: Installer tests on macOS 26
         run: |
-          sw_vers
-          mkdir -p "$TMPDIR/o ut/src"; export out="$TMPDIR/o ut" dmg="$TMPDIR/o ut/Council.dmg"
-          echo hi > "$out/src/marker"
-          hdiutil create -volname Council -srcfolder "$out/src" -fs HFS+ -format UDZO -ov "$dmg"
-          {
-            echo 'set -euo pipefail'
-            echo 'die() { echo "error: $*" >&2; exit 1; }'
-            sed -n '/^logged() {/,/^}/p' apple/scripts/release-mac.sh
-            sed -n '/^mount="\$out\/mnt"/,/^trap /p' apple/scripts/release-mac.sh
-            echo 'mounted; ls "$mount"; mount | grep "/mnt ("'
-            echo '(cd "$mount" && exec sleep 50) & sleep 1'
-            echo 'eject_dmg; trap - EXIT; ! mounted; rmdir "$mount"; echo SCRIPT OK'
-          } > "$TMPDIR/s.sh"
-          cat "$TMPDIR/s.sh"; bash "$TMPDIR/s.sh"
-      - if: always()
-        name: What eject does with an ordinary folder
-        run: |
-          set +e
-          mkdir -p "$TMPDIR/plain"
-          diskutil eject "$TMPDIR/plain"; echo "[exit $?]"
-          diskutil info "$TMPDIR/plain" | head -5
+          newest=$(ls -d /Applications/Xcode_*.app | grep -v -i -E 'beta|rc' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"; swift --version; sw_vers
+          core="$PWD/apple/CouncilCore"; p="$RUNNER_TEMP/updater"
+          s="$p/Sources/CouncilCore"; t="$p/Tests/CouncilCoreTests"; mkdir -p "$s" "$t"
+          cat > "$p/Package.swift" <<'SWIFT'
+          // swift-tools-version: 6.2
+          import PackageDescription
+          let package = Package(name: "CouncilCore", platforms: [.macOS(.v26)], targets: [
+              .target(name: "CouncilCore"),
+              .testTarget(name: "CouncilCoreTests", dependencies: ["CouncilCore"]),
+          ], swiftLanguageModes: [.v6])
+          SWIFT
+          cp "$core"/Sources/CouncilCore/Updates/{AppVersion,MacSupport,MacUpdateInstaller}.swift "$s"
+          cp "$(find "$core/Sources" -name DartText.swift)" "$s"
+          { echo 'import Foundation'; sed -n '/^enum DartInt {/,/^}/p' "$core/Sources/CouncilCore/UserData/ShelfStore.swift"
+            sed -n '/^func withTimeLimit/,/^}/p' "$core/Sources/CouncilCore/Inference/HTTPTransport.swift"; } > "$s/Helpers.swift"
+          cp "$core/Tests/CouncilCoreTests/MacUpdateInstallerTests.swift" "$t"
+          { echo 'import Foundation'; echo 'enum UpdateFixtures {'
+            sed -n '/static func temporaryDirectory/,/^    }/p' "$core/Tests/CouncilCoreTests/Support/FakeUpdateServer.swift"; echo '}'; } > "$t/Fixtures.swift"
+          cd "$p" && swift test
