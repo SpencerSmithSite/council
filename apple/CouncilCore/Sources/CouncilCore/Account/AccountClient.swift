@@ -236,9 +236,17 @@ public struct AccountClient: Sendable {
     /// `token`, a reader who hasn't signed in gets an account of the
     /// purchase's own, and its token comes back. Throws `sign_in_required`
     /// when the purchase already belongs to an account someone signed in to.
-    public func linkPurchase(signedTransaction: String, token: String?) async throws -> AccountSession {
-        try session(try await send("POST", "v1/appstore/transactions", token: token,
-                                   json: ["signed_transaction": signedTransaction]))
+    ///
+    /// For a purchase made in Apple's Sandbox, send `AppTransaction.shared`'s
+    /// `jwsRepresentation` too, with every renewal as well. It says which
+    /// build is running, which is how the server knows Apple's reviewers from
+    /// testers (backend/README.md, *Apple's reviewers*). Other purchases
+    /// don't need it.
+    public func linkPurchase(signedTransaction: String, signedAppTransaction: String? = nil,
+                             token: String?) async throws -> AccountSession {
+        var body = ["signed_transaction": signedTransaction]
+        if let signedAppTransaction { body["signed_app_transaction"] = signedAppTransaction }
+        return try session(try await send("POST", "v1/appstore/transactions", token: token, json: body))
     }
 
     // MARK: - Sync

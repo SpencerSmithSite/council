@@ -123,6 +123,14 @@ struct AccountClientTests {
         #expect(body == ["signed_transaction": "jws"])
     }
 
+    @Test func aPracticePurchaseCanSayWhichBuildMadeIt() async throws {
+        let transport = FakeTransport(.body("<html>502</html>", status: 502))
+        let client = AccountClient(baseURL: Self.base, transport: transport)
+        _ = try? await client.linkPurchase(signedTransaction: "jws", signedAppTransaction: "app-jws", token: nil)
+        let body = try JSONDecoder().decode([String: String].self, from: Data(try #require(transport.requests.first).bodyText.utf8))
+        #expect(body == ["signed_transaction": "jws", "signed_app_transaction": "app-jws"])
+    }
+
     @Test func anUnreadableReplyIsABadReply() async {
         let client = AccountClient(baseURL: Self.base, transport: FakeTransport(.body("<html>502</html>", status: 502)))
         await #expect(throws: AccountError.badReply(status: 502)) {

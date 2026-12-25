@@ -5,6 +5,9 @@ export interface Env {
   GOOGLE_AUDIENCES: string;
   APPLE_BUNDLE_ID: string;
   APPSTORE_ENVIRONMENTS: string;
+  /** The app build Apple is reviewing, and the last day (YYYY-MM-DD, UTC) it is. See reviewBuild. */
+  APPSTORE_REVIEW_BUILD?: string;
+  APPSTORE_REVIEW_UNTIL?: string;
   /** Limits calls that need no session, by address. Off where it isn't bound. */
   SIGN_IN_LIMITER?: RateLimit;
 }
@@ -40,6 +43,18 @@ export interface Deps {
   /** SHA-256 fingerprint (hex, no colons) of the root every App Store JWS must chain to. */
   appStoreRootFingerprint: string;
   chat(env: Env, request: ChatRequest): Promise<ChatStream>;
+}
+
+/**
+ * The app build whose practice purchases count because Apple is reviewing it,
+ * or null, as it is unless both settings are filled in and the last day hasn't
+ * passed. Anything it can't read counts as off.
+ */
+export function reviewBuild(env: Env, now: number): string | null {
+  const build = env.APPSTORE_REVIEW_BUILD?.trim();
+  const until = env.APPSTORE_REVIEW_UNTIL?.trim() ?? "";
+  if (!build || !/^\d{4}-\d{2}-\d{2}$/.test(until)) return null;
+  return now < Date.parse(`${until}T00:00:00Z`) + 24 * 60 * 60 * 1000 ? build : null;
 }
 
 export function list(value: string | undefined): string[] {

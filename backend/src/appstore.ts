@@ -4,7 +4,7 @@ import * as x509 from "@peculiar/x509";
 import { compactVerify, importX509 } from "jose";
 import { accountOf, createUser, issueAnonymousSession, isAnonymous, type Session } from "./accounts";
 import { featuresFor } from "./config";
-import { list, type Deps, type Env } from "./env";
+import { list, reviewBuild, type Deps, type Env } from "./env";
 import { HttpError } from "./http";
 
 /** SHA-256 fingerprint of Apple Root CA - G3, which signs every App Store JWS chain. */
@@ -61,6 +61,19 @@ export interface AppStoreTransaction {
   offerDiscountType?: string;
   environment?: string;
   type?: string;
+  appTransactionId?: string;
+}
+
+/**
+ * The fields Council reads from Apple's signed AppTransaction, which says which
+ * build of the app a device is running and where it came from.
+ */
+interface AppTransaction {
+  bundleId?: string;
+  /** "Sandbox" for TestFlight and App Review, "Production" for the App Store. */
+  receiptType?: string;
+  applicationVersion?: string;
+  appTransactionId?: string;
 }
 
 interface NotificationPayload {
@@ -69,7 +82,45 @@ interface NotificationPayload {
   data?: { bundleId?: string; environment?: string; signedTransactionInfo?: string };
 }
 
-async function checkedTransaction(env: Env, deps: Deps, signed: string): Promise<AppStoreTransaction> {
+/** A purchase that has been checked, and the build under review if it counts only for that. */
+interface CheckedTransaction {
+  tx: AppStoreTransaction;
+  reviewBuild: string | null;
+}
+
+/**
+ * Apple's reviewers buy in Sandbox, as testers do, and nothing in the purchase
+ * tells them apart. The build does: the one sent for review is never given to
+ * testers. So while a build is under review, a Sandbox purchase counts if
+ * Apple's signature says that the same Apple Account is running that very
+ * build, from Sandbox. Returns the build, or null to refuse.
+ */
+async function underReview(env: Env, deps: Deps, tx: AppStoreTransaction, signedApp?: string): Promise<string | null> {
+  const build = reviewBuild(env, deps.now());
+  if (!build || tx.environment !== "Sandbox") return null;
+  // Said in the log, with nothing about the person, so a reviewer who is
+  // refused can be put right.
+  const refuse = (why: string) => {
+    console.warn(`Practice purchase refused while build ${JSON.stringify(build)} is under review: ${why}`);
+    return null;
+  };
+  if (!signedApp) return refuse("no app transaction was sent");
+  let app: AppTransaction;
+  try {
+    app = await verifyAppStoreJws<AppTransaction>(signedApp, deps.appStoreRootFingerprint, new Date(deps.now()));
+  } catch {
+    return refuse("the app transaction could not be checked");
+  }
+  if (app.bundleId !== env.APPLE_BUNDLE_ID) return refuse("the app transaction is for another app");
+  if (app.receiptType !== "Sandbox") return refuse("the app transaction is not from Sandbox");
+  if (app.applicationVersion !== build) return refuse(`it came from build ${JSON.stringify(app.applicationVersion)}`);
+  if (!app.appTransactionId || app.appTransactionId !== tx.appTransactionId) {
+    return refuse("the app transaction belongs to another Apple Account");
+  }
+  return build;
+}
+
+async function checkedTransaction(env: Env, deps: Deps, signed: string, signedApp?: string): Promise<CheckedTransaction> {
   let tx: AppStoreTransaction;
   try {
     tx = await verifyAppStoreJws<AppStoreTransaction>(signed, deps.appStoreRootFingerprint, new Date(deps.now()));
@@ -78,14 +129,14 @@ async function checkedTransaction(env: Env, deps: Deps, signed: string): Promise
   }
   if (tx.bundleId !== env.APPLE_BUNDLE_ID) throw new HttpError(400, "bad_transaction", "That purchase is for another app.");
   // Apple always names the environment, so one that names none is refused too.
-  if (!tx.environment || !list(env.APPSTORE_ENVIRONMENTS).includes(tx.environment)) {
-    throw new HttpError(400, "bad_transaction", "Purchases from that App Store environment are not accepted.");
-  }
-  return tx;
+  if (tx.environment && list(env.APPSTORE_ENVIRONMENTS).includes(tx.environment)) return { tx, reviewBuild: null };
+  const build = await underReview(env, deps, tx, signedApp);
+  if (!build) throw new HttpError(400, "bad_transaction", "Purchases from that App Store environment are not accepted.");
+  return { tx, reviewBuild: build };
 }
 
 /** Record or refresh one App Store subscription. Returns its current owner. */
-async function upsertSubscription(db: D1Database, tx: AppStoreTransaction, now: number) {
+async function upsertSubscription(db: D1Database, { tx, reviewBuild }: CheckedTransaction, now: number) {
   const isTrial = tx.offerType === 1 && tx.offerDiscountType === "FREE_TRIAL" ? 1 : 0;
   // Each renewal is a new transaction under the same original id. The one with
   // the furthest expiry speaks for the subscription: a refund of it ends the
@@ -94,8 +145,8 @@ async function upsertSubscription(db: D1Database, tx: AppStoreTransaction, now: 
   await db
     .prepare(
       `INSERT INTO subscriptions
-         (source, original_id, product_id, expires_at, is_trial, revoked, environment, updated_at)
-       VALUES ('appstore', ?1, ?2, ?3, ?4, ?5, ?6, ?7)
+         (source, original_id, product_id, expires_at, is_trial, revoked, environment, updated_at, review_build)
+       VALUES ('appstore', ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
        ON CONFLICT (source, original_id) DO UPDATE SET
          product_id = CASE WHEN excluded.expires_at >= subscriptions.expires_at THEN excluded.product_id ELSE subscriptions.product_id END,
          is_trial = CASE WHEN excluded.expires_at >= subscriptions.expires_at THEN excluded.is_trial ELSE subscriptions.is_trial END,
@@ -104,6 +155,7 @@ async function upsertSubscription(db: D1Database, tx: AppStoreTransaction, now: 
                         WHEN excluded.expires_at = subscriptions.expires_at THEN MAX(excluded.revoked, subscriptions.revoked)
                         ELSE subscriptions.revoked END,
          environment = excluded.environment,
+         review_build = excluded.review_build,
          updated_at = excluded.updated_at`,
     )
     .bind(
@@ -114,6 +166,7 @@ async function upsertSubscription(db: D1Database, tx: AppStoreTransaction, now: 
       tx.revocationDate ? 1 : 0,
       tx.environment ?? null,
       now,
+      reviewBuild,
     )
     .run();
   return ownerOf(db, tx.originalTransactionId);
@@ -161,14 +214,16 @@ export async function postTransaction(
   deps: Deps,
   signedTransaction: string,
   session: Session | null,
+  signedApp?: string,
 ): Promise<{ token?: string; userId: string } | { signInRequired: true }> {
-  const tx = await checkedTransaction(env, deps, signedTransaction);
+  const checked = await checkedTransaction(env, deps, signedTransaction, signedApp);
+  const { tx } = checked;
   if (!featuresFor(tx.productId)) throw new HttpError(400, "unknown_product", "That product is not a Council plan.");
   const db = env.DB;
   const now = deps.now();
 
   // Recorded first, so a renewal counts whoever sends it.
-  const owner = await upsertSubscription(db, tx, now);
+  const owner = await upsertSubscription(db, checked, now);
   const anonymous = session ? await isAnonymous(db, session.userId) : true;
   if (anonymous && owner && owner !== session?.userId && !(await isAnonymous(db, owner))) return { signInRequired: true };
 
@@ -211,7 +266,9 @@ export async function handleNotification(env: Env, deps: Deps, signedPayload: st
   }
   const signed = notice.data?.signedTransactionInfo;
   if (!signed || notice.data?.bundleId !== env.APPLE_BUNDLE_ID) return;
-  const tx = await checkedTransaction(env, deps, signed);
-  if (!featuresFor(tx.productId)) return;
-  await upsertSubscription(env.DB, tx, deps.now());
+  // A notice says nothing of the build, so a reviewer's purchase never comes this
+  // way: the app sends each renewal itself.
+  const checked = await checkedTransaction(env, deps, signed);
+  if (!featuresFor(checked.tx.productId)) return;
+  await upsertSubscription(env.DB, checked, deps.now());
 }

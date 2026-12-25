@@ -74,11 +74,75 @@ notice from Apple (Captain, 2026-12-22: testers shouldn't get the paid plan for
 free). To try purchases against a Worker of your own, list `Sandbox` in that
 Worker's settings, never in the live one.
 
-**Settle before the app is submitted:** Apple's reviewers buy in Sandbox too
+### Apple's reviewers
+
+Apple's reviewers buy in Sandbox too
 ([TN2413](https://developer.apple.com/library/archive/technotes/tn2413/_index.html):
-"The App Review team reviews apps in the sandbox"). As it stands a reviewer's
-purchase would be refused, and an app whose purchases don't work can be turned
-down. Nothing here makes an exception for them yet.
+"The App Review team reviews apps in the sandbox"), and the purchases an app
+offers have to work for them
+([guideline 2.1(b)](https://developer.apple.com/app-store/review/guidelines/#app-completeness)).
+Nothing in a purchase tells a reviewer from a tester. The build does. Apple
+signs an *app transaction* for each copy of the app, naming the build it is, and
+a build sent for review need never be given to testers. So a Sandbox purchase
+counts when all of these hold, and is refused otherwise:
+
+- a review is on: `APPSTORE_REVIEW_BUILD` names a build, and
+  `APPSTORE_REVIEW_UNTIL` a last day (UTC) that hasn't passed;
+- the app sent its app transaction with the purchase
+  (`signed_app_transaction`), signed by Apple, for Council, from Sandbox;
+- that says it is exactly the build under review;
+- it and the purchase carry the same `appTransactionId`, which Apple gives to
+  each Apple Account, so one can't be borrowed for another's purchase.
+
+A plan given this way counts only while the review is on for that build. Turning
+it off, naming another build or passing the last day ends it at once, and Council
+AI's usual caps hold meanwhile. Both settings are empty in `wrangler.jsonc`, and
+should stay so: they are given on the command line, so any ordinary
+`npm run deploy` turns the review off.
+
+**The rule it rests on: never give the build under review to testers.** Whoever
+runs that build from TestFlight while the review is on gets a plan for nothing.
+
+**Before you submit**, once the app sells plans (it doesn't yet):
+
+1. In App Store Connect, under TestFlight, make sure that no group has automatic
+   distribution turned on, or a build reaches its testers as soon as it is
+   uploaded. Make an internal group with only yourself in it.
+2. Upload a new build for the review, with a build number no tester has had (not
+   as "TestFlight Internal Only", which can't be submitted). Add it to your own
+   group and to no other.
+3. Bring the live database up to date: `npm run db:migrate:remote`.
+4. Turn the review on, with the build number and a last day about two weeks off:
+
+   ```sh
+   npm run deploy -- --var APPSTORE_REVIEW_BUILD:<build> --var APPSTORE_REVIEW_UNTIL:<YYYY-MM-DD>
+   ```
+
+5. Try it as a reviewer would: run `npx wrangler tail`, install that build from
+   TestFlight, buy a plan and use it. If the purchase is refused, the log says
+   why ("Practice purchase refused while build …"). If it says that the purchase
+   came from a different build than the one you installed, Apple is naming builds
+   another way than expected: put exactly what it gives in
+   `APPSTORE_REVIEW_BUILD`, but only if no tester's build would give the same.
+6. Buy in a build that testers do have, too. It must be refused.
+7. Submit that same build, choosing to release it by hand. In the review notes,
+   say what each plan unlocks, how to reach the plans page, that Council Sync
+   needs Sign in with Apple, and that practice purchases work in this build only.
+
+**While it is in review**, deploy only with the two `--var` settings: a plain
+deploy turns the review off and the reviewer's plan stops. If the review runs
+past the last day, run step 4 again with a later one. If the build is turned down
+and you send another, do steps 2 to 7 again with the new number.
+
+**When it is approved**, before you release it or give the build to anyone, turn
+the review off:
+
+```sh
+npm run deploy
+```
+
+Then buy once more in your TestFlight copy: it must be refused. An update is
+reviewed the same way, so do this for each build that you submit.
 
 ## API
 
@@ -95,7 +159,7 @@ Errors look like `{"error": {"code": "...", "message": "..."}}`.
 | `POST /v1/auth/sign-out` | Ends this device's session. |
 | `GET /v1/me` | The account, its plan (`ai`, `sync`, `supporter`, `ai_trial`, `expires_at`) and this month's Council AI use. |
 | `DELETE /v1/me` | Deletes the account, its synced rows and Ask history (App Review 5.1.1(v)). Subscriptions are unlinked, not cancelled: that happens in the App Store. The subscription's own record stays, with this month's Council AI spend on it and no word of what was asked. |
-| `POST /v1/appstore/transactions` `{signed_transaction}` | Send each StoreKit 2 transaction (purchase, renewal, restore) as its `jwsRepresentation`. Without a token it makes an anonymous account and returns one, so Council AI works before sign-in; a purchase that belongs to a full account answers 409 `sign_in_required`, with no token or an anonymous one, and 409 `plan_in_use` to someone signed in to another full account: a plan stays with the account it joined until that account is deleted. A purchase keeps its ten most recent anonymous sessions. |
+| `POST /v1/appstore/transactions` `{signed_transaction, signed_app_transaction?}` | Send each StoreKit 2 transaction (purchase, renewal, restore) as its `jwsRepresentation`. For a Sandbox one, send `AppTransaction.shared`'s too, every time (*Apple's reviewers*, above). Without a token it makes an anonymous account and returns one, so Council AI works before sign-in; a purchase that belongs to a full account answers 409 `sign_in_required`, with no token or an anonymous one, and 409 `plan_in_use` to someone signed in to another full account: a plan stays with the account it joined until that account is deleted. A purchase keeps its ten most recent anonymous sessions. |
 | `POST /v1/appstore/notifications` | Apple's server notices (renewals, expiries, refunds). |
 | `POST /v1/ai/chat/completions` | OpenAI-style chat, streamed as Server-Sent Events, the shape the apps' Custom provider already speaks. 402 without a Council AI plan; 429 `monthly_limit_reached` (with `resets_at`) or `trial_limit_reached`; 502 `upstream_error` when there was no answer, which isn't counted as a question. Once a stream has begun its status is 200, so a failure then comes as an event with that code in place of `[DONE]`. |
 | `POST /v1/sync` `{since, changes}` | Sends changed rows (`kind`, `id`, `updated_at` in ms, `deleted`, `data`) and returns every row changed since the cursor `since`, with a new `cursor` and `more`. Kinds: `highlight`, `note`, `bookmark`, `reading_plan`, `conversation`, `conversation_message`. The newest `updated_at` wins, and a row the server kept against the device's edit is always among those returned: take it. Send an edit again exactly as it was the first time, `updated_at` and `data` alike: that is how a retry is told from a new edit when a device's clock is fast. Needs a signed-in (not anonymous) account with Sync. |
@@ -120,5 +184,6 @@ npm run dev         # local server with a local database (run db:migrate:local f
   Linux and Android.
 - Sign-in through the browser for Windows and Linux.
 - App Attest and Play Integrity checks on Council AI calls.
-- The app side: StoreKit 2 paywall, sign-in, Council AI as a backend choice,
+- The app side: StoreKit 2 paywall (sending the app transaction with each
+  Sandbox purchase, or Apple's reviewers can't buy), sign-in, Council AI as a backend choice,
   the sync engine, Account settings with Delete account.

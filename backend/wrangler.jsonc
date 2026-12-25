@@ -32,6 +32,11 @@
     "APPLE_BUNDLE_ID": "site.spencersmith.council",
     // Real purchases only. TestFlight's are Sandbox ones, which cost testers
     // nothing, so they give no plan. See "Practice purchases" in README.md.
-    "APPSTORE_ENVIRONMENTS": "Production"
+    "APPSTORE_ENVIRONMENTS": "Production",
+    // Lets Apple's reviewers buy while they review one build. Leave both empty
+    // here: they are given on the command line for a review, so that any
+    // ordinary deploy turns it off. See "Apple's reviewers" in README.md.
+    "APPSTORE_REVIEW_BUILD": "",
+    "APPSTORE_REVIEW_UNTIL": ""
   }
 }
