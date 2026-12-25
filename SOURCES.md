@@ -761,8 +761,9 @@ only assert. The rights were never the problem; the transcription always was.
 - **Council of Trent** — already ingested, but for Session 22 (the sacrifice of
   the Mass), whose heading the scan misprints. Found on 2026-12-22 in the same
   scan, the 1888 reprint of Waterworth's 1848 translation, and parsed as a work of its own, so that no later
-  passage of Trent changes its id; it goes in with the text corrections of that
-  day. **Its text was read against the printed pages on 2026-12-24** (issue 331):
+  passage of Trent changes its id. It was loaded with the text corrections on
+  2026-12-24 (ids 221346 to 221351), which readers get with the next app release.
+  **Its text was read against the printed pages on 2026-12-24** (issue 331):
   the scan's own text had lost most of page 223 (Session 24, the second decree on
   reformation, chapter XVI) and a few single words ("He died for *all*"), split
   nearly 700 words at a line's end, misread the italics, and left page headings and

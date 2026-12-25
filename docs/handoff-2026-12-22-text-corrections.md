@@ -7,7 +7,27 @@ catalogue, a web page's footer), and they stop when part of a work is missing.
 The library readers have was parsed before that. This is what is left to do to
 correct it, on Captain's Mac, where the full corpus is.
 
-**Nothing here has been run on the full corpus, and nothing is published.**
+**All of it has been run, and nothing is published** (2026-12-25). Steps 1 to 6
+are done: don't run them again. The Geneva Bible's corrections (PR 328) and the
+Council of Trent's (PR 332, issue 331) were written into the same copy.
+
+- The finished corpus is `~/Programming/council/corpus-v24/assets/theology.db` on
+  the Mac: 142,962 passages, 915 works, last id 221351. **The next load starts from
+  a copy of it.** Leave that checkout alone: it holds the packs, in `dist/packs`,
+  and the ledger, migration map, pack catalogue and verse sheet index that go in
+  with the release. The databases from before each step are in
+  `~/council-corpus-v24-before-write`, `-before-geneva` and `-before-trent`.
+- 45 works differ from `corpus-v23`: 37 in their text, 6 in their terms alone, the
+  Geneva Bible, and Session 22, which is new. 30 passages go: Trent's 28, and
+  a transcriber's note each in *Christian Devotedness* and *Notes on Genesis*. None
+  moves.
+- The build asks for id space 5, so the packs go out with an app release. 10 packs
+  change: `f-bible-geneva`, `f-calvin`, `f-spurgeon`, `f-aquinas`, `f-lutheran`,
+  `f-reformed`, `f-catholic`, `f-anglican`, `f-holiness` and `f-brethren`. The
+  other 50 are taken from the live release with their manifest entries.
+
+What follows is the plan as it was written, but for *When they are published*,
+which is still to do.
 
 ## When
 
@@ -232,7 +252,7 @@ Not part of this run: Captain decides when.
 
 ## Left
 
-- After the load, say in `SOURCES.md` and `TODO.md` that Session 22 is in the
-  corpus: they say now that it waits for it.
+- When the packs are published, say so in `SOURCES.md` and `TODO.md`: they say now
+  that Session 22 is loaded and waits for the release.
 - The check that a pack's description claims only what it has: the
   Creeds & Confessions one names Trent, and needs no change for Session 22.
