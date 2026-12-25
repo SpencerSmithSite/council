@@ -237,6 +237,11 @@ struct ChapterPageTests {
                 NSGraphicsContext.restoreGraphicsState()
                 let image = try #require(context.makeImage())
                 let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+                // Temporary: the drawings, to look at from the check's log.
+                let text = Array(png.base64EncodedString())
+                for (n, at) in stride(from: 0, to: text.count, by: 900).enumerated() {
+                    print("PNG|\(id)-\(Int(width))|\(n)|\(String(text[at..<min(at + 900, text.count)]))|")
+                }
                 if let folder = ProcessInfo.processInfo.environment["COUNCIL_PAGE_SNAPSHOTS"] {
                     try png.write(to: URL(filePath: folder).appending(path: "\(id)-\(Int(width)).png"))
                 }
