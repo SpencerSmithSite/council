@@ -568,7 +568,8 @@ Started 2026-11-03.
       Flutter parses but doesn't display.
 - [x] Mac: port the `_macos` path of `update_installer.dart` (download DMG,
       verify, replace, relaunch). `MacUpdateInstaller`: after the SHA-256
-      check, mounts the image privately (`hdiutil -nobrowse -readonly`),
+      check, mounts the image privately (`diskutil image attach`; `hdiutil` until
+      2026-12-25, issue 294),
       ditto-copies the one app with our bundle id beside the running one,
       checks the copy (strict nested signature, `anchor apple generic` and
       team Y2Q5JVG8X5, same identifier, newer version), swaps it in with
@@ -899,8 +900,12 @@ the reader what didn't come across, one alert at a time. 22 tests in
       of the DMG; spctl gives the expected "rejected: Unnotarized Developer
       ID". Open: a real notarised run, which needs the `council-notary`
       profile (`xcrun notarytool store-credentials`) and a bumped version.
-      macOS 27's `hdiutil attach` now warns that it is deprecated in favour of
-      `diskutil image attach`; `MacUpdateInstaller` uses it too.
+      macOS 27 deprecates `hdiutil attach` in favour of `diskutil image attach`.
+      `MacUpdateInstaller` and this script both moved on 2026-12-25 (issue
+      294). `diskutil` doesn't check the image's own checksums; the manifest's
+      SHA-256 and the app's signature do that job. The script still builds the
+      image with `hdiutil create`: `diskutil image create from` makes only
+      APFS volumes from a folder, and every release has been HFS+.
 
 ### Phase 9 — Parity and ship
 - [x] Parity checklist against `lib/src/screens/`: AI backend, bookmarks,

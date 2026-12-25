@@ -73,93 +73,74 @@ struct ProcessRunner {
     }
 }
 
-/// `hdiutil`, for mounting a downloaded update privately.
+/// `diskutil`, for mounting a downloaded update privately. (`hdiutil attach`,
+/// which this used to run, is deprecated from macOS 27.)
 enum DiskImage {
     struct Failure: Error, CustomStringConvertible {
         let description: String
     }
 
-    /// Runs `hdiutil`; the tests have their own.
+    /// Runs `diskutil`; the tests wrap it.
     typealias Runner = @Sendable (_ arguments: [String], _ timeout: Duration) async throws -> ProcessRunner.Result
 
-    static let hdiutil: Runner = { arguments, timeout in
-        try await ProcessRunner.run("/usr/bin/hdiutil", arguments, timeout: timeout)
+    static let diskutil: Runner = { arguments, timeout in
+        try await ProcessRunner.run("/usr/sbin/diskutil", arguments, timeout: timeout)
     }
 
-    /// Mounts `image` read-only in a fresh folder under `root`, out of sight:
-    /// `-nobrowse` keeps it off the desktop and out of the Finder sidebar,
-    /// `-noautoopen` stops a Finder window, `-mountrandom` keeps it out of
-    /// /Volumes. hdiutil still verifies the image's own checksums. Returns the
-    /// mount point, for `eject` when it is done with.
+    /// Mounts `image` read-only on a fresh folder under `root`, out of sight:
+    /// `--nobrowse` keeps it off the desktop and out of the Finder sidebar,
+    /// `--mountPoint` keeps it out of /Volumes. Returns the mount point, for
+    /// `eject` when it is done with.
+    ///
+    /// An image with nothing to mount, or with more than the one volume an
+    /// update has, is an error to `diskutil`, which then leaves nothing
+    /// attached. It doesn't check the image's own checksums, as `hdiutil` did:
+    /// what vouches for the contents is the SHA-256 the download has already
+    /// matched and the signature check on the app copied out of it.
     ///
     /// The fresh folder is this attempt's alone. Another copy of Council may
     /// be updating from the same `root`, and what is cleared up when an
     /// attempt fails must not be the image that one is copying from.
-    static func attach(_ image: URL, under root: URL, run: Runner = hdiutil) async throws -> URL {
-        let attempt = root.appending(path: UUID().uuidString, directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: attempt, withIntermediateDirectories: true)
-        let result: ProcessRunner.Result
+    static func attach(_ image: URL, under root: URL, run: Runner = diskutil) async throws -> URL {
+        let mount = root.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: mount, withIntermediateDirectories: true)
         do {
-            result = try await run([
-                "attach", "-nobrowse", "-readonly", "-noautoopen", "-plist",
-                "-mountrandom", attempt.path, image.path,
+            let result = try await run([
+                "image", "attach", "--readOnly", "--nobrowse", "--mountPoint", mount.path, image.path,
             ], .seconds(120))
+            guard result.status == 0 else {
+                throw Failure(description: "diskutil image attach failed (\(result.status)): \(result.errorText)")
+            }
         } catch {
             // Given up on, but it may have got as far as mounting.
-            await clear(attempt, run: run)
+            await eject(mount, run: run)
             throw error
         }
-        guard result.status == 0 else {
-            await clear(attempt, run: run)
-            throw Failure(description: "hdiutil attach failed (\(result.status)): \(result.errorText)")
-        }
-        guard let plist = try? PropertyListSerialization.propertyList(from: result.output, format: nil) as? [String: Any],
-              let entities = plist["system-entities"] as? [[String: Any]] else {
-            await clear(attempt, run: run)
-            throw Failure(description: "hdiutil attach gave no description of what it mounted")
-        }
-        let mounts = entities.compactMap { $0["mount-point"] as? String }
-        guard mounts.count == 1, let mount = mounts.first else {
-            // Attached, but not as the one volume an update image has. Undo
-            // it by the whole-disk device ("/dev/disk5", the shortest entry),
-            // which detaches every slice, mounted or not.
-            let devices = entities.compactMap { $0["dev-entry"] as? String }
-            if let disk = devices.min(by: { $0.count < $1.count }) {
-                await detach(URL(filePath: disk), run: run)
-            }
-            await clear(attempt, run: run)
-            throw Failure(description: "the disk image holds \(mounts.count) volumes, not one")
-        }
-        return URL(filePath: mount, directoryHint: .isDirectory)
+        return mount
     }
 
-    /// Unmounts what `attach` mounted and removes the folders made for it.
-    static func eject(_ mount: URL, run: Runner = hdiutil) async {
-        await detach(mount, run: run)
+    /// Ejects the image `attach` mounted and removes the folder made for it.
+    /// Forces it if a plain eject is refused (Spotlight or `syspolicyd` can
+    /// hold a freshly mounted volume for a moment).
+    static func eject(_ mount: URL, run: Runner = diskutil) async {
+        for arguments in [["eject", mount.path], ["eject", "force", mount.path]] {
+            // Asked each time: `diskutil` must never be given a folder that is
+            // only a folder, on a disk that isn't ours to eject.
+            guard isMountPoint(mount) else { break }
+            _ = try? await run(arguments, .seconds(60))
+        }
         // `rmdir` refuses a folder that isn't empty: one still mounted, say.
         rmdir(mount.path)
-        rmdir(mount.deletingLastPathComponent().path)
     }
 
-    /// Unmounts whatever is mounted in `attempt`, for an attach that ended
-    /// without saying where, and removes it.
-    private static func clear(_ attempt: URL, run: Runner) async {
-        let entries = (try? FileManager.default.contentsOfDirectory(at: attempt, includingPropertiesForKeys: nil)) ?? []
-        for entry in entries {
-            await detach(entry, run: run)
-            rmdir(entry.path)
-        }
-        rmdir(attempt.path)
-    }
-
-    /// Unmounts, forcing it if a plain detach is refused (Spotlight or
-    /// `syspolicyd` can hold a freshly mounted volume for a moment).
-    private static func detach(_ mount: URL, run: Runner) async {
-        for arguments in [["detach", mount.path], ["detach", "-force", mount.path]] {
-            if let result = try? await run(arguments, .seconds(60)), result.status == 0 {
-                return
-            }
-        }
+    /// Whether a volume is mounted on `folder`: it is then on another device
+    /// than the folder holding it.
+    static func isMountPoint(_ folder: URL) -> Bool {
+        var here = stat()
+        var parent = stat()
+        guard lstat(folder.path, &here) == 0,
+              lstat(folder.deletingLastPathComponent().path, &parent) == 0 else { return false }
+        return here.st_dev != parent.st_dev
     }
 }
 
