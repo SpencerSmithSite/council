@@ -39,6 +39,7 @@ import ingest_treasury as treasury  # noqa: E402
 import ingest_trent  # noqa: E402
 import ingest_usfm as usfm  # noqa: E402
 import ingest_wesley_notes as wesley_notes  # noqa: E402
+import verse_numbers  # noqa: E402
 
 FAILURES = []
 
@@ -1479,7 +1480,7 @@ def test_plain_bibles():
           [1, "not a verse: '2. '", "not a verse: '3.'", "not a verse: 'Written from Rome'"])
 
     text, gaps, others = bible_gaps("enggnv_units.json")
-    # It divides some chapters elsewhere, so the verse sheet is not offered in it.
+    # It divides some chapters elsewhere: see test_verse_numbers.
     check("the verse numbers the Geneva hasn't", gaps, GENEVA_WITHOUT)
     check("the verse numbers only the Geneva has", others, GENEVA_BESIDES)
     check("the Geneva's space in Psalm 75",
@@ -1763,6 +1764,67 @@ def test_trent():
             check(f"a correction whose words are {name}", str(stop)[:8], "REFUSED:")
 
 
+def test_verse_numbers():
+    print("\nverse_numbers, which King James verse a Bible's verse is")
+    bibles = {b["slug"].removeprefix("the-holy-bible-"): b for b in verse_numbers.load()}
+    kjv = verse_numbers.verses(verse_numbers.KJV_UNITS)
+    texts = {slug: verse_numbers.verses(b["units"]) for slug, b in bibles.items()}
+    for slug, bible in bibles.items():
+        check(f"{slug}: every verse is one the King James has, and none is lost",
+              verse_numbers.problems(bible, texts[slug], kjv), [])
+
+    # Read off the page rather than from the table: words, where they are, and
+    # the King James verse that has them.
+    for slug, here, words, there, theirs in (
+            ("american-standard-version", "Philippians 1:16", "the one do it of love",
+             "Philippians 1:17", "But the other of love"),
+            ("berean-standard-bible", "Philippians 1:17", "out of selfish ambition",
+             "Philippians 1:16", "preach Christ of contention"),
+            ("world-english-bible", "Romans 14:24", "who is able to establish you",
+             "Romans 16:25", "of power to stablish you"),
+            ("world-english-bible", "Matthew 23:13", "devour widows\u2019 houses",
+             "Matthew 23:14", "devour widows\u2019 houses"),
+            ("young-s-literal-translation", "Genesis 18:13", "Sarah laugheth in her heart",
+             "Genesis 18:12", "Sarah laughed within herself"),
+            ("darby-translation", "Philippians 1:16", "These indeed out of love",
+             "Philippians 1:17", "But the other of love"),
+            ("geneva-bible-1599", "Job 40:10", "Behemoth", "Job 40:15", "behemoth"),
+            ("geneva-bible-1599", "Daniel 4:30", "driuen from men", "Daniel 4:33", "driven from men"),
+            ("geneva-bible-1599", "Haggai 2:8", "desire of all nations", "Haggai 2:7",
+             "desire of all nations")):
+        table = verse_numbers.rows(bibles[slug])
+        key, other = verse_numbers.span(here)[0], verse_numbers.span(there)[0]
+        check(f"{slug}: {here}", (words in texts[slug][key], theirs in kjv[other],
+                                  verse_numbers.king_james(table, key)), (True, True, [other]))
+
+    small = {"slug": "x", "rows": ["Job 39:1-3 = Job 38:39-41", "Job 39:4 = Job 39:1, Job 39:2"],
+             "absent": []}
+    check("a run, and a verse that is two", verse_numbers.rows(small),
+          [(18039001, 18039003, 18038039), (18039004, 18039004, 18039001),
+           (18039004, 18039004, 18039002)])
+    check("a verse lost by a row is seen",
+          verse_numbers.problems(small, {k: "" for k in range(18039001, 18039005)},
+                                 {k: "" for k in (18038039, 18038040, 18038041, 18039001, 18039002,
+                                                  18039003)}),
+          ["absent is ['Job 39:3'], not []"])
+    for bad in ("Job 39:1-3 = Job 38:39-40", "Jobe 1:1 = Job 1:2", "Job 1:3-2 = Job 1:2-1"):
+        try:
+            verse_numbers.rows({"slug": "x", "rows": [bad]})
+            refused = False
+        except verse_numbers.TableError:
+            refused = True
+        check(f"refuses {bad}", refused, True)
+
+    # The comparison finds a difference by itself, and a wrong row.
+    genesis = {k: v for k, v in kjv.items() if k // 1000 == 1018}
+    weight = {s: 3.0 for v in genesis.values() for s in verse_numbers.stems(v)}
+    young = verse_numbers.by_chapter(texts["young-s-literal-translation"])[1018]
+    shared = verse_numbers.align(young, verse_numbers.by_chapter(genesis)[1018], weight)
+    most = lambda verse: max((s, t) for (k, t), s in shared.items() if k == verse)[1]
+    check("Young's Genesis 18 is a verse behind, then level",
+          [most(v) % 1000 for v in (1018009, 1018012, 1018013, 1018015)], [9, 11, 12, 15])
+
+
 def main():
     for test in (test_creators, test_public_domain, test_display_matter,
                  test_titles, test_containment, test_reference_apparatus,
@@ -1773,7 +1835,7 @@ def main():
                  test_eebo_formularies, test_loading_keeps_readers_ids,
                  test_wesley_notes, test_catechism_explanations,
                  test_daily_quotes, test_scripture_index, test_berean_bible,
-                 test_plain_bibles, test_trent,
+                 test_plain_bibles, test_verse_numbers, test_trent,
                  test_gutenberg_library_parser,
                  test_gutenberg_library_leftovers, test_gutenberg_library_units):
         test()

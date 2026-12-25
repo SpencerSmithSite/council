@@ -66,6 +66,14 @@ jobs:
       - name: Generated theme catalogue is current
         run: python3 tools/generate_themes.py --check
 
+      # Which King James verse each Bible's verse is. --audit compares every
+      # verse's words again, so a corrected or a new text can't leave the table
+      # pointing at the wrong verse.
+      - name: Verse numbers are current, and right
+        run: |
+          python3 tools/verse_numbers.py --check
+          python3 tools/verse_numbers.py --audit
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}

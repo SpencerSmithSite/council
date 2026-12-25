@@ -33,6 +33,7 @@ private struct GoldenIndex: Decodable {
 
     struct LookUp: Decodable {
         let key: [Int]
+        let numbers: String?
         let expected: [Work]
     }
 
@@ -55,6 +56,7 @@ private struct GoldenIndex: Decodable {
         }
 
         let key: [Int]
+        let numbers: String?
         let bible: Int
         let expected: [Verse]
     }
@@ -124,13 +126,18 @@ private struct GoldenIndex: Decodable {
         return (corpus, ScriptureIndex(index: references))
     }
 
+    private func numbers(_ slug: String?) throws -> VerseNumbers {
+        try slug.map { try #require(VerseNumbers(slug: $0)) } ?? .kingJames
+    }
+
     @Test func relatedVerses() async throws {
         let golden = try GoldenIndex.load()
         let (corpus, index) = try await library(golden)
         #expect(!golden.related.isEmpty)
         for related in golden.related {
             let verse = VerseKey(book: related.key[0], chapter: related.key[1], verse: related.key[2])
-            let verses = try await index.related(to: verse, in: corpus, bible: related.bible).map {
+            let verses = try await index.related(to: verse, numbers: try numbers(related.numbers), in: corpus,
+                                                 bible: related.bible).map {
                 GoldenIndex.Related.Verse(reference: $0.reference.display, unit: $0.unitID, words: $0.words)
             }
             #expect(verses == related.expected, "\(related.key) in \(related.bible)")
@@ -143,7 +150,7 @@ private struct GoldenIndex: Decodable {
         #expect(!golden.lookups.isEmpty)
         for lookUp in golden.lookups {
             let verse = VerseKey(book: lookUp.key[0], chapter: lookUp.key[1], verse: lookUp.key[2])
-            let works = try await index.lookUp(verse, in: corpus).map { work in
+            let works = try await index.lookUp(verse, numbers: try numbers(lookUp.numbers), in: corpus).map { work in
                 GoldenIndex.Work(group: work.group.rawValue, source: work.sourceID, title: work.title,
                                  author: work.author,
                                  sections: work.sections.map { [$0.unitID, $0.first, $0.last, $0.at] },
@@ -187,19 +194,20 @@ private struct GoldenIndex: Decodable {
         #expect(related.contains { $0.reference.display == "Galatians 2:16" })
     }
 
-    @Test func onlyBiblesNumberedAsTheKingJamesAre() async throws {
+    @Test func onlyBiblesWhoseVersesAreMatched() async throws {
         let corpus = try DatabaseQueue(configuration: Corpus.configuration())
         try await corpus.write { db in
             try db.execute(sql: """
                 CREATE TABLE sources (id INTEGER PRIMARY KEY, slug TEXT);
                 INSERT INTO sources VALUES (1, 'the-holy-bible-king-james-version'),
-                    (2, 'the-holy-bible-world-english-bible'), (3, 'douay-rheims');
+                    (2, 'the-holy-bible-world-english-bible'),
+                    (3, 'the-holy-bible-douay-rheims-challoner-revision');
                 """)
         }
         let library = Library(database: corpus)
-        #expect(try await library.isKJVNumbered(source: 1))
-        #expect(try await library.isKJVNumbered(source: 2))
-        #expect(try await !library.isKJVNumbered(source: 3))
-        #expect(try await !library.isKJVNumbered(source: 4))
+        #expect(try await library.verseNumbers(source: 1) == .kingJames)
+        #expect(try await library.verseNumbers(source: 2) == VerseNumbers(slug: "the-holy-bible-world-english-bible"))
+        #expect(try await library.verseNumbers(source: 3) == nil)
+        #expect(try await library.verseNumbers(source: 4) == nil)
     }
 }

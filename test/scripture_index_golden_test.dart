@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:council/src/services/scripture_index.dart';
+import 'package:council/src/services/verse_numbers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -83,11 +84,17 @@ void main() {
     };
   }
 
+  VerseNumbers numbers(Map<String, dynamic> entry) => entry['numbers'] == null
+      ? VerseNumbers.kingJames
+      : VerseNumbers.of(entry['numbers'] as String)!;
+
   Future<Map<String, Object?>> lookUp(Map<String, dynamic> l) async {
     final k = (l['key'] as List).cast<int>();
-    final works = await index.lookUp(corpus, VerseKey(k[0], k[1], k[2]));
+    final works = await index.lookUp(corpus, VerseKey(k[0], k[1], k[2]),
+        numbers: numbers(l));
     return {
       'key': k,
+      if (l['numbers'] != null) 'numbers': l['numbers'],
       'expected': [
         for (final w in works)
           {
@@ -110,10 +117,11 @@ void main() {
   Future<Map<String, Object?>> related(Map<String, dynamic> r) async {
     final k = (r['key'] as List).cast<int>();
     final verses = await index.related(corpus, VerseKey(k[0], k[1], k[2]),
-        bible: r['bible'] as int);
+        bible: r['bible'] as int, numbers: numbers(r));
     return {
       'key': k,
       'bible': r['bible'],
+      if (r['numbers'] != null) 'numbers': r['numbers'],
       'expected': [
         for (final v in verses)
           {

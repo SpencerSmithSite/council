@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../screens/source_reader_screen.dart';
 import '../services/database_service.dart';
 import '../services/scripture_index.dart';
+import '../services/verse_numbers.dart';
 import '../theme/app_theme.dart';
 import '../theme/quiet_widgets.dart';
 
@@ -17,6 +18,7 @@ typedef BibleWork = ({int id, String title});
 Future<void> showVerseSheet(
   BuildContext context, {
   required VerseKey verse,
+  VerseNumbers numbers = VerseNumbers.kingJames,
   required String words,
   required BibleWork bible,
 }) {
@@ -32,6 +34,7 @@ Future<void> showVerseSheet(
       maxChildSize: 1,
       builder: (_, controller) => VerseSheet(
         verse: verse,
+        numbers: numbers,
         words: words,
         bible: bible,
         onOpenVerse: (related) {
@@ -83,7 +86,9 @@ class VerseMentionReader extends StatelessWidget {
 }
 
 class VerseSheet extends StatefulWidget {
+  /// The verse as the Bible being read numbers it, by [numbers].
   final VerseKey verse;
+  final VerseNumbers numbers;
   final String words;
   final BibleWork bible;
   final void Function(RelatedVerse verse) onOpenVerse;
@@ -96,6 +101,7 @@ class VerseSheet extends StatefulWidget {
   const VerseSheet({
     super.key,
     required this.verse,
+    this.numbers = VerseNumbers.kingJames,
     required this.words,
     required this.bible,
     required this.onOpenVerse,
@@ -131,8 +137,9 @@ class _VerseSheetState extends State<VerseSheet> {
     try {
       final index = await (widget.index ?? ScriptureIndex.bundled());
       final related = await index.related(db.database, widget.verse,
-          bible: widget.bible.id);
-      final works = await index.lookUp(db.database, widget.verse);
+          bible: widget.bible.id, numbers: widget.numbers);
+      final works = await index.lookUp(db.database, widget.verse,
+          numbers: widget.numbers);
       if (!mounted) return;
       setState(() {
         _related = related;
@@ -147,6 +154,7 @@ class _VerseSheetState extends State<VerseSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final works = _works;
+    final kingJames = widget.numbers.kingJamesDisplay(widget.verse);
     return ListView(
       controller: widget.controller,
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
@@ -156,6 +164,15 @@ class _VerseSheetState extends State<VerseSheet> {
           child: Text(widget.verse.display,
               style: theme.textTheme.headlineMedium),
         ),
+        // The works below cite it by this number.
+        if (kingJames != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            '$kingJames in the King James Version',
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ],
         const SizedBox(height: 10),
         Text(
           widget.words,

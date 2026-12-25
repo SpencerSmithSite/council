@@ -2,6 +2,7 @@ import 'package:council/src/reader/passage_reader.dart';
 import 'package:council/src/services/database_service.dart';
 import 'package:council/src/services/scripture_index.dart';
 import 'package:council/src/services/user_database.dart';
+import 'package:council/src/services/verse_numbers.dart';
 import 'package:council/src/widgets/verse_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,14 +70,17 @@ void main() {
     }
   }
 
-  Future<List<(int, int)>> pump(WidgetTester tester) async {
+  Future<List<(int, int)>> pump(WidgetTester tester,
+      {VerseKey verse = const VerseKey(45, 3, 28),
+      VerseNumbers numbers = VerseNumbers.kingJames}) async {
     final opened = <(int, int)>[];
     await tester.pumpWidget(Provider<DatabaseService>.value(
       value: db,
       child: MaterialApp(
         home: Scaffold(
           body: VerseSheet(
-            verse: const VerseKey(45, 3, 28),
+            verse: verse,
+            numbers: numbers,
             words: 'Therefore we conclude that a man is justified by faith.',
             bible: (id: 90, title: 'The Holy Bible'),
             onOpenVerse: (verse) => opened.add((90, verse.unitId)),
@@ -101,6 +105,7 @@ void main() {
     });
     final opened = await pump(tester);
     expect(find.text('Romans 3:28'), findsOneWidget);
+    expect(find.textContaining('in the King James Version'), findsNothing);
     expect(find.text('COMMENTARIES'), findsOneWidget);
     expect(find.text('OTHER WORKS'), findsOneWidget);
     expect(find.text('CHURCH FATHERS'), findsNothing);
@@ -132,6 +137,26 @@ void main() {
     expect(find.textContaining('OpenBible.info (CC BY)'), findsOneWidget);
     await tester.tap(find.text('Galatians 2:16'));
     expect(opened, [(90, 9000)]);
+  });
+
+  testWidgets('a verse numbered otherwise is looked up by its words',
+      (tester) async {
+    await tester.runAsync(() async {
+      await work(1, 'On the doxology', 0);
+      await work(2, 'On another verse', 0);
+      await refs.execute('UPDATE passage_refs SET chapter = 45016, '
+          'first = 25, last = 25 WHERE unit_id = 100');
+      await refs.execute('UPDATE passage_refs SET chapter = 45014, '
+          'first = 24, last = 24 WHERE unit_id = 200');
+    });
+    await pump(tester,
+        verse: const VerseKey(45, 14, 24),
+        numbers: VerseNumbers.of('the-holy-bible-world-english-bible')!);
+    expect(find.text('Romans 14:24'), findsOneWidget);
+    expect(
+        find.text('Romans 16:25 in the King James Version'), findsOneWidget);
+    expect(find.text('On the doxology'), findsOneWidget);
+    expect(find.text('On another verse'), findsNothing);
   });
 
   testWidgets('a long group is cut until asked for', (tester) async {
