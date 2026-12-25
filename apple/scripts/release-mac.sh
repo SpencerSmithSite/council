@@ -274,8 +274,8 @@ mkdir -p "$mount"
 # folder on this Mac's own disk. Mounted, it is on another device than $out.
 mounted() { [[ "$(stat -f %d "$mount")" != "$(stat -f %d "$out")" ]]; }
 eject_dmg() {
-  mounted && diskutil eject "$mount" >/dev/null 2>&1
-  ! mounted || diskutil eject force "$mount" >/dev/null
+  if mounted; then diskutil eject "$mount" >/dev/null 2>&1 || true; fi
+  if mounted; then diskutil eject force "$mount" >/dev/null; fi
 }
 logged "$out/attach.log" diskutil image attach --readOnly --nobrowse --mountPoint "$mount" "$dmg"
 trap 'eject_dmg || true' EXIT

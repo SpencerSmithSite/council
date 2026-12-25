@@ -32,19 +32,10 @@ jobs:
             echo 'eject_dmg; trap - EXIT; ! mounted; rmdir "$mount"; echo SCRIPT OK'
           } > "$TMPDIR/s.sh"
           cat "$TMPDIR/s.sh"; bash "$TMPDIR/s.sh"
-      - name: What eject does with an ordinary folder
+      - if: always()
+        name: What eject does with an ordinary folder
         run: |
           set +e
           mkdir -p "$TMPDIR/plain"
           diskutil eject "$TMPDIR/plain"; echo "[exit $?]"
           diskutil info "$TMPDIR/plain" | head -5
-  core:
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - name: Installer tests on macOS 26
-        run: |
-          newest=$(ls -d /Applications/Xcode_*.app | grep -v -i -E 'beta|rc' | sort -V | tail -1)
-          sudo xcode-select -s "$newest"; swift --version; sw_vers
-          cd apple/CouncilCore && swift test --filter 'MacUpdateInstallerTests|SecurityCodeSigningTests' 2>&1 | tail -80; exit ${PIPESTATUS[0]}
