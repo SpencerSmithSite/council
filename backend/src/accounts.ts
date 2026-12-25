@@ -1,4 +1,4 @@
-import { list, type Deps, type Env, type IdClaims } from "./env";
+import { list, reviewBuild, type Deps, type Env, type IdClaims } from "./env";
 import { featuresFor } from "./config";
 import { HttpError, base64Url, sha256Hex } from "./http";
 
@@ -257,17 +257,19 @@ export interface Entitlements {
 /**
  * What an account's plans give it. An App Store plan counts only while its
  * environment is one the Worker accepts: a practice purchase taken before
- * Sandbox was refused gives nothing now.
+ * Sandbox was refused gives nothing now. One made by Apple's reviewers counts
+ * only while the build it came from is still the one under review.
  */
 export async function entitlementsFor(env: Env, userId: string, now: number): Promise<Entitlements> {
   const { results } = await env.DB
     .prepare(
       `SELECT source, original_id, product_id, environment, expires_at, is_trial, ai_period, ai_micro_usd
        FROM subscriptions WHERE user_id = ?1 AND revoked = 0 AND expires_at > ?2
-         AND (source <> 'appstore' OR environment IN (SELECT value FROM json_each(?3)))
+         AND (source <> 'appstore' OR environment IN (SELECT value FROM json_each(?3))
+              OR (environment = 'Sandbox' AND review_build = ?4))
        ORDER BY is_trial, source, original_id`,
     )
-    .bind(userId, now, JSON.stringify(list(env.APPSTORE_ENVIRONMENTS)))
+    .bind(userId, now, JSON.stringify(list(env.APPSTORE_ENVIRONMENTS)), reviewBuild(env, now))
     .all<{
       source: string;
       original_id: string;

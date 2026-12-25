@@ -184,7 +184,8 @@ struct AccountView: View {
         VStack(spacing: QuietSpace.m) {
             Button {
                 // StoreKit's purchase, then `AccountClient.linkPurchase`,
-                // arrive with launch.
+                // arrive with launch. A Sandbox purchase has to send the app
+                // transaction too, or Apple's reviewers can't buy.
             } label: {
                 Text(live ? purchaseTitle : String(localized: "Coming Soon"))
                     .font(.councilStyle(.headline))

@@ -68,9 +68,10 @@ const routes: Record<string, Handler> = {
   },
 
   "POST /v1/appstore/transactions": async (request, env, deps) => {
-    const body = await readJson<{ signed_transaction?: unknown }>(request);
+    const body = await readJson<{ signed_transaction?: unknown; signed_app_transaction?: unknown }>(request);
     const session = await authenticate(request, env, deps.now());
-    const result = await postTransaction(env, deps, requireString(body.signed_transaction, "signed_transaction", 64_000), session);
+    const signedApp = body.signed_app_transaction == null ? undefined : requireString(body.signed_app_transaction, "signed_app_transaction", 64_000);
+    const result = await postTransaction(env, deps, requireString(body.signed_transaction, "signed_transaction", 64_000), session, signedApp);
     if ("signInRequired" in result) {
       throw new HttpError(409, "sign_in_required", "This subscription belongs to a Council account. Sign in to use it.");
     }
