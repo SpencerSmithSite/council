@@ -64,7 +64,7 @@ CHAPTERS = [
     ("Esther 8", "The longest single verse in the corpus (529 characters)."),
     ("2 Kings 16", "Long verses (up to 444 characters)."),
     ("Lamentations 3", "Sixty-six short verses."),
-    ("Malachi 4", "Ends in the stray Gutenberg marker '*** The New Testament of the King James Bible' inside verse 6."),
+    ("Malachi 4", "The end of the Old Testament. Until 2026-12-25 a heading of the e-text's stood inside verse 6."),
     ("Obadiah 1", "A single-chapter book."),
     ("Matthew 5", "Long New Testament chapter."),
     ("Matthew 6", "Parentheses in the Gospels."),

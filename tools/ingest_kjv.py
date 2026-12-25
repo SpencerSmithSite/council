@@ -51,7 +51,16 @@ END = "*** END OF THE PROJECT GUTENBERG EBOOK"
 # them — every one of them still readable, and attributed to the wrong verse.
 VERSE_RE = re.compile(r"(\d+):(\d+)\s+")
 
-TESTAMENT_RE = re.compile(r"^The (Old|New) Testament of the King James Version")
+# Between the Testaments Gutenberg sets a row of asterisks and then a heading,
+# and words the two headings differently: "The Old Testament of the King James
+# Version of the Bible", "The New Testament of the King James Bible". Looking for
+# the first wording only left both lines at the end of Malachi 4:6.
+FURNITURE_RE = re.compile(
+    r"^(?:[*\s]+|(?:[*\s]+)?The (?:Old|New) Testament of the King James "
+    r"(?:Version of the )?Bible)$")
+
+# What the text is made of. Anything else in a verse is the e-text's own.
+VERSE_TEXT_RE = re.compile(r"[A-Za-z0-9 .,;:?!()\u2019'-]+")
 
 # Samuel and Kings each carry a two-line heading giving an older alternate
 # name, and the names collide across books: "The First Book of the Kings" is
@@ -65,6 +74,9 @@ TESTAMENT_RE = re.compile(r"^The (Old|New) Testament of the King James Version")
 # lines, so it both breaks the "heading immediately follows heading" rule and,
 # left alone, is swept into the book's text as though it were scripture.
 ALTERNATE_MARKER = "Otherwise Called:"
+
+# Words of the e-text that no verse has.
+NOT_SCRIPTURE = ("Gutenberg", "Testament of the King James", ALTERNATE_MARKER)
 
 SUBTITLES = {
     "The First Book of the Kings",
@@ -206,7 +218,7 @@ def parse(text):
 
     for raw in body_of(text).splitlines():
         line = raw.strip()
-        if not line or TESTAMENT_RE.match(line):
+        if not line or FURNITURE_RE.match(line):
             continue
 
         if line == ALTERNATE_MARKER:
@@ -256,6 +268,13 @@ def parse(text):
         sys.exit(f"REFUSED: {len(units)} chapters, expected {EXPECTED_CHAPTERS}")
     if total_verses != EXPECTED_VERSES:
         sys.exit(f"REFUSED: {total_verses} verses, expected {EXPECTED_VERSES}")
+
+    for unit in units:
+        for verse in unit["content"].split("\n"):
+            if (not VERSE_TEXT_RE.fullmatch(verse)
+                    or any(words in verse for words in NOT_SCRIPTURE)):
+                sys.exit(f"REFUSED: {unit['title']} has something that is not "
+                         f"its text: {verse!r}")
 
     print(f"{len(books)} books, {len(units)} chapters, {total_verses} verses, "
           f"{sum(len(u['content']) for u in units) / 1e6:.2f} M chars")
