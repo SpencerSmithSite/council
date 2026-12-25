@@ -235,6 +235,20 @@ struct ReaderTypography: Equatable {
         Self.platformFont(font, size: Self.baseSize(dynamicType) * scale)
     }
 
+    /// The body face's average character width in English prose, spaces
+    /// included, for judging how tall text will be before it's here.
+    func averageAdvance(_ dynamicType: DynamicTypeSize) -> CGFloat {
+        let sample = "And God said, Let there be light: and there was light. And God saw the light, that it was good"
+        let width = (sample as NSString).size(withAttributes: [.font: bodyFont(dynamicType)]).width
+        return width / CGFloat(sample.utf16.count)
+    }
+
+    /// A line of the body face at the reader's line spacing.
+    func lineHeight(_ dynamicType: DynamicTypeSize) -> CGFloat {
+        let font = bodyFont(dynamicType)
+        return (font.ascender + abs(font.descender) + font.leading) * lineSpacing
+    }
+
     /// The face for a section title: the Quiet design's display serif,
     /// Instrument Serif, set large, as a chapter opens in a printed book and
     /// as Flutter's reader sets it (`headlineLarge`). The same whatever the

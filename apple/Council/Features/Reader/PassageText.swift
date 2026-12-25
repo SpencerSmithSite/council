@@ -718,12 +718,20 @@ final class PassageNSTextView: NSTextView {
     override func layout() {
         super.layout()
         coordinator?.reportFound()
-        if let segmentElements, let coordinator {
-            for element in segmentElements {
-                element.setAccessibilityFrameInParentSpace(coordinator.rects(forSegment: element.index)
-                    .reduce(CGRect.null) { $0.union($1) })
-            }
-        }
+    }
+
+    /// Where segment `index` is on the screen now, for VoiceOver's outline.
+    ///
+    /// Asked for each time rather than handed to the element as a frame in
+    /// this view (`setAccessibilityFrameInParentSpace`), which AppKit put
+    /// about 59 points off in the reader. This is the way a click finds its
+    /// verse (`mouseDown`), run backwards, so the two can't disagree, and it
+    /// is never left over from before a scroll or a resize.
+    fileprivate func screenFrame(ofSegment index: Int) -> NSRect {
+        guard let window, let coordinator else { return .zero }
+        let frame = coordinator.rects(forSegment: index).reduce(CGRect.null) { $0.union($1) }
+        guard !frame.isNull else { return .zero }
+        return window.convertToScreen(convert(frame, to: nil))
     }
 
     private func elements() -> [SegmentAccessibilityElement] {
@@ -738,8 +746,7 @@ final class PassageNSTextView: NSTextView {
             element.setAccessibilityRole(.staticText)
             element.setAccessibilityLabel(PassageLayout.accessibilityLabel(segment, in: passage))
             element.setAccessibilitySelected(rendering.selected.contains(segment.index))
-            element.setAccessibilityFrameInParentSpace(coordinator.rects(forSegment: segment.index)
-                .reduce(CGRect.null) { $0.union($1) })
+            element.frame = { [weak self] in self?.screenFrame(ofSegment: segment.index) ?? .zero }
             return element
         }
         segmentElements = built
@@ -752,6 +759,13 @@ final class PassageNSTextView: NSTextView {
 private nonisolated final class SegmentAccessibilityElement: NSAccessibilityElement {
     var index = 0
     var onPress: @MainActor () -> Void = {}
+    /// Where it is, in screen coordinates.
+    var frame: @MainActor () -> NSRect = { .zero }
+
+    override func accessibilityFrame() -> NSRect {
+        let frame = frame
+        return MainActor.assumeIsolated { frame() }
+    }
 
     override func accessibilityPerformPress() -> Bool {
         let press = onPress

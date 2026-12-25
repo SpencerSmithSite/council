@@ -160,6 +160,26 @@ public struct Library: Sendable {
         }
     }
 
+    /// How long each section of a work is, by id, for the reader to judge how
+    /// much to fetch ahead and how much room to leave for text on its way.
+    ///
+    /// In bytes, which for this library is near enough characters:
+    /// `octet_length` answers from the row's header, where `length` would read
+    /// the text of the whole work to count it.
+    public func sectionLengths(ofSource id: Int) async throws -> [Int: Int] {
+        try await database.read { db in
+            let rows = try Row.fetchCursor(db, sql: """
+                SELECT id, octet_length(content) AS length FROM content_units WHERE source_id = ?
+                """, arguments: [id])
+            var lengths: [Int: Int] = [:]
+            while let row = try rows.next() {
+                guard let id = row.lenientInt("id"), let length = row.lenientInt("length") else { continue }
+                lengths[id] = length
+            }
+            return lengths
+        }
+    }
+
     /// One content unit with its source, tradition and source type.
     ///
     /// LEFT JOIN deliberately: 71 units in the full library carry a

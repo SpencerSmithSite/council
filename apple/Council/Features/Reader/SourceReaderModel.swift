@@ -19,8 +19,8 @@ nonisolated struct LoadedSection: Sendable {
 /// chapter of it"). The native reader scrolls the whole work, so it holds the
 /// titles of every section and fetches text in small batches around whatever
 /// comes on screen (`Library.contentUnits(ids:)`, with their highlights in the
-/// same pass). A section not yet fetched stands in at a fixed height, so the
-/// scroll content doesn't change size under the reader while text arrives.
+/// same pass). A section not yet fetched stands in at about the height its text
+/// will have (`ReaderPrefetch`), so the page moves little if it is seen.
 @Observable @MainActor
 final class SourceReaderModel {
     enum Phase: Equatable {
@@ -67,16 +67,12 @@ final class SourceReaderModel {
     /// put the page back as it was.
     @ObservationIgnored private var marksRead = 0
 
-    /// How many sections to fetch around one that comes on screen: a few
-    /// behind for scrolling back, more ahead for reading on. A KJV chapter is
-    /// a few kilobytes, so a batch is one quick query.
-    private static let behind = 3
-    private static let ahead = 6
+    /// How long each section is, by id; empty if that couldn't be read, when
+    /// every section counts as a chapter's length.
+    @ObservationIgnored private var lengths: [Int: Int] = [:]
 
-    /// Height of a section whose text hasn't arrived: about a chapter of
-    /// Scripture on an iPhone, so the estimate the lazy stack makes for the
-    /// sections it hasn't laid out stays close to the truth.
-    static let placeholderHeight: CGFloat = 900
+    /// How long section `id` is, in characters, for its stand-in's height.
+    func length(of id: Int) -> Int { lengths[id] ?? ReaderPrefetch.unknownLength }
 
     init(sourceID: Int, title: String, initialUnitID: Int?) {
         self.sourceID = sourceID
@@ -153,6 +149,7 @@ final class SourceReaderModel {
                 return
             }
             self.sections = sections
+            lengths = (try? await library.sectionLengths(ofSource: sourceID)) ?? [:]
             author = try? await library.source(id: sourceID)?.author
             indexByID = Dictionary(sections.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
 
@@ -209,11 +206,13 @@ final class SourceReaderModel {
             let freshIndex = Dictionary(fresh.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
             let kept = keptID.flatMap { freshIndex[$0] }
             let start = kept ?? min(keptIndex, fresh.count - 1)
-            let around = Self.window(around: start, in: fresh)
+            let freshLengths = (try? await library.sectionLengths(ofSource: sourceID)) ?? [:]
+            let around = Self.window(around: start, in: fresh, lengths: freshLengths)
             let marks = marksRead
             let fetched = try await Self.fetch(around, library: library, annotations: annotations)
             guard revision == self.revision else { return true }
             sections = fresh
+            lengths = freshLengths
             indexByID = freshIndex
             loaded = fetched
             unread = Set(around).subtracting(fetched.keys)
@@ -352,12 +351,12 @@ final class SourceReaderModel {
     }
 
     private func window(around index: Int) -> [Int] {
-        Self.window(around: index, in: sections)
+        Self.window(around: index, in: sections, lengths: lengths)
     }
 
-    private static func window(around index: Int, in sections: [SectionHeader]) -> [Int] {
-        let range = max(0, index - behind)...min(sections.count - 1, index + ahead)
-        return range.map { sections[$0].id }
+    private static func window(around index: Int, in sections: [SectionHeader], lengths: [Int: Int]) -> [Int] {
+        ReaderPrefetch.window(around: index, count: sections.count) { lengths[sections[$0].id] }?
+            .map { sections[$0].id } ?? []
     }
 
     private func fetch(_ ids: [Int]) async {
