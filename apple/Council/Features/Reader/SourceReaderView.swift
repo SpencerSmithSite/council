@@ -143,7 +143,7 @@ struct SourceReaderView: View {
                 guard let library = model.library else { return }
                 // Before the text is up: a verse picked first would be kept
                 // without its Bible, and offer no verse sheet.
-                verseNumbers = (try? await library.verseNumbers(source: sourceID)) ?? nil
+                verseNumbers = try? await library.verseNumbers(source: sourceID)
                 await reader.load(library: library, annotations: model.annotations, positions: model.readingPositions,
                                   revision: model.contentRevision)
                 contentsIndex = ContentsIndex(titles: reader.sections.map(\.title))

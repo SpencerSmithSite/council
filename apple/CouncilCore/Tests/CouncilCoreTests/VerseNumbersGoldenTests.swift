@@ -69,9 +69,9 @@ private struct GoldenNumbers: Decodable {
         let golden = try GoldenNumbers.load()
         #expect(!golden.verses.isEmpty)
         for entry in golden.verses {
-            let numbers = try numbers(entry.bible)
-            #expect(keys(numbers.toKingJames(verse(entry.verse))) == entry.kingJames, "\(entry.verse) in \(entry.bible)")
-            #expect(numbers.kingJamesDisplay(verse(entry.verse)) == entry.display, "\(entry.verse) in \(entry.bible)")
+            let bible = try numbers(entry.bible)
+            #expect(keys(bible.toKingJames(verse(entry.verse))) == entry.kingJames, "\(entry.verse) in \(entry.bible)")
+            #expect(bible.kingJamesDisplay(verse(entry.verse)) == entry.display, "\(entry.verse) in \(entry.bible)")
         }
     }
 
