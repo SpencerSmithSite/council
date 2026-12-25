@@ -1796,7 +1796,7 @@ def test_wikisource_commentaries():
     check("every one of them", [n for n in wiki.WRITTEN.values()
                                 if n.lstrip("123 ").lower() not in known], [])
     check("wiki markup", wiki.tidy(wiki.unwiki(
-        "''So'' [[Bible (King James)/Genesis|Gen 1:1]]The {{sc|Lord}}<br>said\n"
+        "''So'' [[Bible (King James)/Genesis|Gen 1:1]]The <!-- a note\n-->{{sc|Lord}}<br>said\n"
         "{|\n|-\n! A !! B\n|-\n| style=\"x\"|1 || 2\n|}\nthen.")),
         "So Gen 1:1 The Lord\n\nsaid\n\nA | B\n\n1 | 2\n\nthen.")
     try:
@@ -1859,6 +1859,8 @@ More.""")
     check("a reference said twice", [keil.DOUBLED.sub("", t) for t in (
         "Pro 12:20 20 Deceit is", "Psa 2:5-6 Psa 2:5 is", "Gen 10:7 Descendants", "Psa 3:1\n\nThe")],
         ["20 Deceit is", "Psa 2:5 is", "Gen 10:7 Descendants", "The"])
+    check("halves of tags", wiki.tidy(keil.clean("on 2 Sam 6, <, non tam; lies. nowiki/>Job", {})),
+          "on 2 Sam 6, non tam; lies. Job")
     notes = []
     body = keil.numbered_notes("A book.[1] More.[2] [1] See Herzog. [2] See Gesenius.", notes)
     check("notes typed at the end", keil.with_notes(body, notes),

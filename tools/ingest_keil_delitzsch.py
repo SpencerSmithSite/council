@@ -220,7 +220,8 @@ def with_notes(content, notes):
         body += content[last:match.start()]
         last = match.end()
         words = " ".join(body.split("\n\n")[-1].split()[-4:]).strip(" .,;:()[]\u201c\u201d\"")
-        listed.append(f"{words} \u2014 {notes[ord(match[0]) - 0xE000]}")
+        label = f"{words} \u2014 " if words else ""
+        listed.append(label + notes[ord(match[0]) - 0xE000])
     return "\n\n".join([(body + content[last:]).strip(), "Notes", *listed])
 
 
@@ -262,14 +263,17 @@ def sections(book, text):
         return [("Introduction", None, wiki.unmirror(wiki.tidy(text)))]
     marks = []
     for head in heads:
-        name = " ".join(head[2].split())
+        name = " ".join(MARK.sub("", head[2]).split())
         chapter, verses = CHAPTER.match(name), VERSES.match(name)
         kind = "chapter" if chapter else "verses" if verses else "named"
         marks.append((kind, chapter or verses or name, head))
     out, chapter, trail, waiting = [], None, [], None
 
+    # A footnote to a heading goes to the head of its section.
+    hung = {head.end(): "".join(MARK.findall(head[2])) for head in heads}
+
     def add(title, passage, start, stop):
-        content = wiki.unmirror(wiki.tidy(text[start:stop]))
+        content = hung.get(start, "") + wiki.unmirror(wiki.tidy(text[start:stop]))
         if re.search(r"\w", content):
             out.append((title, passage, content))
             return True
@@ -394,6 +398,10 @@ SLIPS = {
     "Psalms": [
         ("Taking Courage in God before a Decisive Combat==",
          "\n==Taking Courage in God before a Decisive Combat==")],
+    "Jeremiah": [
+        ("x#$ap'f", "פּשׁח"), ("re2fuses", "refuses")],
+    "Ezekiel": [
+        ("l#$x", "חשׁל"), ("#$y)i", "אישׁ")],
     "Ecclesiastes": [
         ("at Pro 11:13;\n13]]; Pro", "at Pro 11:13; Pro")],
     "Isaiah": [
@@ -442,6 +450,7 @@ SLIPS["The Prophecies of Isaiah"] = [
 SLIPS["The Twelve Minor Prophets"] = [
     ("(twÌn dwÂdeka profhtwÌn,", "(τῶν δώδεκα προφητῶν,"),
     ("called RVFˆF „YN˜Ši by", "called שנים עשׂר by"),
+    ("monoÂbibloj, toÃ dwdekaproÂfhton", "μονόβιβλος, τὸ δωδεκαπρόφητον"),
     ("RSAYR˜Ti = RVFˆF YR˜ti)", "תריסר = תרי עשׂר)"),
     ("(qêtanniÝm, minores)on", "(qêtannîm, minores) on")]
 SLIPS["Joshua, Judges, Ruth"] = [("TWXOpA", "פחות")]
@@ -537,7 +546,14 @@ def commentary(title, books, main, pages, verses):
 
 
 def clean(text, verses):
-    return wiki.mend_references(wiki.unwiki(text).replace("</ref>", ""), verses)
+    text = wiki.unwiki(text).replace("</ref>", "")
+    # What is left of tags that somebody half took out: "on 2 Sam 6, <, non tam".
+    text = re.sub(r"\s*\(<\)|[,;]\s*<(?=[,;.])", "", text)
+    text = re.sub(r"(?:nowiki/|heb)>|[<>]", " ", text)
+    # And of other software's: a Bible program's codes, a font's name, a scan's.
+    text = re.sub(r"\\fp?(?: \+ \\ft)? ?|hsilgnE:egaugnaL[^\w\u0590-\u05ff]*|[_^](?=\s)", " ", text)
+    text = re.sub(r"\bHebrew Bible (vv?)_(?=\d)", r"Hebrew Bible \1. ", text)
+    return wiki.mend_references(text, verses)
 
 
 NOTES = (

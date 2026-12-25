@@ -217,7 +217,7 @@ def table_rows(match):
 def unwiki(text):
     """Wikitext as plain text. Headings keep their equals signs, and a <br>, the
     only sign of a paragraph in either work, becomes a blank line."""
-    text = re.sub(r"<noinclude>.*?</noinclude>", "", text, flags=re.S)
+    text = re.sub(r"<noinclude>.*?</noinclude>|<!--.*?-->", "", text, flags=re.S)
     text = re.sub(r"</?section[^>]*>|<now[io]ki\s*/>?|</?(?:nowiki|nowoki|poem|su[pb])>", "", text)
     text = TABLE.sub(table_rows, text)
     text = re.sub(r"\[\[(?:Category|File):[^\]]*\]\]", "", text)

@@ -118,7 +118,16 @@ def plain(text, verses):
     # whoever made the e-text wrote "See Clarke's note on" for all of them.
     text = re.sub(r"(?i)\b(see) Clarke's note", r"\1 the note", text)
     text = re.sub(r"\b([Ss]ee)\. (?=[1-3]?[A-Z][a-z]+ \d+:\d)", r"\1 ", text)
+    for left_over, meant in LEFT_OVER:
+        text = text.replace(left_over, meant)
+    text = re.sub(r"\s*_{5,}", "", text)                  # the rule under a sum
     return re.sub(r"(?<=\d) (?=[,;]\s)", "", text)
+
+
+# Codes that the software before Wikisource left in place of a letter, a line's
+# end, a brace, and some words of Psalm 81:13, which it wrote backwards.
+LEFT_OVER = [("\\uu903?", "\u00b7"), ("\\", ""), ("}}", " "),
+             ("yl (m# ym( wl", "לו עמי שמע לי")]
 
 
 def chapters(book, text):
