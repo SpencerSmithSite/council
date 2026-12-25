@@ -118,7 +118,7 @@ class _ReadingReminderTilesState extends State<ReadingReminderTiles>
                   ?.copyWith(color: cautionColor(theme.brightness)),
             ),
           )
-        else if (on)
+        else if (on) ...[
           ListTile(
             leading: Icon(AppIcons.time),
             title: const Text('Time'),
@@ -127,7 +127,34 @@ class _ReadingReminderTilesState extends State<ReadingReminderTiles>
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             onTap: _pickTime,
           ),
+          const ReadingReminderOutlookLine(),
+        ],
       ],
+    );
+  }
+}
+
+/// Says so, and why, when the reminder is on but none comes today
+/// ([ReadingReminderOutlook]): with no plan begun the switch used to sit
+/// there on and no reminder ever came (issue 330). Empty otherwise.
+class ReadingReminderOutlookLine extends StatelessWidget {
+  const ReadingReminderOutlookLine({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ValueListenableBuilder(
+      valueListenable: ReadingReminders.instance.outlook,
+      builder: (context, outlook, _) {
+        final line = outlook?.line(DateTime.now());
+        if (line == null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Text(line,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        );
+      },
     );
   }
 }

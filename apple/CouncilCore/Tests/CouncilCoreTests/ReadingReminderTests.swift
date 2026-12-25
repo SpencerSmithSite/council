@@ -123,6 +123,76 @@ import Testing
         #expect(reminders.first?.body == "Today: Psalms 1–5")
     }
 
+    private func outlook(_ plans: [ReadingPlan], sections: [Int: [SectionHeader]]? = nil,
+                         now: Date? = nil) -> String? {
+        let sections = sections ?? [970: genesis]
+        let now = now ?? at(6)
+        let reminders = ReadingReminderSchedule.reminders(plans: plans, sections: sections, minutes: 420,
+                                                          now: now, calendar: calendar)
+        return ReadingReminderOutlook(reminders: reminders, plans: plans, installed: Set(sections.keys),
+                                      calendar: calendar)
+            .line(now: now, calendar: calendar, locale: Locale(identifier: "en_GB"))
+    }
+
+    @Test func onWithNothingToRemindOfItSaysSo() {
+        let none = "There’s no reading plan to remind you of. Begin one on Home."
+        #expect(outlook([]) == none)
+        #expect(outlook([bible(done: 30)]) == none)
+        #expect(outlook([bible()], sections: [:])
+            == "Install your reading plan’s work again to be reminded of it.")
+    }
+
+    @Test func itSaysWhenTheNextComesUnlessThatIsToday() {
+        #expect(outlook([bible()]) == nil)
+        // The time has gone by today, or today's reading is done.
+        #expect(outlook([bible()], now: at(8)) == "The next reminder comes tomorrow.")
+        #expect(outlook([bible(done: 2, lastDone: at(5))]) == "The next reminder comes tomorrow.")
+        // By the date, with today and tomorrow read ahead: 15 Dec, a Tuesday.
+        func ahead(_ read: Set<Int>) -> ReadingPlan {
+            ReadingPlan(id: "1", name: "The Bible in a year", sourceID: 970, title: "The Holy Bible",
+                        first: 0, count: 90, days: 30, readDays: read, started: .distantPast, dayOne: at(0))
+        }
+        #expect(outlook([ahead([0, 1])]) == "The next reminder comes on Tuesday.")
+        #expect(outlook([ahead(Set(0..<7))])
+            == "You’ve read ahead. The reminder comes back when a day is unread.")
+    }
+
+    @Test func todaysReadingIsUnreadUntilItIsMarkedWhateverTheHour() {
+        #expect(ReadingReminderSchedule.isUnread([bible()], on: at(23), calendar: calendar))
+        #expect(!ReadingReminderSchedule.isUnread([bible(done: 2, lastDone: at(9))], on: at(23), calendar: calendar))
+        #expect(!ReadingReminderSchedule.isUnread([], on: at(6), calendar: calendar))
+    }
+
+    /// The reminders for `bible()` at `now`, put in `centre`.
+    private func put(_ plan: ReadingPlan, now: Date, in centre: FakeReminderCentre) async {
+        let reminders = ReadingReminderSchedule.reminders(plans: [plan], sections: [970: genesis], minutes: 420,
+                                                          now: now, calendar: calendar)
+        let unread = ReadingReminderSchedule.isUnread([plan], on: now, calendar: calendar)
+        await ReadingReminderScheduler.put(reminders, unreadToday: unread, in: centre)
+    }
+
+    /// Opening Council after the time, the day still unread, used to take
+    /// away the reminder just shown.
+    @Test func aReminderShownStaysUntilTheDayIsRead() async {
+        let centre = FakeReminderCentre(delivered: ["reading-reminder-2026-12-13", "something-else"])
+        await put(bible(), now: at(8), in: centre)
+        #expect(centre.delivered == ["reading-reminder-2026-12-13", "something-else"])
+        await put(bible(done: 2, lastDone: at(9)), now: at(9), in: centre)
+        #expect(centre.delivered == ["something-else"])
+    }
+
+    /// Taking away is finished after the call returns, so a reminder put
+    /// back under the same identifier must not be among those taken away.
+    @Test func aDayStillWantedIsReplacedNotTakenAway() async {
+        let centre = FakeReminderCentre(pending: ["reading-reminder-2026-12-12", "reading-reminder-2026-12-13",
+                                                  "something-else"])
+        await put(bible(), now: at(6), in: centre)
+        #expect(centre.removed == ["reading-reminder-2026-12-12"])
+        #expect(centre.pending == Set((13...19).map { "reading-reminder-2026-12-\($0)" } + ["something-else"]))
+        await ReadingReminderScheduler.put([], unreadToday: false, in: centre)
+        #expect(centre.pending == ["something-else"])
+    }
+
     @Test func portionsWithoutNumbersSayHowManyMore() {
         #expect(ReadingReminderSchedule.portionName(PortionTitle(titles: ["A", "B", "C"], portion: 0..<3))
             == "A and 2 more sections")
@@ -139,4 +209,25 @@ import Testing
         #expect(ReadingReminderSettings.isEnabled(suite.defaults))
         #expect(ReadingReminderSettings.minutes(suite.defaults) == 1275)
     }
+}
+
+/// A notification centre that only keeps lists.
+private final class FakeReminderCentre: ReminderCentre, @unchecked Sendable {
+    var pending: Set<String>
+    var delivered: Set<String>
+    var removed: Set<String> = []
+
+    init(pending: Set<String> = [], delivered: Set<String> = []) {
+        self.pending = pending
+        self.delivered = delivered
+    }
+
+    func pendingIdentifiers() async -> [String] { Array(pending) }
+    func deliveredIdentifiers() async -> [String] { Array(delivered) }
+    func removePending(_ identifiers: [String]) {
+        removed.formUnion(identifiers)
+        pending.subtract(identifiers)
+    }
+    func removeDelivered(_ identifiers: [String]) { delivered.subtract(identifiers) }
+    func add(_ reminder: ReadingReminder) async { pending.insert(reminder.identifier) }
 }
