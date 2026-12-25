@@ -773,7 +773,9 @@ only assert. The rights were never the problem; the transcription always was.
   transcription elsewhere only pointed to places to read; they are an older
   setting of the type and differ in wording. What the book itself misprints stays:
   "fraudently" (page 88), "of preparation or Justification" (32), "until the
-  bishop—of if he be absent" (248). Its joined ae and oe are written as two
+  bishop—of if he be absent" (248). The one exception is a footnote on page 103:
+  the book prints "Matth. iii. 18.", a verse that doesn't exist, and the library
+  has "Matth. iii. 8.", the verse on fruits worthy of penance. Its joined ae and oe are written as two
   letters, as the published text already did, and its 402 footnotes stand after
   their passage, each with the words it belongs to. **Vatican I** — **ingested
   2026-08-30** from English Wikisource, `ingest_wikisource.py`: the dogmatic
