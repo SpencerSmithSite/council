@@ -42,7 +42,7 @@ python3 tools/ingest_keil_delitzsch.py fetch && python3 tools/ingest_keil_delitz
 
 Stop if either `parse` prints "NOT the text that was checked": Wikisource has
 changed, and somebody has to look at what. `fetch` reads about 9,000 pages and
-150 MB of scans and waits when Wikimedia asks it to. Run it again if it stops;
+80 MB of scans and waits when Wikimedia asks it to. Run it again if it stops;
 it keeps what it has.
 
 ```bash
