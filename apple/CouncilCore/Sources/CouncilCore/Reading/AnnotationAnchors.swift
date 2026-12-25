@@ -62,7 +62,7 @@ public final class PassageAnchors {
     public let passage: SegmentedPassage
     private let units: [UInt16]
     private var lettersCache: Letters?
-    private var boundsCache: (starts: Set<Int>, ends: Set<Int>)?
+    private var spansCache: [Span]?
 
     public init(passage: SegmentedPassage, content: String) {
         self.passage = passage
@@ -95,7 +95,7 @@ public final class PassageAnchors {
         var found = byVerse(Self.verses(in: reference, title: title), start, end, pieces, exact: exact)
         if found == nil {
             if exact { return .inPlace }
-            found = search(oldStart: start, oldEnd: end, pieces).flatMap { snap($0.start, $0.end) }
+            found = search(oldStart: start, oldEnd: end, pieces)
         }
         guard let snapped = found else { return .lost }
         if snapped.start == start && snapped.end == end { return .inPlace }
@@ -180,21 +180,26 @@ public final class PassageAnchors {
         return letters
     }
 
-    /// Where each segment's letters begin and end, as letter indices.
-    private var bounds: (starts: Set<Int>, ends: Set<Int>) {
-        if let boundsCache { return boundsCache }
+    /// A segment that has letters: where its own begin and end, as letter
+    /// indices, and where it stands in the text.
+    private struct Span {
+        let first: Int
+        let last: Int
+        let start: Int
+        let end: Int
+    }
+
+    /// Every segment that has letters, in the order of the page.
+    private var spans: [Span] {
+        if let spansCache { return spansCache }
         let letters = all
-        var starts = Set<Int>()
-        var ends = Set<Int>()
-        for segment in passage.segments {
+        let spans = passage.segments.compactMap { segment -> Span? in
             let first = letters.countBefore(segment.start)
             let last = letters.countBefore(segment.end)
-            if last <= first { continue }
-            starts.insert(first)
-            ends.insert(last)
+            return last > first ? Span(first: first, last: last, start: segment.start, end: segment.end) : nil
         }
-        boundsCache = (starts, ends)
-        return (starts, ends)
+        spansCache = spans
+        return spans
     }
 
     // MARK: Verses
@@ -223,8 +228,7 @@ public final class PassageAnchors {
         if now == then { return place }
         if exact || !Self.reads(now, then) { return nil }
 
-        guard let region = search(oldStart: start, oldEnd: end, pieces),
-              let whole = snap(region.start, region.end),
+        guard let whole = search(oldStart: start, oldEnd: end, pieces),
               inPlace(whole.start, whole.end, pieces) else { return place }
         // Across only some of these verses, or past them. Not for a quote with
         // a gap whose verses have one too: between its pieces it may have
@@ -398,21 +402,70 @@ public final class PassageAnchors {
         return Self.fills(Letters(units, from: start, to: end).units, pieces)
     }
 
-    /// The quote found elsewhere in the passage, as UTF-16 offsets of its
-    /// first letter and just past its last. Candidates that begin and end on
-    /// segment boundaries win; then the nearest where the annotation used to
-    /// start and end; then the first found.
-    private func search(oldStart: Int, oldEnd: Int, _ pieces: [[UInt16]]) -> (start: Int, end: Int)? {
-        let letters = all
-        let hay = letters.units
-        let near = (letters.countBefore(oldStart), letters.countBefore(oldEnd))
+    /// A run of whole segments a quote may be on, as letter indices, and
+    /// whether the quote's words begin and end where theirs do.
+    private struct Place {
+        let start: Int
+        let end: Int
+        var opens = false
+        var closes = false
 
-        var candidates: [(Int, Int)] = []
+        var aligned: Bool { opens && closes }
+    }
+
+    /// The first segment that ends after the letter at `at`, or as many as
+    /// there are when none does.
+    private func segment(at: Int) -> Int {
+        let spans = self.spans
+        var low = 0
+        var high = spans.count
+        while low < high {
+            let mid = (low + high) >> 1
+            if spans[mid].last <= at { low = mid + 1 } else { high = mid }
+        }
+        return low
+    }
+
+    /// The letters `from..<to` as the segments they touch, or nil when they
+    /// touch none.
+    private func snapped(_ from: Int, _ to: Int) -> Place? {
+        let spans = self.spans
+        let first = segment(at: from)
+        var last = segment(at: to - 1)
+        if last == spans.count || spans[last].first >= to { last -= 1 }
+        if first > last { return nil }
+        return Place(start: spans[first].first, end: spans[last].last,
+                     opens: spans[first].first == from, closes: spans[last].last == to)
+    }
+
+    /// The segments the quote is on now, as `locate` stores them.
+    ///
+    /// Candidates that begin and end on segment boundaries win; then the
+    /// nearest the stored offsets; then the first found. The stored offsets do
+    /// nothing else. What the candidates are, and which are the better ones, is
+    /// read from the quote and the passage alone, and nearness is measured
+    /// between whole segments. So once a mark has been moved its own place is
+    /// at no distance, and looking again finds it there: the result is written
+    /// back, and may not wander or grow with each opening.
+    private func search(oldStart: Int, oldEnd: Int, _ pieces: [[UInt16]]) -> (start: Int, end: Int)? {
+        let near = (all.countBefore(oldStart), all.countBefore(oldEnd))
+        guard let found = nearest(whole(pieces), near) ?? inParts(pieces, near) else { return nil }
+        let spans = self.spans
+        return (spans[segment(at: found.start)].start, spans[segment(at: found.end - 1)].end)
+    }
+
+    /// Every place all of `pieces` stand unchanged and in order: the pieces
+    /// between the first and the last each at its earliest, and the last at any
+    /// later occurrence.
+    private func whole(_ pieces: [[UInt16]]) -> [Place] {
+        let hay = all.units
         let first = pieces[0]
         let last = pieces[pieces.count - 1]
+        let lasts = pieces.count == 1 ? [] : Self.occurrences(hay, last)
+        var found: [Place] = []
         for at in Self.occurrences(hay, first) {
             if pieces.count == 1 {
-                candidates.append((at, at + last.count))
+                if let place = snapped(at, at + last.count) { found.append(place) }
                 continue
             }
             var end = at + first.count
@@ -426,84 +479,167 @@ public final class PassageAnchors {
                 end = next + piece.count
             }
             if !fits { continue }
-            for lastAt in Self.occurrences(hay, last) where lastAt >= end {
-                candidates.append((at, lastAt + last.count))
+            for lastAt in lasts where lastAt >= end {
+                if let place = snapped(at, lastAt + last.count) { found.append(place) }
             }
         }
-
-        if let best = self.best(candidates, near) {
-            return (letters.at[best.0], letters.at[best.1 - 1] + 1)
-        }
-        return searchEdges(near, pieces)
+        return found
     }
 
-    private func best(_ candidates: [(Int, Int)], _ near: (Int, Int)) -> (Int, Int)? {
-        let (starts, ends) = bounds
-        var best: (Int, Int)?
-        var bestAligned = false
+    /// Of `places`, the one `search` describes, the first of two as near.
+    private func nearest(_ places: [Place], _ near: (Int, Int)) -> Place? {
+        var best: Place?
         var bestDistance = 0
-        for candidate in candidates {
-            let aligned = starts.contains(candidate.0) && ends.contains(candidate.1)
-            let distance = abs(candidate.0 - near.0) + abs(candidate.1 - near.1)
-            if best == nil || (aligned && !bestAligned)
-                || (aligned == bestAligned && distance < bestDistance) {
-                best = candidate
-                bestAligned = aligned
-                bestDistance = distance
-            }
+        for place in places {
+            let distance = abs(place.start - near.0) + abs(place.end - near.1)
+            if let best, best.aligned && !place.aligned
+                || best.aligned == place.aligned && distance >= bestDistance { continue }
+            best = place
+            bestDistance = distance
         }
         return best
     }
 
-    /// The quote found by its opening and closing letters, for text whose
-    /// words were corrected inside the quote itself. See the README's rule 6.
-    /// A quote with a gap leaves out what was skipped, so the most it spans is
-    /// judged by the letters its old offsets took in, if that is more.
-    private func searchEdges(_ near: (Int, Int), _ pieces: [[UInt16]]) -> (start: Int, end: Int)? {
-        let letters = all
-        let hay = letters.units
-        let length = pieces.reduce(0) { $0 + $1.count }
-        let span = pieces.count > 1 ? max(length, near.1 - near.0) : length
+    /// The quote found by what is left of it, for text whose words were
+    /// corrected inside the quote itself. See the README's rule 6.
+    ///
+    /// A quote with a gap is looked for by its first piece and its last, each
+    /// by itself, and the mark runs from the one to the other. What was skipped
+    /// isn't in the quote, so how far apart they may be is judged by the
+    /// letters the mark took in before: twice as many at most. Failing that,
+    /// the mark keeps its length, measured from the one that was found. Measured
+    /// in whole segments, so it comes to the same place the next time; and
+    /// where the mark already stands on one of these places, it stays.
+    private func inParts(_ pieces: [[UInt16]], _ near: (Int, Int)) -> Place? {
         let firstPiece = pieces[0]
         let lastPiece = pieces[pieces.count - 1]
-        let edge = Self.edgeLength(length)
-        let head = Array(firstPiece.prefix(edge))
-        let tail = Array(lastPiece.suffix(edge))
+        if pieces.count == 1 { return nearest(places(of: firstPiece), near) }
+        let firsts = places(of: firstPiece)
+        let lasts = places(of: lastPiece)
+        let before = near.1 - near.0
+        let most = 2 * max(before, pieces.reduce(0) { $0 + $1.count })
+        var across: [Place] = []
+        for first in firsts {
+            for last in lasts where last.start >= first.start && last.end >= first.end
+                && last.end - first.start <= most {
+                across.append(Place(start: first.start, end: last.end))
+            }
+        }
+        var alone: [Place]
+        if lasts.isEmpty || (!firsts.isEmpty && firstPiece.count >= lastPiece.count) {
+            alone = firsts.compactMap { snapped($0.start, max($0.end, clamped($0.start + before))) }
+        } else {
+            alone = lasts.compactMap { snapped(min($0.start, clamped($0.end - before)), $0.end) }
+        }
+        // Whether the end counted from its length meets a segment's is chance.
+        alone = alone.map { Place(start: $0.start, end: $0.end) }
+        if let same = (across + alone).first(where: { $0.start == near.0 && $0.end == near.1 }) { return same }
+        return nearest(across.isEmpty ? alone : across, near)
+    }
 
+    /// Everywhere `piece` may stand now: where all of it does; or else where
+    /// its first and last few dozen letters do, half to twice its length apart;
+    /// or else the segments one of those is on, with as many more as have the
+    /// rest of the piece. A place found by one end takes in nothing else.
+    private func places(of piece: [UInt16]) -> [Place] {
+        let whole = self.whole([piece])
+        if !whole.isEmpty { return whole }
+        let edge = Self.edgeLength(piece.count)
+        if piece.count <= edge { return [] }
+        let hay = all.units
+        let head = Array(piece.prefix(edge))
+        let tail = Array(piece.suffix(edge))
         let heads = Self.occurrences(hay, head)
         let tails = Self.occurrences(hay, tail)
-        var pairs: [(Int, Int)] = []
+        var pairs: [Place] = []
         for headAt in heads {
             for tailAt in tails where tailAt >= headAt {
-                let end = tailAt + tail.count
-                let found = end - headAt
-                if found * 2 >= length && found <= span * 2 {
-                    pairs.append((headAt, end))
+                let found = tailAt + edge - headAt
+                if found * 2 >= piece.count, found <= piece.count * 2,
+                   let place = snapped(headAt, tailAt + edge) {
+                    pairs.append(place)
                 }
             }
         }
-        var chosen = best(pairs, near)
-        if chosen == nil {
-            chosen = best(heads.map { ($0, min($0 + span, hay.count)) }, near)
+        if !pairs.isEmpty { return pairs }
+
+        // One end alone. If the other end's letters are there too, only
+        // corrected, that is where the piece is, unless another place has more
+        // of it: a note names the words it belongs to, and those can be the
+        // piece's own first.
+        var corrected: [Place] = []
+        var most = 0
+        var mostCorrected = 0
+        func check(_ place: Place, _ other: [UInt16], _ from: Int, _ to: Int) {
+            let has = Self.shared(piece[...], hay[place.start..<place.end])
+            most = max(most, has)
+            if has * 2 >= piece.count - 2 && hasNearly(other, from, to) {
+                corrected.append(place)
+                mostCorrected = max(mostCorrected, has)
+            }
         }
-        if chosen == nil {
-            chosen = best(tails.map { (max($0 + tail.count - span, 0), $0 + tail.count) }, near)
+        var opened: [Place] = []
+        for at in heads {
+            let to = clamped(at + piece.count)
+            guard let place = grown(piece, at, to, forward: true) else { continue }
+            opened.append(place)
+            check(place, tail, at + edge, to)
         }
-        guard let chosen else { return nil }
-        return (letters.at[chosen.0], letters.at[chosen.1 - 1] + 1)
+        var closed: [Place] = []
+        for at in tails {
+            let from = clamped(at + edge - piece.count)
+            guard let place = grown(piece, from, at + edge, forward: false) else { continue }
+            closed.append(place)
+            check(place, head, from, at)
+        }
+        if !corrected.isEmpty && mostCorrected == most { return corrected }
+        // Otherwise the piece has been taken apart. A scan runs a
+        // page's footnotes into its paragraphs, and a correction moves them to
+        // the end of the passage. So what comes first in the passage is the
+        // text and what comes after it the note, whichever is longer.
+        guard let firstTail = tails.first else { return opened }
+        guard let firstHead = heads.first else { return closed }
+        return firstHead < firstTail ? opened : closed
     }
 
-    /// `start..<end` widened to the segments it touches: from the first one's
-    /// start to the last one's end.
-    private func snap(_ start: Int, _ end: Int) -> (start: Int, end: Int)? {
-        var first: PassageSegment?
-        var last: PassageSegment?
-        for segment in passage.segments where segment.overlaps(start, end) {
-            if first == nil { first = segment }
-            last = segment
+    /// `at`, or as near it as the passage's letters go.
+    private func clamped(_ at: Int) -> Int { min(max(at, 0), all.count) }
+
+    /// Whether `letters` stand somewhere in `from..<to` but for corrections:
+    /// half of their runs of three letters within twice their length.
+    private func hasNearly(_ letters: [UInt16], _ from: Int, _ to: Int) -> Bool {
+        let hay = all.units
+        var at = from
+        while at < to {
+            let end = at + letters.count * 2
+            if Self.sharesHalf(letters[...], hay[at..<min(end, to)]) { return true }
+            if end >= to { break }
+            at += letters.count
         }
-        guard let first, let last else { return nil }
-        return (first.start, last.end)
+        return false
+    }
+
+    /// The segments of `from..<to` that `piece` is on, given that it is on the
+    /// first of them (`forward`) or on the last: as far as the furthest one with
+    /// half its runs of three letters in what the ones before leave of the
+    /// piece.
+    private func grown(_ piece: [UInt16], _ from: Int, _ to: Int, forward: Bool) -> Place? {
+        guard let reach = snapped(from, to) else { return nil }
+        let hay = all.units
+        let spans = self.spans
+        let first = segment(at: from)
+        let last = segment(at: reach.end - 1)
+        var edge = forward ? first : last
+        var had = 0
+        for i in stride(from: edge, through: forward ? last : first, by: forward ? 1 : -1) {
+            let has = Self.shared(forward ? hay[from..<spans[i].last] : hay[spans[i].first..<to], piece[...])
+            let most = min(spans[i].last - spans[i].first - 2, piece.count - 2 - had)
+            if most > 0 && (has - had) * 2 >= most { edge = i }
+            had = has
+        }
+        return forward
+            ? Place(start: reach.start, end: spans[edge].last, opens: reach.opens)
+            : Place(start: spans[edge].first, end: reach.end, closes: reach.closes)
     }
 }
 

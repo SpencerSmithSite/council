@@ -116,26 +116,70 @@ passage), and `result` one of
    in the whole passage: for each occurrence of the first piece, the middle
    pieces each at their earliest after the previous one, then every occurrence
    of the last piece at or after that (for one piece, just the piece itself).
-   A candidate is *aligned* when its first letter is the first letter of some
-   segment and its end is the end of some segment's letters (segments with no
-   letters are skipped). With `near` = the number of letters before the stored
+   Each is *snapped* to the segments it touches, from the first letter of the first
+   to the last letter of the last, and is *aligned* when that adds no letter to it.
+   Segments with no letters are skipped throughout, and a candidate that touches
+   none is dropped. With `near` = the number of letters before the stored
    `start` and before the stored `end`, the best candidate is aligned if any
-   is, then has the smallest `|start − near.start| + |end − near.end|`, the
-   first in collection order winning ties.
-6. **Edges.** With no candidate, take `edge` = 32 when the quote has 64
-   letters or more, else half its letters (rounded down) but at least 12.
-   `span` is the quote's letters, or for a quote of more than one piece the
-   letters between the stored `start` and `end` (`near.end − near.start`) if that
-   is more, since the quote leaves out what was skipped.
-   `head` is the first `edge` letters of the first piece (all of it if
-   shorter) and `tail` the last `edge` of the last piece. Pairs
-   of a head occurrence and a tail occurrence at or after it, spanning between
-   half the quote's total letters and twice `span`, are candidates chosen between
-   as in 5. If there are none, each head occurrence with the end `span` letters later (capped at the
-   passage's letters) is; failing that, each tail occurrence with the start
-   `span` letters earlier (floored at 0). Nothing found: `lost`. Collection
-   order: heads outer, tails inner.
-7. **Snap.** The letter range becomes UTF-16 offsets (first letter's offset,
-   one past the last letter's), then the first and last segments overlapping
-   it give `[first.start, last.end]`. None: `lost`. Equal to the stored
-   offsets: `inPlace`.
+   is, then has the smallest `|start − near.start| + |end − near.end|`, as
+   snapped, the first in collection order winning ties.
+
+   The stored offsets choose between candidates here and in rule 6, and do nothing
+   else but set the length of a mark with a gap. The result is written back, so it
+   has to be the result again the next time: a snapped candidate at the stored
+   offsets is at no distance, and nothing else about the candidates has changed.
+6. **Edges.** With no candidate, look for pieces by themselves. A piece's *places*
+   are the first of these that gives any:
+   - Its occurrences, as in rule 5.
+   - With `edge` = 32 when the piece has 64 letters or more, else half its letters
+     (rounded down) but at least 12; `head` its first `edge` letters and `tail` its
+     last (no places if it has no more than `edge`): pairs of a head occurrence and
+     a tail occurrence at or after it, spanning between half and twice the piece's
+     letters. Heads outer, tails inner; snapped, with *aligned* as in rule 5.
+   - Each head occurrence with the segments the piece still covers from there, and
+     each tail occurrence the same way backwards, neither aligned. The *reach* is
+     as many letters as the piece has, from the head's first letter on or back from
+     the tail's last (cut at the passage's letters). Go through the segments the
+     reach touches, away from the head or tail, starting with its own. With `had`
+     the `shared` (rule 4) of the piece and the letters from the head's first (or
+     back from the tail's last) through the segment before, 0 at first, and `has`
+     the same through this one, whole: it is covered when `most > 0` and
+     `2·(has − had) >= most`, `most` being the smaller of the segment's letters and
+     the piece's letters less `had`, each less 2. The place runs from the head's or
+     tail's own segment through the furthest covered one.
+
+     Of these places the ones to use are those where the piece stands *corrected*:
+     the place has at least half of the piece's runs (`2·shared >= piece − 2`), and
+     some stretch of the reach beyond the edge that was found has at least half of
+     the other edge's (`tail`'s for a head's place). The stretches are `2·edge`
+     letters long and begin `edge` apart, the last one cut at the reach's end. Heads'
+     places first, then tails'. But if any other of these places has more of the piece's
+     runs than every corrected one, none counts as corrected: a note names the
+     words it belongs to, and those can be the piece's own first.
+
+     With none corrected, the piece has been taken apart, and its parts stand in
+     different places. Then the places are the heads' if there are no tails or the
+     first head occurrence comes before the first tail's, and else the tails'. A
+     scan runs a page's footnotes into its paragraphs, and a correction moves them
+     to the end of the passage; so what comes first is the text, however long the
+     note is, and wherever the mark was before.
+
+   For a quote of one piece, the best of its places by rule 5's choice. For a quote
+   with a gap, take the places of its first piece and of its last:
+   - `before` is `near.end − near.start`. Each pair of a first and a last that
+     neither begins nor ends before it, spanning no more than twice `before` or
+     twice the quote's letters, whichever is more, gives a candidate from the
+     first's start to the last's end (firsts outer, lasts inner).
+   - The longer of the two pieces, the first if they are as long, or the one that
+     has places if only one does, also gives candidates alone: from each first's
+     start through the later of its end and `before` letters on, or to each last's
+     end from the earlier of its start and `before` letters back (cut at the
+     passage's letters), snapped. Counted from the segment's edge and not from the
+     words, so that the mark doesn't grow each time.
+   - A candidate of either kind at the stored offsets is the result. Otherwise the
+     best of the first kind, or if there are none of the second, by rule 5's choice.
+     Neither kind is aligned: where the counted end falls is chance.
+
+   Nothing found: `lost`.
+7. **Offsets.** The result is `[start of its first segment, end of its last]`.
+   Equal to the stored offsets: `inPlace`.

@@ -30,6 +30,8 @@
 /// held to `shared/golden/anchors/anchors.json`.
 library;
 
+import 'dart:math';
+
 import '../services/annotation_service.dart';
 import 'passage_segments.dart';
 
@@ -118,6 +120,18 @@ class _Letters {
     }
     return low;
   }
+}
+
+/// A run of whole segments a quote may be on, as letter indices, and whether
+/// the quote's words begin and end where theirs do.
+class _Place {
+  final int start;
+  final int end;
+  final bool opens;
+  final bool closes;
+  const _Place(this.start, this.end, {this.opens = false, this.closes = false});
+
+  bool get aligned => opens && closes;
 }
 
 /// Whether a UTF-16 code unit is kept for comparison.
@@ -343,9 +357,7 @@ class PassageAnchors {
         _byVerse(_versesIn(reference, title), start, end, pieces, exact: exact);
     if (snapped == null) {
       if (exact) return const AnchorInPlace();
-      final region = _search(start, end, pieces);
-      if (region == null) return const AnchorLost();
-      snapped = _snap(region.$1, region.$2);
+      snapped = _search(start, end, pieces);
     }
     if (snapped == null) return const AnchorLost();
     if (snapped.$1 == start && snapped.$2 == end) return const AnchorInPlace();
@@ -400,8 +412,7 @@ class PassageAnchors {
     if (now.length == then.length && _matchesAt(now, then, 0)) return place;
     if (exact || !_reads(now, then)) return null;
 
-    final region = _search(start, end, pieces);
-    final whole = region == null ? null : _snap(region.$1, region.$2);
+    final whole = _search(start, end, pieces);
     if (whole == null || !_inPlace(whole.$1, whole.$2, pieces)) return place;
     // Across only some of these verses, or past them. Not for a quote with a
     // gap whose verses have one too: between its pieces it may have stretched
@@ -412,42 +423,81 @@ class PassageAnchors {
     return _readsClosely(now, then) ? place : whole;
   }
 
-  /// Where each segment's letters begin and end, as letter indices: the
-  /// places a quote of whole segments starts and stops.
-  (Set<int>, Set<int>) get _bounds => _boundsCache ??= () {
-        final letters = _all;
-        final starts = <int>{};
-        final ends = <int>{};
-        for (final segment in passage.segments) {
-          final first = letters.countBefore(segment.start);
-          final last = letters.countBefore(segment.end);
-          if (last <= first) continue;
-          starts.add(first);
-          ends.add(last);
-        }
-        return (starts, ends);
-      }();
-  (Set<int>, Set<int>)? _boundsCache;
+  /// Each segment that has letters, as letter indices: where its own begin and
+  /// where they end, in the order of the page.
+  List<(int, int)> get _spans => _spansCache ??= [
+        for (final segment in _lettered)
+          (_all.countBefore(segment.start), _all.countBefore(segment.end)),
+      ];
+  List<(int, int)>? _spansCache;
 
-  /// The quote found elsewhere in the passage, as UTF-16 offsets of its first
-  /// letter and just past its last.
+  /// The segments that have letters.
+  late final List<PassageSegment> _lettered = [
+    for (final segment in passage.segments)
+      if (_all.countBefore(segment.start) < _all.countBefore(segment.end))
+        segment,
+  ];
+
+  /// The first segment that ends after the letter at [at], or as many as there
+  /// are when none does.
+  int _segmentAt(int at) {
+    var low = 0;
+    var high = _spans.length;
+    while (low < high) {
+      final mid = (low + high) >> 1;
+      if (_spans[mid].$2 <= at) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    return low;
+  }
+
+  /// The letters [from]–[to] as the segments they touch, or null when they
+  /// touch none.
+  _Place? _place(int from, int to) {
+    final first = _segmentAt(from);
+    var last = _segmentAt(to - 1);
+    if (last == _spans.length || _spans[last].$1 >= to) last--;
+    if (first > last) return null;
+    return _Place(_spans[first].$1, _spans[last].$2,
+        opens: _spans[first].$1 == from, closes: _spans[last].$2 == to);
+  }
+
+  /// The segments the quote is on now, as [locate] stores them.
   ///
   /// Every place the pieces occur in order is a candidate. One that begins
   /// where a segment's words begin and ends where a segment's words end is
   /// preferred to one that doesn't: a highlight is whole segments, so a short
   /// quote ("John 12:36-41") is the citation that stands alone, not those
-  /// words in the middle of a sentence. Of those left, the one nearest where
-  /// the annotation used to start and end wins, the earlier of two as near.
+  /// words in the middle of a sentence. Of those left, the one nearest the
+  /// stored offsets wins ([_nearest]).
+  ///
+  /// The stored offsets do nothing else. What the candidates are, and which are
+  /// the better ones, is read from the quote and the passage alone, and
+  /// nearness is measured between whole segments. So once a mark has been moved
+  /// its own place is at no distance, and looking again finds it there: the
+  /// result is written back, and may not wander or grow with each opening.
   (int, int)? _search(int oldStart, int oldEnd, List<List<int>> pieces) {
-    final letters = _all;
-    final hay = letters.units;
-    final near = (letters.countBefore(oldStart), letters.countBefore(oldEnd));
+    final near = (_all.countBefore(oldStart), _all.countBefore(oldEnd));
+    final place = _nearest(_whole(pieces), near) ?? _inParts(pieces, near);
+    if (place == null) return null;
+    return (
+      _lettered[_segmentAt(place.start)].start,
+      _lettered[_segmentAt(place.end - 1)].end,
+    );
+  }
 
-    final candidates = <(int, int)>[];
+  /// Every place all of [pieces] stand unchanged and in order.
+  List<_Place> _whole(List<List<int>> pieces) {
+    final hay = _all.units;
     final last = pieces.last;
+    final lasts = pieces.length == 1 ? const <int>[] : _occurrences(hay, last);
+    final found = <_Place?>[];
     for (final at in _occurrences(hay, pieces.first)) {
       if (pieces.length == 1) {
-        candidates.add((at, at + last.length));
+        found.add(_place(at, at + last.length));
         continue;
       }
       // The pieces between the first and the last, each at its earliest. The
@@ -463,105 +513,173 @@ class PassageAnchors {
         end = next + piece.length;
       }
       if (end < 0) continue;
-      for (final lastAt in _occurrences(hay, last)) {
-        if (lastAt >= end) candidates.add((at, lastAt + last.length));
+      for (final lastAt in lasts) {
+        if (lastAt >= end) found.add(_place(at, lastAt + last.length));
       }
     }
-
-    final best = _best(candidates, near);
-    if (best != null) return (letters.at[best.$1], letters.at[best.$2 - 1] + 1);
-    return _searchEdges(near, pieces);
+    return found.nonNulls.toList();
   }
 
-  /// Of [candidates] (letter ranges), the one [_search] describes.
-  (int, int)? _best(List<(int, int)> candidates, (int, int) near) {
-    if (candidates.isEmpty) return null;
-    final (starts, ends) = _bounds;
-    (int, int)? best;
-    var bestAligned = false;
+  /// Of [places], the one [_search] describes, the first of two as near.
+  _Place? _nearest(List<_Place> places, (int, int) near) {
+    _Place? best;
     var bestDistance = 0;
-    for (final candidate in candidates) {
-      final aligned =
-          starts.contains(candidate.$1) && ends.contains(candidate.$2);
+    for (final place in places) {
       final distance =
-          (candidate.$1 - near.$1).abs() + (candidate.$2 - near.$2).abs();
+          (place.start - near.$1).abs() + (place.end - near.$2).abs();
       if (best == null ||
-          (aligned && !bestAligned) ||
-          (aligned == bestAligned && distance < bestDistance)) {
-        best = candidate;
-        bestAligned = aligned;
+          (place.aligned && !best.aligned) ||
+          (place.aligned == best.aligned && distance < bestDistance)) {
+        best = place;
         bestDistance = distance;
       }
     }
     return best;
   }
 
-  /// The quote found by its opening and closing letters, for text whose words
-  /// were corrected inside the quote itself.
+  /// The quote found by what is left of it, for text whose words were
+  /// corrected inside the quote itself.
   ///
-  /// Every opening followed by a closing is a candidate, chosen between as
-  /// [_search] chooses, so long as it spans between half and twice the quote's
-  /// letters; anything else is something else that happens to start or end
-  /// the same way. With no such pair, an opening alone, or failing that a
-  /// closing alone, is taken and the other end put the quote's length away.
-  ///
-  /// A quote with a gap leaves out what was skipped, so the most it spans is
-  /// judged by the letters its old offsets took in, if that is more.
-  (int, int)? _searchEdges((int, int) near, List<List<int>> pieces) {
-    final letters = _all;
-    final hay = letters.units;
+  /// A quote with a gap is looked for by its first piece and its last, each by
+  /// itself ([_placesOf]), and the mark runs from the one to the other. What
+  /// was skipped isn't in the quote, so how far apart they may be is judged by
+  /// the letters the mark took in before: twice as many at most. Failing that,
+  /// the mark keeps its length, measured from the one that was found. Measured
+  /// in whole segments, so it comes to the same place the next time; and where
+  /// the mark already stands on one of these places, it stays.
+  _Place? _inParts(List<List<int>> pieces, (int, int) near) {
+    if (pieces.length == 1) return _nearest(_placesOf(pieces.single), near);
+    final firsts = _placesOf(pieces.first);
+    final lasts = _placesOf(pieces.last);
     final length = pieces.fold<int>(0, (sum, piece) => sum + piece.length);
     final before = near.$2 - near.$1;
-    final span = pieces.length > 1 && before > length ? before : length;
-    final firstPiece = pieces.first;
-    final lastPiece = pieces.last;
-    final edge = _edgeLength(length);
-    final head = firstPiece.sublist(
-        0, firstPiece.length < edge ? firstPiece.length : edge);
-    final tail = lastPiece.sublist(
-        lastPiece.length - (lastPiece.length < edge ? lastPiece.length : edge));
-
-    final heads = _occurrences(hay, head);
-    final tails = _occurrences(hay, tail);
-    final pairs = <(int, int)>[];
-    for (final headAt in heads) {
-      for (final tailAt in tails) {
-        final end = tailAt + tail.length;
-        if (tailAt < headAt) continue;
-        final found = end - headAt;
-        if (found * 2 >= length && found <= span * 2) {
-          pairs.add((headAt, end));
-        }
-      }
+    final most = 2 * max(before, length);
+    final across = [
+      for (final first in firsts)
+        for (final last in lasts)
+          if (last.start >= first.start &&
+              last.end >= first.end &&
+              last.end - first.start <= most)
+            _Place(first.start, last.end),
+    ];
+    final byFirst = lasts.isEmpty ||
+        (firsts.isNotEmpty && pieces.first.length >= pieces.last.length);
+    final alone = [
+      for (final first in byFirst ? firsts : const <_Place>[])
+        _place(first.start, max(first.end, _clamped(first.start + before))),
+      for (final last in byFirst ? const <_Place>[] : lasts)
+        _place(min(last.start, _clamped(last.end - before)), last.end),
+    ].nonNulls.map((p) => _Place(p.start, p.end)).toList();
+    for (final place in [...across, ...alone]) {
+      if (place.start == near.$1 && place.end == near.$2) return place;
     }
-    var best = _best(pairs, near);
-    best ??= _best([
-      for (final headAt in heads)
-        (headAt, headAt + span > hay.length ? hay.length : headAt + span)
-    ], near);
-    best ??= _best([
-      for (final tailAt in tails)
-        (
-          tailAt + tail.length - span < 0 ? 0 : tailAt + tail.length - span,
-          tailAt + tail.length
-        )
-    ], near);
-    if (best == null) return null;
-    return (letters.at[best.$1], letters.at[best.$2 - 1] + 1);
+    return _nearest(across.isEmpty ? alone : across, near);
   }
 
-  /// [start]–[end] widened to the segments it touches, as a selection of them
-  /// would be stored: from the first one's start to the last one's end.
-  (int, int)? _snap(int start, int end) {
-    PassageSegment? first;
-    PassageSegment? last;
-    for (final segment in passage.segments) {
-      if (!segment.overlaps(start, end)) continue;
-      first ??= segment;
-      last = segment;
+  /// Everywhere [piece] may stand now: where all of it does; or else where its
+  /// first and last few dozen letters do, half to twice its length apart; or
+  /// else the segments one of those is on, with as many more as have the rest
+  /// of the piece ([_grown]). A place found by one end takes in nothing else.
+  List<_Place> _placesOf(List<int> piece) {
+    final whole = _whole([piece]);
+    if (whole.isNotEmpty) return whole;
+    final edge = _edgeLength(piece.length);
+    if (piece.length <= edge) return const [];
+    final hay = _all.units;
+    final head = piece.sublist(0, edge);
+    final tail = piece.sublist(piece.length - edge);
+    final heads = _occurrences(hay, head);
+    final tails = _occurrences(hay, tail);
+    final pairs = [
+      for (final headAt in heads)
+        for (final tailAt in tails)
+          if (tailAt >= headAt &&
+              (tailAt + edge - headAt) * 2 >= piece.length &&
+              tailAt + edge - headAt <= piece.length * 2)
+            _place(headAt, tailAt + edge),
+    ].nonNulls.toList();
+    if (pairs.isNotEmpty) return pairs;
+
+    // One end alone. If the other end's letters are there too, only corrected,
+    // that is where the piece is, unless another place has more of it: a note
+    // names the words it belongs to, and those can be the piece's own first.
+    final corrected = <_Place>[];
+    final opened = <_Place>[];
+    final closed = <_Place>[];
+    var most = 0;
+    var mostCorrected = 0;
+    void add(
+        List<_Place> places, _Place? place, List<int> other, int from, int to) {
+      if (place == null) return;
+      places.add(place);
+      final has = _shared(piece, hay.sublist(place.start, place.end));
+      most = max(most, has);
+      if (has * 2 >= piece.length - 2 && _hasNearly(other, from, to)) {
+        corrected.add(place);
+        mostCorrected = max(mostCorrected, has);
+      }
     }
-    if (first == null || last == null) return null;
-    return (first.start, last.end);
+
+    for (final at in heads) {
+      final to = _clamped(at + piece.length);
+      add(opened, _grown(piece, at, to, forward: true), tail, at + edge, to);
+    }
+    for (final at in tails) {
+      final from = _clamped(at + edge - piece.length);
+      add(closed, _grown(piece, from, at + edge, forward: false), head, from,
+          at);
+    }
+    if (corrected.isNotEmpty && mostCorrected == most) return corrected;
+    // Otherwise the piece has been taken apart. A scan runs a page's
+    // footnotes into its paragraphs, and a correction moves them to the end of
+    // the passage. So what comes first in the passage is the text and what comes
+    // after it the note, whichever is longer.
+    final opens =
+        tails.isEmpty || (heads.isNotEmpty && heads.first < tails.first);
+    return opens ? opened : closed;
+  }
+
+  /// [at], or as near it as the passage's letters go.
+  int _clamped(int at) => at.clamp(0, _all.length);
+
+  /// Whether [letters] stand somewhere in [from]–[to] but for corrections: half
+  /// of their runs of three letters within twice their length.
+  bool _hasNearly(List<int> letters, int from, int to) {
+    final hay = _all.units;
+    for (var at = from; at < to; at += letters.length) {
+      final end = at + letters.length * 2;
+      if (_sharesHalf(letters, hay.sublist(at, min(end, to)))) {
+        return true;
+      }
+      if (end >= to) break;
+    }
+    return false;
+  }
+
+  /// The segments of [from]–[to] that [piece] is on, given that it is on the
+  /// first of them ([forward]) or on the last: as far as the furthest one with
+  /// half its runs of three letters in what the ones before leave of the piece.
+  _Place? _grown(List<int> piece, int from, int to, {required bool forward}) {
+    final hay = _all.units;
+    final reach = _place(from, to);
+    if (reach == null) return null;
+    final first = _segmentAt(from);
+    final last = _segmentAt(reach.end - 1);
+    var edge = forward ? first : last;
+    var had = 0;
+    for (var i = edge; i >= first && i <= last; i += forward ? 1 : -1) {
+      final has = forward
+          ? _shared(hay.sublist(from, _spans[i].$2), piece)
+          : _shared(hay.sublist(_spans[i].$1, to), piece);
+      final length = _spans[i].$2 - _spans[i].$1 - 2;
+      final left = piece.length - 2 - had;
+      final most = min(length, left);
+      if (most > 0 && (has - had) * 2 >= most) edge = i;
+      had = has;
+    }
+    return forward
+        ? _Place(reach.start, _spans[edge].$2, opens: reach.opens)
+        : _Place(_spans[edge].$1, reach.end, closes: reach.closes);
   }
 }
 

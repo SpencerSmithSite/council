@@ -2689,7 +2689,10 @@
           "start": 2138,
           "end": 2385,
           "quote": "May Your will be accomplished. As it is Heaven, so may it be on Earth. (Matthew 6:10)\n\n… Truly, God's good and gracious will is accomplished without our prayer. But we pray in this request that is accomplished among us as well.",
-          "result": "lost"
+          "result": [
+            2138,
+            2391
+          ]
         },
         {
           "start": 2225,
@@ -5722,6 +5725,150 @@
           "result": [
             7,
             13
+          ]
+        }
+      ]
+    },
+    {
+      "id": "edges-footnote-taken-from-the-front",
+      "why": "The marked paragraph began with a footnote the scan had put there. The note now stands after the passage, and the paragraph is joined to the one before it. The mark is where its closing words are, since they come first.",
+      "content": "In many churches there are certain gains called Turnorum lucra, which are divided among the canons ; and whereas in divers churches these customs are known to have grown up, the holy Synod doth reject and abolish them as corrupt and scandalous.\n\nBishops shall see that this decree is observed in every place.\n\nNotes\n\ncalled Turnorum lucra — Perquisites arising from presentations attached to the office of Hebdomadarius.",
+      "annotations": [
+        {
+          "start": 106,
+          "end": 327,
+          "quote": "* Perquisites arising from presentations attached to the office of Hebdomadarius. whereas in divers churches these customs are known to have grown up, the holy Synod doth reject and abolish them as corrupt and scandalous.",
+          "result": [
+            0,
+            244
+          ]
+        }
+      ]
+    },
+    {
+      "id": "edges-footnote-taken-from-the-end",
+      "why": "The marked paragraph ended with a footnote, which now stands after the passage. The mark is where its opening words are, and takes in none of the paragraphs that follow.",
+      "content": "whereas in divers churches these customs are known to have grown up, the holy Synod doth reject and abolish them as corrupt and scandalous. So it was decreed.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nNotes\n\ncalled Turnorum lucra — Perquisites arising from presentations attached to the office of Hebdomadarius.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 221,
+          "quote": "whereas in divers churches these customs are known to have grown up, the holy Synod doth reject and abolish them as corrupt and scandalous. * Perquisites arising from presentations attached to the office of Hebdomadarius.",
+          "result": [
+            0,
+            158
+          ]
+        }
+      ]
+    },
+    {
+      "id": "edges-footnote-longer-than-its-paragraph",
+      "why": "The footnote taken from the end is longer than the paragraph, so more of the quote is in the note. The paragraph comes first, and the mark stays there.",
+      "content": "Such customs the holy Synod doth reject and abolish. So it was decreed.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nNotes\n\ncalled Turnorum lucra — Perquisites arising from presentations attached to the office of Hebdomadarius, and from the fruits of a vacant benefice.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 176,
+          "quote": "Such customs the holy Synod doth reject and abolish. * Perquisites arising from presentations attached to the office of Hebdomadarius, and from the fruits of a vacant benefice.",
+          "result": [
+            0,
+            71
+          ]
+        }
+      ]
+    },
+    {
+      "id": "edges-footnote-longer-and-paragraph-joined",
+      "why": "The same, and the paragraph is joined to the one before it, so its opening words don't begin a paragraph either.",
+      "content": "In many churches there are certain gains. Such customs the holy Synod doth reject and abolish. So it was decreed.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nNotes\n\ncalled Turnorum lucra — Perquisites arising from presentations attached to the office of Hebdomadarius, and from the fruits of a vacant benefice.",
+      "annotations": [
+        {
+          "start": 44,
+          "end": 220,
+          "quote": "Such customs the holy Synod doth reject and abolish. * Perquisites arising from presentations attached to the office of Hebdomadarius, and from the fruits of a vacant benefice.",
+          "result": [
+            0,
+            113
+          ]
+        }
+      ]
+    },
+    {
+      "id": "edges-footnote-in-a-longer-text",
+      "why": "A footnote taken from the front, with much text put in before the paragraph and nothing after it. The old place is far from the paragraph, and the mark takes in none of what was put in.",
+      "content": "Bishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nBishops shall see that this decree is observed in every place.\n\nIn many churches there are certain gains ; and whereas in divers churches these customs are known to have grown up, the holy Synod doth reject and abolish them as corrupt and scandalous. So it was decreed.\n\nNotes\n\ncalled Turnorum lucra — Perquisites arising from presentations attached to the office of Hebdomadarius.",
+      "annotations": [
+        {
+          "start": 40,
+          "end": 261,
+          "quote": "* Perquisites arising from presentations attached to the office of Hebdomadarius. whereas in divers churches these customs are known to have grown up, the holy Synod doth reject and abolish them as corrupt and scandalous.",
+          "result": [
+            512,
+            717
+          ]
+        }
+      ]
+    },
+    {
+      "id": "edges-note-that-begins-like-the-text",
+      "why": "Session 24 of the Council of Trent: a heading, its paragraph and two footnotes the scan had put after it. The first note names words much like the heading's and stands right before the marked end, so the notes read like the whole quote corrected; the heading and its paragraph have more of it.",
+      "content": "CHAPTER XIX.\n\nMandates \"de providendo,\" Expectatives, and other things of the like kind are abrogated.\n\nThe holy Synod ordains that mandates for contingent promotions, and those graces which are called expectant, shall not any more be granted to anyone, not even to colleges, universities, senates, or to any individuals whatsoever, even though under the name of an indult, or up to a certain sum, or under any other colourable title ; nor shall it be lawful for any one to make use of such as have been heretofore granted. So, neither shall any mental reservations, nor any other graces whatsoever in regard of future vacancies in benefices, nor indults which apply to churches belonging to others, or to monasteries, be granted to any, not even cardinals of the holy Roman Church; and those hitherto granted shall be looked upon as abrogated.\n\nCHAPTER XX.\n\nThe manner of conducting causes appertaining to the Ecclesiastical court is prescribed.\n\nNotes\n\nmandates for contingent promotions — Mandata de providendo; papal mandates to bishops, enjoining them to promote a given individual to a certain vacant benefice.\n\nwhich are called expectant — Expectativae; directions to promote a given individual to the first vacant benefice.\n\nshall any mental reservations — Reservationes mentales: when no individual was named in the order for promotion to the first vacant benefice, the commissions were called mental reservations.",
+      "annotations": [
+        {
+          "start": 14,
+          "end": 557,
+          "quote": "Mandates \"de providendo\" Expectatives, and other things of the like kind are abrogated.\n\nThe holy Synod ordains that mandates for contingent pro motions,* and those graces which are called expectant,f shall not any more be granted to anyone, not even to colleges, universities, senates, or to any individuals whatsoever, even\n\n* Mandata de providendo ; papal mandates to bishops, enjoining them to promote a given individual to a certain vacant benefice.\n\nt Expectativse ; directions to promote a given individual to the first vacant benefice.",
+          "result": [
+            14,
+            523
+          ]
+        }
+      ]
+    },
+    {
+      "id": "edges-ends-that-come-twice",
+      "why": "The opening words and the closing words each stand in places of their own, the closing ones twice. Where the mark goes may not depend on where it was before, or looking again from there would send it elsewhere.",
+      "content": "and this decree shall be read out in every church. Whoever does otherwise shall answer for it before the provincial synod.\n\nand this decree shall be read out in every church.\n\nSo it was decreed. It hath seemed good to the holy synod to ordain.",
+      "annotations": [
+        {
+          "start": 0,
+          "end": 109,
+          "quote": "It hath seemed good to the holy synod to ordain Whoever does otherwise shall answer for it before the provincial synod. and this decree shall be read out in every church.",
+          "result": [
+            0,
+            122
+          ]
+        }
+      ]
+    },
+    {
+      "id": "edges-gap-that-would-grow",
+      "why": "A quote with a gap, whose first piece is gone and whose last no longer ends its paragraph. The mark keeps its length, counted from the end of that paragraph; counted from the words, it would take in another paragraph each time the passage is opened.",
+      "content": "So it was decreed.\n\nThe revenues shall be given to the poor of that place.\n\nThe parish priests shall teach the children the rudiments of the faith. and this decree shall be read out in every church. So it was decreed.",
+      "annotations": [
+        {
+          "start": 82,
+          "end": 222,
+          "quote": "It hath seemed good to the holy synod to ordain\n\n… and this decree shall be read out in every church",
+          "result": [
+            76,
+            217
+          ]
+        }
+      ]
+    },
+    {
+      "id": "edges-gap-length-meets-an-edge",
+      "why": "The first piece of a quote with a gap is gone and its last stands in two places. The mark's length, counted back from the farther one, happens to meet the edge of a paragraph. That is chance, and the nearer place is taken.",
+      "content": "The revenues shall be given to the poor of that place.\n\nThe parish priests shall teach the children the rudiments of the faith and this decree shall be read out in every church.\n\nSo it was decreed.\n\nWhoever does otherwise shall answer for it before the provincial synod and this decree shall be read out in every church.",
+      "annotations": [
+        {
+          "start": 35,
+          "end": 177,
+          "quote": "It hath seemed good to the holy synod to ordain\n\n… and this decree shall be read out in every church",
+          "result": [
+            0,
+            177
           ]
         }
       ]
