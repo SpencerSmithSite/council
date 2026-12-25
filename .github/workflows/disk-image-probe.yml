@@ -1,14 +1,13 @@
-# Temporary: how `diskutil image attach` behaves on macOS 26 and 27, for
-# issue 294. Removed before review.
+# Temporary, for issue 294: the new mounting code on macOS 26, which the Apple
+# workflow doesn't run, and the release script's part of it. Removed before review.
 name: Disk image probe
 on:
   push:
     branches: [claude/project-thread-26mmcs]
-    paths: [".github/workflows/disk-image-probe.yml"]
 permissions:
   contents: read
 jobs:
-  probe:
+  script:
     strategy:
       fail-fast: false
       matrix:
@@ -16,48 +15,36 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - name: Probe
+      - uses: actions/checkout@v4
+      - name: The release script's mount and eject
+        run: |
+          sw_vers
+          mkdir -p "$TMPDIR/o ut/src"; export out="$TMPDIR/o ut" dmg="$TMPDIR/o ut/Council.dmg"
+          echo hi > "$out/src/marker"
+          hdiutil create -volname Council -srcfolder "$out/src" -fs HFS+ -format UDZO -ov "$dmg"
+          {
+            echo 'set -euo pipefail'
+            echo 'die() { echo "error: $*" >&2; exit 1; }'
+            sed -n '/^logged() {/,/^}/p' apple/scripts/release-mac.sh
+            sed -n '/^mount="\$out\/mnt"/,/^trap /p' apple/scripts/release-mac.sh
+            echo 'mounted; ls "$mount"; mount | grep "/mnt ("'
+            echo '(cd "$mount" && exec sleep 50) & sleep 1'
+            echo 'eject_dmg; trap - EXIT; ! mounted; rmdir "$mount"; echo SCRIPT OK'
+          } > "$TMPDIR/s.sh"
+          cat "$TMPDIR/s.sh"; bash "$TMPDIR/s.sh"
+      - name: What eject does with an ordinary folder
         run: |
           set +e
-          exec 2>&1
-          run() { echo "+ $*"; "$@" </dev/null; local s=$?; echo "[exit $s]"; return $s; }
-          sw_vers
-          run diskutil image attach --help
-          run diskutil image create from --help
-          w="$(mktemp -d)"; cd "$w"
-          mkdir src && echo hi > src/marker && ln -s /Applications src/Applications
-          run hdiutil create -volname Council -srcfolder src -fs HFS+ -format UDZO -ov hfs.dmg
-          run hdiutil create -volname Council -srcfolder src -fs APFS -format UDZO -ov apfs.dmg
-          for image in hfs apfs; do
-            echo "=== $image, plist after attach"
-            mkdir -p "$w/m 1/volume"
-            run diskutil image attach --plist --readOnly --nobrowse --mountPoint "$w/m 1/volume" "$w/$image.dmg"
-            mount | grep "$w"; ls -la "$w/m 1/volume"
-            touch "$w/m 1/volume/x"
-            run diskutil eject "$w/m 1/volume"
-            mount | grep "$w"; ls -la "$w/m 1"
-            echo "=== $image, plain output, held open, forced"
-            mkdir -p "$w/m 1/volume"
-            run diskutil image attach --readOnly --nobrowse --mountPoint "$w/m 1/volume" "$w/$image.dmg"
-            (cd "$w/m 1/volume" && exec sleep 60) & sleep 1
-            run diskutil eject "$w/m 1/volume"
-            run diskutil eject force "$w/m 1/volume"
-            mount | grep "$w"
-          done
-          echo "=== junk"
-          echo "not a disk image" > junk.dmg
-          mkdir -p j; run diskutil image attach --readOnly --nobrowse --mountPoint "$w/j" "$w/junk.dmg"
-          echo "=== one damaged byte"
-          cp hfs.dmg bad.dmg; printf '\xff\xff\xff\xff' | dd of=bad.dmg bs=1 seek=2000 conv=notrunc
-          run diskutil image attach --readOnly --nobrowse --mountPoint "$w/j" "$w/bad.dmg"
-          run diskutil eject force "$w/j"
-          echo "=== two volumes"
-          run hdiutil create -size 40m -type UDIF -layout NONE -o two.dmg
-          dev="$(hdiutil attach -nomount two.dmg 2>/dev/null | awk '{print $1}' | head -1)"
-          run diskutil partitionDisk "$dev" 2 GPT HFS+ One 15m HFS+ Two R
-          run diskutil eject "$dev"
-          run diskutil image attach --readOnly --nobrowse --mountPoint "$w/j" "$w/two.dmg"
-          mount | grep -e "$w" -e One -e Two; run diskutil list
-          echo "=== hdiutil attach, for comparison"
-          mkdir -p h; run hdiutil attach -nobrowse -readonly -noautoopen -mountrandom "$w/h" hfs.dmg
-          exit 0
+          mkdir -p "$TMPDIR/plain"
+          diskutil eject "$TMPDIR/plain"; echo "[exit $?]"
+          diskutil info "$TMPDIR/plain" | head -5
+  core:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer tests on macOS 26
+        run: |
+          newest=$(ls -d /Applications/Xcode_*.app | grep -v -i -E 'beta|rc' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"; swift --version; sw_vers
+          cd apple/CouncilCore && swift test --filter 'MacUpdateInstallerTests|SecurityCodeSigningTests' 2>&1 | tail -80; exit ${PIPESTATUS[0]}

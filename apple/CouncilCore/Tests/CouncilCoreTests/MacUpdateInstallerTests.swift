@@ -5,7 +5,7 @@ import Testing
 @testable import CouncilCore
 
 // The Mac's in-place installer, exercised end to end with throwaway apps and
-// disk images built in a temporary folder: hdiutil really mounts them, ditto
+// disk images built in a temporary folder: diskutil really mounts them, ditto
 // really copies, the swap really renames. Nothing outside the temporary
 // folder is touched; the "installed" app is a copy in there, never the app
 // running the tests and never /Applications.
@@ -197,38 +197,81 @@ enum ThrowawayApps {
         }
     }
 
-    /// Two copies of Council updating at once share the folder the images are
-    /// mounted under. One that fails clears up after itself and leaves the
-    /// image the other is copying from.
-    @Test func aFailedMountLeavesAnotherUpdatesAlone() async throws {
+    @Test func theImageIsMountedPrivatelyAndReadOnly() async throws {
+        let (_, image) = try await scenario()
         let mounts = root.appending(path: "mounts", directoryHint: .isDirectory)
-        let detached = Mutex<[String]>([])
-        // Mounts as hdiutil does, in a folder of its own under the one it is
-        // given, then answers with `status`.
-        @Sendable func hdiutil(_ arguments: [String], status: Int32) throws -> ProcessRunner.Result {
-            guard arguments.first == "attach" else {
-                detached.withLock { $0.append(arguments.last ?? "") }
-                return ProcessRunner.Result(status: 0, output: Data(), errorText: "")
-            }
-            let under = URL(filePath: arguments[arguments.firstIndex(of: "-mountrandom")! + 1])
-            let mount = under.appending(path: "dmg.\(status)", directoryHint: .isDirectory)
-            try FileManager.default.createDirectory(at: mount, withIntermediateDirectories: true)
-            let plist = try PropertyListSerialization.data(
-                fromPropertyList: ["system-entities": [["mount-point": mount.path]]], format: .xml, options: 0)
-            return ProcessRunner.Result(status: status, output: plist, errorText: "")
-        }
-        let image = root.appending(path: "any.dmg")
-        let first = try await DiskImage.attach(image, under: mounts) { arguments, _ in
-            try hdiutil(arguments, status: 0)
-        }
-        await #expect(throws: DiskImage.Failure.self) {
-            _ = try await DiskImage.attach(image, under: mounts) { arguments, _ in try hdiutil(arguments, status: 1) }
-        }
-        #expect(FileManager.default.fileExists(atPath: first.path))
-        #expect(detached.withLock { $0.map { URL(filePath: $0).lastPathComponent } } == ["dmg.1"])
-        #expect(folderNames(mounts).count == 1, "the failed one's folder has gone")
+        let mount = try await DiskImage.attach(image, under: mounts)
+        #expect(DiskImage.isMountPoint(mount))
+        #expect(folderNames(mount).contains("Council.app"))
+        #expect(mount.deletingLastPathComponent().path == mounts.path)
 
-        await DiskImage.eject(first) { arguments, _ in try hdiutil(arguments, status: 0) }
+        var volume = statfs()
+        #expect(statfs(mount.path, &volume) == 0)
+        #expect(volume.f_flags & UInt32(MNT_RDONLY) != 0, "read-only")
+        #expect(volume.f_flags & UInt32(MNT_DONTBROWSE) != 0, "out of the Finder")
+
+        await DiskImage.eject(mount)
+        #expect(noMountsLeft())
+    }
+
+    /// Spotlight can hold a new volume open, which a plain eject won't end.
+    @Test func aVolumeInUseIsStillEjected() async throws {
+        let (_, image) = try await scenario()
+        let mount = try await DiskImage.attach(image, under: root.appending(path: "mounts", directoryHint: .isDirectory))
+        let holder = Process()
+        holder.executableURL = URL(filePath: "/bin/sleep")
+        holder.arguments = ["60"]
+        holder.currentDirectoryURL = mount
+        try holder.run()
+        defer { holder.terminate() }
+
+        await DiskImage.eject(mount)
+        #expect(noMountsLeft())
+    }
+
+    /// Two copies of Council updating at once share the folder the images are
+    /// mounted under. One that fails, even after its image was mounted, clears
+    /// up after itself and leaves the image the other is copying from.
+    @Test func aFailedMountLeavesAnotherUpdatesAlone() async throws {
+        let (_, image) = try await scenario()
+        let otherImage = root.appending(path: "other.dmg")
+        try FileManager.default.copyItem(at: image, to: otherImage)
+        let mounts = root.appending(path: "mounts", directoryHint: .isDirectory)
+        let first = try await DiskImage.attach(image, under: mounts)
+
+        let ejected = Mutex<[String]>([])
+        await #expect(throws: DiskImage.Failure.self) {
+            _ = try await DiskImage.attach(otherImage, under: mounts) { arguments, timeout in
+                let result = try await DiskImage.diskutil(arguments, timeout)
+                guard arguments.first == "image" else {
+                    ejected.withLock { $0.append(arguments.last ?? "") }
+                    return result
+                }
+                #expect(result.status == 0, "it did mount: \(result.errorText)")
+                return ProcessRunner.Result(status: 1, output: result.output, errorText: "failed by the test")
+            }
+        }
+        #expect(!ejected.withLock { $0 }.isEmpty)
+        #expect(!ejected.withLock { $0 }.contains(first.path))
+        #expect(DiskImage.isMountPoint(first))
+        #expect(folderNames(mounts) == [first.lastPathComponent], "the failed one's folder has gone")
+
+        await DiskImage.eject(first)
+        #expect(noMountsLeft())
+    }
+
+    /// An attach that mounted nothing leaves only a folder, on the disk the
+    /// reader's files are on. `diskutil eject` must not be asked about it.
+    @Test func aFolderWithNothingMountedIsNeverEjected() async throws {
+        let mounts = root.appending(path: "mounts", directoryHint: .isDirectory)
+        let commands = Mutex<[String]>([])
+        await #expect(throws: DiskImage.Failure.self) {
+            _ = try await DiskImage.attach(root.appending(path: "any.dmg"), under: mounts) { arguments, _ in
+                commands.withLock { $0.append(arguments[0]) }
+                return ProcessRunner.Result(status: 1, output: Data(), errorText: "failed by the test")
+            }
+        }
+        #expect(commands.withLock { $0 } == ["image"])
         #expect(noMountsLeft())
     }
 
