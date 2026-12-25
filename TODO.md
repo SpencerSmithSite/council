@@ -1250,8 +1250,8 @@ see; the Mac's came off.
     which is not a widget: a feature of its own if it is wanted.
   - **Windows has none:** its Widgets Board takes them only from a packaged
     app signed with a trusted certificate, or one from the Microsoft Store,
-    and Council ships as an unsigned `setup.exe`. Whether to change that is
-    Captain's to decide. Nothing is planned for Linux.
+    and Council ships as an unsigned `setup.exe`. Left out for now (Captain,
+    2026-12-25). Nothing is planned for Linux.
 
 - **Load the Project Gutenberg library.** [#231](https://github.com/SpencerSmithSite/council/issues/231)
 
