@@ -132,6 +132,58 @@ void main() {
     });
   });
 
+  group('a title that is a question', () {
+    final library = EntityRecogniser.build(
+      sources: const [
+        {'id': 1, 'title': 'Who is the Rich Man That Shall Be Saved?',
+         'author': 'Clement of Alexandria'},
+        {'id': 2, 'title': 'First Epistle', 'author': 'Clement of Rome'},
+        {'id': 3, 'title': 'No One Can Harm the Man Who Does Not Injure Himself',
+         'author': 'John Chrysostom'},
+        {'id': 4, 'title': 'Concerning Free Will', 'author': 'Methodius'},
+        // A second John, as in the library, so that "John" names nobody.
+        {'id': 5, 'title': 'Institutes of the Christian Religion',
+         'author': 'John Calvin'},
+      ],
+      traditions: const [],
+    );
+
+    test('is not named by another question on its subject', () {
+      for (final question in [
+        'Who was the rich young ruler?',
+        'What does the parable of the rich man and Lazarus mean?',
+        'What must a rich man do to be saved?',
+        'How shall a man be saved?',
+      ]) {
+        expect(library.recognise(question).sourceIds, isEmpty,
+            reason: question);
+      }
+    });
+
+    test('is named by most of its words, or some and its author', () {
+      for (final question in [
+        'Who is the Rich Man That Shall Be Saved?',
+        "Summarise Clement's Rich Man",
+        'Did Clement think a rich man can be saved?',
+      ]) {
+        expect(library.recognise(question).sourceIds, {1}, reason: question);
+      }
+    });
+
+    test('nor is any title named by the words a question is put in', () {
+      for (final question in [
+        'What does John not say about grace?',
+        'What does John say about grace?',
+        'Who can harm the church?',
+        'What does it mean to be a man?',
+      ]) {
+        expect(library.recognise(question).sourceIds, isEmpty,
+            reason: question);
+      }
+      expect(library.recognise('Concerning Free Will').sourceIds, {4});
+    });
+  });
+
   group('false positives', () {
     // These are the cases that made a rare-token rule untenable: each word is
     // rare among titles while being ordinary theological vocabulary.
@@ -3649,6 +3701,36 @@ void main() {
         (
           'What did Calvin learn from Luther?',
           {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Can Calvin's teaching on election be traced to Augustine?",
+          {3, 4, 16},
+          <int>{}
+        ),
+        (
+          "Does Luther's view of grace come from Augustine?",
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          "Does Luther's view of the law go back to Augustine?",
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          "How much does Luther's view of grace depend on Augustine?",
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          "What is Luther's view of the works taken from Augustine?",
+          {1, 2},
+          <int>{}
+        ),
+        (
+          "What does Luther's catechism say about teaching that comes from Augustine?",
+          {1, 2},
           <int>{}
         ),
         (

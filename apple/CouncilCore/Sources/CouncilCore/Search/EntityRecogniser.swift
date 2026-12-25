@@ -188,6 +188,16 @@ public struct EntityRecogniser: Sendable {
     /// the single-rare-token false positives ("saved", "virgin", "topics").
     static let distinctiveWorkThreshold = 2
 
+    /// Words that questions are put in, whatever they are about. They say
+    /// nothing of a title that has them too: "who" and "rich" of "Who was the
+    /// rich young ruler?" are not *Who is the Rich Man That Shall Be Saved?*
+    /// Not "will", which is a subject as well.
+    static let ofQuestions: Set<String> = [
+        "are", "can", "could", "did", "does", "had", "has", "have", "how", "must",
+        "not", "shall", "should", "that", "this", "was", "were", "what", "when",
+        "where", "which", "who", "whom", "whose", "why", "would",
+    ]
+
     /// A question naming more works than this is naming a topic, not a work.
     static let maxNamedWorks = 6
 
@@ -195,6 +205,12 @@ public struct EntityRecogniser: Sendable {
     private let sourceTokens: [String: OrderedSet<Int>]
     private let sourceNames: [Int: String]
     private let sourceTokenCounts: [Int: Int]
+
+    /// Works whose title is itself a question, with the words of their authors.
+    /// Such a title shares its words with any question on its subject ("the
+    /// rich man and Lazarus"), so a rare one and another don't name it: most of
+    /// the title does, or a word of its author's name beside them.
+    private let askedInTitle: [Int: Set<String>]
     private let traditionTokens: [String: Int]
     private let traditionNames: [Int: String]
 
@@ -360,6 +376,7 @@ public struct EntityRecogniser: Sendable {
         var sourceTokens: [String: OrderedSet<Int>] = [:]
         var sourceNames: [Int: String] = [:]
         var sourceTokenCounts: [Int: Int] = [:]
+        var askedInTitle: [Int: Set<String>] = [:]
 
         for row in sources {
             sourceNames[row.id] = row.title ?? ""
@@ -369,6 +386,9 @@ public struct EntityRecogniser: Sendable {
             sourceTokenCounts[row.id] = tokens.count
             for token in tokens {
                 sourceTokens[token, default: OrderedSet()].insert(row.id)
+            }
+            if (row.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("?") {
+                askedInTitle[row.id] = Set(Self.tokenise(row.author ?? ""))
             }
         }
 
@@ -457,6 +477,7 @@ public struct EntityRecogniser: Sendable {
         self.sourceTokens = sourceTokens
         self.sourceNames = sourceNames
         self.sourceTokenCounts = sourceTokenCounts
+        self.askedInTitle = askedInTitle
         self.traditionTokens = traditionTokens
         self.traditionNames = traditionNames
         self.traditionPhrases = traditionPhrases
@@ -672,6 +693,29 @@ public struct EntityRecogniser: Sendable {
         "debate", "debated", "influence", "influenced",
         "influences", "inspire", "inspired", "meet", "met", "shape", "shaped",
         "shapes",
+    ]
+
+    /// What something does that has its beginning in somebody, by the word that
+    /// leads on to them.
+    static let coming: [String: Set<String>] = [
+        "from": [
+            "borrow", "borrowed", "borrows", "came", "come", "comes", "derive",
+            "derived", "derives", "descend", "descended", "descends", "draw",
+            "drawn", "draws", "inherited", "learned", "learnt", "originate",
+            "originated", "originates", "stem", "stemmed", "stems", "taken",
+        ],
+        "in": [
+            "begin", "begins", "grounded", "originate", "originated", "originates",
+            "rooted",
+        ],
+        "on": [
+            "based", "build", "builds", "built", "depend", "depended", "dependent",
+            "depends", "draw", "draws", "drew", "relied", "relies", "rely",
+        ],
+        "to": [
+            "due", "go", "goes", "indebted", "owe", "owed", "owes", "trace",
+            "traceable", "traced", "traces",
+        ],
     ]
 
     /// Words that ask politely, and those of "I would like to know".
@@ -1059,13 +1103,16 @@ public struct EntityRecogniser: Sendable {
     private func worksNamed(by tokens: [String]) -> OrderedSet<Int> {
         var hitOrder: [Int] = []
         var hits: [Int: Int] = [:]
+        var telling: [Int: Int] = [:]
         var withDistinctive = Set<Int>()
         for token in tokens {
             guard let candidates = sourceTokens[token] else { continue }
             if candidates.count <= Self.distinctiveWorkThreshold {
                 withDistinctive.formUnion(candidates.elements)
             }
+            let isTelling = !Self.ofQuestions.contains(token)
             for id in candidates {
+                if isTelling { telling[id, default: 0] += 1 }
                 if let count = hits[id] {
                     hits[id] = count + 1
                 } else {
@@ -1079,12 +1126,10 @@ public struct EntityRecogniser: Sendable {
         for id in hitOrder {
             let count = hits[id]!
             let total = sourceTokenCounts[id] ?? 0
-            if total == 0 || count < Self.minTokensNamingWork { continue }
-            if count >= total
-                || Double(count) >= Double(total) * Self.minTitleFraction
-                || withDistinctive.contains(id) {
-                named.insert(id)
-            }
+            if total == 0 || telling[id, default: 0] < Self.minTokensNamingWork { continue }
+            let isMostOfIt = Double(count) >= Double(total) * Self.minTitleFraction
+            let isEnough = askedInTitle[id].map { author in tokens.contains(where: author.contains) } ?? true
+            if isMostOfIt || (withDistinctive.contains(id) && isEnough) { named.insert(id) }
         }
         return named
     }

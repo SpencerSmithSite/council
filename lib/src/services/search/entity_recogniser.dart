@@ -939,6 +939,7 @@ class _Sentence {
                 w != 'of' && !EntityRecogniser._abouts.contains(w))) {
       return false;
     }
+    if (isKept && _isOrigin(name, previous)) return false;
     // "Does what Calvin says fit with what Luther says?"
     if (isKept &&
         isInner(previous) &&
@@ -948,6 +949,29 @@ class _Sentence {
       return false;
     }
     return !_isOtherSide(name, previous, isKept: isKept);
+  }
+
+  /// Whether [name] is whom something of the one before it, [previous], is said
+  /// to come from: "Can Calvin's teaching on election be traced to Augustine?"
+  /// is as much about what Augustine taught. Not "What is Luther's view of the
+  /// works taken from Augustine?".
+  bool _isOrigin(_Name name, _Name previous) {
+    final at = before(name);
+    final coming = EntityRecogniser._coming[word(at)];
+    if (coming == null || !has(previous)) return false;
+    final put = before(previous);
+    if (EntityRecogniser._abouts.contains(word(put)) ||
+        EntityRecogniser._putting.contains(word(put)) &&
+            const {'what', 'which'}.contains(word(put - 1))) {
+      return false;
+    }
+    // Past "back", "directly" and "anything".
+    for (var verb = at - 1; verb >= previous.end && verb > at - 4; verb--) {
+      if (coming.contains(word(verb))) {
+        return !const {'that', 'which'}.contains(word(verb - 1));
+      }
+    }
+    return false;
   }
 
   /// Whether [name] does something of their own, or is one more beside whoever
@@ -1228,12 +1252,28 @@ class EntityRecogniser {
   /// the single-rare-token false positives ("saved", "virgin", "topics").
   static const _distinctiveWorkThreshold = 2;
 
+  /// Words that questions are put in, whatever they are about. They say
+  /// nothing of a title that has them too: "who" and "rich" of "Who was the
+  /// rich young ruler?" are not *Who is the Rich Man That Shall Be Saved?*
+  /// Not "will", which is a subject as well.
+  static const _ofQuestions = {
+    'are', 'can', 'could', 'did', 'does', 'had', 'has', 'have', 'how', 'must',
+    'not', 'shall', 'should', 'that', 'this', 'was', 'were', 'what', 'when',
+    'where', 'which', 'who', 'whom', 'whose', 'why', 'would',
+  };
+
   /// A question naming more works than this is naming a topic, not a work.
   static const _maxNamedWorks = 6;
 
   final Map<String, Set<int>> _sourceTokens;
   final Map<int, String> _sourceNames;
   final Map<int, int> _sourceTokenCounts;
+
+  /// Works whose title is itself a question, with the words of their authors.
+  /// Such a title shares its words with any question on its subject ("the rich
+  /// man and Lazarus"), so a rare one and another don't name it: most of the
+  /// title does, or a word of its author's name beside them.
+  final Map<int, Set<String>> _askedInTitle;
   final Map<String, int> _traditionTokens;
   final Map<int, String> _traditionNames;
 
@@ -1254,6 +1294,7 @@ class EntityRecogniser {
     this._sourceTokens,
     this._sourceNames,
     this._sourceTokenCounts,
+    this._askedInTitle,
     this._traditionTokens,
     this._traditionNames,
     this._traditionPhrases,
@@ -1394,6 +1435,29 @@ class EntityRecogniser {
     'debate', 'debated', 'influence', 'influenced',
     'influences', 'inspire', 'inspired', 'meet', 'met', 'shape', 'shaped',
     'shapes',
+  };
+
+  /// What something does that has its beginning in somebody, by the word that
+  /// leads on to them.
+  static const _coming = {
+    'from': {
+      'borrow', 'borrowed', 'borrows', 'came', 'come', 'comes', 'derive',
+      'derived', 'derives', 'descend', 'descended', 'descends', 'draw',
+      'drawn', 'draws', 'inherited', 'learned', 'learnt', 'originate',
+      'originated', 'originates', 'stem', 'stemmed', 'stems', 'taken',
+    },
+    'in': {
+      'begin', 'begins', 'grounded', 'originate', 'originated', 'originates',
+      'rooted',
+    },
+    'on': {
+      'based', 'build', 'builds', 'built', 'depend', 'depended', 'dependent',
+      'depends', 'draw', 'draws', 'drew', 'relied', 'relies', 'rely',
+    },
+    'to': {
+      'due', 'go', 'goes', 'indebted', 'owe', 'owed', 'owes', 'trace',
+      'traceable', 'traced', 'traces',
+    },
   };
 
   /// Words that ask politely, and those of "I would like to know".
@@ -1910,6 +1974,7 @@ class EntityRecogniser {
     final sourceTokens = <String, Set<int>>{};
     final sourceNames = <int, String>{};
     final sourceTokenCounts = <int, int>{};
+    final askedInTitle = <int, Set<String>>{};
 
     for (final row in sources) {
       final id = row['id'] as int;
@@ -1918,6 +1983,9 @@ class EntityRecogniser {
 
       sourceNames[id] = title;
       if (_Bible.isOne(title)) continue;
+      if (title.trimRight().endsWith('?')) {
+        askedInTitle[id] = _tokenise(author).toSet();
+      }
       final tokens = {..._tokenise(title), ..._tokenise(author)};
       sourceTokenCounts[id] = tokens.length;
       for (final token in tokens) {
@@ -2014,6 +2082,7 @@ class EntityRecogniser {
       sourceTokens,
       sourceNames,
       sourceTokenCounts,
+      askedInTitle,
       traditionTokens,
       traditionNames,
       traditionPhrases,
@@ -2036,6 +2105,7 @@ class EntityRecogniser {
   /// The works whose titles and authors [tokens] use enough of.
   Set<int> _worksNamedBy(Iterable<String> tokens) {
     final hits = <int, int>{};
+    final telling = <int, int>{};
     final withDistinctive = <int>{};
     for (final token in tokens) {
       final candidates = _sourceTokens[token];
@@ -2043,18 +2113,22 @@ class EntityRecogniser {
       if (candidates.length <= _distinctiveWorkThreshold) {
         withDistinctive.addAll(candidates);
       }
+      final isTelling = !_ofQuestions.contains(token);
       for (final id in candidates) {
         hits[id] = (hits[id] ?? 0) + 1;
+        if (isTelling) telling[id] = (telling[id] ?? 0) + 1;
       }
     }
 
     final named = <int>{};
     for (final entry in hits.entries) {
       final total = _sourceTokenCounts[entry.key] ?? 0;
-      if (total == 0 || entry.value < _minTokensNamingWork) continue;
-      if (entry.value >= total ||
-          entry.value >= total * _minTitleFraction ||
-          withDistinctive.contains(entry.key)) {
+      if (total == 0 || (telling[entry.key] ?? 0) < _minTokensNamingWork) {
+        continue;
+      }
+      if (entry.value >= total * _minTitleFraction ||
+          withDistinctive.contains(entry.key) &&
+              (_askedInTitle[entry.key]?.any(tokens.contains) ?? true)) {
         named.add(entry.key);
       }
     }
