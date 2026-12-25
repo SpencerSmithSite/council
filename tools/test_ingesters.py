@@ -1763,6 +1763,49 @@ def test_trent():
             check(f"a correction whose words are {name}", str(stop)[:8], "REFUSED:")
 
 
+def test_bible_layout():
+    print("\nbuild_bible_layout")
+    import build_bible_layout as layout
+
+    # A paragraph, a verse that carries on, poetry inside a verse, a stanza
+    # break, and a footnote and Strong's numbers that aren't words.
+    usfm_text = (
+        "\\id RUT\n\\c 1\n\\p\n\\v 1 Now it came to \\f + \\ft Heb. was\\f*pass,\n"
+        "\\v 2 and he said,\n\\q1 \\w Glory|strong=\"H1\"\\w* to God,\n\\q2 and peace.\n"
+        "\\b\n\\q1\n\\v 3 Sing.\n\\p\n\\v 4 So they went.\n")
+    verses = layout.source_verses(usfm_text)[1]
+    content = "1. Now it came to pass,\n2. And he said, Glory to God, and peace.\n3. Sing.\n4. So they went."
+    check("breaks are found and placed", layout.chapter_breaks(verses, content),
+          ("1p 2.13q 2.27r 3+q 4p", 0))
+    check("and stand in the text", layout.faults(
+        {"chapters": {"Ruth 1": [layout.checksum(content), "1p 2.13q 2.27r 3+q 4p"]}}, {"Ruth 1": content}), [])
+
+    check("another spelling of the line's first word is found by the word before",
+          layout.place([("q", False, ["thou", "shewest"]), ("q", False, ["Hallelujah", "unto", "him"])],
+                       "thou shewest Alleluia unto him")[0], [(0, "q", False), (13, "q", False)])
+    check("a break whose words aren't ours is dropped and counted",
+          layout.place([("q", False, ["one", "two"]), ("q", False, ["nine", "ten"])], "one three four"),
+          ([(0, "q", False)], 1))
+    check("a psalm's title our text hasn't got gives way to its first line",
+          layout.place([("m", False, ["A", "Psalm", "of", "David."]), ("q", False, ["The", "LORD", "is"])],
+                       "The LORD is"), ([(0, "q", False)], 0))
+    check("offsets count UTF-16 units",
+          layout.place([("q", False, ["\U0001D11E", "a"]), ("q", False, ["b"])], "\U0001D11E a b")[0][1][0], 5)
+
+    every_verse = {"Ruth": {1: {n: [("p", False, ["x"])] for n in range(1, 9)}}}
+    check("an edition with every verse on a line of its own has no paragraphs",
+          layout.paragraphed(every_verse), False)
+    check("one that marks some has", layout.paragraphed(
+        {"Ruth": {1: {n: [("p" if n == 6 else None, False, ["x"])] for n in range(1, 9)}}}), True)
+
+    wrong = layout.faults({"chapters": {
+        "Ruth 1": [layout.checksum(content), "2.5q 1p 9p x"], "Ruth 2": ["0", "1p"], "Ruth 3": ["0", "1p"]}},
+        {"Ruth 1": content, "Ruth 2": "1. Changed."})
+    check("the check finds what is wrong", len(wrong), 6)
+
+    check("the files in the app fit the text in it", layout.check(), 0)
+
+
 def main():
     for test in (test_creators, test_public_domain, test_display_matter,
                  test_titles, test_containment, test_reference_apparatus,
@@ -1773,7 +1816,7 @@ def main():
                  test_eebo_formularies, test_loading_keeps_readers_ids,
                  test_wesley_notes, test_catechism_explanations,
                  test_daily_quotes, test_scripture_index, test_berean_bible,
-                 test_plain_bibles, test_trent,
+                 test_plain_bibles, test_trent, test_bible_layout,
                  test_gutenberg_library_parser,
                  test_gutenberg_library_leftovers, test_gutenberg_library_units):
         test()

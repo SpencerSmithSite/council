@@ -243,6 +243,19 @@ struct ReaderTypography: Equatable {
     func titleFont(_ dynamicType: DynamicTypeSize) -> Font {
         .custom("InstrumentSerif-Regular", fixedSize: Self.baseSize(dynamicType) * scale * 2.2)
     }
+
+    /// The type a chapter of the Bible is set in (`ChapterPage`).
+    func chapterType(_ dynamicType: DynamicTypeSize, text: PlatformColor, accent: PlatformColor) -> ChapterType {
+        let body = bodyFont(dynamicType)
+        return ChapterType(body: body,
+                           number: Self.platformFont(font, size: body.pointSize * ChapterType.numberScale, bold: true),
+                           text: text, accent: accent, lineSpacing: lineSpacing, justified: justified)
+    }
+
+    /// The display serif as a platform font, to measure a numeral with.
+    static func displayFont(_ size: CGFloat) -> PlatformFont {
+        PlatformFont(name: "InstrumentSerif-Regular", size: size) ?? .systemFont(ofSize: size)
+    }
 }
 
 extension ReaderFont {
