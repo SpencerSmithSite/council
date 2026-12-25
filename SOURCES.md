@@ -762,7 +762,20 @@ only assert. The rights were never the problem; the transcription always was.
   the Mass), whose heading the scan misprints. Found on 2026-12-22 in the same
   scan, the 1888 reprint of Waterworth's 1848 translation, and parsed as a work of its own, so that no later
   passage of Trent changes its id; it goes in with the text corrections of that
-  day. **Vatican I** — **ingested
+  day. **Its text was read against the printed pages on 2026-12-24** (issue 331):
+  the scan's own text had lost most of page 223 (Session 24, the second decree on
+  reformation, chapter XVI) and a few single words ("He died for *all*"), split
+  nearly 700 words at a line's end, misread the italics, and left page headings and
+  footnotes in the middle of sentences. `tools/data/trent_corrections.json` lists
+  each correction with its printed page. They come from the page images of our own
+  scan, `thecanonsanddecr00unknuoft`, with a second scan of the same printing,
+  `cu31924029369760`, as a check. The 1848 printing (`TheCanonsAndDecrees`) and a
+  transcription elsewhere only pointed to places to read; they are an older
+  setting of the type and differ in wording. What the book itself misprints stays:
+  "fraudently" (page 88), "of preparation or Justification" (32), "until the
+  bishop—of if he be absent" (248). Its joined ae and oe are written as two
+  letters, as the published text already did, and its 402 footnotes stand after
+  their passage, each with the words it belongs to. **Vatican I** — **ingested
   2026-08-30** from English Wikisource, `ingest_wikisource.py`: the dogmatic
   constitutions *Dei Filius* and *Pastor Aeternus* as their prologues and
   chapters, the definition of papal infallibility among them. *Petri
