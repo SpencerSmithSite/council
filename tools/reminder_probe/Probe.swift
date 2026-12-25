@@ -3,7 +3,7 @@
 import SwiftUI
 import UserNotifications
 
-struct SectionHeader: Sendable, Hashable { let id: Int; let title: String?; let unitNumber: Int? }
+public struct SectionHeader: Sendable, Hashable { public let id: Int; public let title: String?; public let unitNumber: Int? }
 
 final class Hear: NSObject, UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification) async
