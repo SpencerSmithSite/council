@@ -80,6 +80,11 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   highlight or note goes back to the verse it was made on, even when that verse
   was corrected at both ends or another verse of the chapter reads the same.
 
+- **Highlights keep to what you marked.** When a library text is corrected and a
+  footnote moves out of a paragraph, your highlight stays on the paragraph and
+  covers only that. A highlight with a gap in it no longer grows or moves when
+  you open the passage again.
+
 - **The Council of Trent reads as the printed book does.** About 250 words that
   were missing from Session 24 are back, and so is "all" in "He died for all"
   (Session 6). Split and misread words are mended, page headings are gone from the
