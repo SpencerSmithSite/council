@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../reader/bible_layout.dart';
 import '../reader/passage_reader.dart';
+import '../reader/passage_segments.dart';
 import '../services/database_service.dart';
 import '../services/scripture_index.dart';
 import '../services/settings_provider.dart';
@@ -14,6 +16,7 @@ import '../speech/read_aloud_player.dart';
 import '../speech/speech_voice.dart';
 import '../theme/floating_insets.dart';
 import '../theme/floating_controls.dart';
+import '../widgets/chapter_opening.dart';
 import '../widgets/verse_sheet.dart';
 
 /// Read a work straight through, one section at a time.
@@ -112,6 +115,11 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   /// Whether this is a Bible the verse sheet can answer for.
   bool _kjvNumbered = false;
 
+  /// Whether this is a Bible, whose chapters are set as pages of one, and
+  /// where their paragraphs and lines of poetry begin.
+  bool _isBible = false;
+  BibleLayout? _layout;
+
   @override
   void initState() {
     super.initState();
@@ -197,6 +205,9 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     // None of these is the text, which can be read without them.
     final kjvNumbered =
         await _orElse(() => db.isKjvNumbered(widget.sourceId), false);
+    final slug =
+        await _orElse<String?>(() => db.bibleSlug(widget.sourceId), null);
+    final layout = slug == null ? null : await BibleLayout.load(slug);
     final plans =
         await _orElse(() => ReadingPlanStore().load(), const <ReadingPlan>[]);
     final mcheyne = plans.any((p) => p.schedule != null)
@@ -206,6 +217,8 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     setState(() {
       _sections = sections;
       _kjvNumbered = kjvNumbered;
+      _isBible = slug != null;
+      _layout = layout;
       _mcheyne = mcheyne;
       _plans = [
         for (final p in plans)
@@ -261,6 +274,17 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
       final target = at / content.length * page - 120;
       _scroll.jumpTo(target.clamp(0.0, position.maxScrollExtent));
     });
+  }
+
+  /// How the chapter on the page opens, when it is one of a Bible's: numbered
+  /// verses under a book's name and a number. Null for anything else, a
+  /// Bible's own preface included.
+  ChapterOpening? get _opening {
+    if (!_isBible || _current == null) return null;
+    final opening = ChapterOpening.of(_current?['title'] as String?);
+    if (opening == null) return null;
+    final content = _current?['content'] as String? ?? '';
+    return segmentPassage(content).kind == SegmentKind.verse ? opening : null;
   }
 
   /// Where [SourceReaderScreen.initialUnitId] sits in the running order.
@@ -398,6 +422,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     final readingThis = player.sourceId == widget.sourceId;
     final position = player.position;
     final speakingHere = readingThis && position?.unitId == _current?['id'];
+    final opening = _opening;
 
     return Scaffold(
       appBar: AppBar(
@@ -488,21 +513,29 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // The section's name in the display serif, as a
-                            // chapter opens in a printed book.
-                            Semantics(
-                              header: true,
-                              child: Text(
-                                _current?['title'] as String? ??
-                                    sections[_index]['title'] as String? ??
-                                    '',
-                                style: theme.textTheme.headlineLarge?.copyWith(
-                                  color: theme.colorScheme.onSurface,
-                                  height: 1.1,
+                            if (opening != null)
+                              ChapterHeading(
+                                opening: opening,
+                                margin: _readingInset(context),
+                              )
+                            else ...[
+                              // The section's name in the display serif, as a
+                              // chapter opens in a printed book.
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  _current?['title'] as String? ??
+                                      sections[_index]['title'] as String? ??
+                                      '',
+                                  style:
+                                      theme.textTheme.headlineLarge?.copyWith(
+                                    color: theme.colorScheme.onSurface,
+                                    height: 1.1,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 24),
+                              const SizedBox(height: 24),
+                            ],
                             // Keyed on the section so that paging to the next
                             // one rebuilds the reader from scratch rather than
                             // carrying a selection across a change of text.
@@ -523,6 +556,11 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                                   ? widget.initialVerses
                                   : null,
                               onStudyVerse: _kjvNumbered ? _studyVerse : null,
+                              biblePage: opening != null,
+                              layout: opening == null
+                                  ? null
+                                  : _layout?.chapter(
+                                      _current?['title'] as String?),
                               // Clear of the pager floating below. The
                               // selection toolbar is an overlay entry, so it
                               // measures from the true screen edge — hence the

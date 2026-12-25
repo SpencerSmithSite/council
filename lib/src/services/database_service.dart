@@ -1274,6 +1274,17 @@ class DatabaseService {
     return rows.isNotEmpty && kjvNumberedBibles.contains(rows.first['slug']);
   }
 
+  /// The slug of [sourceId] where it is a Bible, which names its layout file
+  /// (`BibleLayout`); null for any other work.
+  Future<String?> bibleSlug(int sourceId) async {
+    final rows = await database.rawQuery('''
+      SELECT s.slug FROM sources s
+      JOIN source_types st ON s.source_type_id = st.id
+      WHERE s.id = ? AND st.slug = 'scripture'
+    ''', [sourceId]);
+    return rows.isEmpty ? null : rows.first['slug'] as String?;
+  }
+
   /// Get tags for content unit
   Future<List<Map<String, dynamic>>> getTagsForContent(int contentId) async {
     return await database.rawQuery('''
