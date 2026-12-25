@@ -144,7 +144,7 @@ class ReadingWidgetsTest {
         val id = place(TodayWidget::class.java, 360, 180)
         var told = 0
         ReadingWidgets.onChanged = { told++ }
-        spots(id).getValue("Mark today read").performClick()
+        assertTrue(spots(id).getValue("Mark today read").performClick())
         settle()
         settle()
         assertEquals(setOf(0, 1, 2), plans().single().readDays)

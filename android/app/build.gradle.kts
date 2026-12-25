@@ -79,6 +79,13 @@ android {
                     if (project.hasProperty(name)) test.systemProperty("council.$name", "true")
                 }
                 test.maxHeapSize = "2g"
+                // Say in the log what failed and what was logged on the way: a
+                // run on GitHub shows nothing else.
+                test.systemProperty("robolectric.logging", "stdout")
+                test.testLogging {
+                    exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+                    showStandardStreams = true
+                }
             }
         }
     }
