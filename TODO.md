@@ -1249,8 +1249,9 @@ see; the Mac's came off.
     that do take these. A Read Aloud button would be a Quick Settings tile,
     which is not a widget: a feature of its own if it is wanted.
   - **Windows has none:** its Widgets Board takes them only from a packaged
-    app, and Council ships as a `setup.exe`. Whether to change that is
-    Captain's to decide. Linux has no widgets board to put them on.
+    app signed with a trusted certificate, or one from the Microsoft Store,
+    and Council ships as an unsigned `setup.exe`. Whether to change that is
+    Captain's to decide. Nothing is planned for Linux.
 
 - **Load the Project Gutenberg library.** [#231](https://github.com/SpencerSmithSite/council/issues/231)
 

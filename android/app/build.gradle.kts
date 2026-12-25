@@ -127,6 +127,13 @@ gradle.taskGraph.whenReady {
     }
 }
 
+// The unit tests are packaged with the app's assets, which Flutter copies in
+// with a task that Android's own don't know of. Without this Gradle refuses to
+// guess the order.
+tasks.matching { it.name.startsWith("package") && it.name.endsWith("UnitTestForUnitTest") }.configureEach {
+    dependsOn("copyFlutterAssets" + name.removePrefix("package").removeSuffix("UnitTestForUnitTest"))
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
