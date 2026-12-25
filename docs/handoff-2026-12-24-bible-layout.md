@@ -59,8 +59,10 @@ whole, so new files in it need no `xcodegen`.
 
 - Android, Windows and Linux: every test passes, and pages were drawn and looked
   at on Linux at phone and window sizes, light and dark, and at large text.
-- iPhone, iPad and Mac: compiled and tested in CI only. Nobody has seen it on a
-  device. Look at Ruth 1, Psalm 23, Psalm 117 and Psalm 119 on an iPhone, at the
+- iPhone, iPad and Mac: compiled and tested in CI only. The tests lay the pages
+  out with TextKit on a Mac, and their drawings of Ruth 1, Psalm 23 and Luke 2
+  were looked at (set `COUNCIL_PAGE_SNAPSHOTS` to a folder to draw them again).
+  Nobody has seen it in the app or on a device. Look at Ruth 1, Psalm 23, Psalm 117 and Psalm 119 on an iPhone, at the
   usual text size and at the largest, and with VoiceOver on.
 - The tool's reading of USFM is tested on small examples, not on the real 1873
   file, which it has never seen.

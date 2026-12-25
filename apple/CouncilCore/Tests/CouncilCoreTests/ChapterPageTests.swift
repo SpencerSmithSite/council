@@ -161,8 +161,6 @@ struct ChapterPageTests {
         let numeral = try #require(Self.numeral(1, type: type, layout: ruth.layout))
         let page = Self.page(ruth.content, layout: ruth.layout, type: type, hasNumeral: true).page
         let lines = Self.lines(page, width: 345, numeral: numeral)
-        for line in lines.prefix(8) { print("ruth", lineSpacing, line.x, line.baseline, line.text) }
-        print("ruth numeral", numeral)
 
         for line in lines[0..<3] { #expect(abs(line.x - numeral.room.width) < 1, "\(line)") }
         #expect(abs(lines[3].x) < 1, "the fourth line runs under the numeral: \(lines[3])")
@@ -175,8 +173,6 @@ struct ChapterPageTests {
         let numeral = try #require(Self.numeral(23, type: type, layout: psalm.layout))
         let page = Self.page(psalm.content, layout: psalm.layout, type: type, hasNumeral: true).page
         let lines = Self.lines(page, width: 345, numeral: numeral)
-        for line in lines { print("psalm", line.x, line.baseline, line.text) }
-        print("psalm numeral", numeral)
         for line in lines where line.baseline <= numeral.baseline {
             #expect(line.x >= numeral.room.width - 1, "\(line)")
         }
@@ -192,7 +188,7 @@ struct ChapterPageTests {
     @Test func aLongNumberIsLetInShallowerAndLargeTextNotAtAll() throws {
         let type = Self.type()
         let short = try #require(Self.numeral(1, type: type, layout: nil))
-        let long = try #require(Self.numeral(119, type: type, layout: nil, widest: 100))
+        let long = try #require(Self.numeral(119, type: type, layout: nil, widest: 80))
         #expect(long.size < short.size)
         #expect(long.baseline < short.baseline)
         #expect(Self.numeral(1, type: Self.type(size: 40), layout: nil) == nil)
@@ -237,11 +233,6 @@ struct ChapterPageTests {
                 NSGraphicsContext.restoreGraphicsState()
                 let image = try #require(context.makeImage())
                 let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
-                // Temporary: the drawings, to look at from the check's log.
-                let text = Array(png.base64EncodedString())
-                for (n, at) in stride(from: 0, to: text.count, by: 900).enumerated() {
-                    print("PNG|\(id)-\(Int(width))|\(n)|\(String(text[at..<min(at + 900, text.count)]))|")
-                }
                 if let folder = ProcessInfo.processInfo.environment["COUNCIL_PAGE_SNAPSHOTS"] {
                     try png.write(to: URL(filePath: folder).appending(path: "\(id)-\(Int(width)).png"))
                 }
