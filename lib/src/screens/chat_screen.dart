@@ -252,7 +252,8 @@ class ChatScreenState extends State<ChatScreen> {
   /// answer is then about that text first. The question stays in the
   /// composer, unsent.
   Future<void> _pinReference(ScriptureReference reference) async {
-    final passage = await _databaseService.scripturePassage(reference);
+    final passage = await _databaseService
+        .passageToPin(reference, _messageController.text, within: _scope);
     if (!mounted) return;
     if (passage == null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(

@@ -417,14 +417,12 @@ struct SearchView: View {
 }
 
 extension SearchView {
-    /// The KJV passage `text` names when the whole of it is a Bible
-    /// reference, unless the search is kept to works that leave it out.
+    /// The passage `text` names when the whole of it is a Bible reference: in the
+    /// Bible named beside it, or the one the search is kept to, or else the King
+    /// James. None when the search is kept to works that hold no Bible.
     fileprivate func scripturePassage(_ text: String, within: LibraryScope?,
                                       retrieval: Retrieval) async -> ScripturePassage? {
-        guard let reference = ScriptureReference.parse(text),
-              let passage = try? await retrieval.scripturePassage(reference) else { return nil }
-        if let within, !within.sourceIds.contains(passage.sourceID) { return nil }
-        return passage
+        try? await retrieval.searchedPassage(text, within: within)
     }
 
     /// Return on a Bible reference: straight to its chapter, at the verse.
@@ -433,7 +431,7 @@ extension SearchView {
             jump = scripture.passage
             return
         }
-        guard let retrieval = model.retrieval, ScriptureReference.parse(text) != nil else { return }
+        guard let retrieval = model.retrieval, !ScriptureReference.findAll(text).isEmpty else { return }
         let within = scope
         Task {
             guard let passage = await scripturePassage(text, within: within, retrieval: retrieval),

@@ -4,11 +4,12 @@
 
 import Foundation
 
-/// A reference found in the library: the KJV chapter's row and, for a
-/// reference to verses, their lines.
+/// A reference found in the library: the row of its chapter in one Bible and,
+/// for a reference to verses, their lines.
 public struct ScripturePassage: Sendable, Hashable {
-    /// The bundled King James Version, where a reference is looked up: it is
-    /// in the core corpus, so every install has it.
+    /// The bundled King James Version, where a reference is looked up unless
+    /// another Bible is named or chosen: it is in the core corpus, so every
+    /// install has it.
     public static let kjvSourceSlug = "the-holy-bible-king-james-version"
 
     public let reference: ScriptureReference
@@ -46,7 +47,7 @@ public struct ScripturePassage: Sendable, Hashable {
         return String(cut) + "\u{2026}"
     }
 
-    /// The lines of a KJV chapter's `content` holding verses `first` to
+    /// The lines of a Bible chapter's `content` holding verses `first` to
     /// `last` (nil: to the end of the chapter), as stored ("28. Therefore we
     /// conclude…"), joined by newlines. Empty when the chapter has none.
     ///
@@ -60,6 +61,11 @@ public struct ScripturePassage: Sendable, Hashable {
             if let last, verse > last { return false }
             return true
         }.joined(separator: "\n")
+    }
+
+    /// How many numbered verses a chapter's `content` has.
+    static func verseCount(in content: String) -> Int {
+        content.components(separatedBy: "\n").count(where: { verseNumber($0) != nil })
     }
 
     static func verseNumber(_ line: String) -> Int? {

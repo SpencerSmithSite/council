@@ -103,15 +103,15 @@ public struct RAGRetrieval: Sendable {
     /// The scoped queries `_ensureNamedTraditions` ran to give a named
     /// tradition a voice (only when two or more were named).
     public let namedTraditionCalls: [LexicalCall]
-    /// The Bible chapters the question names, each looked up in the KJV
-    /// (`scripturePassage`), with the unit found, if any. The ones found
-    /// lead `rows`.
+    /// The Bible chapters the question names, each looked up in the Bibles it
+    /// asks for (the King James when it names none), with the unit found, if
+    /// any. The ones found lead `rows`.
     public let scripture: [ScriptureLookup]
 }
 
 /// One chapter chat retrieval looked up because the question named it.
 public struct ScriptureLookup: Sendable, Hashable {
-    /// The KJV chapter title asked for: "Romans 8".
+    /// The chapter title asked for: "Romans 8".
     public let title: String
     /// The unit found: one id, or none.
     public let ids: [Int]
@@ -592,7 +592,7 @@ public actor Retrieval {
         // them, and the verse is what they are about: it comes as well as them
         // and marked `isAskedAbout`, never in the place of one, and it is no
         // answer when there are none.
-        let (named, scripture) = try await namedScripture(query, within: within)
+        let (named, scripture) = try await namedScripture(query, named: recognised.bibles, within: within)
         let namedIDs = Set(named.map(\.unitID))
         let verses: [(row: ContentUnitRow, verses: String?)] = named.map { passage in
             var row = passage.row
@@ -657,39 +657,164 @@ public actor Retrieval {
         }
     }
 
-    /// The most passages of Scripture a question may put ahead of retrieval.
+    /// The most passages of Scripture a question may put ahead of retrieval,
+    /// each of them in every Bible it names.
     public static let maxNamedScripture = 3
 
-    /// The KJV chapters `query` names (`ScriptureReference.findAll`), the
-    /// first `maxNamedScripture` distinct ones that exist, and inside
-    /// `within` when the reader chose one; with every lookup made.
-    private nonisolated func namedScripture(_ query: String, within: LibraryScope?) async throws
+    /// The chapters `query` names (`ScriptureReference.findAll`), the first
+    /// `maxNamedScripture` distinct ones that exist, in the Bibles it asks for
+    /// (`biblesFor`); with every lookup made.
+    private nonisolated func namedScripture(_ query: String, named: [Int], within: LibraryScope?) async throws
         -> ([ScripturePassage], [ScriptureLookup]) {
+        let references = ScriptureReference.findAll(query)
+        if references.isEmpty { return ([], []) }
+        let bibles = try await biblesFor(named, within: within)
         var found: [ScripturePassage] = []
         var lookups: [ScriptureLookup] = []
-        for reference in ScriptureReference.findAll(query) {
-            if found.count >= Self.maxNamedScripture { break }
-            if found.contains(where: { $0.reference.chapterTitle == reference.chapterTitle }) { continue }
-            let (passage, row) = try await lookUp(reference)
-            lookups.append(ScriptureLookup(title: reference.chapterTitle, ids: row.map { [$0.id] } ?? []))
-            guard let passage else { continue }
-            if let within, !within.sourceIds.contains(passage.sourceID) { continue }
-            found.append(passage)
+        var chapters = Set<String>()
+        for reference in references {
+            if chapters.count >= Self.maxNamedScripture { break }
+            if chapters.contains(reference.chapterTitle) { continue }
+            let passages = try await passages(of: reference, in: bibles, within: within, lookups: &lookups)
+            if passages.isEmpty { continue }
+            chapters.insert(reference.chapterTitle)
+            // Two psalms of one Bible can be one of another's.
+            for passage in passages where !found.contains(where: { $0.unitID == passage.unitID }) {
+                found.append(passage)
+            }
         }
         return (found, lookups)
     }
 
-    /// `reference` in the bundled King James Version: its chapter's row, and
-    /// the lines of the verses it cites. Nil when the corpus has no such
-    /// chapter, or the chapter no such verse ("Romans 3:99").
-    public nonisolated func scripturePassage(_ reference: ScriptureReference) async throws -> ScripturePassage? {
-        try await lookUp(reference).passage
+    /// What `retrieve` puts first for `query`.
+    func namedScripture(_ query: String, within: LibraryScope? = nil) async throws -> [ScripturePassage] {
+        let named = try await recogniser().recognise(query).bibles
+        return try await namedScripture(query, named: named, within: within).0
     }
 
-    /// The lookup, and the row it found whether or not the verses exist.
-    private nonisolated func lookUp(_ reference: ScriptureReference) async throws
-        -> (passage: ScripturePassage?, row: ContentUnitRow?) {
-        let rows = try await database.read { db in
+    /// The Bibles a passage is taken from, by slug: the ones the question
+    /// `named`, or else the one the reader chose to keep to, or else the King
+    /// James. None where the reader chose works that hold no Bible.
+    private nonisolated func biblesFor(_ named: [Int], within: LibraryScope?) async throws -> [String] {
+        let wanted = named.filter { within?.sourceIds.contains($0) ?? true }
+        if wanted.isEmpty, within == nil { return [ScripturePassage.kjvSourceSlug] }
+        let ids = wanted.isEmpty ? within?.sourceIds ?? [] : wanted
+        let bibles = try await database.read { db in
+            try Row.fetchAll(db, sql: """
+                SELECT id, slug, title FROM sources WHERE id IN (\(Self.marks(ids.count))) ORDER BY id
+                """, arguments: StatementArguments(ids))
+                .filter { EntityRecogniser.isBible($0["title"]) }
+                .map { (id: $0["id"] as Int, slug: $0["slug"] as String) }
+        }
+        if wanted.isEmpty {
+            let king = bibles.first { $0.slug == ScripturePassage.kjvSourceSlug }
+            return (king ?? bibles.first).map { [$0.slug] } ?? []
+        }
+        return wanted.compactMap { id in bibles.first { $0.id == id }?.slug }
+    }
+
+    /// `reference` in each of `bibles` that has it, as that Bible numbers it. In
+    /// the King James where none of them does (the Septuagint has no Romans),
+    /// unless the reader chose to keep to other works.
+    private nonisolated func passages(
+        of reference: ScriptureReference, in bibles: [String], within: LibraryScope?,
+        lookups: inout [ScriptureLookup]
+    ) async throws -> [ScripturePassage] {
+        // Side by side, the same psalm rather than the same number.
+        let isMixed = bibles.contains(where: GreekPsalm.bibles.contains)
+            && !bibles.allSatisfy(GreekPsalm.bibles.contains)
+        var found: [ScripturePassage] = []
+        for slug in bibles {
+            if isMixed, GreekPsalm.bibles.contains(slug) {
+                found += try await greekPassages(of: reference, in: slug, lookups: &lookups)
+                continue
+            }
+            let row = try await chapter(reference.chapterTitle, in: slug)
+            lookups.append(ScriptureLookup(title: reference.chapterTitle, ids: row.map { [$0.id] } ?? []))
+            if let passage = row.flatMap({ Self.passage(reference, in: $0) }) { found.append(passage) }
+        }
+        if !found.isEmpty || within != nil || bibles == [ScripturePassage.kjvSourceSlug] { return found }
+        let row = try await chapter(reference.chapterTitle, in: ScripturePassage.kjvSourceSlug)
+        lookups.append(ScriptureLookup(title: reference.chapterTitle, ids: row.map { [$0.id] } ?? []))
+        return row.flatMap { Self.passage(reference, in: $0) }.map { [$0] } ?? []
+    }
+
+    /// A King James `reference` in a Bible that numbers the Psalms as the Greek
+    /// does. Its verses come with the one before and the one after, because a few
+    /// psalms also divide their verses differently.
+    private nonisolated func greekPassages(
+        of reference: ScriptureReference, in slug: String, lookups: inout [ScriptureLookup]
+    ) async throws -> [ScripturePassage] {
+        var found: [ScripturePassage] = []
+        for psalm in GreekPsalm.of(reference) {
+            let there = psalm.reference
+            let row = try await chapter(there.chapterTitle, in: slug)
+            lookups.append(ScriptureLookup(title: there.chapterTitle, ids: row.map { [$0.id] } ?? []))
+            guard let row else { continue }
+            guard let verses = there.versesInFirstChapter, there.book.name == "Psalms" else {
+                if let passage = Self.passage(there, in: row) { found.append(passage) }
+                continue
+            }
+            var shift = psalm.shift ?? 0
+            if psalm.shift == nil {
+                let here = try await chapter(reference.chapterTitle, in: ScripturePassage.kjvSourceSlug)
+                shift = ScripturePassage.verseCount(in: row.content)
+                    - ScripturePassage.verseCount(in: here?.content ?? "")
+            }
+            let lines = ScripturePassage.verseLines(in: row.content, first: verses.first + shift - 1,
+                                                    last: verses.last.map { $0 + shift + 1 })
+            if !lines.isEmpty {
+                found.append(ScripturePassage(reference: there.shifted(by: shift), row: row, verseLines: lines))
+            }
+        }
+        return found
+    }
+
+    /// The passage `text` is, where all it holds is a Bible reference, with or
+    /// without a Bible to take it from: "Rom 3:28", "Romans 3:28 in the Geneva
+    /// Bible". What Search goes straight to, inside `within` when the reader
+    /// chose one.
+    public func searchedPassage(_ text: String, within: LibraryScope? = nil) async throws -> ScripturePassage? {
+        var named: [Int] = []
+        let reference: ScriptureReference
+        if let whole = ScriptureReference.parse(text) {
+            reference = whole
+        } else {
+            if ScriptureReference.findAll(text).isEmpty { return nil }
+            let names = try await recogniser()
+            guard let rest = names.withoutBible(text), let beside = ScriptureReference.parse(rest) else { return nil }
+            reference = beside
+            named = names.recognise(text).bibles
+        }
+        let bibles = try await biblesFor(named, within: within)
+        var lookups: [ScriptureLookup] = []
+        return try await passages(of: reference, in: Array(bibles.prefix(1)), within: within, lookups: &lookups).first
+    }
+
+    /// `reference`, which the reader typed in `question`, in the Bible it names or
+    /// the one chosen with `within`, or else in the King James.
+    public func passageToPin(_ reference: ScriptureReference, from question: String,
+                             within: LibraryScope? = nil) async throws -> ScripturePassage? {
+        let named = try await recogniser().recognise(question).bibles
+        let bibles = try await biblesFor(named, within: within)
+        // Of two that number it differently, the one whose number was typed.
+        let bible = bibles.first { !GreekPsalm.bibles.contains($0) } ?? bibles.first
+        if let bible, let passage = try await scripturePassage(reference, in: bible) { return passage }
+        return try await scripturePassage(reference)
+    }
+
+    /// `reference` in the Bible whose slug is `bible`, the bundled King James
+    /// Version unless another is given: its chapter's row, and the lines of the
+    /// verses it cites. Nil when that Bible isn't on the device or has no such
+    /// chapter, or the chapter no such verse ("Romans 3:99").
+    public nonisolated func scripturePassage(
+        _ reference: ScriptureReference, in bible: String = ScripturePassage.kjvSourceSlug
+    ) async throws -> ScripturePassage? {
+        try await chapter(reference.chapterTitle, in: bible).flatMap { Self.passage(reference, in: $0) }
+    }
+
+    private nonisolated func chapter(_ title: String, in bible: String) async throws -> ContentUnitRow? {
+        try await database.read { db in
             try Self.fetchRows(db, sql: """
                 SELECT \(ContentUnitRow.columns)
                 FROM content_units cu
@@ -699,15 +824,16 @@ public actor Retrieval {
                 WHERE s.slug = ? AND cu.title = ?
                 ORDER BY cu.id
                 LIMIT 1
-                """, arguments: [ScripturePassage.kjvSourceSlug, reference.chapterTitle])
-        }
-        guard let row = rows.first else { return (nil, nil) }
+                """, arguments: [bible, title])
+        }.first
+    }
+
+    private static func passage(_ reference: ScriptureReference, in row: ContentUnitRow) -> ScripturePassage? {
         guard let verses = reference.versesInFirstChapter else {
-            return (ScripturePassage(reference: reference, row: row, verseLines: nil), row)
+            return ScripturePassage(reference: reference, row: row, verseLines: nil)
         }
         let lines = ScripturePassage.verseLines(in: row.content, first: verses.first, last: verses.last)
-        if lines.isEmpty { return (nil, row) }
-        return (ScripturePassage(reference: reference, row: row, verseLines: lines), row)
+        return lines.isEmpty ? nil : ScripturePassage(reference: reference, row: row, verseLines: lines)
     }
 
     /// An FTS5 `match` restricted to particular sources or traditions, or nil

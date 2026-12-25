@@ -143,6 +143,12 @@ public struct ScriptureReference: Sendable, Hashable, CustomStringConvertible {
     /// "Romans 3", "Song of Solomon 2", "Jude 1".
     public var chapterTitle: String { "\(book.name) \(chapter)" }
 
+    /// The same place where its chapter counts `verses` more verses before it.
+    func shifted(by verses: Int) -> ScriptureReference {
+        ScriptureReference(book: book, chapter: chapter, verse: verse.map { $0 + verses },
+                           endChapter: endChapter, endVerse: endVerse.map { $0 + verses })
+    }
+
     /// The verses to mark in the first chapter, first and last; nil for a
     /// whole chapter. A run into a later chapter marks to the end of the
     /// first (`last` nil).

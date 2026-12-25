@@ -1687,6 +1687,13 @@ struct EntityRecogniserTests {
         "Who was James, and which king killed him?",
         "Is the English Bible a good translation?",
         "What is the standard for an elder?",
+        "Who was the first king in the Bible?",
+        "Who was the last king? Bible names are hard.",
+        "Is the Bible for the young, literal or not?",
+        "What did Calvin preach in Geneva? Bible study matters.",
+        "What is the American standard of preaching?",
+        "What does Webster's dictionary say about grace?",
+        "What does the New King James Version say about grace?",
     ])
     func ordinaryQuestionNamesNoBible(question: String) {
         for bible in Self.bibles {
@@ -1727,7 +1734,21 @@ struct EntityRecogniserTests {
         let library = EntityRecogniser(sources: Self.bibles, traditions: [])
         #expect(library.recognise("What did Noah Webster say of the ark?").nameWords == ["noah", "webster"])
         #expect(library.recognise("the ark in Webster").nameWords == ["webster"])
-        #expect(library.recognise("grace in the King James Bible").nameWords.isEmpty)
+        #expect(library.recognise("grace in the King James Bible").nameWords == ["king", "james", "bible"])
+    }
+
+    @Test(arguments: [
+        ("Is Noah in Webster's Bible?", ["Noah"]),
+        ("Where is Noah in Noah Webster's Bible?", ["Noah", "Noah"]),
+        ("Is Noah in the Geneva Bible?", ["Noah"]),
+        ("Does the King James Bible name a king?", ["King", "name", "king"]),
+        ("Is faith in Young's Literal Translation?", ["faith"]),
+    ])
+    func subjectOfAQuestionThatNamesABibleIsStillSearchedFor(question: String, words: [String]) {
+        let library = EntityRecogniser(sources: Self.bibles, traditions: [])
+        for typed in [question, question.replacingOccurrences(of: "'", with: "\u{2019}")] {
+            #expect(QueryShaping.scopedTerms(typed, named: library.recognise(typed)) == words)
+        }
     }
 
     @Test func translatorWithOtherWorksIsStillTheirAuthor() {
@@ -1736,6 +1757,8 @@ struct EntityRecogniserTests {
             .init(id: 6, title: "Sermons", author: "Daniel Webster"),
         ], traditions: [])
         #expect(Set(library.recognise("What did Darby say?").sourceIds) == [5, 1802])
+        // His Bible, and not the rest of his works.
+        #expect(library.recognise("What does Darby's Bible say?").sourceIds == [1802])
         // Two Websters now, so the surname alone is the other one's.
         #expect(library.recognise("What did Webster say?").sourceIds == [6])
     }
