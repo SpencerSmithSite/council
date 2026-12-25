@@ -97,7 +97,7 @@ struct VerseSheet: View {
 
     private func load() async {
         do {
-            let found = try await model.study(study.verse, bible: study.bible.id)
+            let found = try await model.study(study.verse, numbers: study.bible.numbers, bible: study.bible.id)
             // A pack change has started a newer look-up; this one is stale.
             guard !Task.isCancelled else { return }
             phase = .loaded(found.related, found.works)
@@ -110,12 +110,20 @@ struct VerseSheet: View {
 
     private var list: some View {
         List {
-            Text(study.words)
-                .font(.councilReading())
-                .foregroundStyle(palette.text)
-                .lineSpacing(4)
-                .padding(.vertical, QuietSpace.xs)
-                .quietListRow()
+            VStack(alignment: .leading, spacing: QuietSpace.xs) {
+                Text(study.words)
+                    .font(.councilReading())
+                    .foregroundStyle(palette.text)
+                    .lineSpacing(4)
+                // The works below cite it by this number.
+                if let kingJames = study.bible.numbers.kingJamesDisplay(study.verse) {
+                    Text("\(kingJames) in the King James Version")
+                        .font(.footnote)
+                        .foregroundStyle(palette.secondaryLabel)
+                }
+            }
+            .padding(.vertical, QuietSpace.xs)
+            .quietListRow()
 
             switch phase {
             case .loading:

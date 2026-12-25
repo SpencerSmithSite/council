@@ -47,7 +47,7 @@ struct SourceReaderView: View {
     @State private var reveal = FindReveal()
     @State private var follow = SpeakingFollow()
     /// Whether this is a Bible the verse sheet can answer for.
-    @State private var isKJVNumbered = false
+    @State private var verseNumbers: VerseNumbers?
     /// The reading plans through this work, so the last section of a day's
     /// portion can offer to mark it read.
     @State private var plans: [ReadingPlan] = []
@@ -143,7 +143,7 @@ struct SourceReaderView: View {
                 guard let library = model.library else { return }
                 // Before the text is up: a verse picked first would be kept
                 // without its Bible, and offer no verse sheet.
-                isKJVNumbered = (try? await library.isKJVNumbered(source: sourceID)) ?? false
+                verseNumbers = (try? await library.verseNumbers(source: sourceID)) ?? nil
                 await reader.load(library: library, annotations: model.annotations, positions: model.readingPositions,
                                   revision: model.contentRevision)
                 contentsIndex = ContentsIndex(titles: reader.sections.map(\.title))
@@ -242,7 +242,7 @@ struct SourceReaderView: View {
                                   unread: reader.unread.contains(section.id),
                                   retry: { Task { await reader.retry(section.id) } },
                                   sourceTitle: title,
-                                  bible: isKJVNumbered ? .init(id: sourceID, title: title) : nil,
+                                  bible: verseNumbers.map { .init(id: sourceID, title: title, numbers: $0) },
                                   selection: selection,
                                   store: model.annotations,
                                   found: section.id == initialUnitID ? found : [],

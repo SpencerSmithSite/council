@@ -12,8 +12,8 @@ import 'search/semantic_search.dart';
 import 'search/search_spelling.dart';
 import 'search/spelling_index.dart';
 import 'packs/pack_service.dart';
-import 'scripture_index.dart';
 import 'scripture_reference.dart';
+import 'verse_numbers.dart';
 
 class DatabaseService {
   /// Optional semantic retrieval. Injected rather than constructed here so the
@@ -1266,12 +1266,12 @@ class DatabaseService {
     return results.isNotEmpty ? results.first : null;
   }
 
-  /// Whether [sourceId] is a Bible the verse sheet's index numbers fit
-  /// ([kjvNumberedBibles]).
-  Future<bool> isKjvNumbered(int sourceId) async {
+  /// How the Bible [sourceId] numbers its verses, or null where the verse
+  /// sheet can't answer for it ([VerseNumbers.of]).
+  Future<VerseNumbers?> verseNumbers(int sourceId) async {
     final rows = await database
         .rawQuery('SELECT slug FROM sources WHERE id = ?', [sourceId]);
-    return rows.isNotEmpty && kjvNumberedBibles.contains(rows.first['slug']);
+    return rows.isEmpty ? null : VerseNumbers.of(rows.first['slug'] as String?);
   }
 
   /// Get tags for content unit
