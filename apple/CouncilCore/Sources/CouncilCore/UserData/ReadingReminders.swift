@@ -159,10 +159,14 @@ public enum ReadingReminderSchedule {
     }
 }
 
-/// Whether and when the next reminder comes, for the line under the switch:
-/// a reminder that is on but has nothing to say otherwise looks broken.
+/// What the reminder is for, or whether and when the next one comes, for the
+/// line under the switch. The switch sits in Settings beside the catechism
+/// and the devotional, so without the line it reads as a reminder of those
+/// too; and on with nothing to say it looks broken.
 public enum ReadingReminderOutlook: Sendable, Hashable {
-    /// No plan has a day left to read, so no reminder will come.
+    /// Off, with a plan to remind of.
+    case off
+    /// On or off, no plan has a day left to read, so no reminder will come.
     case noPlan
     /// The plans' works aren't installed, so their days can't be named.
     case workMissing
@@ -187,12 +191,18 @@ public enum ReadingReminderOutlook: Sendable, Hashable {
         }
     }
 
+    /// The outlook while the reminder is off.
+    public static func whenOff(plans: [ReadingPlan]) -> Self {
+        plans.contains { !$0.isFinished } ? .off : .noPlan
+    }
+
     /// What to say under the switch, or nil when there is nothing to add to
     /// the time shown there: the reminder comes today. Flutter's
     /// `ReadingReminderOutlook.line`, word for word.
     public func line(now: Date = .now, calendar: Calendar = .current, locale: Locale = .current) -> String? {
         switch self {
-        case .noPlan: return "There’s no reading plan to remind you of. Begin one on Home."
+        case .off: return "Reminds you of the day’s reading in your reading plan."
+        case .noPlan: return "Reminds you of the day’s reading in a reading plan. Begin a plan on Home first."
         case .workMissing: return "Install your reading plan’s work again to be reminded of it."
         case .nothingDue: return "You’ve read ahead. The reminder comes back when a day is unread."
         case .next(let date):

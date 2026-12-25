@@ -135,11 +135,19 @@ import Testing
     }
 
     @Test func onWithNothingToRemindOfItSaysSo() {
-        let none = "There’s no reading plan to remind you of. Begin one on Home."
+        let none = "Reminds you of the day’s reading in a reading plan. Begin a plan on Home first."
         #expect(outlook([]) == none)
         #expect(outlook([bible(done: 30)]) == none)
         #expect(outlook([bible()], sections: [:])
             == "Install your reading plan’s work again to be reminded of it.")
+    }
+
+    @Test func offItSaysItIsForAReadingPlanBegunOrNot() {
+        func off(_ plans: [ReadingPlan]) -> String? { ReadingReminderOutlook.whenOff(plans: plans).line() }
+        let none = "Reminds you of the day’s reading in a reading plan. Begin a plan on Home first."
+        #expect(off([]) == none)
+        #expect(off([bible(done: 30)]) == none)
+        #expect(off([bible(done: 30), psalter()]) == "Reminds you of the day’s reading in your reading plan.")
     }
 
     @Test func itSaysWhenTheNextComesUnlessThatIsToday() {

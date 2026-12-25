@@ -216,9 +216,11 @@ class ReadingReminderSchedule {
   }
 }
 
-/// Whether and when the next reminder comes, for the line under the switch:
-/// a reminder that is on but has nothing to say otherwise looks broken. The
-/// Apple app's `ReadingReminderOutlook`.
+/// What the reminder is for, or whether and when the next one comes, for the
+/// line under the switch. The switch sits in Settings beside the catechism
+/// and the devotional, so without the line it reads as a reminder of those
+/// too; and on with nothing to say it looks broken. The Apple app's
+/// `ReadingReminderOutlook`.
 sealed class ReadingReminderOutlook {
   const ReadingReminderOutlook();
 
@@ -237,6 +239,12 @@ sealed class ReadingReminderOutlook {
         : const PlanWorkMissing();
   }
 
+  /// The outlook while the reminder is off.
+  factory ReadingReminderOutlook.whenOff(List<ReadingPlan> plans) =>
+      plans.any((p) => !p.isFinished)
+          ? const ReminderOff()
+          : const NoPlanToRemindOf();
+
   static const _weekdays = [
     'Monday',
     'Tuesday',
@@ -252,7 +260,10 @@ sealed class ReadingReminderOutlook {
   String? line(DateTime now) {
     switch (this) {
       case NoPlanToRemindOf():
-        return 'There’s no reading plan to remind you of. Begin one on Home.';
+        return 'Reminds you of the day’s reading in a reading plan. Begin a '
+            'plan on Home first.';
+      case ReminderOff():
+        return 'Reminds you of the day’s reading in your reading plan.';
       case PlanWorkMissing():
         return 'Install your reading plan’s work again to be reminded of it.';
       case NothingDue():
@@ -270,7 +281,12 @@ sealed class ReadingReminderOutlook {
   }
 }
 
-/// No plan has a day left to read, so no reminder will come.
+/// Off, with a plan to remind of.
+class ReminderOff extends ReadingReminderOutlook {
+  const ReminderOff();
+}
+
+/// On or off, no plan has a day left to read, so no reminder will come.
 class NoPlanToRemindOf extends ReadingReminderOutlook {
   const NoPlanToRemindOf();
 }
@@ -314,8 +330,8 @@ class ReadingReminders {
   /// and the portion it named opened there.
   final taps = ValueNotifier<ReminderTap?>(null);
 
-  /// Whether and when the next reminder comes, for the line under its
-  /// switch; null while it is off or not yet worked out.
+  /// What the reminder is for, or when the next comes, for the line under
+  /// its switch; null until it is worked out.
   final outlook = ValueNotifier<ReadingReminderOutlook?>(null);
 
   static const _channel = AndroidNotificationDetails(
@@ -417,6 +433,8 @@ class ReadingReminders {
       } else if (settings.enabled) {
         // The library isn't open yet; the app calls again once it is.
         return;
+      } else {
+        ahead = ReadingReminderOutlook.whenOff(await ReadingPlanStore().load());
       }
       if (run != _runs) return;
       outlook.value = ahead;

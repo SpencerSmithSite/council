@@ -924,7 +924,7 @@ private struct PlanMenu: View {
                 }
             }
             // Every plan shares the one reminder, so each menu reaches it.
-            Button(reminding ? "Reminder at \(reminderTime)…" : "Remind Me Each Day…",
+            Button(reminding ? "Reading Plan Reminder at \(reminderTime)…" : "Reading Plan Reminder…",
                    systemImage: "bell") { setReminder() }
             Button("Begin Another Plan", systemImage: "plus") { beginAnother() }
             Divider()
@@ -968,7 +968,7 @@ private struct ReadingReminderSheet: View {
                 .councilListRow()
             }
             .formStyle(.grouped)
-            .navigationTitle("Daily Reminder")
+            .navigationTitle("Reading Plan Reminder")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif

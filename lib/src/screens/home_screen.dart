@@ -1108,7 +1108,7 @@ class _PlanMenu extends StatelessWidget {
           const PopupMenuItem(value: 'restart', child: Text('Start over')),
         if (ReadingReminders.supported)
           const PopupMenuItem(
-              value: 'reminder', child: Text('Daily reminder…')),
+              value: 'reminder', child: Text('Reading plan reminder…')),
         const PopupMenuItem(
             value: 'another', child: Text('Begin another plan')),
         const PopupMenuDivider(),

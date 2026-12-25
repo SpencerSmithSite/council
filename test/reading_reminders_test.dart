@@ -195,11 +195,23 @@ void main() {
       );
 
   test('on with nothing to remind of, it says so', () {
-    const none = 'There’s no reading plan to remind you of. Begin one on Home.';
+    const none = 'Reminds you of the day’s reading in a reading plan. Begin a '
+        'plan on Home first.';
     expect(outlook([]).line(at(6)), none);
     expect(outlook([bible(done: 30)]).line(at(6)), none);
     expect(outlook([bible()], titles: {}).line(at(6)),
         'Install your reading plan’s work again to be reminded of it.');
+  });
+
+  test('off, it says it is for a reading plan, begun or not', () {
+    String? off(List<ReadingPlan> plans) =>
+        ReadingReminderOutlook.whenOff(plans).line(at(6));
+    const none = 'Reminds you of the day’s reading in a reading plan. Begin a '
+        'plan on Home first.';
+    expect(off([]), none);
+    expect(off([bible(done: 30)]), none);
+    expect(off([bible(done: 30), psalter()]),
+        'Reminds you of the day’s reading in your reading plan.');
   });
 
   test('it says when the next comes, unless that is today', () {
@@ -250,7 +262,20 @@ void main() {
     expect(find.byType(Text), findsNothing);
     ReadingReminders.instance.outlook.value = const NoPlanToRemindOf();
     await tester.pump();
-    expect(find.textContaining('Begin one on Home'), findsOneWidget);
+    expect(find.textContaining('Begin a plan on Home'), findsOneWidget);
+  });
+
+  testWidgets('off, the switch has the line under it and no time',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    ReadingReminders.instance.outlook.value = const NoPlanToRemindOf();
+    addTearDown(() => ReadingReminders.instance.outlook.value = null);
+    await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: ReadingReminderTiles())));
+    await tester.pumpAndSettle();
+    expect(find.text('Reading Plan Reminder'), findsOneWidget);
+    expect(find.textContaining('in a reading plan'), findsOneWidget);
+    expect(find.text('Time'), findsNothing);
   });
 
   test('portions without numbers say how many more', () {

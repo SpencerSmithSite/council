@@ -90,8 +90,8 @@ final class AppModel {
     /// shows Home and, when the reminder named one plan's portion, opens it
     /// there. The first window to see it clears it.
     var reminderTap: ReminderTap?
-    /// Whether and when the next reminder comes, for the line under its
-    /// switch; nil while it is off or not yet worked out.
+    /// What the reminder is for, or when the next comes, for the line under
+    /// its switch; nil until it is worked out.
     private(set) var reminderOutlook: ReadingReminderOutlook?
     @ObservationIgnored private var reminderRun = 0
     /// Hears the reminders' taps (`ReadingReminderDelegate`). Held for the
@@ -371,7 +371,7 @@ final class AppModel {
         reminderRun += 1
         let run = reminderRun
         guard ReadingReminderSettings.isEnabled() else {
-            reminderOutlook = nil
+            reminderOutlook = .whenOff(plans: readingPlans.plans())
             await ReadingReminderScheduler.replace(with: [], unreadToday: false)
             return
         }

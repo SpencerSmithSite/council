@@ -720,10 +720,14 @@ private struct CloudVoicesSections: View {
 ///
 /// Turning it on asks to show notifications the first time. Where Council's
 /// notifications have been turned off in the system's settings the switch
-/// stays off and says where to turn them on, as an instruction (Settings
-/// keeps no explanatory footers). On with nothing coming today, it says so
-/// and why (`ReadingReminderOutlook`): with no plan begun the switch used to
-/// sit there on and no reminder ever came (issue 330).
+/// stays off and says where to turn them on, as an instruction.
+///
+/// The line under it (`ReadingReminderOutlook`) says while it is off that the
+/// reminder is for a reading plan, and that one has to be begun first; and
+/// while it is on, when nothing comes today. Settings otherwise keeps no
+/// explanatory footers, but this switch was taken for a reminder of
+/// everything on Home, and with no plan begun it sat there on and no
+/// reminder ever came (issue 330).
 struct ReadingReminderRows: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
@@ -757,11 +761,11 @@ struct ReadingReminderRows: View {
             DatePicker(selection: time, displayedComponents: .hourAndMinute) {
                 Label("Time", systemImage: "clock")
             }
-            if let line = model.reminderOutlook?.line() {
-                Text(line)
-                    .font(.councilStyle(.footnote))
-                    .foregroundStyle(.secondary)
-            }
+        }
+        if !denied, let line = model.reminderOutlook?.line() {
+            Text(line)
+                .font(.councilStyle(.footnote))
+                .foregroundStyle(.secondary)
         }
     }
 
