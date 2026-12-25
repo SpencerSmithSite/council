@@ -940,12 +940,69 @@ this file's own wanted list, and this shows where they are:
 
 ### 3. Commentaries, which the verse sheet in `TODO.md` would use
 
-Keil and Delitzsch (T&T Clark, 1860s–90s), Ellicott's *Commentary for English
-Readers*, the *Pulpit Commentary* (Spence and Exell), Lange (Schaff's
+~~Keil and Delitzsch (T&T Clark, 1860s–90s)~~ (parsed 2026-12-25, below),
+Ellicott's *Commentary for English Readers*, the *Pulpit Commentary* (Spence and Exell), Lange (Schaff's
 American edition), the *International Critical Commentary* volumes published
 by 1930, the *Expositor's Bible*, Alexander Maclaren's *Expositions*, and
 Bengel's *Gnomon*. All public domain by date. Several have keyed texts on CCEL
 or Wikisource, which should be found before any scan is considered.
+
+#### Clarke, and Keil and Delitzsch: parsed 2026-12-25 (issue 309)
+
+| units file in `tools/data/` | works | units | characters |
+|---|---|---|---|
+| `clarke_units.json` | 6 | 4,744 | 19.7 M |
+| `keil_delitzsch_units.json` | 15 | 10,991 | 26.9 M |
+
+Both files are too large for git and are rebuilt with `fetch` then `parse`
+(`tools/ingest_clarke.py`, `tools/ingest_keil_delitzsch.py`). Neither is loaded
+yet: `docs/handoff-2026-12-25-commentaries.md`.
+
+- **Adam Clarke**, *Commentary and Critical Notes on the Bible* (1810 to 1826).
+  Methodist, by one of Wesley's own preachers. Text: English Wikisource,
+  <https://en.wikisource.org/wiki/Commentary_and_critical_notes_on_the_Bible>,
+  tagged PD-old. **Joshua is wanting:** Wikisource's page for it holds the notes
+  on Judges a second time, and has since it was made. On Luke 1:35 Clarke
+  denies that Christ's *Sonship* is eternal while holding that Christ is
+  eternally God; the work's note says so.
+- **Carl Friedrich Keil and Franz Delitzsch**, *Biblical Commentary on the Old
+  Testament*, in T. & T. Clark's English (1864 to 1877). Lutheran. Text: English
+  Wikisource,
+  <https://en.wikisource.org/wiki/Biblical_commentary_the_Old_Testament>,
+  tagged PD-old. Each work names the one of the two who wrote it and its
+  translator, from its own title page.
+- **How far the text is to be trusted.** Both are typed texts and not scans'
+  readings, with their Hebrew and Greek in place, but Wikisource doesn't name the
+  e-text they came from and marks Keil and Delitzsch "not proofread". So every
+  section of forty words or more was compared with archive.org's scans of the
+  printed volumes, three words at a time. The middle section of each work
+  agrees on 80 to 92 per cent, and the rest is mostly the scans' own misreadings
+  and the way references are printed; a page of the wrong book agrees on about
+  18. A section under 30 per cent (25 for Clarke, whose chapter summaries are in
+  small type) stops the build. The Hebrew and Greek can't be checked that way.
+- **What the tools undo**, all of it done by software before the text reached
+  Wikisource: references rewritten from the Hebrew's numbering that lost their
+  verse, some 400 runs of letters typed again backwards after a Hebrew word,
+  Hebrew and Greek in the general introductions left in the codes of an old
+  font, and "See Clarke's note on" for the printed "See the note on".
+
+#### John Gill's *Exposition*: refused for now, 2026-12-25
+
+The commentary is public domain (1746 to 1763) and Particular Baptist, so it
+belongs here. No text of it was found that is good enough:
+
+- Wikisource has none, and CCEL only his *Song of Solomon*, which is in the
+  library.
+- The complete digital texts on archive.org can be read only as a machine's
+  reading of a PDF, with the Hebrew and Greek garbled.
+- They aren't Gill's own text either. They are a modernised edition: "shew"
+  is there 22 times in all, and over a thousand times in one volume of the 1811
+  printing. The person who modernised it isn't named and no terms are given.
+- The scans of the old printings are below the bar uncorrected, and those
+  before 1800 use the long s.
+- Some hosts are closed to a cloud session, www.gutenberg.org and
+  www.reformedreader.org among them. A keyed text of a named old printing,
+  from there or anywhere, would settle it.
 
 **Keyed cross references**, for the verse sheet's *Related verses*:
 [OpenBible.info](https://www.openbible.info/labs/cross-references/)'s, kept as

@@ -98,6 +98,18 @@
       ]
     },
     {
+      "id": "f-clarke",
+      "title_prefixes": [
+        "Commentary and Critical Notes on the Bible:"
+      ]
+    },
+    {
+      "id": "f-keil-delitzsch",
+      "title_prefixes": [
+        "Biblical Commentary on the Old Testament:"
+      ]
+    },
+    {
       "id": "f-bible-reference",
       "title_prefixes": [
         "Names and Places in the Old and New Testament and Apocrypha",
@@ -793,6 +805,24 @@
       "description": "Alexander Maclaren's Expositions of Holy Scripture (1904 to 1910): his sermons and expositions on the Bible from Genesis to the Epistles of John, in 15 volumes.",
       "fragments": [
         "f-maclaren-expositions"
+      ]
+    },
+    {
+      "id": "commentary-clarke",
+      "kind": "commentary",
+      "name": "Clarke's Commentary on the Bible",
+      "description": "Adam Clarke's Commentary and Critical Notes on the Bible (1810 to 1826): the Methodist preacher's notes, verse by verse, on every book of the Bible but Joshua.",
+      "fragments": [
+        "f-clarke"
+      ]
+    },
+    {
+      "id": "commentary-keil-delitzsch",
+      "kind": "commentary",
+      "name": "Keil and Delitzsch on the Old Testament",
+      "description": "The Biblical Commentary on the Old Testament (in English 1864 to 1877) by the Lutheran scholars Carl Friedrich Keil and Franz Delitzsch: every book of the Old Testament, passage by passage, from the Hebrew, in 15 works.",
+      "fragments": [
+        "f-keil-delitzsch"
       ]
     },
     {

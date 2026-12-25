@@ -402,7 +402,8 @@ def test_pack_assignment():
         if c["kind"] == "commentary"]
     check("each commentary series is its own collection",
           [c["fragments"] for c in commentaries],
-          [["f-expositors-bible"], ["f-maclaren-expositions"]])
+          [["f-expositors-bible"], ["f-maclaren-expositions"], ["f-clarke"],
+           ["f-keil-delitzsch"]])
     check("Bible Reference is a collection of its own",
           [(c["kind"], c["fragments"]) for c in json.loads(
               (ROOT / "tools" / "data" / "packs.json").read_text())["collections"]
@@ -1763,6 +1764,155 @@ def test_trent():
             check(f"a correction whose words are {name}", str(stop)[:8], "REFUSED:")
 
 
+def test_wikisource_commentaries():
+    """Clarke, and Keil and Delitzsch: what the machine-made text needs undone."""
+    import ingest_clarke
+    import ingest_keil_delitzsch as keil
+    import wikisource_commentary as wiki
+
+    # Letters typed again backwards after a Hebrew word, and words that only
+    # look like it.
+    heb = "\u05ea\u05e7\u05e8\u05d0"
+    check("a mirrored copy goes", [wiki.unmirror(t) for t in (
+        f"or to regard {heb} drager ot , the reading",
+        f"seed yielding herb ({heb}( breh ), and",
+        f"the example of {heb} for {heb}",
+        f"root {heb} to hollow",
+        f"The word {heb}, stock")], [
+        f"or to regard {heb}, the reading",
+        f"seed yielding herb ({heb}), and",
+        f"the example of {heb} for {heb}",
+        f"root {heb} to hollow",
+        f"The word {heb}, stock"])
+
+    verses = {"zec": {2: 13}, "gen": {4: 26}}
+    check("a verse beyond the King James's count", [
+        wiki.mend_references(t, verses) for t in ("Zec 2:1-13 :14", "Gen 4:1-5 :14")],
+        ["Zec 2:14", "Gen 4:1-5 :14"])
+    check("names the apps can link", wiki.written("1Co 2:3; Sol 1:2; Act 5; Phi 1:1"),
+          "1 Cor 2:3; Song 1:2; Act 5; Phil 1:1")
+    known = {a for b in json.loads((ROOT / "shared" / "golden" / "references" /
+                                    "references.json").read_text())["books"] for a in b["aliases"]}
+    check("every one of them", [n for n in wiki.WRITTEN.values()
+                                if n.lstrip("123 ").lower() not in known], [])
+    check("wiki markup", wiki.tidy(wiki.unwiki(
+        "''So'' [[Bible (King James)/Genesis|Gen 1:1]]The <!-- a note\n-->{{sc|Lord}}<br>said\n"
+        "{|\n|-\n! A !! B\n|-\n| style=\"x\"|1 || 2\n|}\nthen.")),
+        "So Gen 1:1 The Lord\n\nsaid\n\nA | B\n\n1 | 2\n\nthen.")
+    try:
+        wiki.unwiki("{{brand new|x}}")
+        check("a template nobody has looked at", "read", "refused")
+    except SystemExit as stop:
+        check("a template nobody has looked at", str(stop)[:8], "REFUSED:")
+
+    long = "\n\n".join(["A sentence of words. " * 100] * 9)
+    units = wiki.cut([("Gen 1", "One."), ("Gen 1", "Two."), ("Gen 2", long)])
+    check("neighbours of one title are one unit, and long ones are cut",
+          [u["title"] for u in units],
+          ["Gen 1", "Gen 2 (1 of 3)", "Gen 2 (2 of 3)", "Gen 2 (3 of 3)"])
+    check("no unit is over the limit", max(len(u["content"]) for u in units) <= 9000, True)
+
+    words = "in the beginning god created the heaven and the earth " * 6
+    scan = set(wiki.triples(words))
+    unit = {"title": "Gen 1:1", "content": words}
+    check("a section the scan has", wiki.corroborate([unit], scan, 0.3, "x")[0][0], 1.0)
+    try:
+        wiki.corroborate([unit], set(), 0.3, "x")
+        check("a section the scan lacks", "taken", "refused")
+    except SystemExit as stop:
+        check("a section the scan lacks", str(stop)[:8], "REFUSED:")
+
+    # Keil and Delitzsch: the headings give the passages.
+    text = keil.corrected("Genesis", """=Chap. 4=
+==Verses 1-8==
+Cain. ####
+
+==verses
+9-10== Gen 4:9 The curse.
+
+Gen 4:17 The line of Cain.
+
+Vers. 20-22. The sons of Lamech.
+=Chap. 5=
+==The Generations of Adam - Genesis 5==
+Text.
+==Verse 1==
+===From Adam to Noah===
+More.""")
+    found = keil.reach("Genesis", keil.sections("Genesis", text), {4: 26, 5: 32})
+    check("sections and their passages", [(t, p) for t, p, _ in found], [
+        ("Genesis 4:1-8", (4, 1, 8)), ("Genesis 4:9-17", (4, 9, 17)),
+        ("Genesis 4:20-22", (4, 20, 22)), ("Genesis 5: The Generations of Adam", None),
+        ("Genesis 5:1: From Adam to Noah", (5, 1, 1))])
+    check("a lost word is shown as lost", found[0][2], "Cain. [\u2026]")
+    check("a heading that names its own passage",
+          [keil.without_passage(n) for n in (
+              "Usury - Nehemiah 5", "Ishmael. Chap. xxv. 12-18",
+              "Psalm 18 according to the Text of 2 Samuel 22")],
+          [("Usury", "5"), ("Ishmael", None),
+           ("Psalm 18 according to the Text of 2 Samuel 22", None)])
+    try:
+        keil.corrected("Genesis", "=Chap. 1=\nNothing to mend.")
+        check("a correction whose words are gone", "built", "refused")
+    except SystemExit as stop:
+        check("a correction whose words are gone", str(stop)[:8], "REFUSED:")
+    check("a reference said twice", [keil.DOUBLED.sub("", t) for t in (
+        "Pro 12:20 20 Deceit is", "Psa 2:5-6 Psa 2:5 is", "Gen 10:7 Descendants", "Psa 3:1\n\nThe")],
+        ["20 Deceit is", "Psa 2:5 is", "Gen 10:7 Descendants", "The"])
+    check("halves of tags", wiki.tidy(keil.clean("on 2 Sam 6, <, non tam; lies. nowiki/>Job", {})),
+          "on 2 Sam 6, non tam; lies. Job")
+    notes = []
+    body = keil.numbered_notes("A book.[1] More.[2] [1] See Herzog. [2] See Gesenius.", notes)
+    check("notes typed at the end", keil.with_notes(body, notes),
+          "A book. More.\n\nNotes\n\nA book \u2014 See Herzog.\n\nA book. More \u2014 See Gesenius.")
+
+    # Clarke: a verse to a comment, and the comments in order.
+    page = """=Preface to the Book of Haggai=
+<br> Of the prophet.
+=Chapter 1=
+==Introduction==
+<br> Short.
+==Verse 2==
+<br> Two - <ref>[[Bible (King James)/Haggai|Hag 1:1]]</ref>, and See Clarke's note on <ref>[[x|Gen 1:3]]</ref>.
+==Verse 1==
+<br> One.
+<br> Still one.
+=Chapter 2=
+==Verses 3-4==
+<br> Last."""
+    plain = ingest_clarke.plain(page, verses)
+    check("Clarke's units", ingest_clarke.sections("Haggai", plain, {1: 15, 2: 23}), [
+        ("Haggai: Introduction", "Of the prophet."),
+        ("Haggai 1:1-2", "Short.\n\nVerse 1. One.\n\nStill one.\n\n"
+                         "Verse 2. Two - Hag 1:1, and See the note on Gen 1:3."),
+        ("Haggai 2:3-4", "Verses 3-4. Last.")])
+    # Wikisource's page for Joshua is Judges over again.
+    judges = "[[x|Jdg 1:1]] [[x|Jdg 2:3]] [[x|Jos 1:1]]"
+    check("the book a page is on", [ingest_clarke.own_book(judges, b) for b in ("Jos", "Jdg")],
+          [False, True])
+    for wrong, name in ((page.replace("=Chapter 2=", "=Chapter 3="), "a chapter missing"),
+                        (page.replace("Verses 3-4", "Verse 24"), "a verse beyond the chapter")):
+        try:
+            ingest_clarke.sections("Haggai", ingest_clarke.plain(wrong, verses), {1: 15, 2: 23})
+            check(name, "taken", "refused")
+        except SystemExit as stop:
+            check(name, str(stop)[:8], "REFUSED:")
+
+    # Both name works the packs and the verse index file by title.
+    titles = [f"{keil.SERIES}: {w[0]}" for w in keil.WORKS] + \
+             [f"{ingest_clarke.SERIES}: {v[0]}" for v in ingest_clarke.VOLUMES]
+    counts = json.loads(wiki.COUNTS.read_text(encoding="utf-8"))
+    check("the counts are of these works", sorted(t for c in counts.values() for t in c),
+          sorted(titles))
+    check("no book left out but Joshua",
+          [b for b, _ in wiki.BOOKS if b not in
+           {b for _, first, last, _ in ingest_clarke.VOLUMES
+            for b in ingest_clarke.books_of(first, last)}], ["Joshua"])
+    check("the whole Old Testament",
+          sorted(b for *_, books in keil.WORKS for b, _ in books if b),
+          sorted(b for b, _ in wiki.BOOKS[:39]))
+
+
 def main():
     for test in (test_creators, test_public_domain, test_display_matter,
                  test_titles, test_containment, test_reference_apparatus,
@@ -1773,7 +1923,7 @@ def main():
                  test_eebo_formularies, test_loading_keeps_readers_ids,
                  test_wesley_notes, test_catechism_explanations,
                  test_daily_quotes, test_scripture_index, test_berean_bible,
-                 test_plain_bibles, test_trent,
+                 test_plain_bibles, test_trent, test_wikisource_commentaries,
                  test_gutenberg_library_parser,
                  test_gutenberg_library_leftovers, test_gutenberg_library_units):
         test()
