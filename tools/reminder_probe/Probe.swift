@@ -39,17 +39,17 @@ final class Hear: NSObject, UNUserNotificationCenterDelegate {
         let c = Calendar.current.dateComponents([.hour, .minute], from: t)
         let m = c.hour! * 60 + c.minute!
         print("PROBE now \(Date.now), reminder set for \(c.hour!):\(c.minute!)")
-        await ReadingReminderScheduler.replace(with: due(m, []))
+        await ReadingReminderScheduler.replace(with: due(m, []), unreadToday: false)
         await pending("no plan")
-        await ReadingReminderScheduler.replace(with: due(m, [plan]))
+        await ReadingReminderScheduler.replace(with: due(m, [plan]), unreadToday: ReadingReminderSchedule.isUnread([plan]))
         await pending("one plan, first time")
         var least = 7, leastSettled = 7
         for _ in 0..<40 {
-            await ReadingReminderScheduler.replace(with: due(m, [plan]))
+            await ReadingReminderScheduler.replace(with: due(m, [plan]), unreadToday: ReadingReminderSchedule.isUnread([plan]))
             least = min(least, await center.pendingNotificationRequests().count)
         }
         for _ in 0..<10 {
-            await ReadingReminderScheduler.replace(with: due(m, [plan]))
+            await ReadingReminderScheduler.replace(with: due(m, [plan]), unreadToday: ReadingReminderSchedule.isUnread([plan]))
             try? await Task.sleep(for: .milliseconds(700))
             leastSettled = min(leastSettled, await center.pendingNotificationRequests().count)
         }
@@ -58,7 +58,7 @@ final class Hear: NSObject, UNUserNotificationCenterDelegate {
         let left = Calendar.current.date(bySettingHour: c.hour!, minute: c.minute!, second: 0, of: .now)!.timeIntervalSinceNow
         try? await Task.sleep(for: .seconds(max(left, 0) + 8))
         await delivered("after the time")
-        await ReadingReminderScheduler.replace(with: due(m, [plan]))
+        await ReadingReminderScheduler.replace(with: due(m, [plan]), unreadToday: ReadingReminderSchedule.isUnread([plan]))
         try? await Task.sleep(for: .seconds(2))
         await delivered("Council in front again, nothing read")
         print("PROBE done")
