@@ -1,4 +1,5 @@
 import 'package:council/src/services/database_service.dart';
+import 'package:council/src/services/inference/chat_prompt.dart';
 import 'package:council/src/services/search/entity_recogniser.dart';
 import 'package:council/src/services/search/library_scope.dart';
 import 'package:council/src/services/search/semantic_search.dart';
@@ -247,6 +248,62 @@ void main() {
       expect(await authors('what do Catholics say about favour?'),
           {'John Calvin'});
       expect(await db.authorsAnswering('what do Catholics say?'), isEmpty);
+    });
+
+    test('nothing else answers when a named Bible says nothing of it',
+        () async {
+      for (final (id, title, author, text) in [
+        (50, 'The Holy Bible: Darby Translation', 'John Nelson Darby',
+            'To the assembly of God in Corinth.'),
+        (51, "The Holy Bible: Young's Literal Translation", 'Robert Young',
+            'To the assembly of God in Corinth.'),
+        // Known by name, with no text on the device.
+        (52, 'The Holy Bible: Geneva Bible (1599)', 'Geneva Bible', null),
+      ]) {
+        await corpus.insert(
+            'sources', {'id': id, 'title': title, 'author': author});
+        if (text != null) await unit(id * 10, id, '1 Corinthians 1', text);
+      }
+      await unit(102, 10, 'Of the church', 'The church, grace and all.');
+      db.invalidateRecogniser();
+      Future<Set<Object?>> found(String question) async => {
+            for (final row in await db.searchForRAG(question, limit: 6))
+              row['id'],
+          };
+
+      const darby = 'What does the Darby Translation say about favour?';
+      expect(await found(darby), isEmpty);
+      expect(await db.biblesAnswering(darby), ['the Darby Translation']);
+      expect(await db.authorsAnswering(darby), isEmpty);
+      const young = "What does Young's Literal Translation say about favour?";
+      expect(await found(young), isEmpty);
+      expect(await db.biblesAnswering(young), ["Young's Literal Translation"]);
+      // What it does say is still found, and what is nearest in meaning.
+      expect(
+          await found('What does the Darby Translation say about Corinth?'),
+          {500});
+      db.semantic = _Meaning([102, 500]);
+      expect(await found(darby), {500});
+      db.semantic = null;
+
+      // One that isn't here can't be asked, and no Bible is named here.
+      const geneva = 'What does the Geneva Bible say about favour?';
+      expect(await found(geneva), contains(100));
+      expect(await db.biblesAnswering(geneva), isEmpty);
+      expect(await db.biblesAnswering('what do Catholics say?'), isEmpty);
+    });
+
+    test('and the reply says where it looked', () {
+      const rest = 'for that. Try different wording, or ask again without the '
+          'name to search the whole library.';
+      expect(ChatPrompt.noResultsFrom(['Thomas Aquinas'], []),
+          "I couldn't find anything by Thomas Aquinas $rest");
+      expect(ChatPrompt.noResultsFrom([], ['the Darby Translation']),
+          "I couldn't find anything in the Darby Translation $rest");
+      expect(
+          ChatPrompt.noResultsFrom(['Calvin', 'Luther'], ['the Geneva Bible']),
+          "I couldn't find anything by Calvin or Luther or in the Geneva Bible "
+          '$rest');
     });
 
     test('the subject brings in nobody else', () async {

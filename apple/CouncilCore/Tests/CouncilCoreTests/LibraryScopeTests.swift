@@ -172,6 +172,52 @@ private func fixture() throws -> DatabaseQueue {
         #expect(try await authors("Aquinas electricity", embedded) == ["Thomas Aquinas"])
     }
 
+    @Test func nothingElseAnswersWhenTheNamedBibleSaysNothingOfIt() async throws {
+        let database = try fixture()
+        try await database.write { db in
+            try db.execute(sql: """
+                INSERT INTO sources (id, title, author) VALUES
+                    (50, 'The Holy Bible: Darby Translation', 'John Nelson Darby'),
+                    (51, 'The Holy Bible: Young''s Literal Translation', 'Robert Young'),
+                    (52, 'The Holy Bible: Geneva Bible (1599)', 'Geneva Bible');
+                """)
+            // The Geneva is known by name, with no text on the device.
+            for (id, source, title, content) in [
+                (500, 50, "1 Corinthians 1", "To the assembly of God in Corinth."),
+                (510, 51, "1 Corinthians 1", "To the assembly of God in Corinth."),
+                (102, 10, "Of the church", "The church, grace and all."),
+            ] {
+                try db.execute(sql: """
+                    INSERT INTO content_units (id, source_id, sequence, title, content) VALUES (?, ?, ?, ?, ?)
+                    """, arguments: [id, source, id, title, content])
+                try db.execute(sql: "INSERT INTO content_fts (rowid, content, title) VALUES (?, ?, ?)",
+                               arguments: [id, content, title])
+            }
+        }
+        func found(_ question: String, _ retrieval: Retrieval) async throws -> Set<Int> {
+            Set(try await retrieval.searchForRAG(question, limit: 6).map(\.id))
+        }
+
+        let lexical = Retrieval(database: database)
+        let darby = "What does the Darby Translation say about favour?"
+        #expect(try await found(darby, lexical).isEmpty)
+        #expect(try await lexical.biblesAnswering(darby) == ["the Darby Translation"])
+        #expect(try await lexical.authorsAnswering(darby).isEmpty)
+        let young = "What does Young's Literal Translation say about favour?"
+        #expect(try await found(young, lexical).isEmpty)
+        #expect(try await lexical.biblesAnswering(young) == ["Young's Literal Translation"])
+        // What it does say is still found, and what is nearest in meaning.
+        #expect(try await found("What does the Darby Translation say about Corinth?", lexical) == [500])
+        let embedded = Retrieval(database: database, semantic: Meaning(ranking: [102, 500]))
+        #expect(try await found(darby, embedded) == [500])
+
+        // One that isn't here can't be asked, and no Bible is named here.
+        let geneva = "What does the Geneva Bible say about favour?"
+        #expect(try await found(geneva, lexical).contains(100))
+        #expect(try await lexical.biblesAnswering(geneva).isEmpty)
+        #expect(try await lexical.biblesAnswering("what do Catholics say?").isEmpty)
+    }
+
     @Test func aTraditionWithNothingToSayStillGivesWay() async throws {
         let retrieval = Retrieval(database: try fixture())
         #expect(try await authors("what do Catholics say about favour?", retrieval) == ["John Calvin"])
@@ -388,6 +434,12 @@ private func fixture() throws -> DatabaseQueue {
             == "I couldn't find anything in John Calvin for that. Try different wording, or ask the whole library.")
         #expect(ChatText.noResults(by: ["Thomas Aquinas"])
             == "I couldn't find anything by Thomas Aquinas for that. Try different wording, "
+            + "or ask again without the name to search the whole library.")
+        #expect(ChatText.noResults(by: ["Calvin", "Luther"], in: ["the Geneva Bible"])
+            == "I couldn't find anything by Calvin or Luther or in the Geneva Bible for that. "
+            + "Try different wording, or ask again without the name to search the whole library.")
+        #expect(ChatText.noResults(by: [], in: ["the Darby Translation"])
+            == "I couldn't find anything in the Darby Translation for that. Try different wording, "
             + "or ask again without the name to search the whole library.")
     }
 }
