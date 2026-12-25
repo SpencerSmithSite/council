@@ -1,0 +1,212 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'daily_catechism.dart';
+import 'daily_devotional.dart';
+import 'database_service.dart';
+import 'reading_plans.dart';
+import 'recent_reading.dart';
+import 'widget_link.dart';
+
+/// The app's side of the Android Home screen widgets, which are drawn by
+/// Kotlin (android/app/src/main/kotlin/.../widgets) without Dart running.
+///
+/// They read the plans, the reading log and the settings from the shared
+/// preferences for themselves. This writes what only the app can work out,
+/// since the library is in its database ([WidgetMirror]), asks for them to be
+/// drawn again when something they show changes, and hears their taps and the
+/// day they mark read. The native Apple app's `WidgetBridge`.
+class ReadingWidgets {
+  ReadingWidgets._();
+
+  static final instance = ReadingWidgets._();
+
+  static bool get supported => !kIsWeb && Platform.isAndroid;
+
+  static const _channel = MethodChannel('site.spencersmith.council/widgets');
+
+  DatabaseService? _library;
+  Timer? _pending;
+  bool _redraw = false;
+
+  /// A widget tapped, for the app's shell to open and clear.
+  final taps = ValueNotifier<WidgetLink?>(null);
+
+  /// Moves on each time a widget has changed the plans (a day marked read in
+  /// place), once this side has read them again.
+  final changes = ValueNotifier<int>(0);
+
+  /// Begins once the library is open, and takes the tap that launched the
+  /// app, if one did.
+  Future<void> initialise(DatabaseService library) async {
+    if (!supported) return;
+    _library = library;
+    _channel.setMethodCallHandler((call) async {
+      switch (call.method) {
+        case 'tapped':
+          await _takeTap();
+        case 'changed':
+          await reload();
+          changes.value++;
+      }
+    });
+    await _takeTap();
+    refresh(redraw: true);
+  }
+
+  Future<void> _takeTap() async {
+    try {
+      final link =
+          WidgetLink.parse(await _channel.invokeMethod<String>('takeLink'));
+      if (link != null) taps.value = link;
+    } catch (e) {
+      debugPrint('A widget’s tap was lost: $e');
+    }
+  }
+
+  /// Reads the preferences again. A widget writes them behind this side's
+  /// back, and a change built on the copy held here would undo its own.
+  Future<void> reload() async {
+    if (!supported) return;
+    try {
+      await (await SharedPreferences.getInstance()).reload();
+    } catch (e) {
+      debugPrint('The preferences could not be read again: $e');
+    }
+  }
+
+  /// Writes the mirror again, and has the widgets drawn if it changed or if
+  /// [redraw] says something they read for themselves has. A burst of changes
+  /// counts once, half a second after the last.
+  void refresh({bool redraw = false}) {
+    if (!supported || _library == null) return;
+    _redraw = _redraw || redraw;
+    _pending?.cancel();
+    _pending = Timer(const Duration(milliseconds: 500), _write);
+  }
+
+  Future<void> _write() async {
+    final library = _library;
+    if (library == null) return;
+    try {
+      final mirror = jsonEncode((await WidgetMirror.of(library)).toJson());
+      final prefs = await SharedPreferences.getInstance();
+      final changed = prefs.getString(WidgetMirror.key) != mirror;
+      if (changed) await prefs.setString(WidgetMirror.key, mirror);
+      if (!changed && !_redraw) return;
+      _redraw = false;
+      await _channel.invokeMethod<void>('refresh');
+    } catch (e) {
+      // The library may be closed for a moment while a collection changes;
+      // the widgets keep what they last showed.
+      debugPrint('The widgets were not refreshed: $e');
+    }
+  }
+}
+
+/// What the widgets need from the library, stored under `widget_mirror`
+/// (WidgetMirror.kt; the native Apple app's `WidgetMirror`): the section
+/// titles of each plan's work, which name a day's portion, the work last
+/// open, and which of the works a widget may open are installed.
+class WidgetMirror {
+  static const key = 'widget_mirror';
+
+  final Map<int, List<({int id, String title})>> sections;
+  final RecentReading? last;
+
+  /// The author of [last]'s work, and how many sections it has.
+  final String? author;
+  final int count;
+  final List<int> installed;
+
+  const WidgetMirror({
+    this.sections = const {},
+    this.last,
+    this.author,
+    this.count = 0,
+    this.installed = const [],
+  });
+
+  static Future<WidgetMirror> of(DatabaseService library) async {
+    final plans = await ReadingPlanStore().load();
+    final sections = <int, List<({int id, String title})>>{};
+    for (final id in {for (final p in plans) p.sourceId}) {
+      final found = await library.getSections(id);
+      if (found.isNotEmpty) sections[id] = found;
+    }
+
+    // As Home's Continue reading: not a work a plan is reading through.
+    final recent = await RecentReadingStore.held(
+        await RecentReadingStore().load(), library.hasSource);
+    final planned = {
+      for (final p in plans)
+        if (!p.isFinished) p.sourceId,
+    };
+    final last =
+        recent.where((r) => !planned.contains(r.sourceId)).firstOrNull ??
+            recent.firstOrNull;
+    final count =
+        last == null ? 0 : (await library.getSections(last.sourceId)).length;
+
+    // The works a widget may open, so that a tap goes to the reader only
+    // where there is something to read.
+    final openable = {
+      for (final c in (await DailyCatechisms.load()).catechisms) c.sourceId,
+      for (final s in (await DailyDevotionals.load()).sources.values)
+        s.sourceId,
+      ...await _quotedSources(),
+    }.toList()
+      ..sort();
+    return WidgetMirror(
+      sections: sections,
+      last: count == 0 ? null : last,
+      author: last == null
+          ? null
+          : last.author ??
+              (await library.getAuthors([last.sourceId])).values.firstOrNull,
+      count: count,
+      installed: [
+        for (final id in openable)
+          if (await library.hasSource(id)) id,
+      ],
+    );
+  }
+
+  /// The works assets/daily_quotes.json quotes. Only the widgets show the
+  /// quotes, so the app reads no more of the file than this.
+  static Future<Iterable<int>> _quotedSources() async {
+    final doc =
+        jsonDecode(await rootBundle.loadString('assets/daily_quotes.json'))
+            as Map<String, dynamic>;
+    return {
+      for (final q in (doc['quotes'] as List).cast<Map<String, dynamic>>())
+        q['sourceId'] as int,
+    };
+  }
+
+  Map<String, Object?> toJson() => {
+        'sectionTitles': {
+          for (final MapEntry(:key, :value) in sections.entries)
+            '$key': [for (final s in value) s.title],
+        },
+        'sectionIds': {
+          for (final MapEntry(:key, :value) in sections.entries)
+            '$key': [for (final s in value) s.id],
+        },
+        if (last case final last?)
+          'continueReading': {
+            'sourceId': last.sourceId,
+            'title': last.title,
+            if (author != null) 'author': author,
+            if (last.section != null) 'section': last.section,
+            'index': last.index.clamp(0, count - 1),
+            'count': count,
+          },
+        'installedSources': installed,
+      };
+}

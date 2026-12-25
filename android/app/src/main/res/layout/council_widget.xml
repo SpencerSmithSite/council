@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every widget: Quiet's page, the widget's picture by day and by night (the
+     styles show the one the system is in), and room for the parts that have a
+     tap of their own (council_widget_spot.xml). Android 12 rounds and
+     animates the view whose id is "background". Drawn by ReadingWidgets.kt. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/WidgetPage"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_day"
+        style="@style/WidgetDay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
+    <ImageView
+        android:id="@+id/widget_night"
+        style="@style/WidgetNight"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
+    <FrameLayout
+        android:id="@+id/widget_spots"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+</FrameLayout>

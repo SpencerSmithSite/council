@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import '../services/database_service.dart';
 import '../services/scripture_index.dart';
 import '../services/settings_provider.dart';
 import '../services/settings_service.dart';
+import '../services/reading_log.dart';
 import '../services/reading_plans.dart';
 import '../services/recent_reading.dart';
 import '../speech/read_aloud_player.dart';
@@ -109,6 +111,10 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   /// following it (still on that section) when it moves on to the next.
   int? _lastSpokenUnit;
 
+  /// Whether reading on finished a chapter, once the page has settled.
+  final _chapters = ChapterReading();
+  Timer? _settling;
+
   /// Whether this is a Bible the verse sheet can answer for.
   bool _kjvNumbered = false;
 
@@ -123,6 +129,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   @override
   void dispose() {
     _player.removeListener(_followReading);
+    _settling?.cancel();
     _scroll.dispose();
     super.dispose();
   }
@@ -140,7 +147,9 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     if (previous == null || previous == position.unitId) return;
     if (_current?['id'] != previous) return;
     final index = sections.indexWhere((s) => s['id'] == position.unitId);
-    if (index >= 0) _open(index);
+    // Read Aloud moving on from the section before has read that one to its
+    // end; starting somewhere else is a jump.
+    if (index >= 0) _open(index, jump: index != _index + 1);
   }
 
   /// Listen: reads this work from the section on the page; pauses and
@@ -271,7 +280,9 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     return index < 0 ? null : index;
   }
 
-  Future<void> _open(int index) async {
+  /// Opens section [index]. [jump] for one gone to, from the contents,
+  /// rather than read on to.
+  Future<void> _open(int index, {bool jump = false}) async {
     final sections = _sections;
     if (sections == null || sections.isEmpty) return;
     final bounded = index.clamp(0, sections.length - 1);
@@ -305,6 +316,13 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
     if (!widget.keepsPlace) return;
+    if (jump) _chapters.jumped();
+    _settling?.cancel();
+    _settling = Timer(ChapterReading.pause, () {
+      // Read on into the next section: today counts as a day read, for the
+      // widgets' streak.
+      if (_chapters.settled(bounded)) ReadingLogStore().record();
+    });
     try {
       await _settings.setReadingPosition(widget.sourceId, bounded);
       await RecentReadingStore().note(RecentReading(
@@ -586,7 +604,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
         current: _index,
         onSelect: (index) {
           Navigator.pop(context);
-          _open(index);
+          _open(index, jump: true);
         },
       ),
     );

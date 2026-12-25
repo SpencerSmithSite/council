@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Quiet's page (QuietColours.lightBg); values-night has the dark one. -->
+    <color name="widget_page">#F7F6F3</color>
+
+    <dimen name="widget_corner">20dp</dimen>
+
+    <style name="WidgetPage">
+        <item name="android:background">@drawable/widget_page</item>
+    </style>
+    <style name="WidgetDay">
+        <item name="android:visibility">visible</item>
+    </style>
+    <style name="WidgetNight">
+        <item name="android:visibility">gone</item>
+    </style>
+    <style name="WidgetPlanTheme" parent="@android:style/Theme.DeviceDefault.Light.Dialog" />
+
+    <!-- The names and descriptions in the launcher's list of widgets, which
+         are the Apple widgets' (CouncilWidgets.swift). -->
+    <string name="widget_tracker">Reading Tracker</string>
+    <string name="widget_tracker_description">Your run of days read, your plan, and the season at a glance.</string>
+    <string name="widget_today">Today’s Reading</string>
+    <string name="widget_today_description">The day’s portions from your plan, and marking them read.</string>
+    <string name="widget_devotional">Morning and Evening</string>
+    <string name="widget_devotional_description">Spurgeon’s text for the hour, turning to the evening’s at 5 PM.</string>
+    <string name="widget_continue">Continue Reading</string>
+    <string name="widget_continue_description">The work you last had open, at your place.</string>
+    <string name="widget_church_year">Church Year</string>
+    <string name="widget_church_year_description">The season, the days to its feast, and Advent’s candles.</string>
+    <string name="widget_catechism">Catechism</string>
+    <string name="widget_catechism_description">Today’s question from Home, its answer a tap away.</string>
+    <string name="widget_verse">Verse of the Day</string>
+    <string name="widget_verse_description">Home’s verse, over a faint glow of your accent.</string>
+    <string name="widget_quote">From the Library</string>
+    <string name="widget_quote_description">A line from a work in the library, who wrote it, and their tradition.</string>
+
+    <string name="widget_plan_title">Reading plan</string>
+    <string name="widget_plan_current">Whichever plan is under way</string>
+</resources>

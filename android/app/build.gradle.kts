@@ -67,6 +67,25 @@ android {
         }
     }
 
+    // The widgets' tests draw them with the app's own resources (Robolectric),
+    // without a phone: `./gradlew :app:testDebugUnitTest`.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { test ->
+                // Rewrites shared/golden/widgets, and the pictures the widget
+                // picker shows, from what the code does now.
+                for (name in listOf("updateGoldens", "updatePreviews")) {
+                    if (project.hasProperty(name)) test.systemProperty("council.$name", "true")
+                }
+                test.maxHeapSize = "2g"
+                // Say in the log what a failed test expected and got.
+                test.testLogging.exceptionFormat =
+                    org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+            }
+        }
+    }
+
     signingConfigs {
         if (!keystoreProperties.isEmpty) {
             create("release") {
@@ -111,6 +130,13 @@ gradle.taskGraph.whenReady {
     }
 }
 
+// The unit tests are packaged with the app's assets, which Flutter copies in
+// with a task that Android's own don't know of. Without this Gradle refuses to
+// guess the order.
+tasks.matching { it.name.startsWith("package") && it.name.endsWith("UnitTestForUnitTest") }.configureEach {
+    dependsOn("copyFlutterAssets" + name.removePrefix("package").removeSuffix("UnitTestForUnitTest"))
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
@@ -124,4 +150,8 @@ flutter {
 dependencies {
     // See isCoreLibraryDesugaringEnabled above.
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517")
+    testImplementation("org.robolectric:robolectric:4.16")
 }

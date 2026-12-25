@@ -1234,6 +1234,25 @@ see; the Mac's came off.
   (Home can still be switched to the other reading by hand; the widget
   goes by the clock.)
 
+- **The same widgets on Android.** [#302](https://github.com/SpencerSmithSite/council/issues/302)
+  All eight, with the same content and the same taps. What is deliberately
+  different, and why:
+  - **They are drawn in Kotlin, not Dart** (`android/app/src/main/kotlin/.../widgets/`),
+    in the app's own process and without starting Flutter, as the Apple
+    widgets are drawn without opening the app. So the streak, the season's
+    grid and the church year are in Kotlin and Swift, and in Dart only what
+    the app itself shows. `shared/golden/widgets` holds all of them together.
+  - **Each is drawn as a picture.** Android's Home screen won't load an app's
+    fonts, and Quiet is its typefaces.
+  - **No Lock Screen faces and no Read Aloud control,** which the Apple apps
+    have. Most Android phones take no widgets on the lock screen, and those
+    that do take these. A Read Aloud button would be a Quick Settings tile,
+    which is not a widget: a feature of its own if it is wanted.
+  - **Windows has none:** its Widgets Board takes them only from a packaged
+    app signed with a trusted certificate, or one from the Microsoft Store,
+    and Council ships as an unsigned `setup.exe`. Left out for now (Captain,
+    2026-12-25). Nothing is planned for Linux.
+
 - **Load the Project Gutenberg library.** [#231](https://github.com/SpencerSmithSite/council/issues/231)
 
 - **A dropped connection mid-download shows a raw error on Android.** [#232](https://github.com/SpencerSmithSite/council/issues/232)

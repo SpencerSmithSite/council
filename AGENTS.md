@@ -45,7 +45,7 @@ history.
   deliberately platform-specific.
 - **Golden tests hold the two apps to the same answers.** Fixtures live in
   `shared/golden/` (search, packs, anchors, prompts, references, segments,
-  export, speech, themes, updates), each with a README saying how it is
+  export, speech, themes, updates, widgets), each with a README saying how it is
   generated and verified. Never edit a golden by hand: regenerate it from the
   Flutter side and commit it with the change, then make the Swift side match.
   `shared/themes.json` feeds both apps' themes (`tools/generate_themes.py`).
