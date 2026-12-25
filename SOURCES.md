@@ -1154,6 +1154,17 @@ they are the edition's apparatus, not Scripture. Sixteen verses that the
 translation itself puts in its footnotes (Matthew 17:21 to Romans 16:24) are
 absent, as in the printed book.
 
+**Where the King James's paragraphs come from** (2026-12-24, issue 307). The
+bundled text is Project Gutenberg's, which marks no paragraphs and no lines of
+poetry. Both are taken from *The Cambridge Paragraph Bible of the Authorized
+English Version*, edited by F. H. A. Scrivener (Cambridge, 1873), whose purpose
+was to set that text in paragraphs and its poetry in lines. It is public domain
+(published 1873). Its file is ebible.org's `engkjvcpb`; read the licence page
+that `tools/build_bible_layout.py fetch` prints before using it. Only where its
+breaks fall is used: no word, spelling or italic of it is in the library. Every
+other Bible's breaks come from its own file, listed below or in
+`tools/ingest_usfm.py`.
+
 **Four more English Bibles**, ingested 2026-12-22 from ebible.org's USFM, whose
 licence page in each file says "Public Domain" (`tools/ingest_usfm.py <id>`):
 
