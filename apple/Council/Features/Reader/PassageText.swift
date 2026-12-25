@@ -723,8 +723,10 @@ final class PassageNSTextView: NSTextView {
     /// Where segment `index` is on the screen now, for VoiceOver's outline.
     ///
     /// Asked for each time rather than handed to the element as a frame in
-    /// this view (`setAccessibilityFrameInParentSpace`), which AppKit put
-    /// about 59 points off in the reader. This is the way a click finds its
+    /// this view (`setAccessibilityFrameInParentSpace`). AppKit measures those
+    /// from the bottom though this view is flipped, so the outlines were
+    /// mirrored top to bottom within the chapter: 53 points off in Psalm 117,
+    /// thousands in Psalm 119. This is the way a click finds its
     /// verse (`mouseDown`), run backwards, so the two can't disagree, and it
     /// is never left over from before a scroll or a resize.
     fileprivate func screenFrame(ofSegment index: Int) -> NSRect {

@@ -490,7 +490,8 @@ extension EnvironmentValues {
 /// the first time: one worked out from a width measured afterwards would
 /// change under the lazy stack.
 private struct StandInLayout: Layout {
-    let characters: Int
+    /// Nil for the height every stand-in has while the page is opening.
+    let characters: Int?
     let advance: CGFloat
     let lineHeight: CGFloat
     /// Room for the spinner, or for saying the text couldn't be read.
@@ -498,8 +499,9 @@ private struct StandInLayout: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.replacingUnspecifiedDimensions().width
-        let height = ReaderPrefetch.height(characters: characters, advance: advance, lineHeight: lineHeight,
-                                           width: width)
+        let height = characters.map {
+            ReaderPrefetch.height(characters: $0, advance: advance, lineHeight: lineHeight, width: width)
+        } ?? SourceReaderModel.openingStandInHeight
         return CGSize(width: width, height: max(height, Self.least))
     }
 
@@ -515,8 +517,8 @@ private struct StandInLayout: Layout {
 private struct ReaderSection: View {
     let header: SectionHeader
     let loaded: LoadedSection?
-    /// How long its text is, in characters.
-    let length: Int
+    /// How long its text is, in characters; nil while the page is opening.
+    let length: Int?
     /// Whether the text couldn't be read, and how to try again.
     let unread: Bool
     let retry: () -> Void
