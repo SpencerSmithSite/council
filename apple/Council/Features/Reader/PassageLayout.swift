@@ -8,13 +8,6 @@ import AppKit
 typealias PlatformColor = NSColor
 #endif
 
-extension NSAttributedString.Key {
-    /// The index of the `PassageSegment` a run of passage text belongs to.
-    /// Carried on the verse number and the words, not on the separators, so a
-    /// tap between two verses selects neither.
-    static let councilSegment = NSAttributedString.Key("CouncilPassageSegment")
-}
-
 /// The mark a search's words carry wherever they're shown: in passage text,
 /// in a section's title in the reader, and in a result's title in Search.
 enum FindMarks {
@@ -43,6 +36,17 @@ enum FindMarks {
     }
 }
 
+/// What sets a chapter of the Bible as a page of a book: where its paragraphs
+/// and lines of poetry begin, and the numeral let into its text.
+struct BiblePage: Equatable {
+    /// The unit's content, which the layout's breaks were made for.
+    var content: String
+    /// Nil for a Bible the app has no layout for: one paragraph.
+    var layout: ChapterLayout?
+    /// Nil where the chapter's name stands above it, or it has none here.
+    var numeral: DroppedNumeral?
+}
+
 /// Everything that decides how a passage is drawn, as one value, so the text
 /// view can tell what changed since it last drew and redo only that: new text
 /// or type means a new attributed string and a new layout; a new selection or
@@ -63,6 +67,8 @@ struct PassageRendering: Equatable {
     var anchor: Range<Int>?
     /// The words read-aloud is saying, as offsets into the unit's content.
     var speaking: Range<Int>?
+    /// Set for a chapter of the Bible.
+    var page: BiblePage?
 
     /// The parts that change the text's layout. Selection and highlights are
     /// left out: they are painted, never laid out.
@@ -72,11 +78,12 @@ struct PassageRendering: Equatable {
         var dynamicType: DynamicTypeSize
         var textColor: PlatformColor
         var accent: PlatformColor
+        var page: BiblePage?
     }
 
     var metrics: Metrics {
         Metrics(passage: passage, typography: typography, dynamicType: dynamicType,
-                textColor: textColor, accent: accent)
+                textColor: textColor, accent: accent, page: page)
     }
 
     /// The selection wash: the accent at 20% (32% in dark), as Flutter's
@@ -120,7 +127,7 @@ struct PassageRendering: Equatable {
 /// together with a space and prose keeps a blank line between paragraphs;
 /// a verse's number goes in front of it, small, bold and in the accent colour,
 /// and belongs to the segment, so tapping the number picks the verse and a
-/// highlight colours it too.
+/// highlight colours it too. A chapter of the Bible is set by `ChapterPage`.
 struct PassageLayout {
     let string: NSAttributedString
     /// Each segment's range in `string`, number included, in UTF-16 units
@@ -129,6 +136,17 @@ struct PassageLayout {
 
     init(_ metrics: PassageRendering.Metrics) {
         let typography = metrics.typography
+        if let page = metrics.page, metrics.passage.kind == .verse {
+            let set = ChapterPage(metrics.passage,
+                                  blocks: PageBlock.blocks(of: metrics.passage, content: page.content,
+                                                           layout: page.layout),
+                                  type: typography.chapterType(metrics.dynamicType, text: metrics.textColor,
+                                                               accent: metrics.accent),
+                                  hasNumeral: page.numeral != nil)
+            string = set.string
+            ranges = set.ranges
+            return
+        }
         let body = typography.bodyFont(metrics.dynamicType)
         let numberFont = ReaderTypography.platformFont(typography.font, size: body.pointSize * 0.72, bold: true)
 
@@ -316,6 +334,9 @@ enum PassageGeometry {
             let range = ranges[segment.index]
             guard let colour = rendering.background(for: segment), NSMaxRange(range) <= storage.length else { continue }
             storage.addAttribute(.backgroundColor, value: colour, range: range)
+        }
+        storage.enumerateAttribute(.councilUnpainted, in: whole) { unpainted, range, _ in
+            if unpainted != nil { storage.removeAttribute(.backgroundColor, range: range) }
         }
         if let speaking = rendering.speaking,
            let range = PassageLayout.displayRange(ofContent: speaking, passage: rendering.passage, ranges: ranges),
