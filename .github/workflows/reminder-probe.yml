@@ -1,0 +1,45 @@
+# TEMPORARY (issue 330): removed before review.
+name: Reminder probe
+on:
+  push:
+    branches: [claude/reading-reminders-330-t90shm]
+    paths: ["tools/reminder_probe/**", ".github/workflows/reminder-probe.yml"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          newest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i -E 'beta|rc' | sort -V | tail -1 || true)
+          if [ -n "$newest" ]; then sudo xcode-select -s "$newest"; fi
+          mkdir -p Probe.app
+          cat > Probe.app/Info.plist <<'P'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>CFBundleIdentifier</key><string>org.example.reminderprobe</string>
+          <key>CFBundleExecutable</key><string>Probe</string>
+          <key>CFBundleName</key><string>Probe</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleShortVersionString</key><string>1</string>
+          <key>CFBundleVersion</key><string>1</string>
+          <key>MinimumOSVersion</key><string>26.0</string>
+          <key>UILaunchScreen</key><dict/>
+          </dict></plist>
+          P
+          core=apple/CouncilCore/Sources
+          xcrun -sdk iphonesimulator swiftc -target arm64-apple-ios26.0-simulator -swift-version 6 \
+            -package-name probe -parse-as-library -o Probe.app/Probe tools/reminder_probe/Probe.swift \
+            $core/CouncilCore/UserData/ReadingReminders.swift \
+            $core/CouncilShared/Plans/ReadingPlans.swift $core/CouncilShared/Widgets/AppGroup.swift
+          codesign -s - --force Probe.app
+          xcrun simctl list runtimes
+          id=$(xcrun simctl list devices available | grep -E '^ +iPhone' | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" Probe.app
+          xcrun simctl launch --console-pty "$id" org.example.reminderprobe | tee out.txt
+          grep -q 'PROBE done' out.txt
