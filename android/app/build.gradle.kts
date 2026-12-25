@@ -67,6 +67,22 @@ android {
         }
     }
 
+    // The widgets' tests draw them with the app's own resources (Robolectric),
+    // without a phone: `./gradlew :app:testDebugUnitTest`.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { test ->
+                // Rewrites shared/golden/widgets, and the pictures the widget
+                // picker shows, from what the code does now.
+                for (name in listOf("updateGoldens", "updatePreviews")) {
+                    if (project.hasProperty(name)) test.systemProperty("council.$name", "true")
+                }
+                test.maxHeapSize = "2g"
+            }
+        }
+    }
+
     signingConfigs {
         if (!keystoreProperties.isEmpty) {
             create("release") {
@@ -124,4 +140,8 @@ flutter {
 dependencies {
     // See isCoreLibraryDesugaringEnabled above.
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517")
+    testImplementation("org.robolectric:robolectric:4.16")
 }

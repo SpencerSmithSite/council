@@ -11,6 +11,11 @@
 # Debug rather than release, because a release build needs the signing key and
 # CI must never hold it. For the libraries this checks that changes nothing:
 # every third-party binary is the same file in both.
+#
+# The Home screen widgets' tests run here too, since they are Kotlin and need
+# the same Android build: their rules against shared/golden/widgets, and every
+# widget drawn at every size, by day and by night, without a phone. The
+# pictures are kept with the run for looking at.
 
 name: Android libraries
 
@@ -21,6 +26,10 @@ on:
       - "pubspec.yaml"
       - "pubspec.lock"
       - "android/**"
+      - "assets/daily_*.json"
+      - "assets/reading_mcheyne.json"
+      - "assets/fonts/**"
+      - "shared/golden/widgets/**"
       - "tools/check_alignment.sh"
       - ".github/workflows/android-libraries.yml"
   pull_request:
@@ -28,6 +37,10 @@ on:
       - "pubspec.yaml"
       - "pubspec.lock"
       - "android/**"
+      - "assets/daily_*.json"
+      - "assets/reading_mcheyne.json"
+      - "assets/fonts/**"
+      - "shared/golden/widgets/**"
       - "tools/check_alignment.sh"
       - ".github/workflows/android-libraries.yml"
   workflow_dispatch:
@@ -67,3 +80,17 @@ jobs:
 
       - name: Check every 64-bit library
         run: bash tools/check_alignment.sh build/app/outputs/flutter-apk/app-debug.apk
+
+      - name: Test the Home screen widgets
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest
+
+      - name: Keep the widgets' pictures, or the failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: widgets
+          path: |
+            build/widget-pictures
+            build/app/reports/tests/testDebugUnitTest
+          if-no-files-found: ignore

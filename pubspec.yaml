@@ -183,6 +183,9 @@ flutter:
     - assets/reading_mcheyne.json
     - assets/daily_catechism.json
     - assets/daily_devotional.json
+    # Shown only by the Android widgets, which read it and the three lists
+    # above from the app's assets.
+    - assets/daily_quotes.json
     - assets/model/vocab.txt
     - assets/model/model_quantized.onnx
     - assets/icon/icon.png

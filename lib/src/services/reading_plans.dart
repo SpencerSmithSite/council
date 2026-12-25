@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'reading_log.dart';
+
 /// A reading plan: a stretch of one work's sections, read a portion a day.
 ///
 /// The Bible in a year is the KJV's 1,189 chapters over 365 days; a
@@ -292,7 +294,8 @@ class ReadingPlanStore {
   static const key = 'reading_plans';
 
   /// Told after every write, so the reading-plan reminders
-  /// (`ReadingReminders.reschedule`) follow the plans. Set once by the app.
+  /// (`ReadingReminders.reschedule`) and the widgets follow the plans. Set
+  /// once by the app.
   static void Function()? onChanged;
 
   Future<List<ReadingPlan>> load() async {
@@ -320,14 +323,19 @@ class ReadingPlanStore {
     ]);
   }
 
-  /// Marks day [day] read at [now], or the first unread day when null.
-  Future<void> markRead(String id, DateTime now, {int? day}) =>
-      _update(id, (p) {
-        final d = day ?? p.nextUnread;
-        if (d == null || d < 0 || d >= p.days) return p;
-        return p
-            .copyWith(readDays: {...p.readDays, d}, lastDone: now, lastDay: d);
-      });
+  /// Marks day [day] read at [now], or the first unread day when null. A day
+  /// newly marked logs today as a day read ([ReadingLogStore]).
+  Future<void> markRead(String id, DateTime now, {int? day}) async {
+    var newly = false;
+    await _update(id, (p) {
+      final d = day ?? p.nextUnread;
+      if (d == null || d < 0 || d >= p.days) return p;
+      newly = !p.isRead(d);
+      return p
+          .copyWith(readDays: {...p.readDays, d}, lastDone: now, lastDay: d);
+    });
+    if (newly) await ReadingLogStore().record(now);
+  }
 
   /// Ticks or unticks day [day], from the list of every day.
   Future<void> setRead(String id, int day, bool read, DateTime now) {

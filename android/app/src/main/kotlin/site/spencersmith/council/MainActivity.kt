@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.StatFs
 import android.provider.Settings
 import androidx.core.content.FileProvider
@@ -12,8 +13,33 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import site.spencersmith.council.widgets.ReadingWidgets
 
 class MainActivity : FlutterActivity() {
+    private var widgets: MethodChannel? = null
+
+    /** A widget's tap that Dart hasn't taken yet ([ReadingWidgets.OPEN]). */
+    private var link: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // The launch intent stays with the activity, so one put back by the
+        // system, or opened from the recent apps, still carries the tap that
+        // first opened it. That tap was answered then.
+        val replayed = savedInstanceState != null ||
+            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!replayed) link = linkIn(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        link = linkIn(intent) ?: return
+        widgets?.invokeMethod("tapped", null)
+    }
+
+    private fun linkIn(intent: Intent): String? =
+        if (intent.action == ReadingWidgets.OPEN) intent.dataString else null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
@@ -62,6 +88,37 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        // The Home screen widgets, which draw themselves without Dart: it
+        // says when something they show has changed, takes the taps they open
+        // the app with, and hears of a day they mark read in place.
+        val widgets = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "site.spencersmith.council/widgets",
+        )
+        widgets.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "refresh" -> {
+                    ReadingWidgets.run({ ReadingWidgets.drawAll(applicationContext) })
+                    result.success(null)
+                }
+                "takeLink" -> {
+                    result.success(link)
+                    link = null
+                }
+                else -> result.notImplemented()
+            }
+        }
+        this.widgets = widgets
+        ReadingWidgets.onChanged = {
+            runOnUiThread { this.widgets?.invokeMethod("changed", null) }
+        }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        ReadingWidgets.onChanged = null
+        widgets = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     private fun installApk(path: String?, result: MethodChannel.Result) {

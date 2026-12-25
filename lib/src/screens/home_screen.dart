@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../services/daily_catechism.dart';
+import '../services/daily_devotional.dart';
 import '../services/daily_verse.dart';
 import '../services/database_service.dart';
 import '../services/packs/pack_provider.dart';
@@ -147,6 +148,51 @@ class HomeScreenState extends State<HomeScreen> {
     });
     await _loadDetails(_recent ?? const []);
   }
+
+  /// Opens every day of plan [id], for a widget's tap; Home stays as it is if
+  /// the plan has been stopped since.
+  Future<void> openPlanDays(String id) async {
+    // At launch the plans, and the titles that name their days, may not have
+    // been read yet.
+    await refresh();
+    final plan = _plans.where((p) => p.id == id).firstOrNull;
+    if (plan != null && mounted) await _showDays(plan);
+  }
+
+  /// Opens a work by its id, for a widget's tap, if the library holds it.
+  Future<void> openWork(int sourceId, {int? unitId}) async {
+    final title =
+        await context.read<DatabaseService>().getSourceTitle(sourceId);
+    if (title != null && mounted) await _open(sourceId, title, unitId: unitId);
+  }
+
+  /// Opens the devotional for the hour, for a widget's tap, if its book is
+  /// installed. The widget shows Spurgeon even with Home's turned off.
+  Future<void> openDevotional() async {
+    final db = context.read<DatabaseService>();
+    final choice = context.read<SettingsProvider>().dailyDevotional;
+    final reading = (await DailyDevotionals.load()).forTime(
+        DateTime.now(), choice == DailyDevotionals.off ? null : choice);
+    if (reading == null || !await db.hasSource(reading.sourceId)) return;
+    if (!mounted) return;
+    await _open(reading.sourceId, reading.sourceTitle,
+        unitId: reading.unitId, find: reading.find);
+  }
+
+  /// Shows today's catechism answer and scrolls to it, for a widget's tap.
+  Future<void> revealAnswer() async {
+    await refresh();
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final catechism = _catechismKey.currentState;
+      if (catechism == null) return; // Turned off on Home.
+      catechism.reveal();
+      Scrollable.ensureVisible(catechism.context,
+          alignment: 0.3, duration: const Duration(milliseconds: 300));
+    });
+  }
+
+  final _catechismKey = GlobalKey<_CatechismOfTheDayState>();
 
   /// Every day of [plan], to tick any of them or go by the date.
   Future<void> _showDays(ReadingPlan plan) async {
@@ -438,6 +484,7 @@ class HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   _CatechismOfTheDay(
+                    key: _catechismKey,
                     question: question,
                     onOpen: _installedCatechisms.contains(question.sourceId)
                         ? () => _open(
@@ -633,7 +680,8 @@ class _CatechismOfTheDay extends StatefulWidget {
   final CatechismQuestion question;
   final VoidCallback? onOpen;
 
-  const _CatechismOfTheDay({required this.question, required this.onOpen});
+  const _CatechismOfTheDay(
+      {super.key, required this.question, required this.onOpen});
 
   @override
   State<_CatechismOfTheDay> createState() => _CatechismOfTheDayState();
@@ -641,6 +689,8 @@ class _CatechismOfTheDay extends StatefulWidget {
 
 class _CatechismOfTheDayState extends State<_CatechismOfTheDay> {
   bool _revealed = false;
+
+  void reveal() => setState(() => _revealed = true);
 
   @override
   void didUpdateWidget(_CatechismOfTheDay old) {

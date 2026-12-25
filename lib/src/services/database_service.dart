@@ -1196,6 +1196,27 @@ class DatabaseService {
     return [for (final r in rows) r['title'] as String?];
   }
 
+  /// [sourceId]'s sections in running order: each one's content unit and its
+  /// title, "" for one with none.
+  Future<List<({int id, String title})>> getSections(int sourceId) async {
+    final rows = await database.rawQuery(
+      'SELECT id, title FROM content_units WHERE source_id = ? '
+      'ORDER BY sequence',
+      [sourceId],
+    );
+    return [
+      for (final r in rows)
+        (id: r['id'] as int, title: r['title'] as String? ?? ''),
+    ];
+  }
+
+  /// [sourceId]'s title, or null when the library doesn't hold it.
+  Future<String?> getSourceTitle(int sourceId) async {
+    final rows = await database.rawQuery(
+        'SELECT title FROM sources WHERE id = ? LIMIT 1', [sourceId]);
+    return rows.isEmpty ? null : rows.first['title'] as String?;
+  }
+
   /// Whether the library holds [sourceId]: its pack may not be installed.
   Future<bool> hasSource(int sourceId) async {
     final rows = await database

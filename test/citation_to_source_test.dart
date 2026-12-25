@@ -1,6 +1,7 @@
 import 'package:council/src/screens/content_detail_screen.dart';
 import 'package:council/src/screens/source_reader_screen.dart';
 import 'package:council/src/services/database_service.dart';
+import 'package:council/src/services/reading_log.dart';
 import 'package:council/src/services/settings_provider.dart';
 import 'package:council/src/services/user_database.dart';
 import 'package:council/src/speech/read_aloud_player.dart';
@@ -220,5 +221,49 @@ void main() {
 
     expect(find.textContaining('THE efficacy of'), findsOneWidget);
     expect(find.text('3 of 4'), findsOneWidget);
+  });
+
+  group('reading on into the next chapter counts as a day read', () {
+    Future<List<String>> log() async => (await ReadingLogStore().load()).toList();
+
+    /// Past the moment the page has to stay on a chapter to settle there.
+    Future<void> stay(WidgetTester tester) async {
+      await settle(tester);
+      await tester.pump(ChapterReading.pause);
+      await settle(tester);
+    }
+
+    testWidgets('by Next', (tester) async {
+      await open(tester, unitId: 501);
+      await stay(tester);
+      expect(await log(), isEmpty);
+      await tester.tap(find.byTooltip('Next'));
+      await stay(tester);
+      expect(await log(), [ReadingLogStore.dayOf(DateTime.now())]);
+    });
+
+    testWidgets('not by paging straight past them, or back', (tester) async {
+      await open(tester, unitId: 501);
+      await stay(tester);
+      await tester.tap(find.byTooltip('Next'));
+      await settle(tester); // Shown, but not for long enough.
+      expect(find.text('2 of 4'), findsOneWidget);
+      await tester.tap(find.byTooltip('Next'));
+      await stay(tester);
+      await tester.tap(find.byTooltip('Previous'));
+      await stay(tester);
+      expect(await log(), isEmpty);
+    });
+
+    testWidgets('nor by leaving before it has settled', (tester) async {
+      await open(tester, unitId: 501);
+      await stay(tester);
+      await tester.tap(find.byTooltip('Next'));
+      await settle(tester);
+      expect(find.text('2 of 4'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await stay(tester);
+      expect(await log(), isEmpty);
+    });
   });
 }

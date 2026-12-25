@@ -42,6 +42,13 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- A widget's tap carries a council:// link, which MainActivity
+                 hands to Dart itself (lib/src/services/reading_widgets.dart).
+                 Flutter would otherwise take it for a route to push. -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false"
+              />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -58,6 +65,118 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
+        <!-- The Home screen widgets (widgets/ReadingWidgets.kt). Each has its
+             own provider, because that is what the launcher lists. The system
+             sends their broadcasts; nothing else needs to reach them. -->
+        <receiver
+            android:name=".widgets.TrackerWidget"
+            android:exported="false"
+            android:label="@string/widget_tracker">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tracker"/>
+        </receiver>
+        <receiver
+            android:name=".widgets.TodayWidget"
+            android:exported="false"
+            android:label="@string/widget_today">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_today"/>
+        </receiver>
+        <receiver
+            android:name=".widgets.DevotionalWidget"
+            android:exported="false"
+            android:label="@string/widget_devotional">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_devotional"/>
+        </receiver>
+        <receiver
+            android:name=".widgets.ContinueReadingWidget"
+            android:exported="false"
+            android:label="@string/widget_continue">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_continue"/>
+        </receiver>
+        <receiver
+            android:name=".widgets.ChurchYearWidget"
+            android:exported="false"
+            android:label="@string/widget_church_year">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_church_year"/>
+        </receiver>
+        <receiver
+            android:name=".widgets.CatechismWidget"
+            android:exported="false"
+            android:label="@string/widget_catechism">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_catechism"/>
+        </receiver>
+        <receiver
+            android:name=".widgets.VerseWidget"
+            android:exported="false"
+            android:label="@string/widget_verse">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_verse"/>
+        </receiver>
+        <receiver
+            android:name=".widgets.QuoteWidget"
+            android:exported="false"
+            android:label="@string/widget_quote">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quote"/>
+        </receiver>
+        <!-- The widgets' buttons and alarm, and the clock being changed. -->
+        <receiver
+            android:name=".widgets.WidgetReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET"/>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+            </intent-filter>
+        </receiver>
+        <!-- Which plan a widget follows. Exported so that the launcher can
+             open it; it changes nothing but the widget it is given. -->
+        <activity
+            android:name=".widgets.WidgetPlanActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@style/WidgetPlanTheme">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
+            </intent-filter>
+        </activity>
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
