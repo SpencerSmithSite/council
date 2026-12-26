@@ -52,6 +52,16 @@ CREATE TABLE IF NOT EXISTS search_embedding_inputs (
 """
 
 
+def read_texts(conn, chunk_ids):
+    """These chunks' texts, in the order given."""
+    marks = ",".join("?" * len(chunk_ids))
+    texts = dict(conn.execute(
+        f"""SELECT c.id, substr(cu.content, c.char_start + 1, c.char_end - c.char_start)
+            FROM content_chunks c JOIN content_units cu ON c.content_unit_id = cu.id
+            WHERE c.id IN ({marks})""", chunk_ids))
+    return [texts[cid] for cid in chunk_ids]
+
+
 def load_model():
     tokenizer = Tokenizer.from_file(str(MODEL_DIR / "tokenizer.json"))
     tokenizer.enable_truncation(max_length=MAX_TOKENS)
@@ -115,23 +125,24 @@ def main():
             OR c.content_unit_id IN (SELECT rowid FROM content_fts WHERE content_fts MATCH ?)
             {recorded_clause}'''
         parameters = [INDEX_MATCH]
-    all_rows = conn.execute(
+    # Read as it goes, and only the ids kept: held at once, the texts are the
+    # whole corpus twice over. `embed` applies the same spelling to them.
+    chunks = conn.execute(
         f"""SELECT c.id, substr(cu.content, c.char_start + 1, c.char_end - c.char_start)
             FROM content_chunks c
             JOIN content_units cu ON c.content_unit_id = cu.id
             {predicate} ORDER BY c.id""", parameters,
-    ).fetchall()
+    )
     rows, input_hashes = [], {}
-    for cid, text in all_rows:
+    for cid, text in chunks:
         folded = normalize(text)
         # Only altered inputs need a fingerprint. Keeping one also lets a
         # later table revision restore a word to its original model input.
         fingerprint = hashlib.sha256(folded.encode()).hexdigest() if folded != text or cid in recorded else None
         changed = fingerprint is not None and recorded.get(cid) != fingerprint
         if not args.incremental or cid not in existing or changed:
-            rows.append((cid, folded))
+            rows.append(cid)
             if fingerprint is not None: input_hashes[cid] = fingerprint
-    del all_rows
     if args.limit:
         rows = rows[: args.limit]
 
@@ -142,25 +153,31 @@ def main():
         print("\ndry run — pass --write to compute and store")
         return
 
-    tokenizer, session = load_model()
     conn.executescript(SCHEMA)
     conn.execute('DELETE FROM search_embedding_inputs WHERE chunk_id NOT IN (SELECT id FROM content_chunks)')
     if not args.incremental and not args.limit:
         conn.execute("DELETE FROM chunk_embeddings")
         conn.execute("DELETE FROM search_embedding_inputs")
 
+    if not rows:
+        conn.commit()
+        conn.close()
+        print("every chunk already has its embedding")
+        return
+
+    tokenizer, session = load_model()
     started = time.monotonic()
     for offset in range(0, len(rows), BATCH):
         batch = rows[offset : offset + BATCH]
-        vectors = quantize(embed(tokenizer, session, [t for _, t in batch]))
+        vectors = quantize(embed(tokenizer, session, read_texts(conn, batch)))
 
         conn.executemany(
             "INSERT OR REPLACE INTO chunk_embeddings (chunk_id, vector) VALUES (?, ?)",
-            [(cid, vec.tobytes()) for (cid, _), vec in zip(batch, vectors)],
+            [(cid, vec.tobytes()) for cid, vec in zip(batch, vectors)],
         )
         conn.executemany(
             'INSERT OR REPLACE INTO search_embedding_inputs VALUES (?, ?, ?)',
-            [(cid, SPELLING_VERSION, input_hashes[cid]) for cid, _ in batch if cid in input_hashes],
+            [(cid, SPELLING_VERSION, input_hashes[cid]) for cid in batch if cid in input_hashes],
         )
 
         done = offset + len(batch)
