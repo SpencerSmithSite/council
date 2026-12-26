@@ -28,16 +28,17 @@ final class AppModel {
         case failed(String)
     }
 
-    /// Semantic search loads after the corpus is ready and search works
-    /// lexically meanwhile; if it never loads, search stays lexical.
+    /// Semantic search loads when Ask first needs it, and a question waits
+    /// for it; if it can't load, search stays lexical.
     enum SemanticState: Equatable {
-        case loading
+        /// Nothing has needed it yet, so nobody knows whether it works.
+        case notLoaded
         case available
         case unavailable
     }
 
     private(set) var state: State = .preparing
-    private(set) var semantic: SemanticState = .loading
+    private(set) var semantic: SemanticState = .notLoaded
 
     /// Nil until `state` is `.ready`.
     private(set) var retrieval: Retrieval?
@@ -161,7 +162,7 @@ final class AppModel {
 
     private static let logger = Logger(subsystem: "site.spencersmith.council", category: "App")
 
-    /// Install and open the corpus, then load semantic search behind it.
+    /// Install and open the corpus.
     ///
     /// Safe to call from every window's `.task`: only the first call does
     /// anything, so a second Mac window doesn't install the corpus again.
@@ -208,7 +209,9 @@ final class AppModel {
             return
         }
 
-        let retrieval = Retrieval(database: corpus.database)
+        let retrieval = Retrieval(database: corpus.database, loadSemantic: { [weak self] in
+            await self?.loadSemanticSearch(corpus: corpus)
+        })
         self.retrieval = retrieval
         // Packs change what's installed; retrieval caches the sources table
         // and the vector index, so both must hear about it.
@@ -230,10 +233,6 @@ final class AppModel {
         widgets.refresh(redraw: true)
         // The reminders name the days ahead, so each launch moves them on.
         Task { await scheduleReadingReminders() }
-
-        // Unstructured, so closing the window whose `.task` called `start`
-        // doesn't cancel a load the rest of the app is waiting on.
-        Task { await loadSemanticSearch(corpus: corpus, into: retrieval) }
     }
 
     /// The library, once it is open: for a widget's tap or the read-aloud
@@ -266,21 +265,19 @@ final class AppModel {
         }
     }
 
-    private func loadSemanticSearch(corpus: Corpus, into retrieval: Retrieval) async {
+    /// Called by `retrieval`, for the first question and after packs change.
+    private func loadSemanticSearch(corpus: Corpus) async -> (any SemanticRanker)? {
         guard let model = try? Self.bundledResource("model_quantized.onnx"),
               let vocabulary = try? Self.bundledResource("vocab.txt") else {
             // The build refuses to run without the model (project.yml's
             // "Check embedding model" phase), so this is a broken bundle.
             Self.logger.error("Embedding model or vocabulary missing from the bundle; search is lexical-only")
             semantic = .unavailable
-            return
+            return nil
         }
-        if let engine = await Self.loadSemantic(model: model, vocabulary: vocabulary, corpus: corpus) {
-            await retrieval.setSemantic(engine)
-            semantic = .available
-        } else {
-            semantic = .unavailable
-        }
+        let engine = await Self.loadSemantic(model: model, vocabulary: vocabulary, corpus: corpus)
+        semantic = engine == nil ? .unavailable : .available
+        return engine
     }
 
     /// Records that `title` (by `author`) was open at section `index` (`section`), for

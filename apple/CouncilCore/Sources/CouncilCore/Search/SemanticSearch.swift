@@ -1,10 +1,8 @@
 // Port of lib/src/services/search/semantic_search.dart: the tokenizer, query
-// encoder and vector index composed into one service, loaded non-fatally and
-// reloaded after packs change. The Flutter app's newer version moves the scan
-// onto a background isolate (`VectorSearchWorker`); here the index is an
-// immutable value held by an actor and scanned off the actor, which gives the
-// same two properties: nothing heavy on the UI thread, and the old index keeps
-// answering while a new one loads.
+// encoder and vector index composed into one service, loaded non-fatally. The
+// Dart class also decides when to load and when to forget the index; here
+// `Retrieval` does (`semanticEngine`, `contentDidChange`), and this is
+// immutable: a changed library gets a new one.
 //
 // Golden stage: `rag.semantic`, reached through `Retrieval`.
 
@@ -32,14 +30,6 @@ public protocol SemanticRanker: Sendable {
     /// returning Carthage and Nicaea. An empty set is a scope that admits
     /// nothing and returns nothing; nil is no scope.
     func rankedUnits(for query: String, limit: Int, allowedUnitIds: Set<Int>?) async throws -> [Int]
-
-    /// Re-read whatever the ranker holds of the corpus, after content is
-    /// installed or removed. Rankers that hold nothing needn't implement it.
-    func reload() async throws
-}
-
-extension SemanticRanker {
-    public func reload() async throws {}
 }
 
 /// Semantic retrieval over the precomputed corpus vectors.
@@ -47,54 +37,44 @@ extension SemanticRanker {
 /// Kept apart from lexical retrieval on purpose, as in the Flutter app, so
 /// the degraded path is explicit: if the model or the index fails to load,
 /// `tryLoad` returns nil, `Retrieval` runs without a semantic engine, and
-/// search stays lexical rather than the app failing to start.
+/// search stays lexical rather than Ask failing.
 ///
 /// ## Concurrency
 ///
-/// An actor only for the one piece of mutable state, the index, which
-/// `reload` swaps. Queries don't run *on* the actor: `rankedUnits` takes the
-/// current index (an immutable `Sendable` value) and encodes and scans off it,
-/// so concurrent queries run in parallel, and a reload in progress never makes
-/// a query wait. The scan is ~180M multiply-adds at the full library's
+/// Everything here is an immutable `Sendable` value, so concurrent queries run
+/// in parallel. `rankedUnits` is nonisolated and async, so it encodes and scans
+/// off the main actor. The scan is ~180M multiply-adds at the full library's
 /// ~468,000 chunks, the work the Flutter app moved off its UI isolate after it
 /// stalled the screen on every search.
-public actor SemanticSearch: SemanticRanker {
+public final class SemanticSearch: SemanticRanker {
     private static let logger = Logger(subsystem: "site.spencersmith.council", category: "Search")
 
-    public nonisolated let tokenizer: WordPieceTokenizer
-    public nonisolated let encoder: QueryEncoder
-    /// The corpus the index is read from, again on every `reload`.
-    public nonisolated let database: any DatabaseReader
+    public let tokenizer: WordPieceTokenizer
+    public let encoder: QueryEncoder
 
-    private var index: VectorIndex
-
-    /// Ordering for overlapping reloads: see `reload`.
-    private var reloadsStarted = 0
-    private var reloadApplied = 0
+    /// A snapshot of the corpus as it was when this loaded.
+    private let index: VectorIndex
 
     /// Compose already-loaded parts. `load` and `tryLoad` are the usual way in.
-    public init(tokenizer: WordPieceTokenizer, encoder: QueryEncoder,
-                database: any DatabaseReader, index: VectorIndex) {
+    public init(tokenizer: WordPieceTokenizer, encoder: QueryEncoder, index: VectorIndex) {
         self.tokenizer = tokenizer
         self.encoder = encoder
-        self.database = database
         self.index = index
     }
 
-    /// Chunks in the index as it stands.
+    /// Chunks in the index.
     public var vectorCount: Int { index.count }
 
     /// Load the vocabulary, the model and the vector index.
     ///
-    /// The model costs ~20 MB and a moment of startup, and the index is read
-    /// from every embedded chunk, so call this off the main actor and after
-    /// the corpus is open; lexical search doesn't need to wait for it.
+    /// The model costs ~20 MB and the index is read from every embedded chunk,
+    /// so call this off the main actor, and not before something needs it.
     public static func load(modelURL: URL, vocabularyURL: URL,
                             database: any DatabaseReader) async throws -> SemanticSearch {
         let tokenizer = try WordPieceTokenizer(vocabularyAt: vocabularyURL)
         let encoder = try QueryEncoder(modelURL: modelURL)
         let index = try await database.read { try VectorIndex.load(from: $0) }
-        return SemanticSearch(tokenizer: tokenizer, encoder: encoder, database: database, index: index)
+        return SemanticSearch(tokenizer: tokenizer, encoder: encoder, index: index)
     }
 
     /// `load`, or nil if any part fails, logging why.
@@ -112,31 +92,6 @@ public actor SemanticSearch: SemanticRanker {
         }
     }
 
-    /// Rebuild the in-memory index from the database.
-    ///
-    /// The index is a resident snapshot, so content installed afterwards is
-    /// invisible to semantic search until this is called. That failure is
-    /// quiet in the worst way: lexical search finds the new text, so the pack
-    /// looks installed, while half of retrieval silently ignores it.
-    ///
-    /// The old index keeps answering until the new one is loaded, so a search
-    /// during a pack install sees the previous library rather than none. That
-    /// briefly holds two indexes in memory, as the Flutter worker does.
-    ///
-    /// Two installs in quick succession start two reloads, and the earlier one
-    /// can finish last. Its snapshot predates the later install, so it is
-    /// dropped if a later reload has already been applied. If a later one
-    /// failed, the earlier one still applies: it is newer than what's there.
-    /// A failure leaves the current index in place and throws.
-    public func reload() async throws {
-        reloadsStarted += 1
-        let ticket = reloadsStarted
-        let fresh = try await database.read { try VectorIndex.load(from: $0) }
-        guard ticket > reloadApplied else { return }
-        index = fresh
-        reloadApplied = ticket
-    }
-
     /// WordPiece-tokenize and encode `query` to the model's 384 L2-normalised
     /// floats. Blocks for a few milliseconds of inference; call it off the
     /// main actor.
@@ -144,7 +99,7 @@ public actor SemanticSearch: SemanticRanker {
     /// Empty input still encodes (`[CLS] [SEP]`), and so still ranks: the
     /// golden `edge-empty` query returns semantic results while the Read tab's
     /// search for the same text returns nothing.
-    public nonisolated func encode(_ query: String) throws -> [Float] {
+    public func encode(_ query: String) throws -> [Float] {
         try encoder.embed(tokenIds: tokenizer.encode(SearchSpelling.normalize(query)))
     }
 
@@ -152,10 +107,9 @@ public actor SemanticSearch: SemanticRanker {
     /// `SemanticRanker.rankedUnits` and `VectorIndex.rankedUnits` (which asks
     /// the index for `limit * 6` chunks, since several chunks of one long
     /// work routinely occupy the top of the list and collapse to one unit).
-    public nonisolated func rankedUnits(for query: String, limit: Int = 30,
-                                        allowedUnitIds: Set<Int>? = nil) async throws -> [Int] {
+    public func rankedUnits(for query: String, limit: Int = 30,
+                            allowedUnitIds: Set<Int>? = nil) async throws -> [Int] {
         let vector = try encode(query)
-        let index = await self.index
         return index.rankedUnits(query: vector, limit: limit, allowedUnitIds: allowedUnitIds)
     }
 }

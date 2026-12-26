@@ -1634,7 +1634,8 @@ see; the Mac's came off.
       case search quietly falls back to keywords. So hide the row while it
       is On or Loading, and show it only as Unavailable, with a line saying
       search is matching words only. The Flutter app has no such row.
-      **Done 2026-12-11.**
+      **Done 2026-12-11.** Since 2026-12-26 the model loads when Ask first
+      needs it rather than at launch, so the row can appear only after that.
 - [x] **Apple: drop the little explanatory footers in Settings.** Asked
       2026-12-10. The rule, in line with Quiet's no explanatory subtitles:
       a section has no footer unless it warns of something or tells the

@@ -103,6 +103,12 @@ struct ChatView: View {
             // Intelligence switched on, Ollama started), as Flutter refreshes
             // the status when the screen opens.
             .task { await model.inference.refreshStatus() }
+            // A question has been begun: load what answering it needs while
+            // it is typed. It isn't loaded until then, and sending waits for it.
+            .onChange(of: draft.isEmpty) { _, isEmpty in
+                guard !isEmpty, let retrieval = model.retrieval else { return }
+                Task { await retrieval.semanticEngine() }
+            }
             // The thread on screen may be deleted from the history, here or
             // in another window.
             .task(id: model.chatHistory != nil) {
