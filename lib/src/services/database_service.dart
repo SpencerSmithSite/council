@@ -451,21 +451,48 @@ class DatabaseService {
   }
 
   /// One FTS5 query, best bm25 first, inside [filter] when it has one.
+  ///
+  /// The index picks its best [limit] rows before anything is joined, because
+  /// joining first reads the row of every passage that matches, and a common
+  /// word matches tens of thousands. The filter goes in with the match so that
+  /// the limit counts only rows it admits. Its `+` matters: without it SQLite
+  /// runs the match again for each rowid in the scope.
   Future<List<Map<String, dynamic>>> _searchFts(
       String match, ({String sql, List<Object?> args}) filter,
       {required int limit, bool literalFirst = false}) async {
-    Future<List<Map<String, dynamic>>> run(String table, String expression) =>
-        database.rawQuery('''
+    Future<List<Map<String, dynamic>>> run(String table, String expression,
+        {bool sourcedOnly = false}) async {
+      final admitted = sourcedOnly || filter.sql.isNotEmpty
+          ? '''
+
+          AND +rowid IN (
+            SELECT cu.id FROM content_units cu
+            JOIN sources s ON cu.source_id = s.id
+            WHERE 1${filter.sql})'''
+          : '';
+      final rows = await database.rawQuery('''
       SELECT $_contentUnitColumns, fts.rank
-      FROM $table fts
-      JOIN content_units cu ON fts.rowid = cu.id
-      JOIN sources s ON cu.source_id = s.id
+      FROM (
+        SELECT rowid, rank FROM $table
+        WHERE $table MATCH ?$admitted
+        ORDER BY rank, rowid
+        LIMIT ?
+      ) fts
+      LEFT JOIN content_units cu ON fts.rowid = cu.id
+      LEFT JOIN sources s ON cu.source_id = s.id
       LEFT JOIN traditions t ON s.tradition_id = t.id
       LEFT JOIN source_types st ON s.source_type_id = st.id
-      WHERE $table MATCH ?${filter.sql}
-      ORDER BY fts.rank, cu.id
-      LIMIT ?
+      ORDER BY fts.rank, fts.rowid
     ''', [expression, ...filter.args, limit]);
+      // A passage whose source is missing is no result, but here it has taken
+      // the place of one. Rare enough to ask again without them, rather than
+      // have every search read the list of units that have a source.
+      if (admitted.isEmpty && rows.any((row) => row['source_title'] == null)) {
+        return run(table, expression, sourcedOnly: true);
+      }
+      return rows;
+    }
+
     final original = await run('content_fts', match);
     final folded = SearchSpelling.normalize(match);
     final rankings = [original];

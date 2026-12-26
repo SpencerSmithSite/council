@@ -117,6 +117,22 @@ private func fixture() throws -> DatabaseQueue {
         #expect(Set(everything.map(\.id)) == [100, 101, 200, 300])
     }
 
+    @Test func aPassageWithoutASourceTakesNoPlaceInTheLimit() async throws {
+        let database = try fixture()
+        // The best match of all, but it belongs to no work on the shelf.
+        try await database.write { db in
+            try db.execute(sql: """
+                INSERT INTO content_units (id, source_id, sequence, title, content) VALUES
+                    (900, 99, 900, 'Grace', 'Grace, grace, grace.');
+                INSERT INTO content_fts (rowid, content, title) VALUES (900, 'Grace, grace, grace.', 'Grace');
+                """)
+        }
+        let retrieval = Retrieval(database: database)
+        let all = try await retrieval.search("grace", limit: 40).map(\.id)
+        #expect(Set(all) == [100, 101, 200, 300])
+        #expect(try await retrieval.search("grace", limit: 2).map(\.id) == Array(all.prefix(2)))
+    }
+
     @Test func keepsTheLikeFallbackInsideTheWork() async throws {
         // FTS has no terms for a lone stopword, so this goes straight to LIKE.
         let retrieval = Retrieval(database: try fixture())
