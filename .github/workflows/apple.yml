@@ -8,15 +8,18 @@
 # shared/golden/ is in the path filter because it is the contract between the
 # two apps. A fixture change that the Swift side no longer matches has to fail
 # here, not be discovered the next time someone happens to touch apple/.
+#
+# Markdown under those folders (apple/PLAN.md, the fixtures' READMEs) is left
+# out: nothing is built from it.
 
 name: Apple
 
 on:
   push:
     branches: [main]
-    paths: ["apple/**", "shared/**", ".github/workflows/apple.yml"]
+    paths: ["apple/**", "shared/**", "!apple/**/*.md", "!shared/**/*.md", ".github/workflows/apple.yml"]
   pull_request:
-    paths: ["apple/**", "shared/**", ".github/workflows/apple.yml"]
+    paths: ["apple/**", "shared/**", "!apple/**/*.md", "!shared/**/*.md", ".github/workflows/apple.yml"]
 
 permissions:
   contents: read
