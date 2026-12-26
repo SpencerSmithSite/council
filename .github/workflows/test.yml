@@ -20,6 +20,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # A new push to a pull request makes the run before it pointless. Runs on
+  # main are each kept, by the commit they are for.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   # Matches release-desktop.yml. A test run on a different toolchain than the
   # one releases are cut with proves less than it appears to.
