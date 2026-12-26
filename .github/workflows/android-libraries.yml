@@ -52,6 +52,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Reuse the Gradle distribution, dependencies and transforms. Each run
+      # still builds its own APK and checks the libraries inside it.
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-overwrite-existing: true
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.event.pull_request.head.repo.full_name != github.repository }}
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
