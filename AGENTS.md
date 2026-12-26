@@ -234,9 +234,11 @@ computer with everything else. So:
   `swift test --filter <Suite>`), and the whole suite once, before the push.
 - **A check that failed without starting** ("not acquired by Runner", a download
   that timed out) needs *Re-run failed jobs*, not a new commit.
-- **One heavy job at a time on a shared computer:** an Xcode build, a simulator
-  or emulator, embeddings, a pack build. Overlapping, each takes longer, and
-  tests that wait on the clock fail for no fault of the code.
+- **One heavy job at a time on a shared computer.** Start every Xcode or Flutter
+  build, whole test suite, embedding run and pack build there through
+  `python3 tools/heavy.py <command>`, which waits its turn behind other agents'.
+  Overlapping, each takes longer, and tests that wait on the clock fail for no
+  fault of the code. Shut down a simulator or emulator you aren't using.
 - **Read a new work's parsed text before loading it:** repeated headings,
   adverts, indexes, typing slips. Found after the load, they mean doing the load
   and the embeddings again.
