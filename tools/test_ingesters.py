@@ -13,8 +13,10 @@ Each case here is one that was actually got wrong, and the comment says how.
     python3 tools/test_ingesters.py
 """
 
+import contextlib
 import gzip
 import hashlib
+import io
 import json
 import re
 import sqlite3
@@ -32,6 +34,7 @@ import html_text  # noqa: E402
 import ingest_catechisms as catechisms  # noqa: E402
 import ingest_ccel as ccel  # noqa: E402
 import ingest_gutenberg_library as library  # noqa: E402
+import ingest_kjv  # noqa: E402
 import load_ccel  # noqa: E402
 import ingest_reformation as reformation  # noqa: E402
 import ingest_orthodox as orthodox  # noqa: E402
@@ -355,6 +358,55 @@ def test_ledger_keys():
     check("the format is stamped so an old ledger cannot be misread",
           ledger["format"], build_packs.LEDGER_FORMAT)
     conn.close()
+
+
+def test_king_james():
+    """The King James is its verses: nothing of the e-text around them."""
+    print("King James")
+    units = json.loads(ingest_kjv.UNITS.read_text(encoding="utf-8"))[0]["units"]
+    last = {unit["title"]: unit["content"].split("\n")[-1] for unit in units}
+    check("Malachi ends where its last verse does",
+          last["Malachi 4"][-29:], "smite the earth with a curse.")
+
+    # The e-text as Gutenberg sets it, from the verses themselves.
+    names = {short: name for name, short in ingest_kjv.SHORT_NAMES.items()}
+
+    def etext(between):
+        lines, book = [f"{ingest_kjv.START} 10 ***", "", *names.values(), ""], None
+        for unit in units:
+            title, chapter = unit["title"].rsplit(" ", 1)
+            if title != book:
+                if title == "Matthew":
+                    lines += between
+                lines += ["", names[title], ""]
+                if title == "1 Samuel":
+                    lines += [ingest_kjv.ALTERNATE_MARKER, "",
+                              "The First Book of the Kings", ""]
+                book = title
+            for verse in unit["content"].split("\n"):
+                number, words = verse.split(". ", 1)
+                lines.append(f"{chapter}:{number} {words}")
+        return "\n".join([*lines, "", f"{ingest_kjv.END} 10 ***"])
+
+    for name, between in {
+            "as it is": ["***", "", "The New Testament of the King James Bible"],
+            "on one line": ["*** The New Testament of the King James Bible"],
+            "worded as the first one is": [
+                "The New Testament of the King James Version of the Bible"]}.items():
+        with contextlib.redirect_stdout(io.StringIO()):
+            parsed = ingest_kjv.parse(etext(between))
+        check(f"the heading between the Testaments is left out, {name}",
+              parsed == units, True)
+
+    for stray in ("* * * The Apocrypha", "End of this Project Gutenberg volume"):
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                ingest_kjv.parse(etext([stray]))
+            refused = ""
+        except SystemExit as stopped:
+            refused = str(stopped)
+        check(f"anything else there is refused: {stray}",
+              refused[:18], "REFUSED: Malachi 4")
 
 
 def test_pack_assignment():
@@ -1769,6 +1821,7 @@ def main():
                  test_front_matter, test_psalm_pages,
                  test_ledger_keys, test_ledger_shape, test_pack_assignment, test_unit_id_migration_build, test_inline_tags,
                  test_ccel_footnote_lines, test_web_edition_leftovers,
+                 test_king_james,
                  test_anglican_catechism, test_baltimore_three, test_schaff_confessions,
                  test_eebo_formularies, test_loading_keeps_readers_ids,
                  test_wesley_notes, test_catechism_explanations,

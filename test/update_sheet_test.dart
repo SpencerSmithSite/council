@@ -145,7 +145,11 @@ void main() {
     await real(tester, () async {
       downloading = h.provider.download();
       h.body.add(installer.sublist(0, 10 * 1024));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      // However long this computer takes to write it: only a download that
+      // never gets there runs into the test's own time limit.
+      while (h.provider.receivedBytes < 10 * 1024 && h.provider.busy) {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
     });
 
     final bar = tester.widget<LinearProgressIndicator>(

@@ -199,6 +199,15 @@ import Testing
 
     // MARK: Taken back while being saved
 
+    /// What the note says when the app goes away just after the write of `body`
+    /// that `waiting` was kept over: its words, at its time.
+    private func reach(_ body: String, of waiting: [NoteDraft]) async throws {
+        let write = try #require(waiting.flatMap { $0.writes ?? [] }.last { $0.body == body })
+        try await database.queue.write { db in
+            try db.execute(sql: "UPDATE notes SET body = ?, updated_at = ?", arguments: [write.body, write.stamp])
+        }
+    }
+
     /// Lets every change to a note through but the ones to `body`.
     private func refuseWrites(of body: String?) async throws {
         try await database.queue.write { db in
@@ -266,7 +275,7 @@ import Testing
             #expect(try await bodies() == [after])
             #expect(drafts.all().isEmpty)
 
-            try await store.updateNoteBody(id: note.id, body: reached)
+            try await reach(reached, of: waiting)
             for draft in waiting { drafts.keep(draft) }
             if atLaunch { try await recover() }
             let again = await open(note)
@@ -307,8 +316,52 @@ import Testing
         scratch.defaults.set(Data(written.utf8), forKey: NoteDrafts.key)
         let draft = try #require(drafts.drafts(for: 3).first)
         #expect(draft.body == "kept")
-        #expect(draft.follows("old"))
-        #expect(!draft.follows("kept"))
+        #expect(draft.follows("old", stamp: "2026-12-24T09:00:00.000"))
+        #expect(!draft.follows("kept", stamp: "2026-12-24T09:00:00.000"))
+    }
+
+    /// The other window wrote the very words that were taken back here. They
+    /// are its words too, so a clear or a change that was still waiting doesn't
+    /// take them away, whichever of the two was saved last.
+    @Test(arguments: ["old", "", "new"], [true, false])
+    func wordsTakenBackDoNotReplaceTheSameFromAnotherWindow(after: String, theirsLast: Bool) async throws {
+        let note = try await note("before")
+        let editing = await open(note)
+        editing.text = "Amen"
+        editing.save()
+        editing.text = after
+        editing.setDown()
+        let waiting = drafts.all()
+        await editing.settled()
+
+        // As if neither write had been made yet.
+        try await store.updateNoteBody(id: note.id, body: "before")
+        let mine = try #require(waiting.first?.writes?.first)
+        let writes = [mine, NoteDraft.Write(body: "Amen", stamp: "2026-12-24T09:00:00.000001")]
+        for write in theirsLast ? writes : writes.reversed() {
+            let draft = NoteDraft(note: note, body: write.body, base: "before")
+            _ = try #require(try await store.save(draft, as: write))
+        }
+        for draft in waiting { drafts.keep(draft) }
+        try await recover()
+        #expect(try await bodies() == ["Amen"])
+        let again = await open(note)
+        #expect(again.text == "Amen")
+        #expect(again.earlier == (after.isEmpty ? nil : after))
+    }
+
+    /// Saved twice from here and by nobody else, they are still only this
+    /// window's to take back.
+    @Test func theSameWriteTwiceIsStillItsEditors() async throws {
+        let note = try await note("before")
+        let write = NoteDraft.Write(body: "Amen")
+        for _ in 1...2 {
+            _ = try await store.save(NoteDraft(note: note, body: "Amen", base: "before"), as: write)
+        }
+        drafts.keep(NoteDraft(note: note, body: "", base: "before", writes: [write]))
+        try await recover()
+        #expect(try await bodies() == [""])
+        #expect(drafts.all().isEmpty)
     }
 
     /// The same words on both sides of others: the first time they are saved

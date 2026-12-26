@@ -1326,6 +1326,12 @@ struct EntityRecogniserTests {
         "6 16||Why Aquinas allows no usury while Calvin allows a little",
         "16||Did Calvin borrow his view of the law from Luther?",
         "1 2 16||What did Calvin learn from Luther?",
+        "3 4 16||Can Calvin's teaching on election be traced to Augustine?",
+        "1 2 3 4||Does Luther's view of grace come from Augustine?",
+        "1 2 3 4||Does Luther's view of the law go back to Augustine?",
+        "1 2 3 4||How much does Luther's view of grace depend on Augustine?",
+        "1 2||What is Luther's view of the works taken from Augustine?",
+        "1 2||What does Luther's catechism say about teaching that comes from Augustine?",
         "16||What would Calvin have thought of Luther's hymns?",
         "7||How did the Westminster Assembly use Calvin?",
         "1 2 7 16||Is the Westminster Confession closer to Calvin than Luther is?",
@@ -1553,6 +1559,46 @@ struct EntityRecogniserTests {
     ])
     func anOrdinaryWordBringsNobodyInByItself(question: String) {
         #expect(Self.shelf.recognise(question).sourceIds.isEmpty)
+    }
+
+    /// With a title that is a question itself, and a second John, as in the
+    /// library, so that "John" names nobody.
+    static let titles = EntityRecogniser(
+        sources: [
+            .init(id: 1, title: "Who is the Rich Man That Shall Be Saved?", author: "Clement of Alexandria"),
+            .init(id: 2, title: "First Epistle", author: "Clement of Rome"),
+            .init(id: 3, title: "No One Can Harm the Man Who Does Not Injure Himself", author: "John Chrysostom"),
+            .init(id: 4, title: "Concerning Free Will", author: "Methodius"),
+            .init(id: 5, title: "Institutes of the Christian Religion", author: "John Calvin"),
+        ],
+        traditions: []
+    )
+
+    @Test(arguments: [
+        // On the subject of a title that is a question.
+        "Who was the rich young ruler?",
+        "What does the parable of the rich man and Lazarus mean?",
+        "What must a rich man do to be saved?",
+        "How shall a man be saved?",
+        // In the words any question is put in.
+        "What does John not say about grace?",
+        "What does John say about grace?",
+        "Who can harm the church?",
+        "What does it mean to be a man?",
+    ])
+    func aTitleIsNotNamedByAnotherQuestionLikeIt(question: String) {
+        #expect(Self.titles.recognise(question).sourceIds.isEmpty)
+    }
+
+    @Test(arguments: [
+        "1||Who is the Rich Man That Shall Be Saved?",
+        "1||Summarise Clement's Rich Man",
+        "1||Did Clement think a rich man can be saved?",
+        "4||Concerning Free Will",
+    ])
+    func aTitleIsNamedByMostOfItsWordsOrSomeAndItsAuthor(named: String) throws {
+        let parts = named.components(separatedBy: "||")
+        #expect(try Self.titles.recognise(parts[1]).sourceIds == [#require(Int(parts[0]))])
     }
 
     @Test func aSurnameThatIsAWordStillNamesItsWriterWhereItIsAsked() {

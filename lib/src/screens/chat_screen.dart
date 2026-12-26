@@ -553,6 +553,9 @@ class ChatScreenState extends State<ChatScreen> {
         final named = within == null
             ? await _databaseService.authorsAnswering(text)
             : const <String>[];
+        final bibles = within == null
+            ? await _databaseService.biblesAnswering(text)
+            : const <String>[];
         if (!waiting()) return;
         _addAssistantMessage(
           conversation,
@@ -561,10 +564,8 @@ class ChatScreenState extends State<ChatScreen> {
               // the library having nothing: the way out is one tap away.
               ? "I couldn't find anything in ${within.name} for that. Try "
                   'different wording, or ask the whole library.'
-              : named.isNotEmpty
-                  ? "I couldn't find anything by ${named.join(' or ')} for "
-                      'that. Try different wording, or ask again without the '
-                      'name to search the whole library.'
+              : named.isNotEmpty || bibles.isNotEmpty
+                  ? ChatPrompt.noResultsFrom(named, bibles)
                   : "I couldn't find anything in the library for that. Try "
                       'different wording, or browse by tradition.',
         );

@@ -709,9 +709,29 @@ final class AskedSentence {
         guard isKept else { return false }
         // "Where does the Council of Trent part from Calvin?"
         if link == "from", only(from, to, { $0 != "of" && !Words.abouts.contains($0) }) { return true }
+        if isOrigin(name, of: previous) { return true }
         // "Does what Calvin says fit with what Luther says?"
         return isInner(previous) && isInner(name) && speaks(name)
             && word(before(name) - 1, isIn: ["to", "with"])
+    }
+
+    /// Whether `name` is whom something of the one before it, `previous`, is said
+    /// to come from: "Can Calvin's teaching on election be traced to Augustine?"
+    /// is as much about what Augustine taught. Not "What is Luther's view of the
+    /// works taken from Augustine?".
+    private func isOrigin(_ name: Named, of previous: Named) -> Bool {
+        let at = before(name)
+        guard let coming = Words.coming[word(at)], has(previous) else { return false }
+        let put = before(previous)
+        if word(put, isIn: Words.abouts) { return false }
+        if word(put, isIn: Words.putting), word(put - 1, isIn: ["what", "which"]) { return false }
+        // Past "back", "directly" and "anything".
+        var verb = at - 1
+        while verb >= previous.end, verb > at - 4 {
+            if word(verb, isIn: coming) { return !word(verb - 1, isIn: ["that", "which"]) }
+            verb -= 1
+        }
+        return false
     }
 
     private static let joining: Set<String> = ["but", "then", "whereas", "while"]
