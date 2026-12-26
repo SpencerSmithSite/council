@@ -47,6 +47,7 @@ jobs:
           if [ -n "$newest" ]; then sudo xcode-select -s "$newest"; fi
           xcodebuild -version
           echo "XCODE_BUILD=$(xcodebuild -version | sed -n 's/^Build version //p')" >> "$GITHUB_ENV"
+          echo "WEEK=$(date -u +%G-%V)" >> "$GITHUB_ENV"
           swift --version
           swift_version=$(swift --version 2>&1 | sed -n 's/.*Swift version \([0-9]*\.[0-9]*\).*/\1/p')
           if [ "$(printf '%s\n6.3\n' "$swift_version" | sort -V | head -1)" != "6.3" ]; then
@@ -82,12 +83,17 @@ jobs:
       # and the other packages, which change a few times a year. A file whose
       # inputs differ is never found here, so a stale result can't be used, and
       # with the cache gone everything is compiled as before.
+      #
+      # The first run on main each week starts empty and keeps what it compiled;
+      # every other run only reads. Added to by each run instead, it would grow
+      # until it pushed the Flutter toolchains out of the 10 GB GitHub allows.
       - name: Compiled files from earlier runs
-        uses: actions/cache@v4
+        id: compiled
+        uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/xcode-cache
-          key: xcode-${{ env.XCODE_BUILD }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: xcode-${{ env.XCODE_BUILD }}-
+          key: xcode-${{ env.XCODE_BUILD }}-${{ env.WEEK }}
+          restore-keys: ${{ github.ref != 'refs/heads/main' && format('xcode-{0}-', env.XCODE_BUILD) || '' }}
 
       # The scheme includes CouncilCore's test target, so this runs the core's
       # tests, including the golden fixtures, as well as building the app.
@@ -125,6 +131,9 @@ jobs:
           COMPILATION_CACHE_CAS_PATH=${{ runner.temp }}/xcode-cache
           CODE_SIGNING_ALLOWED=NO
 
-      - name: Size of the cache
-        if: always()
-        run: du -sh "$RUNNER_TEMP/xcode-cache" || true
+      - name: Keep this week's compiled files
+        if: github.ref == 'refs/heads/main' && steps.compiled.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/xcode-cache
+          key: xcode-${{ env.XCODE_BUILD }}-${{ env.WEEK }}
