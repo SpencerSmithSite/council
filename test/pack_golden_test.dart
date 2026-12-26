@@ -828,6 +828,212 @@ void main() {
         reason: 'nothing is left to remove');
     service.dispose();
   });
+
+  // Not fixture scenarios: what has to hold of the search index when a
+  // fragment is taken out of it, however that is done. PackGoldenTests has the
+  // first two in Swift.
+  group('the search index, when text leaves', () {
+    /// Enough of a library around the fragments that neither is a third of it,
+    /// so they are taken out of the index rather than the index rebuilt.
+    Future<void> widen(Database db) async {
+      for (var id = 1001; id <= 1012; id++) {
+        await db.execute(
+            'INSERT INTO content_units(id, source_id, unit_type, content, sequence) '
+            "VALUES(?, 1, 'article', 'Settled text about grace and the Trinity.', ?)",
+            [id, id]);
+      }
+      await db.execute("INSERT INTO content_fts(content_fts) VALUES('rebuild')");
+    }
+
+    /// The golden release with each fragment's text changed by [edits] and
+    /// published again.
+    Future<_Republished> republish(Map<String, List<String>> edits) async {
+      final published = _readJson('manifest.json') as Map<String, dynamic>;
+      final files = <String, List<int>>{};
+      for (final fragment
+          in (published['fragments'] as List).cast<Map<String, dynamic>>()) {
+        final name = fragment['file'] as String;
+        final path = p.join(support.path, 'republished-$name.db');
+        File(path).writeAsBytesSync(
+            gzip.decode(File(p.join(_golden, name)).readAsBytesSync()));
+        final pack = await databaseFactoryFfi.openDatabase(path);
+        for (final edit in edits[fragment['id']] ?? const <String>[]) {
+          await pack.execute(edit);
+        }
+        await pack.close();
+        final bytes = gzip.encode(File(path).readAsBytesSync());
+        File(path).deleteSync();
+        files[name] = bytes;
+        fragment['bytes'] = bytes.length;
+        fragment['sha256'] = sha256.convert(bytes).toString();
+      }
+      return _Republished(PackManifest.parse(jsonEncode(published)), files);
+    }
+
+    Collection all(PackManifest m) =>
+        m.collections.firstWhere((c) => c.id == 'golden-all');
+
+    Future<List<int>> found(Database db, String word) async => [
+          for (final row in await db.rawQuery(
+              'SELECT rowid FROM content_fts WHERE content_fts MATCH ? '
+              'ORDER BY rowid',
+              [word]))
+            row['rowid'] as int,
+        ];
+
+    /// That the index holds the words of content_units and no others, by
+    /// FTS5's own check and by comparing it with one built afresh. With rank
+    /// 1: without it, FTS5 doesn't compare the index with the text at all.
+    Future<void> expectIndexTrue(Database db) async {
+      await db.execute(
+          "INSERT INTO content_fts(content_fts, rank) VALUES('integrity-check', 1)");
+      final kept = await _dump(db, const []);
+      final sizes = await db.query('content_fts_docsize', orderBy: 'id');
+      final ranks = await db.rawQuery('SELECT rowid, rank FROM content_fts '
+          "WHERE content_fts MATCH 'grace OR text' ORDER BY rowid");
+      await db.execute("INSERT INTO content_fts(content_fts) VALUES('rebuild')");
+      expect(kept, await _dump(db, const []));
+      expect(sizes, await db.query('content_fts_docsize', orderBy: 'id'));
+      expect(
+          ranks,
+          await db.rawQuery('SELECT rowid, rank FROM content_fts '
+              "WHERE content_fts MATCH 'grace OR text' ORDER BY rowid"));
+    }
+
+    const alphaEdits = [
+      "UPDATE content_units SET content = 'Alpha corrected: Freshword marker.' "
+          'WHERE id = 302',
+      "UPDATE content_units SET title = NULL WHERE id = 301",
+    ];
+    const betaEdits = [
+      "UPDATE content_units SET content = 'Beta corrected: Newerword marker.' "
+          'WHERE id = 401',
+    ];
+
+    late PackService first;
+    setUp(() async {
+      await widen(db);
+      final release = _Release('.');
+      first = PackService(db,
+          client: release.client, manifestUrl: release.manifestUrl);
+      final manifest = await first.fetchManifest();
+      await first.install(all(manifest), manifest, idSpace: appIdSpace);
+    });
+    tearDown(() => first.dispose());
+
+    test('replacing leaves the new words findable and the old ones not',
+        () async {
+      // Small enough here that no rebuild hides a wrong 'delete'. Asked
+      // directly, and the index put back, since nothing else shows which it
+      // was.
+      expect(await PackService.unindex(db, {'f-alpha', 'f-beta'}), isTrue);
+      await db
+          .execute("INSERT INTO content_fts(content_fts) VALUES('rebuild')");
+
+      final next =
+          await republish({'f-alpha': alphaEdits, 'f-beta': betaEdits});
+      final service = next.service(db);
+      addTearDown(service.dispose);
+      await service.install(all(next.manifest), next.manifest,
+          idSpace: appIdSpace);
+      expect(next.requests, ['f-alpha.db.gz', 'f-beta.db.gz']);
+      expect(await found(db, 'Alphaword'), isEmpty);
+      expect(await found(db, 'Betaword'), isEmpty);
+      expect(await found(db, 'Freshword'), [302]);
+      expect(await found(db, 'Newerword'), [401]);
+      expect(await found(db, 'Appendedword'), [501]);
+      await expectIndexTrue(db);
+
+      await service.removeWithdrawn({'f-alpha'});
+      expect(await found(db, 'Freshword'), isEmpty);
+      await expectIndexTrue(db);
+      await service.uninstall('golden-all');
+      expect(await found(db, 'Newerword'), isEmpty);
+      await expectIndexTrue(db);
+    });
+
+    // Nothing in the app edits a unit behind the index. If something ever
+    // did, taking the edited words out would leave the indexed ones behind.
+    test('text that is not what was indexed is noticed, and the index rebuilt',
+        () async {
+      for (final drift in [
+        "UPDATE content_units SET content = 'Drifted.' WHERE id = 302",
+        // Never indexed at all.
+        'INSERT INTO content_units(id, source_id, unit_type, content, sequence) '
+            "VALUES(399, 3, 'chapter', 'Unindexed words.', 9)",
+      ]) {
+        await db.execute(drift);
+        expect(await PackService.unindex(db, {'f-alpha'}), isFalse,
+            reason: drift);
+        await first.removeWithdrawn({'f-alpha'});
+        expect(await found(db, 'Alphaword'), isEmpty);
+        await expectIndexTrue(db);
+
+        final manifest = await first.fetchManifest();
+        await first.install(all(manifest), manifest, idSpace: appIdSpace);
+        expect(await found(db, 'Alphaword'), [302]);
+      }
+    });
+
+    // The app killed while the second of two fragments downloads: what is on
+    // the disk then, opened again, is a library that searches truly.
+    test('the app can be killed between two fragments of an update', () async {
+      final path = p.join(support.path, 'library.db');
+      await db.execute('VACUUM INTO ?', [path]);
+      final onDisk = await databaseFactoryFfi.openDatabase(path);
+      addTearDown(onDisk.close);
+      await onDisk.rawQuery('PRAGMA journal_mode = WAL');
+
+      final next =
+          await republish({'f-alpha': alphaEdits, 'f-beta': betaEdits});
+      final killed = p.join(support.path, 'killed.db');
+      next.onRequest = (file) {
+        if (file != 'f-beta.db.gz') return;
+        for (final suffix in ['', '-wal']) {
+          File('$path$suffix').copySync('$killed$suffix');
+        }
+      };
+      final service = next.service(onDisk);
+      addTearDown(service.dispose);
+      await service.install(all(next.manifest), next.manifest,
+          idSpace: appIdSpace);
+      await expectIndexTrue(onDisk);
+
+      final reopened = await databaseFactoryFfi.openDatabase(killed);
+      addTearDown(reopened.close);
+      expect(await found(reopened, 'Freshword'), [302]);
+      expect(await found(reopened, 'Alphaword'), isEmpty);
+      expect(await found(reopened, 'Betaword'), [401]);
+      expect(await found(reopened, 'Newerword'), isEmpty);
+      await expectIndexTrue(reopened);
+
+      // Trying again fetches only what is missing, and ends in the same place.
+      next.requests.clear();
+      next.onRequest = null;
+      final resumed = next.service(reopened);
+      addTearDown(resumed.dispose);
+      await resumed.install(all(next.manifest), next.manifest,
+          idSpace: appIdSpace);
+      expect(next.requests, ['f-beta.db.gz']);
+      expect(await found(reopened, 'Newerword'), [401]);
+      await expectIndexTrue(reopened);
+    });
+
+    test('a replacement that fails to merge puts the old words back', () async {
+      // Its second unit takes an id the core already has.
+      final next = await republish({
+        'f-alpha': ['UPDATE content_units SET id = 101 WHERE id = 302'],
+      });
+      final service = next.service(db);
+      addTearDown(service.dispose);
+      await expectLater(
+          service.install(all(next.manifest), next.manifest,
+              idSpace: appIdSpace),
+          throwsA(isA<DatabaseException>()));
+      expect(await found(db, 'Alphaword'), [302]);
+      await expectIndexTrue(db);
+    });
+  });
 }
 
 /// The real service, with a catalogue the test chooses.
@@ -839,4 +1045,26 @@ class _Listed extends PackService {
 
   @override
   Future<PackManifest> fetchManifest() async => catalogue();
+}
+
+/// A release a test made, served from memory.
+class _Republished {
+  _Republished(this.manifest, this.files);
+  final PackManifest manifest;
+  final Map<String, List<int>> files;
+  final requests = <String>[];
+
+  /// Called as each fragment is asked for, before any of it is sent.
+  void Function(String file)? onRequest;
+
+  PackService service(Database db) => PackService(
+        db,
+        manifestUrl: 'https://golden.invalid/manifest.json',
+        client: MockClient((request) async {
+          final name = request.url.pathSegments.last;
+          requests.add(name);
+          onRequest?.call(name);
+          return http.Response.bytes(files[name]!, 200);
+        }),
+      );
 }
