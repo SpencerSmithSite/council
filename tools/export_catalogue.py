@@ -261,13 +261,13 @@ def main():
     # because front matter routinely fills the first — see `excerpt`.
     openings = {}
     for source_id, content in conn.execute(
-        """SELECT source_id, content FROM (
-               SELECT source_id, content,
-                      ROW_NUMBER() OVER (PARTITION BY source_id
-                                         ORDER BY sequence) AS rank
-                 FROM content_units)
+        """SELECT u.source_id, u.content FROM (
+               SELECT id, ROW_NUMBER() OVER (PARTITION BY source_id
+                                             ORDER BY sequence) AS rank
+                 FROM content_units) ranked
+             JOIN content_units u ON u.id = ranked.id
             WHERE rank <= 3
-            ORDER BY source_id, rank"""
+            ORDER BY u.source_id, rank"""
     ):
         openings.setdefault(source_id, []).append(content)
 

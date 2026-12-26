@@ -163,7 +163,7 @@ def main():
                   COUNT(u.id), SUM(LENGTH(u.content)), GROUP_CONCAT(u.content, ' ')
            FROM sources s JOIN content_units u ON u.source_id = s.id
            GROUP BY s.id"""
-    ).fetchall()
+    )
 
     scored = []
     for sid, title, author, url, units, chars, text in rows:
