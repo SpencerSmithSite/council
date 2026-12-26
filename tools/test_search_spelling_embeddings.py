@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Opt-in real-model check: .venv/bin/python tools/test_search_spelling_embeddings.py."""
 import json
+import os
 import sqlite3
 import subprocess
 import sys
@@ -37,12 +38,13 @@ class SearchSpellingEmbeddingTests(unittest.TestCase):
             conn.commit()
             before = conn.execute('SELECT * FROM content_units').fetchall()
             args = [sys.executable, str(ROOT/'tools/build_embeddings.py'), '--db', str(path), '--incremental', '--write']
-            subprocess.run(args, check=True, capture_output=True, text=True)
+            env = dict(os.environ, COUNCIL_EMBEDDING_CACHE=str(Path(directory)/'cache.db'))
+            subprocess.run(args, check=True, capture_output=True, text=True, env=env)
             self.assertEqual(conn.execute('SELECT * FROM content_units').fetchall(), before)
             self.assertEqual(conn.execute('SELECT vector FROM chunk_embeddings WHERE chunk_id=2001').fetchone()[0], b'\x33'*384)
             expected = quantize(embed(tokenizer, session, [normalize(old)]))[0].tobytes()
             self.assertEqual(conn.execute('SELECT vector FROM chunk_embeddings WHERE chunk_id=1001').fetchone()[0], expected)
-            again = subprocess.run(args, check=True, capture_output=True, text=True)
+            again = subprocess.run(args, check=True, capture_output=True, text=True, env=env)
             self.assertIn('0 chunks,', again.stdout)
             conn.close()
 
