@@ -26,20 +26,15 @@ env:
   FLUTTER_VERSION: "3.44.8"
 
 jobs:
-  test:
-    name: Analyse and test
+  analyse:
+    name: Analyse Flutter and check corpus tools
     runs-on: ubuntu-latest
-    # The suite takes well under a minute; anything approaching this is a hang,
-    # and a hung job holds a runner until GitHub's own six-hour ceiling.
     timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v4
 
-      # The ingesters' own self-tests, first because they need nothing — no
-      # Flutter, no corpus, no network, stdlib and an in-memory database — so a
-      # failure here is worth knowing about before spending four minutes on a
-      # toolchain.
+      # The ingesters' self-tests need only the Python standard library.
       #
       # They cover the small functions that make judgements rather than crash:
       # whether a work is public domain, whether a block of text is a title
@@ -87,4 +82,51 @@ jobs:
       # never analysed is where the rot starts.
       - run: flutter analyze
 
-      - run: flutter test
+  flutter_tests:
+    name: Flutter tests (shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      # assets/model/model_quantized.onnx is gitignored but declared in
+      # pubspec.yaml, so a fresh checkout cannot build its asset bundle at all —
+      # every test that reads an asset fails on `No file or variants found for
+      # asset`, for a reason that has nothing to do with the change under test.
+      # See the same step in release-desktop.yml.
+      - name: Fetch the embedding model
+        run: bash tools/fetch_model.sh
+
+      - run: flutter pub get
+
+      - run: flutter test --total-shards 3 --shard-index "$SHARD"
+        env:
+          SHARD: ${{ matrix.shard }}
+
+  test:
+    # Keep the required check stable and fail it if any lane fails or skips.
+    name: Analyse and test
+    needs: [analyse, flutter_tests]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require all checks to pass
+        env:
+          ANALYSE_RESULT: ${{ needs.analyse.result }}
+          TEST_RESULT: ${{ needs.flutter_tests.result }}
+        run: |
+          if [[ "$ANALYSE_RESULT" != success || "$TEST_RESULT" != success ]]; then
+            echo "::error::Analysis and corpus tools: $ANALYSE_RESULT. Flutter test shards: $TEST_RESULT."
+            exit 1
+          fi
