@@ -55,12 +55,15 @@ import argparse
 import gzip
 import hashlib
 import json
+import os
 import re
 import shutil
 import sqlite3
 import subprocess
 import sys
 import tempfile
+import zlib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from unit_id_migrations import migration_entries, replacement_sources
@@ -247,12 +250,25 @@ def schema_statements(conn, include_fts):
     return statements
 
 
+def scratch_database(path):
+    """A connection to a file that is thrown away if the build stops.
+
+    Nothing would ever be rolled back into it, so it keeps no rollback journal
+    and waits for no disk. For the core that journal is every row deleted from
+    the copy, which is the corpus over again. The file made is the same.
+    """
+    db = sqlite3.connect(path)
+    db.execute("PRAGMA journal_mode = OFF")
+    db.execute("PRAGMA synchronous = OFF")
+    return db
+
+
 def build_pack(conn, pack_id, source_ids, out_path):
     """Write a data-only database holding exactly this pack's sources."""
     if out_path.exists():
         out_path.unlink()
 
-    out = sqlite3.connect(out_path)
+    out = scratch_database(out_path)
     for sql in schema_statements(conn, include_fts=False):
         out.execute(sql)
 
@@ -302,7 +318,7 @@ def build_core(conn_path, keep_source_ids, out_path):
         out_path.unlink()
     shutil.copyfile(conn_path, out_path)
 
-    db = sqlite3.connect(out_path)
+    db = scratch_database(out_path)
     for table in ('spelling_fts', 'spelling_index_state', 'search_embedding_inputs'):
         db.execute(f'DROP TABLE IF EXISTS {table}')
     marks = ",".join("?" * len(keep_source_ids))
@@ -469,6 +485,66 @@ def gzip_file(path):
         with gzip.GzipFile(fileobj=handle, mode="wb", compresslevel=9, mtime=0) as gz:
             shutil.copyfileobj(raw, gz)
     return out
+
+
+def read_pack_cache():
+    """What each fragment's file in DIST was compressed from: {id: [raw, gz]}.
+
+    Beside DIST, not in it, because DIST is what gets uploaded. It only ever
+    saves work: with it gone, or made by another zlib, everything is compressed.
+    """
+    try:
+        cache = json.loads((DIST.parent / "pack_cache.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return cache["packs"] if cache.get("zlib") == zlib.ZLIB_RUNTIME_VERSION else {}
+
+
+def write_pack_cache(packs):
+    (DIST.parent / "pack_cache.json").write_text(json.dumps(
+        {"zlib": zlib.ZLIB_RUNTIME_VERSION, "packs": packs}, indent=1) + "\n", encoding="utf-8")
+
+
+def pack_workers():
+    """How many packs to build at once. Compressing is nearly all of the work and
+    runs outside Python's lock, so threads do; each holds one pack's scratch
+    files, so not one for every core. COUNCIL_PACK_WORKERS overrides it."""
+    return int(os.environ.get("COUNCIL_PACK_WORKERS", 0)) or min(4, os.cpu_count() or 1)
+
+
+def publish_fragment(fragment_id, source_ids, tmp, cached):
+    """Build, compress and place one fragment. Returns its manifest entry, and
+    what it was made from for the cache: [raw, gz].
+
+    Runs on a thread, so it reads the corpus over a connection of its own. Its
+    scratch files go as soon as it is placed: together they are the corpus over
+    again.
+    """
+    db_path = tmp / f"{fragment_id}.db"
+    final = DIST / f"{fragment_id}.db.gz"
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        build_pack(conn, fragment_id, source_ids, db_path)
+        stats = pack_stats(conn, source_ids)
+    finally:
+        conn.close()
+    # Most builds change a few fragments. One whose database comes out the same,
+    # byte for byte, would compress to the file already here.
+    raw = sha256(db_path)
+    packed = sha256(final) if final.exists() else None
+    if packed is None or cached != [raw, packed]:
+        shutil.move(gzip_file(db_path), final)
+        packed = sha256(final)
+    db_path.unlink()
+    return {
+        "id": fragment_id,
+        "file": final.name,
+        "bytes": final.stat().st_size,
+        "sha256": packed,
+        "sources": stats["sources"],
+        "units": stats["units"],
+        "chunks": stats["chunks"],
+    }, [raw, packed]
 
 
 def sha256(path):
@@ -876,6 +952,7 @@ def main():
 
     DIST.mkdir(parents=True, exist_ok=True)
     built = {}
+    cache = read_pack_cache()
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -883,30 +960,32 @@ def main():
         print("\nBuilding core...")
         build_core(DB_PATH, by_fragment.get("core", []), tmp / "core.db")
         shutil.copyfile(gzip_file(tmp / "core.db"), CORE_GZ)
+        (tmp / "core.db").unlink()
         print(f"  {CORE_GZ.name}  {CORE_GZ.stat().st_size / 1e6:.1f} MB")
 
-        for fragment in fragments:
-            source_ids = by_fragment.get(fragment["id"], [])
-            if not source_ids:
-                print(f"  skipping empty fragment {fragment['id']}")
-                continue
+        with ThreadPoolExecutor(pack_workers()) as pool:
+            building = {}
+            for fragment in fragments:
+                source_ids = by_fragment.get(fragment["id"], [])
+                if source_ids:
+                    building[fragment["id"]] = pool.submit(
+                        publish_fragment, fragment["id"], source_ids, tmp,
+                        cache.get(fragment["id"]))
+                else:
+                    print(f"  skipping empty fragment {fragment['id']}")
+            try:
+                for fragment_id, job in building.items():
+                    built[fragment_id], made = job.result()
+                    kept = cache.get(fragment_id) == made
+                    cache[fragment_id] = made
+                    print(f"  {built[fragment_id]['file']:28} "
+                          f"{built[fragment_id]['bytes'] / 1e6:6.1f} MB"
+                          f"{'  unchanged' if kept else ''}", flush=True)
+            except BaseException:
+                pool.shutdown(cancel_futures=True)
+                raise
 
-            db_path = tmp / f"{fragment['id']}.db"
-            build_pack(conn, fragment["id"], source_ids, db_path)
-            final = DIST / f"{fragment['id']}.db.gz"
-            shutil.copyfile(gzip_file(db_path), final)
-
-            stats = pack_stats(conn, source_ids)
-            built[fragment["id"]] = {
-                "id": fragment["id"],
-                "file": final.name,
-                "bytes": final.stat().st_size,
-                "sha256": sha256(final),
-                "sources": stats["sources"],
-                "units": stats["units"],
-                "chunks": stats["chunks"],
-            }
-            print(f"  {final.name:28} {final.stat().st_size / 1e6:6.1f} MB")
+    write_pack_cache(cache)
 
     # A collection lists fragment ids only. Its size is the sum of the
     # fragments a reader does not already have, so it is computed in the app
