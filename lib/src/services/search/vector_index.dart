@@ -153,17 +153,9 @@ class VectorIndex {
     final best = <ChunkMatch>[];
     var floor = -2.0;
 
-    for (var i = 0; i < _chunkIds.length; i++) {
-      if (allowedUnitIds != null && !allowedUnitIds.contains(_unitIds[i])) {
-        continue;
-      }
-      final base = i * dims;
-      var dot = 0.0;
-      for (var d = 0; d < dims; d++) {
-        dot += _vectors[base + d] * query[d];
-      }
-      final score = dot / _scale;
-
+    // Rows are kept or not in index order, whichever way they were scored:
+    // of two that tie, the earlier one stays first.
+    void consider(int i, double score) {
       if (best.length < limit || score > floor) {
         final match = ChunkMatch(
           chunkId: _chunkIds[i],
@@ -181,6 +173,51 @@ class VectorIndex {
         if (best.length > limit) best.removeLast();
         floor = best.last.score;
       }
+    }
+
+    // Four rows at a time, because each addition otherwise waits for the one
+    // before it: four sums side by side keep the processor busy, and take
+    // about a quarter less time over the full library. Each row still has a
+    // sum of its own, added in the same order, so its score is the same to the
+    // last bit, which shared/golden/search depends on.
+    final vectors = _vectors;
+    final length = _chunkIds.length;
+    final rows = Int32List(4);
+    var waiting = 0;
+    for (var i = 0; i < length; i++) {
+      if (allowedUnitIds != null && !allowedUnitIds.contains(_unitIds[i])) {
+        continue;
+      }
+      rows[waiting++] = i;
+      if (waiting < 4) continue;
+      waiting = 0;
+
+      final a = rows[0] * dims;
+      final b = rows[1] * dims;
+      final c = rows[2] * dims;
+      final e = rows[3] * dims;
+      var dotA = 0.0, dotB = 0.0, dotC = 0.0, dotE = 0.0;
+      for (var d = 0; d < dims; d++) {
+        final q = query[d];
+        dotA += vectors[a + d] * q;
+        dotB += vectors[b + d] * q;
+        dotC += vectors[c + d] * q;
+        dotE += vectors[e + d] * q;
+      }
+      consider(rows[0], dotA / _scale);
+      consider(rows[1], dotB / _scale);
+      consider(rows[2], dotC / _scale);
+      consider(rows[3], dotE / _scale);
+    }
+
+    // The one to three rows left over.
+    for (var r = 0; r < waiting; r++) {
+      final base = rows[r] * dims;
+      var dot = 0.0;
+      for (var d = 0; d < dims; d++) {
+        dot += vectors[base + d] * query[d];
+      }
+      consider(rows[r], dot / _scale);
     }
 
     return best;
