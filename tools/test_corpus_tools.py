@@ -955,6 +955,46 @@ esac
         self.assertEqual(ran[-1], "git checkout -- assets/theology.db.gz")
 
 
+class OneHeavyJob(unittest.TestCase):
+    """tools/heavy.py: two agents' commands must not overlap."""
+
+    def run_through(self, tmp, *args, **kwargs):
+        env = dict(os.environ, COUNCIL_HEAVY_LOCK=str(Path(tmp) / "new" / "lock"))
+        env.pop("COUNCIL_HEAVY_INSIDE", None)
+        return subprocess.Popen(
+            [sys.executable, str(Path(__file__).with_name("heavy.py")), *args],
+            env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, **kwargs)
+
+    def test_second_waits_for_the_first(self):
+        job = ("import sys, time; print(time.time(), flush=True); time.sleep(0.6); "
+               "print(time.time()); sys.exit(3)")
+        with TemporaryDirectory() as tmp:
+            jobs = [self.run_through(tmp, sys.executable, "-c", job) for _ in range(2)]
+            outputs = [j.communicate(timeout=60) for j in jobs]
+        self.assertEqual([j.returncode for j in jobs], [3, 3])
+        first, second = sorted([float(t) for t in out.split()] for out, _ in outputs)
+        self.assertGreaterEqual(second[0], first[1])
+        self.assertIn("waiting for", outputs[0][1] + outputs[1][1])
+
+    def test_gives_up_nests_and_lets_go(self):
+        nested = [sys.executable, str(Path(__file__).with_name("heavy.py")),
+                  "--wait", "0", sys.executable, "-c", "print('inside')"]
+        with TemporaryDirectory() as tmp:
+            holder = self.run_through(
+                tmp, sys.executable, "-c",
+                "import time; print('started', flush=True); time.sleep(60)")
+            self.assertEqual(holder.stdout.readline(), "started\n")
+            late = self.run_through(tmp, "--wait", "0", sys.executable, "-c", "print('ran')")
+            out, err = late.communicate(timeout=60)
+            self.assertEqual((late.returncode, out), (75, ""))
+            self.assertIn("time.sleep(60)", err)
+            holder.terminate()
+            holder.communicate(timeout=60)
+            after = self.run_through(tmp, *nested)
+            self.assertEqual(after.communicate(timeout=60)[0], "inside\n")
+            self.assertEqual(after.returncode, 0)
+
+
 class Loading(unittest.TestCase):
     def test_no_ledger_is_not_an_empty_one(self):
         with self.assertRaises(SystemExit):
