@@ -219,6 +219,31 @@ flutter pub get && flutter analyze && flutter test       # Flutter 3.44.8, pinne
   `release-desktop.yml` and `search-goldens.yml` by hand;
   `model-finder.yml` weekly. **No self-hosted runners**: the repo is public.
 
+### Spending less compute
+
+A pull request that touches `apple/` costs about 22 minutes of a hosted Mac for
+every push, there are few of those Macs, and the full corpus work shares one
+computer with everything else. So:
+
+- **Push once a round.** Gather the fixes for a review, or for a failed check,
+  and push them together. Each push starts every check again.
+- **Merge `main` into a pull request once, when it is about to merge,** or when
+  it conflicts in code. Not for a changelog conflict: put the entry in the pull
+  request's description (see *Branches, pull requests and the changelog*).
+- **Test what you touched while you work** (`flutter test test/<file>_test.dart`,
+  `swift test --filter <Suite>`), and the whole suite once, before the push.
+- **A check that failed without starting** ("not acquired by Runner", a download
+  that timed out) needs *Re-run failed jobs*, not a new commit.
+- **One heavy job at a time on a shared computer:** an Xcode build, a simulator
+  or emulator, embeddings, a pack build. Overlapping, each takes longer, and
+  tests that wait on the clock fail for no fault of the code.
+- **Read a new work's parsed text before loading it:** repeated headings,
+  adverts, indexes, typing slips. Found after the load, they mean doing the load
+  and the embeddings again.
+- **Take your worktree away** (`git worktree remove <path>`) when its pull
+  request is merged or closed. With its build folders each is several gigabytes.
+  Never remove one that has uncommitted work or that you didn't make.
+
 ## Releasing
 
 Follow `RELEASING.md` exactly; it is the order 2026.12.9 shipped in. Key
