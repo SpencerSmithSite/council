@@ -35,6 +35,30 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The merge commit and its parents, so the step below can list what
+          # the pull request changes.
+          fetch-depth: 2
+
+      # Nothing under apple/, backend/, docs/ or release-notes/, and no Markdown
+      # file at the top, is read by the Flutter analyser or a Flutter test. A
+      # pull request that touches only those skips the toolchain and the suite;
+      # the Python checks still run, since they read apple/. Every push to main
+      # runs everything. Skipped here, by step, rather than with `paths-ignore`,
+      # because a required check that never starts blocks the merge for ever.
+      # If a Flutter test starts to read one of these, take it off the list.
+      - name: Does this touch the Flutter app?
+        id: scope
+        run: |
+          flutter=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            changed="$(git diff --name-only --no-renames HEAD^1 HEAD)"
+            echo "$changed"
+            if [ -n "$changed" ] && ! grep -qvE '^((apple|backend|docs|release-notes)/|[^/]+\.md$)' <<< "$changed"; then
+              flutter=false
+            fi
+          fi
+          echo "flutter=$flutter" | tee -a "$GITHUB_OUTPUT"
 
       # The ingesters' own self-tests, first because they need nothing — no
       # Flutter, no corpus, no network, stdlib and an in-memory database — so a
@@ -67,6 +91,7 @@ jobs:
         run: python3 tools/generate_themes.py --check
 
       - uses: subosito/flutter-action@v2
+        if: steps.scope.outputs.flutter == 'true'
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -78,13 +103,17 @@ jobs:
       # asset`, for a reason that has nothing to do with the change under test.
       # See the same step in release-desktop.yml.
       - name: Fetch the embedding model
+        if: steps.scope.outputs.flutter == 'true'
         run: bash tools/fetch_model.sh
 
       - run: flutter pub get
+        if: steps.scope.outputs.flutter == 'true'
 
       # The whole package, integration_test included. It cannot run here — it
       # needs a device — but it can still be kept compiling, and code that is
       # never analysed is where the rot starts.
       - run: flutter analyze
+        if: steps.scope.outputs.flutter == 'true'
 
       - run: flutter test
+        if: steps.scope.outputs.flutter == 'true'
