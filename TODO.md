@@ -1103,15 +1103,18 @@ python3 tools/ingest_<whatever>.py fetch && python3 tools/ingest_<whatever>.py p
 python3 tools/load_ccel.py --units tools/data/<whatever>_units.json --write
 python3 tools/tag_units.py --write            # ← the one that gets skipped
 python3 tools/build_chunks.py --write
-.venv/bin/python tools/build_embeddings.py --incremental --write   # ← --incremental
+.venv/bin/python tools/build_embeddings.py --write   # ← never --all
 python3 tools/audit_corpus.py && python3 tools/audit_completeness.py
 python3 tools/prune_unprovenanced.py
 python3 tools/build_packs.py --write
 ```
 
-Two of those lines carry a warning rather than a preference. **`--incremental`
-on the embeddings**, without which the table is truncated and all 458,717
-vectors are recomputed — 136 minutes, and it has happened. **`.venv/bin/python`
+One of those lines carries two warnings. **No `--all` on the embeddings**: it
+recomputes every vector, 136 minutes when there were 458,717 of them. That used
+to be what happened when `--incremental` was forgotten, and it did happen; since
+2026-12-26 missing and changed vectors are the default. They are also kept in
+`.cache/embeddings.db` by the text they were made from, so putting a backup back
+and loading a work again computes only what the correction changed. **`.venv/bin/python`
 for that one command**, because `onnxruntime` is not in the system interpreter
 and the failure is a `ModuleNotFoundError` after the chunk build has already
 run.

@@ -165,7 +165,7 @@ python3 tools/ingest_<source>.py fetch && python3 tools/ingest_<source>.py parse
 python3 tools/load_ccel.py --units tools/data/<source>_units.json --write
 python3 tools/tag_units.py --write            # easy to skip; don't
 python3 tools/build_chunks.py --write
-.venv/bin/python tools/build_embeddings.py --incremental --write   # --incremental, or 136 minutes
+.venv/bin/python tools/build_embeddings.py --write   # never --all: that is every vector again, 136 minutes
 python3 tools/audit_corpus.py && python3 tools/audit_completeness.py
 python3 tools/prune_unprovenanced.py
 python3 tools/build_packs.py --write
@@ -366,8 +366,7 @@ Never pay for more reviews.
 - Put generated, summarised or unprovenanced text into the library.
 - Name, describe, compare with or show a screenshot of another Bible or study
   app anywhere public (see *Style*).
-- Skip a pipeline step (tagging and `--incremental` embeddings are the ones
-  that have been missed).
+- Skip a pipeline step (tagging is the one that has been missed).
 - Edit golden fixtures by hand, or change ranking in one app only.
 - Build or recreate the Flutter iOS or macOS targets.
 - Mark an app release as GitHub's latest release.
