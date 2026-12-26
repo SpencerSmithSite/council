@@ -51,13 +51,18 @@ public struct VectorIndex: Sendable {
     public enum LoadError: Error, Equatable {
         /// A `chunk_embeddings.vector` blob shorter than `dims` bytes.
         case malformedVector(chunkId: Int, byteCount: Int)
+        /// An id or offset too large for the four bytes the index gives it.
+        case numberTooLarge(Int)
     }
 
     private let vectors: [Int8]
-    private let chunkIds: [Int]
-    private let unitIds: [Int]
-    private let starts: [Int]
-    private let ends: [Int]
+    /// Four bytes each, as Dart's `Int32List`: half the memory of `Int`, and a
+    /// chunk id (unit id * 1000 + its place in the unit, tools/build_chunks.py)
+    /// fits until unit ids pass two million.
+    private let chunkIds: [Int32]
+    private let unitIds: [Int32]
+    private let starts: [Int32]
+    private let ends: [Int32]
 
     public var count: Int { chunkIds.count }
 
@@ -81,10 +86,10 @@ public struct VectorIndex: Sendable {
         let expected = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM chunk_embeddings") ?? 0
 
         var vectors = [Int8](repeating: 0, count: expected * dims)
-        var chunkIds: [Int] = []
-        var unitIds: [Int] = []
-        var starts: [Int] = []
-        var ends: [Int] = []
+        var chunkIds: [Int32] = []
+        var unitIds: [Int32] = []
+        var starts: [Int32] = []
+        var ends: [Int32] = []
         chunkIds.reserveCapacity(expected)
         unitIds.reserveCapacity(expected)
         starts.reserveCapacity(expected)
@@ -112,10 +117,10 @@ public struct VectorIndex: Sendable {
                     let destination = UnsafeMutableRawBufferPointer(rebasing: buffer[(i * dims)..<(i * dims + dims)])
                     data.copyBytes(to: destination, from: 0..<dims)
                 }
-                chunkIds.append(chunkId)
-                unitIds.append(row[2])
-                starts.append(row[3])
-                ends.append(row[4])
+                try chunkIds.append(narrowed(chunkId))
+                try unitIds.append(narrowed(row[2]))
+                try starts.append(narrowed(row[3]))
+                try ends.append(narrowed(row[4]))
                 i += 1
             }
         }
@@ -131,7 +136,14 @@ public struct VectorIndex: Sendable {
                            starts: starts, ends: ends)
     }
 
-    private init(vectors: [Int8], chunkIds: [Int], unitIds: [Int], starts: [Int], ends: [Int]) {
+    /// Throws rather than traps or clamps: a wrong id would cite the wrong
+    /// passage, where a failed load only leaves search to its keywords.
+    private static func narrowed(_ number: Int) throws -> Int32 {
+        guard let narrow = Int32(exactly: number) else { throw LoadError.numberTooLarge(number) }
+        return narrow
+    }
+
+    private init(vectors: [Int8], chunkIds: [Int32], unitIds: [Int32], starts: [Int32], ends: [Int32]) {
         self.vectors = vectors
         self.chunkIds = chunkIds
         self.unitIds = unitIds
@@ -189,8 +201,8 @@ public struct VectorIndex: Sendable {
                     let score = dot / scale
 
                     if best.count < limit || score > floor {
-                        let match = ChunkMatch(chunkId: chunkIds[i], contentUnitId: unitIds[i],
-                                               charStart: starts[i], charEnd: ends[i], score: score)
+                        let match = ChunkMatch(chunkId: Int(chunkIds[i]), contentUnitId: Int(unitIds[i]),
+                                               charStart: Int(starts[i]), charEnd: Int(ends[i]), score: score)
                         var at = best.count
                         while at > 0 && best[at - 1].score < score {
                             at -= 1
