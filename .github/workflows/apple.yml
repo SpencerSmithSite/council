@@ -86,12 +86,16 @@ jobs:
           -derivedDataPath apple/.build/DerivedData
           CODE_SIGNING_ALLOWED=NO
 
+      # Apple silicon only. A generic Simulator destination builds every
+      # architecture whatever the project says, so the whole app and MLX were
+      # compiled a second time for Intel Macs, which nothing here runs.
       - name: Build for iOS Simulator
         run: >
           xcodebuild build
           -project apple/Council.xcodeproj -scheme Council
           -destination 'generic/platform=iOS Simulator'
           -derivedDataPath apple/.build/DerivedData
+          ARCHS=arm64
           CODE_SIGNING_ALLOWED=NO
 
       # A device build as well, because MLX's Metal kernels are compiled per
