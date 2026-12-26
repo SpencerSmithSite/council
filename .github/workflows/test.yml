@@ -87,4 +87,6 @@ jobs:
       # never analysed is where the rot starts.
       - run: flutter analyze
 
-      - run: flutter test
+      # One test process per core. Left alone the runner uses half of them, and
+      # much of the suite is screens waiting for a query, not work.
+      - run: flutter test --concurrency=4
