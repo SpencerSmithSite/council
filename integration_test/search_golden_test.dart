@@ -176,9 +176,9 @@ void main() {
 
     final service = DatabaseService()..useForTesting(recorded);
     final plain = DatabaseService()..useForTesting(raw);
-    final realSemantic = await SemanticSearch.tryLoad(raw);
-    expect(realSemantic, isNotNull, reason: 'the model must load');
-    service.semantic = RecordingSemantic(realSemantic!, calls);
+    final realSemantic = SemanticSearch(raw);
+    expect(await realSemantic.load(), isNotNull, reason: 'the model must load');
+    service.semantic = RecordingSemantic(realSemantic, calls);
 
     final tokenizer = await WordPieceTokenizer.load();
     final encoder = await QueryEncoder.load();

@@ -120,7 +120,7 @@ public struct ScriptureLookup: Sendable, Hashable {
 /// Lexical and hybrid retrieval over the corpus.
 ///
 /// An actor for its two pieces of mutable state, the semantic engine (which
-/// loads after the corpus, or never) and the recogniser cache. The queries
+/// loads for the first question, or never) and the recogniser cache. The queries
 /// themselves are nonisolated and read through the database's own reader
 /// connections, so a Read tab search and a chat retrieval don't queue behind
 /// each other, and none of them waits on a pack merge holding the writer.
@@ -131,10 +131,16 @@ public actor Retrieval {
     /// concurrently with each other and with a write); tests may pass a queue.
     public nonisolated let database: any DatabaseReader
 
-    /// Optional semantic retrieval. Injected rather than built here so a
-    /// device that can't run the model degrades to lexical search instead of
-    /// failing, and so tests can rank from recorded query vectors.
-    public private(set) var semantic: (any SemanticRanker)?
+    /// Makes the semantic engine, or nil if it can't. Injected rather than
+    /// built here so a device that can't run the model degrades to lexical
+    /// search instead of failing, and so tests can rank from recorded query
+    /// vectors.
+    private let loadSemantic: @Sendable () async -> (any SemanticRanker)?
+
+    /// The semantic engine, loading or loaded: nil until something asks for
+    /// it (`semanticEngine`) and again once the library has changed. The task
+    /// rather than the value, as for `recogniserLoad`.
+    private var semanticLoad: Task<(any SemanticRanker)?, Never>?
 
     /// Built on the first chat retrieval: it reads every source row, wasted
     /// work for a session that never asks a question.
@@ -147,30 +153,49 @@ public actor Retrieval {
     /// Counts `contentDidChange`, so work begun before one can tell that what
     /// it read is out of date.
     private var contentChanges = 0
-    /// Whether content changed before there was a semantic engine to tell.
-    private var changedBeforeSemantic = false
 
     /// The units the last scoped question's scope admits. A reader who has
     /// chosen what Ask searches asks one question after another inside the
     /// same scope, and it can be most of the library.
     private var lastScope: (entities: RecognisedEntities, units: Set<Int>)?
 
+    /// With an engine that is ready, or none.
     public init(database: any DatabaseReader, semantic: (any SemanticRanker)? = nil) {
         self.database = database
-        self.semantic = semantic
+        loadSemantic = { semantic }
     }
 
-    /// Install or remove the semantic engine. The app starts lexical and sets
-    /// this once `SemanticSearch.tryLoad` finishes.
+    /// With an engine that `loadSemantic` makes when a question first needs
+    /// it, and again after the library changes. The model is ~20 MB and the
+    /// index around 240 MB for the whole library, only chat retrieval uses
+    /// them, and many sessions never ask anything.
+    public init(database: any DatabaseReader,
+                loadSemantic: @escaping @Sendable () async -> (any SemanticRanker)?) {
+        self.database = database
+        self.loadSemantic = loadSemantic
+    }
+
+    /// The semantic engine, once it has loaded, or nil if it can't be.
     ///
-    /// It read the corpus while it loaded. If a collection was added or
-    /// removed meanwhile, there was no engine yet to hear about it, so it
-    /// reads the corpus again here.
-    public func setSemantic(_ semantic: (any SemanticRanker)?) async {
-        self.semantic = semantic
-        guard let semantic, changedBeforeSemantic else { return }
-        changedBeforeSemantic = false
-        await reload(semantic)
+    /// Chat retrieval waits for this, so a question asked early isn't answered
+    /// from its words alone. Ask also calls it when a question is begun, so
+    /// that the load overlaps with the typing. Callers share one load. A
+    /// failure isn't kept: the next question tries again.
+    @discardableResult
+    public func semanticEngine() async -> (any SemanticRanker)? {
+        let load: Task<(any SemanticRanker)?, Never>
+        if let cached = semanticLoad {
+            load = cached
+        } else {
+            let loadSemantic = self.loadSemantic
+            load = Task { await loadSemantic() }
+            semanticLoad = load
+        }
+        let engine = await load.value
+        // Only if it is still the cached one: the library may have changed,
+        // and a fresh load begun, while this one was failing.
+        if engine == nil, semanticLoad == load { semanticLoad = nil }
+        return engine
     }
 
     // MARK: - Content changes
@@ -194,28 +219,17 @@ public actor Retrieval {
     /// does. The recogniser holds a snapshot of the sources table, and a
     /// scoped question asked after an install was answered against the
     /// library as it was before it. The vector index is a snapshot too, and
-    /// without a reload new text is found lexically and ignored semantically.
+    /// kept as it was, new text is found lexically and ignored semantically.
     ///
-    /// Doesn't throw, because `onContentChanged` can't: the content is
-    /// already installed, and a failed reload leaves semantic search on the
-    /// previous index, which is logged rather than failing the install.
-    public func contentDidChange() async {
+    /// The engine is dropped rather than loaded again at once: several packs
+    /// in a row would each read every vector, holding two copies while they
+    /// did, perhaps for nobody. A load under way is dropped too, as it may
+    /// have begun before the change; whoever is waiting for it still gets it.
+    public func contentDidChange() {
         invalidateRecogniser()
         contentChanges += 1
         lastScope = nil
-        guard let semantic else {
-            changedBeforeSemantic = true
-            return
-        }
-        await reload(semantic)
-    }
-
-    private func reload(_ semantic: any SemanticRanker) async {
-        do {
-            try await semantic.reload()
-        } catch {
-            Self.logger.error("Semantic index reload failed; keeping the previous index: \(String(describing: error), privacy: .public)")
-        }
+        semanticLoad = nil
     }
 
     /// The entity recogniser, loading it on first use.
@@ -475,7 +489,7 @@ public actor Retrieval {
         var tagResults = tags.isEmpty
             ? [] : try await searchByTags(tags, limit: limit, within: isScoped ? scope : nil)
 
-        // Semantic ranking, when the model is available. This is what lets a
+        // Semantic ranking, when the model can be loaded. This is what lets a
         // question be answered by passages that share its meaning but not its
         // words: "how is a person saved?" against confessional language about
         // justification, which lexical search structurally can't reach.
@@ -483,7 +497,7 @@ public actor Retrieval {
         // A scope that admits no units is not the same as no scope: it is an
         // empty set, and semantic search returns nothing for it. In the core
         // corpus that is every tradition but Scripture.
-        let semantic = self.semantic
+        let semantic = await semanticEngine()
         let semanticLimit = limit * 4
         var allowedUnitIds: Set<Int>?
         var semanticUnits: [Int] = []

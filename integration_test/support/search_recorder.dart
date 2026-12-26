@@ -254,13 +254,10 @@ class RecordingSemantic implements SemanticSearch {
   RecordingSemantic(this._inner, this._calls);
 
   @override
-  int get vectorCount => _inner.vectorCount;
+  Future<int?> load() => _inner.load();
 
   @override
-  Future<void> reload() => _inner.reload();
-
-  @override
-  void dispose() => _inner.dispose();
+  void invalidate() => _inner.invalidate();
 
   @override
   Future<List<int>> rankedUnits(

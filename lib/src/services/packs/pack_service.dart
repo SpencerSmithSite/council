@@ -75,8 +75,8 @@ class PackService {
 
   /// Invoked after content is added or removed.
   ///
-  /// Semantic search holds the vectors in memory as a snapshot taken at
-  /// startup, so without this newly installed text is found by lexical search
+  /// Semantic search holds the vectors in memory as a snapshot, taken when Ask
+  /// first needs them, so without this newly installed text is found by lexical search
   /// and ignored by semantic search — an install that looks successful with
   /// quietly worse answers.
   final Future<void> Function()? onContentChanged;

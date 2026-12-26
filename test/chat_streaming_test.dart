@@ -18,6 +18,7 @@ import 'package:council/src/services/inference/inference_provider.dart';
 import 'package:council/src/services/packs/pack_catalogue.dart';
 import 'package:council/src/services/packs/pack_provider.dart';
 import 'package:council/src/services/packs/pack_service.dart';
+import 'package:council/src/services/search/semantic_search.dart';
 import 'package:council/src/services/settings_provider.dart';
 import 'package:council/src/theme/floating_controls.dart';
 import 'package:council/src/services/user_database.dart';
@@ -206,6 +207,23 @@ void main() {
     await tester.tap(find.byIcon(AppIcons.send));
     await settle(tester);
   }
+
+  testWidgets('search by meaning loads when a question is begun, not before',
+      (tester) async {
+    tokens.stream.listen(null); // tearDown's close() waits for a listener.
+    var loads = 0;
+    db.semantic = SemanticSearch(corpus, loadEncoder: () async {
+      loads++;
+      throw StateError('no model under flutter test');
+    });
+    await show(tester);
+    expect(loads, 0);
+    await tester.enterText(find.byType(TextField).first, 'W');
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).first, 'What');
+    await settle(tester);
+    expect(loads, 1);
+  });
 
   testWidgets('Stop ends an answer that has gone quiet', (tester) async {
     await show(tester);

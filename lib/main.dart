@@ -60,8 +60,7 @@ void main() {
 /// Runs the app's asynchronous startup, showing [BrandSplash] until it finishes.
 ///
 /// Kept out of `main()` so the framework is already mounted and painting the
-/// splash while the database decompresses, the embedding model loads (~20 MB),
-/// and the installed library is read. There is deliberately no minimum splash
+/// splash while the database decompresses and the installed library is read. There is deliberately no minimum splash
 /// time: if startup is instant the reader should not be made to wait.
 class _CouncilBootstrap extends StatefulWidget {
   const _CouncilBootstrap();
@@ -97,14 +96,13 @@ class _CouncilBootstrapState extends State<_CouncilBootstrap> {
     final inference = InferenceProvider();
     await inference.load();
 
-    // Semantic retrieval is loaded after the database and treated as optional:
-    // it costs ~20 MB and a moment of startup, and a device that cannot run the
-    // model should still get a searchable library rather than a failed launch.
-    dbService.semantic = await SemanticSearch.tryLoad(dbService.database);
+    // Loads nothing yet: only Ask uses it, and it reads the model and every
+    // vector in the library when the first question needs them.
+    dbService.semantic = SemanticSearch(dbService.database);
 
-    // Reloading the vector index after a pack changes is not optional: it is a
-    // snapshot taken at startup, so without it newly installed text is found by
-    // lexical search and ignored by semantic search.
+    // Dropping the vector index after a pack changes is not optional: it is a
+    // snapshot, so without it newly installed text is found by lexical search
+    // and ignored by semantic search.
     final packs = PackProvider(
       PackService(
         dbService.database,
@@ -113,7 +111,7 @@ class _CouncilBootstrapState extends State<_CouncilBootstrap> {
           // of the sources table, and a scoped question asked after an install
           // was answered against the library as it was before it.
           dbService.invalidateRecogniser();
-          await dbService.semantic?.reload();
+          dbService.semantic?.invalidate();
           // A plan's work may have come or gone, and its reminders with it.
           unawaited(ReadingReminders.instance.reschedule());
         },

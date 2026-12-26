@@ -240,7 +240,16 @@ class ChatScreenState extends State<ChatScreen> {
   /// pinning ([_PinReferenceChip]) before the thread starts.
   ScriptureReference? _draftReference;
 
+  /// Whether there was anything in the composer when it last changed.
+  bool _drafting = false;
+
   void _readDraftReference() {
+    // A question has been started: load what answering it needs while it is
+    // typed. It is not loaded until then, and sending waits for it.
+    final drafting = _messageController.text.isNotEmpty;
+    if (drafting && !_drafting) unawaited(_databaseService.semantic?.load());
+    _drafting = drafting;
+
     final found = ScriptureReference.findAll(_messageController.text);
     final reference = found.isEmpty ? null : found.first;
     if (reference != _draftReference) {
