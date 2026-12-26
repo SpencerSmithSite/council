@@ -219,6 +219,20 @@ flutter pub get && flutter analyze && flutter test       # Flutter 3.44.8, pinne
   `release-desktop.yml` and `search-goldens.yml` by hand;
   `model-finder.yml` weekly. **No self-hosted runners**: the repo is public.
 
+### Waiting for tools
+
+- Start a long build or test once. Keep its process handle or use a completion
+  notification, and do independent work while it runs. Use the runner's
+  completion status and exit code before reporting a pass. For PR checks, use
+  the harness's PR watcher when available.
+- Poll when a result is needed for the next action and the tool cannot notify
+  you. Use a bounded wait on the process or condition itself. Repeated shell
+  sleeps and status calls delay the next action even when the work has finished.
+- Iterate on a focused test in the same worktree so SwiftPM, Xcode and Flutter
+  can reuse build outputs. Before handing off, run the broader checks that
+  cover the change. Check which build or test failed before rebuilding the
+  entire app or switching to another destination.
+
 ## Releasing
 
 Follow `RELEASING.md` exactly; it is the order 2026.12.9 shipped in. Key
