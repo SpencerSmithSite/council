@@ -22,16 +22,30 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Build and test
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Test on macOS
+            action: test
+            destination: platform=macOS
+          - name: Build for iOS Simulator
+            action: build
+            destination: generic/platform=iOS Simulator
+          # MLX compiles Metal kernels per SDK. The Simulator build cannot
+          # exercise the iOS device kernels or run the local MLX backend.
+          - name: Build for iOS
+            action: build
+            destination: generic/platform=iOS
     # The app's deployment target is 26, but it builds against the 27 SDKs:
     # FoundationModelsBackend names LanguageModelError, which only the iOS and
     # macOS 27 SDKs have (behind #available, so it still runs on 26). The
     # macos-26 image tops out at Xcode 26.x; xcode-27 is GitHub's Xcode 27
     # image (macOS 27, Apple silicon).
     runs-on: xcode-27
-    # MLX (the downloaded on-device model) is a large C++ and Metal build, done
-    # once per platform below; 30 minutes was sized before it.
+    # MLX is a large C++ and Metal build, compiled separately for each SDK.
     timeout-minutes: 60
 
     steps:
@@ -66,6 +80,7 @@ jobs:
       # hand edit in Xcode that project.yml doesn't know about can't land and
       # then vanish at the next regeneration.
       - name: Project matches project.yml
+        if: matrix.action == 'test'
         run: |
           brew install xcodegen
           cd apple && xcodegen generate --quiet
@@ -76,32 +91,15 @@ jobs:
       - name: Fetch embedding model
         run: bash tools/fetch_model.sh
 
-      # The scheme includes CouncilCore's test target, so this runs the core's
-      # tests, including the golden fixtures, as well as building the app.
-      - name: Test on macOS
+      # The macOS test action builds the app and runs the scheme's tests,
+      # including CouncilCore and the shared golden fixtures.
+      - name: ${{ matrix.name }}
+        env:
+          XCODE_ACTION: ${{ matrix.action }}
+          XCODE_DESTINATION: ${{ matrix.destination }}
         run: >
-          xcodebuild test
+          xcodebuild "$XCODE_ACTION"
           -project apple/Council.xcodeproj -scheme Council
-          -destination 'platform=macOS'
-          -derivedDataPath apple/.build/DerivedData
-          CODE_SIGNING_ALLOWED=NO
-
-      - name: Build for iOS Simulator
-        run: >
-          xcodebuild build
-          -project apple/Council.xcodeproj -scheme Council
-          -destination 'generic/platform=iOS Simulator'
-          -derivedDataPath apple/.build/DerivedData
-          CODE_SIGNING_ALLOWED=NO
-
-      # A device build as well, because MLX's Metal kernels are compiled per
-      # SDK and the Simulator build doesn't exercise the iOS device one (the
-      # Simulator can't run MLX at all; LocalModelBackend reports itself
-      # unavailable there).
-      - name: Build for iOS
-        run: >
-          xcodebuild build
-          -project apple/Council.xcodeproj -scheme Council
-          -destination 'generic/platform=iOS'
+          -destination "$XCODE_DESTINATION"
           -derivedDataPath apple/.build/DerivedData
           CODE_SIGNING_ALLOWED=NO
