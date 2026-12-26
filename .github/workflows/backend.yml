@@ -16,6 +16,12 @@ on:
       - ".github/workflows/backend.yml"
   workflow_dispatch:
 
+# Stop older checks for the same PR. Give main, manual runs and reruns
+# their own groups so they cannot displace queued work.
+concurrency:
+  group: council-backend-${{ github.event_name == 'pull_request' && github.run_attempt == 1 && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
