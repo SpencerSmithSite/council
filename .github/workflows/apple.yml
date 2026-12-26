@@ -18,6 +18,12 @@ on:
   pull_request:
     paths: ["apple/**", "shared/**", ".github/workflows/apple.yml"]
 
+# Only the current head of a PR needs a build. Give each main-branch run
+# its own group so a push to main always gets its own result.
+concurrency:
+  group: council-apple-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
