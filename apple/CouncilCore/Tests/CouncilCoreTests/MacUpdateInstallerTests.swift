@@ -80,13 +80,16 @@ enum ThrowawayApps {
 @Suite(.serialized) struct MacUpdateInstallerTests {
     let root = UpdateFixtures.temporaryDirectory("council-installer-test")
 
-    /// An "installed" old app in its own folder, and a disk image holding a
-    /// new one.
+    func installedApp() throws -> URL {
+        let folder = root.appending(path: "Applications", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return try ThrowawayApps.makeApp(in: folder, version: "2026.10.29", build: "8", marker: "old")
+    }
+
+    /// An installed old app and a disk image holding a new one.
     func scenario(newVersion: String = "2026.11.5", newBuild: String = "9",
                   newIdentifier: String = ThrowawayApps.identifier) async throws -> (installed: URL, image: URL) {
-        let installedFolder = root.appending(path: "Applications", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: installedFolder, withIntermediateDirectories: true)
-        let installed = try ThrowawayApps.makeApp(in: installedFolder, version: "2026.10.29", build: "8", marker: "old")
+        let installed = try installedApp()
 
         let source = root.appending(path: "image-source", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
@@ -134,24 +137,23 @@ enum ThrowawayApps {
     }
 
     @Test func aFolderItCannotWriteFallsBackToTheFinder() async throws {
-        let (installed, image) = try await scenario()
+        let installed = try installedApp()
+        let image = root.appending(path: "unused.dmg")
         let folder = installed.deletingLastPathComponent()
         try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path) }
 
         let installer = installer(for: installed)
-        #expect(installer.replacementBlocker() != nil)
+        #expect(installer.replacementBlocker() == "Council can't write to the folder it's in.")
         let outcome = try await installer.install(diskImage: image)
-        guard case .manual = outcome else {
-            Issue.record("expected the Finder fallback, got \(outcome)")
-            return
-        }
+        #expect(outcome == .manual(reason: "Council can't write to the folder it's in."))
         #expect(ThrowawayApps.marker(of: installed) == "old")
     }
 
     @Test func aBuildNotSignedByTheTeamDoesNotReplaceItself() async throws {
         // A development build run with signing off: no team to compare.
-        let (installed, image) = try await scenario()
+        let installed = try installedApp()
+        let image = root.appending(path: "unused.dmg")
         let installer = installer(for: installed, signing: FakeSigning(runningTeam: nil))
         let outcome = try await installer.install(diskImage: image)
         #expect(outcome == .manual(reason: "This copy of Council isn't signed by its developer."))
@@ -187,7 +189,7 @@ enum ThrowawayApps {
     }
 
     @Test func aFileThatIsNotADiskImageFallsBackToTheFinder() async throws {
-        let (installed, _) = try await scenario()
+        let installed = try installedApp()
         let junk = root.appending(path: "junk.dmg")
         try Data("not a disk image".utf8).write(to: junk)
         let outcome = try await installer(for: installed).install(diskImage: junk)

@@ -43,14 +43,10 @@ void main() {
       // The bug this class exists to prevent: '2026.8.2'.compareTo('2026.8.10')
       // is positive, so a string comparison decides the tenth is older and
       // every reader stops being offered updates for the rest of the month.
-      expect('2026.8.2'.compareTo('2026.8.10') > 0, isTrue,
-          reason: 'the trap being avoided');
       expect(v('2026.8.10') > v('2026.8.2'), isTrue);
     });
 
     test('October is newer than September', () {
-      expect('2026.9.1'.compareTo('2026.10.1') > 0, isTrue,
-          reason: 'the same trap one level up');
       expect(v('2026.10.1') > v('2026.9.1'), isTrue);
     });
 

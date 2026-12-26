@@ -22,8 +22,12 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Build and test
+  platform:
+    name: ${{ matrix.platform == 'macOS' && 'macOS tests' || 'iOS builds' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [macOS, iOS]
     # The app's deployment target is 26, but it builds against the 27 SDKs:
     # FoundationModelsBackend names LanguageModelError, which only the iOS and
     # macOS 27 SDKs have (behind #available, so it still runs on 26). The
@@ -31,7 +35,7 @@ jobs:
     # image (macOS 27, Apple silicon).
     runs-on: xcode-27
     # MLX (the downloaded on-device model) is a large C++ and Metal build, done
-    # once per platform below; 30 minutes was sized before it.
+    # separately for macOS and iOS.
     timeout-minutes: 60
 
     steps:
@@ -58,7 +62,13 @@ jobs:
       - name: Metal toolchain
         run: |
           if ! xcodebuild -showComponent MetalToolchain 2>/dev/null | grep -q 'Status: installed'; then
-            xcodebuild -downloadComponent MetalToolchain
+            for delay in 0 5 15; do
+              sleep "$delay"
+              if xcodebuild -downloadComponent MetalToolchain; then
+                exit 0
+              fi
+            done
+            exit 1
           fi
 
       # project.yml is the source of truth and the .xcodeproj is generated
@@ -66,6 +76,7 @@ jobs:
       # hand edit in Xcode that project.yml doesn't know about can't land and
       # then vanish at the next regeneration.
       - name: Project matches project.yml
+        if: matrix.platform == 'macOS'
         run: |
           brew install xcodegen
           cd apple && xcodegen generate --quiet
@@ -79,6 +90,7 @@ jobs:
       # The scheme includes CouncilCore's test target, so this runs the core's
       # tests, including the golden fixtures, as well as building the app.
       - name: Test on macOS
+        if: matrix.platform == 'macOS'
         run: >
           xcodebuild test
           -project apple/Council.xcodeproj -scheme Council
@@ -87,6 +99,7 @@ jobs:
           CODE_SIGNING_ALLOWED=NO
 
       - name: Build for iOS Simulator
+        if: matrix.platform == 'iOS'
         run: >
           xcodebuild build
           -project apple/Council.xcodeproj -scheme Council
@@ -99,9 +112,23 @@ jobs:
       # Simulator can't run MLX at all; LocalModelBackend reports itself
       # unavailable there).
       - name: Build for iOS
+        if: matrix.platform == 'iOS'
         run: >
           xcodebuild build
           -project apple/Council.xcodeproj -scheme Council
           -destination 'generic/platform=iOS'
           -derivedDataPath apple/.build/DerivedData
           CODE_SIGNING_ALLOWED=NO
+
+  # Retain the existing check name and require both matrix jobs to pass.
+  test:
+    name: Build and test
+    needs: platform
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require macOS tests and iOS builds
+        env:
+          PLATFORM_RESULT: ${{ needs.platform.result }}
+        run: test "$PLATFORM_RESULT" = success

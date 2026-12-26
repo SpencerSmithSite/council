@@ -12,6 +12,8 @@ void main() {
     sqfliteFfiInit();
     final db = await databaseFactoryFfi.openDatabase(path!);
     addTearDown(db.close);
+    // This opt-in test exercises searches against the disposable database.
+    // ignore: invalid_use_of_visible_for_testing_member
     final service = DatabaseService()..useForTesting(db);
     final beforePages =
         (await db.rawQuery('PRAGMA page_count')).single.values.single as int;
