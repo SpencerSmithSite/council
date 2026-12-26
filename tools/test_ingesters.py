@@ -13,6 +13,7 @@ Each case here is one that was actually got wrong, and the comment says how.
     python3 tools/test_ingesters.py
 """
 
+import functools
 import gzip
 import hashlib
 import json
@@ -1373,12 +1374,19 @@ def bible_gaps(name):
     return "\n".join(u["content"] for u in document["units"]), gaps, others
 
 
+@functools.lru_cache(maxsize=1)
+def chapters_of(name):
+    """A units file's chapters by title. Kept, because the Geneva's slips alone
+    look up over two thousand verses in one 4 MB file."""
+    units = json.loads((usfm.DATA / name).read_text())[0]["units"]
+    # The first of a title, as the lookup has always taken.
+    return {u["title"]: u["content"] for u in reversed(units)}
+
+
 def verse_of(name, place):
     """One verse, by its place ("Luke 5:4"), as a units file has it."""
     chapter, verse = place.split(":")
-    units = json.loads((usfm.DATA / name).read_text())[0]["units"]
-    content = next(u["content"] for u in units if u["title"] == chapter)
-    return re.search(rf"(?m)^{verse}\. .*$", content)[0]
+    return re.search(rf"(?m)^{verse}\. .*$", chapters_of(name)[chapter])[0]
 
 
 def test_berean_bible():
