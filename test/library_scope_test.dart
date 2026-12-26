@@ -184,6 +184,15 @@ void main() {
       expect(everything.map((r) => r['id']).toSet(), {100, 101, 200, 300});
     });
 
+    test('a passage without a source takes no place in the limit', () async {
+      // The best match of all, but it belongs to no work on the shelf.
+      await unit(900, 99, 'Grace', 'Grace, grace, grace.');
+      final all = await db.search('grace', limit: 40);
+      expect(all.map((r) => r['id']).toSet(), {100, 101, 200, 300});
+      expect((await db.search('grace', limit: 2)).map((r) => r['id']),
+          all.take(2).map((r) => r['id']));
+    });
+
     test('keeps the LIKE fallback inside the work too', () async {
       // FTS has no terms for a lone stopword, so this goes straight to LIKE.
       final summa = LibraryScope.work(shelf().first);
