@@ -80,7 +80,10 @@ jobs:
       - name: Fetch the embedding model
         run: bash tools/fetch_model.sh
 
-      - run: flutter pub get
+      # Fails when pubspec.yaml asks for something pubspec.lock doesn't have. The
+      # Android and Windows jobs run on changes to the lock file alone, so a
+      # dependency must not be able to change without it.
+      - run: flutter pub get --enforce-lockfile
 
       # The whole package, integration_test included. It cannot run here — it
       # needs a device — but it can still be kept compiling, and code that is
