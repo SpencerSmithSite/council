@@ -65,11 +65,21 @@ struct SearchView: View {
     @State private var scripture: ScriptureFound?
     /// The passage Return opened, pushed on this tab's stack.
     @State private var jump: ScripturePassage?
+    /// The text last searched for on purpose (Return, or a recent search
+    /// chosen), which is searched however short it is.
+    @State private var submitted: String?
 
     @Environment(WindowRouter.self) private var router: WindowRouter?
 
     private var trimmedQuery: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Whether what's typed is too short to search until the reader asks:
+    /// one or two letters read the whole library for forty passages that
+    /// happen to hold them (`QueryShaping.searchesAsTyped`).
+    private var waitsForReturn: Bool {
+        submitted != trimmedQuery && !QueryShaping.searchesAsTyped(trimmedQuery)
     }
 
     var body: some View {
@@ -85,6 +95,7 @@ struct SearchView: View {
             #endif
             .safeAreaBar(edge: .top) { topBar }
             .onSubmit(of: .search) {
+                submitted = trimmedQuery
                 remember(trimmedQuery)
                 openScripture(trimmedQuery)
             }
@@ -94,8 +105,10 @@ struct SearchView: View {
             }
             .task(id: model.retrieval != nil) { await loadAuthors() }
             // Restarts, cancelling the search in flight, whenever the query
-            // or the scope changes or retrieval becomes available.
-            .task(id: SearchKey(query: trimmedQuery, scope: scope?.id, ready: model.retrieval != nil)) {
+            // or the scope changes, retrieval becomes available or Return
+            // asks for a search that was waiting for it.
+            .task(id: SearchKey(query: trimmedQuery, scope: scope?.id, ready: model.retrieval != nil,
+                                waits: waitsForReturn)) {
                 await search(trimmedQuery, within: scope)
             }
             // The shelf records the searches it hands over, so re-read when
@@ -147,6 +160,16 @@ struct SearchView: View {
                 } else {
                     recentList
                 }
+            } else if waitsForReturn {
+                // Before any results or error: those are for other text.
+                QuietEmptyState("Not searched yet",
+                                message: Text("Words of three letters or more are searched as you type.")) {
+                    Button("Search for “\(trimmedQuery)”") {
+                        submitted = trimmedQuery
+                        remember(trimmedQuery)
+                    }
+                }
+                .quietPageHeader(pageHeader)
             } else if let errorMessage {
                 // Said as a sentence, as Flutter does: a query that failed is
                 // not a query that found nothing.
@@ -294,6 +317,7 @@ struct SearchView: View {
             Section {
                 ForEach(recents, id: \.self) { recent in
                     Button {
+                        submitted = recent
                         query = recent
                     } label: {
                         RecentSearchRow(text: recent)
@@ -392,6 +416,12 @@ struct SearchView: View {
             scripture = nil
             return
         }
+        let waits = waitsForReturn
+        if waits {
+            // Nothing will replace the last text's answer, so drop it now.
+            results = nil
+            errorMessage = nil
+        }
         // A short pause so typing a word runs one search, not one per letter;
         // the sleep throws when the next keystroke cancels this task.
         do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
@@ -399,6 +429,8 @@ struct SearchView: View {
         let passage = await scripturePassage(text, within: within, retrieval: retrieval)
         guard !Task.isCancelled else { return }
         scripture = passage.map { ScriptureFound(query: text, scope: within?.id, passage: $0) }
+        // "Jn 3" is still looked up above: a reference costs next to nothing.
+        if waits { return }
 
         do {
             // The Read tab's limit in the Flutter app.
@@ -466,6 +498,7 @@ private struct SearchKey: Hashable {
     let query: String
     let scope: String?
     let ready: Bool
+    let waits: Bool
 }
 
 // MARK: - Model

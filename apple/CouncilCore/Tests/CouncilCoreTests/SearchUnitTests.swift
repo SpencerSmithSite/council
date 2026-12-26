@@ -1757,6 +1757,16 @@ struct QueryShapingTests {
         #expect(QueryShaping.ftsMatchQuery("a of  ?") == "")
     }
 
+    @Test func oneOrTwoLettersWaitForReturn() {
+        for query in ["", "g", "go", "a of  ?", "Jn 3", "\"go\"", "“I am”", "Νί"] {
+            #expect(!QueryShaping.searchesAsTyped(query), "\(query)")
+        }
+        // A stopword still reaches FTS5 when it is all there is.
+        for query in ["god", "go to God", "the", "Rom 3:28", "“I am he that liveth”", "Νίκ", "恩典", "אל"] {
+            #expect(QueryShaping.searchesAsTyped(query), "\(query)")
+        }
+    }
+
     @Test func escapesLikeWildcards() {
         #expect(QueryShaping.escapeLike("100%") == #"100\%"#)
         #expect(QueryShaping.escapeLike("__init__") == #"\_\_init\_\_"#)

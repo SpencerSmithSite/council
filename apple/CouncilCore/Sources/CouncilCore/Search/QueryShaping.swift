@@ -90,6 +90,22 @@ public enum QueryShaping {
         return terms
     }
 
+    /// Whether the Search screen should search for `query` while it is still
+    /// being typed, rather than wait for Return.
+    ///
+    /// Without a word long enough for `ftsTerms`, `Retrieval.lexicalSearch`
+    /// has only its LIKE fallback, which reads every passage in the library
+    /// to find "go" inside forty of them. On the way to a longer word that is
+    /// work thrown away. In a script without capitals (`otherLetter`:
+    /// Chinese, Japanese, Korean, Thai, Hebrew, Arabic), one or two letters
+    /// are often the whole word ("恩典", grace), so those don't wait.
+    ///
+    /// No Dart counterpart: Flutter's Read tab searches only on Return.
+    public static func searchesAsTyped(_ query: String) -> Bool {
+        !ftsTerms(query).isEmpty
+            || query.unicodeScalars.contains { $0.properties.generalCategory == .otherLetter }
+    }
+
     // MARK: - Phrase and near
 
     /// The most words a query may have for the whole of it to be tried as an
