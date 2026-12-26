@@ -46,6 +46,7 @@ jobs:
           newest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i -E 'beta|rc' | sort -V | tail -1 || true)
           if [ -n "$newest" ]; then sudo xcode-select -s "$newest"; fi
           xcodebuild -version
+          echo "XCODE_BUILD=$(xcodebuild -version | sed -n 's/^Build version //p')" >> "$GITHUB_ENV"
           swift --version
           swift_version=$(swift --version 2>&1 | sed -n 's/.*Swift version \([0-9]*\.[0-9]*\).*/\1/p')
           if [ "$(printf '%s\n6.3\n' "$swift_version" | sort -V | head -1)" != "6.3" ]; then
@@ -76,6 +77,18 @@ jobs:
       - name: Fetch embedding model
         run: bash tools/fetch_model.sh
 
+      # Xcode keeps every compiled file under a hash of what went into it, so a
+      # later run compiles only what changed. Most of a run used to go on MLX
+      # and the other packages, which change a few times a year. A file whose
+      # inputs differ is never found here, so a stale result can't be used, and
+      # with the cache gone everything is compiled as before.
+      - name: Compiled files from earlier runs
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/xcode-cache
+          key: xcode-${{ env.XCODE_BUILD }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: xcode-${{ env.XCODE_BUILD }}-
+
       # The scheme includes CouncilCore's test target, so this runs the core's
       # tests, including the golden fixtures, as well as building the app.
       - name: Test on macOS
@@ -84,6 +97,8 @@ jobs:
           -project apple/Council.xcodeproj -scheme Council
           -destination 'platform=macOS'
           -derivedDataPath apple/.build/DerivedData
+          COMPILATION_CACHE_ENABLE_CACHING=YES
+          COMPILATION_CACHE_CAS_PATH=${{ runner.temp }}/xcode-cache
           CODE_SIGNING_ALLOWED=NO
 
       - name: Build for iOS Simulator
@@ -92,6 +107,8 @@ jobs:
           -project apple/Council.xcodeproj -scheme Council
           -destination 'generic/platform=iOS Simulator'
           -derivedDataPath apple/.build/DerivedData
+          COMPILATION_CACHE_ENABLE_CACHING=YES
+          COMPILATION_CACHE_CAS_PATH=${{ runner.temp }}/xcode-cache
           CODE_SIGNING_ALLOWED=NO
 
       # A device build as well, because MLX's Metal kernels are compiled per
@@ -104,4 +121,10 @@ jobs:
           -project apple/Council.xcodeproj -scheme Council
           -destination 'generic/platform=iOS'
           -derivedDataPath apple/.build/DerivedData
+          COMPILATION_CACHE_ENABLE_CACHING=YES
+          COMPILATION_CACHE_CAS_PATH=${{ runner.temp }}/xcode-cache
           CODE_SIGNING_ALLOWED=NO
+
+      - name: Size of the cache
+        if: always()
+        run: du -sh "$RUNNER_TEMP/xcode-cache" || true
