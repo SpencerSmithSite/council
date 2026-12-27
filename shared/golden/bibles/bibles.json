@@ -1,0 +1,1971 @@
+{
+ "sources": [
+  {
+   "id": 970,
+   "slug": "the-holy-bible-king-james-version",
+   "title": "The Holy Bible: King James Version",
+   "author": null
+  },
+  {
+   "id": 1100,
+   "slug": "the-holy-bible-world-english-bible",
+   "title": "The Holy Bible: World English Bible",
+   "author": "World English Bible"
+  },
+  {
+   "id": 1101,
+   "slug": "the-holy-bible-american-standard-version",
+   "title": "The Holy Bible: American Standard Version",
+   "author": "American Standard Version"
+  },
+  {
+   "id": 1102,
+   "slug": "the-holy-bible-douay-rheims-challoner-revision",
+   "title": "The Holy Bible: Douay-Rheims (Challoner Revision)",
+   "author": "Richard Challoner"
+  },
+  {
+   "id": 1103,
+   "slug": "the-septuagint-brenton-s-english-translation",
+   "title": "The Septuagint (Brenton's English Translation)",
+   "author": "Lancelot C. L. Brenton"
+  },
+  {
+   "id": 1800,
+   "slug": "the-holy-bible-berean-standard-bible",
+   "title": "The Holy Bible: Berean Standard Bible",
+   "author": "Berean Standard Bible"
+  },
+  {
+   "id": 1801,
+   "slug": "the-holy-bible-young-s-literal-translation",
+   "title": "The Holy Bible: Young's Literal Translation",
+   "author": "Robert Young"
+  },
+  {
+   "id": 1802,
+   "slug": "the-holy-bible-darby-translation",
+   "title": "The Holy Bible: Darby Translation",
+   "author": "John Nelson Darby"
+  },
+  {
+   "id": 1803,
+   "slug": "the-holy-bible-webster-s-revision",
+   "title": "The Holy Bible: Webster's Revision",
+   "author": "Noah Webster"
+  },
+  {
+   "id": 1804,
+   "slug": "the-holy-bible-geneva-bible-1599",
+   "title": "The Holy Bible: Geneva Bible (1599)",
+   "author": "Geneva Bible"
+  },
+  {
+   "id": 5,
+   "slug": "the-small-catechism",
+   "title": "The Small Catechism",
+   "author": "Martin Luther"
+  },
+  {
+   "id": 6,
+   "slug": "letter-to-a-young-widow",
+   "title": "Letter to a Young Widow",
+   "author": "John Chrysostom"
+  }
+ ],
+ "units": [
+  {
+   "id": 1001,
+   "source": 970,
+   "title": "Romans 3",
+   "content": "27. Where is boasting then? It is excluded. By what law? of works? Nay: but by the law of faith.\n28. Therefore we conclude that a man is justified by faith without the deeds of the law.\n29. Is he the God of the Jews only? is he not also of the Gentiles? Yes, of the Gentiles also:"
+  },
+  {
+   "id": 1002,
+   "source": 1100,
+   "title": "Romans 3",
+   "content": "27. Where then is the boasting? It is excluded. By what kind of law? Of works? No, but by a law of faith.\n28. We maintain therefore that a man is justified by faith apart from the works of the law.\n29. Or is God the God of Jews only? Isn’t he the God of Gentiles also? Yes, of Gentiles also,"
+  },
+  {
+   "id": 1003,
+   "source": 1101,
+   "title": "Romans 3",
+   "content": "27. Where then is the glorying? It is excluded. By what manner of law? of works? Nay: but by a law of faith.\n28. We reckon therefore that a man is justified by faith apart from the works of the law.\n29. Or is God the God of Jews only? is he not the God of Gentiles also? Yea, of Gentiles also:"
+  },
+  {
+   "id": 1004,
+   "source": 1102,
+   "title": "Romans 3",
+   "content": "27. Where is then thy boasting? It is excluded. By what law? Of works? No, but by the law of faith.\n28. For we account a man to be justified by faith, without the works of the law.\n29. Is he the God of the Jews only? Is he not also of the Gentiles? Yes, of the Gentiles also."
+  },
+  {
+   "id": 1005,
+   "source": 1800,
+   "title": "Romans 3",
+   "content": "27. Where, then, is boasting? It is excluded. On what principle? On that of works? No, but on that of faith.\n28. For we maintain that a man is justified by faith apart from works of the law.\n29. Is God the God of Jews only? Is He not the God of Gentiles too? Yes, of Gentiles too,"
+  },
+  {
+   "id": 1006,
+   "source": 1801,
+   "title": "Romans 3",
+   "content": "27. Where then is the boasting? it was excluded; by what law? of works? no, but by a law of faith:\n28. therefore do we reckon a man to be declared righteous by faith, apart from works of law.\n29. The God of Jews only is He, and not also of nations?"
+  },
+  {
+   "id": 1007,
+   "source": 1802,
+   "title": "Romans 3",
+   "content": "27. Where then [is] boasting? It has been excluded. By what law? of works? Nay, but by law of faith;\n28. for we reckon that a man is justified by faith, without works of law.\n29. Is [God] the God of Jews only? is he not of [the] nations also? Yea, of nations also:"
+  },
+  {
+   "id": 1008,
+   "source": 1803,
+   "title": "Romans 3",
+   "content": "27. Where is boasting then? It is excluded. By what law? of works? No; but by the law of faith.\n28. Therefore we conclude, that a man is justified by faith without the deeds of the law.\n29. Is he the God of the Jews only? is he not also of the Gentiles? Yes, of the Gentiles also:"
+  },
+  {
+   "id": 1009,
+   "source": 1804,
+   "title": "Romans 3",
+   "content": "27. Where is then the reioycing? It is excluded. By what Lawe? of woorkes? Nay: but by the Lawe of faith.\n28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe.\n29. God, is he the God of the Iewes onely, and not of the Gentiles also? Yes, euen of the Gentiles also."
+  },
+  {
+   "id": 1010,
+   "source": 970,
+   "title": "Isaiah 7",
+   "content": "13. And he said, Hear ye now, O house of David; Is it a small thing for you to weary men, but will ye weary my God also?\n14. Therefore the Lord himself shall give you a sign; Behold, a virgin shall conceive, and bear a son, and shall call his name Immanuel.\n15. Butter and honey shall he eat, that he may know to refuse the evil, and choose the good."
+  },
+  {
+   "id": 1011,
+   "source": 1804,
+   "title": "Isaiah 7",
+   "content": "13. Then he sayd, Heare you nowe, O house of Dauid, Is it a small thing for you to grieue men, that ye will also grieue my God?\n14. Therefore the Lord himselfe will giue you a signe. Beholde, the virgine shall conceiue and beare a sonne, and she shall call his name Immanu-el.\n15. Butter and hony shall he eate, till he haue knowledge to refuse the euill, and to chuse the good."
+  },
+  {
+   "id": 1012,
+   "source": 1103,
+   "title": "Isaiah 7",
+   "content": "13. And he said, Hear ye now, O house of David; is it a little thing for you to contend with men? and how do ye contend against the Lord?\n14. Therefore the Lord himself shall give you a sign; behold, a virgin shall conceive in the womb, and shall bring forth a son, and thou shalt call his name Emmanuel.\n15. Butter and honey shall he eat, before he knows either to prefer evil, or choose the good."
+  },
+  {
+   "id": 1013,
+   "source": 970,
+   "title": "James 2",
+   "content": "24. Ye see then how that by works a man is justified, and not by faith only.\n25. Likewise also was not Rahab the harlot justified by works, when she had received the messengers, and had sent them out another way?"
+  },
+  {
+   "id": 1014,
+   "source": 1102,
+   "title": "James 2",
+   "content": "24. Do you see that by works a man is justified; and not by faith only?\n25. And in like manner also Rahab the harlot, was not she justified by works, receiving the messengers, and sending them out another way?"
+  },
+  {
+   "id": 1015,
+   "source": 1804,
+   "title": "James 2",
+   "content": "24. Ye see then howe that of workes a man is iustified, and not of faith onely.\n25. Likewise also was not Rahab the harlot iustified through workes, when she had receiued ye messengers, and sent them out another way?"
+  },
+  {
+   "id": 1016,
+   "source": 970,
+   "title": "Psalms 22",
+   "content": "1. My God, my God, why hast thou forsaken me? why art thou so far from helping me, and from the words of my roaring?\n2. O my God, I cry in the day time, but thou hearest not; and in the night season, and am not silent.\n3. But thou art holy, O thou that inhabitest the praises of Israel.\n4. Our fathers trusted in thee: they trusted, and thou didst deliver them.\n5. They cried unto thee, and were delivered: they trusted in thee, and were not confounded.\n6. But I am a worm, and no man; a reproach of men, and despised of the people.\n7. All they that see me laugh me to scorn: they shoot out the lip, they shake the head, saying,\n8. He trusted on the LORD that he would deliver him: let him deliver him, seeing he delighted in him.\n9. But thou art he that took me out of the womb: thou didst make me hope when I was upon my mother’s breasts.\n10. I was cast upon thee from the womb: thou art my God from my mother’s belly.\n11. Be not far from me; for trouble is near; for there is none to help.\n12. Many bulls have compassed me: strong bulls of Bashan have beset me round.\n13. They gaped upon me with their mouths, as a ravening and a roaring lion.\n14. I am poured out like water, and all my bones are out of joint: my heart is like wax; it is melted in the midst of my bowels.\n15. My strength is dried up like a potsherd; and my tongue cleaveth to my jaws; and thou hast brought me into the dust of death.\n16. For dogs have compassed me: the assembly of the wicked have inclosed me: they pierced my hands and my feet.\n17. I may tell all my bones: they look and stare upon me.\n18. They part my garments among them, and cast lots upon my vesture.\n19. But be not thou far from me, O LORD: O my strength, haste thee to help me.\n20. Deliver my soul from the sword; my darling from the power of the dog.\n21. Save me from the lion’s mouth: for thou hast heard me from the horns of the unicorns.\n22. I will declare thy name unto my brethren: in the midst of the congregation will I praise thee.\n23. Ye that fear the LORD, praise him; all ye the seed of Jacob, glorify him; and fear him, all ye the seed of Israel.\n24. For he hath not despised nor abhorred the affliction of the afflicted; neither hath he hid his face from him; but when he cried unto him, he heard.\n25. My praise shall be of thee in the great congregation: I will pay my vows before them that fear him.\n26. The meek shall eat and be satisfied: they shall praise the LORD that seek him: your heart shall live for ever.\n27. All the ends of the world shall remember and turn unto the LORD: and all the kindreds of the nations shall worship before thee.\n28. For the kingdom is the LORD’s: and he is the governor among the nations.\n29. All they that be fat upon earth shall eat and worship: all they that go down to the dust shall bow before him: and none can keep alive his own soul.\n30. A seed shall serve him; it shall be accounted to the Lord for a generation.\n31. They shall come, and shall declare his righteousness unto a people that shall be born, that he hath done this."
+  },
+  {
+   "id": 1017,
+   "source": 970,
+   "title": "Psalms 23",
+   "content": "1. The LORD is my shepherd; I shall not want.\n2. He maketh me to lie down in green pastures: he leadeth me beside the still waters.\n3. He restoreth my soul: he leadeth me in the paths of righteousness for his name’s sake.\n4. Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me.\n5. Thou preparest a table before me in the presence of mine enemies: thou anointest my head with oil; my cup runneth over.\n6. Surely goodness and mercy shall follow me all the days of my life: and I will dwell in the house of the LORD for ever."
+  },
+  {
+   "id": 1018,
+   "source": 970,
+   "title": "Psalms 51",
+   "content": "1. Have mercy upon me, O God, according to thy lovingkindness: according unto the multitude of thy tender mercies blot out my transgressions.\n2. Wash me throughly from mine iniquity, and cleanse me from my sin.\n3. For I acknowledge my transgressions: and my sin is ever before me.\n4. Against thee, thee only, have I sinned, and done this evil in thy sight: that thou mightest be justified when thou speakest, and be clear when thou judgest.\n5. Behold, I was shapen in iniquity; and in sin did my mother conceive me.\n6. Behold, thou desirest truth in the inward parts: and in the hidden part thou shalt make me to know wisdom.\n7. Purge me with hyssop, and I shall be clean: wash me, and I shall be whiter than snow.\n8. Make me to hear joy and gladness; that the bones which thou hast broken may rejoice.\n9. Hide thy face from my sins, and blot out all mine iniquities.\n10. Create in me a clean heart, O God; and renew a right spirit within me.\n11. Cast me not away from thy presence; and take not thy holy spirit from me.\n12. Restore unto me the joy of thy salvation; and uphold me with thy free spirit.\n13. Then will I teach transgressors thy ways; and sinners shall be converted unto thee.\n14. Deliver me from bloodguiltiness, O God, thou God of my salvation: and my tongue shall sing aloud of thy righteousness.\n15. O Lord, open thou my lips; and my mouth shall shew forth thy praise.\n16. For thou desirest not sacrifice; else would I give it: thou delightest not in burnt offering.\n17. The sacrifices of God are a broken spirit: a broken and a contrite heart, O God, thou wilt not despise.\n18. Do good in thy good pleasure unto Zion: build thou the walls of Jerusalem.\n19. Then shalt thou be pleased with the sacrifices of righteousness, with burnt offering and whole burnt offering: then shall they offer bullocks upon thine altar."
+  },
+  {
+   "id": 1019,
+   "source": 970,
+   "title": "Psalms 116",
+   "content": "1. I love the LORD, because he hath heard my voice and my supplications.\n2. Because he hath inclined his ear unto me, therefore will I call upon him as long as I live.\n3. The sorrows of death compassed me, and the pains of hell gat hold upon me: I found trouble and sorrow.\n4. Then called I upon the name of the LORD; O LORD, I beseech thee, deliver my soul.\n5. Gracious is the LORD, and righteous; yea, our God is merciful.\n6. The LORD preserveth the simple: I was brought low, and he helped me.\n7. Return unto thy rest, O my soul; for the LORD hath dealt bountifully with thee.\n8. For thou hast delivered my soul from death, mine eyes from tears, and my feet from falling.\n9. I will walk before the LORD in the land of the living.\n10. I believed, therefore have I spoken: I was greatly afflicted:\n11. I said in my haste, All men are liars.\n12. What shall I render unto the LORD for all his benefits toward me?\n13. I will take the cup of salvation, and call upon the name of the LORD.\n14. I will pay my vows unto the LORD now in the presence of all his people.\n15. Precious in the sight of the LORD is the death of his saints.\n16. O LORD, truly I am thy servant; I am thy servant, and the son of thine handmaid: thou hast loosed my bonds.\n17. I will offer to thee the sacrifice of thanksgiving, and will call upon the name of the LORD.\n18. I will pay my vows unto the LORD now in the presence of all his people.\n19. In the courts of the LORD’s house, in the midst of thee, O Jerusalem. Praise ye the LORD."
+  },
+  {
+   "id": 1020,
+   "source": 1102,
+   "title": "Psalms 21",
+   "content": "1. Unto the end, for the morning protection, a psalm for David.\n2. O God my God, look upon me: why hast thou forsaken me? Far from my salvation are the words of my sins.\n3. O my God, I shall cry by day, and thou wilt not hear: and by night, and it shall not be reputed as folly in me.\n4. But thou dwellest in the holy place, the praise of Israel.\n5. In thee have our fathers hoped: they have hoped, and thou hast delivered them.\n6. They cried to thee, and they were saved: they trusted in thee, and were not confounded.\n7. But I am a worm, and no man: the reproach of men, and the outcast of the people.\n8. All they that saw me have laughed me to scorn: they have spoken with the lips, and wagged the head.\n9. He hoped in the Lord, let him deliver him: let him save him, seeing he delighteth in him.\n10. For thou art he that hast drawn me out of the womb: my hope from the breasts of my mother.\n11. I was cast upon thee from the womb. From my mother’s womb thou art my God,\n12. Depart not from me. For tribulation is very near: for there is none to help me.\n13. Many calves have surrounded me: fat bulls have besieged me.\n14. They have opened their mouths against me, as a lion ravening and roaring.\n15. I am poured out like water; and all my bones are scattered. My heart is become like wax melting in the midst of my bowels.\n16. My strength is dried up like a potsherd, and my tongue hath cleaved to my jaws: and thou hast brought me down into the dust of death.\n17. For many dogs have encompassed me: the council of the malignant hath besieged me. They have dug my hands and feet.\n18. They have numbered all my bones. And they have looked and stared upon me.\n19. They parted my garments amongst them; and upon my vesture they cast lots.\n20. But thou, O Lord, remove not thy help to a distance from me; look towards my defence.\n21. Deliver, O God, my soul from the sword: my only one from the hand of the dog.\n22. Save me from the lion’s mouth; and my lowness from the horns of the unicorns.\n23. I will declare thy name to my brethren: in the midst of the church will I praise thee.\n24. Ye that fear the Lord, praise him: all ye the seed of Jacob, glorify him.\n25. Let all the seed of Israel fear him: because he hath not slighted nor despised the supplication of the poor man. Neither hath he turned away his face from me: and when I cried to him he heard me.\n26. With thee is my praise in a great church: I will pay my vows in the sight of them that fear him.\n27. The poor shall eat and shall be filled: and they shall praise the Lord that seek him: their hearts shall live for ever and ever.\n28. All the ends of the earth shall remember, and shall be converted to the Lord: And all the kindreds of the Gentiles shall adore in his sight.\n29. For the kingdom is the Lord’s; and he shall have dominion over the nations.\n30. All the fat ones of the earth have eaten and have adored: all they that go down to the earth shall fall before him.\n31. And to him my soul shall live: and my seed shall serve him.\n32. There shall be declared to the Lord a generation to come: and the heavens shall shew forth his justice to a people that shall be born, which the Lord hath made."
+  },
+  {
+   "id": 1021,
+   "source": 1102,
+   "title": "Psalms 22",
+   "content": "1. A psalm for David. The Lord ruleth me: and I shall want nothing.\n2. He hath set me in a place of pasture. He hath brought me up, on the water of refreshment:\n3. He hath converted my soul. He hath led me on the paths of justice, for his own name’s sake.\n4. For though I should walk in the midst of the shadow of death, I will fear no evils, for thou art with me. Thy rod and thy staff, they have comforted me.\n5. Thou hast prepared a table before me against them that afflict me. Thou hast anointed my head with oil; and my chalice which inebriateth me, how goodly is it!\n6. And thy mercy will follow me all the days of my life. And that I may dwell in the house of the Lord unto length of days."
+  },
+  {
+   "id": 1022,
+   "source": 1102,
+   "title": "Psalms 23",
+   "content": "1. On the first day of the week, a psalm for David. The earth is the Lord’s and the fulness thereof: the world, and all they that dwell therein.\n2. For he hath founded it upon the seas; and hath prepared it upon the rivers.\n3. Who shall ascend into the mountain of the Lord: or who shall stand in his holy place?\n4. The innocent in hands, and clean of heart, who hath not taken his soul in vain, nor sworn deceitfully to his neighbour.\n5. He shall receive a blessing from the Lord, and mercy from God his Saviour.\n6. This is the generation of them that seek him, of them that seek the face of the God of Jacob.\n7. Lift up your gates, O ye princes, and be ye lifted up, O eternal gates: and the King of Glory shall enter in.\n8. Who is this King of Glory? the Lord who is strong and mighty: the Lord mighty in battle.\n9. Lift up your gates, O ye princes, and be ye lifted up, O eternal gates: and the King of Glory shall enter in.\n10. Who is this King of Glory? the Lord of hosts, he is the King of Glory."
+  },
+  {
+   "id": 1023,
+   "source": 1102,
+   "title": "Psalms 50",
+   "content": "1. Unto the end, a psalm of David,\n2. When Nathan the prophet came to him after he had sinned with Bethsabee.\n3. Have mercy on me, O God, according to thy great mercy. And according to the multitude of thy tender mercies blot out my iniquity.\n4. Wash me yet more from my iniquity, and cleanse me from my sin.\n5. For I know my iniquity, and my sin is always before me.\n6. To thee only have I sinned, and have done evil before thee: that thou mayst be justified in thy words and mayst overcome when thou art judged.\n7. For behold I was conceived in iniquities; and in sins did my mother conceive me.\n8. For behold thou hast loved truth: the uncertain and hidden things of thy wisdom thou hast made manifest to me.\n9. Thou shalt sprinkle me with hyssop, and I shall be cleansed: thou shalt wash me, and I shall be made whiter than snow.\n10. To my hearing thou shalt give joy and gladness: and the bones that have been humbled shall rejoice.\n11. Turn away thy face from my sins, and blot out all my iniquities.\n12. Create a clean heart in me, O God: and renew a right spirit within my bowels.\n13. Cast me not away from thy face; and take not thy holy spirit from me.\n14. Restore unto me the joy of thy salvation, and strengthen me with a perfect spirit.\n15. I will teach the unjust thy ways: and the wicked shall be converted to thee.\n16. Deliver me from blood, O God, thou God of my salvation: and my tongue shall extol thy justice.\n17. O Lord, thou wilt open my lips: and my mouth shall declare thy praise.\n18. For if thou hadst desired sacrifice, I would indeed have given it: with burnt offerings thou wilt not be delighted.\n19. A sacrifice to God is an afflicted spirit: a contrite and humbled heart, O God, thou wilt not despise.\n20. Deal favourably, O Lord, in thy good will with Sion; that the walls of Jerusalem may be built up.\n21. Then shalt thou accept the sacrifice of justice, oblations and whole burnt offerings: then shall they lay calves upon thy altar."
+  },
+  {
+   "id": 1024,
+   "source": 1102,
+   "title": "Psalms 114",
+   "content": "1. I have loved, because the Lord will hear the voice of my prayer.\n2. Because he hath inclined his ear unto me: and in my days I will call upon him.\n3. The sorrows of death have encompassed me: and the perils of hell have found me. I met with trouble and sorrow:\n4. And I called upon the name of the Lord. O Lord, deliver my soul.\n5. The Lord is merciful and just, and our God sheweth mercy.\n6. The Lord is the keeper of little ones: I was little and he delivered me.\n7. Turn, O my soul, into thy rest: for the Lord hath been bountiful to thee.\n8. For he hath delivered my soul from death: my eyes from tears, my feet from falling.\n9. I will please the Lord in the land of the living."
+  },
+  {
+   "id": 1025,
+   "source": 1102,
+   "title": "Psalms 115",
+   "content": "1. I have believed, therefore have I spoken; but I have been humbled exceedingly.\n2. I said in my excess: Every man is a liar.\n3. What shall I render to the Lord, for all the things he hath rendered unto me?\n4. I will take the chalice of salvation; and I will call upon the name of the Lord.\n5. I will pay my vows to the Lord before all his people:\n6. Precious in the sight of the Lord is the death of his saints.\n7. O Lord, for I am thy servant: I am thy servant, and the son of thy handmaid. Thou hast broken my bonds:\n8. I will sacrifice to thee the sacrifice of praise, and I will call upon the name of the Lord.\n9. I will pay my vows to the Lord in the sight of all his people:\n10. In the courts of the house of the Lord, in the midst of thee, O Jerusalem."
+  },
+  {
+   "id": 1026,
+   "source": 1103,
+   "title": "Psalms 21",
+   "content": "1. For the end, concerning the morning aid, a Psalm of David.\n2. O God, my God, attend to me: why hast thou forsaken me? the account of my transgressions is far from my salvation.\n3. O my God, I will cry to thee by day, but thou wilt not hear: and by night, and it shall not be accounted for folly to me.\n4. But thou, the praise of Israel, dwellest in a sanctuary.\n5. Our fathers hoped in thee; they hoped, and thou didst deliver them.\n6. They cried to thee, and were saved: they hoped in thee, and were not ashamed.\n7. But I am a worm, and not a man; a reproach of men, and scorn of the people.\n8. All that saw me mocked me: they spoke with their lips, they shook the head, saying,\n9. He hoped in the Lord: let him deliver him, let him save him, because he takes pleasure in him.\n10. For thou art he that drew me out of the womb; my hope from my mother's breasts.\n11. I was cast on thee from the womb: thou art my God from my mother's belly.\n12. Stand not aloof from me; for affliction is near; for there is no helper.\n13. Many bullocks have compassed me: fat bulls have beset me round.\n14. They have opened their mouth against me, as a ravening and roaring lion.\n15. I am poured out like water, and all my bones are loosened: my heart in the midst of my belly is become like melting wax.\n16. My strength is dried up like a potsherd; and my tongue is glued to my throat; and thou hast brought me down to the dust of death.\n17. For many dogs have compassed me: the assembly of the wicked doers has beset me round: they pierced my hands and my feet.\n18. They counted all my bones; and they observed and looked upon me.\n19. They parted my garments among themselves, and cast lots upon my raiment.\n20. But thou, O Lord, remove not my help afar off: be ready for mine aid.\n21. Deliver my soul from the sword; my only-begotten one from the power of the dog.\n22. Save me from the lion's mouth; and regard my lowliness from the horns of the unicorns.\n23. I will declare thy name to my brethren: in the midst of the church will I sing praise to thee.\n24. Ye that fear the Lord, praise him; all ye seed of Jacob, glorify him: let all the seed of Israel fear him.\n25. For he has not despised nor been angry at the supplication of the poor; nor turned away his face from me; but when I cried to him, he heard me.\n26. My praise is of thee in the great congregation: I will pay my vows before them that fear him.\n27. The poor shall eat and be satisfied; and they shall praise the Lord that seek him: their heart shall live for ever.\n28. All the ends of the earth shall remember and turn to the Lord: and all the kindreds of the nations shall worship before him.\n29. For the kingdom is the Lord's; and he is the governor of the nations.\n30. All the fat ones of the earth have eaten and worshipped: all that go down to the earth shall fall down before him: my soul also lives to him.\n31. And my seed shall serve him: the generation that is coming shall be reported to the Lord.\n32. And they shall report his righteousness to the people that shall be born, whom the Lord has made."
+  },
+  {
+   "id": 1027,
+   "source": 1103,
+   "title": "Psalms 22",
+   "content": "1. A Psalm of David. The Lord tends me as a shepherd, and I shall want nothing.\n2. In a place of green grass, there he has made me dwell: he has nourished me by the water of rest.\n3. He has restored my soul: he has guided me into the paths of righteousness, for his name's sake.\n4. Yea, even if I should walk in the midst of the shadow of death, I will not be afraid of evils: for thou art with me; thy rod and thy staff, these have comforted me.\n5. Thou hast prepared a table before me in presence of them that afflict me: thou hast thoroughly anointed my head with oil; and thy cup cheers me like the best wine.\n6. Thy mercy also shall follow me all the days of my life: and my dwelling shall be in the house of the Lord for a very long time."
+  },
+  {
+   "id": 1028,
+   "source": 1102,
+   "title": "Job 40",
+   "content": "20. Canst thou draw out the leviathan with a hook, or canst thou tie his tongue with a cord?\n21. Canst thou put a ring in his nose, or bore through his jaw with a buckle?"
+  },
+  {
+   "id": 1029,
+   "source": 970,
+   "title": "Job 40",
+   "content": "20. Surely the mountains bring him forth food, where all the beasts of the field play.\n21. He lieth under the shady trees, in the covert of the reed, and fens."
+  },
+  {
+   "id": 1,
+   "source": 5,
+   "title": "Of faith",
+   "content": "Luther on faith without the deeds of the law, and Noah who believed."
+  },
+  {
+   "id": 2,
+   "source": 6,
+   "title": "Of widows",
+   "content": "On young widows and grief."
+  }
+ ],
+ "ask": [
+  {
+   "query": "What does the Geneva Bible say in Romans 3:28?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Romans 3 in the Geneva Bible",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3",
+      "verses": null
+     }
+    ]
+   }
+  },
+  {
+   "query": "Romans 3:28 Geneva",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     }
+    ]
+   }
+  },
+  {
+   "query": "How does the 1599 Geneva Bible put Romans 3:28?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "put",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does the Geneva say in Romans 3:28?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Is Noah in Webster's Bible?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1803
+    ],
+    "sourceIds": [
+     1803
+    ],
+    "words": [
+     "Noah"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "What does Webster's Bible say about Noah?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1803
+    ],
+    "sourceIds": [
+     1803
+    ],
+    "words": [
+     "Noah"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "How does Noah Webster's Bible tell of Noah?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1803
+    ],
+    "sourceIds": [
+     1803
+    ],
+    "words": [
+     "Noah",
+     "Noah"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "Romans 3:28 in Young's Literal Translation",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1801
+    ],
+    "sourceIds": [
+     1801
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1006,
+      "reference": "Romans 3:28",
+      "verses": "28. therefore do we reckon a man to be declared righteous by faith, apart from works of law."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Romans 3:28 YLT",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1801
+    ],
+    "sourceIds": [
+     1801
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1006,
+      "reference": "Romans 3:28",
+      "verses": "28. therefore do we reckon a man to be declared righteous by faith, apart from works of law."
+     }
+    ]
+   }
+  },
+  {
+   "query": "John Nelson Darby's Bible on Romans 3:28",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1802
+    ],
+    "sourceIds": [
+     1802
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1007,
+      "reference": "Romans 3:28",
+      "verses": "28. for we reckon that a man is justified by faith, without works of law."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What did Darby say about Romans 3:28?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1802
+    ],
+    "sourceIds": [
+     1802
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1007,
+      "reference": "Romans 3:28",
+      "verses": "28. for we reckon that a man is justified by faith, without works of law."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Romans 3:28 in the Berean Bible, please",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1800
+    ],
+    "sourceIds": [
+     1800
+    ],
+    "words": [
+     "Romans",
+     "please"
+    ],
+    "passages": [
+     {
+      "unit": 1005,
+      "reference": "Romans 3:28",
+      "verses": "28. For we maintain that a man is justified by faith apart from works of the law."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does the BSB say in Romans 3:28?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1800
+    ],
+    "sourceIds": [
+     1800
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1005,
+      "reference": "Romans 3:28",
+      "verses": "28. For we maintain that a man is justified by faith apart from works of the law."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Romans 3:28 (ASV)",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1101
+    ],
+    "sourceIds": [
+     1101
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1003,
+      "reference": "Romans 3:28",
+      "verses": "28. We reckon therefore that a man is justified by faith apart from the works of the law."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Romans 3:28 in the WEB",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1100
+    ],
+    "sourceIds": [
+     1100
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1002,
+      "reference": "Romans 3:28",
+      "verses": "28. We maintain therefore that a man is justified by faith apart from the works of the law."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What is the web of lies in Romans 3?",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "web",
+     "lies",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3",
+      "verses": null
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does the KJV say in Romans 3:28?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does the King James Bible say about Noah?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "Noah"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "What does the Authorised Version say about Noah?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "Noah"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "Compare Romans 3:28 in the KJV and the Geneva Bible",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970,
+     1804
+    ],
+    "sourceIds": [
+     970,
+     1804
+    ],
+    "words": [
+     "Compare",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     },
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Compare the Geneva and the King James on Romans 3:28 and James 2:24",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1804,
+     970
+    ],
+    "sourceIds": [
+     970,
+     1804
+    ],
+    "words": [
+     "Compare",
+     "James",
+     "Romans",
+     "James"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     },
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     },
+     {
+      "unit": 1015,
+      "reference": "James 2:24",
+      "verses": "24. Ye see then howe that of workes a man is iustified, and not of faith onely."
+     },
+     {
+      "unit": 1013,
+      "reference": "James 2:24",
+      "verses": "24. Ye see then how that by works a man is justified, and not by faith only."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Romans 3:28 in the World English Bible, the American Standard Version and Webster's Bible",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1100,
+     1101,
+     1803
+    ],
+    "sourceIds": [
+     1100,
+     1101,
+     1803
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1002,
+      "reference": "Romans 3:28",
+      "verses": "28. We maintain therefore that a man is justified by faith apart from the works of the law."
+     },
+     {
+      "unit": 1003,
+      "reference": "Romans 3:28",
+      "verses": "28. We reckon therefore that a man is justified by faith apart from the works of the law."
+     },
+     {
+      "unit": 1008,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is justified by faith without the deeds of the law."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does Romans 3:28 say in the Geneva Bible, not the King James?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Give me Romans 3:28 from the Geneva Bible instead of the KJV",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "Give",
+     "Romans",
+     "instead"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Don't use the King James. What does the Geneva Bible say in Romans 3:28?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "Don",
+     "use",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What did Luther say about Romans 3:28 in the Geneva Bible?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     5
+    ],
+    "words": [
+     "Romans",
+     "Geneva",
+     "Bible"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     }
+    ]
+   }
+  },
+  {
+   "query": "How do Luther and the Geneva Bible put Romans 3:28?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     5,
+     1804
+    ],
+    "words": [
+     "put",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does Psalm 22:1 say in the Douay-Rheims?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1102
+    ],
+    "sourceIds": [
+     1102
+    ],
+    "words": [
+     "Psalm"
+    ],
+    "passages": [
+     {
+      "unit": 1021,
+      "reference": "Psalm 22:1",
+      "verses": "1. A psalm for David. The Lord ruleth me: and I shall want nothing."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does the Douay-Rheims say in Psalm 50:3?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1102
+    ],
+    "sourceIds": [
+     1102
+    ],
+    "words": [
+     "Psalm"
+    ],
+    "passages": [
+     {
+      "unit": 1023,
+      "reference": "Psalm 50:3",
+      "verses": "3. Have mercy on me, O God, according to thy great mercy. And according to the multitude of thy tender mercies blot out my iniquity."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Compare Psalm 23 in the King James and the Douay-Rheims",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970,
+     1102
+    ],
+    "sourceIds": [
+     970,
+     1102
+    ],
+    "words": [
+     "Compare",
+     "Psalm"
+    ],
+    "passages": [
+     {
+      "unit": 1017,
+      "reference": "Psalm 23",
+      "verses": null
+     },
+     {
+      "unit": 1021,
+      "reference": "Psalm 22",
+      "verses": null
+     }
+    ]
+   }
+  },
+  {
+   "query": "Compare Psalm 51:1 in the KJV and the Douay-Rheims",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970,
+     1102
+    ],
+    "sourceIds": [
+     970,
+     1102
+    ],
+    "words": [
+     "Compare",
+     "Psalm"
+    ],
+    "passages": [
+     {
+      "unit": 1018,
+      "reference": "Psalm 51:1",
+      "verses": "1. Have mercy upon me, O God, according to thy lovingkindness: according unto the multitude of thy tender mercies blot out my transgressions."
+     },
+     {
+      "unit": 1023,
+      "reference": "Psalm 50:3",
+      "verses": "2. When Nathan the prophet came to him after he had sinned with Bethsabee.\n3. Have mercy on me, O God, according to thy great mercy. And according to the multitude of thy tender mercies blot out my iniquity.\n4. Wash me yet more from my iniquity, and cleanse me from my sin."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Compare Psalm 116 in the KJV and the Douay-Rheims",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970,
+     1102
+    ],
+    "sourceIds": [
+     970,
+     1102
+    ],
+    "words": [
+     "Compare",
+     "Psalm",
+     "116"
+    ],
+    "passages": [
+     {
+      "unit": 1019,
+      "reference": "Psalm 116",
+      "verses": null
+     },
+     {
+      "unit": 1024,
+      "reference": "Psalm 114",
+      "verses": null
+     },
+     {
+      "unit": 1025,
+      "reference": "Psalm 115",
+      "verses": null
+     }
+    ]
+   }
+  },
+  {
+   "query": "Compare Psalm 116:12 in the KJV and the Douay-Rheims",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970,
+     1102
+    ],
+    "sourceIds": [
+     970,
+     1102
+    ],
+    "words": [
+     "Compare",
+     "Psalm",
+     "116"
+    ],
+    "passages": [
+     {
+      "unit": 1019,
+      "reference": "Psalm 116:12",
+      "verses": "12. What shall I render unto the LORD for all his benefits toward me?"
+     },
+     {
+      "unit": 1025,
+      "reference": "Psalm 115:3",
+      "verses": "2. I said in my excess: Every man is a liar.\n3. What shall I render to the Lord, for all the things he hath rendered unto me?\n4. I will take the chalice of salvation; and I will call upon the name of the Lord."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Compare Psalm 22:1 in the Douay-Rheims and the Septuagint",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1102,
+     1103
+    ],
+    "sourceIds": [
+     1102,
+     1103
+    ],
+    "words": [
+     "Compare",
+     "Psalm"
+    ],
+    "passages": [
+     {
+      "unit": 1021,
+      "reference": "Psalm 22:1",
+      "verses": "1. A psalm for David. The Lord ruleth me: and I shall want nothing."
+     },
+     {
+      "unit": 1027,
+      "reference": "Psalm 22:1",
+      "verses": "1. A Psalm of David. The Lord tends me as a shepherd, and I shall want nothing."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Compare Psalm 22:1 in the King James and the Septuagint",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970,
+     1103
+    ],
+    "sourceIds": [
+     970,
+     1103
+    ],
+    "words": [
+     "Compare",
+     "Psalm"
+    ],
+    "passages": [
+     {
+      "unit": 1016,
+      "reference": "Psalm 22:1",
+      "verses": "1. My God, my God, why hast thou forsaken me? why art thou so far from helping me, and from the words of my roaring?"
+     },
+     {
+      "unit": 1026,
+      "reference": "Psalm 21:2",
+      "verses": "1. For the end, concerning the morning aid, a Psalm of David.\n2. O God, my God, attend to me: why hast thou forsaken me? the account of my transgressions is far from my salvation.\n3. O my God, I will cry to thee by day, but thou wilt not hear: and by night, and it shall not be accounted for folly to me."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Compare Job 40:20 in the KJV and the Douay-Rheims",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970,
+     1102
+    ],
+    "sourceIds": [
+     970,
+     1102
+    ],
+    "words": [
+     "Compare",
+     "Job"
+    ],
+    "passages": [
+     {
+      "unit": 1029,
+      "reference": "Job 40:20",
+      "verses": "20. Surely the mountains bring him forth food, where all the beasts of the field play."
+     },
+     {
+      "unit": 1028,
+      "reference": "Job 40:20",
+      "verses": "20. Canst thou draw out the leviathan with a hook, or canst thou tie his tongue with a cord?"
+     }
+    ]
+   }
+  },
+  {
+   "query": "Isaiah 7:14 in the Septuagint",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Isaiah"
+    ],
+    "passages": [
+     {
+      "unit": 1012,
+      "reference": "Isaiah 7:14",
+      "verses": "14. Therefore the Lord himself shall give you a sign; behold, a virgin shall conceive in the womb, and shall bring forth a son, and thou shalt call his name Emmanuel."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Isaiah 7:14 LXX",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Isaiah"
+    ],
+    "passages": [
+     {
+      "unit": 1012,
+      "reference": "Isaiah 7:14",
+      "verses": "14. Therefore the Lord himself shall give you a sign; behold, a virgin shall conceive in the womb, and shall bring forth a son, and thou shalt call his name Emmanuel."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does Brenton say in Isaiah 7:14?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Isaiah"
+    ],
+    "passages": [
+     {
+      "unit": 1012,
+      "reference": "Isaiah 7:14",
+      "verses": "14. Therefore the Lord himself shall give you a sign; behold, a virgin shall conceive in the womb, and shall bring forth a son, and thou shalt call his name Emmanuel."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does the Septuagint say in Romans 3:28?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Why does James 2:24 follow the Septuagint?",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "James",
+     "follow",
+     "Septuagint"
+    ],
+    "passages": [
+     {
+      "unit": 1013,
+      "reference": "James 2:24",
+      "verses": "24. Ye see then how that by works a man is justified, and not by faith only."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Who translated the Septuagint?",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "translated",
+     "Septuagint"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "What does Romans 3:28 mean?",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does the New King James Version say in Romans 3:28?",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "New",
+     "King",
+     "James",
+     "Version",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does the New American Standard Bible say in Romans 3:28?",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "New",
+     "American",
+     "Standard",
+     "Bible",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does the ESV say in Romans 3:28?",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "ESV",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Who was the first king in the Bible?",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "first",
+     "king",
+     "Bible"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "Which king in the Bible wrote Psalm 23?",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "king",
+     "Bible",
+     "wrote",
+     "Psalm"
+    ],
+    "passages": [
+     {
+      "unit": 1017,
+      "reference": "Psalm 23",
+      "verses": null
+     }
+    ]
+   }
+  },
+  {
+   "query": "Who was the king? Bible names are hard.",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "king",
+     "Bible",
+     "names",
+     "hard"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "What did Calvin preach in Geneva? Bible study matters.",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Calvin",
+     "preach",
+     "Geneva",
+     "Bible",
+     "study",
+     "matters"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "What did the Geneva church teach on Romans 3?",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Geneva",
+     "church",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3",
+      "verses": null
+     }
+    ]
+   }
+  },
+  {
+   "query": "Is the Bible for the young, literal or not?",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Bible",
+     "young",
+     "literal"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "What is the American standard of preaching?",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "American",
+     "standard",
+     "preaching"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "Is the English Bible a good translation?",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "English",
+     "Bible",
+     "good",
+     "translation"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "What does the Letter to a Young Widow say?",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [
+     6
+    ],
+    "words": [
+     "Letter",
+     "Young",
+     "Widow"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "What does Romans 3:28 mean?",
+   "within": 1804,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does Romans 3:28 mean?",
+   "within": 5,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Romans"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "What does the KJV say in Romans 3:28?",
+   "within": 1804,
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does Psalm 22:1 mean?",
+   "within": 1102,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Psalm"
+    ],
+    "passages": [
+     {
+      "unit": 1021,
+      "reference": "Psalm 22:1",
+      "verses": "1. A psalm for David. The Lord ruleth me: and I shall want nothing."
+     }
+    ]
+   }
+  },
+  {
+   "query": "John 3:16 KJV vs BSB",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970,
+     1800
+    ],
+    "sourceIds": [
+     970,
+     1800
+    ],
+    "words": [
+     "John"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "Does Isaiah 7:14 differ between the Septuagint and the King James?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103,
+     970
+    ],
+    "sourceIds": [
+     970,
+     1103
+    ],
+    "words": [
+     "Isaiah",
+     "differ"
+    ],
+    "passages": [
+     {
+      "unit": 1012,
+      "reference": "Isaiah 7:14",
+      "verses": "14. Therefore the Lord himself shall give you a sign; behold, a virgin shall conceive in the womb, and shall bring forth a son, and thou shalt call his name Emmanuel."
+     },
+     {
+      "unit": 1010,
+      "reference": "Isaiah 7:14",
+      "verses": "14. Therefore the Lord himself shall give you a sign; Behold, a virgin shall conceive, and bear a son, and shall call his name Immanuel."
+     }
+    ]
+   }
+  },
+  {
+   "query": "web bible Romans 3:28",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1100
+    ],
+    "sourceIds": [
+     1100
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1002,
+      "reference": "Romans 3:28",
+      "verses": "28. We maintain therefore that a man is justified by faith apart from the works of the law."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does Webster's dictionary say about grace?",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Webster",
+     "dictionary",
+     "grace"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "I only read the KJV. Explain Romans 3:28.",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "only",
+     "read",
+     "Explain",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ]
+   }
+  },
+  {
+   "query": "Is the Geneva Bible's Romans 3:28 different from the KJV's?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1804,
+     970
+    ],
+    "sourceIds": [
+     970,
+     1804
+    ],
+    "words": [
+     "Romans",
+     "different"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     },
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does Hebrews 1:6 quote from the Septuagint?",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Hebrews",
+     "quote",
+     "Septuagint"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "What did Calvin do with the Geneva Bible's Romans 3:28?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "Calvin",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     }
+    ]
+   }
+  },
+  {
+   "query": "According to Webster's Bible, who was Noah?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1803
+    ],
+    "sourceIds": [
+     1803
+    ],
+    "words": [
+     "According",
+     "Noah"
+    ],
+    "passages": []
+   }
+  }
+ ],
+ "search": [
+  {
+   "text": "Romans 3:28",
+   "within": null,
+   "expected": {
+    "unit": 1001,
+    "reference": "Romans 3:28",
+    "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+   }
+  },
+  {
+   "text": "Romans 3:28 in the Geneva Bible",
+   "within": null,
+   "expected": {
+    "unit": 1009,
+    "reference": "Romans 3:28",
+    "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+   }
+  },
+  {
+   "text": "romans 3:28 geneva",
+   "within": null,
+   "expected": {
+    "unit": 1009,
+    "reference": "Romans 3:28",
+    "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+   }
+  },
+  {
+   "text": "Rom 3:28 (KJV)",
+   "within": null,
+   "expected": {
+    "unit": 1001,
+    "reference": "Romans 3:28",
+    "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+   }
+  },
+  {
+   "text": "ASV Romans 3:28",
+   "within": null,
+   "expected": {
+    "unit": 1003,
+    "reference": "Romans 3:28",
+    "verses": "28. We reckon therefore that a man is justified by faith apart from the works of the law."
+   }
+  },
+  {
+   "text": "Geneva Bible, Romans 3:28",
+   "within": null,
+   "expected": {
+    "unit": 1009,
+    "reference": "Romans 3:28",
+    "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+   }
+  },
+  {
+   "text": "Webster's Bible: Romans 3:28",
+   "within": null,
+   "expected": {
+    "unit": 1008,
+    "reference": "Romans 3:28",
+    "verses": "28. Therefore we conclude, that a man is justified by faith without the deeds of the law."
+   }
+  },
+  {
+   "text": "Webster’s Bible: Romans 3:28",
+   "within": null,
+   "expected": {
+    "unit": 1008,
+    "reference": "Romans 3:28",
+    "verses": "28. Therefore we conclude, that a man is justified by faith without the deeds of the law."
+   }
+  },
+  {
+   "text": "Isaiah 7:14 LXX",
+   "within": null,
+   "expected": {
+    "unit": 1012,
+    "reference": "Isaiah 7:14",
+    "verses": "14. Therefore the Lord himself shall give you a sign; behold, a virgin shall conceive in the womb, and shall bring forth a son, and thou shalt call his name Emmanuel."
+   }
+  },
+  {
+   "text": "Psalm 22 Douay-Rheims",
+   "within": null,
+   "expected": {
+    "unit": 1021,
+    "reference": "Psalm 22",
+    "verses": null
+   }
+  },
+  {
+   "text": "Romans 3:28 KJV Geneva Bible",
+   "within": null,
+   "expected": {
+    "unit": 1001,
+    "reference": "Romans 3:28",
+    "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+   }
+  },
+  {
+   "text": "Romans 3:28 in the Septuagint",
+   "within": null,
+   "expected": null
+  },
+  {
+   "text": "Romans 3:28 and Geneva",
+   "within": null,
+   "expected": null
+  },
+  {
+   "text": "Geneva Bible",
+   "within": null,
+   "expected": null
+  },
+  {
+   "text": "What does the Geneva Bible say in Romans 3:28?",
+   "within": null,
+   "expected": null
+  },
+  {
+   "text": "Romans 3:99 in the Geneva Bible",
+   "within": null,
+   "expected": null
+  },
+  {
+   "text": "Romans 3:28",
+   "within": 1804,
+   "expected": {
+    "unit": 1009,
+    "reference": "Romans 3:28",
+    "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+   }
+  },
+  {
+   "text": "Romans 3:28",
+   "within": 5,
+   "expected": null
+  },
+  {
+   "text": "Romans 3:28 KJV",
+   "within": 1804,
+   "expected": {
+    "unit": 1009,
+    "reference": "Romans 3:28",
+    "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+   }
+  }
+ ],
+ "pin": [
+  {
+   "question": "What does Romans 3:28 mean?",
+   "within": null,
+   "expected": {
+    "unit": 1001,
+    "reference": "Romans 3:28",
+    "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+   }
+  },
+  {
+   "question": "What does the Geneva Bible say in Romans 3:28?",
+   "within": null,
+   "expected": {
+    "unit": 1009,
+    "reference": "Romans 3:28",
+    "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+   }
+  },
+  {
+   "question": "Compare Psalm 23 in the Douay-Rheims and the King James",
+   "within": null,
+   "expected": {
+    "unit": 1017,
+    "reference": "Psalm 23",
+    "verses": null
+   }
+  },
+  {
+   "question": "What does Romans 3:28 mean?",
+   "within": 1804,
+   "expected": {
+    "unit": 1009,
+    "reference": "Romans 3:28",
+    "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+   }
+  },
+  {
+   "question": "What does Romans 3:28 mean?",
+   "within": 5,
+   "expected": {
+    "unit": 1001,
+    "reference": "Romans 3:28",
+    "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+   }
+  }
+ ]
+}

@@ -218,6 +218,64 @@ void main() {
       });
     });
 
+    group('of a named Bible', () {
+      setUp(() async {
+        await corpus.insert('sources', {
+          'id': 1803,
+          'slug': 'the-holy-bible-webster-s-revision',
+          'title': "The Holy Bible: Webster's Revision",
+          'author': 'Noah Webster',
+          'tradition_id': 1,
+        });
+        for (final (id, source, title, content) in [
+          (301, 1803, 'Romans 3', '28. Therefore we conclude, that a man.'),
+          (302, 1803, 'Genesis 6', '8. But Noah found grace.'),
+          (303, 1803, 'Genesis 1', '1. In the beginning.'),
+          (104, 970, 'Genesis 6', '8. But Noah found grace. Noah was just.'),
+        ]) {
+          await corpus.insert('content_units', {
+            'id': id,
+            'source_id': source,
+            'sequence': id,
+            'title': title,
+            'unit_type': 'chapter',
+            'content': content,
+          });
+        }
+        await corpus
+            .execute("INSERT INTO content_fts(content_fts) VALUES('rebuild')");
+      });
+
+      test('the passage is that Bible\'s', () async {
+        final rows = await db
+            .searchForRAG("What does Webster's Bible say in Romans 3:28?");
+        expect(ids(rows).first, 301);
+        expect(ids(rows), isNot(contains(102)));
+      });
+
+      test('two are set side by side', () async {
+        final rows = await db.searchForRAG(
+            "Compare Romans 3:28 in the King James and Webster's Bible");
+        expect(ids(rows).take(2), [102, 301]);
+      });
+
+      test('the answer comes from it, on what was asked', () async {
+        for (final question in [
+          "Is Noah in Webster's Bible?",
+          'Is Noah in Webster\u2019s Bible?',
+        ]) {
+          expect(ids(await db.searchForRAG(question)), [302], reason: question);
+        }
+      });
+
+      test('a verse asked of an author is taken from it', () async {
+        final rows = await db.searchForRAG(
+            "What did Calvin say about grace and Romans 3:28 in Webster's Bible?");
+        expect(ids(rows), [301, 201]);
+        expect(rows.first[DatabaseService.askedAbout], isTrue);
+      });
+    });
+
     test('kept to one author, Scripture outside it is not added', () async {
       final calvin = LibraryScope.work({
         'id': 5,
