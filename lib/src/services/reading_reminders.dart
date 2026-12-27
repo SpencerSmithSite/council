@@ -202,6 +202,16 @@ class ReadingReminderSchedule {
   static bool isUnread(List<ReadingPlan> plans, DateTime now) =>
       plans.any((p) => p.reminderDay(now) != null);
 
+  /// Whether the reminder shown as [id] ([ReadingReminder.id]) should stay:
+  /// until the day it named is read. Going by the date, an earlier day can have
+  /// been caught up on while today's waits, and that day's reminder goes; at the
+  /// reader's own pace, an earlier one still names the reading that is next.
+  static bool staysShown(int id, List<ReadingPlan> plans, DateTime now) {
+    final shown = DateTime(id ~/ 10000, id ~/ 100 % 100, id % 100);
+    return isUnread(plans, now) &&
+        plans.any((p) => p.reminderDay(p.byDate ? shown : now) != null);
+  }
+
   /// "Genesis 4–6", or "Chapter I. Of the Holy Scripture and 2 more sections".
   static String portionName(PortionTitle title) => switch (title.more) {
         0 => title.title,
@@ -400,11 +410,11 @@ class ReadingReminders {
     try {
       final settings = await ReadingReminderSettings.load();
       var reminders = const <ReadingReminder>[];
-      var unreadToday = false;
+      var plans = const <ReadingPlan>[];
       ReadingReminderOutlook? ahead;
       final titlesOf = sectionTitles;
       if (settings.enabled && titlesOf != null) {
-        final plans = [
+        plans = [
           for (final p in await ReadingPlanStore().load())
             if (!p.isFinished) p
         ];
@@ -427,7 +437,6 @@ class ReadingReminders {
             minutes: settings.minutes,
             now: at,
             calendars: calendars);
-        unreadToday = ReadingReminderSchedule.isUnread(plans, at);
         ahead = ReadingReminderOutlook.of(
             reminders: reminders, plans: plans, installed: titles.keys.toSet());
       } else if (settings.enabled) {
@@ -439,8 +448,9 @@ class ReadingReminders {
       if (run != _runs) return;
       outlook.value = ahead;
       // Council posts no other notifications, so these are all reminders.
-      // One already shown stays while today's reading is still to do.
-      if (unreadToday) {
+      // One already shown stays until its day is read; one caught up on while
+      // today's waits goes at the end.
+      if (ReadingReminderSchedule.isUnread(plans, at)) {
         await _plugin.cancelAllPendingNotifications();
       } else {
         await _plugin.cancelAll();
@@ -461,6 +471,14 @@ class ReadingReminders {
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           payload: r.opening?.toPayload(),
         );
+      }
+      // Last, so that failing to look can't leave none waiting.
+      for (final shown in await _plugin.getActiveNotifications()) {
+        if (run != _runs) return;
+        final id = shown.id;
+        if (id != null && !ReadingReminderSchedule.staysShown(id, plans, at)) {
+          await _plugin.cancel(id: id);
+        }
       }
     } catch (e) {
       debugPrint('Reading reminders not scheduled: $e');

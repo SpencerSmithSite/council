@@ -255,6 +255,33 @@ void main() {
     expect(ReadingReminderSchedule.isUnread([], at(6)), isFalse);
   });
 
+  test('a reminder shown stays until its own day is read', () {
+    // By the date, days 1 to 3 being 11 to 13 December.
+    List<int> kept(ReadingPlan plan) => [
+          for (final id in [20261211, 20261212, 20261213])
+            if (ReadingReminderSchedule.staysShown(id, [plan], at(8))) id % 100,
+        ];
+    ReadingPlan dated(Set<int> read) => ReadingPlan(
+          id: '1',
+          name: 'The Bible in a year',
+          sourceId: 970,
+          title: 'The Holy Bible',
+          first: 0,
+          count: 90,
+          days: 30,
+          readDays: read,
+          started: DateTime(2026),
+          dayOne: DateTime(2026, 12, 11),
+        );
+    expect(kept(dated({})), [11, 12, 13]);
+    // Caught up on the 12th, with today's still to do.
+    expect(kept(dated({1})), [11, 13]);
+    expect(kept(dated({1, 2})), isEmpty);
+    // At the reader's own pace an earlier one names the same reading.
+    expect(kept(bible()), [11, 12, 13]);
+    expect(kept(bible(done: 2, lastDone: at(7))), isEmpty);
+  });
+
   testWidgets('the line shows under the switch', (tester) async {
     addTearDown(() => ReadingReminders.instance.outlook.value = null);
     await tester.pumpWidget(
