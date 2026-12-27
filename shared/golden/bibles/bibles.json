@@ -1071,6 +1071,42 @@
    }
   },
   {
+   "query": "Compare Psalm 116:8-12 in the KJV and the Douay-Rheims",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970,
+     1102
+    ],
+    "sourceIds": [
+     970,
+     1102
+    ],
+    "words": [
+     "Compare",
+     "Psalm",
+     "116"
+    ],
+    "passages": [
+     {
+      "unit": 1019,
+      "reference": "Psalm 116:8–12",
+      "verses": "8. For thou hast delivered my soul from death, mine eyes from tears, and my feet from falling.\n9. I will walk before the LORD in the land of the living.\n10. I believed, therefore have I spoken: I was greatly afflicted:\n11. I said in my haste, All men are liars.\n12. What shall I render unto the LORD for all his benefits toward me?"
+     },
+     {
+      "unit": 1024,
+      "reference": "Psalm 114:8–9",
+      "verses": "7. Turn, O my soul, into thy rest: for the Lord hath been bountiful to thee.\n8. For he hath delivered my soul from death: my eyes from tears, my feet from falling.\n9. I will please the Lord in the land of the living."
+     },
+     {
+      "unit": 1025,
+      "reference": "Psalm 115:1–3",
+      "verses": "1. I have believed, therefore have I spoken; but I have been humbled exceedingly.\n2. I said in my excess: Every man is a liar.\n3. What shall I render to the Lord, for all the things he hath rendered unto me?\n4. I will take the chalice of salvation; and I will call upon the name of the Lord."
+     }
+    ]
+   }
+  },
+  {
    "query": "Compare Psalm 22:1 in the Douay-Rheims and the Septuagint",
    "within": null,
    "expected": {

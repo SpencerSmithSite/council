@@ -33,29 +33,38 @@ class GreekPsalm {
   final int? shift;
 
   /// Where [reference], a King James one, is in the Greek numbering: one psalm,
-  /// or two for the whole of a psalm that is divided there. [reference] itself
-  /// where it isn't in the Psalms.
+  /// or two for a psalm that is divided there, each with its own part of the
+  /// verses. [reference] itself where it isn't in the Psalms.
   static List<GreekPsalm> of(ScriptureReference reference) {
     if (reference.book.name != 'Psalms' || reference.endChapter != null) {
       return [GreekPsalm(reference, 0)];
     }
     final verse = reference.verse;
-    GreekPsalm at(int psalm, int? shift) => GreekPsalm(
-        ScriptureReference(reference.book, psalm,
-            verse: verse, endVerse: reference.endVerse),
-        shift);
+    final last = reference.endVerse ?? verse;
+    GreekPsalm at(int psalm, int? shift, {int from = 1, int? to}) {
+      if (verse == null) {
+        return GreekPsalm(ScriptureReference(reference.book, psalm), shift);
+      }
+      final first = verse < from ? from : verse;
+      final end = to != null && last! > to ? to : last!;
+      return GreekPsalm(
+          ScriptureReference(reference.book, psalm,
+              verse: first, endVerse: end == first ? null : end),
+          shift);
+    }
+
     return switch (reference.chapter) {
       9 => [at(9, 1)],
       10 => [at(9, 21)],
       114 => [at(113, 0)],
       115 => [at(113, 8)],
       116 => [
-          if (verse == null || verse < 10) at(114, 0),
-          if (verse == null || (reference.endVerse ?? verse) > 9) at(115, -9),
+          if (verse == null || verse < 10) at(114, 0, to: 9),
+          if (verse == null || last! > 9) at(115, -9, from: 10),
         ],
       147 => [
-          if (verse == null || verse < 12) at(146, 0),
-          if (verse == null || (reference.endVerse ?? verse) > 11) at(147, -11),
+          if (verse == null || verse < 12) at(146, 0, to: 11),
+          if (verse == null || last! > 11) at(147, -11, from: 12),
         ],
       < 9 || > 147 => [at(reference.chapter, null)],
       _ => [at(reference.chapter - 1, null)],
