@@ -76,6 +76,10 @@ class RecentReadingStore {
   static const key = 'recent_reading';
   static const limit = 8;
 
+  /// Told after every write, so the Continue reading widget follows. Set
+  /// once by the app.
+  static void Function()? onChanged;
+
   /// [recent] less the works [inLibrary] says the library no longer holds: a
   /// collection removed, or a work withdrawn from the library, would
   /// otherwise be offered under Continue reading and open on nothing. Only a
@@ -103,6 +107,7 @@ class RecentReadingStore {
     ].take(limit).toList();
     await prefs.setString(
         key, jsonEncode([for (final e in list) e.toJson()]));
+    onChanged?.call();
   }
 
   static List<RecentReading> decode(String? stored) {
