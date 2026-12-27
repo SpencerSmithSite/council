@@ -36,8 +36,10 @@ public struct VerseNumbers: Sendable, Hashable {
     /// isn't a Bible or whose verses haven't all been matched. The verse sheet
     /// isn't offered in those.
     public init?(slug: String?) {
-        guard let slug, let rows = Self.rowsByBible[slug] else { return nil }
-        self.init(rows: rows)
+        guard let slug, let table = Self.table(of: slug) else { return nil }
+        self.init(rows: stride(from: 0, to: table.count, by: 3).map {
+            Row(first: table[$0], last: table[$0 + 1], kingJames: table[$0 + 2])
+        })
     }
 
     /// Whether this Bible has the chapter of `verse` under a number that the

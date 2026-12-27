@@ -24,9 +24,21 @@ The rules the fixture shows:
 - A verse with the words of two King James verses is both, in order.
 - A King James verse divided between two verses is found in both.
 - A number the Bible hasn't got is never given as a place in it.
-- A run runs from the first to the last verse that has any of it. Where part of
-  a run has moved to an earlier chapter (Romans 16:25-27 in the World English),
-  the run is what is left where it begins.
+- A verse the King James hasn't got (Daniel 3:24-90 in the Douay-Rheims) is no
+  King James verse, and has no `display`.
+- A psalm's title that is a verse of its own is the King James's verse 0: "The
+  title of Psalm 51". What treats the whole psalm is found by it.
+- A run goes on from where its first verse is, through the verses that are in it
+  and any between them that the Bible adds or skips. Where a part has moved away
+  (Romans 16:25-27 in the World English, 1 Kings in the Septuagint), the run is
+  what is left where it begins.
+- A run goes on into the next chapter where that chapter's first verse is in it:
+  Psalm 116 is Psalms 114 and 115 in the Greek numbering.
+
+Both test files also hold this table to the rule that Ask has for the Psalms
+(`psalm_numbering.dart`, `PsalmNumbering.swift`): the verses that Ask quotes for
+a psalm have to be the ones this table gives. Two halves of verses are not,
+Psalm 4:6 and 4:7 in the Douay-Rheims, and the tests name them.
 
 ## Regenerating and verifying
 

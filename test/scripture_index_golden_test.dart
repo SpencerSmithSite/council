@@ -74,19 +74,21 @@ void main() {
     index = ScriptureIndex(refs);
   });
 
+  VerseNumbers numbers(Map<String, dynamic> entry) => entry['numbers'] == null
+      ? VerseNumbers.kingJames
+      : VerseNumbers.of(entry['numbers'] as String)!;
+
   Map<String, Object?> title(Map<String, dynamic> t) {
-    final key = VerseKey.of(t['title'] as String?, t['verse'] as int);
+    final key =
+        VerseKey.of(t['title'] as String?, t['verse'] as int, numbers(t));
     return {
       'title': t['title'],
       'verse': t['verse'],
+      if (t['numbers'] != null) 'numbers': t['numbers'],
       'key': key == null ? null : [key.book, key.chapter, key.verse],
       'display': key?.display,
     };
   }
-
-  VerseNumbers numbers(Map<String, dynamic> entry) => entry['numbers'] == null
-      ? VerseNumbers.kingJames
-      : VerseNumbers.of(entry['numbers'] as String)!;
 
   Future<Map<String, Object?>> lookUp(Map<String, dynamic> l) async {
     final k = (l['key'] as List).cast<int>();

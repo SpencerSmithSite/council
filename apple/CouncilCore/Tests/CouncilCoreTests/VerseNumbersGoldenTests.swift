@@ -93,4 +93,65 @@ private struct GoldenNumbers: Decodable {
                     "\(entry.reference) in \(entry.bible)")
         }
     }
+
+    /// Ask has a rule of its own for the Psalms (`GreekPsalm`), which finds a
+    /// passage with a verse to spare on either side. What it finds has to hold
+    /// the verses that this table says. The Douay-Rheims divides the fourth
+    /// psalm so differently that Ask has only the second half of two verses.
+    @Test func askFindsTheSamePsalms() throws {
+        try askFindsTheSamePsalms("the-holy-bible-douay-rheims-challoner-revision", in: "eng_dra_units.json",
+                                  halves: ["Psalm 4:6: Psalm 4:6, not 4:8", "Psalm 4:7: Psalm 4:7, not 4:9"])
+        try askFindsTheSamePsalms("the-septuagint-brenton-s-english-translation", in: "eng_Brenton_units.json",
+                                  halves: [])
+    }
+
+    private func askFindsTheSamePsalms(_ slug: String, in file: String, halves: [String]) throws {
+        #expect(GreekPsalm.bibles.contains(slug))
+        let bible = try numbers(slug)
+        let king = try psalmLengths("kjv_units.json")
+        let here = try psalmLengths(file)
+        let index = try #require(BibleBook.all.firstIndex { $0.name == "Psalms" })
+        var checked = 0
+        var apart: [String] = []
+        for (psalm, length) in king.sorted(by: { $0.key < $1.key }) {
+            for number in 1...length {
+                let asked = GreekPsalm.of(ScriptureReference(book: BibleBook.all[index], chapter: psalm, verse: number))
+                #expect(asked.count == 1)
+                let one = try #require(asked.first)
+                let there = one.reference.chapter
+                let verse = number + (one.shift ?? (here[there] ?? 0) - length)
+                for found in bible.fromKingJames(VerseKey(book: index + 1, chapter: psalm, verse: number)) {
+                    checked += 1
+                    if found.chapter != there || abs(found.verse - verse) > 1 {
+                        apart.append("Psalm \(psalm):\(number): \(found.display), not \(there):\(verse)")
+                    }
+                }
+            }
+        }
+        #expect(apart == halves, "\(slug)")
+        #expect(checked > 2400)
+    }
+
+    private struct Work: Decodable {
+        struct Unit: Decodable {
+            let title: String?
+            let content: String
+        }
+
+        let units: [Unit]
+    }
+
+    /// How many verses each psalm has in one of the Bibles the library is made
+    /// from.
+    private func psalmLengths(_ file: String) throws -> [Int: Int] {
+        let data = try Data(contentsOf: Repo.root.appending(path: "tools/data").appending(path: file))
+        let units = try JSONDecoder().decode([Work].self, from: data).flatMap(\.units)
+        var lengths: [Int: Int] = [:]
+        for unit in units {
+            guard let title = unit.title, title.hasPrefix("Psalms "),
+                  let psalm = Int(title.dropFirst("Psalms ".count)) else { continue }
+            lengths[psalm] = ScripturePassage.verseCount(in: unit.content)
+        }
+        return lengths
+    }
 }

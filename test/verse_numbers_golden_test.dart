@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:council/src/services/psalm_numbering.dart';
 import 'package:council/src/services/scripture_index.dart';
 import 'package:council/src/services/scripture_reference.dart';
 import 'package:council/src/services/verse_numbers.dart';
@@ -75,4 +76,63 @@ void main() {
       }
     });
   }
+
+  // Ask has a rule of its own for the Psalms (psalm_numbering.dart), which
+  // finds a passage with a verse to spare on either side. What it finds has to
+  // hold the verses that this table says. The Douay-Rheims divides the fourth
+  // psalm so differently that Ask has only the second half of two verses.
+  for (final (slug, file, halves) in [
+    (
+      'the-holy-bible-douay-rheims-challoner-revision',
+      'eng_dra_units.json',
+      ['Psalm 4:6: Psalm 4:6, not 4:8', 'Psalm 4:7: Psalm 4:7, not 4:9'],
+    ),
+    (
+      'the-septuagint-brenton-s-english-translation',
+      'eng_Brenton_units.json',
+      <String>[],
+    ),
+  ]) {
+    test('Ask finds the same psalm in $slug', () {
+      expect(greekNumberedBibles, contains(slug));
+      final numbers = VerseNumbers.of(slug)!;
+      final king = _psalmLengths('kjv_units.json');
+      final here = _psalmLengths(file);
+      final psalms = bibleBooks.indexWhere((b) => b.name == 'Psalms');
+      var checked = 0;
+      final apart = <String>[];
+      for (final MapEntry(key: psalm, value: length) in king.entries) {
+        for (var v = 1; v <= length; v++) {
+          final asked = GreekPsalm.of(
+                  ScriptureReference(bibleBooks[psalms], psalm, verse: v))
+              .single;
+          final there = asked.reference.chapter;
+          final verse =
+              v + (asked.shift ?? (here[there] ?? 0) - (king[psalm] ?? 0));
+          for (final found
+              in numbers.fromKingJames(VerseKey(psalms + 1, psalm, v))) {
+            checked++;
+            if (found.chapter != there || (found.verse - verse).abs() > 1) {
+              apart.add('Psalm $psalm:$v: ${found.display}, not $there:$verse');
+            }
+          }
+        }
+      }
+      expect(apart, halves);
+      expect(checked, greaterThan(2400));
+    });
+  }
+}
+
+/// How many verses each psalm has in one of the Bibles the library is made
+/// from.
+Map<int, int> _psalmLengths(String file) {
+  final work = (jsonDecode(File('tools/data/$file').readAsStringSync()) as List)
+      .single as Map<String, dynamic>;
+  return {
+    for (final unit in (work['units'] as List).cast<Map<String, dynamic>>())
+      if (RegExp(r'^Psalms (\d+)$').firstMatch(unit['title'] as String? ?? '')
+          case final match?)
+        int.parse(match[1]!): scriptureVerseCount(unit['content'] as String),
+  };
 }

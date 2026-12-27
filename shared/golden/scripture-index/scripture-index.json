@@ -66,6 +66,24 @@
       "title": "The Holy Bible: World English Bible",
       "author": null,
       "type": "scripture"
+    },
+    {
+      "id": 12,
+      "title": "The Holy Bible: Douay-Rheims",
+      "author": null,
+      "type": "scripture"
+    },
+    {
+      "id": 13,
+      "title": "The Septuagint",
+      "author": null,
+      "type": "scripture"
+    },
+    {
+      "id": 14,
+      "title": "Notes on the Psalms",
+      "author": "Matthew Henry",
+      "type": "commentary"
     }
   ],
   "units": [
@@ -222,6 +240,83 @@
       "sequence": 3,
       "title": "Matthew 23",
       "content": "13. For you devour widows’ houses.\n14. Because you shut up the Kingdom of Heaven."
+    },
+    {
+      "id": 26,
+      "source": 14,
+      "sequence": 1,
+      "title": "Psalm 22",
+      "content": "The whole of the psalm of the cross."
+    },
+    {
+      "id": 27,
+      "source": 14,
+      "sequence": 2,
+      "title": "Psalm 23:1-3",
+      "content": "1. The Lord is my shepherd. The first words of comfort."
+    },
+    {
+      "id": 28,
+      "source": 14,
+      "sequence": 3,
+      "title": "Psalm 51",
+      "content": "The design of David's repentance."
+    },
+    {
+      "id": 29,
+      "source": 14,
+      "sequence": 4,
+      "title": "Psalm 51:1-6",
+      "content": "1. Have mercy upon me, O God. David begins."
+    },
+    {
+      "id": 30,
+      "source": 9,
+      "sequence": 2,
+      "title": "II",
+      "content": "Joel ii. 28, the Spirit poured out."
+    },
+    {
+      "id": 121,
+      "source": 12,
+      "sequence": 1,
+      "title": "Psalms 22",
+      "content": "1. A psalm for David. The Lord ruleth me: and I shall want nothing.\n2. He hath set me in a place of pasture."
+    },
+    {
+      "id": 122,
+      "source": 12,
+      "sequence": 2,
+      "title": "Psalms 50",
+      "content": "1. Unto the end, a psalm of David,\n2. When Nathan the prophet came to him.\n3. Have mercy on me, O God."
+    },
+    {
+      "id": 123,
+      "source": 12,
+      "sequence": 3,
+      "title": "Daniel 3",
+      "content": "23. But these three men fell down bound.\n24. And they walked in the midst of the flame.\n91. Then Nabuchodonosor the king was astonished."
+    },
+    {
+      "id": 131,
+      "source": 13,
+      "sequence": 1,
+      "title": "Psalms 36",
+      "content": "20. For the sinners shall perish.\n21. The sinner borrows, and will not pay again.\n21a. A line with a letter goes with the verse before it.\n\n22. For they that bless him shall inherit the earth."
+    },
+    {
+      "id": 132,
+      "source": 13,
+      "sequence": 2,
+      "title": "Joel 3",
+      "content": "1. And it shall come to pass afterward, that I will pour out of my Spirit."
+    },
+    {
+      "id": 133,
+      "source": 13,
+      "sequence": 3,
+      "title": "Psalms 113",
+      "content": "8. Who turned the rock into pools of water.\n9. Not to us, O Lord, not to us."
     }
   ],
   "refs": [
@@ -400,6 +495,62 @@
       1,
       25,
       0
+    ],
+    [
+      19022,
+      0,
+      0,
+      0,
+      26,
+      0
+    ],
+    [
+      19023,
+      1,
+      3,
+      0,
+      27,
+      0
+    ],
+    [
+      19051,
+      0,
+      0,
+      0,
+      28,
+      0
+    ],
+    [
+      19051,
+      1,
+      6,
+      0,
+      29,
+      0
+    ],
+    [
+      29002,
+      28,
+      28,
+      1,
+      30,
+      0
+    ],
+    [
+      29003,
+      1,
+      1,
+      1,
+      22,
+      0
+    ],
+    [
+      27003,
+      24,
+      24,
+      1,
+      30,
+      0
     ]
   ],
   "links": [
@@ -492,6 +643,54 @@
       1,
       1008016,
       1008016
+    ],
+    [
+      19023001,
+      0,
+      19051001,
+      19051001
+    ],
+    [
+      19023001,
+      1,
+      19115001,
+      19115001
+    ],
+    [
+      19023001,
+      2,
+      19037021,
+      19037021
+    ],
+    [
+      19023001,
+      3,
+      27003023,
+      27003024
+    ],
+    [
+      19023001,
+      4,
+      29002028,
+      29002028
+    ],
+    [
+      19022001,
+      0,
+      19023001,
+      19023001
+    ],
+    [
+      29002028,
+      0,
+      19023001,
+      19023002
+    ],
+    [
+      19051001,
+      0,
+      19023001,
+      19023001
     ]
   ],
   "titles": [
@@ -572,6 +771,44 @@
     {
       "title": null,
       "verse": 1,
+      "key": null,
+      "display": null
+    },
+    {
+      "title": "Joel 4",
+      "verse": 1,
+      "key": null,
+      "display": null
+    },
+    {
+      "title": "Joel 4",
+      "verse": 1,
+      "numbers": "the-septuagint-brenton-s-english-translation",
+      "key": [
+        29,
+        4,
+        1
+      ],
+      "display": "Joel 4:1"
+    },
+    {
+      "title": "Psalms 151",
+      "verse": 1,
+      "numbers": "the-septuagint-brenton-s-english-translation",
+      "key": null,
+      "display": null
+    },
+    {
+      "title": "Daniel (Greek) 3",
+      "verse": 1,
+      "numbers": "the-septuagint-brenton-s-english-translation",
+      "key": null,
+      "display": null
+    },
+    {
+      "title": "Esther 11",
+      "verse": 1,
+      "numbers": "the-holy-bible-douay-rheims-challoner-revision",
       "key": null,
       "display": null
     }
@@ -1044,6 +1281,210 @@
           "excerpt": "Kept secret since the world began (Rom. 16:25, 26)."
         }
       ]
+    },
+    {
+      "key": [
+        19,
+        22,
+        1
+      ],
+      "numbers": "the-holy-bible-douay-rheims-challoner-revision",
+      "expected": [
+        {
+          "group": "commentaries",
+          "source": 14,
+          "title": "Notes on the Psalms",
+          "author": "Matthew Henry",
+          "sections": [
+            [
+              27,
+              1,
+              3,
+              0
+            ]
+          ],
+          "best": 27,
+          "bestTitle": "Psalm 23:1-3",
+          "excerpt": "1. The Lord is my shepherd. The first words of comfort."
+        }
+      ]
+    },
+    {
+      "key": [
+        19,
+        22,
+        1
+      ],
+      "numbers": "the-septuagint-brenton-s-english-translation",
+      "expected": [
+        {
+          "group": "commentaries",
+          "source": 14,
+          "title": "Notes on the Psalms",
+          "author": "Matthew Henry",
+          "sections": [
+            [
+              27,
+              1,
+              3,
+              0
+            ]
+          ],
+          "best": 27,
+          "bestTitle": "Psalm 23:1-3",
+          "excerpt": "1. The Lord is my shepherd. The first words of comfort."
+        }
+      ]
+    },
+    {
+      "key": [
+        19,
+        50,
+        1
+      ],
+      "numbers": "the-holy-bible-douay-rheims-challoner-revision",
+      "expected": [
+        {
+          "group": "commentaries",
+          "source": 14,
+          "title": "Notes on the Psalms",
+          "author": "Matthew Henry",
+          "sections": [
+            [
+              28,
+              0,
+              0,
+              0
+            ]
+          ],
+          "best": 28,
+          "bestTitle": "Psalm 51",
+          "excerpt": "The design of David's repentance."
+        }
+      ]
+    },
+    {
+      "key": [
+        19,
+        50,
+        3
+      ],
+      "numbers": "the-holy-bible-douay-rheims-challoner-revision",
+      "expected": [
+        {
+          "group": "commentaries",
+          "source": 14,
+          "title": "Notes on the Psalms",
+          "author": "Matthew Henry",
+          "sections": [
+            [
+              28,
+              0,
+              0,
+              0
+            ],
+            [
+              29,
+              1,
+              6,
+              0
+            ]
+          ],
+          "best": 29,
+          "bestTitle": "Psalm 51:1-6",
+          "excerpt": "1. Have mercy upon me, O God. David begins."
+        }
+      ]
+    },
+    {
+      "key": [
+        27,
+        3,
+        24
+      ],
+      "numbers": "the-holy-bible-douay-rheims-challoner-revision",
+      "expected": []
+    },
+    {
+      "key": [
+        27,
+        3,
+        91
+      ],
+      "numbers": "the-holy-bible-douay-rheims-challoner-revision",
+      "expected": [
+        {
+          "group": "others",
+          "source": 9,
+          "title": "Zeal",
+          "author": "Anon",
+          "sections": [
+            [
+              30,
+              24,
+              24,
+              0
+            ]
+          ],
+          "best": 30,
+          "bestTitle": "II",
+          "excerpt": "Joel ii. 28, the Spirit poured out."
+        }
+      ]
+    },
+    {
+      "key": [
+        29,
+        3,
+        1
+      ],
+      "numbers": "the-septuagint-brenton-s-english-translation",
+      "expected": [
+        {
+          "group": "others",
+          "source": 9,
+          "title": "Zeal",
+          "author": "Anon",
+          "sections": [
+            [
+              30,
+              28,
+              28,
+              0
+            ]
+          ],
+          "best": 30,
+          "bestTitle": "II",
+          "excerpt": "Joel ii. 28, the Spirit poured out."
+        }
+      ]
+    },
+    {
+      "key": [
+        29,
+        4,
+        1
+      ],
+      "numbers": "the-septuagint-brenton-s-english-translation",
+      "expected": [
+        {
+          "group": "others",
+          "source": 9,
+          "title": "Zeal",
+          "author": "Anon",
+          "sections": [
+            [
+              22,
+              1,
+              1,
+              0
+            ]
+          ],
+          "best": 22,
+          "bestTitle": "I",
+          "excerpt": "Rom. iii. 28."
+        }
+      ]
     }
   ],
   "related": [
@@ -1186,6 +1627,99 @@
           "words": "For you devour widows’ houses."
         }
       ]
+    },
+    {
+      "key": [
+        19,
+        22,
+        1
+      ],
+      "bible": 12,
+      "numbers": "the-holy-bible-douay-rheims-challoner-revision",
+      "expected": [
+        {
+          "reference": "Psalm 50:3",
+          "unit": 122,
+          "words": "Have mercy on me, O God."
+        },
+        {
+          "reference": "Daniel 3:23–91",
+          "unit": 123,
+          "words": "But these three men fell down bound. And they walked in the midst of the flame. Then Nabuchodonosor the king was astonished."
+        }
+      ]
+    },
+    {
+      "key": [
+        19,
+        22,
+        1
+      ],
+      "bible": 13,
+      "numbers": "the-septuagint-brenton-s-english-translation",
+      "expected": [
+        {
+          "reference": "Psalm 113:9",
+          "unit": 133,
+          "words": "Not to us, O Lord, not to us."
+        },
+        {
+          "reference": "Psalm 36:21",
+          "unit": 131,
+          "words": "The sinner borrows, and will not pay again. A line with a letter goes with the verse before it."
+        },
+        {
+          "reference": "Joel 3:1",
+          "unit": 132,
+          "words": "And it shall come to pass afterward, that I will pour out of my Spirit."
+        }
+      ]
+    },
+    {
+      "key": [
+        19,
+        21,
+        2
+      ],
+      "bible": 12,
+      "numbers": "the-holy-bible-douay-rheims-challoner-revision",
+      "expected": [
+        {
+          "reference": "Psalm 22:1",
+          "unit": 121,
+          "words": "A psalm for David. The Lord ruleth me: and I shall want nothing."
+        }
+      ]
+    },
+    {
+      "key": [
+        29,
+        3,
+        1
+      ],
+      "bible": 13,
+      "numbers": "the-septuagint-brenton-s-english-translation",
+      "expected": []
+    },
+    {
+      "key": [
+        19,
+        50,
+        1
+      ],
+      "bible": 12,
+      "numbers": "the-holy-bible-douay-rheims-challoner-revision",
+      "expected": []
+    },
+    {
+      "key": [
+        27,
+        3,
+        24
+      ],
+      "bible": 12,
+      "numbers": "the-holy-bible-douay-rheims-challoner-revision",
+      "expected": []
     }
   ]
 }

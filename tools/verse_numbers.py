@@ -385,26 +385,30 @@ def outputs(bibles):
             "/// James hasn't got the verses. A psalm's title is the King James's verse 0.\n"
             "const Map<String, List<(int, int, int)>> _rowsByBible = {\n"]
     swift = [HEADER, "extension VerseNumbers {\n",
-             "    /// Per Bible, by slug: runs of verses that aren't the King James's of the\n"
-             "    /// same number, and the King James verse the first one is: 0 where the\n"
+             "    /// For the Bible of this slug, runs of verses that aren't the King\n"
+             "    /// James's of the same number, three numbers to a run: its first verse, its\n"
+             "    /// last, and the King James verse the first one is. That is 0 where the\n"
              "    /// Bible has no verse of these numbers, and -1 where the King James\n"
-             "    /// hasn't got the verses. A psalm's title is the King James's verse 0.\n"
-             "    static let rowsByBible: [String: [Row]] = [\n"]
+             "    /// hasn't got the verses. A psalm's title is the King James's verse 0. Nil\n"
+             "    /// for a work that isn't listed. Plain numbers, because the compiler is\n"
+             "    /// slow with thousands of values in one literal.\n"
+             "    static func table(of slug: String) -> [Int]? {\n"
+             "        switch slug {\n"]
     for bible in bibles:
         table = sorted(rows(bible) + missing(own_verses(bible), kjv))
         if not table:
             dart.append(f"  '{bible['slug']}': [],\n")
-            swift.append(f"        \"{bible['slug']}\": [],\n")
+            swift.append(f"        case \"{bible['slug']}\":\n            return []\n")
             continue
         dart.append(f"  '{bible['slug']}': [\n")
-        swift.append(f"        \"{bible['slug']}\": [\n")
+        swift.append(f"        case \"{bible['slug']}\":\n            return [\n")
         for first, last, there in table:
             dart.append(f"    ({first}, {last}, {there}),\n")
-            swift.append(f"            Row(first: {first}, last: {last}, kingJames: {there}),\n")
+            swift.append(f"                {first}, {last}, {there},\n")
         dart.append("  ],\n")
-        swift.append("        ],\n")
+        swift.append("            ]\n")
     dart.append("};\n")
-    swift.append("    ]\n}\n")
+    swift.append("        default:\n            return nil\n        }\n    }\n}\n")
     return {DART_OUT: "".join(dart), SWIFT_OUT: "".join(swift)}
 
 

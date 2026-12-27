@@ -35,11 +35,11 @@
     },
     {
       "slug": "the-holy-bible-douay-rheims-challoner-revision",
-      "offered": false
+      "offered": true
     },
     {
       "slug": "the-septuagint-brenton-s-english-translation",
-      "offered": false
+      "offered": true
     },
     {
       "slug": "the-westminster-confession-of-faith",
@@ -673,6 +673,903 @@
         ]
       ],
       "display": "Daniel 4:1"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        1,
+        1
+      ],
+      "kingJames": [
+        [
+          19,
+          1,
+          1
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        9,
+        1
+      ],
+      "kingJames": [
+        [
+          19,
+          9,
+          0
+        ]
+      ],
+      "display": "The title of Psalm 9"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        9,
+        2
+      ],
+      "kingJames": [
+        [
+          19,
+          9,
+          1
+        ]
+      ],
+      "display": "Psalm 9:1"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        9,
+        22
+      ],
+      "kingJames": [
+        [
+          19,
+          10,
+          1
+        ]
+      ],
+      "display": "Psalm 10:1"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        22,
+        1
+      ],
+      "kingJames": [
+        [
+          19,
+          23,
+          1
+        ]
+      ],
+      "display": "Psalm 23:1"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        22,
+        2
+      ],
+      "kingJames": [
+        [
+          19,
+          23,
+          2
+        ]
+      ],
+      "display": "Psalm 23:2"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        50,
+        1
+      ],
+      "kingJames": [
+        [
+          19,
+          51,
+          0
+        ]
+      ],
+      "display": "The title of Psalm 51"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        50,
+        2
+      ],
+      "kingJames": [
+        [
+          19,
+          51,
+          0
+        ]
+      ],
+      "display": "The title of Psalm 51"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        50,
+        3
+      ],
+      "kingJames": [
+        [
+          19,
+          51,
+          1
+        ]
+      ],
+      "display": "Psalm 51:1"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        113,
+        1
+      ],
+      "kingJames": [
+        [
+          19,
+          114,
+          1
+        ]
+      ],
+      "display": "Psalm 114:1"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        113,
+        9
+      ],
+      "kingJames": [
+        [
+          19,
+          115,
+          1
+        ]
+      ],
+      "display": "Psalm 115:1"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        114,
+        1
+      ],
+      "kingJames": [
+        [
+          19,
+          116,
+          1
+        ]
+      ],
+      "display": "Psalm 116:1"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        115,
+        10
+      ],
+      "kingJames": [
+        [
+          19,
+          116,
+          19
+        ]
+      ],
+      "display": "Psalm 116:19"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        115,
+        1
+      ],
+      "kingJames": [
+        [
+          19,
+          116,
+          10
+        ]
+      ],
+      "display": "Psalm 116:10"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        135,
+        27
+      ],
+      "kingJames": [],
+      "display": null
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        146,
+        1
+      ],
+      "kingJames": [
+        [
+          19,
+          147,
+          1
+        ]
+      ],
+      "display": "Psalm 147:1"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        147,
+        12
+      ],
+      "kingJames": [
+        [
+          19,
+          147,
+          12
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        147,
+        1
+      ],
+      "kingJames": [
+        [
+          19,
+          147,
+          12
+        ]
+      ],
+      "display": "Psalm 147:12"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        148,
+        1
+      ],
+      "kingJames": [
+        [
+          19,
+          148,
+          1
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        27,
+        3,
+        24
+      ],
+      "kingJames": [],
+      "display": null
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        27,
+        3,
+        91
+      ],
+      "kingJames": [
+        [
+          27,
+          3,
+          24
+        ]
+      ],
+      "display": "Daniel 3:24"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        17,
+        10,
+        4
+      ],
+      "kingJames": [],
+      "display": null
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        9,
+        3,
+        21
+      ],
+      "kingJames": [
+        [
+          9,
+          3,
+          21
+        ],
+        [
+          9,
+          4,
+          1
+        ]
+      ],
+      "display": "1 Samuel 3:21 and 1 Samuel 4:1"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        43,
+        3,
+        16
+      ],
+      "kingJames": [
+        [
+          43,
+          3,
+          16
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        19,
+        1,
+        1
+      ],
+      "kingJames": [
+        [
+          19,
+          1,
+          1
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        19,
+        9,
+        22
+      ],
+      "kingJames": [
+        [
+          19,
+          10,
+          1
+        ]
+      ],
+      "display": "Psalm 10:1"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        19,
+        22,
+        1
+      ],
+      "kingJames": [
+        [
+          19,
+          23,
+          1
+        ]
+      ],
+      "display": "Psalm 23:1"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        19,
+        50,
+        3
+      ],
+      "kingJames": [
+        [
+          19,
+          51,
+          1
+        ]
+      ],
+      "display": "Psalm 51:1"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        19,
+        113,
+        9
+      ],
+      "kingJames": [
+        [
+          19,
+          115,
+          1
+        ]
+      ],
+      "display": "Psalm 115:1"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        19,
+        115,
+        1
+      ],
+      "kingJames": [
+        [
+          19,
+          116,
+          10
+        ]
+      ],
+      "display": "Psalm 116:10"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        19,
+        115,
+        2
+      ],
+      "kingJames": [
+        [
+          19,
+          116,
+          11
+        ]
+      ],
+      "display": "Psalm 116:11"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        19,
+        147,
+        1
+      ],
+      "kingJames": [
+        [
+          19,
+          147,
+          12
+        ]
+      ],
+      "display": "Psalm 147:12"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        19,
+        147,
+        2
+      ],
+      "kingJames": [
+        [
+          19,
+          147,
+          13
+        ]
+      ],
+      "display": "Psalm 147:13"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        19,
+        150,
+        1
+      ],
+      "kingJames": [
+        [
+          19,
+          150,
+          1
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        6,
+        9,
+        2
+      ],
+      "kingJames": [
+        [
+          6,
+          8,
+          30
+        ],
+        [
+          6,
+          8,
+          31
+        ],
+        [
+          6,
+          8,
+          32
+        ],
+        [
+          6,
+          8,
+          33
+        ],
+        [
+          6,
+          8,
+          34
+        ],
+        [
+          6,
+          8,
+          35
+        ],
+        [
+          6,
+          9,
+          2
+        ]
+      ],
+      "display": "Joshua 8:30–35 and Joshua 9:2"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        11,
+        12,
+        24
+      ],
+      "kingJames": [
+        [
+          11,
+          12,
+          24
+        ],
+        [
+          11,
+          14,
+          1
+        ],
+        [
+          11,
+          14,
+          2
+        ],
+        [
+          11,
+          14,
+          3
+        ],
+        [
+          11,
+          14,
+          4
+        ],
+        [
+          11,
+          14,
+          5
+        ],
+        [
+          11,
+          14,
+          6
+        ],
+        [
+          11,
+          14,
+          7
+        ],
+        [
+          11,
+          14,
+          8
+        ],
+        [
+          11,
+          14,
+          9
+        ],
+        [
+          11,
+          14,
+          10
+        ],
+        [
+          11,
+          14,
+          11
+        ],
+        [
+          11,
+          14,
+          12
+        ],
+        [
+          11,
+          14,
+          13
+        ],
+        [
+          11,
+          14,
+          14
+        ],
+        [
+          11,
+          14,
+          15
+        ],
+        [
+          11,
+          14,
+          16
+        ],
+        [
+          11,
+          14,
+          17
+        ],
+        [
+          11,
+          14,
+          18
+        ]
+      ],
+      "display": "1 Kings 12:24 and 1 Kings 14:1–18"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        20,
+        24,
+        22
+      ],
+      "kingJames": [
+        [
+          20,
+          24,
+          22
+        ],
+        [
+          20,
+          30,
+          1
+        ],
+        [
+          20,
+          30,
+          2
+        ],
+        [
+          20,
+          30,
+          3
+        ],
+        [
+          20,
+          30,
+          4
+        ],
+        [
+          20,
+          30,
+          5
+        ],
+        [
+          20,
+          30,
+          6
+        ],
+        [
+          20,
+          30,
+          7
+        ],
+        [
+          20,
+          30,
+          8
+        ],
+        [
+          20,
+          30,
+          9
+        ],
+        [
+          20,
+          30,
+          10
+        ],
+        [
+          20,
+          30,
+          11
+        ],
+        [
+          20,
+          30,
+          12
+        ],
+        [
+          20,
+          30,
+          13
+        ],
+        [
+          20,
+          30,
+          14
+        ]
+      ],
+      "display": "Proverbs 24:22 and Proverbs 30:1–14"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        24,
+        25,
+        15
+      ],
+      "kingJames": [
+        [
+          24,
+          49,
+          35
+        ]
+      ],
+      "display": "Jeremiah 49:35"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        24,
+        31,
+        1
+      ],
+      "kingJames": [
+        [
+          24,
+          48,
+          1
+        ]
+      ],
+      "display": "Jeremiah 48:1"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        24,
+        38,
+        31
+      ],
+      "kingJames": [
+        [
+          24,
+          31,
+          31
+        ]
+      ],
+      "display": "Jeremiah 31:31"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        29,
+        3,
+        1
+      ],
+      "kingJames": [
+        [
+          29,
+          2,
+          28
+        ]
+      ],
+      "display": "Joel 2:28"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        29,
+        4,
+        1
+      ],
+      "kingJames": [
+        [
+          29,
+          3,
+          1
+        ]
+      ],
+      "display": "Joel 3:1"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        39,
+        3,
+        19
+      ],
+      "kingJames": [
+        [
+          39,
+          4,
+          1
+        ]
+      ],
+      "display": "Malachi 4:1"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        45,
+        3,
+        28
+      ],
+      "kingJames": [
+        [
+          45,
+          3,
+          28
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        1,
+        1,
+        1
+      ],
+      "kingJames": [
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "display": null
     }
   ],
   "kingJames": [
@@ -922,6 +1819,323 @@
         11
       ],
       "here": []
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        3,
+        1
+      ],
+      "here": [
+        [
+          19,
+          3,
+          2
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        10,
+        1
+      ],
+      "here": [
+        [
+          19,
+          9,
+          22
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        23,
+        1
+      ],
+      "here": [
+        [
+          19,
+          22,
+          1
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        51,
+        1
+      ],
+      "here": [
+        [
+          19,
+          50,
+          3
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        114,
+        1
+      ],
+      "here": [
+        [
+          19,
+          113,
+          1
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        115,
+        1
+      ],
+      "here": [
+        [
+          19,
+          113,
+          9
+        ],
+        [
+          19,
+          113,
+          10
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        116,
+        9
+      ],
+      "here": [
+        [
+          19,
+          114,
+          9
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        116,
+        10
+      ],
+      "here": [
+        [
+          19,
+          115,
+          1
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        147,
+        11
+      ],
+      "here": [
+        [
+          19,
+          146,
+          11
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        19,
+        147,
+        12
+      ],
+      "here": [
+        [
+          19,
+          147,
+          1
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "verse": [
+        27,
+        3,
+        24
+      ],
+      "here": [
+        [
+          27,
+          3,
+          91
+        ]
+      ]
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        19,
+        23,
+        1
+      ],
+      "here": [
+        [
+          19,
+          22,
+          1
+        ]
+      ]
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        19,
+        115,
+        1
+      ],
+      "here": [
+        [
+          19,
+          113,
+          9
+        ]
+      ]
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        19,
+        116,
+        10
+      ],
+      "here": [
+        [
+          19,
+          115,
+          1
+        ]
+      ]
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        19,
+        147,
+        12
+      ],
+      "here": [
+        [
+          19,
+          147,
+          1
+        ]
+      ]
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        24,
+        31,
+        31
+      ],
+      "here": [
+        [
+          24,
+          38,
+          31
+        ]
+      ]
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        24,
+        33,
+        14
+      ],
+      "here": []
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        29,
+        2,
+        28
+      ],
+      "here": [
+        [
+          29,
+          3,
+          1
+        ]
+      ]
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        6,
+        8,
+        30
+      ],
+      "here": [
+        [
+          6,
+          9,
+          2
+        ]
+      ]
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        20,
+        30,
+        5
+      ],
+      "here": [
+        [
+          20,
+          24,
+          22
+        ]
+      ]
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        27,
+        3,
+        24
+      ],
+      "here": []
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "verse": [
+        45,
+        3,
+        28
+      ],
+      "here": []
     }
   ],
   "references": [
@@ -1024,6 +2238,136 @@
       "bible": "the-holy-bible-geneva-bible-1599",
       "reference": "Job 40",
       "here": "Job 40"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "reference": "Psalm 9:1-20",
+      "here": "Psalm 9:2–21"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "reference": "Psalm 10:1",
+      "here": "Psalm 9:22"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "reference": "Psalm 23:1-6",
+      "here": "Psalm 22:1–6"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "reference": "Psalm 51:10-12",
+      "here": "Psalm 50:12–14"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "reference": "Psalm 54:1-7",
+      "here": "Psalm 53:3–9"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "reference": "Psalm 114:1-115:3",
+      "here": "Psalm 113:1–11"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "reference": "Psalm 116:8-11",
+      "here": "Psalms 114:8–115:2"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "reference": "Psalm 147:1-20",
+      "here": "Psalms 146:1–147:9"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "reference": "Psalm 32:11-33:1",
+      "here": "Psalms 31:11–32:1"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "reference": "Daniel 3:19-25",
+      "here": "Daniel 3:19–92"
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "reference": "Song of Solomon 1:1",
+      "here": null
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "reference": "Romans 3:28",
+      "here": "Romans 3:28"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Psalm 23:1-6",
+      "here": "Psalm 22:1–6"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Psalm 116:1-19",
+      "here": "Psalms 114:1–115:10"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Psalm 22:1",
+      "here": "Psalm 21:2"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Joel 2:28-32",
+      "here": "Joel 3:1–5"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Joel 3:1-2",
+      "here": "Joel 4:1–2"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Jeremiah 31:31-34",
+      "here": "Jeremiah 38:31–34"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Jeremiah 33:14-16",
+      "here": null
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Exodus 36:36",
+      "here": "Exodus 37:4"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Exodus 38:9-19",
+      "here": "Exodus 37:7–17"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "1 Kings 14:5-18",
+      "here": "1 Kings 12:24"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Isaiah 9:1-2",
+      "here": "Isaiah 8:23–9:1"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Malachi 4:1-6",
+      "here": "Malachi 3:19–24"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Joshua 8:30-35",
+      "here": "Joshua 9:2"
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Romans 3:28",
+      "here": null
     }
   ]
 }
