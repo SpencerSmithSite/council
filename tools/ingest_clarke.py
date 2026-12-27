@@ -114,9 +114,13 @@ def plain(text, verses):
     text = re.sub(r"\b([1-3] )?([A-Z][a-z]{2})[a-z]+(?=\[\[[^|\]]*\|(\d)?\2 )", "", text)
     text = re.sub(r"(?<=[a-z0-9,;:.)])(?=\[\[)", " ", text)
     text = wiki.mend_references(wiki.unwiki(text), verses)
-    # Print has "See the note on Gen. vii. 11", "See on ver. 3" or only "See";
-    # whoever made the e-text wrote "See Clarke's note on" for all of them.
-    text = re.sub(r"(?i)\b(see) Clarke's note", r"\1 the note", text)
+    # Print has "See the note on Gen. vii. 11", "See on ver. 3" or only "See".
+    # Whoever made the e-text wrote "See Clarke's note on" or "See Clarke on"
+    # for them, and set "(note)" after 2,574 references, as the label of a link.
+    # The scans have none of the three.
+    text = re.sub(r"\bClarke's (?=notes?\b)", "the ", text)
+    text = re.sub(r"\b([Ss]ee) Clarke (?=on |at |below |farther |[1-3]?[A-Z][a-z]+ \d)", r"\1 ", text)
+    text = re.sub(r" *\(note\)", "", text)
     text = re.sub(r"\b([Ss]ee)\. (?=[1-3]?[A-Z][a-z]+ \d+:\d)", r"\1 ", text)
     for left_over, meant in LEFT_OVER:
         text = text.replace(left_over, meant)

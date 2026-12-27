@@ -1129,6 +1129,10 @@ More.""")
         ("Haggai 1:1-2", "Short.\n\nVerse 1. One.\n\nStill one.\n\n"
                          "Verse 2. Two - Hag 1:1, and See the note on Gen 1:3."),
         ("Haggai 2:3-4", "Verses 3-4. Last.")])
+    check("the e-text's own words go", ingest_clarke.plain(
+        "See <ref>[[x|Gen 1:3]]</ref> (note); see Clarke on [[x|Gen 1:4]] (note). More in "
+        "Clarke's note on [[x|Lev 6:23]] (note). See Dr. S. Clarke's Sermons.", verses),
+        "See Gen 1:3; see on Gen 1:4. More in the note on Lev 6:23. See Dr. S. Clarke's Sermons.")
     # Wikisource's page for Joshua is Judges over again.
     judges = "[[x|Jdg 1:1]] [[x|Jdg 2:3]] [[x|Jos 1:1]]"
     check("the book a page is on", [ingest_clarke.own_book(judges, b) for b in ("Jos", "Jdg")],

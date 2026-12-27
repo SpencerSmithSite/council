@@ -987,7 +987,8 @@ yet: `docs/handoff-2026-12-25-commentaries.md`.
   Wikisource: references rewritten from the Hebrew's numbering that lost their
   verse, some 400 runs of letters typed again backwards after a Hebrew word,
   Hebrew and Greek in the general introductions left in the codes of an old
-  font, and "See Clarke's note on" for the printed "See the note on".
+  font, "See Clarke's note on" for the printed "See the note on", and "(note)"
+  after 2,574 of Clarke's references, where print has nothing.
 
 #### John Gill's *Exposition*: refused for now, 2026-12-25
 
