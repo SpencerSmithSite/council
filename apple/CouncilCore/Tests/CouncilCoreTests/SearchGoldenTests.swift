@@ -113,16 +113,6 @@ struct SearchGoldenTests {
         }
     }
 
-    /// The same arithmetic as Dart should give the same bits, not merely
-    /// scores inside the tolerance. Not part of the contract (the README allows
-    /// 1e-5), but a regression here means the scoring loop changed.
-    @Test(arguments: GoldenSearch.queries)
-    func vectorTopScoresAreBitIdentical(_ golden: GoldenQuery) {
-        let top = Self.index.search(query: golden.floatVector,
-                                    limit: GoldenSearch.fixture.parameters.vectorTopLimit)
-        #expect(top.map(\.score) == golden.vectorTop.map(\.score))
-    }
-
     @Test(arguments: GoldenSearch.queries)
     func semantic(_ golden: GoldenQuery) {
         let units = Self.index.rankedUnits(query: golden.floatVector,

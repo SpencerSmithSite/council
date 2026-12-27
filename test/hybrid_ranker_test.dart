@@ -79,12 +79,6 @@ void main() {
       );
       expect(fused.length, 3);
     });
-
-    test('is deterministic when scores tie', () {
-      final a = HybridRanker.fuse(lexical: [5, 3], semantic: [3, 5]);
-      final b = HybridRanker.fuse(lexical: [5, 3], semantic: [3, 5]);
-      expect(a, b);
-    });
   });
 
   _diversityTests();

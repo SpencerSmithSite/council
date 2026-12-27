@@ -88,6 +88,8 @@ void main() {
   // against, and regenerating the fixture would only record the damage.
   group('segment invariants', () {
     for (final c in cases) {
+      // The golden checks empty output. There are no segment offsets to check.
+      if ((c['segments'] as List).isEmpty) continue;
       test(c['id'] as String, () {
         final content = c['content'] as String;
         final passage = segmentPassage(content);

@@ -2,70 +2,10 @@ import Foundation
 import Testing
 @testable import CouncilCore
 
-// Ports of test/app_version_test.dart, test/release_manifest_test.dart,
-// test/update_service_test.dart and the flow half of
-// test/update_sheet_test.dart. The golden fixture (UpdatesGoldenTests) covers
-// parsing exhaustively; these keep the Dart tests' reasons beside each check.
-
+// UpdatesGoldenTests checks the shared version, manifest and file-name cases.
 private func v(_ text: String) -> AppVersion { AppVersion(parsing: text)! }
 
 @Suite struct AppVersionTests {
-    @Test func readsTheDatePartsAndTheBuildCounter() {
-        let parsed = v("2026.8.2+7")
-        #expect(parsed.parts == [2026, 8, 2])
-        #expect(parsed.build == 7)
-        #expect(parsed.name == "2026.8.2")
-        #expect(parsed.description == "2026.8.2+7")
-    }
-
-    @Test func acceptsAReleaseTag() {
-        #expect(v("v2026.8.2") == v("2026.8.2"))
-    }
-
-    @Test func anExplicitBuildWinsOverOneSplicedIntoTheName() {
-        #expect(AppVersion(parsing: "2026.8.2+7", build: 9)?.build == 9)
-    }
-
-    @Test func returnsNilRatherThanThrowingOnAnythingUnreadable() {
-        for bad in ["", "   ", "nightly", "2026.x.2", "-1.0", "v"] {
-            #expect(AppVersion(parsing: bad) == nil, "\(bad)")
-        }
-        #expect(AppVersion(parsing: nil) == nil)
-    }
-
-    @Test func theTenthOfAMonthIsNewerThanTheSecond() {
-        // The trap being avoided: as strings, the tenth sorts before the second.
-        #expect("2026.8.2" > "2026.8.10")
-        #expect(v("2026.8.10") > v("2026.8.2"))
-    }
-
-    @Test func octoberIsNewerThanSeptember() {
-        #expect("2026.9.1" > "2026.10.1")
-        #expect(v("2026.10.1") > v("2026.9.1"))
-    }
-
-    @Test func aNewYearIsNewer() {
-        #expect(v("2027.1.5") > v("2026.12.31"))
-    }
-
-    @Test func aRebuildOfTheSameDayIsAnUpdate() {
-        #expect(v("2026.8.2+8") > v("2026.8.2+7"))
-    }
-
-    @Test func theDateOutranksTheBuildCounter() {
-        #expect(v("2026.8.3+1") > v("2026.8.2+99"))
-    }
-
-    @Test func missingPartsCountAsZero() {
-        #expect(v("2026.8") == v("2026.8.0"))
-        #expect(v("2026.8").hashValue == v("2026.8.0").hashValue)
-        #expect(v("2026.8.1") > v("2026.8"))
-    }
-
-    @Test func theSameVersionIsNotAnUpdate() {
-        #expect(!(v("2026.8.2+7") > v("2026.8.2+7")))
-    }
-
     @Test func theRunningBuildComesFromTheBundle() {
         // The test runner's bundle has no Council version: impossibly new, so
         // a broken bundle is never offered an update forever.
@@ -77,108 +17,9 @@ private func v(_ text: String) -> AppVersion { AppVersion(parsing: text)! }
 private final class BundleToken {}
 
 @Suite struct ReleaseManifestTests {
-    static let sha = "03e2015837e4fd29de353dc3db079af3bbdc1bccaf0c76a23b5c6697bbb5d485"
-
-    func manifest(macos: [String: Any]? = nil, extra: [String: Any] = [:]) -> Data {
-        var platforms: [String: Any] = [
-            "macos": macos ?? [
-                "kind": "download",
-                "url": "https://github.com/SpencerSmithSite/council/releases/download/v2026.8.2/Council-macos.dmg",
-                "bytes": 59_382_899,
-                "sha256": Self.sha,
-            ],
-        ]
-        platforms.merge(extra) { $1 }
-        return try! JSONSerialization.data(withJSONObject: [
-            "schema": 1, "version": "2026.8.2", "build": 7, "notes": "What changed.",
-            "url": "https://www.spencersmith.site/council/download.html", "platforms": platforms,
-        ] as [String: Any])
-    }
-
-    @Test func readsARelease() throws {
-        let m = try ReleaseManifest.parse(manifest())
-        #expect(m.version.name == "2026.8.2")
-        #expect(m.version.build == 7)
-        #expect(m.notes == "What changed.")
-        let mac = try #require(m.platforms["macos"])
-        #expect(mac.delivery == .download)
-        #expect(mac.bytes == 59_382_899)
-        #expect(mac.megabytes == 56)
-        #expect(mac.sha256 == Self.sha)
-        // The system decides what to do with a download by its extension.
-        #expect(mac.fileName == "Council-macos.dmg")
-    }
-
-    @Test func aStorePlatformNeedsNoSizeOrChecksum() throws {
-        let m = try ReleaseManifest.parse(manifest(extra: [
-            "ios": ["kind": "store", "url": "https://testflight.apple.com/join/JZ1k29YE"],
-        ]))
-        #expect(m.platforms["ios"]?.delivery == .store)
-        #expect(m.platforms["ios"]?.sha256 == nil)
-    }
-
-    @Test func aPlatformInheritsTheReleaseVersionOrOverridesIt() throws {
-        let m = try ReleaseManifest.parse(manifest(extra: [
-            "ios": ["kind": "store", "url": "https://testflight.apple.com/join/JZ1k29YE", "version": "2026.7.27"],
-        ]))
-        #expect(m.platforms["macos"]?.version.name == "2026.8.2")
-        // A store can lag behind the direct downloads.
-        #expect(m.platforms["ios"]?.version.name == "2026.7.27")
-    }
-
-    nonisolated(unsafe) static let rejected: [(String, [String: Any])] = [
-        ("no checksum", ["kind": "download", "url": "https://example.com/v2026.8.2/Council.dmg", "bytes": 100]),
-        ("a checksum that is not a sha256",
-         ["kind": "download", "url": "https://example.com/v2026.8.2/Council.dmg", "bytes": 100, "sha256": "deadbeef"]),
-        ("no size", ["kind": "download", "url": "https://example.com/v2026.8.2/Council.dmg", "sha256": sha]),
-        ("plain http", ["kind": "download", "url": "http://example.com/v2026.8.2/Council.dmg", "bytes": 100, "sha256": sha]),
-        ("an unknown delivery kind",
-         ["kind": "torrent", "url": "https://example.com/v2026.8.2/Council.dmg", "bytes": 100, "sha256": sha]),
-    ]
-
-    @Test(arguments: rejected.map(\.0))
-    func refusesAnythingItCannotVerify(_ why: String) {
-        let entry = Self.rejected.first { $0.0 == why }!.1
-        // The only platform was unusable, so there is no manifest.
-        #expect(throws: ReleaseManifestError.self) { try ReleaseManifest.parse(manifest(macos: entry)) }
-    }
-
-    @Test func anUnusablePlatformDoesNotTakeTheOthersDownWithIt() throws {
-        let m = try ReleaseManifest.parse(manifest(macos: Self.rejected[0].1, extra: [
-            "android": ["kind": "download", "url": "https://example.com/Council-android.apk",
-                        "bytes": 59_382_899, "sha256": Self.sha],
-        ]))
-        #expect(m.platforms["macos"] == nil)
-        #expect(m.platforms["android"] != nil)
-    }
-
-    @Test func aManifestWithNoVersionIsNotAManifest() {
-        let json = #"{"platforms":{"ios":{"kind":"store","url":"https://testflight.apple.com/join/x"}}}"#
+    @Test func aManifestWithNoUsablePlatformThrows() {
+        let json = #"{"version":"2026.8.2","build":7,"platforms":{"macos":{"kind":"download","url":"https://example.com/Council.dmg","bytes":100}}}"#
         #expect(throws: ReleaseManifestError.self) { try ReleaseManifest.parse(Data(json.utf8)) }
-    }
-
-    @Test func theChecksumIsMatchedCaseInsensitivelyButStoredLowerCase() throws {
-        let m = try ReleaseManifest.parse(manifest(macos: [
-            "kind": "download", "url": "https://example.com/Council.dmg", "bytes": 100, "sha256": Self.sha.uppercased(),
-        ]))
-        #expect(m.platforms["macos"]?.sha256 == Self.sha)
-    }
-
-    @Test func theFileNameIsASingleHarmlessPathComponent() {
-        func name(_ url: String) -> String {
-            PlatformRelease(platform: "macos", delivery: .download, url: URL(string: url)!,
-                            version: AppVersion([2026, 8, 2], build: 7)).fileName
-        }
-        #expect(name("https://h/d/Council-2026.8.2.dmg") == "Council-2026.8.2.dmg")
-        // A percent-encoded traversal can't escape the staging directory.
-        let traversal = name("https://h/council/%2e%2e%2f%2e%2e%2fLibrary%2fLaunchAgents%2fx.plist")
-        #expect(!traversal.contains("/") && !traversal.contains(".."))
-        #expect(traversal == "x.plist")
-        #expect(!name("https://h/d/%2e%2e%5c%2e%2e%5cstartup%5cx.exe").contains("\\"))
-        #expect(name("https://h/d/%2e%2e") == "Council-update")
-        #expect(name("https://h/d/.hidden.dmg") == "hidden.dmg")
-        #expect(name("https://h") == "Council-update")
-        #expect(name("https://h/d/") == "Council-update")
     }
 
     @Test func sizeText() {

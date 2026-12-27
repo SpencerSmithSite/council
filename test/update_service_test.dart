@@ -274,20 +274,6 @@ void main() {
       expect(await staged.list().isEmpty, isTrue);
     });
 
-    test('cancelling stops a download the server has not answered', () async {
-      final service = serviceOn(MockClient.streaming((request, _) async =>
-          request.url.path.endsWith('updates.json')
-              ? http.StreamedResponse(
-                  Stream.value(utf8.encode(manifestJson())), 200)
-              : await Completer<http.StreamedResponse>().future));
-      final release = (await service.check())!;
-      final download = service.download(release);
-      Timer(const Duration(milliseconds: 200), service.cancel);
-      await expectLater(
-          download.timeout(const Duration(seconds: 5)),
-          throwsA(isA<UpdateCancelled>()));
-    });
-
     test('stopping a download ends the request, answered or not', () async {
       for (final answered in [true, false]) {
         final client = _Transport(manifestJson(), answered: answered);

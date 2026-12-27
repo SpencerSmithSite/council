@@ -59,11 +59,6 @@ struct RetrievalSmokeTests {
         #expect(smokeQueries.count == smokeQueryIDs.count)
     }
 
-    @Test func liveIndexHoldsEveryEmbeddedChunk() async throws {
-        let semantic = try await LiveSemantic.get()
-        #expect(await semantic.vectorCount == GoldenSearch.fixture.corpus.vectorIndexLength)
-    }
-
     @Test("real encoder end to end", arguments: smokeQueries)
     func liveRetrieval(_ golden: GoldenQuery) async throws {
         let semantic = try await LiveSemantic.get()

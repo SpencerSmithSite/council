@@ -78,6 +78,9 @@ void main() {
   // Properties of the code rather than of the fixture.
   group('speech invariants', () {
     for (final input in inputs) {
+      // Headings have no highlighted range, and the golden checks their output.
+      final utterances = recorded[input['id']] ?? const [];
+      if (!utterances.any((u) => (u as List).first != null)) continue;
       test(input['id'] as String, () {
         final content = input['content'] as String;
         final script = speechScript(

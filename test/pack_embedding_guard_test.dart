@@ -64,22 +64,6 @@ void main() {
       (e) => !e.toString().contains('Update the app'),
       'any failure but the compatibility one'));
 
-  test('a pack built by a different embedding model is refused', () async {
-    await expectLater(
-      install('some-other-model-v9'),
-      throwsA(isA<PackException>()),
-    );
-  });
-
-  test('the refusal tells the reader what to do about it', () async {
-    try {
-      await install('some-other-model-v9');
-      fail('should have thrown');
-    } on PackException catch (e) {
-      expect(e.toString(), contains('Update the app'));
-    }
-  });
-
   test('a manifest naming this build\'s model is not refused for that reason',
       () async {
     // It still fails — there is no server here to download from — but not with

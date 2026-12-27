@@ -114,15 +114,18 @@ void main() {
     }
   });
 
-  // Properties of the Dart code rather than of the fixture.
   group('anchor invariants', () {
     for (final c in cases) {
+      final annotations =
+          (c['annotations'] as List).cast<Map<String, dynamic>>();
+      // The golden already detects an unexpected move. The second look
+      // only has something to assert for cases with a recorded move.
+      if (!annotations.any((a) => a['result'] is List)) continue;
       test(c['id'] as String, () {
         final content = c['content'] as String;
         final passage = segmentPassage(content);
         final anchors = PassageAnchors(passage, content);
-        for (final a
-            in (c['annotations'] as List).cast<Map<String, dynamic>>()) {
+        for (final a in annotations) {
           final start = a['start'] as int;
           final end = a['end'] as int;
           final quote = a['quote'] as String?;

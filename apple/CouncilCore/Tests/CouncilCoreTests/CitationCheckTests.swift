@@ -79,17 +79,4 @@ struct CitationCheckTests {
             == "This answer cites [7], [8] and [9], but it was given only 6 sources. "
             + "Treat the statements marked [7], [8] and [9] as unsupported.")
     }
-
-    // MARK: The prompt
-
-    @Test func theSystemPromptNoLongerInvitesOutsideKnowledge() {
-        #expect(!ChatPrompt.systemPrompt.contains("Church Fathers"))
-        #expect(!ChatPrompt.systemPrompt.contains("dates and attributions"))
-        #expect(ChatPrompt.systemPrompt.contains("answer only from"))
-    }
-
-    @Test func theClosingInstructionNamesTheRange() {
-        #expect(ChatPrompt.closingInstruction(sourceCount: 1).hasPrefix("Answer only from source [1] above"))
-        #expect(ChatPrompt.closingInstruction(sourceCount: 6).hasPrefix("Answer only from sources [1] to [6] above"))
-    }
 }

@@ -64,6 +64,9 @@ void main() {
     for (final c in comparisons) {
       test('compare ${c['a']} with ${c['b']}', () {
         expect(_comparison(c), c);
+        final a = AppVersion.tryParse(c['a'] as String)!;
+        final b = AppVersion.tryParse(c['b'] as String)!;
+        expect(a > b, (c['order'] as int) > 0);
       });
     }
     for (final f in fileNames) {

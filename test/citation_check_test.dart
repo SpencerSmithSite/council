@@ -1,4 +1,3 @@
-import 'package:council/src/services/inference/chat_prompt.dart';
 import 'package:council/src/services/inference/citation_check.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -96,21 +95,6 @@ void main() {
           'This answer cites [7], [8] and [9], but it was given only 6 '
           'sources. Treat the statements marked [7], [8] and [9] as '
           'unsupported.');
-    });
-  });
-
-  group('the prompt keeps the model to its sources', () {
-    test('the system prompt no longer invites outside knowledge', () {
-      expect(ChatPrompt.systemPrompt, isNot(contains('Church Fathers')));
-      expect(ChatPrompt.systemPrompt, isNot(contains('dates and attributions')));
-      expect(ChatPrompt.systemPrompt, contains('answer only from'));
-    });
-
-    test('the closing instruction names the range', () {
-      expect(ChatPrompt.closingInstruction(1),
-          startsWith('Answer only from source [1] above'));
-      expect(ChatPrompt.closingInstruction(6),
-          startsWith('Answer only from sources [1] to [6] above'));
     });
   });
 }

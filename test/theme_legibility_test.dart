@@ -33,12 +33,8 @@ void main() {
   };
 
   final platform = <String, AppPalette>{
-    'Apple (dark)': applePalette(Brightness.dark),
-    'Apple (light)': applePalette(Brightness.light),
     'Fluent (dark)': fluentPalette(Brightness.dark),
     'Fluent (light)': fluentPalette(Brightness.light),
-    'Material (dark)': materialPalette(Brightness.dark),
-    'Material (light)': materialPalette(Brightness.light),
   };
 
   group('a separator is visible against what it divides', () {
@@ -103,11 +99,11 @@ void main() {
   group('platform palettes are left as the platform defines them', () {
     // Deliberately exempt from the floors above. Windows draws its own card
     // stroke at 1.19:1; matching what the OS actually draws is the entire
-    // objective of these three, and a floor that overrode it would make the app
-    // look less native rather than more.
+    // objective of the Fluent palette, and a floor that overrode it would make the app
+    // look less native. The Apple roles are covered by the palette golden,
+    // and Material takes both values directly from its generated ColorScheme.
     platform.forEach((name, palette) {
       test(name, () {
-        expect(palette.separator, isNotNull);
         expect(contrastRatio(palette.secondaryLabel, palette.scheme.surface),
             greaterThan(1.0),
             reason: 'a sanity check only — these values are transcriptions, '
