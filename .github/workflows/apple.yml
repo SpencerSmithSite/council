@@ -92,10 +92,10 @@ jobs:
       - name: Build for iOS Simulator
         run: >
           xcodebuild build
+          ARCHS=arm64
           -project apple/Council.xcodeproj -scheme Council
           -destination 'generic/platform=iOS Simulator'
           -derivedDataPath apple/.build/DerivedData
-          ARCHS=arm64
           CODE_SIGNING_ALLOWED=NO
 
       # A device build as well, because MLX's Metal kernels are compiled per
