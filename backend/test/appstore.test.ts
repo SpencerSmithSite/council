@@ -283,6 +283,134 @@ describe("App Store purchases", () => {
     }
   });
 
+  describe("while Apple reviews a build", () => {
+    const reviewing = (overrides = {}) => testEnvWith({ APPSTORE_REVIEW_BUILD: "16", APPSTORE_REVIEW_UNTIL: "2026-12-20", ...overrides });
+    /** A Sandbox purchase, and Apple's word on the build it was made in. */
+    const practice = (app: object = {}, tx: object = {}) => {
+      const appTransactionId = uid("app");
+      return {
+        tx: transaction({ environment: "Sandbox", appTransactionId, productId: "site.spencersmith.council.both.monthly", ...tx }),
+        app: { bundleId: "site.spencersmith.council", receiptType: "Sandbox", applicationVersion: "16", originalApplicationVersion: "1.0", appTransactionId, ...app },
+      };
+    };
+    const send = async (p: { tx: object; app?: object }, env = reviewing(), token?: string, by = deps) =>
+      call(by, "POST", "/v1/appstore/transactions", {
+        body: { signed_transaction: await signer.sign(p.tx), ...(p.app ? { signed_app_transaction: await signer.sign(p.app) } : {}) },
+        env,
+        token,
+      });
+    const plan = async (token: string, env: ReturnType<typeof testEnvWith>, by = deps) =>
+      (await call(by, "GET", "/v1/me", { token, env })).body.plan;
+    const kept = (tx: { originalTransactionId: string }) =>
+      env.DB.prepare("SELECT COUNT(*) AS n FROM subscriptions WHERE original_id = ?").bind(tx.originalTransactionId).first("n");
+
+    it("gives a plan to a purchase made in that build, and its renewals", async () => {
+      const p = practice({}, { expiresDate: clock.now + 5 * 60_000 });
+      const bought = await send(p);
+      expect(bought.status).toBe(200);
+      expect(bought.body.plan).toMatchObject({ ai: true, sync: true });
+      const question = { messages: [{ role: "user", content: "Who wrote Confessions?" }] };
+      expect((await call(deps, "POST", "/v1/ai/chat/completions", { body: question, token: bought.body.token, env: reviewing() })).status).toBe(200);
+      const renewed = await send({ ...p, tx: { ...p.tx, transactionId: "r1", expiresDate: clock.now + 10 * 60_000 } });
+      expect(Date.parse(renewed.body.plan.expires_at)).toBe(clock.now + 10 * 60_000);
+      // The plan goes with the reviewer into the account they sign in to.
+      const signedIn = await call(deps, "POST", "/v1/auth/apple", { body: { identity_token: `${uid("apple")}|r@example.com` }, token: bought.body.token, env: reviewing() });
+      expect(signedIn.body.plan).toMatchObject({ ai: true, sync: true });
+    });
+
+    it("still refuses every other practice purchase", async () => {
+      const refused: Record<string, { tx: any; app?: object }> = {
+        "a tester's build": practice({ applicationVersion: "15" }),
+        "a later build": practice({ applicationVersion: "17" }),
+        "a build that only begins the same": practice({ applicationVersion: "16.1" }),
+        "a first build that matches": practice({ applicationVersion: "15", originalApplicationVersion: "16" }),
+        "no build": practice({ applicationVersion: undefined }),
+        "the App Store's copy of the build": practice({ receiptType: "Production" }),
+        "another app": practice({ bundleId: "com.example.other" }),
+        "another Apple Account's app": practice({ appTransactionId: "someone-else" }),
+        "an app that names no account": practice({ appTransactionId: undefined }),
+        "neither naming an account": practice({ appTransactionId: undefined }, { appTransactionId: undefined }),
+        "Xcode's own environment": practice({}, { environment: "Xcode" }),
+        "no environment": practice({}, { environment: undefined }),
+        "no app transaction": { tx: practice().tx },
+      };
+      for (const [name, p] of Object.entries(refused)) {
+        const r = await send(p);
+        expect([r.status, r.body.error?.code], name).toEqual([400, "bad_transaction"]);
+        expect(await kept(p.tx), name).toBe(0);
+      }
+    });
+
+    it("refuses an app transaction Apple didn't sign, or that isn't one", async () => {
+      const p = practice();
+      const signed_transaction = await signer.sign(p.tx);
+      const other = await makeAppStoreSigner();
+      for (const signed_app_transaction of [await other.sign(p.app), "not.a.jws", signed_transaction]) {
+        const r = await call(deps, "POST", "/v1/appstore/transactions", { body: { signed_transaction, signed_app_transaction }, env: reviewing() });
+        expect(r.body.error?.code).toBe("bad_transaction");
+      }
+      const r = await call(deps, "POST", "/v1/appstore/transactions", { body: { signed_transaction, signed_app_transaction: 16 }, env: reviewing() });
+      expect(r.body.error?.code).toBe("bad_request");
+      expect(await kept(p.tx)).toBe(0);
+    });
+
+    it("is off as shipped, and unless both settings can be read", async () => {
+      const off = [
+        testEnvWith(),
+        reviewing({ APPSTORE_REVIEW_BUILD: "" }),
+        reviewing({ APPSTORE_REVIEW_BUILD: undefined }),
+        reviewing({ APPSTORE_REVIEW_UNTIL: "" }),
+        reviewing({ APPSTORE_REVIEW_UNTIL: undefined }),
+        reviewing({ APPSTORE_REVIEW_UNTIL: "soon" }),
+        reviewing({ APPSTORE_REVIEW_UNTIL: "2026-13-45" }),
+        reviewing({ APPSTORE_REVIEW_UNTIL: "2026-12-12" }),
+      ];
+      for (const settings of off) {
+        const p = practice();
+        expect((await send(p, settings)).body.error?.code, settings.APPSTORE_REVIEW_UNTIL).toBe("bad_transaction");
+        expect(await kept(p.tx)).toBe(0);
+      }
+      // No build set must not match an app that names none.
+      expect((await send(practice({ applicationVersion: "" }), reviewing({ APPSTORE_REVIEW_BUILD: "" }))).status).toBe(400);
+    });
+
+    it("ends what it gave when the review is turned off, moves on or runs out", async () => {
+      const p = practice();
+      const { token } = (await send(p)).body;
+      expect(await plan(token, reviewing())).toMatchObject({ ai: true, sync: true });
+      const none = { ai: false, sync: false, supporter: false, expires_at: null };
+      expect(await plan(token, testEnvWith())).toMatchObject(none);
+      expect(await plan(token, reviewing({ APPSTORE_REVIEW_BUILD: "17" }))).toMatchObject(none);
+      const at = (time: string) => makeDeps(signer.fingerprint, { now: Date.parse(time) }).deps;
+      expect(await plan(token, reviewing(), at("2026-12-20T23:59:59Z"))).toMatchObject({ ai: true });
+      expect(await plan(token, reviewing(), at("2026-12-21T00:00:00Z"))).toMatchObject(none);
+      const question = { messages: [{ role: "user", content: "Who wrote Confessions?" }] };
+      expect((await call(deps, "POST", "/v1/ai/chat/completions", { body: question, token })).status).toBe(402);
+      // The same reviewer, in the next build sent.
+      const next = await send({ tx: p.tx, app: { ...p.app, applicationVersion: "17" } }, reviewing({ APPSTORE_REVIEW_BUILD: "17" }));
+      expect(next.body.plan).toMatchObject({ ai: true, sync: true });
+    });
+
+    it("takes no practice purchase from a notice", async () => {
+      const { tx, app } = practice();
+      const signedPayload = await signer.sign({
+        notificationType: "SUBSCRIBED",
+        data: { bundleId: tx.bundleId, environment: "Sandbox", signedTransactionInfo: await signer.sign(tx), signedAppTransactionInfo: await signer.sign(app) },
+      });
+      expect((await call(deps, "POST", "/v1/appstore/notifications", { body: { signedPayload }, env: reviewing() })).status).toBe(400);
+      expect(await kept(tx)).toBe(0);
+    });
+
+    it("leaves real purchases as they were, with an app transaction or without", async () => {
+      const p = practice({ receiptType: "Production", applicationVersion: "15" }, { environment: "Production" });
+      const bought = await send(p);
+      expect(bought.body.plan).toMatchObject({ ai: true, sync: true });
+      expect((await send({ tx: transaction() })).body.plan.ai).toBe(true);
+      // It isn't tied to the review, so it stays when that ends.
+      expect(await plan(bought.body.token, testEnvWith())).toMatchObject({ ai: true, sync: true });
+    });
+  });
+
   it("ignores lapsed subscriptions", async () => {
     const r = await post(transaction({ expiresDate: clock.now - 1000 }));
     expect(r.body.plan.ai).toBe(false);
