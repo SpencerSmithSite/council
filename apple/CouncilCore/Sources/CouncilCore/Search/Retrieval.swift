@@ -444,7 +444,9 @@ public actor Retrieval {
         // did Aquinas say about Mary?" ranks passages about Mary by whoever
         // wrote most about her, and a question about the Council of Trent
         // returns Carthage and Nicaea.
-        let recognised = try await recogniser().recognise(query)
+        // Only the reader's own words name anybody, not a passage they pasted.
+        let pasted = try await pastedText(in: query, within: within)
+        let recognised = try await recogniser().recognise(pasted.own)
         let scope = within.map { Self.narrow(recognised, to: $0) } ?? recognised
 
         // Inside a scope, the words that named it are left out of the search:
@@ -599,20 +601,37 @@ public actor Retrieval {
             row.isAskedAbout = authorAnswers
             return (row: row, verses: passage.verseLines)
         }
+        // A passage the reader pasted is what the question is about in the
+        // same way (`PastedText`), and leads them all, unless it is one of
+        // those chapters. One that is the named author's own is an answer from
+        // them.
+        let quoted = pasted.passages.filter { !namedIDs.contains($0.id) }
+        let quotedIDs = Set(quoted.map(\.id))
+        func isTheirs(_ row: ContentUnitRow) -> Bool {
+            row.sourceId.map { scope.sourceIds.contains($0) } ?? false
+        }
+        func leading(_ row: ContentUnitRow, isAskedAbout: Bool = false) -> (row: ContentUnitRow, verses: String?) {
+            var row = row
+            row.isAskedAbout = isAskedAbout
+            return (row: row, verses: row.content)
+        }
         let others: [(row: ContentUnitRow, verses: String?)] = balanced
-            .filter { !namedIDs.contains($0.id) }
+            .filter { !namedIDs.contains($0.id) && !quotedIDs.contains($0.id) }
             .map { (row: $0, verses: nil) }
         let ordered: [(row: ContentUnitRow, verses: String?)]
         if authorAnswers {
-            ordered = others.isEmpty ? [] : verses + Array(others.prefix(limit))
+            let theirs = quoted.filter { isTheirs($0) }.map { leading($0) } + others
+            let askedAbout = quoted.filter { !isTheirs($0) }.map { leading($0, isAskedAbout: true) }
+            ordered = theirs.isEmpty ? [] : askedAbout + verses + Array(theirs.prefix(limit))
         } else {
-            ordered = Array((verses + others).prefix(limit))
+            ordered = Array((quoted.map { leading($0) } + verses + others).prefix(limit))
         }
 
         // Replace each unit's full text with the chunk that best matches the
         // query. A unit can be 162 KB; handing the model its first N
         // characters means the relevant passage is usually not in the window.
-        // A chapter cited by verse carries the verses instead.
+        // A chapter cited by verse carries the verses instead, and a pasted
+        // passage the part that was pasted.
         let chunked = try await withBestChunks(ordered.filter { $0.verses == nil }.map(\.row), query: query)
         var chunkedByID: [Int: ContentUnitRow] = [:]
         for row in chunked { chunkedByID[row.id] = row }
@@ -640,10 +659,70 @@ public actor Retrieval {
         )
     }
 
+    /// What `question` has pasted into it, and what is left of it to say whom it
+    /// asks (`PastedText`). Each passage's content is cut to where the pasted
+    /// words begin. `within` keeps the passages to the reader's choice, though
+    /// one outside it is still known for a pasted one.
+    private nonisolated func pastedText(in question: String, within: LibraryScope? = nil) async throws
+        -> (own: String, passages: [ContentUnitRow]) {
+        let probes = PastedText.probes(question)
+        var hits: [Int: Int] = [:]
+        var works: [Int: Int] = [:]
+        if !probes.isEmpty {
+            let found = try await database.read { db in
+                try probes.flatMap { probe in
+                    try Row.fetchAll(db, sql: """
+                        SELECT cu.id, cu.source_id
+                        FROM content_fts fts
+                        JOIN content_units cu ON fts.rowid = cu.id
+                        WHERE content_fts MATCH ?
+                        ORDER BY fts.rowid
+                        LIMIT 200
+                        """, arguments: [probe]).map { (id: $0["id"] as Int, work: $0["source_id"] as Int?) }
+                }
+            }
+            for (id, work) in found {
+                hits[id, default: 0] += 1
+                works[id] = work
+            }
+        }
+        let likeliest = hits.keys.sorted { a, b in
+            hits[a]! == hits[b]! ? a < b : hits[a]! > hits[b]!
+        }
+        let isWithin = { (id: Int) -> Bool in
+            guard let within else { return true }
+            guard let work = works[id] else { return false }
+            return within.sourceIds.contains(work)
+        }
+        let candidates = OrderedSet(likeliest.prefix(PastedText.maxCandidates)
+            + likeliest.filter(isWithin).prefix(PastedText.maxCandidates))
+
+        var rows: [Int: ContentUnitRow] = [:]
+        var covers: [Int: PastedCover] = [:]
+        for row in try await unitsByIds(candidates.elements) {
+            guard let cover = PastedText.cover(question, row.content) else { continue }
+            rows[row.id] = row
+            covers[row.id] = cover
+        }
+        let choose = { (isAllowed: (Int) -> Bool) -> [Int] in
+            PastedText.choose(covers.filter { isAllowed($0.key) }
+                .map { (id: $0.key, date: rows[$0.key]?.dateComposed, cover: $0.value) })
+        }
+        return (
+            own: PastedText.ownWords(question, choose { _ in true }.compactMap { covers[$0] }),
+            passages: choose(isWithin).compactMap { id in
+                guard let row = rows[id], let cover = covers[id] else { return nil }
+                let end = min(cover.end, cover.start + AskQuoteCheck.excerptLength)
+                return row.withContent(AskQuoteCheck.excerpt(
+                    row.content, QuoteMatch(.exact, range: cover.start..<end)))
+            }
+        )
+    }
+
     /// The authors a question named who have works on the device, and so the
     /// only ones `searchForRAG` answers it from.
     public func authorsAnswering(_ query: String) async throws -> [String] {
-        let named = try await recogniser().recognise(query)
+        let named = try await recogniser().recognise(pastedText(in: query).own)
         return try await holdsUnits(named.authorSourceIds) ? named.authors : []
     }
 

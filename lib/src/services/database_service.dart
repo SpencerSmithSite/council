@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
@@ -8,6 +9,9 @@ import 'package:sqflite/sqflite.dart';
 import 'search/entity_recogniser.dart';
 import 'search/hybrid_ranker.dart';
 import 'search/library_scope.dart';
+import 'search/ask_quote_check.dart';
+import 'search/pasted_text.dart';
+import 'search/quote_check.dart';
 import 'search/semantic_search.dart';
 import 'search/search_spelling.dart';
 import 'search/spelling_index.dart';
@@ -661,7 +665,7 @@ class DatabaseService {
   /// The authors a question named who have works on the device, and so the only
   /// ones [searchForRAG] answers it from.
   Future<List<String>> authorsAnswering(String query) async {
-    final named = (await recogniser).recognise(query);
+    final named = (await recogniser).recognise((await _pastedIn(query)).own);
     return await _holdsUnits(named.authorSourceIds) ? named.authors : const [];
   }
 
@@ -694,7 +698,9 @@ class DatabaseService {
     // rather than another term to match. Without this, "what did Aquinas say
     // about Mary?" ranks passages about Mary by whoever wrote most about her,
     // and a question about the Council of Trent returns Carthage and Nicaea.
-    final recognised = (await recogniser).recognise(query);
+    // Only the reader's own words name anybody, not a passage they pasted.
+    final pasted = await _pastedIn(query, within);
+    final recognised = (await recogniser).recognise(pasted.own);
     final scope = within == null ? recognised : narrow(recognised, within);
 
     // Inside a scope, the words that named it are left out of the search:
@@ -833,14 +839,33 @@ class DatabaseService {
     // and the verse is what they are about: it comes as well as them and
     // marked [askedAbout], never in the place of one, and it is no answer when
     // there are none.
+    //
+    // A passage the reader pasted is what the question is about in the same way
+    // ([PastedText]), and leads them all, unless it is one of those chapters.
+    // One that is the named author's own is an answer from them.
     final namedIds = {for (final passage in named) passage.unitId};
+    final quoted = [
+      for (final passage in pasted.passages)
+        if (!namedIds.contains(passage.row['id'])) passage,
+    ];
+    final quotedIds = {for (final passage in quoted) passage.row['id']};
     final others = [
       for (final row in balanced)
-        if (!namedIds.contains(row['id'])) row,
+        if (!namedIds.contains(row['id']) && !quotedIds.contains(row['id']))
+          row,
     ];
+    bool isTheirs(_PastedPassage passage) =>
+        scope.sourceIds.contains(passage.row['source_id']);
+    final theirs = [...quoted.where(isTheirs), ...others];
     final ordered = authorAnswers
-        ? [if (others.isNotEmpty) ...named, ...others.take(limit)]
-        : [...named, ...others].take(limit);
+        ? [
+            if (theirs.isNotEmpty) ...[
+              ...quoted.where((passage) => !isTheirs(passage)),
+              ...named,
+            ],
+            ...theirs.take(limit),
+          ]
+        : [...quoted, ...named, ...others].take(limit);
 
     // Replace each unit's full text with the chunk that best matches the
     // query. A unit can be 162 KB; handing the model its first N characters
@@ -853,13 +878,81 @@ class DatabaseService {
             'content': item.verseLines ?? await _bestChunkText(item.row, query),
             if (authorAnswers) askedAbout: true,
           }
+        else if (item is _PastedPassage)
+          {
+            ...item.row,
+            'content': item.excerpt,
+            if (authorAnswers && !isTheirs(item)) askedAbout: true,
+          }
         else if (item is Map<String, dynamic>)
           {...item, 'content': await _bestChunkText(item, query)},
     ];
   }
 
-  /// Set on a passage of Scripture that the question asks a named author about:
-  /// it is there to be read, and is not one of the author's.
+  /// What [question] has pasted into it, and what is left of it to say whom it
+  /// asks ([PastedText]). [within] keeps the passages to the reader's choice,
+  /// though one outside it is still known for a pasted one.
+  Future<({String own, List<_PastedPassage> passages})> _pastedIn(
+      String question, [LibraryScope? within]) async {
+    final hits = <int, int>{};
+    final works = <int, int?>{};
+    for (final probe in PastedText.probes(question)) {
+      for (final row in await database.rawQuery(_pastedSql, [probe])) {
+        final id = row['id'] as int;
+        hits[id] = (hits[id] ?? 0) + 1;
+        works[id] = row['source_id'] as int?;
+      }
+    }
+    final likeliest = hits.keys.toList()
+      ..sort((a, b) {
+        final more = hits[b]!.compareTo(hits[a]!);
+        return more != 0 ? more : a.compareTo(b);
+      });
+    bool isWithin(int id) =>
+        within == null || within.sourceIds.contains(works[id]);
+
+    final rows = <int, Map<String, dynamic>>{};
+    final covers = <int, PastedCover>{};
+    for (final row in await _unitsByIds({
+      ...likeliest.take(PastedText.maxCandidates),
+      ...likeliest.where(isWithin).take(PastedText.maxCandidates),
+    }.toList())) {
+      final cover =
+          PastedText.cover(question, row['content'] as String? ?? '');
+      if (cover == null) continue;
+      rows[row['id'] as int] = row;
+      covers[row['id'] as int] = cover;
+    }
+    List<int> choose(bool Function(int id) isAllowed) => PastedText.choose([
+          for (final MapEntry(key: id, value: cover) in covers.entries)
+            if (isAllowed(id))
+              (
+                id: id,
+                date: rows[id]!['date_composed'] as String?,
+                cover: cover,
+              ),
+        ]);
+    return (
+      own: PastedText.ownWords(
+          question, [for (final id in choose((_) => true)) covers[id]!]),
+      passages: [
+        for (final id in choose(isWithin)) _PastedPassage(rows[id]!, covers[id]!),
+      ],
+    );
+  }
+
+  static const String _pastedSql = '''
+      SELECT cu.id, cu.source_id
+      FROM content_fts fts
+      JOIN content_units cu ON fts.rowid = cu.id
+      WHERE content_fts MATCH ?
+      ORDER BY fts.rowid
+      LIMIT 200
+    ''';
+
+  /// Set on a passage that the question asks a named author about, one of
+  /// Scripture or one pasted into it: it is there to be read, and is not one of
+  /// the author's.
   static const String askedAbout = 'asked_about';
 
   /// The most passages of Scripture a question may put ahead of retrieval.
@@ -1316,4 +1409,20 @@ class DatabaseService {
     await _database?.close();
     _database = null;
   }
+}
+
+/// A passage that a question has pasted into it, or part of it.
+class _PastedPassage {
+  _PastedPassage(this.row, this.cover);
+
+  final Map<String, dynamic> row;
+  final PastedCover cover;
+
+  /// The passage from where the pasted words begin.
+  String get excerpt => AskQuoteCheck.excerpt(
+      row['content'] as String? ?? '',
+      QuoteMatch(QuoteMatchKind.exact,
+          start: cover.start,
+          end: math.min(
+              cover.end, cover.start + AskQuoteCheck.excerptLength)));
 }

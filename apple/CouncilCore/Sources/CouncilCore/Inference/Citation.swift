@@ -18,7 +18,7 @@ public struct Citation: Sendable, Hashable {
     public let tradition: String?
     /// Where the text came from, when the corpus records it.
     public let sourceURL: String?
-    /// Whether this is the Scripture the question asks a named author about,
+    /// Whether this is what the question asks a named author about,
     /// rather than one of the author's passages: labelled so, and never read
     /// as what the author says (`ContentUnitRow.isAskedAbout`).
     public let askedAbout: Bool
