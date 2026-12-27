@@ -964,23 +964,58 @@ class DatabaseService {
     }
     return (
       passages: {for (final r in references) r.display}.toList(),
-      bibles: [for (final title in here) EntityRecogniser.bibleName(title)],
+      bibles: [for (final b in here) EntityRecogniser.bibleName(b.title)],
     );
   }
 
-  /// The titles of the Bibles [named], inside [within] when the reader chose
-  /// one, that have text on the device.
-  Future<List<String>> _onDevice(List<int> named, LibraryScope? within) async {
-    final titles = <String>[];
+  /// What [query] asks for that some Bible it names hasn't got, whatever else
+  /// answers it: "John 3:16 and Romans 3:28 in Webster's Bible" where it has only
+  /// the one, or "Romans 3:28 in the King James and the Septuagint". Passages
+  /// that the same Bibles lack are together.
+  Future<List<({List<String> passages, List<String> bibles})>> passagesLacking(
+      String query, {LibraryScope? within}) async {
+    final references = ScriptureReference.findAll(query);
+    if (references.isEmpty) return const [];
+    final named = (await recogniser).recognise(query).bibles;
+    final here = await _onDevice(named, within);
+    if (here.isEmpty) return const [];
+    final isMixed = _isMixed(await _biblesFor(named, within));
+    final lacking = <({List<String> passages, List<String> bibles})>[];
+    final seen = <String>{};
+    for (final reference in references) {
+      if (!seen.add(reference.display)) continue;
+      final bibles = [
+        for (final b in here)
+          if ((await _passagesInOne(b.slug, reference, isMixed: isMixed)).isEmpty)
+            EntityRecogniser.bibleName(b.title),
+      ];
+      if (bibles.isEmpty) continue;
+      final same = lacking.where((l) => listEquals(l.bibles, bibles)).firstOrNull;
+      if (same != null) {
+        same.passages.add(reference.display);
+      } else {
+        lacking.add((passages: [reference.display], bibles: bibles));
+      }
+    }
+    return lacking;
+  }
+
+  /// The Bibles [named], inside [within] when the reader chose one, that have
+  /// text on the device.
+  Future<List<({String slug, String title})>> _onDevice(
+      List<int> named, LibraryScope? within) async {
+    final bibles = <({String slug, String title})>[];
     for (final id in named) {
       if (within != null && !within.sourceIds.contains(id)) continue;
       final rows = await database.rawQuery(
-          'SELECT title FROM sources WHERE id = ? AND EXISTS '
+          'SELECT slug, title FROM sources WHERE id = ? AND EXISTS '
           '(SELECT 1 FROM content_units WHERE source_id = sources.id)',
           [id]);
-      if (rows.isNotEmpty) titles.add(rows.first['title'] as String);
+      for (final row in rows) {
+        bibles.add((slug: row['slug'] as String, title: row['title'] as String));
+      }
     }
-    return titles;
+    return bibles;
   }
 
   /// Whether a passage that isn't in the Bibles it is looked up in is taken from
@@ -1027,18 +1062,31 @@ class DatabaseService {
   Future<List<ScripturePassage>> _passagesIn(
       List<String> bibles, ScriptureReference reference,
       {required bool orKingJames}) async {
-    // Side by side, the same psalm rather than the same number.
-    final isMixed = bibles.any(greekNumberedBibles.contains) &&
-        !bibles.every(greekNumberedBibles.contains);
+    final isMixed = _isMixed(bibles);
     final found = <ScripturePassage>[
       for (final slug in bibles)
-        if (isMixed && greekNumberedBibles.contains(slug))
-          ...await _greekPassages(reference, slug)
-        else if (await scripturePassage(reference, slug) case final passage?)
-          passage,
+        ...await _passagesInOne(slug, reference, isMixed: isMixed),
     ];
     if (found.isNotEmpty || !orKingJames) return found;
     final passage = await scripturePassage(reference);
+    return [if (passage != null) passage];
+  }
+
+  /// Whether [bibles] number the Psalms differently from each other. Side by
+  /// side, they show the same psalm rather than the same number.
+  static bool _isMixed(List<String> bibles) =>
+      bibles.any(greekNumberedBibles.contains) &&
+      !bibles.every(greekNumberedBibles.contains);
+
+  /// [reference] in the Bible whose slug is [slug], beside others when
+  /// [isMixed] ([_isMixed]). Empty where it hasn't got it.
+  Future<List<ScripturePassage>> _passagesInOne(
+      String slug, ScriptureReference reference,
+      {required bool isMixed}) async {
+    if (isMixed && greekNumberedBibles.contains(slug)) {
+      return _greekPassages(reference, slug);
+    }
+    final passage = await scripturePassage(reference, slug);
     return [if (passage != null) passage];
   }
 

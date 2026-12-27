@@ -338,6 +338,39 @@ void main() {
         ];
       }))!;
 
+  testWidgets('a passage that the Bible named hasn\'t got is said not to be '
+      'there, ahead of the answer about the other', (tester) async {
+    await tester.runAsync(() async {
+      await corpus.execute('ALTER TABLE sources ADD COLUMN slug TEXT');
+      await corpus.insert('sources', {
+        'id': 1803,
+        'slug': 'the-holy-bible-webster-s-revision',
+        'title': "The Holy Bible: Webster's Revision",
+      });
+      await corpus.insert('content_units', {
+        'id': 91,
+        'source_id': 1803,
+        'sequence': 1,
+        'title': 'Romans 3',
+        'content': '28. Therefore we conclude, that a man is justified.',
+      });
+      await corpus.rawInsert(
+          'INSERT INTO content_fts(content_fts) VALUES (?)', ['rebuild']);
+    });
+    await show(tester);
+    await ask(tester,
+        "What does Webster's Bible say in John 3:16 and Romans 3:28?");
+    tokens.add('It speaks of faith.');
+    await settle(tester);
+    await tester.runAsync(tokens.close);
+    await settle(tester);
+
+    expect((await storedThreads(tester)).single.skip(1), [
+      "I couldn't find John 3:16 in Webster's Revision.",
+      'It speaks of faith.',
+    ]);
+  });
+
   testWidgets('Stop before the answer begins keeps the question from being '
       'sent', (tester) async {
     tokens.stream.listen(null); // tearDown's close() waits for a listener.

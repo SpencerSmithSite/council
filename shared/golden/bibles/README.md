@@ -13,7 +13,7 @@ Swift side is `NamedBible`, `PsalmNumbering` and the same functions of
 | Field | Meaning |
 |---|---|
 | `sources`, `units` | A small library: the ten English Bibles with a few chapters each, and two other works. The Bibles' words are their own, from the bundled King James and the units files in `tools/data/`; most chapters hold only the verses that the cases need, and the Psalms are whole, because their verses are counted. |
-| `ask` | A question to Ask, and `within`, the id of the work the reader chose to keep to, if any. `bibles` is `RecognisedEntities.bibles`, in the question's order; `sourceIds` what the answer is kept to, ascending; `words` what is searched for (`scopedTerms`); `passages` what leads the passages. |
+| `ask` | A question to Ask, and `within`, the id of the work the reader chose to keep to, if any. `bibles` is `RecognisedEntities.bibles`, in the question's order; `sourceIds` what the answer is kept to, ascending; `words` what is searched for (`scopedTerms`); `passages` what leads the passages; `lacking` what Ask says that a Bible named hasn't got, or nothing. |
 | `search` | What is typed into Search, and the passage it goes straight to, or `null` when it is searched for as words. |
 | `pin` | A question being typed, and the passage that its first reference pins. |
 

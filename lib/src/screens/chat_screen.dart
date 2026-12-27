@@ -583,6 +583,12 @@ class ChatScreenState extends State<ChatScreen> {
         return;
       }
 
+      // A passage that a Bible named hasn't got is said not to be there, though
+      // the rest of the question is answered.
+      final lacking = ChatPrompt.passagesLacking(
+          await _databaseService.passagesLacking(text, within: within));
+      if (!waiting()) return;
+
       // Each labelled Exact or Close when it holds the question's quotation,
       // and the verdict on it carried by the first.
       final sources = Citation.labelled(
@@ -592,6 +598,7 @@ class ChatScreenState extends State<ChatScreen> {
       if (backend is RetrievalOnlyBackend) {
         _addAssistantMessage(
           conversation,
+          '${lacking.isEmpty ? '' : '$lacking\n\n'}'
           'Search-only mode is on, so no answer is generated. '
           'These ${sources.length} passages matched your question:',
           citations: sources,
@@ -607,6 +614,7 @@ class ChatScreenState extends State<ChatScreen> {
         return;
       }
 
+      if (lacking.isNotEmpty) _addAssistantMessage(conversation, lacking);
       await _streamAnswer(backend, conversation, text, passages, sources);
     } catch (e) {
       if (waiting()) _addAssistantMessage(conversation, _friendlyError(e));

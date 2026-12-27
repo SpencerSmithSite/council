@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:council/src/services/database_service.dart';
+import 'package:council/src/services/inference/chat_prompt.dart';
 import 'package:council/src/services/scripture_reference.dart';
 import 'package:council/src/services/search/library_scope.dart';
 
@@ -102,6 +103,8 @@ void main() {
       check(c, {
         ...named(query),
         'passages': [for (final p in passages) encode(p)],
+        'lacking': ChatPrompt.passagesLacking(
+            await db.passagesLacking(query, within: scope(c['within']))),
       });
       // However the reader's phone types the apostrophe.
       expect(named(query.replaceAll("'", '\u2019')), named(query));

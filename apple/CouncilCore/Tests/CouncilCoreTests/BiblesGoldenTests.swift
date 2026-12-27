@@ -45,6 +45,7 @@ private struct GoldenBibles: Decodable {
             let sourceIds: [Int]
             let words: [String]
             let passages: [Passage]
+            let lacking: String
         }
 
         let query: String
@@ -131,6 +132,8 @@ private struct GoldenBibles: Decodable {
         for ask in golden.ask {
             let passages = try await retrieval.namedScripture(ask.query, within: golden.scope(ask.within))
             #expect(passages.map(GoldenBibles.Passage.init) == ask.expected.passages, "\(ask.query)")
+            let lacking = try await retrieval.passagesLacking(ask.query, within: golden.scope(ask.within))
+            #expect(ChatText.passagesLacking(lacking) == ask.expected.lacking, "\(ask.query)")
         }
     }
 
