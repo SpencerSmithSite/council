@@ -257,7 +257,7 @@ class ChatScreenState extends State<ChatScreen> {
     if (!mounted) return;
     if (passage == null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('${reference.display} isn\'t in the library.'),
+        content: Text("Couldn't find ${reference.display}."),
         duration: const Duration(seconds: 2),
       ));
       return;
@@ -549,6 +549,16 @@ class ChatScreenState extends State<ChatScreen> {
       // The selected passage leads, ahead of anything retrieval found. See
       // ChatPrompt.passagesFor.
       final passages = ChatPrompt.passagesFor(quote.retrieved, pinned: pinned);
+
+      final absent = passages.isEmpty
+          ? await _databaseService.passageNotFound(text, within: within)
+          : null;
+      if (!waiting()) return;
+      if (absent != null) {
+        _addAssistantMessage(conversation,
+            ChatPrompt.passageNotFound(absent.passages, absent.bibles));
+        return;
+      }
 
       if (passages.isEmpty) {
         final named = within == null

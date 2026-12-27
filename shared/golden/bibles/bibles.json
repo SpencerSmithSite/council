@@ -1275,13 +1275,7 @@
     "words": [
      "Romans"
     ],
-    "passages": [
-     {
-      "unit": 1001,
-      "reference": "Romans 3:28",
-      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
-     }
-    ]
+    "passages": []
    }
   },
   {
@@ -1806,6 +1800,150 @@
     ],
     "passages": []
    }
+  },
+  {
+   "query": "Romans 3:28 in the Septuagint",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "Romans 3:28 LXX",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "What does Brenton say in Romans 3:28?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "Is Romans 3:28 in the LXX?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "What does the Septuagint say in Isaiah 7:14 and Romans 3:28?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Isaiah",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1012,
+      "reference": "Isaiah 7:14",
+      "verses": "14. Therefore the Lord himself shall give you a sign; behold, a virgin shall conceive in the womb, and shall bring forth a son, and thou shalt call his name Emmanuel."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does the Geneva Bible say in Romans 3:99?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "Compare Isaiah 7:14 in the Douay-Rheims and the Geneva Bible",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1102,
+     1804
+    ],
+    "sourceIds": [
+     1102,
+     1804
+    ],
+    "words": [
+     "Compare",
+     "Isaiah"
+    ],
+    "passages": [
+     {
+      "unit": 1011,
+      "reference": "Isaiah 7:14",
+      "verses": "14. Therefore the Lord himselfe will giue you a signe. Beholde, the virgine shall conceiue and beare a sonne, and she shall call his name Immanu-el."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does the Septuagint say in Romans 3:28?",
+   "within": 1103,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": []
+   }
   }
  ],
  "search": [
@@ -1955,6 +2093,11 @@
     "reference": "Romans 3:28",
     "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
    }
+  },
+  {
+   "text": "Romans 3:28 LXX",
+   "within": null,
+   "expected": null
   }
  ],
  "pin": [
@@ -1997,6 +2140,29 @@
   {
    "question": "What does Romans 3:28 mean?",
    "within": 5,
+   "expected": {
+    "unit": 1001,
+    "reference": "Romans 3:28",
+    "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+   }
+  },
+  {
+   "question": "What does the Septuagint say in Romans 3:28?",
+   "within": null,
+   "expected": null
+  },
+  {
+   "question": "Compare Isaiah 7:14 in the Douay-Rheims and the Septuagint",
+   "within": null,
+   "expected": {
+    "unit": 1012,
+    "reference": "Isaiah 7:14",
+    "verses": "14. Therefore the Lord himself shall give you a sign; behold, a virgin shall conceive in the womb, and shall bring forth a son, and thou shalt call his name Emmanuel."
+   }
+  },
+  {
+   "question": "What does the KJV say in Romans 3:28?",
+   "within": 1103,
    "expected": {
     "unit": 1001,
     "reference": "Romans 3:28",

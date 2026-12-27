@@ -218,8 +218,13 @@ class _Bible {
     if (isSeptuagint) {
       // It is as often what is asked about ("Who translated the Septuagint?",
       // "Why does Hebrews 10:5 follow the Septuagint?"), so beside a passage of
-      // the Old Testament it has to stand where a Bible does.
+      // the Old Testament it has to stand where a Bible does. One of the New is
+      // asked of it only by "Romans 3:28 in the Septuagint".
+      final inIt = word(at - 1) == 'the' ? at - 2 : at - 1;
       return isRendered ||
+          question.cites &&
+              word(inIt) == 'in' &&
+              EntityRecogniser._isNumber(word(inIt - 1)) ||
           question.citesOld &&
               (const {
                     'and', 'between', 'from', 'in', 'or', 'than', 'to', 'versus', 'vs',
@@ -2146,6 +2151,19 @@ class EntityRecogniser {
 
   /// Whether a work with this [title] is a Bible.
   static bool isBible(String? title) => _Bible.isOne(title);
+
+  /// The Bible with this [title] as a sentence names it: "the Darby
+  /// Translation", "Young's Literal Translation".
+  static String bibleName(String title) {
+    if (title.startsWith('The ') && !title.startsWith(_Bible._titlePrefix)) {
+      return 'the ${title.substring(4)}';
+    }
+    final name = title.startsWith(_Bible._titlePrefix)
+        ? title.substring(_Bible._titlePrefix.length)
+        : title;
+    // Its owner stands in place of the article.
+    return RegExp("^\\S+['\u2019]s ").hasMatch(name) ? name : 'the $name';
+  }
 
   static List<String> _tokenise(String text) => text
       .toLowerCase()

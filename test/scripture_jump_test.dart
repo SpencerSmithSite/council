@@ -253,6 +253,68 @@ void main() {
         expect(ids(rows), isNot(contains(102)));
       });
 
+      group('that hasn\'t got it', () {
+        const question = "What does Webster's Bible say in John 3:16?";
+
+        setUp(() async {
+          // Words of the question, in the Bible it names and in the King James.
+          for (final (id, source, title, content) in [
+            (305, 1803, 'Genesis 7', '1. And John. 16. John 3.'),
+            (105, 970, 'John 3', '16. For God so loved the world.'),
+          ]) {
+            await corpus.insert('content_units', {
+              'id': id,
+              'source_id': source,
+              'sequence': id,
+              'title': title,
+              'unit_type': 'chapter',
+              'content': content,
+            });
+          }
+          await corpus
+              .execute("INSERT INTO content_fts(content_fts) VALUES('rebuild')");
+        });
+
+        test('nothing else is shown, and Ask can say so', () async {
+          expect(await db.searchForRAG(question), isEmpty);
+          final absent = await db.passageNotFound(question);
+          expect(absent!.passages, ['John 3:16']);
+          expect(absent.bibles, ["Webster's Revision"]);
+          expect(ChatPrompt.passageNotFound(absent.passages, absent.bibles),
+              "I couldn't find John 3:16 in Webster's Revision. Try another passage, or another Bible.");
+          expect(ChatPrompt.passageNotFound(['John 3:16', 'Acts 2'], ['the Darby Translation', 'the Septuagint']),
+              "I couldn't find John 3:16 or Acts 2 in the Darby Translation or the Septuagint. "
+              'Try another passage, or another Bible.');
+        });
+
+        test('one it has is still shown', () async {
+          const both = "What does Webster's Bible say in John 3:16 and Romans 3:28?";
+          final rows = ids(await db.searchForRAG(both));
+          expect(rows.first, 301);
+          expect(rows, isNot(contains(105)));
+          expect(await db.passageNotFound(both), isNull);
+        });
+
+        test('the other Bible named still answers', () async {
+          const two = "Compare John 3:16 in the King James and Webster's Bible";
+          expect(ids(await db.searchForRAG(two)).first, 105);
+          expect(await db.passageNotFound(two), isNull);
+        });
+
+        test('an author asked about it still answers', () async {
+          const asked =
+              "What did Calvin say about grace and John 3:16 in Webster's Bible?";
+          expect(ids(await db.searchForRAG(asked)), [201]);
+          expect(await db.passageNotFound(asked), isNull);
+        });
+
+        test('the King James answers for a Bible not on the device', () async {
+          await corpus.delete('content_units', where: 'source_id = 1803');
+          expect(ids(await db.searchForRAG(question)).first, 105);
+          expect(await db.passageNotFound(question), isNull);
+        });
+      });
+
       test('two are set side by side', () async {
         final rows = await db.searchForRAG(
             "Compare Romans 3:28 in the King James and Webster's Bible");
