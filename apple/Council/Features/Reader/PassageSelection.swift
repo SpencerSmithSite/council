@@ -69,6 +69,22 @@ final class PassageSelection {
         var id: VerseKey { verse }
     }
 
+    /// The proof text whose sheet is up (`ProofTextSheet`). Set by `open`,
+    /// cleared when the sheet goes. It is no part of the selection: reading
+    /// one leaves the page as it was.
+    var proof: OpenProof?
+
+    struct OpenProof: Identifiable {
+        let text: ProofText
+        let style: ProofTextStyle
+        var id: ProofText { text }
+    }
+
+    func open(_ text: ProofText, style: ProofTextStyle?) {
+        guard let style else { return }
+        proof = OpenProof(text: text, style: style)
+    }
+
     var isEmpty: Bool { indices.isEmpty }
 
     /// The selection within one unit: empty unless the selection is in it.

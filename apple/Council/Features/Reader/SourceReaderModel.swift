@@ -9,6 +9,10 @@ nonisolated struct LoadedSection: Sendable {
     var highlights: [Highlight]
     /// False when they couldn't be read, which isn't the same as having none.
     var highlightsRead = true
+    /// How the work cites Scripture; nil where its citations don't open.
+    var proofStyle: ProofTextStyle?
+    /// The citations in the text.
+    var proofs: [ProofText] = []
 }
 
 /// The continuous reader's data: the work's running order, the sections
@@ -398,11 +402,19 @@ final class SourceReaderModel {
         // Anchored rather than read as stored: a corrected passage's text can
         // have moved out from under its highlights' offsets.
         let highlights = try? await annotations?.anchoredHighlights(for: passages)
+        // A work whose style can't be read is still a work to read.
+        var styles: [Int: ProofTextStyle] = [:]
+        for work in Set(rows.values.compactMap(\.sourceId)) {
+            styles[work] = try? await library.proofTextStyle(source: work)
+        }
         var out: [Int: LoadedSection] = [:]
         for (id, row) in rows {
+            let style = row.sourceId.flatMap { styles[$0] }
             out[id] = LoadedSection(unit: row, passage: passages[id]?.passage ?? SegmentedPassage(row.content),
                                     highlights: highlights?[id] ?? [],
-                                    highlightsRead: highlights != nil || annotations == nil)
+                                    highlightsRead: highlights != nil || annotations == nil,
+                                    proofStyle: style,
+                                    proofs: style.map { ProofTexts.find(in: row.content, style: $0) } ?? [])
         }
         return out
     }
