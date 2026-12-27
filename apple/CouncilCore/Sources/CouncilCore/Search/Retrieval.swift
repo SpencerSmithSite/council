@@ -730,20 +730,57 @@ public actor Retrieval {
         let here = try await onDevice(named.bibles, within: within)
         if here.isEmpty { return nil }
         guard try await namedScripture(query, named: named.bibles, within: within).0.isEmpty else { return nil }
-        return PassageNotFound(passages: passages, bibles: here.map(NamedBible.name))
+        return PassageNotFound(passages: passages, bibles: here.map { NamedBible.name($0.title) })
     }
 
-    /// The titles of the Bibles `named`, inside `within` when the reader chose
-    /// one, that have text on the device.
-    private nonisolated func onDevice(_ named: [Int], within: LibraryScope?) async throws -> [String] {
+    /// What `query` asks for that some Bible it names hasn't got, whatever else
+    /// answers it: "John 3:16 and Romans 3:28 in Webster's Bible" where it has
+    /// only the one, or "Romans 3:28 in the King James and the Septuagint".
+    /// Passages that the same Bibles lack are together.
+    public func passagesLacking(_ query: String, within: LibraryScope? = nil) async throws -> [PassageNotFound] {
+        let references = ScriptureReference.findAll(query)
+        if references.isEmpty { return [] }
+        return try await lacking(references, in: recogniser().recognise(query).bibles, within: within)
+    }
+
+    private nonisolated func lacking(_ references: [ScriptureReference], in named: [Int],
+                                     within: LibraryScope?) async throws -> [PassageNotFound] {
+        let here = try await onDevice(named, within: within)
+        if here.isEmpty { return [] }
+        let isMixed = Self.isMixed(try await biblesFor(named, within: within))
+        var lacking: [PassageNotFound] = []
+        var seen = Set<String>()
+        var lookups: [ScriptureLookup] = []
+        for reference in references where seen.insert(reference.display).inserted {
+            var bibles: [String] = []
+            for bible in here {
+                let found = try await passages(of: reference, inOne: bible.slug, isMixed: isMixed, lookups: &lookups)
+                if found.isEmpty { bibles.append(NamedBible.name(bible.title)) }
+            }
+            if bibles.isEmpty { continue }
+            if let at = lacking.firstIndex(where: { $0.bibles == bibles }) {
+                lacking[at] = PassageNotFound(passages: lacking[at].passages + [reference.display], bibles: bibles)
+            } else {
+                lacking.append(PassageNotFound(passages: [reference.display], bibles: bibles))
+            }
+        }
+        return lacking
+    }
+
+    /// The Bibles `named`, inside `within` when the reader chose one, that have
+    /// text on the device.
+    private nonisolated func onDevice(
+        _ named: [Int], within: LibraryScope?
+    ) async throws -> [(slug: String, title: String)] {
         let wanted = named.filter { within?.sourceIds.contains($0) ?? true }
         if wanted.isEmpty { return [] }
         return try await database.read { db in
             try wanted.compactMap { id in
-                try String.fetchOne(db, sql: """
-                    SELECT title FROM sources WHERE id = ?
+                try Row.fetchOne(db, sql: """
+                    SELECT slug, title FROM sources WHERE id = ?
                     AND EXISTS (SELECT 1 FROM content_units WHERE source_id = sources.id)
                     """, arguments: [id])
+                    .map { (slug: $0["slug"] as String, title: $0["title"] as String) }
             }
         }
     }
@@ -785,21 +822,32 @@ public actor Retrieval {
         of reference: ScriptureReference, in bibles: [String], orKingJames: Bool,
         lookups: inout [ScriptureLookup]
     ) async throws -> [ScripturePassage] {
-        // Side by side, the same psalm rather than the same number.
-        let isMixed = bibles.contains(where: GreekPsalm.bibles.contains)
-            && !bibles.allSatisfy(GreekPsalm.bibles.contains)
+        let isMixed = Self.isMixed(bibles)
         var found: [ScripturePassage] = []
         for slug in bibles {
-            if isMixed, GreekPsalm.bibles.contains(slug) {
-                found += try await greekPassages(of: reference, in: slug, lookups: &lookups)
-                continue
-            }
-            let row = try await chapter(reference.chapterTitle, in: slug)
-            lookups.append(ScriptureLookup(title: reference.chapterTitle, ids: row.map { [$0.id] } ?? []))
-            if let passage = row.flatMap({ Self.passage(reference, in: $0) }) { found.append(passage) }
+            found += try await passages(of: reference, inOne: slug, isMixed: isMixed, lookups: &lookups)
         }
         if !found.isEmpty || !orKingJames || bibles == [ScripturePassage.kjvSourceSlug] { return found }
         let row = try await chapter(reference.chapterTitle, in: ScripturePassage.kjvSourceSlug)
+        lookups.append(ScriptureLookup(title: reference.chapterTitle, ids: row.map { [$0.id] } ?? []))
+        return row.flatMap { Self.passage(reference, in: $0) }.map { [$0] } ?? []
+    }
+
+    /// Whether `bibles` number the Psalms differently from each other. Side by
+    /// side, they show the same psalm rather than the same number.
+    private static func isMixed(_ bibles: [String]) -> Bool {
+        bibles.contains(where: GreekPsalm.bibles.contains) && !bibles.allSatisfy(GreekPsalm.bibles.contains)
+    }
+
+    /// `reference` in the Bible whose slug is `slug`, beside others when
+    /// `isMixed`. Empty where it hasn't got it.
+    private nonisolated func passages(
+        of reference: ScriptureReference, inOne slug: String, isMixed: Bool, lookups: inout [ScriptureLookup]
+    ) async throws -> [ScripturePassage] {
+        if isMixed, GreekPsalm.bibles.contains(slug) {
+            return try await greekPassages(of: reference, in: slug, lookups: &lookups)
+        }
+        let row = try await chapter(reference.chapterTitle, in: slug)
         lookups.append(ScriptureLookup(title: reference.chapterTitle, ids: row.map { [$0.id] } ?? []))
         return row.flatMap { Self.passage(reference, in: $0) }.map { [$0] } ?? []
     }

@@ -215,9 +215,14 @@ final class ChatSession {
                 return
             }
 
+            // A passage that a Bible named hasn't got is said not to be
+            // there, though the rest of the question is answered.
+            let lacking = ChatText.passagesLacking(try await retrieval.passagesLacking(text, within: within))
+
             // Search-only mode: the retrieved passages are the answer.
             if backend.id == .none {
-                await reply(ChatText.searchOnly(passageCount: citations.count), citations: citations,
+                let answer = ChatText.searchOnly(passageCount: citations.count)
+                await reply(lacking.isEmpty ? answer : "\(lacking)\n\n\(answer)", citations: citations,
                             in: thread, history: history, epoch: epoch)
                 return
             }
@@ -226,6 +231,9 @@ final class ChatSession {
             guard status.available else {
                 await reply(status.detail ?? ChatText.backendUnavailable, in: thread, history: history, epoch: epoch)
                 return
+            }
+            if !lacking.isEmpty, !isStopping, self.epoch == epoch {
+                await reply(lacking, in: thread, history: history, epoch: epoch)
             }
             // Stop pressed while the library was searched: nothing has been
             // asked of a model yet, so there is nothing to keep.

@@ -243,6 +243,14 @@ public enum ChatText {
             + "Try another passage, or another Bible."
     }
 
+    /// Said ahead of an answer that doesn't cover everything asked for: which
+    /// passages which of the Bibles named hasn't got (`Retrieval.passagesLacking`).
+    public static func passagesLacking(_ lacking: [Retrieval.PassageNotFound]) -> String {
+        lacking.map {
+            "I couldn't find \($0.passages.joined(separator: " or ")) in \($0.bibles.joined(separator: " or "))."
+        }.joined(separator: " ")
+    }
+
     /// Search-only mode: the retrieved passages are the answer, shown as this
     /// message's citations.
     public static func searchOnly(passageCount: Int) -> String {
