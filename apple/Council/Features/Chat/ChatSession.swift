@@ -215,9 +215,14 @@ final class ChatSession {
                 return
             }
 
+            // A passage that a Bible named hasn't got is said not to be
+            // there, though the rest of the question is answered.
+            let lacking = ChatText.passagesLacking(try await retrieval.passagesLacking(text, within: within))
+
             // Search-only mode: the retrieved passages are the answer.
             if backend.id == .none {
-                await reply(ChatText.searchOnly(passageCount: citations.count), citations: citations,
+                let answer = ChatText.searchOnly(passageCount: citations.count)
+                await reply(lacking.isEmpty ? answer : "\(lacking)\n\n\(answer)", citations: citations,
                             in: thread, history: history, epoch: epoch)
                 return
             }
@@ -226,6 +231,9 @@ final class ChatSession {
             guard status.available else {
                 await reply(status.detail ?? ChatText.backendUnavailable, in: thread, history: history, epoch: epoch)
                 return
+            }
+            if !lacking.isEmpty, !isStopping, self.epoch == epoch {
+                await reply(lacking, in: thread, history: history, epoch: epoch)
             }
             // Stop pressed while the library was searched: nothing has been
             // asked of a model yet, so there is nothing to keep.
@@ -324,9 +332,14 @@ final class ChatSession {
     /// in when the answer was kept inside one.
     private static func noResults(for question: String, within: LibraryScope?,
                                   from retrieval: Retrieval) async -> String {
+        if let absent = try? await retrieval.passageNotFound(question, within: within) {
+            return ChatText.passageNotFound(absent.passages, in: absent.bibles)
+        }
         if let within { return ChatText.noResults(within: within.name) }
         let authors = (try? await retrieval.authorsAnswering(question)) ?? []
-        return authors.isEmpty ? ChatText.noResults : ChatText.noResults(by: authors)
+        let bibles = (try? await retrieval.biblesAnswering(question)) ?? []
+        return authors.isEmpty && bibles.isEmpty
+            ? ChatText.noResults : ChatText.noResults(by: authors, in: bibles)
     }
 
     /// Ends the answer in flight now, keeping what has arrived. While the

@@ -1,0 +1,6 @@
+{"format": 1, "slug": "the-holy-bible-king-james-version", "from": "SAMPLE. Four chapters, read by hand from the scan of the Cambridge Paragraph Bible (1873). tools/build_bible_layout.py writes the whole Bible over this.", "chapters": {
+  "Ruth 1": ["bbfbfc2b", "1p 6p 19p"],
+  "Psalms 23": ["1800b0e6", "1q 2q 2.44q 3q 3.22q 4q 4.62q 4.105q 5q 5.66q 6q 6.67q"],
+  "Psalms 24": ["ccd7a8d9", "1q 1.50q 2q 2.38q 3q 3.44q 4q 4.44q 4.89q 5q 5.45q 6q 6.46q 7q 7.32q 7.73q 8q 8.27q 8.55q 9q 9.32q 9.73q 10q 10.27q"],
+  "Luke 2": ["50a8412d", "1p 14q 14.29q 14.49q 15p 21p 22p 25p 29q 29.42q 30q 31q 32q 33p 36p 41p"]
+}}

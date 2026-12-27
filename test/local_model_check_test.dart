@@ -115,17 +115,72 @@ void main() {
     test('from before checks were made is checked once, then known', () async {
       await write('m.litertlm', 'abc');
       expect(await model.isInstalled(), isTrue);
-      expect(files.looked, 1);
+      expect(files.readings, 1);
       relaunch();
       expect(await model.isInstalled(), isTrue);
-      expect(files.looked, 1);
+      expect(files.readings, 1);
+    });
+
+    /// What a cancelled download does that the system finishes anyway: another
+    /// file in the place of the one that passed, and nobody told.
+    Future<void> finishLate(String text) async {
+      final file = File(await write('m.litertlm', text));
+      await file.setLastModified(DateTime.now().add(const Duration(hours: 1)));
+    }
+
+    for (final again in [false, true]) {
+      test(
+          'that is replaced behind Council is checked again, '
+          '${again ? 'in the next launch' : 'in this one'}', () async {
+        files.published = 'abc';
+        await model.install().drain<void>();
+        await model.makeActive();
+        files.readings = 0;
+        await finishLate('abd');
+        if (again) {
+          SharedPreferences.resetStatic();
+          relaunch();
+        }
+        expect(await model.isInstalled(), isFalse);
+        expect(await model.isInstalled(), isFalse);
+        expect(files.readings, 1);
+        await expectLater(
+            model.makeActive(), throwsA(isA<InferenceException>()));
+
+        // Downloading puts the published one back.
+        expect(await model.install().toList(), [100]);
+        expect(await model.isInstalled(), isTrue);
+      });
+    }
+
+    test('that is replaced by the published file passes again', () async {
+      await write('m.litertlm', 'abc');
+      expect(await model.isInstalled(), isTrue);
+      await finishLate('abc');
+      expect(await model.isInstalled(), isTrue);
+      expect(files.readings, 2);
+      relaunch();
+      expect(await model.isInstalled(), isTrue);
+      expect(files.readings, 2);
+      expect(
+          (await SharedPreferences.getInstance())
+              .getStringList(LocalModelChoice.checkedKey),
+          hasLength(1));
+    });
+
+    test('that is replaced while it is read has not passed', () async {
+      await write('m.litertlm', 'abc');
+      files.afterReading = () => finishLate('abd');
+      expect(await model.isInstalled(), isFalse);
+      relaunch();
+      expect(await model.isInstalled(), isFalse);
     });
 
     test('that was never the published file is not taken for it', () async {
       await write('m.litertlm', 'an older file');
       expect(await model.isInstalled(), isFalse);
       expect(await model.isInstalled(), isFalse);
-      expect(files.looked, 1, reason: 'gigabytes, not read at every look');
+      expect(files.readings, 1, reason: 'gigabytes, not read at every look');
       await expectLater(
           model.makeActive(), throwsA(isA<InferenceException>()));
       expect(files.active, isNull);
@@ -194,9 +249,9 @@ void main() {
       await files.download(model, (_) {}, null);
       SharedPreferences.resetStatic();
       relaunch();
-      files.looked = 0;
+      files.readings = 0;
       expect(await model.isInstalled(), isFalse);
-      expect(files.looked, 1);
+      expect(files.readings, 1);
     });
 
     test('is known only as the revision whose file it is', () async {
@@ -299,7 +354,11 @@ class _Files extends LocalModelFiles {
   String published = '';
   bool unreadable = false;
   bool stuck = false;
-  int looked = 0;
+
+  /// How often a file was read through, which takes seconds for a real one.
+  int readings = 0;
+
+  Future<void> Function()? afterReading;
 
   /// Holds up whoever asks for the paths, and what they are then told.
   Completer<void>? holding;
@@ -316,13 +375,21 @@ class _Files extends LocalModelFiles {
 
   @override
   Future<Map<String, String>?> paths(LocalModelChoice choice) async {
-    looked++;
     final held = holding;
     if (held != null) {
       await held.future;
       return {'k': pathWhenHeld!};
     }
     return unreadable ? null : {'k': _file(choice).path};
+  }
+
+  @override
+  Future<String> checksum(String path) async {
+    readings++;
+    final sum = await super.checksum(path);
+    await afterReading?.call();
+    afterReading = null;
+    return sum;
   }
 
   @override

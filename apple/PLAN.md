@@ -291,10 +291,12 @@ native reader scrolls through the whole work.
       screen (`ContentDetailView`); search results now open it.
 - [x] Read shelf, Notes (notes and highlights), note editor (saves as you
       type, abandons an untouched new note), Bookmarks.
-- Open items, tracked in [#286](https://github.com/SpencerSmithSite/council/issues/286), [#287](https://github.com/SpencerSmithSite/council/issues/287), [#290](https://github.com/SpencerSmithSite/council/issues/290)
+- Open items, tracked in [#287](https://github.com/SpencerSmithSite/council/issues/287)
   and [#229](https://github.com/SpencerSmithSite/council/issues/229) (the VoiceOver pass on a device):
-      - VoiceOver run for real on a device; on the Mac the per-segment
-        accessibility frames are about 59pt off.
+      - VoiceOver run for real on a device.
+      - Fixed 2026-12-25 ([#290](https://github.com/SpencerSmithSite/council/issues/290)): on the Mac the per-segment
+        accessibility frames were "about 59pt off". They were mirrored top to
+        bottom within the chapter, so the error grew with its length.
       - Mac context menu: item icons and the palette swatches don't show.
         Not fixed (2026-11-13): the Mac's screen was locked, so the menu
         couldn't be opened or seen and no change was made blind.
@@ -302,8 +304,11 @@ native reader scrolls through the whole work.
         each colour. The swatches are images already in their colour
         (`HighlightColour.swatch`), not `circle.fill` tinted; checked on the
         iPhone 17 simulator in Light and Dark.
-      - Scrolling upward through sections that load late can shift the page
-        (jumps are corrected, slow scrolling isn't).
+      - Fixed 2026-12-25 ([#286](https://github.com/SpencerSmithSite/council/issues/286)): scrolling upward through sections that load
+        late could shift the page. Text is fetched by how much there is to
+        read, and a stand-in is about as tall as its text (`ReaderPrefetch`).
+        Prose stand-ins still come out short, as the blank lines the reader
+        puts between sentences aren't counted.
       - Checked 2026-11-13 on the iPhone 17 simulator with Creeds &
         Confessions and Ante-Nicene Writers installed through Browse:
         sentence selection in Against Marcion (`St. Paul`, `St. Luke` kept
@@ -568,7 +573,8 @@ Started 2026-11-03.
       Flutter parses but doesn't display.
 - [x] Mac: port the `_macos` path of `update_installer.dart` (download DMG,
       verify, replace, relaunch). `MacUpdateInstaller`: after the SHA-256
-      check, mounts the image privately (`hdiutil -nobrowse -readonly`),
+      check, mounts the image privately (`diskutil image attach`; `hdiutil` until
+      2026-12-25, issue 294),
       ditto-copies the one app with our bundle id beside the running one,
       checks the copy (strict nested signature, `anchor apple generic` and
       team Y2Q5JVG8X5, same identifier, newer version), swaps it in with
@@ -899,8 +905,12 @@ the reader what didn't come across, one alert at a time. 22 tests in
       of the DMG; spctl gives the expected "rejected: Unnotarized Developer
       ID". Open: a real notarised run, which needs the `council-notary`
       profile (`xcrun notarytool store-credentials`) and a bumped version.
-      macOS 27's `hdiutil attach` now warns that it is deprecated in favour of
-      `diskutil image attach`; `MacUpdateInstaller` uses it too.
+      macOS 27 deprecates `hdiutil attach` in favour of `diskutil image attach`.
+      `MacUpdateInstaller` and this script both moved on 2026-12-25 (issue
+      294). `diskutil` doesn't check the image's own checksums; the manifest's
+      SHA-256 and the app's signature do that job. The script still builds the
+      image with `hdiutil create`: `diskutil image create from` makes only
+      APFS volumes from a folder, and every release has been HFS+.
 
 ### Phase 9 — Parity and ship
 - [x] Parity checklist against `lib/src/screens/`: AI backend, bookmarks,

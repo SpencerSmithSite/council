@@ -19,8 +19,8 @@ nonisolated struct LoadedSection: Sendable {
 /// chapter of it"). The native reader scrolls the whole work, so it holds the
 /// titles of every section and fetches text in small batches around whatever
 /// comes on screen (`Library.contentUnits(ids:)`, with their highlights in the
-/// same pass). A section not yet fetched stands in at a fixed height, so the
-/// scroll content doesn't change size under the reader while text arrives.
+/// same pass). A section not yet fetched stands in at about the height its text
+/// will have (`ReaderPrefetch`), so the page moves little if it is seen.
 @Observable @MainActor
 final class SourceReaderModel {
     enum Phase: Equatable {
@@ -67,16 +67,25 @@ final class SourceReaderModel {
     /// put the page back as it was.
     @ObservationIgnored private var marksRead = 0
 
-    /// How many sections to fetch around one that comes on screen: a few
-    /// behind for scrolling back, more ahead for reading on. A KJV chapter is
-    /// a few kilobytes, so a batch is one quick query.
-    private static let behind = 3
-    private static let ahead = 6
+    /// How long each section is, by id; empty if that couldn't be read, when
+    /// every section counts as a chapter's length.
+    @ObservationIgnored private var lengths: [Int: Int] = [:]
 
-    /// Height of a section whose text hasn't arrived: about a chapter of
-    /// Scripture on an iPhone, so the estimate the lazy stack makes for the
-    /// sections it hasn't laid out stays close to the truth.
-    static let placeholderHeight: CGFloat = 900
+    /// How long section `id` is, in characters, for its stand-in's height; nil
+    /// until the page has come to rest where it opened, when every stand-in
+    /// is the same height.
+    ///
+    /// The lazy stack appears to find a far-off section by the average height
+    /// of those it has seen, and stand-ins of many heights move that average
+    /// while it is still looking: opening the KJV at Psalm 119, it drew
+    /// 1 Chronicles first and took twice as long to arrive.
+    func length(of id: Int) -> Int? { hasOpened ? lengths[id] ?? ReaderPrefetch.unknownLength : nil }
+
+    /// Every stand-in's height until then.
+    nonisolated static let openingStandInHeight: CGFloat = 900
+
+    /// Whether the page has come to rest where it opened.
+    private(set) var hasOpened = false
 
     init(sourceID: Int, title: String, initialUnitID: Int?) {
         self.sourceID = sourceID
@@ -153,6 +162,7 @@ final class SourceReaderModel {
                 return
             }
             self.sections = sections
+            lengths = (try? await library.sectionLengths(ofSource: sourceID)) ?? [:]
             author = try? await library.source(id: sourceID)?.author
             indexByID = Dictionary(sections.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
 
@@ -209,11 +219,13 @@ final class SourceReaderModel {
             let freshIndex = Dictionary(fresh.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
             let kept = keptID.flatMap { freshIndex[$0] }
             let start = kept ?? min(keptIndex, fresh.count - 1)
-            let around = Self.window(around: start, in: fresh)
+            let freshLengths = (try? await library.sectionLengths(ofSource: sourceID)) ?? [:]
+            let around = Self.window(around: start, in: fresh, lengths: freshLengths)
             let marks = marksRead
             let fetched = try await Self.fetch(around, library: library, annotations: annotations)
             guard revision == self.revision else { return true }
             sections = fresh
+            lengths = freshLengths
             indexByID = freshIndex
             loaded = fetched
             unread = Set(around).subtracting(fetched.keys)
@@ -275,6 +287,9 @@ final class SourceReaderModel {
     /// 56; scrolling again once the neighbours have their true heights lands
     /// on the heading. Revelation 22 and second visits were already exact.
     func settle() async {
+        // However this ends, and even if the work couldn't be read: a later
+        // `reload` that brings it back doesn't settle.
+        defer { opened() }
         guard let target = openingID else { return }
         scrolledSinceJump = false
         for delay in [60, 180, 400] {
@@ -282,6 +297,8 @@ final class SourceReaderModel {
             guard !scrolledSinceJump, openingID == target else { return }
             scrollPosition.scrollTo(id: target, anchor: .top)
         }
+        // Before the pause below, so the page is still when it ends.
+        opened()
         // While the neighbours took their real heights, one above the target
         // could cross the top edge for a moment and report itself, and the
         // target, already at the top, never reported again: opening Morning
@@ -291,6 +308,14 @@ final class SourceReaderModel {
         if !scrolledSinceJump, openingID == target { topID = target }
     }
 
+    /// The page is where it opened: stand-ins take their own heights, and the
+    /// rest of the text around the reader is fetched.
+    private func opened() {
+        guard !hasOpened else { return }
+        hasOpened = true
+        for id in onScreen { fetchAround(id) }
+    }
+
     /// A section came on screen: it may be the one at the top now, and it
     /// and its neighbours should be fetched.
     func sectionAppeared(_ id: Int) {
@@ -298,6 +323,10 @@ final class SourceReaderModel {
         onScreen.insert(id)
         findTop()
         if staleMarks.contains(id) { Task { await readMarks(of: staleMarks.intersection(onScreen)) } }
+        fetchAround(id)
+    }
+
+    private func fetchAround(_ id: Int) {
         guard let index = indexByID[id] else { return }
         let wanted = window(around: index).filter { loaded[$0] == nil && !inFlight.contains($0) }
         guard !wanted.isEmpty else { return }
@@ -351,13 +380,16 @@ final class SourceReaderModel {
         await fetch(ids)
     }
 
+    /// With no lengths, only the nearest few, until the page has opened
+    /// (`length(of:)`): a short psalm's many neighbours, all arriving at
+    /// once, move the average too.
     private func window(around index: Int) -> [Int] {
-        Self.window(around: index, in: sections)
+        Self.window(around: index, in: sections, lengths: hasOpened ? lengths : [:])
     }
 
-    private static func window(around index: Int, in sections: [SectionHeader]) -> [Int] {
-        let range = max(0, index - behind)...min(sections.count - 1, index + ahead)
-        return range.map { sections[$0].id }
+    private static func window(around index: Int, in sections: [SectionHeader], lengths: [Int: Int]) -> [Int] {
+        ReaderPrefetch.window(around: index, count: sections.count) { lengths[sections[$0].id] }?
+            .map { sections[$0].id } ?? []
     }
 
     private func fetch(_ ids: [Int]) async {

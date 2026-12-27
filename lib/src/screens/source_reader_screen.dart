@@ -1,19 +1,25 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../reader/bible_layout.dart';
 import '../reader/passage_reader.dart';
+import '../reader/passage_segments.dart';
 import '../services/database_service.dart';
 import '../services/scripture_index.dart';
 import '../services/settings_provider.dart';
 import '../services/settings_service.dart';
+import '../services/reading_log.dart';
 import '../services/reading_plans.dart';
 import '../services/recent_reading.dart';
+import '../services/verse_numbers.dart';
 import '../speech/read_aloud_player.dart';
 import '../speech/speech_voice.dart';
 import '../theme/floating_insets.dart';
 import '../theme/floating_controls.dart';
+import '../widgets/chapter_opening.dart';
 import '../widgets/verse_sheet.dart';
 
 /// Read a work straight through, one section at a time.
@@ -105,12 +111,21 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   /// M'Cheyne's calendar, for plans through this work that follow it.
   ReadingSchedule? _mcheyne;
 
+  /// Whether reading on finished a chapter, once the page has settled.
+  final _chapters = ChapterReading();
+  Timer? _settling;
+
   /// The section read-aloud was last heard in, to tell whether the reader is
   /// following it (still on that section) when it moves on to the next.
   int? _lastSpokenUnit;
 
-  /// Whether this is a Bible the verse sheet can answer for.
-  bool _kjvNumbered = false;
+  /// How this Bible numbers its verses; null where the verse sheet can't answer.
+  VerseNumbers? _verseNumbers;
+
+  /// Whether this is a Bible, whose chapters are set as pages of one, and
+  /// where their paragraphs and lines of poetry begin.
+  bool _isBible = false;
+  BibleLayout? _layout;
 
   @override
   void initState() {
@@ -123,6 +138,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   @override
   void dispose() {
     _player.removeListener(_followReading);
+    _settling?.cancel();
     _scroll.dispose();
     super.dispose();
   }
@@ -140,7 +156,9 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     if (previous == null || previous == position.unitId) return;
     if (_current?['id'] != previous) return;
     final index = sections.indexWhere((s) => s['id'] == position.unitId);
-    if (index >= 0) _open(index);
+    // Read Aloud moving on from the section before has read that one to its
+    // end; starting somewhere else is a jump.
+    if (index >= 0) _open(index, jump: index != _index + 1);
   }
 
   /// Listen: reads this work from the section on the page; pauses and
@@ -195,18 +213,23 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
       WHERE source_id = ? ORDER BY sequence
     ''', [widget.sourceId]);
     // None of these is the text, which can be read without them.
-    final kjvNumbered =
-        await _orElse(() => db.isKjvNumbered(widget.sourceId), false);
+    final verseNumbers = await _orElse<VerseNumbers?>(
+        () => db.verseNumbers(widget.sourceId), null);
     final plans =
         await _orElse(() => ReadingPlanStore().load(), const <ReadingPlan>[]);
     final mcheyne = plans.any((p) => p.schedule != null)
         ? await _orElse<ReadingSchedule?>(ReadingSchedule.loadMcheyne, null)
         : null;
+    final slug =
+        await _orElse<String?>(() => db.bibleSlug(widget.sourceId), null);
+    final layout = slug == null ? null : await BibleLayout.load(slug);
     if (!mounted) return;
     setState(() {
       _sections = sections;
-      _kjvNumbered = kjvNumbered;
+      _verseNumbers = verseNumbers;
       _mcheyne = mcheyne;
+      _isBible = slug != null;
+      _layout = layout;
       _plans = [
         for (final p in plans)
           if (p.sourceId == widget.sourceId) p
@@ -263,6 +286,17 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     });
   }
 
+  /// How the chapter on the page opens, when it is one of a Bible's: numbered
+  /// verses under a book's name and a number. Null for anything else, a
+  /// Bible's own preface included.
+  ChapterOpening? get _opening {
+    if (!_isBible || _current == null) return null;
+    final opening = ChapterOpening.of(_current?['title'] as String?);
+    if (opening == null) return null;
+    final content = _current?['content'] as String? ?? '';
+    return segmentPassage(content).kind == SegmentKind.verse ? opening : null;
+  }
+
   /// Where [SourceReaderScreen.initialUnitId] sits in the running order.
   int? _indexOfUnit(List<Map<String, dynamic>> sections) {
     final wanted = widget.initialUnitId;
@@ -271,7 +305,9 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     return index < 0 ? null : index;
   }
 
-  Future<void> _open(int index) async {
+  /// Opens section [index]. [jump] for one gone to, from the contents,
+  /// rather than read on to.
+  Future<void> _open(int index, {bool jump = false}) async {
     final sections = _sections;
     if (sections == null || sections.isEmpty) return;
     final bounded = index.clamp(0, sections.length - 1);
@@ -305,6 +341,13 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
     if (!widget.keepsPlace) return;
+    if (jump) _chapters.jumped();
+    _settling?.cancel();
+    _settling = Timer(ChapterReading.pause, () {
+      // Read on into the next section: today counts as a day read, for the
+      // widgets' streak.
+      if (_chapters.settled(bounded)) ReadingLogStore().record();
+    });
     try {
       await _settings.setReadingPosition(widget.sourceId, bounded);
       await RecentReadingStore().note(RecentReading(
@@ -398,6 +441,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     final readingThis = player.sourceId == widget.sourceId;
     final position = player.position;
     final speakingHere = readingThis && position?.unitId == _current?['id'];
+    final opening = _opening;
 
     return Scaffold(
       appBar: AppBar(
@@ -488,21 +532,29 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // The section's name in the display serif, as a
-                            // chapter opens in a printed book.
-                            Semantics(
-                              header: true,
-                              child: Text(
-                                _current?['title'] as String? ??
-                                    sections[_index]['title'] as String? ??
-                                    '',
-                                style: theme.textTheme.headlineLarge?.copyWith(
-                                  color: theme.colorScheme.onSurface,
-                                  height: 1.1,
+                            if (opening != null)
+                              ChapterHeading(
+                                opening: opening,
+                                margin: _readingInset(context),
+                              )
+                            else ...[
+                              // The section's name in the display serif, as a
+                              // chapter opens in a printed book.
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  _current?['title'] as String? ??
+                                      sections[_index]['title'] as String? ??
+                                      '',
+                                  style:
+                                      theme.textTheme.headlineLarge?.copyWith(
+                                    color: theme.colorScheme.onSurface,
+                                    height: 1.1,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 24),
+                              const SizedBox(height: 24),
+                            ],
                             // Keyed on the section so that paging to the next
                             // one rebuilds the reader from scratch rather than
                             // carrying a selection across a change of text.
@@ -510,6 +562,11 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                               key: ValueKey(_current?['id'] ?? _index),
                               contentUnitId: (_current?['id'] as int?) ?? -1,
                               content: _current?['content'] as String? ?? '',
+                              biblePage: opening != null,
+                              layout: opening == null
+                                  ? null
+                                  : _layout?.chapter(
+                                      _current?['title'] as String?),
                               unitTitle: _current?['title'] as String? ??
                                   sections[_index]['title'] as String?,
                               sourceTitle:
@@ -522,7 +579,8 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                                       _current?['id'] == widget.initialUnitId
                                   ? widget.initialVerses
                                   : null,
-                              onStudyVerse: _kjvNumbered ? _studyVerse : null,
+                              onStudyVerse:
+                                  _verseNumbers == null ? null : _studyVerse,
                               // Clear of the pager floating below. The
                               // selection toolbar is an overlay entry, so it
                               // measures from the true screen edge — hence the
@@ -567,10 +625,12 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
 
   Future<void> _studyVerse(int number, String words) async {
     final verse = VerseKey.of(_current?['title'] as String?, number);
-    if (verse == null) return;
+    final numbers = _verseNumbers;
+    if (verse == null || numbers == null) return;
     await showVerseSheet(
       context,
       verse: verse,
+      numbers: numbers,
       words: words,
       bible: (id: widget.sourceId, title: widget.title),
     );
@@ -586,7 +646,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
         current: _index,
         onSelect: (index) {
           Navigator.pop(context);
-          _open(index);
+          _open(index, jump: true);
         },
       ),
     );

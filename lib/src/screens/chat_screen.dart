@@ -252,11 +252,12 @@ class ChatScreenState extends State<ChatScreen> {
   /// answer is then about that text first. The question stays in the
   /// composer, unsent.
   Future<void> _pinReference(ScriptureReference reference) async {
-    final passage = await _databaseService.scripturePassage(reference);
+    final passage = await _databaseService
+        .passageToPin(reference, _messageController.text, within: _scope);
     if (!mounted) return;
     if (passage == null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('${reference.display} isn\'t in the library.'),
+        content: Text("Couldn't find ${reference.display}."),
         duration: const Duration(seconds: 2),
       ));
       return;
@@ -549,9 +550,22 @@ class ChatScreenState extends State<ChatScreen> {
       // ChatPrompt.passagesFor.
       final passages = ChatPrompt.passagesFor(quote.retrieved, pinned: pinned);
 
+      final absent = passages.isEmpty
+          ? await _databaseService.passageNotFound(text, within: within)
+          : null;
+      if (!waiting()) return;
+      if (absent != null) {
+        _addAssistantMessage(conversation,
+            ChatPrompt.passageNotFound(absent.passages, absent.bibles));
+        return;
+      }
+
       if (passages.isEmpty) {
         final named = within == null
             ? await _databaseService.authorsAnswering(text)
+            : const <String>[];
+        final bibles = within == null
+            ? await _databaseService.biblesAnswering(text)
             : const <String>[];
         if (!waiting()) return;
         _addAssistantMessage(
@@ -561,15 +575,19 @@ class ChatScreenState extends State<ChatScreen> {
               // the library having nothing: the way out is one tap away.
               ? "I couldn't find anything in ${within.name} for that. Try "
                   'different wording, or ask the whole library.'
-              : named.isNotEmpty
-                  ? "I couldn't find anything by ${named.join(' or ')} for "
-                      'that. Try different wording, or ask again without the '
-                      'name to search the whole library.'
+              : named.isNotEmpty || bibles.isNotEmpty
+                  ? ChatPrompt.noResultsFrom(named, bibles)
                   : "I couldn't find anything in the library for that. Try "
                       'different wording, or browse by tradition.',
         );
         return;
       }
+
+      // A passage that a Bible named hasn't got is said not to be there, though
+      // the rest of the question is answered.
+      final lacking = ChatPrompt.passagesLacking(
+          await _databaseService.passagesLacking(text, within: within));
+      if (!waiting()) return;
 
       // Each labelled Exact or Close when it holds the question's quotation,
       // and the verdict on it carried by the first.
@@ -580,6 +598,7 @@ class ChatScreenState extends State<ChatScreen> {
       if (backend is RetrievalOnlyBackend) {
         _addAssistantMessage(
           conversation,
+          '${lacking.isEmpty ? '' : '$lacking\n\n'}'
           'Search-only mode is on, so no answer is generated. '
           'These ${sources.length} passages matched your question:',
           citations: sources,
@@ -595,6 +614,7 @@ class ChatScreenState extends State<ChatScreen> {
         return;
       }
 
+      if (lacking.isNotEmpty) _addAssistantMessage(conversation, lacking);
       await _streamAnswer(backend, conversation, text, passages, sources);
     } catch (e) {
       if (waiting()) _addAssistantMessage(conversation, _friendlyError(e));

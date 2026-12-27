@@ -31,6 +31,7 @@
 		3DA90F501352D5B9A531F993 /* ReaderStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74848A9DFE92B8DC4CDA7DC0 /* ReaderStyle.swift */; };
 		3EE93A4F4EEB79F2AD2B8D78 /* Literata-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 40A42A5F902E79D1065DDF4C /* Literata-Regular.ttf */; };
 		44F85C63F1099CC6491FE044 /* InstrumentSerif-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 5787D8DC29BB18422F6DA1F0 /* InstrumentSerif-OFL.txt */; };
+		461CA1ECD6A7563331E105D0 /* layout in Resources */ = {isa = PBXBuildFile; fileRef = 09C9CDA46FFBD0C273A0233A /* layout */; };
 		4D69C7EF66413D13A1249D4F /* Literata-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 52CF37D6E4576499F69FD4FA /* Literata-Medium.ttf */; };
 		508BF2FDE1AA7C379A85BB00 /* PassageActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 680B15FE97F7A9626919F9B3 /* PassageActions.swift */; };
 		51B2714D181A86818CE883A2 /* InstrumentSerif-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 5787D8DC29BB18422F6DA1F0 /* InstrumentSerif-OFL.txt */; };
@@ -143,6 +144,7 @@
 		01F059DA03CBF802B595FC4B /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		053419F6FB9EA917BC689247 /* ReadingRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingRoute.swift; sourceTree = "<group>"; };
 		066E5E76D74A2D95F1D1857C /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
+		09C9CDA46FFBD0C273A0233A /* layout */ = {isa = PBXFileReference; lastKnownFileType = folder; name = layout; path = ../assets/layout; sourceTree = SOURCE_ROOT; };
 		127FDA63DFDA67F85E0434E7 /* SourceReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceReaderView.swift; sourceTree = "<group>"; };
 		1AF3ACCE180890C86017716A /* UpdateSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateSheet.swift; sourceTree = "<group>"; };
 		1B0AA26AB0F947273B761AA7 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
@@ -396,6 +398,7 @@
 				83859823379DFAA5ED02F649 /* InstrumentSerif-Italic.ttf */,
 				5787D8DC29BB18422F6DA1F0 /* InstrumentSerif-OFL.txt */,
 				DC68D7699B4EECB7C72841B4 /* InstrumentSerif-Regular.ttf */,
+				09C9CDA46FFBD0C273A0233A /* layout */,
 				606640D78BC1C01C218351CC /* Literata-Italic.ttf */,
 				52CF37D6E4576499F69FD4FA /* Literata-Medium.ttf */,
 				BB3511A2140446D6BE9146E6 /* Literata-MediumItalic.ttf */,
@@ -692,6 +695,7 @@
 				ECC7D5997E7F6B55D6339809 /* daily_devotional.json in Resources */,
 				569FF79816996D651739C347 /* daily_quotes.json in Resources */,
 				37BA849274BEB9C9C759D951 /* daily_verses.json in Resources */,
+				461CA1ECD6A7563331E105D0 /* layout in Resources */,
 				F37C247657394E5FA75026BA /* model_quantized.onnx in Resources */,
 				F927A378B7918D4E43DB2EA8 /* pack_catalogue.json in Resources */,
 				EDF345B31C0C63F1F086E979 /* reading_mcheyne.json in Resources */,

@@ -11,8 +11,12 @@ import 'src/widgets/cloud_consent_dialog.dart';
 import 'src/services/database_service.dart';
 import 'src/services/unit_id_migrations.dart';
 import 'src/services/reading_plans.dart';
+import 'src/services/reading_log.dart';
 import 'src/services/reading_reminders.dart';
+import 'src/services/reading_widgets.dart';
+import 'src/services/recent_reading.dart';
 import 'src/services/settings_provider.dart';
+import 'src/services/widget_link.dart';
 import 'src/services/inference/inference_provider.dart';
 import 'src/services/inference/local_model_backend.dart';
 import 'src/services/inference/local_model_catalogue.dart';
@@ -116,6 +120,7 @@ class _CouncilBootstrapState extends State<_CouncilBootstrap> {
           await dbService.semantic?.reload();
           // A plan's work may have come or gone, and its reminders with it.
           unawaited(ReadingReminders.instance.reschedule());
+          ReadingWidgets.instance.refresh(redraw: true);
         },
       ),
       await PackCatalogue.load(),
@@ -128,9 +133,31 @@ class _CouncilBootstrapState extends State<_CouncilBootstrap> {
     // MainScreen.
     final reminders = ReadingReminders.instance;
     reminders.sectionTitles = dbService.getSectionTitles;
-    ReadingPlanStore.onChanged = () => unawaited(reminders.reschedule());
+    final widgets = ReadingWidgets.instance;
+    ReadingPlanStore.onChanged = () {
+      unawaited(reminders.reschedule());
+      widgets.refresh(redraw: true);
+    };
     await reminders.initialise();
     unawaited(reminders.reschedule());
+
+    // The Home screen widgets (Android): they show the plans, the days read
+    // and the work last open, in the accent and with the catechism and the
+    // devotional chosen in Settings.
+    ReadingLogStore.onChanged = () => widgets.refresh(redraw: true);
+    RecentReadingStore.onChanged = widgets.refresh;
+    (Object?, String?, String?) shown() => (
+          settings.quietAccent,
+          settings.dailyCatechism,
+          settings.dailyDevotional,
+        );
+    var showing = shown();
+    settings.addListener(() {
+      if (shown() == showing) return;
+      showing = shown();
+      widgets.refresh(redraw: true);
+    });
+    await widgets.initialise(dbService);
     // Fetched at startup rather than when Browse is first opened. It is
     // 1.4 KB, and without it the coverage notice can name a collection but not
     // say what it costs. Not awaited, so a slow network never holds up launch.
@@ -375,6 +402,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     // A reading-plan reminder tapped, now or to launch the app.
     ReadingReminders.instance.taps.addListener(_openReminder);
     WidgetsBinding.instance.addPostFrameCallback((_) => _openReminder());
+    // A Home screen widget tapped, likewise, or a day marked read on one.
+    ReadingWidgets.instance.taps.addListener(_openWidgetLink);
+    ReadingWidgets.instance.changes.addListener(_widgetChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openWidgetLink());
     // After the first frame, not during it: this is a network call, and the
     // reader is here to read rather than to wait for one. It says nothing at
     // all unless a newer build exists — no spinner, no error on a device with
@@ -386,6 +417,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     ReadingReminders.instance.taps.removeListener(_openReminder);
+    ReadingWidgets.instance.taps.removeListener(_openWidgetLink);
+    ReadingWidgets.instance.changes.removeListener(_widgetChanged);
     super.dispose();
   }
 
@@ -394,6 +427,34 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(ReadingReminders.instance.reschedule());
+    }
+  }
+
+  /// A widget marked a day read: Home shows it, and the reminders move on.
+  void _widgetChanged() {
+    _homeKey.currentState?.refresh();
+    unawaited(ReadingReminders.instance.reschedule());
+  }
+
+  /// A tapped widget: Home, with what the widget showed opened over it.
+  Future<void> _openWidgetLink() async {
+    final link = ReadingWidgets.instance.taps.value;
+    if (link == null || !mounted) return;
+    ReadingWidgets.instance.taps.value = null;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    _select(_Area.home);
+    final home = _homeKey.currentState;
+    switch (link) {
+      case HomeLink() || PlanLink():
+        break;
+      case PlanDaysLink(:final planId):
+        await home?.openPlanDays(planId);
+      case ReaderLink(:final sourceId, :final unitId):
+        await home?.openWork(sourceId, unitId: unitId);
+      case CatechismAnswerLink():
+        home?.revealAnswer();
+      case DevotionalLink():
+        await home?.openDevotional();
     }
   }
 

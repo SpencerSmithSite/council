@@ -50,6 +50,8 @@ struct ChatView: View {
     /// Whether new text pulls the view along. Off once the reader scrolls
     /// away from the end, back on when they return to it (or send).
     @State private var following = true
+    /// A passage the reader asked to pin that couldn't be found.
+    @State private var unpinnable: ScriptureReference?
     @State private var userScrolling = false
     /// The transcript's scroll offset, kept so the view can be held where it
     /// is when an answer's sources unfold at its end (see `transcript`).
@@ -110,6 +112,12 @@ struct ChatView: View {
                 let changes = history.changes()
                 await session.leaveIfDeleted(app: model)
                 for await _ in changes { await session.leaveIfDeleted(app: model) }
+            }
+            .alert("Couldn’t Find \(unpinnable?.display ?? "")", isPresented: Binding(
+                get: { unpinnable != nil }, set: { if !$0 { unpinnable = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Try another passage, or another Bible.")
             }
             .alert("This Conversation Couldn’t Be Opened", isPresented: Bindable(session).openFailed) {
                 Button("OK", role: .cancel) {}
@@ -349,11 +357,21 @@ struct ChatView: View {
     }
 
     /// Pins `reference`'s verses (the whole chapter for a chapter) from the
-    /// KJV. The question stays in the composer, unsent.
+    /// Bible the question names, or else the KJV. The question stays in the
+    /// composer, unsent.
     private func pin(_ reference: ScriptureReference) {
+        let question = draft
+        let within = session.scope
         Task {
-            guard let retrieval = model.retrieval,
-                  let found = try? await retrieval.scripturePassage(reference) else { return }
+            guard let retrieval = model.retrieval else { return }
+            let passage: ScripturePassage?
+            do {
+                passage = try await retrieval.passageToPin(reference, from: question, within: within)
+            } catch { return }
+            guard let found = passage else {
+                unpinnable = reference
+                return
+            }
             withAnimation(.smooth) {
                 session.pinBeforeAsking(PinnedPassage(contentUnitId: found.unitID, quote: found.quote(),
                                                       reference: reference.display,

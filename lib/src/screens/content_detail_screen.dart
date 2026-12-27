@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../reader/bible_layout.dart';
 import '../reader/passage_reader.dart';
 import '../services/database_service.dart';
 import '../services/bookmark_service.dart';
@@ -27,6 +28,11 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
   /// The library couldn't be read, which says nothing about the passage.
   bool _failed = false;
   bool _isBookmarked = false;
+
+  /// Whether the passage is a chapter of a Bible, set as the reader sets one,
+  /// and that Bible's layout.
+  bool _isBible = false;
+  BibleLayout? _layout;
   
   late final BookmarkService _bookmarkService;
   
@@ -76,8 +82,20 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
       return;
     }
 
+    String? slug;
+    try {
+      if (content['source_id'] case final int source) {
+        slug = await dbService.bibleSlug(source);
+      }
+    } catch (e) {
+      debugPrint('[detail] the passage is shown without its layout: $e');
+    }
+    final layout = slug == null ? null : await BibleLayout.load(slug);
+
     if (!mounted) return;
     setState(() {
+      _isBible = slug != null;
+      _layout = layout;
       _singleContent = content;
       _tags = tags;
       _isLoading = false;
@@ -232,6 +250,8 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                 content: text,
                 unitTitle: title.isNotEmpty ? title : null,
                 sourceTitle: content['source_title'] as String?,
+                biblePage: _isBible,
+                layout: _layout?.chapter(title as String?),
                 style: Theme.of(context)
                     .textTheme
                     .bodyLarge

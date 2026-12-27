@@ -44,10 +44,11 @@ history.
   or ranking change lands in both apps, or is recorded in `TODO.md` as
   deliberately platform-specific.
 - **Golden tests hold the two apps to the same answers.** Fixtures live in
-  `shared/golden/` (search, packs, anchors, prompts, references, segments,
+  `shared/golden/` (search, packs, anchors, layout, prompts, references, segments,
   export, speech, themes, updates), each with a README saying how it is
   generated and verified. Never edit a golden by hand: regenerate it from the
   Flutter side and commit it with the change, then make the Swift side match.
+  The widgets' (`shared/golden/widgets/`) is written by the Kotlin side instead.
   `shared/themes.json` feeds both apps' themes (`tools/generate_themes.py`).
 - `backend/` is a Cloudflare Worker for optional subscriptions (sign-in,
   Council AI, Council Sync). The apps don't use it yet. See `backend/README.md`.

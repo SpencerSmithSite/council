@@ -54,6 +54,8 @@ struct PassageText: View {
     /// Where `speaking` is, in this view's coordinates, each time it moves:
     /// the reader keeps it in view.
     var onSpeakingLayout: ((CGRect) -> Void)?
+    /// How the passage is set when it is a chapter of the Bible.
+    var page: BiblePage?
 
     @Environment(ReaderStyle.self) private var style
     @Environment(\.councilPalette) private var palette
@@ -72,7 +74,7 @@ struct PassageText: View {
         PassageRendering(passage: passage, highlights: highlights, selected: selected,
                          typography: style.typography, dynamicType: dynamicTypeSize,
                          dark: colorScheme == .dark, textColor: textColor, accent: accent,
-                         found: found, anchor: anchor, speaking: speaking)
+                         found: found, anchor: anchor, speaking: speaking, page: page)
     }
 
     /// Default draws with the system's own label colour, which follows
@@ -165,6 +167,12 @@ private struct PassageTextView: UIViewRepresentable {
                 heights = [:]
                 let painted = NSMutableAttributedString(attributedString: layout.string)
                 PassageGeometry.paintBackgrounds(painted, ranges: layout.ranges, rendering: new)
+                if old?.page?.numeral != new.page?.numeral {
+                    // The corner the numeral stands in.
+                    view.textContainer.exclusionPaths = new.page?.numeral.map {
+                        [UIBezierPath(rect: CGRect(origin: .zero, size: $0.room))]
+                    } ?? []
+                }
                 view.attributedText = painted
                 view.invalidateAccessibility()
                 view.invalidateIntrinsicContentSize()
@@ -501,6 +509,12 @@ private struct PassageTextView: NSViewRepresentable {
                 heights = [:]
                 let painted = NSMutableAttributedString(attributedString: layout.string)
                 PassageGeometry.paintBackgrounds(painted, ranges: layout.ranges, rendering: new)
+                if old?.page?.numeral != new.page?.numeral {
+                    // The corner the numeral stands in.
+                    view.textContainer?.exclusionPaths = new.page?.numeral.map {
+                        [NSBezierPath(rect: CGRect(origin: .zero, size: $0.room))]
+                    } ?? []
+                }
                 view.textStorage?.setAttributedString(painted)
                 view.invalidateAccessibility()
             } else if old != new, let layout, let storage = view.textStorage {
@@ -718,12 +732,22 @@ final class PassageNSTextView: NSTextView {
     override func layout() {
         super.layout()
         coordinator?.reportFound()
-        if let segmentElements, let coordinator {
-            for element in segmentElements {
-                element.setAccessibilityFrameInParentSpace(coordinator.rects(forSegment: element.index)
-                    .reduce(CGRect.null) { $0.union($1) })
-            }
-        }
+    }
+
+    /// Where segment `index` is on the screen now, for VoiceOver's outline.
+    ///
+    /// Asked for each time rather than handed to the element as a frame in
+    /// this view (`setAccessibilityFrameInParentSpace`). AppKit measures those
+    /// from the bottom though this view is flipped, so the outlines were
+    /// mirrored top to bottom within the chapter: 53 points off in Psalm 117,
+    /// thousands in Psalm 119. This is the way a click finds its
+    /// verse (`mouseDown`), run backwards, so the two can't disagree, and it
+    /// is never left over from before a scroll or a resize.
+    fileprivate func screenFrame(ofSegment index: Int) -> NSRect {
+        guard let window, let coordinator else { return .zero }
+        let frame = coordinator.rects(forSegment: index).reduce(CGRect.null) { $0.union($1) }
+        guard !frame.isNull else { return .zero }
+        return window.convertToScreen(convert(frame, to: nil))
     }
 
     private func elements() -> [SegmentAccessibilityElement] {
@@ -738,8 +762,7 @@ final class PassageNSTextView: NSTextView {
             element.setAccessibilityRole(.staticText)
             element.setAccessibilityLabel(PassageLayout.accessibilityLabel(segment, in: passage))
             element.setAccessibilitySelected(rendering.selected.contains(segment.index))
-            element.setAccessibilityFrameInParentSpace(coordinator.rects(forSegment: segment.index)
-                .reduce(CGRect.null) { $0.union($1) })
+            element.frame = { [weak self] in self?.screenFrame(ofSegment: segment.index) ?? .zero }
             return element
         }
         segmentElements = built
@@ -752,6 +775,13 @@ final class PassageNSTextView: NSTextView {
 private nonisolated final class SegmentAccessibilityElement: NSAccessibilityElement {
     var index = 0
     var onPress: @MainActor () -> Void = {}
+    /// Where it is, in screen coordinates.
+    var frame: @MainActor () -> NSRect = { .zero }
+
+    override func accessibilityFrame() -> NSRect {
+        let frame = frame
+        return MainActor.assumeIsolated { frame() }
+    }
 
     override func accessibilityPerformPress() -> Bool {
         let press = onPress

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:council/src/services/database_service.dart';
 import 'package:council/src/services/search/entity_recogniser.dart';
 
 /// Fixtures mirroring the shape of the real corpus: an author with many works,
@@ -129,6 +130,58 @@ void main() {
         recogniser.recognise('what does the Belgic Confession say').sourceIds,
         contains(12),
       );
+    });
+  });
+
+  group('a title that is a question', () {
+    final library = EntityRecogniser.build(
+      sources: const [
+        {'id': 1, 'title': 'Who is the Rich Man That Shall Be Saved?',
+         'author': 'Clement of Alexandria'},
+        {'id': 2, 'title': 'First Epistle', 'author': 'Clement of Rome'},
+        {'id': 3, 'title': 'No One Can Harm the Man Who Does Not Injure Himself',
+         'author': 'John Chrysostom'},
+        {'id': 4, 'title': 'Concerning Free Will', 'author': 'Methodius'},
+        // A second John, as in the library, so that "John" names nobody.
+        {'id': 5, 'title': 'Institutes of the Christian Religion',
+         'author': 'John Calvin'},
+      ],
+      traditions: const [],
+    );
+
+    test('is not named by another question on its subject', () {
+      for (final question in [
+        'Who was the rich young ruler?',
+        'What does the parable of the rich man and Lazarus mean?',
+        'What must a rich man do to be saved?',
+        'How shall a man be saved?',
+      ]) {
+        expect(library.recognise(question).sourceIds, isEmpty,
+            reason: question);
+      }
+    });
+
+    test('is named by most of its words, or some and its author', () {
+      for (final question in [
+        'Who is the Rich Man That Shall Be Saved?',
+        "Summarise Clement's Rich Man",
+        'Did Clement think a rich man can be saved?',
+      ]) {
+        expect(library.recognise(question).sourceIds, {1}, reason: question);
+      }
+    });
+
+    test('nor is any title named by the words a question is put in', () {
+      for (final question in [
+        'What does John not say about grace?',
+        'What does John say about grace?',
+        'Who can harm the church?',
+        'What does it mean to be a man?',
+      ]) {
+        expect(library.recognise(question).sourceIds, isEmpty,
+            reason: question);
+      }
+      expect(library.recognise('Concerning Free Will').sourceIds, {4});
     });
   });
 
@@ -3652,6 +3705,36 @@ void main() {
           <int>{}
         ),
         (
+          "Can Calvin's teaching on election be traced to Augustine?",
+          {3, 4, 16},
+          <int>{}
+        ),
+        (
+          "Does Luther's view of grace come from Augustine?",
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          "Does Luther's view of the law go back to Augustine?",
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          "How much does Luther's view of grace depend on Augustine?",
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          "What is Luther's view of the works taken from Augustine?",
+          {1, 2},
+          <int>{}
+        ),
+        (
+          "What does Luther's catechism say about teaching that comes from Augustine?",
+          {1, 2},
+          <int>{}
+        ),
+        (
           "What would Calvin have thought of Luther's hymns?",
           {16},
           <int>{}
@@ -4534,6 +4617,13 @@ void main() {
         'Who was James, and which king killed him?',
         'Is the English Bible a good translation?',
         'What is the standard for an elder?',
+        'Who was the first king in the Bible?',
+        'Who was the last king? Bible names are hard.',
+        'Is the Bible for the young, literal or not?',
+        'What did Calvin preach in Geneva? Bible study matters.',
+        'What is the American standard of preaching?',
+        "What does Webster's dictionary say about grace?",
+        'What does the New King James Version say about grace?',
       ]) {
         for (final library in libraries) {
           expect(library.recognise(question).isEmpty, isTrue, reason: question);
@@ -4580,8 +4670,25 @@ void main() {
       expect(library.recognise('What did Noah Webster say of the ark?').nameWords,
           {'noah', 'webster'});
       expect(library.recognise('the ark in Webster').nameWords, {'webster'});
-      expect(
-          library.recognise('grace in the King James Bible').nameWords, isEmpty);
+      expect(library.recognise('grace in the King James Bible').nameWords,
+          {'king', 'james', 'bible'});
+    });
+
+    test('and the subject of the question still is', () {
+      final library = of(all);
+      const left = {
+        "Is Noah in Webster's Bible?": ['Noah'],
+        "Where is Noah in Noah Webster's Bible?": ['Noah', 'Noah'],
+        'Is Noah in the Geneva Bible?': ['Noah'],
+        'Does the King James Bible name a king?': ['King', 'name', 'king'],
+        "Is faith in Young's Literal Translation?": ['faith'],
+      };
+      for (final MapEntry(key: question, value: words) in left.entries) {
+        for (final typed in [question, question.replaceAll("'", '\u2019')]) {
+          expect(DatabaseService.scopedTerms(typed, library.recognise(typed)),
+              words, reason: typed);
+        }
+      }
     });
 
     test('a translator with other works is still their author', () {
@@ -4591,6 +4698,8 @@ void main() {
         {'id': 6, 'title': 'Sermons', 'author': 'Daniel Webster'},
       ]);
       expect(library.recognise('What did Darby say?').sourceIds, {5, 1802});
+      // His Bible, and not the rest of his works.
+      expect(library.recognise("What does Darby's Bible say?").sourceIds, {1802});
       // Two Websters now, so the surname alone is the other one's.
       expect(library.recognise('What did Webster say?').sourceIds, {6});
     });

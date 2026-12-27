@@ -10,6 +10,19 @@ import GRDB
 /// What was typed in one note, and enough of the note to make it again should
 /// it have been deleted meanwhile.
 public struct NoteDraft: Codable, Sendable, Equatable {
+    /// One write of an editor's: the words, and the time it gives the note as
+    /// its last change. Together they tell it from a write of the same words
+    /// by another window.
+    struct Write: Codable, Sendable, Equatable {
+        let body: String
+        let stamp: String
+
+        init(body: String, stamp: String = DartDateTime.string(from: Date())) {
+            self.body = body
+            self.stamp = stamp
+        }
+    }
+
     /// Whose words these are: each editor has one draft of its own, so that one
     /// window closing can't drop or replace what another window kept.
     public let id: String
@@ -20,11 +33,12 @@ public struct NoteDraft: Codable, Sendable, Equatable {
     /// anything else by now, someone has written in it since, and these don't
     /// replace it. Nil to replace whatever is there.
     public let base: String?
-    /// The editor's own earlier words that were still being saved when these
-    /// were kept. If the note says one of those by now, nobody else wrote it:
-    /// the write got there and the reader had already taken it back, by typing
-    /// on or by clearing the note. Nil in a draft from before this was kept.
-    let passing: [String]?
+    /// The editor's own earlier writes that were still under way when these
+    /// words were kept. If the note is as one of those left it, nobody else
+    /// wrote it: the write got there and the reader had already taken it back,
+    /// by typing on or by clearing the note. Nil in a draft from before this
+    /// was kept, which then replaces nothing but its `base`.
+    let writes: [Write]?
 
     let contentUnitId: Int?
     let unplaced: Int
@@ -35,13 +49,16 @@ public struct NoteDraft: Codable, Sendable, Equatable {
     let unitTitle: String?
     let reference: String?
 
-    public init(id: String = UUID().uuidString, note: Note, body: String, base: String?,
-                passing: [String] = []) {
+    public init(id: String = UUID().uuidString, note: Note, body: String, base: String?) {
+        self.init(id: id, note: note, body: body, base: base, writes: [])
+    }
+
+    init(id: String = UUID().uuidString, note: Note, body: String, base: String?, writes: [Write]) {
         self.id = id
         noteID = note.id
         self.body = body
         self.base = base
-        self.passing = passing.isEmpty ? nil : passing
+        self.writes = writes.isEmpty ? nil : writes
         contentUnitId = note.contentUnitId
         unplaced = note.unplaced ? 1 : note.needsPlacement ? 2 : 0
         charStart = note.charStart
@@ -52,9 +69,11 @@ public struct NoteDraft: Codable, Sendable, Equatable {
         reference = note.reference
     }
 
-    /// Whether these words were typed over `stored`, so may take its place.
-    func follows(_ stored: String) -> Bool {
-        base == nil || base == stored || passing?.contains(stored) == true
+    /// Whether these words were typed over `stored`, last changed at `stamp`, so
+    /// may take its place.
+    func follows(_ stored: String, stamp: String) -> Bool {
+        if base == nil || base == stored { return true }
+        return writes?.contains(Write(body: stored, stamp: stamp)) == true
     }
 }
 
@@ -144,7 +163,16 @@ extension AnnotationStore {
     ///
     /// One transaction, so nothing comes between looking and writing.
     public func save(_ draft: NoteDraft) async throws -> Note? {
-        let stamp = DartDateTime.string(from: Date())
+        try await save(draft, as: nil)
+    }
+
+    /// `write` is the editor's own record of this write, whose time the note is
+    /// given. Where another window has saved the same words already, the note
+    /// is given a time that is in neither's record: they are both's, and no
+    /// draft may take them away as only its own.
+    func save(_ draft: NoteDraft, as write: NoteDraft.Write?) async throws -> Note? {
+        let now = DartDateTime.string(from: Date())
+        let stamp = write?.stamp ?? now
         return try await database.queue.write { db in
             func read(_ id: Int) throws -> Note? {
                 try Row.fetchOne(db, sql: "SELECT * FROM notes WHERE id = ?", arguments: [id]).map(Note.init(row:))
@@ -160,8 +188,13 @@ extension AnnotationStore {
                 return try read(draft.noteID)
             }
             let stored = note.body.trimmingCharacters(in: .whitespacesAndNewlines)
-            if stored == draft.body { return note }
-            guard draft.follows(stored) else { return nil }
+            let changed = DartDateTime.string(from: note.updatedAt)
+            if stored == draft.body {
+                guard let write, write.stamp != changed else { return note }
+                try db.execute(sql: "UPDATE notes SET updated_at = ? WHERE id = ?", arguments: [now, note.id])
+                return try read(note.id)
+            }
+            guard draft.follows(stored, stamp: changed) else { return nil }
             try db.execute(sql: "UPDATE notes SET body = ?, updated_at = ? WHERE id = ?",
                            arguments: [draft.body, stamp, note.id])
             return try read(note.id)

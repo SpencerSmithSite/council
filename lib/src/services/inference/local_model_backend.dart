@@ -211,6 +211,13 @@ class LocalModelBackend implements InferenceBackend {
   void dispose() {}
 }
 
+/// A model's file as it was at one moment ([LocalModelChoice._look]).
+typedef _ModelFileHere = ({
+  Map<String, String>? paths,
+  String? state,
+  int? goes,
+});
+
 /// The model files as flutter_gemma keeps them, by the calls Council makes.
 class LocalModelFiles {
   const LocalModelFiles();
@@ -234,6 +241,9 @@ class LocalModelFiles {
 
   Future<Map<String, String>?> paths(LocalModelChoice choice) =>
       FlutterGemmaPlugin.instance.modelManager.getModelFilePaths(_spec(choice));
+
+  /// The SHA-256 of the file at [path], which takes seconds.
+  Future<String> checksum(String path) => LocalModelChoice.sha256OfFile(path);
 
   /// Fetches the file, unless one of its name is already here.
   Future<void> download(LocalModelChoice choice, void Function(int) onProgress,
@@ -581,9 +591,15 @@ class LocalModelChoice {
   /// said against it. One that no check is on record for (downloaded by a
   /// version that didn't make them, or Council was closed in the middle of
   /// one) is checked now, which takes some seconds for each gigabyte, once.
+  /// So is one that has been written again since it passed: a download that
+  /// was cancelled can still be finished by the system, over a file of the
+  /// same name.
   Future<bool> isInstalled() async {
     if (!await isOnDevice()) return false;
-    return (await _checked()).contains(_checkedAs) || await _problem() == null;
+    final here = await _look();
+    return here.state != null &&
+            (await _checked()).contains(_checkedAs(here.state)) ||
+        await _problem(here) == null;
   }
 
   /// Whether the model's file is here, checked or not.
@@ -596,10 +612,41 @@ class LocalModelChoice {
   }
 
   /// The files that have passed their check, each with the checksum it was
-  /// checked against: a name can be published again with other contents. One
-  /// name has one file, so it has at most one record.
+  /// checked against (a name can be published again with other contents) and
+  /// its size and time of writing as it passed. One name has one file, so it
+  /// has at most one record.
   static const checkedKey = 'local_models_checked';
-  String get _checkedAs => '$fileName:$sha256';
+  String _checkedAs(String? state) => '$fileName:$sha256:$state';
+
+  /// The file here as it is now, before anything is read: where it is, its
+  /// size and time of writing, and how often it had been let go of by then.
+  Future<_ModelFileHere> _look() async {
+    final goes = _lettingsGo[fileName];
+    Map<String, String>? paths;
+    try {
+      paths = await files.paths(this);
+    } catch (e) {
+      debugPrint('[local_model] no paths for $fileName: $e');
+    }
+    return (paths: paths, state: await _stateOf(_pathIn(paths)), goes: goes);
+  }
+
+  String? _pathIn(Map<String, String>? paths) =>
+      paths?.values.where((path) => p.basename(path) == fileName).firstOrNull;
+
+  /// Size and time of writing, which change when a file is written again. Null
+  /// for one that isn't there.
+  static Future<String?> _stateOf(String? path) async {
+    if (path == null) return null;
+    try {
+      final stat = await File(path).stat();
+      return stat.type == FileSystemEntityType.file
+          ? '${stat.size}:${stat.modified.microsecondsSinceEpoch}'
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   static Future<Set<String>> _checked() async {
     final prefs = await SharedPreferences.getInstance();
@@ -614,9 +661,9 @@ class LocalModelChoice {
   ///
   /// One at a time, so that a check ending as its file is let go of can't
   /// write after it. One that has been let go of since ([goes]) writes nothing.
-  Future<void> _record({required bool checked, int? goes}) {
+  Future<void> _record({required _ModelFileHere? checked}) {
     final turn = _recording.then((_) async {
-      if (checked && goes != _lettingsGo[fileName]) return;
+      if (checked != null && checked.goes != _lettingsGo[fileName]) return;
       await _write(checked: checked);
     });
     _recording = turn.catchError((_) {});
@@ -625,11 +672,11 @@ class LocalModelChoice {
 
   static Future<void> _recording = Future.value();
 
-  Future<void> _write({required bool checked}) async {
+  Future<void> _write({required _ModelFileHere? checked}) async {
     final before = await _checked();
     final after = {
       ...before.where((entry) => !_isOfThisFile(entry)),
-      if (checked) _checkedAs,
+      if (checked != null) _checkedAs(checked.state),
     };
     if (setEquals(before, after)) return;
     final prefs = await SharedPreferences.getInstance();
@@ -645,29 +692,29 @@ class LocalModelChoice {
   /// file before that has nothing to say about the one there now.
   static final Map<String, int> _lettingsGo = {};
 
-  /// What is wrong with the file here, as [problemWith] says it, or null once
-  /// it has passed.
-  Future<String?> _problem() => _checks[_checkedAs] ??= () async {
-        final goes = _lettingsGo[fileName];
-        Map<String, String>? paths;
-        try {
-          paths = await files.paths(this);
-        } catch (e) {
-          debugPrint('[local_model] no paths for $fileName: $e');
+  /// What is wrong with the file [here], as [problemWith] says it, or null
+  /// once it has passed.
+  Future<String?> _problem(_ModelFileHere here) =>
+      _checks[_checkedAs(here.state)] ??= () async {
+        var problem = await problemWith(here.paths);
+        // Written while it was being read: what was read is no one file.
+        if (here.state != await _stateOf(_pathIn(here.paths))) {
+          problem = _notChecked;
         }
-        final problem = await problemWith(paths);
         if (problem == null) {
           try {
-            await _record(checked: true, goes: goes);
+            await _record(checked: here);
           } catch (e) {
             // Not essential: the file is only checked once more.
             debugPrint('[local_model] no record of checking $fileName: $e');
           }
         }
-        if (goes != _lettingsGo[fileName]) return _notChecked;
+        if (here.goes != _lettingsGo[fileName]) return _notChecked;
         // Looked for again the next time anyone asks. A damaged file isn't:
         // it takes seconds to read, and won't mend itself.
-        if (problem == _notChecked) unawaited(_checks.remove(_checkedAs));
+        if (problem == _notChecked) {
+          unawaited(_checks.remove(_checkedAs(here.state)));
+        }
         return problem;
       }();
 
@@ -680,7 +727,7 @@ class LocalModelChoice {
   Future<void> _forget() async {
     _lettingsGo[fileName] = (_lettingsGo[fileName] ?? 0) + 1;
     _checks.removeWhere((checkedAs, _) => _isOfThisFile(checkedAs));
-    await _record(checked: false);
+    await _record(checked: null);
   }
 
   /// Forgets checks made, for a test that starts afresh.
@@ -741,7 +788,7 @@ class LocalModelChoice {
         await files.download(this, progress.add, cancelToken);
         if (!had) await _forget();
         // Whatever was fetched is checked, whatever is on record.
-        final problem = had ? null : await _problem();
+        final problem = had ? null : await _problem(await _look());
         if (problem != null) {
           await uninstall();
           throw InferenceException(problem);
@@ -771,12 +818,10 @@ class LocalModelChoice {
   /// question instead of here.
   @visibleForTesting
   Future<String?> problemWith(Map<String, String>? paths) async {
-    final path = paths?.values
-        .where((path) => p.basename(path) == fileName)
-        .firstOrNull;
+    final path = _pathIn(paths);
     try {
       if (path != null) {
-        return await sha256OfFile(path) == sha256
+        return await files.checksum(path) == sha256
             ? null
             : 'The download of $name arrived damaged, so it was removed. '
                 'Try again.';

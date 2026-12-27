@@ -247,8 +247,8 @@ is listed under *Wanted, with no clean text anywhere* above.
 - **Ecumenical councils** — the acts themselves: creeds, canons and synodal
   letters for all seven ecumenical councils and eleven local synods.
 - **Catholic** — the Summa Theologiae, complete; Trent's canons and decrees
-  (Session 22, missed until 2026-12-22, is parsed as a work of its own and
-  waits to be loaded: `docs/handoff-2026-12-22-text-corrections.md`);
+  (Session 22, missed until 2026-12-22, is a work of its own, loaded on
+  2026-12-24 and not published yet: `docs/handoff-2026-12-22-text-corrections.md`);
   à Kempis, *The Imitation of Christ*. Then, from 2026-08-30, the magisterium
   the tradition had none of: the **First Vatican Council's** dogmatic
   constitutions *Dei Filius* and *Pastor Aeternus*, including the definition of
@@ -997,6 +997,13 @@ These are the things it found wrong or missing in the app as it stands.
   *Names and Places*, which belong to no tradition, are a *Bible Reference*
   pack of their own rather than part of the bundled core.
 
+- **Clarke, and Keil and Delitzsch.** [#309](https://github.com/SpencerSmithSite/council/issues/309)
+  Parsed 2026-12-25, two packs of their own under *Commentaries*, waiting to
+  be loaded (`docs/handoff-2026-12-25-commentaries.md`). Clarke on Joshua is
+  wanting. **Gill's *Exposition* is refused for now**: the only digital text is
+  a modernised one with no terms, and is reachable only as OCR. Don't load it
+  from there; the reasons are in `SOURCES.md`, *Commentaries*.
+
 ## Known, small, deliberately not fixed yet
 
 - ~~**Seven author names carried CCEL's bookkeeping.**~~ Found and fixed
@@ -1143,6 +1150,17 @@ python3 tools/build_scripture_index.py --db assets/theology.db --write
 The bundled core (`assets/theology.db.gz`) is inside the binary, so a change to
 it always needs a release regardless — bump `DatabaseService.corpusVersion`.
 
+**Then the Bibles' layout**, `assets/layout/`, after a new Bible or a
+correction to one: where its paragraphs and lines of poetry begin, a file to a
+Bible, shipped inside the apps like the verse index. It is read out of the
+edition's own USFM and matched to the text, and changes nothing in the text:
+
+```bash
+python3 tools/build_bible_layout.py build           # report
+python3 tools/build_bible_layout.py build --write
+python3 tools/build_bible_layout.py check
+```
+
 **A correction to text already in the corpus** goes through
 `tools/correct_in_place.py` instead of the loader, after re-parsing:
 
@@ -1233,6 +1251,25 @@ see; the Mac's came off.
   Evening at 5 PM, when Home does on its own, not the 6 PM first asked for.
   (Home can still be switched to the other reading by hand; the widget
   goes by the clock.)
+
+- **The same widgets on Android.** [#302](https://github.com/SpencerSmithSite/council/issues/302)
+  All eight, with the same content and the same taps. What is deliberately
+  different, and why:
+  - **They are drawn in Kotlin, not Dart** (`android/app/src/main/kotlin/.../widgets/`),
+    in the app's own process and without starting Flutter, as the Apple
+    widgets are drawn without opening the app. So the streak, the season's
+    grid and the church year are in Kotlin and Swift, and in Dart only what
+    the app itself shows. `shared/golden/widgets` holds all of them together.
+  - **Each is drawn as a picture.** Android's Home screen won't load an app's
+    fonts, and Quiet is its typefaces.
+  - **No Lock Screen faces and no Read Aloud control,** which the Apple apps
+    have. Most Android phones take no widgets on the lock screen, and those
+    that do take these. A Read Aloud button would be a Quick Settings tile,
+    which is not a widget: a feature of its own if it is wanted.
+  - **Windows has none:** its Widgets Board takes them only from a packaged
+    app signed with a trusted certificate, or one from the Microsoft Store,
+    and Council ships as an unsigned `setup.exe`. Left out for now (Captain,
+    2026-12-25). Nothing is planned for Linux.
 
 - **Load the Project Gutenberg library.** [#231](https://github.com/SpencerSmithSite/council/issues/231)
 
@@ -2265,3 +2302,24 @@ where it has any interface of its own.
 - **Open the checked quote's source with the quote highlighted.** [#270](https://github.com/SpencerSmithSite/council/issues/270)
 
 - **Start a note from Notes, and link passages while writing it.** [#271](https://github.com/SpencerSmithSite/council/issues/271)
+
+### The Bible page — 2026-12-24
+
+A chapter of the Bible is set as a page of a book in both apps (issue 307):
+paragraphs, poetry in lines, and an opening for the chapter.
+
+**The two apps open a chapter differently, on purpose.** On iPhone, iPad and
+Mac the chapter's number is let into its first three lines; on Android, Windows
+and Linux it stands large above the text, or beside it on a wide window. Captain
+was shown three designs on 2026-12-24 and chose one for each: "Dropped numeral
+for apple devices, open chapter for android, windows and linux". This is
+deliberately platform-specific, so don't bring the two into line. Everything
+else about the page is the same in both: which paragraphs and lines a chapter
+falls into, held there by `shared/golden/layout`, and the measures.
+
+- Breaks are kept beside the text, in `assets/layout/`, never in it, so unit
+  text, ids, highlights and notes are untouched (`tools/build_bible_layout.py`).
+- No section headings: neither King James has any, and those the Berean Bible's
+  publisher adds were already left out of its text (`SOURCES.md`).
+- The bundled King James has no paragraph marks of its own. Its breaks come from
+  the Cambridge Paragraph Bible of 1873 (`SOURCES.md`).

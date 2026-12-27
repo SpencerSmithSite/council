@@ -1,0 +1,218 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:council/src/screens/home_screen.dart';
+import 'package:council/src/services/daily_catechism.dart';
+import 'package:council/src/services/daily_devotional.dart';
+import 'package:council/src/services/database_service.dart';
+import 'package:council/src/services/reading_plans.dart';
+import 'package:council/src/services/reading_widgets.dart';
+import 'package:council/src/services/recent_reading.dart';
+import 'package:council/src/services/settings_provider.dart';
+import 'package:council/src/services/user_database.dart';
+import 'package:council/src/speech/read_aloud_player.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// What the app tells the Android widgets of the library, and where Home
+/// takes their taps.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Database corpus;
+  late Database userDb;
+  late DatabaseService db;
+
+  Future<void> work(
+      int id, String title, String? author, List<String?> sections) async {
+    await corpus
+        .insert('sources', {'id': id, 'title': title, 'author': author});
+    for (final (i, section) in sections.indexed) {
+      await corpus.insert('content_units', {
+        'id': id * 1000 + i,
+        'source_id': id,
+        'sequence': i + 1,
+        'title': section,
+        'unit_type': 'chapter',
+        'content': 'Words of $section.',
+      });
+    }
+  }
+
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    corpus = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath,
+        options: OpenDatabaseOptions(singleInstance: false));
+    await corpus.execute('CREATE TABLE traditions (id INTEGER PRIMARY KEY, '
+        'name TEXT)');
+    await corpus.execute('CREATE TABLE source_types (id INTEGER PRIMARY KEY, '
+        'name TEXT)');
+    await corpus.execute('CREATE TABLE sources (id INTEGER PRIMARY KEY, '
+        'slug TEXT, title TEXT, author TEXT, date_composed TEXT, source_url TEXT, '
+        'license TEXT, tradition_id INTEGER, source_type_id INTEGER)');
+    await corpus.execute('CREATE TABLE content_units (id INTEGER PRIMARY KEY, '
+        'source_id INTEGER, sequence INTEGER, title TEXT, unit_number INTEGER, '
+        'unit_type TEXT, content TEXT)');
+    await corpus.execute('CREATE TABLE tags (id INTEGER PRIMARY KEY, '
+        'name TEXT, slug TEXT, category TEXT)');
+    await corpus.execute('CREATE TABLE content_tags (content_unit_id INTEGER, '
+        'tag_id INTEGER)');
+    await work(1, 'The Holy Bible', null,
+        [for (var c = 1; c <= 10; c++) 'Genesis $c']);
+    await work(2, 'The Pilgrim’s Progress', 'John Bunyan',
+        ['The first part', null, 'The second part']);
+    userDb = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath,
+        options: OpenDatabaseOptions(singleInstance: false));
+    await UserDatabase.useForTesting(userDb);
+    db = DatabaseService()..useForTesting(corpus);
+  });
+
+  tearDown(() async {
+    UserDatabase.resetForTesting();
+    await corpus.close();
+    await userDb.close();
+  });
+
+  ReadingPlan plan({Set<int> read = const {}}) => ReadingPlan(
+      id: 'p',
+      name: 'Genesis in a week',
+      sourceId: 1,
+      title: 'The Holy Bible',
+      first: 0,
+      count: 10,
+      days: 5,
+      readDays: read,
+      started: DateTime(2026, 12, 1));
+
+  RecentReading recent(int id, String title, int index) => RecentReading(
+      sourceId: id,
+      title: title,
+      section: null,
+      index: index,
+      at: DateTime(2026, 12, 17));
+
+  Future<Map<String, dynamic>> mirror() async =>
+      jsonDecode(jsonEncode((await WidgetMirror.of(db)).toJson()))
+          as Map<String, dynamic>;
+
+  group('the mirror', () {
+    test('names a plan’s sections, and the work open besides it', () async {
+      await ReadingPlanStore().add(plan());
+      await RecentReadingStore().note(recent(2, 'The Pilgrim’s Progress', 1));
+      await RecentReadingStore().note(recent(1, 'The Holy Bible', 4));
+      final m = await mirror();
+      expect(m['sectionTitles'], {
+        '1': [for (var c = 1; c <= 10; c++) 'Genesis $c']
+      });
+      expect(m['sectionIds'], {
+        '1': [for (var i = 0; i < 10; i++) 1000 + i]
+      });
+      // The Bible is read by the plan, so the other work is the one to
+      // continue; its author was looked up.
+      expect(m['continueReading'], {
+        'sourceId': 2,
+        'title': 'The Pilgrim’s Progress',
+        'author': 'John Bunyan',
+        'index': 1,
+        'count': 3,
+      });
+    });
+
+    test('falls back to the plan’s own work, and stays inside it', () async {
+      await ReadingPlanStore().add(plan());
+      // A place past the end, from an edition that ran longer; and a work
+      // since removed, which is not offered.
+      await RecentReadingStore().note(recent(1, 'The Holy Bible', 40));
+      await RecentReadingStore().note(recent(9, 'Gone', 0));
+      final reading = (await mirror())['continueReading'] as Map;
+      expect(reading['sourceId'], 1);
+      expect(reading['index'], 9);
+      expect(reading['count'], 10);
+    });
+
+    test('says nothing of a library with nothing read', () async {
+      final m = await mirror();
+      expect(m['sectionTitles'], isEmpty);
+      expect(m.containsKey('continueReading'), isFalse);
+      expect(m['installedSources'], isEmpty);
+    });
+
+    test('says which of the works a widget opens are here', () async {
+      final shorter = (await DailyCatechisms.load()).catechismFor(null)!;
+      final spurgeon = (await DailyDevotionals.load())
+          .sources[DevotionalBook.morningEvening]!;
+      await work(shorter.sourceId, shorter.title, null, ['Q. 1']);
+      await work(spurgeon.sourceId, spurgeon.title, null, ['January 1']);
+      expect((await mirror())['installedSources'],
+          [shorter.sourceId, spurgeon.sourceId]..sort());
+    });
+  });
+
+  group('a tap', () {
+    final key = GlobalKey<HomeScreenState>();
+
+    Future<void> settle(WidgetTester tester) async {
+      for (var round = 0; round < 6; round++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump();
+      }
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    Future<void> home(WidgetTester tester) async {
+      await tester.pumpWidget(MultiProvider(
+        providers: [
+          Provider<DatabaseService>.value(value: db),
+          ChangeNotifierProvider<SettingsProvider>(
+              create: (_) => SettingsProvider()),
+          ChangeNotifierProvider<ReadAloudPlayer>(
+              create: (_) => ReadAloudPlayer(engines: [])),
+        ],
+        child: MaterialApp(home: Scaffold(body: HomeScreen(key: key))),
+      ));
+      await settle(tester);
+    }
+
+    testWidgets('on a reading opens it at its section', (tester) async {
+      await home(tester);
+      unawaited(key.currentState!.openWork(2, unitId: 2002));
+      await settle(tester);
+      expect(find.text('3 of 3'), findsOneWidget);
+    });
+
+    testWidgets('on a work since removed stays on Home', (tester) async {
+      await home(tester);
+      unawaited(key.currentState!.openWork(9, unitId: 9000));
+      await settle(tester);
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    testWidgets('on the season opens every day of the plan', (tester) async {
+      await ReadingPlanStore().add(plan(read: {0}));
+      await home(tester);
+      unawaited(key.currentState!.openPlanDays('p'));
+      await settle(tester);
+      expect(find.text('1 of 5 days read'), findsOneWidget);
+      expect(find.text('Genesis 3–4'), findsWidgets);
+    });
+
+    testWidgets('on the catechism shows the answer', (tester) async {
+      final question = (await tester.runAsync(DailyCatechisms.load))!
+          .forDate(DateTime.now(), null)!;
+      await home(tester);
+      expect(find.textContaining(question.answer), findsNothing);
+      unawaited(key.currentState!.revealAnswer());
+      await settle(tester);
+      expect(find.textContaining(question.answer), findsOneWidget);
+    });
+  });
+}

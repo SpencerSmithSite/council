@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 and later say how round a widget is. -->
+    <dimen name="widget_corner">@android:dimen/system_app_widget_background_radius</dimen>
+
+    <style name="WidgetPage">
+        <item name="android:background">@drawable/widget_page</item>
+        <item name="android:clipToOutline">true</item>
+    </style>
+</resources>

@@ -172,6 +172,58 @@ private func fixture() throws -> DatabaseQueue {
         #expect(try await authors("Aquinas electricity", embedded) == ["Thomas Aquinas"])
     }
 
+    @Test func nothingElseAnswersWhenTheNamedBibleSaysNothingOfIt() async throws {
+        let database = try fixture()
+        try await database.write { db in
+            try db.execute(sql: """
+                INSERT INTO sources (id, title, author) VALUES
+                    (50, 'The Holy Bible: Darby Translation', 'John Nelson Darby'),
+                    (51, 'The Holy Bible: Young''s Literal Translation', 'Robert Young'),
+                    (52, 'The Holy Bible: Geneva Bible (1599)', 'Geneva Bible'),
+                    (53, 'The Septuagint (Brenton''s English Translation)', 'Lancelot C. L. Brenton');
+                """)
+            // The Geneva is known by name, with no text on the device.
+            for (id, source, title, content) in [
+                (500, 50, "1 Corinthians 1", "To the assembly of God in Corinth."),
+                (510, 51, "1 Corinthians 1", "To the assembly of God in Corinth."),
+                (530, 53, "Genesis 1", "In the beginning God made the heaven and the earth."),
+                (102, 10, "Of the church", "The church, grace and all."),
+            ] {
+                try db.execute(sql: """
+                    INSERT INTO content_units (id, source_id, sequence, title, content) VALUES (?, ?, ?, ?, ?)
+                    """, arguments: [id, source, id, title, content])
+                try db.execute(sql: "INSERT INTO content_fts (rowid, content, title) VALUES (?, ?, ?)",
+                               arguments: [id, content, title])
+            }
+        }
+        func found(_ question: String, _ retrieval: Retrieval) async throws -> Set<Int> {
+            Set(try await retrieval.searchForRAG(question, limit: 6).map(\.id))
+        }
+
+        let lexical = Retrieval(database: database)
+        let darby = "What does the Darby Translation say about favour?"
+        #expect(try await found(darby, lexical).isEmpty)
+        #expect(try await lexical.biblesAnswering(darby) == ["the Darby Translation"])
+        #expect(try await lexical.authorsAnswering(darby).isEmpty)
+        let young = "What does Young's Literal Translation say about favour?"
+        #expect(try await found(young, lexical).isEmpty)
+        #expect(try await lexical.biblesAnswering(young) == ["Young's Literal Translation"])
+        // A Bible whose title doesn't say so.
+        let greek = "What does the Septuagint say in its English translation about favour?"
+        #expect(try await found(greek, lexical).isEmpty)
+        #expect(try await lexical.biblesAnswering(greek) == ["the Septuagint (Brenton's English Translation)"])
+        // What it does say is still found, and what is nearest in meaning.
+        #expect(try await found("What does the Darby Translation say about Corinth?", lexical) == [500])
+        let embedded = Retrieval(database: database, semantic: Meaning(ranking: [102, 500]))
+        #expect(try await found(darby, embedded) == [500])
+
+        // One that isn't here can't be asked, and no Bible is named here.
+        let geneva = "What does the Geneva Bible say about favour?"
+        #expect(try await found(geneva, lexical).contains(100))
+        #expect(try await lexical.biblesAnswering(geneva).isEmpty)
+        #expect(try await lexical.biblesAnswering("what do Catholics say?").isEmpty)
+    }
+
     @Test func aTraditionWithNothingToSayStillGivesWay() async throws {
         let retrieval = Retrieval(database: try fixture())
         #expect(try await authors("what do Catholics say about favour?", retrieval) == ["John Calvin"])
@@ -284,6 +336,86 @@ private func fixture() throws -> DatabaseQueue {
         #expect(open.first?.isAskedAbout == false)
     }
 
+    @Test func aNamedBibleGivesThePassageAndTheAnswer() async throws {
+        let database = try fixtureWithScripture()
+        try await database.write { db in
+            try db.execute(sql: """
+                INSERT INTO sources (id, slug, title, author) VALUES
+                    (1803, 'the-holy-bible-webster-s-revision', 'The Holy Bible: Webster''s Revision', 'Noah Webster');
+                """)
+            let units = [
+                (901, 1803, "Romans 3", "28. Therefore we conclude, that a man."),
+                (902, 1803, "Genesis 6", "8. But Noah found grace."),
+                (903, 970, "Genesis 6", "8. But Noah found grace. Noah was just."),
+            ]
+            for (id, source, title, content) in units {
+                try db.execute(sql: """
+                    INSERT INTO content_units (id, source_id, sequence, title, content) VALUES (?, ?, ?, ?, ?)
+                    """, arguments: [id, source, id, title, content])
+                try db.execute(sql: "INSERT INTO content_fts (rowid, content, title) VALUES (?, ?, ?)",
+                               arguments: [id, content, title])
+            }
+        }
+        let retrieval = Retrieval(database: database)
+        func ids(_ question: String) async throws -> [Int] {
+            try await retrieval.searchForRAG(question, limit: 5).map(\.id)
+        }
+        let one = try await ids("What does Webster's Bible say in Romans 3:28?")
+        #expect(one.first == 901)
+        #expect(!one.contains(900))
+        #expect(try await Array(ids("Compare Romans 3:28 in the King James and Webster's Bible").prefix(2)) == [900, 901])
+        #expect(try await ids("Is Noah in Webster's Bible?") == [902])
+        #expect(try await ids("Is Noah in Webster\u{2019}s Bible?") == [902])
+        let asked = try await retrieval.searchForRAG(
+            "What did Aquinas say about grace and Romans 3:28 in Webster's Bible?", limit: 1)
+        #expect(asked.map(\.id) == [901, 200])
+        #expect(asked.first?.isAskedAbout == true)
+    }
+
+    @Test func aNamedBibleWithoutThePassageSaysSo() async throws {
+        let database = try fixtureWithScripture()
+        try await database.write { db in
+            try db.execute(sql: """
+                INSERT INTO sources (id, slug, title, author) VALUES
+                    (1803, 'the-holy-bible-webster-s-revision', 'The Holy Bible: Webster''s Revision', 'Noah Webster');
+                """)
+            for (id, source, title, content) in [
+                (901, 1803, "Romans 3", "28. Therefore we conclude, that a man."),
+                (902, 1803, "Genesis 7", "1. And John. 16. John 3."),
+                (903, 970, "John 3", "16. For God so loved the world."),
+            ] {
+                try db.execute(sql: """
+                    INSERT INTO content_units (id, source_id, sequence, title, content) VALUES (?, ?, ?, ?, ?)
+                    """, arguments: [id, source, id, title, content])
+                try db.execute(sql: "INSERT INTO content_fts (rowid, content, title) VALUES (?, ?, ?)",
+                               arguments: [id, content, title])
+            }
+        }
+        let retrieval = Retrieval(database: database)
+        func ids(_ question: String) async throws -> [Int] {
+            try await retrieval.searchForRAG(question, limit: 5).map(\.id)
+        }
+        let question = "What does Webster's Bible say in John 3:16?"
+        #expect(try await ids(question).isEmpty)
+        let absent = try #require(try await retrieval.passageNotFound(question))
+        #expect(absent == .init(passages: ["John 3:16"], bibles: ["Webster's Revision"]))
+        #expect(ChatText.passageNotFound(absent.passages, in: absent.bibles)
+            == "I couldn't find John 3:16 in Webster's Revision. Try another passage, or another Bible.")
+
+        // One it has is still shown, and the other Bible or an author answers.
+        let both = "What does Webster's Bible say in John 3:16 and Romans 3:28?"
+        #expect(try await ids(both).first == 901)
+        #expect(try await !ids(both).contains(903))
+        #expect(try await retrieval.passageNotFound(both) == nil)
+        #expect(try await ids("Compare John 3:16 in the King James and Webster's Bible").first == 903)
+        #expect(try await ids("What did Aquinas say about grace and John 3:16 in Webster's Bible?") == [200])
+
+        // The King James answers for a Bible that isn't on the device.
+        try await database.write { try $0.execute(sql: "DELETE FROM content_units WHERE source_id = 1803") }
+        #expect(try await ids(question).first == 903)
+        #expect(try await retrieval.passageNotFound(question) == nil)
+    }
+
     @Test func aVerseAskedAboutKeepsItsPlaceWhenAQuotationIsLookedUp() async throws {
         let retrieval = Retrieval(database: try fixtureWithScripture())
         var rows = try await retrieval.searchForRAG("What did Aquinas say about Romans 3:28 and grace?", limit: 1)
@@ -388,6 +520,12 @@ private func fixture() throws -> DatabaseQueue {
             == "I couldn't find anything in John Calvin for that. Try different wording, or ask the whole library.")
         #expect(ChatText.noResults(by: ["Thomas Aquinas"])
             == "I couldn't find anything by Thomas Aquinas for that. Try different wording, "
+            + "or ask again without the name to search the whole library.")
+        #expect(ChatText.noResults(by: ["Calvin", "Luther"], in: ["the Geneva Bible"])
+            == "I couldn't find anything by Calvin or Luther or in the Geneva Bible for that. "
+            + "Try different wording, or ask again without the name to search the whole library.")
+        #expect(ChatText.noResults(by: [], in: ["the Darby Translation"])
+            == "I couldn't find anything in the Darby Translation for that. Try different wording, "
             + "or ask again without the name to search the whole library.")
     }
 }
