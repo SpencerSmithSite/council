@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../reader/passage_reader.dart';
+import '../reader/proof_texts.dart';
 import '../services/database_service.dart';
+import '../services/proof_passages.dart';
 import '../services/scripture_index.dart';
 import '../services/settings_provider.dart';
 import '../services/settings_service.dart';
@@ -90,6 +92,10 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   /// pages away from the section they are in.
   bool _marking = true;
 
+  /// How this work cites Scripture, so that its proof texts open; null where
+  /// they don't.
+  ProofTextStyle? _proofTexts;
+
   final SettingsService _settings = SettingsService();
 
   late final ReadAloudPlayer _player;
@@ -174,6 +180,10 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   }
 
   Future<void> _load() async {
+    final db = context.read<DatabaseService>();
+    _proofTexts = await _orElse<ProofTextStyle?>(
+        () => db.proofTextStyle(widget.sourceId), null);
+    if (!mounted) return;
     try {
       await _loadSections();
     } catch (e) {
@@ -533,6 +543,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                                     extra: 8,
                                   ) -
                                   MediaQuery.of(context).viewPadding.bottom,
+                              proofTexts: _proofTexts,
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 // Reading type, not UI type: a little larger
                                 // and much looser than the default, and it
