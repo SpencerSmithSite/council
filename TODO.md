@@ -1143,6 +1143,17 @@ python3 tools/build_scripture_index.py --db assets/theology.db --write
 The bundled core (`assets/theology.db.gz`) is inside the binary, so a change to
 it always needs a release regardless — bump `DatabaseService.corpusVersion`.
 
+**Then the Bibles' layout**, `assets/layout/`, after a new Bible or a
+correction to one: where its paragraphs and lines of poetry begin, a file to a
+Bible, shipped inside the apps like the verse index. It is read out of the
+edition's own USFM and matched to the text, and changes nothing in the text:
+
+```bash
+python3 tools/build_bible_layout.py build           # report
+python3 tools/build_bible_layout.py build --write
+python3 tools/build_bible_layout.py check
+```
+
 **A correction to text already in the corpus** goes through
 `tools/correct_in_place.py` instead of the loader, after re-parsing:
 
@@ -2265,3 +2276,24 @@ where it has any interface of its own.
 - **Open the checked quote's source with the quote highlighted.** [#270](https://github.com/SpencerSmithSite/council/issues/270)
 
 - **Start a note from Notes, and link passages while writing it.** [#271](https://github.com/SpencerSmithSite/council/issues/271)
+
+### The Bible page — 2026-12-24
+
+A chapter of the Bible is set as a page of a book in both apps (issue 307):
+paragraphs, poetry in lines, and an opening for the chapter.
+
+**The two apps open a chapter differently, on purpose.** On iPhone, iPad and
+Mac the chapter's number is let into its first three lines; on Android, Windows
+and Linux it stands large above the text, or beside it on a wide window. Captain
+was shown three designs on 2026-12-24 and chose one for each: "Dropped numeral
+for apple devices, open chapter for android, windows and linux". This is
+deliberately platform-specific, so don't bring the two into line. Everything
+else about the page is the same in both: which paragraphs and lines a chapter
+falls into, held there by `shared/golden/layout`, and the measures.
+
+- Breaks are kept beside the text, in `assets/layout/`, never in it, so unit
+  text, ids, highlights and notes are untouched (`tools/build_bible_layout.py`).
+- No section headings: neither King James has any, and those the Berean Bible's
+  publisher adds were already left out of its text (`SOURCES.md`).
+- The bundled King James has no paragraph marks of its own. Its breaks come from
+  the Cambridge Paragraph Bible of 1873 (`SOURCES.md`).
