@@ -997,6 +997,13 @@ These are the things it found wrong or missing in the app as it stands.
   *Names and Places*, which belong to no tradition, are a *Bible Reference*
   pack of their own rather than part of the bundled core.
 
+- **Clarke, and Keil and Delitzsch.** [#309](https://github.com/SpencerSmithSite/council/issues/309)
+  Parsed 2026-12-25, two packs of their own under *Commentaries*, waiting to
+  be loaded (`docs/handoff-2026-12-25-commentaries.md`). Clarke on Joshua is
+  wanting. **Gill's *Exposition* is refused for now**: the only digital text is
+  a modernised one with no terms, and is reachable only as OCR. Don't load it
+  from there; the reasons are in `SOURCES.md`, *Commentaries*.
+
 ## Known, small, deliberately not fixed yet
 
 - ~~**Seven author names carried CCEL's bookkeeping.**~~ Found and fixed
