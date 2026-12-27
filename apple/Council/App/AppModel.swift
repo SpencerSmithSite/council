@@ -372,7 +372,7 @@ final class AppModel {
         let run = reminderRun
         guard ReadingReminderSettings.isEnabled() else {
             reminderOutlook = .whenOff(plans: readingPlans.plans())
-            await ReadingReminderScheduler.replace(with: [], unreadToday: false)
+            await ReadingReminderScheduler.replace(with: [], staysShown: { _ in false })
             return
         }
         // Before the library opens there are no portions to name; `start`
@@ -403,8 +403,9 @@ final class AppModel {
                                                           schedules: schedules)
         reminderOutlook = ReadingReminderOutlook(reminders: reminders, plans: plans,
                                                  installed: Set(sections.keys))
-        await ReadingReminderScheduler.replace(with: reminders,
-                                               unreadToday: ReadingReminderSchedule.isUnread(plans))
+        await ReadingReminderScheduler.replace(with: reminders) {
+            ReadingReminderSchedule.staysShown($0, plans: plans)
+        }
     }
 
     /// Adds or removes the bookmark on a passage and tells the screens.

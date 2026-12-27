@@ -175,8 +175,10 @@ import Testing
     private func put(_ plan: ReadingPlan, now: Date, in centre: FakeReminderCentre) async {
         let reminders = ReadingReminderSchedule.reminders(plans: [plan], sections: [970: genesis], minutes: 420,
                                                           now: now, calendar: calendar)
-        let unread = ReadingReminderSchedule.isUnread([plan], on: now, calendar: calendar)
-        await ReadingReminderScheduler.put(reminders, unreadToday: unread, in: centre)
+        let calendar = calendar
+        await ReadingReminderScheduler.put(reminders, staysShown: {
+            ReadingReminderSchedule.staysShown($0, plans: [plan], now: now, calendar: calendar)
+        }, in: centre)
     }
 
     /// Opening Council after the time, the day still unread, used to take
@@ -189,6 +191,28 @@ import Testing
         #expect(centre.delivered == ["something-else"])
     }
 
+    /// By the date, days 1 to 3 being 11 to 13 December: a day caught up on
+    /// takes its own reminder away, though today's is still to do.
+    @Test func aDayCaughtUpOnTakesItsOwnReminderAway() async {
+        let shown = (11...13).map { "reading-reminder-2026-12-\($0)" }
+        func plan(read: Set<Int>) -> ReadingPlan {
+            ReadingPlan(id: "1", name: "The Bible in a year", sourceID: 970, title: "The Holy Bible",
+                        first: 0, count: 90, days: 30, readDays: read, started: .distantPast, dayOne: at(0, day: 11))
+        }
+        let centre = FakeReminderCentre(delivered: Set(shown))
+        await put(plan(read: []), now: at(8), in: centre)
+        #expect(centre.delivered == Set(shown))
+        await put(plan(read: [1]), now: at(8), in: centre)
+        #expect(centre.delivered == [shown[0], shown[2]])
+        await put(plan(read: [1, 2]), now: at(8), in: centre)
+        #expect(centre.delivered.isEmpty)
+
+        // At the reader's own pace an earlier one names the same reading.
+        let paced = FakeReminderCentre(delivered: Set(shown))
+        await put(bible(), now: at(8), in: paced)
+        #expect(paced.delivered == Set(shown))
+    }
+
     /// Taking away is finished after the call returns, so a reminder put
     /// back under the same identifier must not be among those taken away.
     @Test func aDayStillWantedIsReplacedNotTakenAway() async {
@@ -197,7 +221,7 @@ import Testing
         await put(bible(), now: at(6), in: centre)
         #expect(centre.removed == ["reading-reminder-2026-12-12"])
         #expect(centre.pending == Set((13...19).map { "reading-reminder-2026-12-\($0)" } + ["something-else"]))
-        await ReadingReminderScheduler.put([], unreadToday: false, in: centre)
+        await ReadingReminderScheduler.put([], staysShown: { _ in false }, in: centre)
         #expect(centre.pending == ["something-else"])
     }
 

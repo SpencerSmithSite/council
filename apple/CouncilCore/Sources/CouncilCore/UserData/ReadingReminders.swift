@@ -143,6 +143,20 @@ public enum ReadingReminderSchedule {
         plans.contains { $0.reminderDay(on: now, calendar: calendar) != nil }
     }
 
+    /// Whether the reminder shown as `identifier` should stay: until the day
+    /// it named is read. Going by the date, an earlier day can have been caught
+    /// up on while today's waits, and that day's reminder goes; at the reader's
+    /// own pace, an earlier one still names the reading that is next.
+    public static func staysShown(_ identifier: String, plans: [ReadingPlan], now: Date = .now,
+                                  calendar: Calendar = .current) -> Bool {
+        guard isUnread(plans, on: now, calendar: calendar) else { return false }
+        let parts = identifier.dropFirst(identifierPrefix.count).split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3,
+              let shown = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+        else { return true }
+        return plans.contains { $0.reminderDay(on: $0.byDate ? shown : now, calendar: calendar) != nil }
+    }
+
     /// "Genesis 4–6", or "Chapter I. Of the Holy Scripture and 2 more".
     static func portionName(_ title: PortionTitle) -> String {
         switch title.more {
@@ -255,19 +269,20 @@ public enum ReadingReminderScheduler {
     }
 
     /// Replaces the pending reminders with `reminders` (none clears them).
-    /// One already shown stays while today's reading is still to do
-    /// (`unreadToday`), and is taken away once it is done.
+    /// One already shown stays while `staysShown` says so of its identifier
+    /// (`ReadingReminderSchedule.staysShown`), and is otherwise taken away.
     ///
     /// One at a time, in the order asked: working out the days ahead takes a
     /// moment, and a set begun before the reader turned the reminder off could
     /// otherwise be put up after it was cleared away.
     @MainActor
-    public static func replace(with reminders: [ReadingReminder], unreadToday: Bool) async {
+    public static func replace(with reminders: [ReadingReminder],
+                               staysShown: @escaping @Sendable (String) -> Bool) async {
         let previous = replacing
         let task = Task { @MainActor in
             await previous?.value
             let enabled = ReadingReminderSettings.isEnabled()
-            await put(enabled ? reminders : [], unreadToday: enabled && unreadToday, in: SystemReminderCentre())
+            await put(enabled ? reminders : [], staysShown: { enabled && staysShown($0) }, in: SystemReminderCentre())
         }
         replacing = task
         await task.value
@@ -279,14 +294,13 @@ public enum ReadingReminderScheduler {
     /// (the same identifier replaces it) rather than taken away first:
     /// taking away happens in the background, after the call returns, and is
     /// kept to the days no longer wanted so that it can't meet a new one.
-    static func put(_ reminders: [ReadingReminder], unreadToday: Bool, in centre: some ReminderCentre) async {
+    static func put(_ reminders: [ReadingReminder], staysShown: @Sendable (String) -> Bool,
+                    in centre: some ReminderCentre) async {
         let wanted = Set(reminders.map(\.identifier))
         let stale = await centre.pendingIdentifiers().filter { isReminder($0) && !wanted.contains($0) }
         if !stale.isEmpty { centre.removePending(stale) }
-        if !unreadToday {
-            let shown = await centre.deliveredIdentifiers().filter(isReminder)
-            if !shown.isEmpty { centre.removeDelivered(shown) }
-        }
+        let done = await centre.deliveredIdentifiers().filter { isReminder($0) && !staysShown($0) }
+        if !done.isEmpty { centre.removeDelivered(done) }
         for reminder in reminders { await centre.add(reminder) }
     }
 
