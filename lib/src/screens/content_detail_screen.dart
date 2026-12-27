@@ -4,9 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../reader/passage_reader.dart';
 import '../services/database_service.dart';
-import '../services/bookmark_service.dart';
 import '../services/proof_passages.dart';
 import '../services/proof_texts.dart';
+import '../services/bookmark_service.dart';
 import 'source_reader_screen.dart';
 
 class ContentDetailScreen extends StatefulWidget {
