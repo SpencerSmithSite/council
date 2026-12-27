@@ -11,9 +11,9 @@ import 'search/library_scope.dart';
 import 'search/semantic_search.dart';
 import 'search/search_spelling.dart';
 import 'search/spelling_index.dart';
+import 'psalm_numbering.dart';
 import 'packs/pack_service.dart';
 import 'scripture_index.dart';
-import 'psalm_numbering.dart';
 import 'scripture_reference.dart';
 
 class DatabaseService {
