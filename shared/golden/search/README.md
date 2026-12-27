@@ -114,6 +114,10 @@ this because `_searchScoped` and `_unitsInScope` are private. The one value the
 test computes itself is `fused`, by calling the real `HybridRanker.fuse` on the
 recorded inputs, and checks that against the order `searchForRAG` really fused
 (`DatabaseService.onFused`). The unit test checks the fusion the same way.
+A scope that holds a Bible on the device never gives way, just as one that
+holds a named author's works doesn't (2026-12-25). `lexicalCalls` above has the
+other conditions.
+
 When the rankings run twice, because a scope gave way to the whole library,
 `tagIds`, `semantic`, `allowedUnitIds` and `lexical` are the second run's: the
 ones that were fused.

@@ -150,6 +150,19 @@ class ChatPrompt {
     required this.citations,
   });
 
+  /// The question named [authors], or [bibles] as a sentence names them ("the
+  /// Darby Translation"), which are here, and nothing of theirs answers it.
+  /// Nothing else is offered in their place.
+  static String noResultsFrom(List<String> authors, List<String> bibles) {
+    final places = [
+      if (authors.isNotEmpty) "by ${authors.join(' or ')}",
+      if (bibles.isNotEmpty) "in ${bibles.join(' or ')}",
+    ];
+    return "I couldn't find anything ${places.join(' or ')} for that. Try "
+        'different wording, or ask again without the name to search the whole '
+        'library.';
+  }
+
   /// Built once. The prompt is a constant string, and the chat screen used to
   /// construct a whole OllamaService per question to read it.
   static final String systemPrompt = OllamaService().buildSystemPrompt();

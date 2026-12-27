@@ -53,9 +53,9 @@ public final class NoteEditing {
     @ObservationIgnored private let retryPause: Duration
     /// The trimmed body as last known to be stored.
     @ObservationIgnored private var savedBody = ""
-    /// The bodies being written, in turn; the last is what the note will say.
-    @ObservationIgnored private var pending: [String] = []
-    private var pendingBody: String? { pending.last }
+    /// The writes under way, in turn; the last is what the note will say.
+    @ObservationIgnored private var pending: [NoteDraft.Write] = []
+    private var pendingBody: String? { pending.last?.body }
     /// Counts the writes begun, so each can tell whether it is the latest.
     @ObservationIgnored private var writes = 0
     @ObservationIgnored private var writing: Task<Void, Never>?
@@ -111,17 +111,18 @@ public final class NoteEditing {
         text = found.body
         savedBody = Self.trimmed(found.body)
         openedEmpty = savedBody.isEmpty
-        offerDrafts(of: id)
+        offerDrafts(of: found)
         phase = .editing
     }
 
     /// Puts back words kept for this note and never saved: in the field, where
     /// they were typed over what the note still says, or beside it.
-    private func offerDrafts(of id: Int) {
-        var waiting = drafts.drafts(for: id)
+    private func offerDrafts(of note: Note) {
+        var waiting = drafts.drafts(for: note.id)
+        let stamp = DartDateTime.string(from: note.updatedAt)
         drafts.remove(waiting.filter { $0.body == savedBody })
         waiting.removeAll { $0.body == savedBody }
-        if let latest = waiting.lastIndex(where: { $0.base != nil && $0.follows(savedBody) }) {
+        if let latest = waiting.lastIndex(where: { $0.base != nil && $0.follows(savedBody, stamp: stamp) }) {
             let draft = waiting.remove(at: latest)
             text = draft.body
             restored = draft.body
@@ -208,13 +209,15 @@ public final class NoteEditing {
             }
             return
         }
-        pending.append(body)
+        // The same words again are the same write, not another window's.
+        let write = pending.last.flatMap { $0.body == body ? $0 : nil } ?? NoteDraft.Write(body: body)
+        pending.append(write)
         writes += 1
         let turn = writes
         let previous = writing
         writing = Task {
             await previous?.value
-            let problem = await self.write(body, to: store, turn: turn, retries: retries, replacing: replacing)
+            let problem = await self.write(write, to: store, turn: turn, retries: retries, replacing: replacing)
             self.pending.removeFirst()
             // Unless something newer is on its way, which will say for itself.
             if self.writes == turn { self.problem = problem }
@@ -222,14 +225,15 @@ public final class NoteEditing {
     }
 
     /// What went wrong, or nil once the words are in the database.
-    private func write(_ body: String, to store: AnnotationStore, turn: Int, retries: Int,
+    private func write(_ write: NoteDraft.Write, to store: AnnotationStore, turn: Int, retries: Int,
                        replacing: Bool) async -> Problem? {
+        let body = write.body
         for attempt in 0...retries {
             if attempt > 0 { try? await Task.sleep(for: retryPause * attempt) }
             guard !deleted, let note else { return nil }
             do {
                 let draft = NoteDraft(note: note, body: body, base: replacing ? nil : savedBody)
-                guard let saved = try await store.save(draft) else { return .changedElsewhere }
+                guard let saved = try await store.save(draft, as: write) else { return .changedElsewhere }
                 self.note = saved
                 savedBody = body
                 if self.body == body, turn == writes {
@@ -301,7 +305,7 @@ public final class NoteEditing {
     private func keepDraft() {
         guard isWaiting, let note else { return }
         isKept = true
-        drafts.keep(NoteDraft(id: draftID, note: note, body: body, base: savedBody, passing: pending),
+        drafts.keep(NoteDraft(id: draftID, note: note, body: body, base: savedBody, writes: pending),
                     replacing: takenUp)
         takenUp = []
     }

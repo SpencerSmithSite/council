@@ -326,7 +326,9 @@ final class ChatSession {
                                   from retrieval: Retrieval) async -> String {
         if let within { return ChatText.noResults(within: within.name) }
         let authors = (try? await retrieval.authorsAnswering(question)) ?? []
-        return authors.isEmpty ? ChatText.noResults : ChatText.noResults(by: authors)
+        let bibles = (try? await retrieval.biblesAnswering(question)) ?? []
+        return authors.isEmpty && bibles.isEmpty
+            ? ChatText.noResults : ChatText.noResults(by: authors, in: bibles)
     }
 
     /// Ends the answer in flight now, keeping what has arrived. While the
