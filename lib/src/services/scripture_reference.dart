@@ -392,12 +392,16 @@ const String kjvSourceSlug = 'the-holy-bible-king-james-version';
 /// conclude…"), joined by newlines. Empty when the chapter has none of them.
 ///
 /// A line's verse is the run of ASCII digits it starts with, after any
-/// spaces or tabs, when a full stop follows. The Apple app's
+/// spaces or tabs, when a full stop follows. A line with no such number, like
+/// the Septuagint's extra verses ("4a. I will pay…"), belongs to the verse
+/// before it, as it does on the page. The Apple app's
 /// `ScripturePassage.verseLines` reads lines the same way.
 String scriptureVerseLines(String content, int first, int? last) {
   final kept = <String>[];
+  int? verse;
   for (final line in content.split('\n')) {
-    final verse = _verseNumber(line);
+    if (line.trim().isEmpty) continue;
+    verse = _verseNumber(line) ?? verse;
     if (verse == null || verse < first) continue;
     if (last != null && verse > last) continue;
     kept.add(line);

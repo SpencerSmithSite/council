@@ -52,15 +52,22 @@ public struct ScripturePassage: Sendable, Hashable {
     /// conclude…"), joined by newlines. Empty when the chapter has none.
     ///
     /// A line's verse is the run of ASCII digits it starts with, after any
-    /// spaces or tabs, when a full stop follows, as Dart reads it.
+    /// spaces or tabs, when a full stop follows, as Dart reads it. A line with
+    /// no such number, like the Septuagint's extra verses ("4a. I will pay…"),
+    /// belongs to the verse before it, as it does on the page.
     public static func verseLines(in content: String, first: Int, last: Int?) -> String {
         // Split on "\n" alone, as Dart's `split('\n')` does: Swift's own line
         // splitting would also break at "\r\n" and U+2028.
-        content.components(separatedBy: "\n").filter { line in
-            guard let verse = verseNumber(line), verse >= first else { return false }
-            if let last, verse > last { return false }
-            return true
-        }.joined(separator: "\n")
+        var kept: [String] = []
+        var verse: Int?
+        for line in content.components(separatedBy: "\n") {
+            if line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { continue }
+            verse = verseNumber(line) ?? verse
+            guard let number = verse, number >= first else { continue }
+            if let last, number > last { continue }
+            kept.append(line)
+        }
+        return kept.joined(separator: "\n")
     }
 
     /// How many numbered verses a chapter's `content` has.

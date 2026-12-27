@@ -22,14 +22,16 @@ public struct VerseKey: Sendable, Hashable {
     }
 
     /// The verse `number` of the Bible chapter titled `unitTitle` ("Romans
-    /// 3", "Jude 1"), or nil when the title isn't one of the 66 books'.
-    public init?(unitTitle: String?, verse number: Int) {
+    /// 3", "Jude 1"), or nil when the title isn't one of the 66 books' or the
+    /// chapter is past the King James's last: Psalm 151, but not the
+    /// Septuagint's Joel 4, which its `numbers` have.
+    public init?(unitTitle: String?, verse number: Int, numbers: VerseNumbers = .kingJames) {
         guard let title = unitTitle, let space = title.lastIndex(of: " "),
-              let chapter = Int(title[title.index(after: space)...]),
-              let book = BibleBook.all.firstIndex(where: { $0.name == title[..<space] }),
-              (1...BibleBook.all[book].chapters).contains(chapter)
+              let chapter = Int(title[title.index(after: space)...]), chapter >= 1,
+              let book = BibleBook.all.firstIndex(where: { $0.name == title[..<space] })
         else { return nil }
         self.init(book: book + 1, chapter: chapter, verse: number)
+        guard chapter <= BibleBook.all[book].chapters || numbers.hasChapter(self) else { return nil }
     }
 
     /// The verse whose `verseKey` is `key`.
@@ -179,6 +181,7 @@ public struct ScriptureIndex: Sendable {
     public func lookUp(_ verse: VerseKey, numbers: VerseNumbers = .kingJames,
                        in corpus: any DatabaseReader) async throws -> [WorkMentions] {
         let verses = numbers.toKingJames(verse)
+        guard !verses.isEmpty else { return [] }
         let holds = Array(repeating: "(chapter = ? AND ((first <= ? AND last >= ?) OR first = 0))",
                           count: verses.count).joined(separator: " OR ")
         let references = try await index.read { db in
@@ -208,6 +211,7 @@ public struct ScriptureIndex: Sendable {
     public func related(to verse: VerseKey, numbers: VerseNumbers = .kingJames, in corpus: any DatabaseReader,
                         bible: Int) async throws -> [RelatedVerse] {
         let verses = numbers.toKingJames(verse)
+        guard !verses.isEmpty else { return [] }
         let links = try await index.read { db in
             try Row.fetchAll(db, sql: """
                 SELECT first, last FROM verse_links

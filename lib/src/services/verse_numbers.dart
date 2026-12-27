@@ -21,7 +21,8 @@ class VerseNumbers {
   /// (first, last, the King James verse the first one is), as
   /// [VerseKey.verseKey]s. A verse in more than one row is all of them; a
   /// verse in none has the King James's own number. The last is 0 where this
-  /// Bible has no verse of these numbers.
+  /// Bible has no verse of these numbers, and -1 where the King James hasn't
+  /// got the verses. A psalm's title is the King James's verse 0.
   final List<(int, int, int)> _rows;
 
   const VerseNumbers._(this._rows);
@@ -30,23 +31,35 @@ class VerseNumbers {
   static const VerseNumbers kingJames = VerseNumbers._([]);
 
   /// The numbers of the Bible whose source is [slug], or null for a work that
-  /// isn't a Bible or whose verses haven't all been matched: the Douay-Rheims
-  /// and Brenton's Septuagint number most of the Psalms, and more, their own
-  /// way. The verse sheet isn't offered in those.
+  /// isn't a Bible or whose verses haven't all been matched. The verse sheet
+  /// isn't offered in those.
   static VerseNumbers? of(String? slug) {
     final rows = _rowsByBible[slug];
     return rows == null ? null : VerseNumbers._(rows);
   }
 
+  /// Whether this Bible has the chapter of [verse] under a number that the King
+  /// James's book doesn't go up to: the Septuagint's Joel 4.
+  bool hasChapter(VerseKey verse) =>
+      _rows.any((r) => r.$3 > 0 && r.$1 ~/ 1000 == verse.chapterKey);
+
   /// The King James verses that [verse] of this Bible is, in order: nearly
-  /// always one, and two where it has the words of both.
+  /// always one, two or more where it has the words of several, and none where
+  /// the King James hasn't got it. A psalm's title, a verse here and only a
+  /// heading there, is verse 0, which nothing is indexed under but what treats
+  /// the whole psalm.
   List<VerseKey> toKingJames(VerseKey verse) {
     final key = verse.verseKey;
     final found = [
       for (final (first, last, there) in _rows)
-        if (there != 0 && key >= first && key <= last) there + key - first,
+        if (there != 0 && key >= first && key <= last)
+          there < 0 ? there : there + key - first,
     ]..sort();
-    return found.isEmpty ? [verse] : [for (final k in found) VerseKey.at(k)];
+    if (found.isEmpty) return [verse];
+    return [
+      for (final k in found)
+        if (k > 0) VerseKey.at(k),
+    ];
   }
 
   /// The verses of this Bible with the words of the King James's [verse], in
@@ -55,7 +68,7 @@ class VerseNumbers {
     final key = verse.verseKey;
     final found = [
       for (final (first, last, there) in _rows)
-        if (there != 0 && key >= there && key <= there + last - first)
+        if (there > 0 && key >= there && key <= there + last - first)
           first + key - there,
       if (!_rows.any((r) => key >= r.$1 && key <= r.$2)) key,
     ]..sort();
@@ -67,7 +80,8 @@ class VerseNumbers {
   ScriptureReference? referenceHere(ScriptureReference reference) {
     final verse = reference.verse;
     if (_rows.isEmpty || verse == null) return reference;
-    final book = bibleBooks.indexWhere((b) => b.name == reference.book.name) + 1;
+    final book =
+        bibleBooks.indexWhere((b) => b.name == reference.book.name) + 1;
     final crosses = reference.endChapter != null;
     final last = VerseKey(book, reference.endChapter ?? reference.chapter,
         reference.endVerse ?? verse);
@@ -81,29 +95,65 @@ class VerseNumbers {
     ];
     if (here.isEmpty) return null;
     final chapter = here.first.chapter;
-    final verses = [
+    final verses = {
       for (final v in here)
         if (v.chapter == chapter) v.verse,
-    ]..sort();
+    };
+    // The verses on either side that are in the run too, or that this Bible
+    // skips or adds.
+    var from = here.first.verse, to = from;
+    bool joins(int v, bool Function(int) inside) => crosses
+        ? verses.any(inside)
+        : verses.contains(v) ||
+            _isExtra(book, chapter, v) && verses.any(inside);
+    while (joins(from - 1, (v) => v < from)) {
+      from--;
+    }
+    while (joins(to + 1, (v) => v > to)) {
+      to++;
+    }
+    // It goes on into the next chapter, or into the two halves here of a psalm
+    // there. A verse that is only found again further on isn't a run.
     final ends = fromKingJames(last);
-    if (ends.isNotEmpty && ends.last.chapter > chapter) {
+    final next = chapter +
+        1 +
+        (reference.endChapter ?? reference.chapter) -
+        reference.chapter;
+    if (ends.isNotEmpty &&
+        ends.last.chapter > chapter &&
+        ends.last.chapter <= next &&
+        (crosses ||
+            here.any((v) => v.chapter == ends.last.chapter && v.verse == 1))) {
       return ScriptureReference(reference.book, chapter,
-          verse: verses.first,
+          verse: from,
           endChapter: ends.last.chapter,
           endVerse: ends.last.verse);
     }
     return ScriptureReference(reference.book, chapter,
-        verse: verses.first,
-        endVerse: verses.last == verses.first ? null : verses.last);
+        verse: from, endVerse: to == from ? null : to);
+  }
+
+  /// Whether nothing in the King James is this verse: a number that this Bible
+  /// skips, or a verse of its own.
+  bool _isExtra(int book, int chapter, int verse) {
+    final key = VerseKey(book, chapter, verse).verseKey;
+    return _rows.any((r) => r.$3 <= 0 && key >= r.$1 && key <= r.$2);
   }
 
   /// What the King James calls [verse], where that isn't just the same number:
-  /// "Philippians 1:17", "Genesis 8:15–16", "John 7:53 and John 8:1". Null
-  /// where it is.
+  /// "Philippians 1:17", "Genesis 8:15–16", "John 7:53 and John 8:1", "The
+  /// title of Psalm 51". Null where it is, and where the King James hasn't got
+  /// the verse.
   String? kingJamesDisplay(VerseKey verse) {
     final there = toKingJames(verse);
-    if (there.length == 1 && there.single.verseKey == verse.verseKey) {
+    if (there.isEmpty ||
+        there.length == 1 && there.single.verseKey == verse.verseKey) {
       return null;
+    }
+    if (there.first.verse == 0) {
+      final psalm = ScriptureReference(
+          bibleBooks[there.first.book - 1], there.first.chapter);
+      return 'The title of ${psalm.display}';
     }
     final runs = <List<VerseKey>>[];
     for (final v in there) {

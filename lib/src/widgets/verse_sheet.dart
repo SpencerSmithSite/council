@@ -155,6 +155,7 @@ class _VerseSheetState extends State<VerseSheet> {
     final theme = Theme.of(context);
     final works = _works;
     final kingJames = widget.numbers.kingJamesDisplay(widget.verse);
+    final notThere = widget.numbers.toKingJames(widget.verse).isEmpty;
     return ListView(
       controller: widget.controller,
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
@@ -165,10 +166,12 @@ class _VerseSheetState extends State<VerseSheet> {
               style: theme.textTheme.headlineMedium),
         ),
         // The works below cite it by this number.
-        if (kingJames != null) ...[
+        if (kingJames != null || notThere) ...[
           const SizedBox(height: 4),
           Text(
-            '$kingJames in the King James Version',
+            notThere
+                ? 'Not in the King James Version'
+                : '$kingJames in the King James Version',
             style: theme.textTheme.bodySmall
                 ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),

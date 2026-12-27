@@ -14,8 +14,9 @@
 public struct VerseNumbers: Sendable, Hashable {
     /// Verses `first` to `last` of this Bible (`VerseKey.verseKey`s), and the
     /// King James verse the first one is: 0 where this Bible has no verse of
-    /// these numbers. A verse in more than one row is all of them; a verse in
-    /// none has the King James's own number.
+    /// these numbers, and -1 where the King James hasn't got the verses. A
+    /// psalm's title is the King James's verse 0. A verse in more than one row
+    /// is all of them; a verse in none has the King James's own number.
     struct Row: Sendable, Hashable {
         let first: Int
         let last: Int
@@ -32,23 +33,31 @@ public struct VerseNumbers: Sendable, Hashable {
     public static let kingJames = VerseNumbers(rows: [])
 
     /// The numbers of the Bible whose source is `slug`, or nil for a work that
-    /// isn't a Bible or whose verses haven't all been matched: the
-    /// Douay-Rheims and Brenton's Septuagint number most of the Psalms, and
-    /// more, their own way. The verse sheet isn't offered in those.
+    /// isn't a Bible or whose verses haven't all been matched. The verse sheet
+    /// isn't offered in those.
     public init?(slug: String?) {
         guard let slug, let rows = Self.rowsByBible[slug] else { return nil }
         self.init(rows: rows)
     }
 
+    /// Whether this Bible has the chapter of `verse` under a number that the
+    /// King James's book doesn't go up to: the Septuagint's Joel 4.
+    func hasChapter(_ verse: VerseKey) -> Bool {
+        rows.contains { $0.kingJames > 0 && $0.first / 1000 == verse.chapterKey }
+    }
+
     /// The King James verses that `verse` of this Bible is, in order: nearly
-    /// always one, and two where it has the words of both.
+    /// always one, two or more where it has the words of several, and none
+    /// where the King James hasn't got it. A psalm's title, a verse here and
+    /// only a heading there, is verse 0, which nothing is indexed under but
+    /// what treats the whole psalm.
     public func toKingJames(_ verse: VerseKey) -> [VerseKey] {
         let key = verse.verseKey
         let found = rows
             .filter { $0.kingJames != 0 && key >= $0.first && key <= $0.last }
-            .map { $0.kingJames + key - $0.first }
+            .map { $0.kingJames < 0 ? $0.kingJames : $0.kingJames + key - $0.first }
             .sorted()
-        return found.isEmpty ? [verse] : found.map(VerseKey.init(key:))
+        return found.isEmpty ? [verse] : found.filter { $0 > 0 }.map(VerseKey.init(key:))
     }
 
     /// The verses of this Bible with the words of the King James's `verse`, in
@@ -56,7 +65,7 @@ public struct VerseNumbers: Sendable, Hashable {
     public func fromKingJames(_ verse: VerseKey) -> [VerseKey] {
         let key = verse.verseKey
         var found = rows
-            .filter { $0.kingJames != 0 && key >= $0.kingJames && key <= $0.kingJames + $0.last - $0.first }
+            .filter { $0.kingJames > 0 && key >= $0.kingJames && key <= $0.kingJames + $0.last - $0.first }
             .map { $0.first + key - $0.kingJames }
         if !rows.contains(where: { key >= $0.first && key <= $0.last }) { found.append(key) }
         return found.sorted().map(VerseKey.init(key:))
@@ -69,10 +78,11 @@ public struct VerseNumbers: Sendable, Hashable {
               let index = BibleBook.all.firstIndex(where: { $0.name == reference.book.name })
         else { return reference }
         let book = index + 1
-        let last = VerseKey(book: book, chapter: reference.endChapter ?? reference.chapter,
-                            verse: reference.endVerse ?? verse)
+        let crosses = reference.endChapter != nil
+        let endChapter = reference.endChapter ?? reference.chapter
+        let last = VerseKey(book: book, chapter: endChapter, verse: reference.endVerse ?? verse)
         let ends = fromKingJames(last)
-        let here: [VerseKey] = if reference.endChapter != nil {
+        let here: [VerseKey] = if crosses {
             fromKingJames(VerseKey(book: book, chapter: reference.chapter, verse: verse)) + ends
         } else if last.verse >= verse {
             (verse...last.verse).flatMap {
@@ -81,23 +91,50 @@ public struct VerseNumbers: Sendable, Hashable {
         } else {
             []
         }
-        guard let chapter = here.first?.chapter else { return nil }
-        let verses = here.filter { $0.chapter == chapter }.map(\.verse).sorted()
-        if let end = ends.last, end.chapter > chapter {
-            return ScriptureReference(book: reference.book, chapter: chapter, verse: verses[0],
+        guard let start = here.first else { return nil }
+        let chapter = start.chapter
+        let verses = Set(here.filter { $0.chapter == chapter }.map(\.verse))
+        // The verses on either side that are in the run too, or that this
+        // Bible skips or adds.
+        func joins(_ verse: Int, _ inside: (Int) -> Bool) -> Bool {
+            if crosses { return verses.contains(where: inside) }
+            return verses.contains(verse)
+                || isExtra(VerseKey(book: book, chapter: chapter, verse: verse)) && verses.contains(where: inside)
+        }
+        var from = start.verse
+        var to = from
+        while joins(from - 1, { $0 < from }) { from -= 1 }
+        while joins(to + 1, { $0 > to }) { to += 1 }
+        // It goes on into the next chapter, or into the two halves here of a
+        // psalm there. A verse that is only found again further on isn't a run.
+        let next = chapter + 1 + endChapter - reference.chapter
+        if let end = ends.last, end.chapter > chapter, end.chapter <= next,
+           crosses || here.contains(where: { $0.chapter == end.chapter && $0.verse == 1 }) {
+            return ScriptureReference(book: reference.book, chapter: chapter, verse: from,
                                       endChapter: end.chapter, endVerse: end.verse)
         }
-        let final = verses[verses.count - 1]
-        return ScriptureReference(book: reference.book, chapter: chapter, verse: verses[0],
-                                  endVerse: final == verses[0] ? nil : final)
+        return ScriptureReference(book: reference.book, chapter: chapter, verse: from,
+                                  endVerse: to == from ? nil : to)
+    }
+
+    /// Whether nothing in the King James is this verse: a number that this
+    /// Bible skips, or a verse of its own.
+    private func isExtra(_ verse: VerseKey) -> Bool {
+        let key = verse.verseKey
+        return rows.contains { $0.kingJames <= 0 && key >= $0.first && key <= $0.last }
     }
 
     /// What the King James calls `verse`, where that isn't just the same
-    /// number: "Philippians 1:17", "Genesis 8:15–16", "John 7:53 and John 8:1".
-    /// Nil where it is.
+    /// number: "Philippians 1:17", "Genesis 8:15–16", "John 7:53 and John 8:1",
+    /// "The title of Psalm 51". Nil where it is, and where the King James
+    /// hasn't got the verse.
     public func kingJamesDisplay(_ verse: VerseKey) -> String? {
         let there = toKingJames(verse)
-        if there == [verse] { return nil }
+        guard let first = there.first, there != [verse] else { return nil }
+        if first.verse == 0 {
+            let psalm = ScriptureReference(book: BibleBook.all[first.book - 1], chapter: first.chapter, verse: nil)
+            return "The title of \(psalm.display)"
+        }
         var runs: [[VerseKey]] = []
         for verse in there {
             if let last = runs.last?.last, last.verseKey + 1 == verse.verseKey {

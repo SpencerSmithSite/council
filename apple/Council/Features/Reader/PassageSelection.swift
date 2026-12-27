@@ -262,7 +262,7 @@ final class PassageSelection {
     var studyVerse: StudyVerse? {
         guard let source, let bible = source.bible, source.passage.kind == .verse, indices.count == 1,
               let segment = segments.first, let number = segment.number,
-              let verse = VerseKey(unitTitle: source.unitTitle, verse: number)
+              let verse = VerseKey(unitTitle: source.unitTitle, verse: number, numbers: bible.numbers)
         else { return nil }
         return StudyVerse(verse: verse, words: segment.text, bible: bible)
     }
