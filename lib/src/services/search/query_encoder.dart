@@ -36,15 +36,19 @@ class QueryEncoder {
 
     final tokenizer = await WordPieceTokenizer.load();
     final modelData = await rootBundle.load(_modelAsset);
-    final session = OrtSession.fromBuffer(
-      modelData.buffer.asUint8List(
-        modelData.offsetInBytes,
-        modelData.lengthInBytes,
-      ),
-      OrtSessionOptions(),
-    );
-
-    return QueryEncoder._(session, tokenizer);
+    final options = OrtSessionOptions();
+    try {
+      final session = OrtSession.fromBuffer(
+        modelData.buffer.asUint8List(
+          modelData.offsetInBytes,
+          modelData.lengthInBytes,
+        ),
+        options,
+      );
+      return QueryEncoder._(session, tokenizer);
+    } finally {
+      options.release();
+    }
   }
 
   /// Encode [query] to an L2-normalized vector.
@@ -70,9 +74,11 @@ class QueryEncoder {
       [1, length],
     );
 
+    final options = OrtRunOptions();
+    List<OrtValue?>? outputs;
     try {
-      final outputs = _session.run(
-        OrtRunOptions(),
+      outputs = _session.run(
+        options,
         {
           'input_ids': inputIds,
           'attention_mask': attentionMask,
@@ -104,11 +110,12 @@ class QueryEncoder {
         }
       }
 
-      for (final output in outputs) {
-        output?.release();
-      }
       return pooled;
     } finally {
+      for (final output in outputs ?? const <OrtValue?>[]) {
+        output?.release();
+      }
+      options.release();
       inputIds.release();
       attentionMask.release();
       tokenTypeIds.release();

@@ -160,27 +160,26 @@ class AnnotationService {
     String? sourceTitle,
     String? unitTitle,
     String? reference,
+    bool Function(Highlight)? overlaps,
   }) async {
     final db = await _db;
     final now = DateTime.now();
 
-    await db.delete(
-      'highlights',
-      where: 'content_unit_id = ? AND char_start < ? AND ? < char_end',
-      whereArgs: [contentUnitId, charEnd, charStart],
-    );
+    final id = await db.transaction((txn) async {
+      await _deleteOverlapping(txn, contentUnitId, charStart, charEnd, overlaps);
 
-    final id = await db.insert('highlights', {
-      'content_unit_id': contentUnitId,
-      'char_start': charStart,
-      'char_end': charEnd,
-      'colour': colour,
-      'quote': quote,
-      'source_title': sourceTitle,
-      'unit_title': unitTitle,
-      'reference': reference,
-      'created_at': now.toIso8601String(),
-      'updated_at': now.toIso8601String(),
+      return txn.insert('highlights', {
+        'content_unit_id': contentUnitId,
+        'char_start': charStart,
+        'char_end': charEnd,
+        'colour': colour,
+        'quote': quote,
+        'source_title': sourceTitle,
+        'unit_title': unitTitle,
+        'reference': reference,
+        'created_at': now.toIso8601String(),
+        'updated_at': now.toIso8601String(),
+      });
     });
 
     return Highlight(
@@ -203,13 +202,30 @@ class AnnotationService {
     required int contentUnitId,
     required int charStart,
     required int charEnd,
+    bool Function(Highlight)? overlaps,
   }) async {
     final db = await _db;
-    return db.delete(
-      'highlights',
-      where: 'content_unit_id = ? AND char_start < ? AND ? < char_end',
-      whereArgs: [contentUnitId, charEnd, charStart],
-    );
+    return db.transaction((txn) =>
+        _deleteOverlapping(txn, contentUnitId, charStart, charEnd, overlaps));
+  }
+
+  Future<int> _deleteOverlapping(Transaction txn, int unitId, int start,
+      int end, bool Function(Highlight)? overlaps) async {
+    if (overlaps == null) {
+      return txn.delete(
+        'highlights',
+        where: 'content_unit_id = ? AND char_start < ? AND ? < char_end',
+        whereArgs: [unitId, end, start],
+      );
+    }
+    final rows = await txn.query('highlights',
+        where: 'content_unit_id = ?', whereArgs: [unitId]);
+    var removed = 0;
+    for (final highlight in rows.map(Highlight.fromRow).where(overlaps)) {
+      removed += await txn.delete('highlights',
+          where: 'id = ?', whereArgs: [highlight.id]);
+    }
+    return removed;
   }
 
   /// Store where corrected text has moved highlights and notes to, keyed by

@@ -91,8 +91,7 @@ class QuoteVerdict {
         QuoteMatchKind.exact => 'Word for word',
         QuoteMatchKind.near => 'Nearly word for word',
         QuoteMatchKind.partial => 'Only in part',
-        QuoteMatchKind.none =>
-          within == null ? 'Not in your library' : 'Not in $within',
+        QuoteMatchKind.none => 'No match found',
       };
 
   /// What the headline means, in a sentence.
@@ -101,12 +100,10 @@ class QuoteVerdict {
             'have them.',
         QuoteMatchKind.near => 'The source has a word or a spelling '
             'different.',
-        QuoteMatchKind.partial => 'Some of these words are here in this '
-            'order. Others are missing or changed.',
+        QuoteMatchKind.partial => 'The search matched only part of this quotation.',
         QuoteMatchKind.none => within == null
-            ? 'No work you have installed has these words. A line can '
-                'still be genuine if it comes from a work you don\'t have.'
-            : 'Nothing in $within has these words.',
+            ? 'The search did not find these words in the passages it checked.'
+            : 'The search did not find these words in $within.',
       };
 
   /// Who the line was found under, when the reader pinned it on someone
@@ -411,14 +408,16 @@ class QuoteCheck {
   static QuoteMatch match(String quote, String content) {
     var q = [for (final w in words(quote)) w.$1];
     if (q.isEmpty) return QuoteMatch.nothing;
-    if (q.length > maxWords) q = q.sublist(0, maxWords);
+    final capped = q.length > maxWords;
+    if (capped) q = q.sublist(0, maxWords);
     final p = words(content);
     if (p.isEmpty) return QuoteMatch.nothing;
     final n = q.length;
     final allowance = n < 4 ? 0 : (n ~/ 6 < 1 ? 1 : n ~/ 6);
     final threeFifths = (n * 3 + 4) ~/ 5;
     final partialMin = n < 4 ? n + 1 : (threeFifths < 4 ? 4 : threeFifths);
-    final needed = n < 4 ? n : partialMin;
+    final nearMin = n - allowance;
+    final needed = n < 4 ? n : (nearMin < partialMin ? nearMin : partialMin);
 
     // How each distinct passage word compares with each quotation word:
     // 2 the same, 1 spelled differently, 0 neither.
@@ -568,9 +567,9 @@ class QuoteCheck {
     final allEdits = bestEdits + missingAtEnds;
     final QuoteMatchKind kind;
     if (bestMatched == n && allEdits == 0 && bestSpelt == 0) {
-      kind = QuoteMatchKind.exact;
+      kind = capped ? QuoteMatchKind.partial : QuoteMatchKind.exact;
     } else if (allEdits <= allowance && bestMatched >= minWords.clamp(1, n)) {
-      kind = QuoteMatchKind.near;
+      kind = capped ? QuoteMatchKind.partial : QuoteMatchKind.near;
     } else if (bestMatched >= partialMin) {
       kind = QuoteMatchKind.partial;
     } else {

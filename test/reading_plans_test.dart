@@ -101,7 +101,7 @@ void main() {
     expect(paces.first.detail, '33 days');
     expect(paces[1].label, 'In a month');
     expect(paces[1].detail, '1 or 2 chapters a day');
-    expect(paces[2].label, '2 chapters a day');
+    expect(paces[2].label, '1 or 2 chapters a day');
     expect(ReadingPace.optionsFor(1).map((p) => p.days), [1]);
     expect(ReadingPace.describe(1189, 365), '3 or 4 chapters a day');
     expect(ReadingPace.describe(150, 30), '5 chapters a day');

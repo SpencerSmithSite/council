@@ -246,13 +246,10 @@ public final class PackService: Sendable {
         // its actual text instead of its contents page, and every reader holding
         // `f-augustine` would have been told they were up to date and kept the
         // summary. Presence is not currency.
-        //
-        // An id the manifest does not list is skipped silently, but still
-        // recorded against the collection below.
         let installed = try await installedFragmentChecksums()
         var wanted: [(fragment: PackFragment, replacing: Bool)] = []
         for id in collection.fragments {
-            guard let fragment = manifest.fragment(id) else { continue }
+            guard let fragment = manifest.fragment(id) else { throw PackError.missingFragment(id) }
             if let checksum = installed[id] {
                 // Nil (installed before checksums were recorded) differs too.
                 if checksum != fragment.sha256 { wanted.append((fragment, true)) }
@@ -264,51 +261,53 @@ public final class PackService: Sendable {
         let total = wanted.reduce(0) { $0 + $1.fragment.bytes }
         var done = 0
 
-        for (fragment, replacing) in wanted {
-            // Torn down inside the same call rather than beforehand, so a
-            // download that fails leaves the old copy in place. Replacing
-            // content the reader already has should never be able to end with
-            // them holding neither.
-            let base = done
-            try await installFragment(fragment, replacing: replacing) { received in
-                onProgress?(base + received, total)
+        var changed = false
+        do {
+            for (fragment, replacing) in wanted {
+                // Torn down inside the same call rather than beforehand, so a
+                // download that fails leaves the old copy in place. Replacing
+                // content the reader already has should never be able to end with
+                // them holding neither.
+                let base = done
+                try await installFragment(fragment, replacing: replacing) { received in
+                    onProgress?(base + received, total)
+                }
+                changed = true
+                done += fragment.bytes
             }
-            done += fragment.bytes
-        }
 
-        // Recorded even when every fragment was already present: the collection
-        // is what the reader chose, and it has to be removable later.
-        //
-        // Reached only when every fragment succeeded. A collection whose second
-        // fragment fails keeps the first merged and recorded in
-        // installed_fragments, but gets no row here; installing it again later
-        // fetches only what is missing.
-        //
-        // One transaction here where Dart issues separate statements; the rows
-        // that result are the same.
-        let installedAt = Self.timestamp()
-        try await database.write { db in
-            try db.execute(
-                sql: """
-                    INSERT OR REPLACE INTO installed_collections (id, name, corpus_version, installed_at)
-                    VALUES (?, ?, ?, ?)
-                    """,
-                // The id space, in the column named corpus_version.
-                arguments: [collection.id, collection.name, idSpace, installedAt]
-            )
-            for id in collection.fragments {
+            // Recorded even when every fragment was already present: the collection
+            // is what the reader chose, and it has to be removable later.
+            //
+            // Reached only when every fragment succeeded. A collection whose second
+            // fragment fails keeps the first merged and recorded in
+            // installed_fragments, but gets no row here; installing it again later
+            // fetches only what is missing.
+            //
+            // One transaction here where Dart issues separate statements; the rows
+            // that result are the same.
+            let installedAt = Self.timestamp()
+            try await database.write { db in
                 try db.execute(
-                    sql: "INSERT OR IGNORE INTO collection_fragments (collection_id, fragment_id) VALUES (?, ?)",
-                    arguments: [collection.id, id]
+                    sql: """
+                        INSERT OR REPLACE INTO installed_collections (id, name, corpus_version, installed_at)
+                        VALUES (?, ?, ?, ?)
+                        """,
+                    // The id space, in the column named corpus_version.
+                    arguments: [collection.id, collection.name, idSpace, installedAt]
                 )
+                for id in collection.fragments {
+                    try db.execute(
+                        sql: "INSERT OR IGNORE INTO collection_fragments (collection_id, fragment_id) VALUES (?, ?)",
+                        arguments: [collection.id, id]
+                    )
+                }
             }
+        } catch {
+            if changed { await onContentChanged?() }
+            throw error
         }
-
-        // Only when every fragment succeeded, as in Dart. A collection that
-        // fails part-way has still merged its earlier fragments, which this
-        // therefore does not announce; the next successful install or uninstall
-        // does.
-        if !wanted.isEmpty { await onContentChanged?() }
+        if changed { await onContentChanged?() }
     }
 
     private func installFragment(

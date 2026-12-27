@@ -102,10 +102,8 @@ public struct ChatPrompt: Sendable, Hashable {
     /// `(budget / count).floor().clamp(400, 8000)`.
     public static func perPassageBudget(contextBudgetChars: Int, passageCount: Int) -> Int {
         precondition(passageCount > 0, "a prompt needs at least one passage")
-        // Floor division; Swift's `/` truncates, which differs only below zero.
-        let share = contextBudgetChars >= 0
-            ? contextBudgetChars / passageCount
-            : -((-contextBudgetChars + passageCount - 1) / passageCount)
+        // Every negative share clamps to the same floor.
+        let share = max(contextBudgetChars, 0) / passageCount
         return min(max(share, 400), 8000)
     }
 

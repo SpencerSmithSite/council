@@ -1,5 +1,7 @@
 import 'package:council/src/screens/content_detail_screen.dart';
+import 'package:council/src/screens/note_editor_screen.dart';
 import 'package:council/src/screens/source_reader_screen.dart';
+import 'package:council/src/services/annotation_service.dart';
 import 'package:council/src/services/database_service.dart';
 import 'package:council/src/services/settings_provider.dart';
 import 'package:council/src/services/user_database.dart';
@@ -176,6 +178,40 @@ void main() {
     // The pager agrees, so paging on from a citation continues the work rather
     // than jumping back to its opening.
     expect(find.text('3 of 4'), findsOneWidget);
+  });
+
+  testWidgets('a new note can still be saved after opening its passage',
+      (tester) async {
+    final annotations = AnnotationService();
+    final note = (await tester.runAsync(() => annotations.createNote(
+          contentUnitId: 503,
+          quote: 'THE efficacy of',
+        )))!;
+    await show(tester, Builder(builder: (context) {
+      return Scaffold(
+        body: TextButton(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => NoteEditorScreen(note: note),
+          )),
+          child: const Text('Edit'),
+        ),
+      );
+    }));
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open passage'));
+    await settle(tester);
+    expect(find.byType(ContentDetailScreen), findsOneWidget);
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'My note after reading');
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await settle(tester);
+
+    final saved = (await tester.runAsync(annotations.allNotes))!;
+    expect(saved.single.id, note.id);
+    expect(saved.single.body, 'My note after reading');
   });
 
   testWidgets('a unit no longer in the work falls back', (tester) async {

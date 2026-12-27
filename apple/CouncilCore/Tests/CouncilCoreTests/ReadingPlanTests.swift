@@ -76,7 +76,7 @@ import Testing
         #expect(paces[0].detail == "33 days")
         #expect(paces[1].label == "In a month")
         #expect(paces[1].detail == "1 or 2 chapters a day")
-        #expect(paces[2].label == "2 chapters a day")
+        #expect(paces[2].label == "1 or 2 chapters a day")
         #expect(ReadingPace.options(for: 1).map(\.days) == [1])
         #expect(ReadingPace.describe(1189, 365) == "3 or 4 chapters a day")
         #expect(ReadingPace.describe(150, 30) == "5 chapters a day")

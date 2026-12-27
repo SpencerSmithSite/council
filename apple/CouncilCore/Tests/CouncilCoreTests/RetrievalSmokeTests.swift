@@ -203,16 +203,16 @@ struct BestChunkTextTests {
         #expect(Retrieval.bestChunkText(content: "ab cd", chunks: [(0, 2), (3, 5)], query: "a b ?") == "ab cd")
     }
 
-    @Test func offsetsAreUTF16AndTermsMatchByCodeUnit() {
+    @Test func offsetsAreUnicodeScalarsAndTermsMatchByCodeUnit() {
         // "é" decomposed: Dart's code-unit `contains` finds "nice" inside it,
         // where Swift's Character comparison would not.
         let content = "Nice\u{301} city. other text."
         let chunks: [(start: Int, end: Int)] = [(0, 11), (12, 23)]
         #expect(Retrieval.bestChunkText(content: content, chunks: chunks, query: "text") == "other text.")
         #expect(Retrieval.bestChunkText(content: content, chunks: chunks, query: "nice") == "Nice\u{301} city.")
-        // An emoji is two code units, so offsets after it shift by two.
+        // The builder counts the emoji as one scalar, even though it occupies two UTF-16 code units.
         let emoji = "😀 grace. faith."
-        #expect(Retrieval.bestChunkText(content: emoji, chunks: [(0, 9), (10, 16)], query: "faith") == "faith.")
+        #expect(Retrieval.bestChunkText(content: emoji, chunks: [(0, 8), (9, 15)], query: "faith") == "faith.")
     }
 
     @Test func endIsClampedAndEmptyChunksSkipped() {

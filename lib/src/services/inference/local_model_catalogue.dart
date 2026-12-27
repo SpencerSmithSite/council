@@ -48,6 +48,7 @@ class LocalModelCatalogue {
   /// The published list as of the last launch, or null to use the built-in
   /// one.
   static List<LocalModelChoice>? _active;
+  static List<LocalModelChoice>? _compatible;
 
   /// Models that were published once and have since been dropped. Kept so a
   /// reader who downloaded one can still have it recognised, used and
@@ -55,6 +56,7 @@ class LocalModelCatalogue {
   static List<LocalModelChoice> _retired = const [];
 
   static List<LocalModelChoice>? get active => _active;
+  static List<LocalModelChoice>? get compatible => _compatible;
   static List<LocalModelChoice> get retired => _retired;
 
   @visibleForTesting
@@ -63,6 +65,7 @@ class LocalModelCatalogue {
     List<LocalModelChoice> retired = const [],
   }) {
     _active = active;
+    _compatible = active;
     _retired = retired;
   }
 
@@ -87,7 +90,9 @@ class LocalModelCatalogue {
       final version = await _appVersion();
       final catalogue = stored['catalogue'];
       if (catalogue is Map<String, dynamic>) {
-        _active = parse(catalogue, appVersion: version);
+        final parsed = _parse(catalogue, appVersion: version);
+        _active = parsed?.active;
+        _compatible = parsed?.compatible;
       }
       final retired = stored['retired'];
       if (retired is List) {
@@ -114,10 +119,16 @@ class LocalModelCatalogue {
       final file = await _file();
       Map<String, dynamic>? stored;
       if (await file.exists()) {
-        final decoded = json.decode(await file.readAsString());
-        if (decoded is Map<String, dynamic>) stored = decoded;
+        try {
+          final decoded = json.decode(await file.readAsString());
+          if (decoded is Map<String, dynamic>) stored = decoded;
+        } on FormatException {
+          // An interrupted write must not prevent refreshing the cache.
+        }
       }
-      final checked = DateTime.tryParse(stored?['checked'] as String? ?? '');
+      final checkedValue = stored?['checked'];
+      final checked =
+          checkedValue is String ? DateTime.tryParse(checkedValue) : null;
       if (!force &&
           checked != null &&
           DateTime.now().difference(checked) < checkInterval) {
@@ -182,7 +193,11 @@ class LocalModelCatalogue {
   static List<LocalModelChoice>? parse(
     Map<String, dynamic> catalogue, {
     required AppVersion appVersion,
-  }) {
+  }) =>
+      _parse(catalogue, appVersion: appVersion)?.active;
+
+  static ({List<LocalModelChoice> active, List<LocalModelChoice> compatible})?
+      _parse(Map<String, dynamic> catalogue, {required AppVersion appVersion}) {
     final schema = catalogue['schema'];
     if (schema is! int || schema < 1 || schema > supportedSchema) return null;
     final models = catalogue['models'];
@@ -200,10 +215,10 @@ class LocalModelCatalogue {
     // though it stays listed for the other app if its successor has no build
     // there yet. (It stays resolvable through `known` while it is on disk.)
     final replaced = {for (final m in out) ...m.replaces};
-    out.removeWhere((m) => replaced.contains(m.id));
-    if (!out.any((m) => m.minPhoneRamMb != null)) return null;
     out.sort((a, b) => a.ramMb.compareTo(b.ramMb));
-    return out;
+    final active = out.where((m) => !replaced.contains(m.id)).toList();
+    if (!active.any((m) => m.minPhoneRamMb != null)) return null;
+    return (active: active, compatible: out);
   }
 
   static final RegExp _hex40 = RegExp(r'^[0-9a-f]{40}$');

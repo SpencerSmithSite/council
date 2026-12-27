@@ -29,7 +29,9 @@ class UserDatabase {
   static Future<Database> open() {
     final existing = _db;
     if (existing != null) return Future.value(existing);
-    return _opening ??= _open();
+    return _opening ??= _open().whenComplete(() {
+      _opening = null;
+    });
   }
 
   static Future<Database> _open() async {

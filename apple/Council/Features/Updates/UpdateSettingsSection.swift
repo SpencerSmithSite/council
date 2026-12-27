@@ -38,6 +38,9 @@ struct UpdateSettingsSection: View {
             if updates.confirmedUpToDate {
                 Label("Council is up to date.", systemImage: "checkmark.circle")
                     .foregroundStyle(palette.secondaryLabel)
+            } else if let error = updates.flow.error, updates.flow.stage == .idle {
+                Label(error, systemImage: "exclamationmark.circle")
+                    .foregroundStyle(palette.secondaryLabel)
             }
         } header: {
             Text("Updates")

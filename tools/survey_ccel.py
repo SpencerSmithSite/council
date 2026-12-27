@@ -70,9 +70,9 @@ WORK_HREF = re.compile(r'href="(?:https?://(?:www\.)?ccel\.org)?/ccel/([a-z0-9_]
 FIELD = re.compile(r"^\s*(Title|Creator\(s\)|Rights|CCEL Subjects):\s*(.+?)\s*$", re.M)
 
 
-def curl(url, extra=()):
+def curl(url):
     result = subprocess.run(
-        ["curl", "-fsSL", "--max-time", "90", "-A", USER_AGENT, *extra, url],
+        ["curl", "-fsSL", "--max-time", "90", "-A", USER_AGENT, url],
         capture_output=True,
     )
     if result.returncode != 0:
@@ -89,17 +89,25 @@ def curl_range(url, last_byte=1200):
     waste. `-D -` writes the headers to stdout ahead of the body.
     """
     result = subprocess.run(
-        ["curl", "-fsS", "-D", "-", "--max-time", "90", "-A", USER_AGENT,
+        ["curl", "-sS", "-D", "-", "--max-time", "90", "-A", USER_AGENT,
          "-r", f"0-{last_byte}", url],
         capture_output=True,
     )
     if result.returncode != 0:
-        return None, None
+        return None, None, False
 
     raw = result.stdout.decode("utf-8", errors="replace")
     head, _, body = raw.partition("\r\n\r\n")
+    while head.startswith("HTTP/") and body.startswith("HTTP/"):
+        head, _, body = body.partition("\r\n\r\n")
+    status = re.match(r"HTTP/\S+ (\d{3})", head)
+    code = int(status.group(1)) if status else 0
+    if code == 404:
+        return None, None, True
+    if code not in (200, 206):
+        return None, None, False
     match = re.search(r"^content-range:\s*bytes\s+\S+/(\d+)", head, re.I | re.M)
-    return body, (int(match.group(1)) if match else None)
+    return body, (int(match.group(1)) if match else None), False
 
 
 def text_url(author, work):
@@ -112,15 +120,13 @@ def authors():
     found = json.loads(INDEX_PATH.read_text()) if INDEX_PATH.exists() else {}
 
     for author in AUTHORS:
-        if author in found:
+        if found.get(author):
             print(f"  cached  {author:<12} {len(found[author])} works")
             continue
 
         page = curl(f"https://www.ccel.org/ccel/{author}")
         if page is None:
-            print(f"  MISSING {author:<12} (no author index)", file=sys.stderr)
-            found[author] = []
-            INDEX_PATH.write_text(json.dumps(found, indent=2, sort_keys=True) + "\n")
+            print(f"  UNCHECKED {author:<12} (author index request failed)", file=sys.stderr)
             time.sleep(DELAY_SECONDS)
             continue
 
@@ -151,7 +157,8 @@ def works():
         (author, work)
         for author, works_ in sorted(index.items())
         for work in works_
-        if f"{author}/{work}" not in headers
+        if not (headers.get(f"{author}/{work}", {}).get("exists")
+                or headers.get(f"{author}/{work}", {}).get("http_status") == 404)
     ]
     print(f"{len(pending)} works to probe "
           f"({len(headers)} already cached)\n")
@@ -162,9 +169,12 @@ def works():
 
         # A header read, not a download. A work with no text export answers 404
         # and is recorded as absent rather than retried on the next run.
-        head, size = curl_range(url)
-        if head is None:
-            headers[key] = {"url": url, "exists": False}
+        head, size, not_found = curl_range(url)
+        if head is None and not not_found:
+            headers.pop(key, None)
+            print(f"  [{i}/{len(pending)}] unchecked  {key}", file=sys.stderr)
+        elif not_found:
+            headers[key] = {"url": url, "exists": False, "http_status": 404}
             print(f"  [{i}/{len(pending)}] absent  {key}")
         else:
             fields = {k: v for k, v in FIELD.findall(head)}

@@ -27,11 +27,16 @@ export async function readJson<T>(request: Request, maxBytes = 2 * 1024 * 1024):
   if (length > maxBytes) throw new HttpError(413, "too_large", "Request is too large.");
   const text = await request.text();
   if (text.length > maxBytes) throw new HttpError(413, "too_large", "Request is too large.");
+  let body: unknown;
   try {
-    return JSON.parse(text) as T;
+    body = JSON.parse(text);
   } catch {
     throw new HttpError(400, "bad_json", "Request body is not valid JSON.");
   }
+  if (body === null || typeof body !== "object" || Array.isArray(body)) {
+    throw new HttpError(400, "bad_json", "Request body must be a JSON object.");
+  }
+  return body as T;
 }
 
 export function requireString(value: unknown, field: string, maxLength = 20_000): string {

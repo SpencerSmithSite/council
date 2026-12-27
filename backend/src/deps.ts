@@ -34,7 +34,7 @@ export const deps: Deps = {
 
   appStoreRootFingerprint: APPLE_ROOT_CA_G3_FINGERPRINT,
 
-  async chat(env, request): Promise<ChatStream> {
+  async chat(env, request, signal): Promise<ChatStream> {
     const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
     const stream = client.messages.stream({
       model: AI_MODEL.id,
@@ -44,7 +44,7 @@ export const deps: Deps = {
       output_config: { effort: "low" },
       ...(request.system ? { system: request.system } : {}),
       messages: request.messages,
-    });
+    }, { signal });
     const final = stream.finalMessage();
     final.catch(() => {});
     return {

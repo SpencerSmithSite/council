@@ -42,6 +42,8 @@ class InferenceProvider extends ChangeNotifier {
   String _localModelId = LocalModelChoice.recommended().id;
 
   BackendStatus? _status;
+  int _cloudSelection = 0;
+  int _statusRequest = 0;
   bool _isLoaded = false;
   PlatformLlmAvailability? _platformLlm;
 
@@ -152,8 +154,10 @@ class InferenceProvider extends ChangeNotifier {
     _isLoaded = true;
     notifyListeners();
     unawaited(refreshStatus());
+    final currentModelId = _localModelId;
     unawaited(LocalModelUpgrade.run(
-      currentId: _localModelId,
+      currentId: currentModelId,
+      stillSelected: () => _localModelId == currentModelId,
       inUse: _backendId == LocalModelBackend.backendId,
       select: setLocalModel,
       onChange: notifyListeners,
@@ -229,15 +233,22 @@ class InferenceProvider extends ChangeNotifier {
   }
 
   Future<void> setCloudProvider(CloudProvider provider) async {
+    final selection = ++_cloudSelection;
+    final key = await _readKey(provider);
+    final prefs = await SharedPreferences.getInstance();
+    if (selection != _cloudSelection) return;
+
     _cloudProvider = provider;
     _cloudModel = provider.defaultModel;
-    _cloudKey = await _readKey(provider);
+    _cloudKey = key;
+    _statusRequest++;
     notifyListeners();
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_cloudProviderKey, provider.id);
-    await prefs.setString(_cloudModelKey, _cloudModel);
-    await refreshStatus();
+    await Future.wait([
+      prefs.setString(_cloudProviderKey, provider.id),
+      prefs.setString(_cloudModelKey, provider.defaultModel),
+    ]);
+    if (selection == _cloudSelection) await refreshStatus();
   }
 
   Future<void> setCloudModel(String model) async {
@@ -294,8 +305,11 @@ class InferenceProvider extends ChangeNotifier {
   Future<void> refreshStatus() async {
     // Construct the backend once so the status check and the warm-up act on the
     // same instance/config.
+    final request = ++_statusRequest;
     final active = backend;
-    _status = await active.checkStatus();
+    final status = await active.checkStatus();
+    if (request != _statusRequest) return;
+    _status = status;
     notifyListeners();
 
     // When Ollama is the reachable backend, warm its model now — on app start,

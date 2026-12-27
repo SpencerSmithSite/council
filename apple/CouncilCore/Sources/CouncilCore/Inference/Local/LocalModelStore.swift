@@ -226,6 +226,18 @@ public final class LocalModelStore: Sendable {
         try fm.createDirectory(at: staging, withIntermediateDirectories: true)
         try excludeRootFromBackup()
 
+        for file in model.files {
+            try Task.checkCancellation()
+            let destination = staging.appending(path: file.path)
+            guard Self.fileSize(destination) == file.bytes else { continue }
+            var hasher = SHA256()
+            try Self.hash(destination, into: &hasher)
+            let digest = hasher.finalize().map { String(format: "%02x", $0) }.joined()
+            if digest != file.sha256 {
+                try fm.removeItem(at: destination)
+            }
+        }
+
         let check = diskCheck(for: model)
         guard check.fits else {
             throw LocalModelStoreError.notEnoughSpace(model: model.name, requiredBytes: check.requiredBytes,

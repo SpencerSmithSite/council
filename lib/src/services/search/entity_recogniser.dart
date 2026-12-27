@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 /// What a question named, resolved to rows in the database.
 class RecognisedEntities {
   final Set<int> sourceIds;
+  final Set<int>? namedWorkIds;
   final Set<int> traditionIds;
 
   /// Human-readable names of what matched, for showing the user what the app
@@ -24,6 +25,7 @@ class RecognisedEntities {
 
   const RecognisedEntities({
     this.sourceIds = const {},
+    this.namedWorkIds,
     this.traditionIds = const {},
     this.labels = const [],
     this.nameWords = const {},
@@ -330,6 +332,7 @@ class EntityRecogniser {
         traditionIds: traditionIds,
         labels: labels,
         nameWords: nameWords,
+        namedWorkIds: const {},
       );
     }
 
@@ -343,6 +346,7 @@ class EntityRecogniser {
       traditionIds: traditionIds,
       labels: labels,
       nameWords: nameWords,
+      namedWorkIds: namedWorks,
     );
   }
 }

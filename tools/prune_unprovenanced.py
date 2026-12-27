@@ -159,14 +159,19 @@ def delete_source(conn, source):
     FTS5 with no sync triggers: deleting the rows alone leaves it describing
     text that is gone, and searches then return passages that cannot be opened.
     """
-    conn.execute(
-        """DELETE FROM chunk_embeddings WHERE chunk_id IN (
-             SELECT c.id FROM content_chunks c
-             JOIN content_units u ON c.content_unit_id = u.id
-             WHERE u.source_id = ?)""", (source,))
-    conn.execute(
-        """DELETE FROM content_chunks WHERE content_unit_id IN (
-             SELECT id FROM content_units WHERE source_id = ?)""", (source,))
+    derived = {row[0] for row in conn.execute(
+        "SELECT name FROM sqlite_master WHERE name IN ('chunk_embeddings', 'content_chunks')"
+    )}
+    if "chunk_embeddings" in derived:
+        conn.execute(
+            """DELETE FROM chunk_embeddings WHERE chunk_id IN (
+                 SELECT c.id FROM content_chunks c
+                 JOIN content_units u ON c.content_unit_id = u.id
+                 WHERE u.source_id = ?)""", (source,))
+    if "content_chunks" in derived:
+        conn.execute(
+            """DELETE FROM content_chunks WHERE content_unit_id IN (
+                 SELECT id FROM content_units WHERE source_id = ?)""", (source,))
     conn.execute(
         """DELETE FROM content_tags WHERE content_unit_id IN (
              SELECT id FROM content_units WHERE source_id = ?)""", (source,))
@@ -203,7 +208,11 @@ def main():
 
     print("\nIndexes rather than text")
     for title, reason in INDEX_NOT_TEXT.items():
-        stub_id = source_id(conn, title)
+        row = conn.execute(
+            "SELECT id FROM sources WHERE title = ? AND NULLIF(TRIM(source_url), '') IS NULL",
+            (title,),
+        ).fetchone()
+        stub_id = row[0] if row else None
         if stub_id is None:
             print(f"  already gone   {title}")
             continue

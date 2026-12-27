@@ -250,9 +250,11 @@ class ChatScreenState extends State<ChatScreen> {
     // in the new thread — or, before the epoch existed, throwing on an index the
     // cleared transcript no longer has.
     await _stopGenerating();
+    if (!mounted) return;
     final previous = _conversation;
     setState(() {
       _epoch++;
+      _isLoading = false;
       _messages.clear();
       _conversation = null;
       _passage = widget.passage;
@@ -273,6 +275,7 @@ class ChatScreenState extends State<ChatScreen> {
     if (!mounted) return;
     setState(() {
       _epoch++;
+      _isLoading = false;
       _conversation = conversation;
       _passage = conversation.passage;
       _messages
@@ -287,21 +290,23 @@ class ChatScreenState extends State<ChatScreen> {
   }
 
   /// The thread to write to, created if this is the first message in it.
-  Future<Conversation> _ensureConversation(String firstQuestion) async {
+  Future<Conversation> _ensureConversation(String firstQuestion, int epoch) async {
     final existing = _conversation;
     if (existing != null) return existing;
 
+    final passage = _passage;
     final created = await _history.createConversation(
-      passage: _passage,
+      passage: passage,
       // Named after the passage when there is one, so a list of threads about
       // different verses can be told apart before any of them is opened.
-      title: _passage != null && _passage!.reference.isNotEmpty
-          ? _passage!.reference
+      title: passage != null && passage.reference.isNotEmpty
+          ? passage.reference
           : 'New conversation',
     );
-    if (mounted) setState(() => _conversation = created);
-    _conversation = created;
-    if (_passage == null) {
+    if (mounted && _epoch == epoch) {
+      setState(() => _conversation = created);
+    }
+    if (passage == null) {
       await _history.retitleIfUnnamed(created.id, firstQuestion);
     }
     return created;
@@ -310,6 +315,9 @@ class ChatScreenState extends State<ChatScreen> {
   Future<void> _sendMessage({String? question}) async {
     final text = question ?? _messageController.text.trim();
     if (text.isEmpty || _isLoading) return;
+    final epoch = _epoch;
+    bool stillCurrent() => mounted && _epoch == epoch;
+    bool canAnswer() => stillCurrent() && !_cancelled;
     // Read once: a scope changed while this is answered applies to the next.
     final within = _scope;
 
@@ -334,7 +342,7 @@ class ChatScreenState extends State<ChatScreen> {
     }
     // The consent check may have waited; the screen or another question may
     // have moved on meanwhile.
-    if (!mounted || _isLoading) return;
+    if (!stillCurrent() || _isLoading) return;
 
     setState(() {
       _messages.add(ChatMessage(
@@ -366,16 +374,17 @@ class ChatScreenState extends State<ChatScreen> {
     // them retype the question is most of a feature.
     _gapQuestion = _gaps.isEmpty ? null : text;
 
-    final conversation = await _ensureConversation(text);
-    await _history.addMessage(
-      conversationId: conversation.id,
-      isUser: true,
-      text: text,
-    );
-
     try {
+      final conversation = await _ensureConversation(text, epoch);
+      await _history.addMessage(
+        conversationId: conversation.id,
+        isUser: true,
+        text: text,
+      );
+      if (!canAnswer()) return;
       final retrieved =
           await _databaseService.searchForRAG(text, limit: 6, within: within);
+      if (!canAnswer()) return;
 
       // The selected passage leads, ahead of anything retrieval found. See
       // ChatPrompt.passagesFor.
@@ -407,6 +416,7 @@ class ChatScreenState extends State<ChatScreen> {
       }
 
       final status = await backend.checkStatus();
+      if (!canAnswer()) return;
       if (!status.available) {
         _addAssistantMessage(status.detail ?? 'That backend is unavailable.');
         return;
@@ -414,9 +424,9 @@ class ChatScreenState extends State<ChatScreen> {
 
       await _streamAnswer(backend, conversation, text, passages, sources);
     } catch (e) {
-      if (mounted) _addAssistantMessage(_friendlyError(e));
+      if (canAnswer()) _addAssistantMessage(_friendlyError(e));
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (stillCurrent()) setState(() => _isLoading = false);
     }
   }
 
@@ -517,7 +527,8 @@ class ChatScreenState extends State<ChatScreen> {
       rethrow;
     }
 
-    if (buffer.isEmpty && _cancelled) {
+    final stopped = _cancelled || !stillOurs();
+    if (buffer.isEmpty && stopped) {
       // Stopped before a single token arrived. Nothing to keep, and nothing to
       // tell the reader that they do not already know.
       if (stillOurs()) setState(() => _messages.removeAt(index));
@@ -531,7 +542,7 @@ class ChatScreenState extends State<ChatScreen> {
         // sentence about it either way.
         ? 'The model returned an empty answer. Ask again, or choose a '
             'different backend in Settings.'
-        : _cancelled
+        : stopped
             ? '${buffer.toString()}\n\n_(stopped)_'
             : buffer.toString());
     if (stillOurs()) setState(() => _messages[index] = answer);

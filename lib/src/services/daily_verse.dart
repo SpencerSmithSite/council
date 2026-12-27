@@ -50,7 +50,10 @@ class DailyVerses {
 
   /// 1 for 1 January.
   static int dayOfYear(DateTime date) =>
-      date.difference(DateTime(date.year)).inDays + 1;
+      DateTime.utc(date.year, date.month, date.day)
+          .difference(DateTime.utc(date.year))
+          .inDays +
+      1;
 
   DailyVerse forDate(DateTime date) {
     final v = verses[(dayOfYear(date) - 1) % verses.length];

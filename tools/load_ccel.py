@@ -76,6 +76,12 @@ def main():
     args = parser.parse_args()
 
     records = json.loads(args.units.read_text(encoding="utf-8"))
+    if args.write:
+        if not records:
+            sys.exit(f"No records in {args.units}; refusing to load.")
+        for record in records:
+            if not record["units"]:
+                sys.exit(f"No units for {record['title']!r}; refusing to load.")
     total = sum(len(r["units"]) for r in records)
     print(f"{len(records)} documents, {total} units")
     for record in records:

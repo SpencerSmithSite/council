@@ -27,6 +27,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
+from prune_unprovenanced import delete_source
+
 ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = ROOT / "assets" / "theology.db"
 
@@ -122,25 +124,16 @@ def main():
     shutil.copy2(args.db, backup)
     print(f"backup -> {backup}")
 
-    conn.executemany(
-        "UPDATE sources SET tradition_id = ? WHERE id = ?", relabel_ops
-    )
-    if delete_ids:
-        marks = ",".join("?" * len(delete_ids))
-        conn.execute(
-            f"""DELETE FROM content_tags WHERE content_unit_id IN
-                (SELECT id FROM content_units WHERE source_id IN ({marks}))""",
-            delete_ids,
+    conn.execute("PRAGMA foreign_keys = ON")
+    with conn:
+        conn.executemany(
+            "UPDATE sources SET tradition_id = ? WHERE id = ?", relabel_ops
         )
-        conn.execute(
-            f"DELETE FROM content_units WHERE source_id IN ({marks})", delete_ids
-        )
-        conn.execute(f"DELETE FROM sources WHERE id IN ({marks})", delete_ids)
-
-    conn.commit()
-    conn.execute("INSERT INTO content_fts(content_fts) VALUES('rebuild')")
-    conn.commit()
-    print("applied — re-run build_chunks.py and build_embeddings.py")
+        for source in delete_ids:
+            delete_source(conn, source)
+        if delete_ids:
+            conn.execute("INSERT INTO content_fts(content_fts) VALUES('rebuild')")
+    print("applied metadata updates and rebuilt the search index for deleted sources")
     conn.close()
 
 

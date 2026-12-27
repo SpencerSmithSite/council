@@ -46,6 +46,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -398,9 +399,12 @@ def fetch():
             continue
         url = (f"https://archive.org/download/{identifier}/"
                f"{identifier}_djvu.txt")
-        if curl(url, path_for(identifier)) is None and not path_for(identifier).exists():
-            print(f"  FAILED   {identifier}", file=sys.stderr)
-            continue
+        with tempfile.TemporaryDirectory(dir=CACHE) as work:
+            partial = Path(work) / "download"
+            if curl(url, partial) is None or not partial.is_file() or not partial.stat().st_size:
+                print(f"  FAILED   {identifier}", file=sys.stderr)
+                continue
+            partial.replace(path_for(identifier))
         print(f"  fetched  {identifier:<28} {path_for(identifier).stat().st_size:>9,} bytes"
               f"  published {why}")
 

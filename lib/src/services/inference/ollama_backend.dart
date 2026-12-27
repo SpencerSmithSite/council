@@ -81,7 +81,7 @@ class OllamaBackend implements InferenceBackend {
         'list in AI Backend settings.',
       );
     }
-    if (!models.any((m) => m.startsWith(model))) {
+    if (OllamaService.matchingModel(model, models) == null) {
       return BackendStatus.unavailable(
         'Ollama is running but "$model" is not installed. Pull it or pick '
         'another model.',

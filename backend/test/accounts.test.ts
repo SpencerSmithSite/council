@@ -19,6 +19,15 @@ describe("sign-in and accounts", () => {
     expect(again.body.user.id).toBe(first.body.user.id);
   });
 
+  it("rejects a JSON null sign-in body", async () => {
+    const r = await call(deps, "POST", "/v1/auth/apple", { body: null });
+    expect(r.status).toBe(400);
+    expect(r.body.error).toMatchObject({
+      code: "bad_json",
+      message: "Request body must be a JSON object.",
+    });
+  });
+
   it("refuses a sign-in it cannot check", async () => {
     const r = await call(deps, "POST", "/v1/auth/google", { body: { id_token: "bad" } });
     expect(r.status).toBe(401);

@@ -336,6 +336,8 @@ enum RecordedSSE {
         ("https://api.example.com/v1/chat/completions/", "https://api.example.com/v1/chat/completions"),
         ("http://localhost:8080/v1", "http://localhost:8080/v1/chat/completions"),
         ("https://openrouter.ai/api/v1", "https://openrouter.ai/api/v1/chat/completions"),
+        ("https://api.example.com/A%2FB/chat/completions?region=us",
+         "https://api.example.com/A%2FB/chat/completions?region=us"),
     ])
     func customAddressesAreNormalised(typed: String, endpoint: String) {
         #expect(CloudProvider.customEndpoint(typed)?.absoluteString == endpoint)

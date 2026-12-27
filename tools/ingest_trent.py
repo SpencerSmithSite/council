@@ -173,6 +173,8 @@ def parse():
         })
 
     units = split_oversized(units)
+    if not units:
+        sys.exit("No doctrinal sessions parsed; keeping existing units output.")
 
     record = {
         "title": "The Canons and Decrees of the Council of Trent",

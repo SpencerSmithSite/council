@@ -24,7 +24,7 @@ build everything from that commit.
 | Mac | the Mac | `apple/scripts/release-mac.sh` (see `apple/README.md`): archive, Developer ID export, DMG, notarised and stapled with the `council-notary` keychain profile. It prints the SHA-256, the size and the `macos` entry for `updates.json`. | `Council-macos.dmg` |
 | iPhone and iPad | the Mac | In Xcode, archive the `Council` scheme for Any iOS Device, then Distribute App to App Store Connect and TestFlight. A build phase in `project.yml` fixes ONNX Runtime's minimum OS so the upload is accepted. | TestFlight build |
 | Android | the Mac | `flutter build apk --release`, signed by `android/key.properties` (git-ignored). Check the certificate matches the one recorded in `TODO.md` with `apksigner verify --print-certs`, then rename `build/app/outputs/flutter-apk/app-release.apk`. | `Council-android.apk` |
-| Windows and Linux | GitHub Actions | After the release exists (step 3): `gh workflow run release-desktop.yml -f tag=v2026.12.9`. Add `-f platforms=windows` or `linux` to redo one. It attaches the installers itself. | `Council-windows-setup.exe`, `Council-linux-x86_64.AppImage`, `Council-linux-amd64.deb` |
+| Windows and Linux | GitHub Actions | After the release exists (step 3): `gh workflow run release-desktop.yml -f tag=v2026.12.9`. Add `-f platforms=windows` or `linux` to redo one. It builds from the supplied release tag and attaches the installers itself. | `Council-windows-setup.exe`, `Council-linux-x86_64.AppImage`, `Council-linux-amd64.deb` |
 
 The Flutter project has no iOS or macOS build: don't run `flutter build ios`
 or `flutter build macos`.
@@ -70,7 +70,7 @@ first as a release candidate:
    - Mac: `COUNCIL_PACKS_MANIFEST=<url> apple/scripts/release-mac.sh`
    - iOS Simulator: `xcodebuild … COUNCIL_PACKS_MANIFEST=<url>`
    - Android: `flutter build apk --release --dart-define=COUNCIL_PACKS_MANIFEST=<url>`
-   - Windows and Linux: `gh workflow run release-desktop.yml --ref <branch> -f tag=<rc tag> -f packs_manifest=<url>`
+   - Windows and Linux: `gh workflow run release-desktop.yml --ref <workflow branch> -f tag=<rc tag> -f packs_manifest=<url>`. The RC tag must point to the candidate commit.
 3. Attach the candidate's installers to an app pre-release such as
    `v2026.12.12-rc1`. The site's `updates.json` is not touched, so no one is
    offered it.

@@ -37,6 +37,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       TextEditingController(text: widget.note.body);
 
   bool _deleted = false;
+  late String _savedBody = widget.note.body;
 
   @override
   void dispose() {
@@ -49,15 +50,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   ///
   /// Without this, tapping "note" and changing your mind would leave a bare
   /// quotation in the Notes list forever.
-  Future<void> _commit() async {
+  Future<void> _commit({bool leavingEditor = false}) async {
     if (_deleted) return;
     final body = _body.text.trim();
     if (body.isEmpty && widget.note.body.isEmpty) {
-      await _annotations.deleteNote(widget.note.id);
+      if (leavingEditor) await _annotations.deleteNote(widget.note.id);
       return;
     }
-    if (body != widget.note.body) {
+    if (body != _savedBody) {
       await _annotations.updateNoteBody(widget.note.id, body);
+      _savedBody = body;
     }
   }
 
@@ -96,7 +98,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     return PopScope(
       canPop: true,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) _commit();
+        if (didPop) _commit(leavingEditor: true);
       },
       child: Scaffold(
         appBar: AppBar(

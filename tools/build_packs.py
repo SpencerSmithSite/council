@@ -595,7 +595,9 @@ def check_id_space(conn):
               ("reshaped", reshaped)]
     if not any(items for _, items in faults):
         space = before.get("idSpace", ID_SPACE_START)
-        print(f"id space: {space} (unchanged — this build only appends, so its "
+        # Removed units can still exist on installs in this ID space.
+        now["maxUnitId"] = max(mark, now["maxUnitId"])
+        print(f"id space: {space} (unchanged — this build is compatible, so its "
               f"packs install into any app already on space {space})")
         return space, now
 

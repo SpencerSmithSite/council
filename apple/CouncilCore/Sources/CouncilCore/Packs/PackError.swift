@@ -23,6 +23,7 @@ public enum PackError: Error, Equatable, Sendable, CustomStringConvertible, Loca
     /// The manifest's id space is not the app's: its ids may already mean
     /// something else here.
     case differentIdSpace
+    case missingFragment(String)
     /// The manifest's vectors come from another embedding model.
     case incompatibleEmbeddingModel
     /// A fragment download had no answer within the network timeout.
@@ -40,6 +41,8 @@ public enum PackError: Error, Equatable, Sendable, CustomStringConvertible, Loca
             "Could not reach the library catalogue (HTTP \(status))."
         case .differentIdSpace:
             "This content was built for a different version of the app. Update the app and try again."
+        case .missingFragment(let id):
+            "The library catalogue is missing fragment \(id)."
         case .incompatibleEmbeddingModel:
             "This content was built for a newer version of the app. Update the app and try again."
         case .downloadTimedOut(let fragment):

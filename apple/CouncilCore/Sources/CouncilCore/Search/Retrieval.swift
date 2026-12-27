@@ -232,7 +232,7 @@ public actor Retrieval {
     public nonisolated func lexicalSearch(_ query: String, limit: Int = 20,
                                           within: LibraryScope? = nil) async throws -> LexicalSearch {
         let ftsTerms = QueryShaping.ftsMatchQuery(query)
-        if ftsTerms.isEmpty { return try await searchLike(query, limit: limit, within: within, after: []) }
+        guard limit > 0 else { return LexicalSearch(rows: [], calls: []) }
 
         let filter = Self.sourceFilter(within?.sourceIds)
         let tiers: [(LexicalCall.Kind, String)] = [
@@ -321,6 +321,12 @@ public actor Retrieval {
     /// `withinSources` keeps the units to those sources (a chosen scope).
     public nonisolated func searchByTags(_ tags: [String], limit: Int = 20,
                                          withinSources: [Int]? = nil) async throws -> [ContentUnitRow] {
+        try await searchByTags(tags, limit: limit,
+                               filter: Self.sourceFilter(withinSources))
+    }
+
+    private nonisolated func searchByTags(_ tags: [String], limit: Int,
+                                          filter: (sql: String, arguments: StatementArguments)) async throws -> [ContentUnitRow] {
         // The Dart code never calls this with no tags; SQLite would accept the
         // empty `IN ()` and match nothing, which this says without a query.
         if tags.isEmpty { return [] }
@@ -334,7 +340,6 @@ public actor Retrieval {
                 DartText.lowercased(tag).unicodeScalars.map { $0 == " " ? "-" : $0 }))
             arguments += [slug]
         }
-        let filter = Self.sourceFilter(withinSources)
         arguments += filter.arguments
         arguments += [limit]
         return try await database.read { [arguments] db in
@@ -385,6 +390,13 @@ public actor Retrieval {
         // returns Carthage and Nicaea.
         let recognised = try await recogniser().recognise(query)
         let scope = within.map { Self.narrow(recognised, to: $0) } ?? recognised
+        guard limit > 0, within?.sourceIds.isEmpty != true else {
+            return RAGRetrieval(rows: [], scope: scope, within: within, tags: [],
+                                lexicalCalls: [], lexical: [], tagRows: [], proximityMatch: "",
+                                proximityCall: nil, semanticAvailable: semantic != nil,
+                                semanticLimit: 0, allowedUnitIds: [], semantic: [], fused: [],
+                                namedTraditionCalls: [])
+        }
 
         // Inside a scope, the words that named it are left out of the search:
         // the scope already says "Augustine", and as a search term inside his
@@ -444,8 +456,25 @@ public actor Retrieval {
         let tags = QueryShaping.extractTags(query)
         var tagResults: [ContentUnitRow] = []
         if !tags.isEmpty {
-            tagResults = try await searchByTags(tags, limit: limit,
-                                                withinSources: within == nil ? nil : scope.sourceIds)
+            let filter: (sql: String, arguments: StatementArguments)
+            if within != nil {
+                filter = Self.sourceFilter(scope.sourceIds)
+            } else if let proximityScope, !proximityScope.isEmpty {
+                var clauses: [String] = []
+                var arguments = StatementArguments()
+                if !proximityScope.sourceIds.isEmpty {
+                    clauses.append("s.id IN (\(Self.marks(proximityScope.sourceIds.count)))")
+                    arguments += StatementArguments(proximityScope.sourceIds)
+                }
+                if !proximityScope.traditionIds.isEmpty {
+                    clauses.append("s.tradition_id IN (\(Self.marks(proximityScope.traditionIds.count)))")
+                    arguments += StatementArguments(proximityScope.traditionIds)
+                }
+                filter = (" AND (\(clauses.joined(separator: " OR ")))", arguments)
+            } else {
+                filter = ("", [])
+            }
+            tagResults = try await searchByTags(tags, limit: limit, filter: filter)
         }
 
         // Semantic ranking, when the model is available. This is what lets a
@@ -461,9 +490,13 @@ public actor Retrieval {
         var allowedUnitIds: Set<Int>?
         var semanticUnits: [Int] = []
         if let semantic {
-            allowedUnitIds = scope.isEmpty ? nil : try await unitsInScope(scope)
-            semanticUnits = try await semantic.rankedUnits(
-                for: query, limit: semanticLimit, allowedUnitIds: allowedUnitIds)
+            if within != nil && scope.isEmpty {
+                allowedUnitIds = []
+            } else {
+                allowedUnitIds = scope.isEmpty ? nil : try await unitsInScope(scope)
+                semanticUnits = try await semantic.rankedUnits(
+                    for: query, limit: semanticLimit, allowedUnitIds: allowedUnitIds)
+            }
         }
 
         // Fuse the rankings by reciprocal rank. BM25 and cosine sit on
@@ -548,10 +581,7 @@ public actor Retrieval {
     private nonisolated func searchScoped(_ match: String, scope: RecognisedEntities,
                                           limit: Int,
                                           kind: LexicalCall.Kind = .ftsScoped) async throws -> LexicalCall? {
-        if match.isEmpty { return nil }
-        // Callers only scope when something was recognised; an empty clause
-        // would be `AND ()`, a syntax error.
-        precondition(!scope.isEmpty, "searchScoped needs a non-empty scope")
+        guard !match.isEmpty, !scope.isEmpty else { return nil }
 
         var clauses: [String] = []
         var arguments: StatementArguments = [match]
@@ -642,9 +672,10 @@ public actor Retrieval {
         selected: [ContentUnitRow],
         limit: Int
     ) async throws -> (rows: [ContentUnitRow], calls: [LexicalCall]) {
-        if scope.traditionIds.count < 2 { return (selected, []) }
+        if limit <= 0 || scope.traditionIds.count < 2 { return (selected, []) }
 
         let names = try await traditionNames(scope.traditionIds)
+        let requested = Set(names.map { ExactString($0.name) })
         let present = Set(selected.map { $0.tradition.map(ExactString.init) })
         let missing = names.filter { !present.contains(ExactString($0.name)) }
         if missing.isEmpty { return (selected, []) }
@@ -673,16 +704,19 @@ public actor Retrieval {
                 if counts[tradition] == nil { order.append(tradition) }
                 counts[tradition, default: 0] += 1
             }
-            var crowded = order[0]
-            for tradition in order.dropFirst() where counts[tradition]! > counts[crowded]! {
+            if result.count < limit {
+                result.append(first)
+                continue
+            }
+            let eligible = order.filter { tradition in
+                (counts[tradition] ?? 0) > 1 || (tradition.map { !requested.contains($0) } ?? true)
+            }
+            guard var crowded = eligible.first else { continue }
+            for tradition in eligible.dropFirst() where (counts[tradition] ?? 0) > (counts[crowded] ?? 0) {
                 crowded = tradition
             }
-
-            let victim = result.lastIndex { $0.tradition.map(ExactString.init) == crowded }
-            if result.count >= limit, let victim {
+            if let victim = result.lastIndex(where: { $0.tradition.map(ExactString.init) == crowded }) {
                 result[victim] = first
-            } else if result.count < limit {
-                result.append(first)
             }
         }
         return (result, calls)
@@ -735,12 +769,9 @@ public actor Retrieval {
     /// of slices of one document. Semantic scoring happens earlier, at the
     /// point units are selected.
     ///
-    /// Dart string semantics throughout, since the golden `finalContent` was
-    /// measured on them: chunk offsets index UTF-16 code units, the text is
-    /// lowercased code point by code point, and a term is found by code-unit
-    /// search (Swift's `contains` compares Characters, so "nice" would not be
-    /// found in a decomposed "nicé", where Dart finds it). The first chunk
-    /// with the highest score wins.
+    /// Chunk offsets are Unicode scalar indices written by the corpus builder.
+    /// Terms use code-unit search so decomposed text behaves as it does in Dart.
+    /// The first chunk with the highest score wins.
     static func bestChunkText(content: String, chunks: [(start: Int, end: Int)], query: String) -> String {
         if chunks.count <= 1 { return content }
 
@@ -757,9 +788,15 @@ public actor Retrieval {
             }
         }
         if current.count > 2 { terms.insert(current) }
+        if terms.isEmpty {
+            let lower = DartText.lowercased(query)
+            for match in lower.matches(of: /[\p{L}\p{N}]{3,}/) {
+                terms.insert(Array(match.output.utf16))
+            }
+        }
         if terms.isEmpty { return content }
 
-        let units = Array(content.utf16)
+        let units = Array(content.unicodeScalars)
         var best: String?
         var bestScore = -1
 
@@ -769,10 +806,7 @@ public actor Retrieval {
             // chunk instead of failing the whole retrieval.
             guard chunk.start >= 0, chunk.start < end else { continue }
 
-            // A slice that splits a surrogate pair decodes the lone half as
-            // U+FFFD, one code unit as the half was, so lengths still agree
-            // with Dart's.
-            let text = String(decoding: units[chunk.start..<end], as: UTF16.self)
+            let text = String(String.UnicodeScalarView(units[chunk.start..<end]))
             let lower = Array(DartText.lowercased(text).utf16)
 
             var score = 0
@@ -810,7 +844,7 @@ public actor Retrieval {
     /// traditions) past what was chosen.
     static func narrow(_ recognised: RecognisedEntities, to within: LibraryScope) -> RecognisedEntities {
         let allowed = Set(within.sourceIds)
-        let named = recognised.sourceIds.filter(allowed.contains)
+        let named = (recognised.namedWorkIds ?? recognised.sourceIds).filter(allowed.contains)
         return RecognisedEntities(sourceIds: named.isEmpty ? within.sourceIds : named,
                                   traditionIds: [], labels: [within.name])
     }

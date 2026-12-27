@@ -82,6 +82,38 @@ describe("Council AI", () => {
     expect(r.body.error.code).toBe("trial_limit_reached");
   });
 
+  it("admits only one concurrent question when the trial has one remaining", async () => {
+    const tx = transaction({ offerType: 1, offerDiscountType: "FREE_TRIAL", expiresDate: clock.now + 7 * 864e5 });
+    const s = await subscriber(tx);
+    await env.DB.prepare("UPDATE subscriptions SET trial_questions = 49 WHERE original_id = ?")
+      .bind(tx.originalTransactionId).run();
+    let markStarted!: () => void;
+    let markFinished!: () => void;
+    const started = new Promise<void>((resolve) => { markStarted = resolve; });
+    const finished = new Promise<void>((resolve) => { markFinished = resolve; });
+    const chat = s.deps.chat;
+    s.deps.chat = async (...args) => {
+      markStarted();
+      await finished;
+      return chat(...args);
+    };
+
+    const ask = () => call(s.deps, "POST", "/v1/ai/chat/completions", { body: question, token: s.token });
+    const first = ask();
+    await started;
+    try {
+      const second = await ask();
+      expect(second.status).toBe(429);
+      expect(second.body.error.code).toBe("question_in_progress");
+    } finally {
+      markFinished();
+    }
+    expect((await first).status).toBe(200);
+    const third = await ask();
+    expect(third.body.error.code).toBe("trial_limit_reached");
+    expect(s.chat.requests).toHaveLength(1);
+  });
+
   it("explains a refusal instead of returning nothing", async () => {
     const s = await subscriber(transaction(), { pieces: [], stopReason: "refusal" });
     const r = await call(s.deps, "POST", "/v1/ai/chat/completions", { body: question, token: s.token });

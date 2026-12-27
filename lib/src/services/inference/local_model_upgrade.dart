@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'local_model_backend.dart';
+import 'local_model_catalogue.dart';
 import 'local_model_downloads.dart';
 
 /// Replaces the reader's downloaded model with its successor, in the
@@ -77,18 +78,22 @@ class LocalModelUpgrade {
     required String currentId,
     required bool inUse,
     required Future<void> Function(String id) select,
+    bool Function()? stillSelected,
     VoidCallback? onChange,
   }) async {
     if (_running || !LocalModelChoice.runsHere) return;
     _running = true;
     try {
-      final next = successor(currentId, LocalModelChoice.catalogue);
-      if (next == null) return;
+      final catalogue = LocalModelCatalogue.compatible ?? LocalModelChoice.catalogue;
+      final next = successor(currentId, catalogue);
+      if (next == null ||
+          !LocalModelChoice.catalogue.any((model) => model.id == next.id)) return;
       final current = LocalModelChoice.byId(currentId);
 
       // Nothing downloaded yet: nothing to lose, so the choice just moves on
       // and the reader downloads the newer model when they ask for one.
       if (current.id != currentId || !await current.isInstalled()) {
+        if (stillSelected?.call() == false) return;
         await select(next.id);
         return;
       }
@@ -106,7 +111,9 @@ class LocalModelUpgrade {
           !await LocalModelDownloads.instance.start(next)) {
         throw StateError('${next.name} did not download');
       }
-      if (!await _answers(next)) {
+      final answered = await _answers(next);
+      if (stillSelected?.call() == false) return;
+      if (!answered) {
         await next.uninstall();
         throw StateError('${next.name} did not answer its first question');
       }
@@ -119,7 +126,8 @@ class LocalModelUpgrade {
     } catch (e) {
       debugPrint('[local_model] upgrade abandoned: $e');
       try {
-        final next = successor(currentId, LocalModelChoice.catalogue);
+        final next = successor(currentId,
+            LocalModelCatalogue.compatible ?? LocalModelChoice.catalogue);
         if (next != null) {
           final prefs = await SharedPreferences.getInstance();
           final failed = prefs.getStringList(failedKey) ?? <String>[];
@@ -147,11 +155,9 @@ class LocalModelUpgrade {
   static Future<bool> _answers(LocalModelChoice model) async {
     try {
       final backend = LocalModelBackend(choice: model);
-      final reply = await backend
-          .generate(prompt: 'Reply with the single word: ready.')
-          .join()
+      return await backend
+          .answersReadinessProbe()
           .timeout(const Duration(minutes: 3));
-      return reply.trim().isNotEmpty;
     } catch (e) {
       debugPrint('[local_model] ${model.name} failed its first answer: $e');
       return false;

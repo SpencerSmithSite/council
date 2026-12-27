@@ -35,7 +35,7 @@ export interface Deps {
   verifyGoogleIdToken(token: string, audiences: string[]): Promise<IdClaims>;
   /** SHA-256 fingerprint (hex, no colons) of the root every App Store JWS must chain to. */
   appStoreRootFingerprint: string;
-  chat(env: Env, request: ChatRequest): Promise<ChatStream>;
+  chat(env: Env, request: ChatRequest, signal?: AbortSignal): Promise<ChatStream>;
 }
 
 export function list(value: string | undefined): string[] {

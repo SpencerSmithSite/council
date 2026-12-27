@@ -91,6 +91,7 @@ void main() {
 
   test('the day of the year counts from 1 January', () {
     expect(DailyVerses.dayOfYear(DateTime(2026, 1, 1)), 1);
+    expect(DailyVerses.dayOfYear(DateTime(2026, 6, 1)), 152);
     expect(DailyVerses.dayOfYear(DateTime(2026, 12, 31)), 365);
     expect(DailyVerses.dayOfYear(DateTime(2028, 12, 31)), 366);
   });

@@ -31,6 +31,7 @@ public enum LocalModelCatalogue {
 
     private struct State {
         var active: [LocalModel]?
+        var compatible: [LocalModel]?
         var retired: [LocalModel] = []
     }
 
@@ -38,6 +39,7 @@ public enum LocalModelCatalogue {
 
     /// The published list as of this launch, or nil to use the built-in one.
     public static var active: [LocalModel]? { state.withLock { $0.active } }
+    static var compatible: [LocalModel]? { state.withLock { $0.compatible } }
 
     /// Models published once and since dropped, kept so a reader who
     /// downloaded one can still have it recognised, used and deleted.
@@ -45,7 +47,7 @@ public enum LocalModelCatalogue {
 
     /// Test seam, and what `loadCached` ends in.
     public static func set(active: [LocalModel]?, retired: [LocalModel] = []) {
-        state.withLock { $0 = State(active: active, retired: retired) }
+        state.withLock { $0 = State(active: active, compatible: active, retired: retired) }
     }
 
     // MARK: - The kept copy
@@ -56,9 +58,9 @@ public enum LocalModelCatalogue {
         guard let data = try? Data(contentsOf: directory.appending(path: cacheName)),
               let stored = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         else { return }
-        let active = (stored["catalogue"] as? [String: Any]).flatMap { parse($0, appVersion: appVersion) }
+        let parsed = (stored["catalogue"] as? [String: Any]).flatMap { parseModels($0, appVersion: appVersion) }
         let retired = (stored["retired"] as? [[String: Any]] ?? []).compactMap { model($0, appVersion: nil) }
-        set(active: active, retired: retired)
+        state.withLock { $0 = State(active: parsed?.active, compatible: parsed?.compatible, retired: retired) }
     }
 
     /// Fetches the published list and keeps it in `directory` for the next
@@ -124,6 +126,11 @@ public enum LocalModelCatalogue {
     /// leaves nothing to offer on a phone is refused, since the picker always
     /// needs a smallest model to fall back on.
     public static func parse(_ catalogue: [String: Any], appVersion: AppVersion) -> [LocalModel]? {
+        parseModels(catalogue, appVersion: appVersion)?.active
+    }
+
+    private static func parseModels(_ catalogue: [String: Any], appVersion: AppVersion)
+        -> (active: [LocalModel], compatible: [LocalModel])? {
         guard let schema = catalogue["schema"] as? Int, schema >= 1, schema <= supportedSchema,
               let entries = catalogue["models"] as? [[String: Any]]
         else { return nil }
@@ -137,9 +144,10 @@ public enum LocalModelCatalogue {
         // here, though it stays listed for the other app if its successor has
         // no build there yet. (It stays resolvable through `known`.)
         let replaced = Set(out.flatMap(\.replaces))
-        out.removeAll { replaced.contains($0.id) }
-        guard out.contains(where: { $0.minPhoneRAMMB != nil }) else { return nil }
-        return out.sorted { $0.ramMB < $1.ramMB }
+        out.sort { $0.ramMB < $1.ramMB }
+        let active = out.filter { !replaced.contains($0.id) }
+        guard active.contains(where: { $0.minPhoneRAMMB != nil }) else { return nil }
+        return (active, out)
     }
 
     public static func parse(_ data: Data, appVersion: AppVersion) -> [LocalModel]? {

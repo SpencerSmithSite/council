@@ -111,27 +111,29 @@ public enum CloudProvider: String, CaseIterable, Sendable, Identifiable {
     /// for a server on this machine or the local network (Maple's proxy, LM
     /// Studio); App Transport Security refuses it for anything further away.
     public static func customEndpoint(_ base: String) -> URL? {
-        guard let root = customRoot(base) else { return nil }
-        return URL(string: root + "/chat/completions")
+        customURL(base, suffix: "/chat/completions")
     }
 
     /// The model list URL for the address a reader typed (`GET …/models`).
     public static func customModelsURL(_ base: String) -> URL? {
-        guard let root = customRoot(base) else { return nil }
-        return URL(string: root + "/models")
+        customURL(base, suffix: "/models")
     }
 
-    /// The address with any trailing slashes and `/chat/completions` taken
-    /// off: the root that OpenAI's paths hang from.
-    static func customRoot(_ base: String) -> String? {
-        var root = DartText.trimmed(base)
-        while root.hasSuffix("/") { root.removeLast() }
-        if root.lowercased().hasSuffix("/chat/completions") { root.removeLast("/chat/completions".count) }
-        while root.hasSuffix("/") { root.removeLast() }
-        guard let url = URL(string: root), let scheme = url.scheme?.lowercased(),
-              ["http", "https"].contains(scheme), let host = url.host(), !host.isEmpty
-        else { return nil }
-        return root
+    private static func customURL(_ base: String, suffix: String) -> URL? {
+        guard var components = URLComponents(string: DartText.trimmed(base)),
+              let scheme = components.scheme?.lowercased(),
+              ["http", "https"].contains(scheme),
+              let host = components.host, !host.isEmpty else { return nil }
+        var path = components.percentEncodedPath
+        while path.hasSuffix("/") { path.removeLast() }
+        let completionPath = "/chat/completions"
+        if path.lowercased().hasSuffix(completionPath) {
+            path.removeLast(completionPath.count)
+        }
+        while path.hasSuffix("/") { path.removeLast() }
+        components.percentEncodedPath = path + suffix
+        components.fragment = nil
+        return components.url
     }
 }
 

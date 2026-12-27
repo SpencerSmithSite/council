@@ -13,6 +13,7 @@ class SystemSpeechEngine extends SpeechEngine {
   static const _prefix = 'system:';
 
   FlutterTts? _tts;
+  int _speechGeneration = 0;
 
   static bool get isSupported =>
       Platform.isAndroid ||
@@ -76,19 +77,23 @@ class SystemSpeechEngine extends SpeechEngine {
 
   @override
   Future<void> speak(String text, SpeechVoice voice, double rate) async {
+    final generation = ++_speechGeneration;
     final tts = await _engine();
+    if (generation != _speechGeneration) return;
     final parts = voice.id.substring(_prefix.length).split('|');
     await tts.setVoice({
       'name': parts.first,
       'locale': parts.length > 1 ? parts[1] : voice.language,
     });
+    if (generation != _speechGeneration) return;
     // flutter_tts makes 0.5 every platform's natural pace.
     await tts.setSpeechRate((0.5 * rate).clamp(0.1, 1.0));
-    await tts.speak(text);
+    if (generation == _speechGeneration) await tts.speak(text);
   }
 
   @override
   Future<void> stop() async {
+    _speechGeneration++;
     await _tts?.stop();
   }
 }

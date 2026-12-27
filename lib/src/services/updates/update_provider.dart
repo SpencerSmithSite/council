@@ -47,6 +47,7 @@ class UpdateProvider extends ChangeNotifier {
   /// True once the launch check has run, so it runs once per launch and not
   /// again on every rebuild of the screen that triggers it.
   bool _checkedThisLaunch = false;
+  int _checkGeneration = 0;
 
   UpdateStage get stage => _stage;
 
@@ -101,18 +102,26 @@ class UpdateProvider extends ChangeNotifier {
   /// [quiet] suppresses the checking state and any error, for the launch check.
   /// A reader who pressed "Check for updates" gets both.
   Future<void> check({bool quiet = false}) async {
-    if (busy) return;
+    if (busy || (quiet && _stage != UpdateStage.idle)) return;
+    final generation = ++_checkGeneration;
     if (!quiet) {
       _stage = UpdateStage.checking;
       _error = null;
       notifyListeners();
     }
 
-    _current ??= await _service.currentVersion();
-    final found = await _service.check();
-
-    _release = found;
-    _stage = found == null ? UpdateStage.idle : UpdateStage.available;
+    try {
+      _current ??= await _service.currentVersion();
+      final found = await _service.check(reportUnavailable: !quiet);
+      if (generation != _checkGeneration) return;
+      _release = found;
+      _stage = found == null ? UpdateStage.idle : UpdateStage.available;
+    } catch (_) {
+      if (generation != _checkGeneration || quiet) return;
+      _release = null;
+      _error = 'Could not check for updates. Try again later.';
+      _stage = UpdateStage.failed;
+    }
     notifyListeners();
   }
 
@@ -164,6 +173,8 @@ class UpdateProvider extends ChangeNotifier {
     if (result.outcome == InstallOutcome.failed) {
       _error = result.message;
       _stage = UpdateStage.failed;
+    } else if (result.outcome == InstallOutcome.needsPermission) {
+      _stage = UpdateStage.ready;
     } else {
       _stage = UpdateStage.handedOff;
     }

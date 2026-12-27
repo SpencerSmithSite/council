@@ -77,7 +77,9 @@ public struct DailyCatechisms: Sendable, Decodable {
     /// that day. Counted between calendar days, so a clock change doesn't
     /// move it.
     public static func dayNumber(of date: Date, calendar: Calendar = .current) -> Int? {
-        let day = calendar.dateComponents([.year, .month, .day], from: date)
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = calendar.timeZone
+        let day = local.dateComponents([.year, .month, .day], from: date)
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = TimeZone(identifier: "UTC")!
         guard let epoch = utc.date(from: DateComponents(year: 2000, month: 1, day: 1)),

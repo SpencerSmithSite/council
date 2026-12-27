@@ -146,7 +146,11 @@ class UpdateInstaller {
   /// and the reason this returns [InstallOutcome.saved] rather than
   /// [InstallOutcome.handedOff], so the UI can say what is left to do.
   static Future<InstallResult> _linux(File file) async {
-    await Process.run('chmod', ['+x', file.path]);
+    final result = await Process.run('chmod', ['+x', file.path]);
+    if (result.exitCode != 0) {
+      return InstallResult(InstallOutcome.failed,
+          path: file.path, message: 'Could not make the AppImage executable.');
+    }
     final directory = p.dirname(file.path);
     // Best effort. A headless or minimal desktop may have no xdg-open, and the
     // path shown in the UI is enough to find it either way.

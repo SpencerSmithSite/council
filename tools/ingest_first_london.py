@@ -204,9 +204,10 @@ def parse_confession(body):
 
     for position, article in enumerate(articles, 1):
         article["number"] = position
-        article["proofs"] = "; ".join(
-            notes[m] for m in article["markers"] if m in notes
-        )
+        missing = sorted(set(article["markers"]) - notes.keys())
+        if missing:
+            sys.exit(f"REFUSED: article {article['label']} lacks proof notes {missing}.")
+        article["proofs"] = "; ".join(notes[m] for m in article["markers"])
     return articles
 
 

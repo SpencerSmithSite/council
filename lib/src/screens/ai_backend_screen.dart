@@ -346,12 +346,7 @@ class _OllamaSettingsState extends State<_OllamaSettings> {
     // trouble: the app looks configured, and the choice that decides the
     // quality of every answer was made by a sort order.
     final current = _model.text.trim();
-    final chosen = current.isEmpty
-        ? null
-        : models.contains(current)
-            ? current
-            : models.firstWhere((m) => m.startsWith(current),
-                orElse: () => '');
+    final chosen = OllamaService.matchingModel(current, models);
 
     if (chosen != null && chosen.isNotEmpty) {
       _model.text = chosen;
@@ -361,6 +356,7 @@ class _OllamaSettingsState extends State<_OllamaSettings> {
       await inference.setOllama(model: '');
     }
 
+    if (!mounted) return;
     setState(() {
       _testing = false;
       _testOk = true;
@@ -423,7 +419,10 @@ class _OllamaSettingsState extends State<_OllamaSettings> {
                   .map((m) => DropdownMenuItem(value: m, child: Text(m)))
                   .toList(),
               onChanged: (value) {
-                if (value != null) inference.setOllama(model: value);
+                if (value != null) {
+                  _model.text = value;
+                  inference.setOllama(model: value);
+                }
               },
             )
           else

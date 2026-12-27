@@ -222,7 +222,9 @@ class PackService {
     final stale = <Fragment>[];
     for (final id in collection.fragments) {
       final fragment = manifest.fragment(id);
-      if (fragment == null) continue;
+      if (fragment == null) {
+        throw PackException('The library catalogue is missing fragment $id.');
+      }
       if (!installed.containsKey(id)) {
         wanted.add(fragment);
       } else if (installed[id] != fragment.sha256) {
@@ -234,39 +236,43 @@ class PackService {
     final total = wanted.fold(0, (sum, f) => sum + f.bytes);
     var done = 0;
 
-    for (final fragment in wanted) {
-      // Torn down inside the same call rather than beforehand, so a download
-      // that fails leaves the old copy in place. Replacing content the reader
-      // already has should never be able to end with them holding neither.
-      await _installFragment(
-        fragment,
-        replacing: stale.contains(fragment),
-        onProgress: (received, _) => onProgress?.call(done + received, total),
-      );
-      done += fragment.bytes;
-    }
+    var changed = false;
+    try {
+      for (final fragment in wanted) {
+        // Torn down inside the same call rather than beforehand, so a download
+        // that fails leaves the old copy in place. Replacing content the reader
+        // already has should never be able to end with them holding neither.
+        await _installFragment(
+          fragment,
+          replacing: stale.contains(fragment),
+          onProgress: (received, _) => onProgress?.call(done + received, total),
+        );
+        changed = true;
+        done += fragment.bytes;
+      }
 
-    // Recorded even when every fragment was already present: the collection is
-    // what the reader chose, and it has to be removable later.
-    await db.insert(
-      'installed_collections',
-      {
-        'id': collection.id,
-        'name': collection.name,
-        'corpus_version': idSpace,
-        'installed_at': DateTime.now().toIso8601String(),
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-    for (final id in collection.fragments) {
+      // Recorded even when every fragment was already present: the collection is
+      // what the reader chose, and it has to be removable later.
       await db.insert(
-        'collection_fragments',
-        {'collection_id': collection.id, 'fragment_id': id},
-        conflictAlgorithm: ConflictAlgorithm.ignore,
+        'installed_collections',
+        {
+          'id': collection.id,
+          'name': collection.name,
+          'corpus_version': idSpace,
+          'installed_at': DateTime.now().toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
       );
+      for (final id in collection.fragments) {
+        await db.insert(
+          'collection_fragments',
+          {'collection_id': collection.id, 'fragment_id': id},
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
+    } finally {
+      if (changed) await onContentChanged?.call();
     }
-
-    if (wanted.isNotEmpty) await onContentChanged?.call();
   }
 
   Future<void> _installFragment(

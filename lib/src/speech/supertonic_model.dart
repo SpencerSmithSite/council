@@ -202,8 +202,12 @@ class SupertonicStore {
     for (final file in files) {
       final destination = File(p.join(_staging.path, file.path));
       if (destination.existsSync() && destination.lengthSync() == file.bytes) {
-        completed += file.bytes;
-        continue;
+        final digest = await sha256.bind(destination.openRead()).first;
+        if (digest.toString() == file.sha256) {
+          completed += file.bytes;
+          continue;
+        }
+        await destination.delete();
       }
       final base = completed;
       await _fetch(file, destination,

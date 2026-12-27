@@ -22,10 +22,10 @@ class BookmarkService {
     final List<dynamic> decoded;
     try {
       final parsed = jsonDecode(json);
-      if (parsed is! List) return const [];
+      if (parsed is! List) return [];
       decoded = parsed;
     } catch (_) {
-      return const [];
+      return [];
     }
 
     final bookmarks = <Bookmark>[];

@@ -98,7 +98,7 @@ public enum HybridRanker {
         }.map(\.key)
 
         if let limit, ordered.count > limit {
-            return Array(ordered.prefix(limit))
+            return Array(ordered.prefix(max(0, limit)))
         }
         return ordered
     }
@@ -125,8 +125,8 @@ public enum HybridRanker {
     /// short list would hand the model less to work with for no benefit. A
     /// caller wanting a strict ceiling should pass a smaller `limit`.
     ///
-    /// Ordering within the final set stays relevance-ordered, so this is a
-    /// no-op when results are already varied.
+    /// Results admitted under the quotas come first in relevance order.
+    /// Backfill then follows in relevance order among the deferred results.
     public static func diversify<T, Source: Hashable, Tradition: Hashable>(
         _ ranked: [T],
         sourceOf: (T) -> Source,

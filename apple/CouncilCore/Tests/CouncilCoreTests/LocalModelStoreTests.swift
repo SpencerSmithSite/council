@@ -123,6 +123,20 @@ import Testing
         #expect(!store.isDownloaded(fake.model))
     }
 
+    @Test func replacesAStagedFileThatMatchesSizeButNotThePinnedDigest() async throws {
+        let (store, _) = store()
+        let staging = store.stagingDirectory(for: fake.model)
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        let path = "model.safetensors"
+        let expected = try #require(fake.files[path])
+        try Data(repeating: 0, count: expected.count).write(to: staging.appending(path: path))
+
+        try await drain(store.download(fake.model))
+
+        #expect(try Data(contentsOf: store.directory(for: fake.model).appending(path: path)) == expected)
+        #expect(store.isDownloaded(fake.model))
+    }
+
     @Test func downloadedModelsListsOnlyCatalogueModelsThatAreComplete() async throws {
         let (store, _) = store()
         try await drain(store.download(fake.model))

@@ -41,6 +41,7 @@ struct NotesView: View {
     @State private var notes: [Note]?
     @State private var highlights: [Highlight]?
     @State private var loadError: String?
+    @State private var deleteError: String?
     @State private var query = ""
     /// The Mac's Export button was pressed (`notesExporter`).
     @State private var exportRequested = false
@@ -66,6 +67,14 @@ struct NotesView: View {
                 ToolbarItem(placement: .primaryAction) { NotesExportButton(requested: $exportRequested) }
             }
             .notesExporter(requested: $exportRequested)
+            .alert("Couldn’t Delete", isPresented: Binding(
+                get: { deleteError != nil },
+                set: { if !$0 { deleteError = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(deleteError ?? "")
+            }
             .searchable(text: $query, prompt: kind == .notes ? "Search notes" : "Search highlights")
             // Every highlight or note write, from any screen, moves the
             // revision, so a note edited in the reader's sheet or deleted in
@@ -223,20 +232,26 @@ struct NotesView: View {
         }
     }
 
-    // Removed from the list on the spot, so the row animates out with the
-    // swipe; the write's change notification then reloads the list from the
-    // database, which agrees.
+    // Animate the row out after the database confirms deletion.
 
     private func delete(note: Note) async {
         guard let store = model.annotations else { return }
-        withAnimation { notes?.removeAll { $0.id == note.id } }
-        try? await store.deleteNote(id: note.id)
+        do {
+            try await store.deleteNote(id: note.id)
+            withAnimation { notes?.removeAll { $0.id == note.id } }
+        } catch {
+            deleteError = error.localizedDescription
+        }
     }
 
     private func delete(highlight: Highlight) async {
         guard let store = model.annotations else { return }
-        withAnimation { highlights?.removeAll { $0.id == highlight.id } }
-        try? await store.deleteHighlight(id: highlight.id)
+        do {
+            try await store.deleteHighlight(id: highlight.id)
+            withAnimation { highlights?.removeAll { $0.id == highlight.id } }
+        } catch {
+            deleteError = error.localizedDescription
+        }
     }
 }
 

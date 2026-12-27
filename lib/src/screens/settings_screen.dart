@@ -289,7 +289,7 @@ class _UpdatesGroupState extends State<_UpdatesGroup> {
       await UpdateSheet.show(context);
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Council is up to date.')),
+        SnackBar(content: Text(updates.error ?? 'Council is up to date.')),
       );
     }
   }

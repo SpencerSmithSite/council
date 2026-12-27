@@ -109,6 +109,28 @@ void main() {
     expect(player.isActive, isFalse);
   });
 
+  test('a superseded section fetch cannot replace the current script', () async {
+    final slow = Completer<({String? title, String content})?>();
+    player.play(
+      sourceId: 9,
+      title: 'Psalms',
+      sections: _sections,
+      start: 0,
+      fetch: (id) => id == 1 ? slow.future : _fetch(id),
+    );
+    await pumpEventQueue();
+    player.nextSection();
+    await pumpEventQueue();
+    expect(engine.said, ['Psalms 2']);
+
+    slow.complete(await _fetch(1));
+    await pumpEventQueue();
+    await engine.finish();
+    expect(engine.said.last, 'Why do the heathen rage?');
+    expect(player.position?.unitId, 2);
+    await engine.finish();
+  });
+
   test('starts at a chosen verse', () async {
     play(segment: 1);
     await pumpEventQueue();

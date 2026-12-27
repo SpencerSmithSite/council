@@ -243,10 +243,10 @@ void main() {
       expect(partial.attributionNote('John Calvin'), isNull);
       expect(partial.alsoNote, 'Also in 1 other work.');
       const none = QuoteVerdict(kind: QuoteMatchKind.none, quote: 'x y');
-      expect(none.headline(), 'Not in your library');
-      expect(none.headline(within: 'John Owen'), 'Not in John Owen');
+      expect(none.headline(), 'No match found');
+      expect(none.headline(within: 'John Owen'), 'No match found');
       expect(none.explanation(within: 'John Owen'),
-          'Nothing in John Owen has these words.');
+          'The search did not find these words in John Owen.');
       expect(none.alsoNote, isNull);
       expect(none.attributionNote('John Calvin'), isNull);
     });

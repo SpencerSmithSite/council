@@ -236,8 +236,8 @@ enum ThrowawayApps {
         try FileManager.default.createDirectory(at: b, withIntermediateDirectories: true)
         try Data("A".utf8).write(to: a.appending(path: "id"))
         try Data("B".utf8).write(to: b.appending(path: "id"))
-        try MacUpdateInstaller.swap(a, b, asidePrefix: ".test-")
-        #expect(try String(contentsOf: a.appending(path: "id"), encoding: .utf8) == "B")
+        let previous = try MacUpdateInstaller.swap(a, b, asidePrefix: ".test-")
+        #expect(try String(contentsOf: previous.appending(path: "id"), encoding: .utf8) == "B")
         #expect(try String(contentsOf: b.appending(path: "id"), encoding: .utf8) == "A")
     }
 }

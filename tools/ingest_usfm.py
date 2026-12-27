@@ -193,9 +193,9 @@ def check_licence(zf):
     for name in zf.namelist():
         if name.lower().endswith(("copr.htm", "copyright.htm", "license.htm")):
             body = zf.read(name).decode("utf-8", "replace").lower()
-            if "public domain" in body or "creative commons" in body:
+            if "public domain" in body or "creativecommons.org/publicdomain/zero/" in body:
                 return True
-            print(f"  WARNING: {name} does not state public domain / CC; "
+            print(f"  WARNING: {name} does not state public-domain status; "
                   f"check the licence before shipping.", file=sys.stderr)
             return False
     print("  WARNING: no copyright file found in the zip.", file=sys.stderr)
@@ -211,7 +211,8 @@ def build(ebible_id):
     units = []
     sequence = 0
     with zipfile.ZipFile(zip_path) as zf:
-        pd = check_licence(zf)
+        if not check_licence(zf):
+            sys.exit(f"REFUSED: {zip_path} does not establish public-domain status.")
         for name in sorted(zf.namelist()):
             if not name.endswith(".usfm"):
                 continue
@@ -234,7 +235,7 @@ def build(ebible_id):
 
     chars = sum(len(u["content"]) for u in units)
     print(f"  {len(units)} chapters, {chars / 1e6:.2f} M chars, "
-          f"licence-ok={pd}")
+          "licence verified from archive notice")
 
     document = {
         "title": meta["title"],

@@ -552,9 +552,12 @@ final class FindReveal {
 enum BookmarkPreview {
     static func text(_ content: String) -> String {
         let cleaned = content.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        let units = Array(cleaned.utf16)
-        guard units.count > 100 else { return cleaned }
-        return String(decoding: units[0..<100], as: UTF16.self) + "..."
+        var units = 0
+        let prefix = cleaned.prefix { character in
+            units += String(character).utf16.count
+            return units <= 100
+        }
+        return prefix.endIndex == cleaned.endIndex ? cleaned : String(prefix) + "..."
     }
 }
 

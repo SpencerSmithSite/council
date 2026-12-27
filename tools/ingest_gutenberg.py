@@ -125,10 +125,12 @@ def fetch():
 def body_of(text, work_id):
     """Strip Gutenberg's header and licence footer."""
     start = START_RE.search(text)
-    end = END_RE.search(text)
     if not start:
         raise SystemExit(f"{work_id}: no Gutenberg start marker — refusing to ingest")
-    return text[start.end(): end.start() if end else len(text)]
+    end = END_RE.search(text, start.end())
+    if not end:
+        raise SystemExit(f"{work_id}: no Gutenberg end marker — refusing to ingest")
+    return text[start.end():end.start()]
 
 
 def assert_public_domain(text, work_id):

@@ -149,9 +149,12 @@ public final class UpdateService: Sendable {
     /// The release to offer, or nil when this build is current, the platform
     /// publishes no releases, or the check failed.
     public func check() async -> AvailableUpdate? {
-        guard let manifest = await fetchManifest(), let release = manifest.platforms[platform] else {
-            return nil
-        }
+        guard let manifest = await fetchManifest() else { return nil }
+        return availableUpdate(in: manifest)
+    }
+
+    func availableUpdate(in manifest: ReleaseManifest) -> AvailableUpdate? {
+        guard let release = manifest.platforms[platform] else { return nil }
         // A release this system can't run is not an update (`minimum_os`).
         guard release.runs(on: PlatformRelease.runningOSVersion) else { return nil }
         guard release.version > currentVersion else { return nil }
@@ -342,11 +345,14 @@ public struct UpdateDownloadTransport: HTTPTransport {
                 do {
                     let size = 256 * 1024
                     var buffer = Data(capacity: size)
+                    let clock = ContinuousClock()
+                    var nextFlush = clock.now
                     for try await byte in bytes {
                         buffer.append(byte)
-                        if buffer.count == size {
+                        if buffer.count == size || clock.now >= nextFlush {
                             continuation.yield(buffer)
                             buffer = Data(capacity: size)
+                            nextFlush = clock.now + .seconds(1)
                         }
                     }
                     if !buffer.isEmpty { continuation.yield(buffer) }

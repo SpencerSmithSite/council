@@ -297,7 +297,7 @@ public final class ReadAloudPlayer {
             while generation == self.generation {
                 do {
                     if !loaded {
-                        try await loadSection()
+                        try await loadSection(for: generation)
                         guard generation == self.generation else { return }
                         if let startSegment {
                             line = script.firstIndex { ($0.segment ?? -1) >= startSegment } ?? 0
@@ -336,11 +336,13 @@ public final class ReadAloudPlayer {
         }
     }
 
-    private func loadSection() async throws {
+    private func loadSection(for generation: Int) async throws {
         guard let library, sections.indices.contains(sectionIndex) else { throw CancellationError() }
         let header = sections[sectionIndex]
         sectionTitle = header.title ?? ""
-        guard let row = try await library.contentUnits(ids: [header.id])[header.id] else {
+        let row = try await library.contentUnits(ids: [header.id])[header.id]
+        guard generation == self.generation else { throw CancellationError() }
+        guard let row else {
             // A section that has gone (a pack change): read on past it.
             loaded = true
             script = []
@@ -352,6 +354,7 @@ public final class ReadAloudPlayer {
         let built = await Task.detached(priority: .userInitiated) {
             SpeechScript.utterances(title: title, content: content, passage: SegmentedPassage(content))
         }.value
+        guard generation == self.generation else { throw CancellationError() }
         loaded = true
         script = built
         line = 0

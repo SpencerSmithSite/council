@@ -24,6 +24,15 @@ import Foundation
 public struct OllamaBackend: InferenceBackend {
     public static let defaultHost = "http://localhost:11434"
 
+    public static func matchingModel(_ name: String, in models: [String]) -> String? {
+        guard !name.isEmpty else { return nil }
+        if models.contains(name) { return name }
+        guard !name.contains(":") else { return nil }
+        if models.contains(name + ":latest") { return name + ":latest" }
+        let tags = models.filter { $0.hasPrefix(name + ":") }
+        return tags.count == 1 ? tags[0] : nil
+    }
+
     /// Deliberately blank.
     ///
     /// Pre-filling a plausible name (it used to be `llama3.2`) means the app
@@ -94,7 +103,7 @@ public struct OllamaBackend: InferenceBackend {
             return .unavailable("Connected to \(host), but no model is selected. Choose one from the list in "
                 + "AI Backend settings.")
         }
-        if !models.contains(where: { DartText.hasPrefix($0, model) }) {
+        if Self.matchingModel(model, in: models) == nil {
             return .unavailable("Ollama is running but \"\(model)\" is not installed. Pull it or pick another model.")
         }
         return .available("Connected to \(host)")

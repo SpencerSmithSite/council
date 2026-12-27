@@ -140,7 +140,9 @@ class VectorIndex {
   ///
   /// [query] must be L2-normalized and produced by the same model that built
   /// the index — vectors from a different model are not comparable.
-  List<ChunkMatch> search(Float32List query, {int limit = 20}) {
+  List<ChunkMatch> search(Float32List query,
+      {int limit = 20, Set<int>? allowedUnitIds}) {
+    if (limit <= 0) return const [];
     assert(query.length == dims, 'query must be $dims-dimensional');
 
     // A small max-heap would be tidier, but with limit ~20 an insertion into a
@@ -149,6 +151,7 @@ class VectorIndex {
     var floor = -2.0;
 
     for (var i = 0; i < _chunkIds.length; i++) {
+      if (allowedUnitIds != null && !allowedUnitIds.contains(_unitIds[i])) continue;
       final base = i * dims;
       var dot = 0.0;
       for (var d = 0; d < dims; d++) {

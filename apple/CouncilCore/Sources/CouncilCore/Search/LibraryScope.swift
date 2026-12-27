@@ -65,15 +65,16 @@ public struct LibraryScope: Sendable, Hashable, Identifiable {
     /// reader would choose.
     public static func authors(in shelf: [ShelfSource]) -> [LibraryScope] {
         var order: [String] = []
-        var ids: [String: [Int]] = [:]
+        var ids: [ExactString: [Int]] = [:]
         for source in shelf {
             guard let name = authorName(source.author) else { continue }
-            if ids[name] == nil { order.append(name) }
-            ids[name, default: []].append(source.id)
+            let key = ExactString(name)
+            if ids[key] == nil { order.append(name) }
+            ids[key, default: []].append(source.id)
         }
         return order
             .sorted { precedes((sortKey($0), $0), (sortKey($1), $1)) }
-            .map { LibraryScope(kind: .author, name: $0, sourceIds: ids[$0]!) }
+            .map { LibraryScope(kind: .author, name: $0, sourceIds: ids[ExactString($0)]!) }
     }
 
     /// Every work on `shelf`, by title.

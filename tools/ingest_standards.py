@@ -53,6 +53,7 @@ DELAY_SECONDS = 10.0
 SOURCES = [
     {
         "cache": "ccel/westminster1.txt",
+        "expected_questions": 107,
         "url": "https://www.ccel.org/ccel/anonymous/westminster1/cache/westminster1.txt",
         "title": "The Westminster Shorter Catechism",
         "date": "1647",
@@ -64,6 +65,7 @@ SOURCES = [
     },
     {
         "cache": "ccel/westminster2.txt",
+        "expected_questions": 196,
         "url": "https://www.ccel.org/ccel/anonymous/westminster2/cache/westminster2.txt",
         "title": "The Westminster Larger Catechism",
         "date": "1647",
@@ -192,6 +194,9 @@ def parse_catechism(text):
 
         a_match = ANSWER_RE.match(line)
         if a_match:
+            answer_number = a_match.group(1)
+            if answer_number and int(answer_number) != number:
+                sys.exit(f"REFUSED: answer {answer_number} follows question {number}.")
             answer = [a_match.group(2)]
             mode = "a"
             continue
@@ -219,7 +224,9 @@ def assert_complete(units):
     numbers = [u["number"] for u in units]
     if not numbers:
         return
-    expected = set(range(min(numbers), max(numbers) + 1))
+    if len(numbers) != len(set(numbers)):
+        sys.exit("REFUSED: duplicate question numbers.")
+    expected = set(range(1, max(numbers) + 1))
     missing = sorted(expected - set(numbers))
     if missing:
         sys.exit(
@@ -291,8 +298,11 @@ def main():
 
         chars = sum(len(u["content"]) for u in units)
         print(f"{source['title']:42} {len(units):4} units  {chars:7} chars")
+        expected = source.get("expected_questions")
         if not units:
             sys.exit(f"REFUSED {source['title']}: parsed nothing")
+        if expected is not None and len(units) != expected:
+            sys.exit(f"REFUSED {source['title']}: expected {expected} questions, found {len(units)}.")
 
         documents.append({
             "title": source["title"],

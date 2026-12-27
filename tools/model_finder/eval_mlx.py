@@ -19,19 +19,15 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 
-# Verbatim from ChatPrompt.systemPrompt (apple/CouncilCore/.../ChatPrompt.swift),
-# which is Dart's buildSystemPrompt.
-SYSTEM = """You are a theological research assistant. Your role is to provide accurate, well-sourced \
-answers about Christian theology, drawing from historical sources including Church Fathers, \
-councils, and confessions of faith.
+# Both app implementations verify this fixture against their production prompt.
+PROMPT_FIXTURE = HERE.parent.parent / "shared/golden/prompts/prompts.json"
+SYSTEM = json.loads(PROMPT_FIXTURE.read_text(encoding="utf-8"))["system"]
 
-Guidelines:
-- Always cite your sources using [1], [2], etc.
-- Present multiple traditions fairly when relevant
-- Distinguish between historical teaching and personal interpretation
-- Be precise about dates and attributions
-- If uncertain or the sources don't address the question, say so
-- Keep responses focused and relevant to the question"""
+TRIM_WHITESPACE = (
+    "\x09\x0a\x0b\x0c\x0d\x20\x85\xa0\u1680"
+    "\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a"
+    "\u2028\u2029\u202f\u205f\u3000\ufeff"
+)
 
 REFUSALS = [
     "do not", "does not", "don't", "doesn't", "no information", "not mention",
@@ -41,7 +37,7 @@ REFUSALS = [
 
 
 def label(p):
-    parts = [p["source_title"]]
+    parts = [p.get("source_title") if p.get("source_title") is not None else "Unknown source"]
     if p.get("source_author"):
         parts.append(p["source_author"])
     if p.get("tradition"):
@@ -51,15 +47,22 @@ def label(p):
 
 def prompt(item, budget):
     """ChatPrompt.prompt, with its per-passage budget and truncation."""
-    per = min(max(budget // len(item["passages"]), 400), 8000)
+    count = len(item["passages"])
+    per = min(max(budget // max(1, count), 400), 8000)
     ctx = "Relevant sources:\n\n"
     for i, p in enumerate(item["passages"], 1):
         text = p["content"]
-        if len(text) > per:
-            text = text[:per].rstrip() + "… [truncated]"
+        encoded = text.encode("utf-16-le")
+        if len(encoded) > per * 2:
+            text = encoded[:per * 2].decode("utf-16-le", "replace").rstrip(TRIM_WHITESPACE) + "… [truncated]"
         ctx += f"[{i}] {label(p)}\n{text}\n\n"
-    return (f"{ctx}\nUser question: {item['question']}\n\n"
-            "Answer using the provided sources. Cite them as [1], [2] and so on.")
+    if count == 1:
+        closing = ("Answer only from source [1] above, citing it as [1]. If it does not "
+                   "answer the question, say so rather than answering from memory.")
+    else:
+        closing = (f"Answer only from sources [1] to [{count}] above, citing them by "
+                   "number. If they do not answer the question, say so rather than answering from memory.")
+    return f"{ctx}\nUser question: {item['question']}\n\n{closing}"
 
 
 def strip_thinking(text):

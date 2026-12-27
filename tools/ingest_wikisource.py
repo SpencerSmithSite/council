@@ -110,7 +110,7 @@ INCIPIT = re.compile(
 # Requiring the tail to be lower-case is not sufficient on its own — hence the
 # whitelist of nothing: this joins, and `survey` reports the count so the
 # decision can be re-examined against a real number rather than a guess.
-LINE_HYPHEN = re.compile(r"(\w)-\s+([a-z])")
+LINE_HYPHEN = re.compile(r"(\w)-[^\S\r\n]*\r?\n[^\S\r\n]*([a-z])")
 
 # --- transcription quality ---------------------------------------------------
 #

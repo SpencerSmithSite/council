@@ -271,9 +271,13 @@ public final class CloudSpeechEngine: SpeechEngine {
                 all += cached
                 continue
             }
+            let revision = keysRevision
+            let currentKey = key(for: provider)
             let voices = await list(provider)
-            listed[provider] = voices
-            all += voices
+            guard keysRevision == revision, key(for: provider) == currentKey,
+                  !Task.isCancelled else { return [] }
+            if let voices { listed[provider] = voices }
+            all += voices ?? []
         }
         return all
     }
@@ -308,7 +312,7 @@ public final class CloudSpeechEngine: SpeechEngine {
     }
 
     /// The provider's voices, or none if it can't be reached.
-    private func list(_ provider: CloudVoiceProvider) async -> [SpeechVoice] {
+    private func list(_ provider: CloudVoiceProvider) async -> [SpeechVoice]? {
         func voice(_ id: String, _ name: String, _ detail: String) -> SpeechVoice {
             SpeechVoice(id: "\(Self.prefix)\(provider.rawValue):\(id)", name: name,
                         detail: "\(provider.label) · \(detail)", kind: .cloud, language: "en-US")
@@ -339,7 +343,7 @@ public final class CloudSpeechEngine: SpeechEngine {
                   (result.1 as? HTTPURLResponse)?.statusCode == 200,
                   let json = try? JSONSerialization.jsonObject(with: result.0) as? [String: Any],
                   let voices = json["voices"] as? [[String: Any]]
-            else { return [] }
+            else { return nil }
             return voices.compactMap { entry in
                 guard let id = entry["voice_id"] as? String, let name = entry["name"] as? String else { return nil }
                 let labels = entry["labels"] as? [String: String] ?? [:]

@@ -105,9 +105,14 @@ class UpdateService {
 
   /// The release to offer, or null when this build is current, the platform
   /// publishes no releases, or the check failed.
-  Future<PlatformRelease?> check() async {
+  Future<PlatformRelease?> check({bool reportUnavailable = false}) async {
     final manifest = await fetchManifest();
-    if (manifest == null) return null;
+    if (manifest == null) {
+      if (reportUnavailable) {
+        throw const UpdateException('Could not fetch update information.');
+      }
+      return null;
+    }
     final release = manifest.forCurrentPlatform();
     if (release == null) return null;
     if (!release.runsOn(runningOsVersion())) return null;
@@ -176,7 +181,9 @@ class UpdateService {
     // Asked before the bytes rather than after: the model download taught this
     // exact lesson, where a full fetch failed at the install step on a device
     // that never had room for it, having spent the reader's data getting there.
-    if (!await DeviceStorage.hasRoomFor(release.megabytes)) {
+    final directory = await stagingDirectory();
+    if (!await DeviceStorage.hasRoomFor(release.megabytes,
+        directory: directory.path)) {
       throw UpdateException(
         'There is not enough free space for the ${release.megabytes} MB '
         'download. Free some up and try again.',
@@ -184,8 +191,7 @@ class UpdateService {
     }
 
     await clearStaging();
-    final destination =
-        File(p.join((await stagingDirectory()).path, release.fileName));
+    final destination = File(p.join(directory.path, release.fileName));
 
     final http.StreamedResponse response;
     try {
@@ -229,7 +235,11 @@ class UpdateService {
     }
     await sink.close();
 
-    await _verify(release, destination);
+    if (!_cancelled) await _verify(release, destination);
+    if (_cancelled) {
+      await _discard(destination);
+      throw const UpdateCancelled();
+    }
     return destination;
   }
 

@@ -10,6 +10,7 @@ public struct RecognisedEntities: Sendable, Equatable {
     /// first, then named works). Dart keeps these in an insertion-ordered set,
     /// and callers that iterate them inherit the order.
     public let sourceIds: [Int]
+    let namedWorkIds: [Int]?
 
     /// Tradition ids in the order recognised: whole names first (by ascending
     /// id), then single words in the order the question used them.
@@ -34,8 +35,9 @@ public struct RecognisedEntities: Sendable, Equatable {
     public let nameWords: Set<String>
 
     public init(sourceIds: [Int] = [], traditionIds: [Int] = [], labels: [String] = [],
-                nameWords: Set<String> = []) {
+                nameWords: Set<String> = [], namedWorkIds: [Int]? = nil) {
         self.sourceIds = sourceIds
+        self.namedWorkIds = namedWorkIds
         self.traditionIds = traditionIds
         self.labels = labels
         self.nameWords = nameWords
@@ -385,7 +387,8 @@ public struct EntityRecogniser: Sendable {
                 sourceIds: namedAuthor ? sourceIds.elements : [],
                 traditionIds: traditionIds.elements,
                 labels: labels,
-                nameWords: nameWords
+                nameWords: nameWords,
+                namedWorkIds: []
             )
         }
 
@@ -398,7 +401,8 @@ public struct EntityRecogniser: Sendable {
             sourceIds: sourceIds.elements,
             traditionIds: traditionIds.elements,
             labels: labels,
-            nameWords: nameWords
+            nameWords: nameWords,
+            namedWorkIds: namedWorks.elements
         )
     }
 }

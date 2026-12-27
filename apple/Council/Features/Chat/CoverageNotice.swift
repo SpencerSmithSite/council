@@ -124,9 +124,9 @@ struct CoverageNotice: View {
             return
         }
         await library.install(collection)
-        if let failure = library.error {
+        guard library.installed.contains(collection.id) else {
             busy = false
-            error = failure
+            error = library.error ?? "This collection hasn’t finished downloading."
             return
         }
         onInstalled()

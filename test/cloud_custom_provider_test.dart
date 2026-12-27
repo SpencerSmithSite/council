@@ -56,6 +56,13 @@ void main() {
       });
     }
 
+    test('query parameters survive path normalization', () {
+      const typed = 'https://api.example.com/A%2FB/chat/completions?region=us';
+      expect(CloudProvider.customEndpoint(typed).toString(), typed);
+      expect(CloudProvider.customModelsUrl(typed).toString(),
+          'https://api.example.com/A%2FB/models?region=us');
+    });
+
     for (final typed in [
       '',
       'api.example.com/v1',

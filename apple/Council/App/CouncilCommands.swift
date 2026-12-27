@@ -30,8 +30,7 @@ struct CouncilCommands: Commands {
                 if let router {
                     router.newConversation()
                 } else {
-                    // A new window's Ask tab is already a new conversation.
-                    openWindow(id: CouncilApp.mainWindowID)
+                    openWindow(id: CouncilApp.mainWindowID, value: WindowRoute.newConversation(UUID()))
                 }
             }
             .keyboardShortcut("n")

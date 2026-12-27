@@ -96,10 +96,18 @@ void main() {
   test('stored JSON that is not a list at all is not a crash', () async {
     SharedPreferences.setMockInitialValues({'bookmarks': '{"not":"a list"}'});
     expect(await BookmarkService().getBookmarks(), isEmpty);
+    await BookmarkService().addBookmark(
+      contentId: 10, title: 'Book X', source: 'The Confessions',
+    );
+    expect((await BookmarkService().getBookmarks()).single.contentId, 10);
   });
 
   test('unparsable JSON is not a crash', () async {
     SharedPreferences.setMockInitialValues({'bookmarks': '{{{'});
     expect(await BookmarkService().getBookmarks(), isEmpty);
+    await BookmarkService().addBookmark(
+      contentId: 10, title: 'Book X', source: 'The Confessions',
+    );
+    expect((await BookmarkService().getBookmarks()).single.contentId, 10);
   });
 }

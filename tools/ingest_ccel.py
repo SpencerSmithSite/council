@@ -245,8 +245,7 @@ def parse():
     for work in WORKS:
         path = CACHE / f"{work['id']}.txt"
         if not path.exists():
-            print(f"  missing {path} — run fetch first", file=sys.stderr)
-            continue
+            sys.exit(f"Missing {path} — run fetch first. Existing units output kept.")
 
         text = path.read_text(encoding="utf-8", errors="replace")
         rights = assert_public_domain(text, work["id"])
@@ -261,8 +260,7 @@ def parse():
             next_start = docs[i + 1]["start"] if i + 1 < len(docs) else None
             units = carve(text, document, next_start, work["end"])
             if not units:
-                print(f"  WARNING: no units for {document['title']}", file=sys.stderr)
-                continue
+                sys.exit(f"No units for {document['title']}. Existing units output kept.")
 
             records.append({
                 "title": document["title"],

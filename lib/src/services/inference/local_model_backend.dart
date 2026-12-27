@@ -84,7 +84,22 @@ class LocalModelBackend implements InferenceBackend {
       bool.fromEnvironment('LOG_RAW_MODEL_OUTPUT');
 
   @override
-  Stream<String> generate({required String prompt, String? system}) async* {
+  Stream<String> generate({required String prompt, String? system}) =>
+      _generate(prompt: prompt, system: system, explainEmptyAnswer: true);
+
+  Future<bool> answersReadinessProbe() async {
+    final reply = await _generate(
+      prompt: 'Reply with the single word: ready.',
+      explainEmptyAnswer: false,
+    ).join();
+    return reply.trim().isNotEmpty;
+  }
+
+  Stream<String> _generate({
+    required String prompt,
+    String? system,
+    required bool explainEmptyAnswer,
+  }) async* {
     // Refused here as well as in [checkStatus], because a backend the reader
     // chose before this was gated properly is still their stored setting, and
     // it would otherwise be the engine that objects — in its own words, about
@@ -132,7 +147,7 @@ class LocalModelBackend implements InferenceBackend {
       // so is the honest outcome: there is no answer being withheld, and an
       // empty bubble would read as the app having broken rather than the
       // model having run out of room.
-      if (!answered) {
+      if (!answered && explainEmptyAnswer) {
         yield 'The model spent its whole answer working through the sources '
             'and never reached a conclusion. Ask again, or try a narrower '
             'question.';
@@ -741,6 +756,7 @@ class LocalModelChoice {
     return [
       for (final m in [
         ...catalogue,
+        ...?LocalModelCatalogue.compatible,
         ...builtIn,
         ...LocalModelCatalogue.retired,
       ])

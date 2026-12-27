@@ -172,9 +172,9 @@ struct QuoteCheckTests {
         #expect(partial.attributionNote("John Calvin") == nil)
         #expect(partial.alsoNote == "Also in 1 other work.")
         let none = QuoteVerdict(kind: .none, quote: "x y")
-        #expect(none.headline() == "Not in your library")
-        #expect(none.headline(within: "John Owen") == "Not in John Owen")
-        #expect(none.explanation(within: "John Owen") == "Nothing in John Owen has these words.")
+        #expect(none.headline() == "No match found")
+        #expect(none.headline(within: "John Owen") == "No match found")
+        #expect(none.explanation(within: "John Owen") == "The search did not find these words in John Owen.")
         #expect(none.alsoNote == nil)
         #expect(none.attributionNote("John Calvin") == nil)
     }

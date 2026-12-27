@@ -75,7 +75,7 @@ public struct QuoteVerdict: Sendable, Hashable {
         case .exact: "Word for word"
         case .near: "Nearly word for word"
         case .partial: "Only in part"
-        case .none: within.map { "Not in \($0)" } ?? "Not in your library"
+        case .none: "No match found"
         }
     }
 
@@ -84,10 +84,10 @@ public struct QuoteVerdict: Sendable, Hashable {
         switch kind {
         case .exact: "These words are in your library as you have them."
         case .near: "The source has a word or a spelling different."
-        case .partial: "Some of these words are here in this order. Others are missing or changed."
+        case .partial: "The search matched only part of this quotation."
         case .none:
-            within.map { "Nothing in \($0) has these words." }
-                ?? "No work you have installed has these words. A line can still be genuine if it comes from a work you don\u{2019}t have."
+            within.map { "The search did not find these words in \($0)." }
+                ?? "The search did not find these words in the passages it checked."
         }
     }
 
@@ -365,14 +365,15 @@ public enum QuoteCheck {
     public static func match(_ quote: String, _ content: String) -> QuoteMatch {
         var q = words(in: quote).map(\.text)
         guard !q.isEmpty else { return .nothing }
-        if q.count > maxWords { q = Array(q.prefix(maxWords)) }
+        let capped = q.count > maxWords
+        if capped { q = Array(q.prefix(maxWords)) }
         let p = words(in: content)
         guard !p.isEmpty else { return .nothing }
         let n = q.count
         let allowance = n < 4 ? 0 : max(1, n / 6)
         let threeFifths = (n * 3 + 4) / 5
         let partialMin = n < 4 ? n + 1 : max(4, threeFifths)
-        let needed = n < 4 ? n : partialMin
+        let needed = n < 4 ? n : min(partialMin, n - allowance)
 
         // How each distinct passage word compares with each quotation word:
         // 2 the same, 1 spelled differently, 0 neither.
@@ -488,9 +489,9 @@ public enum QuoteCheck {
         let allEdits = bestEdits + (bestQStart - 1) + (n - bestI)
         let kind: QuoteMatchKind
         if bestMatched == n && allEdits == 0 && bestSpelt == 0 {
-            kind = .exact
+            kind = capped ? .partial : .exact
         } else if allEdits <= allowance && bestMatched >= min(minWords, n) {
-            kind = .near
+            kind = capped ? .partial : .near
         } else if bestMatched >= partialMin {
             kind = .partial
         } else {

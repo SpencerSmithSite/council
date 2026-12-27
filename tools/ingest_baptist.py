@@ -271,6 +271,8 @@ def assert_complete(chapter, numbers):
     """
     if not numbers:
         sys.exit(f"REFUSED: chapter {chapter} parsed no paragraphs.")
+    if len(numbers) != len(set(numbers)):
+        sys.exit(f"REFUSED: chapter {chapter} has duplicate paragraph numbers.")
     missing = sorted(set(range(1, max(numbers) + 1)) - set(numbers))
     if missing:
         sys.exit(f"REFUSED: chapter {chapter} is missing paragraph(s) "
@@ -368,6 +370,9 @@ def main():
                          f"{chapter['title']}",
                 "content": content,
             })
+
+    if len(units) != 160:
+        sys.exit(f"REFUSED: expected 160 paragraphs, found {len(units)}.")
 
     chars = sum(len(u["content"]) for u in units)
     print(f"  {CHAPTERS} chapters, {len(units)} paragraphs, "

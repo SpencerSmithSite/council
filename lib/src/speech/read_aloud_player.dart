@@ -329,7 +329,7 @@ class ReadAloudPlayer extends ChangeNotifier {
     try {
       while (generation == _generation) {
         if (!_loaded) {
-          await _loadSection();
+          await _loadSection(generation);
           if (generation != _generation) return;
           if (startSegment != null) {
             final at =
@@ -365,10 +365,11 @@ class ReadAloudPlayer extends ChangeNotifier {
     }
   }
 
-  Future<void> _loadSection() async {
+  Future<void> _loadSection(int generation) async {
     final section = _sections[_sectionIndex];
     sectionTitle = section.title ?? '';
     final unit = await _fetch?.call(section.id);
+    if (generation != _generation) return;
     _loaded = true;
     _line = 0;
     if (unit == null) {

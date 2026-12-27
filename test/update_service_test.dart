@@ -200,6 +200,20 @@ void main() {
           reason: 'half an installer is worse than none');
     });
 
+    test('cancel at the final chunk still discards the download', () async {
+      final service = serviceOn(serving(manifestJson()));
+      final release = (await service.check())!;
+
+      await expectLater(
+        service.download(release, onProgress: (received, _) {
+          if (received == installer.length) service.cancel();
+        }),
+        throwsA(isA<UpdateCancelled>()),
+      );
+
+      expect(await (await service.stagingDirectory()).list().isEmpty, isTrue);
+    });
+
     test('a cancel from an abandoned attempt does not kill the next one',
         () async {
       final service = serviceOn(serving(manifestJson()));

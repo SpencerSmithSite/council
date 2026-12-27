@@ -155,6 +155,7 @@ final class SourceReaderModel {
         let keptIndex = currentIndex ?? 0
         do {
             let fresh = try await library.sections(ofSource: sourceID)
+            guard revision == self.revision, !Task.isCancelled else { return false }
             guard !fresh.isEmpty else {
                 sections = []
                 indexByID = [:]
@@ -172,7 +173,7 @@ final class SourceReaderModel {
             let fetched = try await Self.fetch(Self.window(around: start, in: fresh), library: library,
                                                annotations: annotations)
             // A newer change began while this one was reading.
-            guard revision == self.revision else { return true }
+            guard revision == self.revision, !Task.isCancelled else { return false }
             sections = fresh
             indexByID = freshIndex
             loaded = fetched
@@ -186,6 +187,7 @@ final class SourceReaderModel {
                 scrollPosition.scrollTo(id: fresh[start].id, anchor: .top)
             }
         } catch {
+            guard revision == self.revision, !Task.isCancelled else { return false }
             // A reader already on the page keeps it rather than trading the
             // text for an error.
             if phase != .ready { phase = .failed(error.localizedDescription) }
@@ -197,10 +199,13 @@ final class SourceReaderModel {
     /// it lands at its true height.
     func jump(to index: Int) async {
         guard sections.indices.contains(index) else { return }
+        let targetID = sections[index].id
+        let started = generation
         await fetch(window(around: index))
-        openingID = sections[index].id
+        guard started == generation else { return }
+        openingID = targetID
         topID = nil
-        scrollPosition.scrollTo(id: sections[index].id, anchor: .top)
+        scrollPosition.scrollTo(id: targetID, anchor: .top)
         await settle()
     }
 

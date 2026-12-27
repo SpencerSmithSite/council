@@ -25,13 +25,15 @@ extension InferenceModel {
         // Unset means the choice already follows the published list's
         // recommendation, so there is nothing to move on.
         guard let currentID = settings.localModelID,
-              let next = LocalModelUpgrade.successor(of: currentID, in: LocalModel.catalogue)
+              let next = LocalModelUpgrade.successor(of: currentID, in: LocalModel.upgradeCatalogue),
+              LocalModel.catalogue.contains(where: { $0.id == next.id })
         else { return }
         let current = LocalModel.byID(currentID)
 
         // Nothing downloaded: nothing to lose, so the choice moves on and the
         // reader downloads the newer model when they ask for one.
         let currentDisk = await downloads.state(of: [current])[current.id]
+        guard settings.localModelID == currentID else { return }
         guard current.id == currentID, currentDisk?.downloaded == true else {
             settings.setLocalModel(next.id)
             return
@@ -52,6 +54,7 @@ extension InferenceModel {
         var ok = alreadyThere
         if !ok { ok = await downloads.downloadAndWait(next) }
         if ok { ok = await Self.answers(next, store: localModels) }
+        guard settings.localModelID == currentID else { return }
         guard ok else {
             Self.upgradeLogger.error("Upgrade to \(next.id, privacy: .public) abandoned")
             try? await downloads.delete(next)

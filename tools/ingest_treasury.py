@@ -408,6 +408,8 @@ def parse():
         r"_{20,}",
         NEGATIVE_CONTROL.read_bytes().decode("utf-8", errors="replace"))[3:])
     targets[CONTROL_KEY] = bigrams(control_text)
+    if not targets[CONTROL_KEY]:
+        sys.exit("REFUSED: the negative control has no usable text.")
 
     print(f"Scoring 150 psalms against {len(SCANS)} pinned printings:")
     scored = score_against_scans(targets)

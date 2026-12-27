@@ -44,6 +44,7 @@ struct NoteEditorView: View {
     @State private var text = ""
     /// The trimmed body as last written, to skip writes that change nothing.
     @State private var savedBody = ""
+    @State private var pendingSave: Task<Void, Never>?
     /// The body the note had when it was opened; empty for a note just
     /// created, which is what makes an untouched one abandonable.
     @State private var originalBody = ""
@@ -280,10 +281,19 @@ struct NoteEditorView: View {
     private func save() {
         guard case .editing = phase, let store = model.annotations else { return }
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard body != savedBody else { return }
-        savedBody = body
+        let previous = pendingSave
         let id = noteID
-        Task { try? await store.updateNoteBody(id: id, body: body) }
+        pendingSave = Task {
+            await previous?.value
+            guard body != savedBody else { return }
+            do {
+                try await store.updateNoteBody(id: id, body: body)
+                savedBody = body
+            } catch {
+                // Leave savedBody at the last successful write so a later
+                // background or dismissal save retries this edit.
+            }
+        }
     }
 
     /// The screen is going away: save, or remove a note that was created by

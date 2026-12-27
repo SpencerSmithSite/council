@@ -271,7 +271,7 @@ void main() {
       // 1689 without 1644 reads as though Baptists began in 1689.
       expect(byTitle['The First London Baptist Confession of Faith'], 53);
       expect(byTitle['The Second London Baptist Confession of Faith'], 160);
-    });
+    }, skip: needsPacks);
 
     test('the Reformation-era works hold their text', () async {
       // Same reasoning as the minimums above: floors an order of magnitude
@@ -356,7 +356,7 @@ void main() {
       expect(byTitle['The Confession of Dositheus'], 22);
       expect(byTitle['The Book of Needs of the Holy Orthodox Church'],
           greaterThan(50));
-    });
+    }, skip: needsPacks);
 
     test('the corpus holds no reference apparatus', () async {
       // Every CCEL export ends with a colophon and a numbered list resolving
@@ -450,7 +450,7 @@ void main() {
         expect(row['sources'] as int, greaterThan(0),
             reason: '$name has a row in the table and nothing in it');
       }
-    });
+    }, skip: needsPacks);
 
     test('nothing in the corpus lacks a recorded origin', () async {
       // Eight sources had no source_url, and reading their unit titles in

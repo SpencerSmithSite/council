@@ -302,6 +302,18 @@ class _PassageReaderState extends State<PassageReader> {
     }
   }
 
+  bool Function(Highlight) _overlapsCurrentText(int start, int end) {
+    final anchors = PassageAnchors(_passage, widget.content);
+    return (mark) {
+      return switch (anchors.locate(mark.charStart, mark.charEnd, mark.quote)) {
+        AnchorLost() => false,
+        AnchorInPlace() => mark.charStart < end && start < mark.charEnd,
+        AnchorMoved(start: final movedStart, end: final movedEnd) =>
+          movedStart < end && start < movedEnd,
+      };
+    };
+  }
+
   Future<void> _highlight(HighlightColour colour) async {
     final (start, end) = _selectedRange;
     await _annotations.addHighlight(
@@ -309,6 +321,7 @@ class _PassageReaderState extends State<PassageReader> {
       charStart: start,
       charEnd: end,
       colour: colour.id,
+      overlaps: _overlapsCurrentText(start, end),
       quote: _quote,
       sourceTitle: widget.sourceTitle,
       unitTitle: widget.unitTitle,
@@ -324,6 +337,7 @@ class _PassageReaderState extends State<PassageReader> {
       contentUnitId: widget.contentUnitId,
       charStart: start,
       charEnd: end,
+      overlaps: _overlapsCurrentText(start, end),
     );
     _clearSelection();
     await _loadHighlights();

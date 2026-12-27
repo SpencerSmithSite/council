@@ -511,7 +511,7 @@ def parse_multipart(work, parts):
     for part in sorted(parts, key=lambda p: p["order"]):
         path = CACHE / f"{part['id']}.html"
         if not path.exists():
-            continue
+            sys.exit(f"REFUSED: missing part {path} for {work['title']}. Existing units output kept.")
         record = parse_work(
             part, path.read_text(encoding="utf-8"), minimum=MIN_PART_CHARS
         )
@@ -574,13 +574,18 @@ def parse_all():
     for w in works:
         path = CACHE / f"{w['id']}.html"
         if not path.exists():
-            continue
+            sys.exit(f"REFUSED: missing work {path}. Existing units output kept.")
 
-        if w["id"] in parts_by_parent:
-            record = parse_multipart(w, parts_by_parent[w["id"]])
+        body = path.read_text(encoding="utf-8")
+        if is_hub(w, body):
+            expected = [part_id for part_id, _ in sub_links(w, body)]
+            parts = parts_by_parent.get(w["id"], [])
+            if [part["id"] for part in sorted(parts, key=lambda p: p["order"])] != expected:
+                sys.exit(f"REFUSED: stale parts list for {w['title']}. Existing units output kept.")
+            record = parse_multipart(w, parts)
             multipart += record is not None
         else:
-            record = parse_work(w, path.read_text(encoding="utf-8"))
+            record = parse_work(w, body)
 
         if record is None:
             skipped += 1

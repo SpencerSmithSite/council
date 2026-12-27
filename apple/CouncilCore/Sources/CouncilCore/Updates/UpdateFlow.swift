@@ -67,6 +67,7 @@ public final class UpdateFlow {
     /// So the launch check runs once per launch, not again whenever the view
     /// that triggers it reappears.
     @ObservationIgnored private var checkedThisLaunch = false
+    @ObservationIgnored private var checkGeneration = 0
     @ObservationIgnored private var downloadTask: Task<Void, Never>?
 
     public init(service: UpdateService) {
@@ -87,12 +88,19 @@ public final class UpdateFlow {
     /// `quiet` suppresses the checking state, for the launch check. A reader
     /// who pressed Check Now sees it.
     public func check(quiet: Bool = false) async {
-        guard !busy else { return }
+        guard !busy, !quiet || stage == .idle else { return }
+        checkGeneration += 1
+        let generation = checkGeneration
         if !quiet {
             stage = .checking
             error = nil
         }
-        let found = await service.check()
+        let manifest = await service.fetchManifest()
+        guard generation == checkGeneration else { return }
+        let found = manifest.flatMap { service.availableUpdate(in: $0) }
+        if manifest == nil, !quiet {
+            error = "Couldn’t check for updates. Try again later."
+        }
         update = found
         stage = found == nil ? .idle : .available
     }

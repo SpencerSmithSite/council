@@ -392,9 +392,7 @@ class DatabaseService {
   Future<List<Map<String, dynamic>>> search(String query,
       {int limit = 20, LibraryScope? within}) async {
     final ftsTerms = ftsMatchQuery(query);
-    if (ftsTerms.isEmpty) {
-      return _searchLike(query, limit: limit, within: within);
-    }
+    if (limit <= 0) return const [];
     final filter = _sourceFilter(within?.sourceIds);
 
     final results = <Map<String, dynamic>>[];
@@ -482,9 +480,13 @@ class DatabaseService {
   ///
   /// [withinSources] keeps the units to those sources (a chosen scope).
   Future<List<Map<String, dynamic>>> searchByTags(List<String> tags,
-      {int limit = 20, Iterable<int>? withinSources}) async {
+      {int limit = 20, Iterable<int>? withinSources}) =>
+      _searchByTags(tags, limit: limit, filter: _sourceFilter(withinSources));
+
+  Future<List<Map<String, dynamic>>> _searchByTags(List<String> tags,
+      {required int limit,
+      required ({String sql, List<Object?> args}) filter}) async {
     final placeholders = tags.map((_) => '?').join(',');
-    final filter = _sourceFilter(withinSources);
     final results = await database.rawQuery('''
       SELECT $_contentUnitColumns, COUNT(ct.tag_id) as tag_matches
       FROM content_units cu
@@ -517,9 +519,10 @@ class DatabaseService {
     List<Map<String, dynamic>> selected,
     int limit,
   ) async {
-    if (scope.traditionIds.length < 2) return selected;
+    if (limit <= 0 || scope.traditionIds.length < 2) return selected;
 
     final names = await _traditionNames(scope.traditionIds);
+    final requested = names.values.toSet();
     final present = selected.map((r) => r['tradition'] as String?).toSet();
     final missing = names.entries.where((e) => !present.contains(e.value));
     if (missing.isEmpty) return selected;
@@ -541,16 +544,16 @@ class DatabaseService {
         final t = row['tradition'] as String?;
         counts[t] = (counts[t] ?? 0) + 1;
       }
-      final crowded = counts.entries
-          .reduce((a, b) => a.value >= b.value ? a : b)
-          .key;
-
-      final victim = result.lastIndexWhere((r) => r['tradition'] == crowded);
-      if (result.length >= limit && victim >= 0) {
-        result[victim] = rows.first;
-      } else if (result.length < limit) {
+      if (result.length < limit) {
         result.add(rows.first);
+        continue;
       }
+      final eligible = counts.entries
+          .where((entry) => entry.value > 1 || !requested.contains(entry.key));
+      if (eligible.isEmpty) continue;
+      final crowded = eligible.reduce((a, b) => a.value >= b.value ? a : b).key;
+      final victim = result.lastIndexWhere((r) => r['tradition'] == crowded);
+      result[victim] = rows.first;
     }
     return result;
   }
@@ -617,6 +620,7 @@ class DatabaseService {
   /// Institutes say…" while kept to Calvin) narrows it further.
   Future<List<Map<String, dynamic>>> searchForRAG(String query,
       {int limit = 5, LibraryScope? within}) async {
+    if (limit <= 0 || (within?.sourceIds.isEmpty ?? false)) return const [];
     // When a question names an author, work or tradition, that is a constraint
     // rather than another term to match. Without this, "what did Aquinas say
     // about Mary?" ranks passages about Mary by whoever wrote most about her,
@@ -672,9 +676,26 @@ class DatabaseService {
     // Get tag-based results if we have tags
     List<Map<String, dynamic>> tagResults = [];
     if (queryTags.isNotEmpty) {
-      tagResults = await searchByTags(queryTags,
-          limit: limit,
-          withinSources: within == null ? null : scope.sourceIds);
+      final tagScope = proximityScope;
+      final ({String sql, List<Object?> args}) filter;
+      if (within != null) {
+        filter = _sourceFilter(scope.sourceIds);
+      } else if (tagScope != null && tagScope.isNotEmpty) {
+        final clauses = <String>[];
+        final args = <Object?>[];
+        if (tagScope.sourceIds.isNotEmpty) {
+          clauses.add('s.id IN (${List.filled(tagScope.sourceIds.length, '?').join(',')})');
+          args.addAll(tagScope.sourceIds);
+        }
+        if (tagScope.traditionIds.isNotEmpty) {
+          clauses.add('s.tradition_id IN (${List.filled(tagScope.traditionIds.length, '?').join(',')})');
+          args.addAll(tagScope.traditionIds);
+        }
+        filter = (sql: ' AND (${clauses.join(' OR ')})', args: args);
+      } else {
+        filter = _sourceFilter(null);
+      }
+      tagResults = await _searchByTags(queryTags, limit: limit, filter: filter);
     }
     
     // Semantic ranking, when the model is available. This is what lets a
@@ -764,7 +785,7 @@ class DatabaseService {
       RecognisedEntities recognised, LibraryScope within) {
     final allowed = within.sourceIds.toSet();
     final named = {
-      for (final id in recognised.sourceIds)
+      for (final id in recognised.namedWorkIds ?? recognised.sourceIds)
         if (allowed.contains(id)) id,
     };
     return RecognisedEntities(
@@ -845,17 +866,23 @@ class DatabaseService {
         .split(RegExp(r'[^a-z0-9]+'))
         .where((t) => t.length > 2)
         .toSet();
+    if (terms.isEmpty) {
+      terms.addAll(RegExp(r'[\p{L}\p{N}]{3,}', unicode: true)
+          .allMatches(query.toLowerCase())
+          .map((match) => match.group(0)!));
+    }
     if (terms.isEmpty) return content;
 
+    final scalars = content.runes.toList();
     String? best;
     var bestScore = -1;
 
     for (final chunk in chunks) {
       final start = chunk['char_start'] as int;
-      final end = (chunk['char_end'] as int).clamp(0, content.length);
-      if (start >= end) continue;
+      final end = (chunk['char_end'] as int).clamp(0, scalars.length);
+      if (start < 0 || start >= end) continue;
 
-      final text = content.substring(start, end);
+      final text = String.fromCharCodes(scalars, start, end);
       final lower = text.toLowerCase();
 
       var score = 0;

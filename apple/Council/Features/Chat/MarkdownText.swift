@@ -337,7 +337,8 @@ enum CitationMarkers {
         guard count > 0, markdown.contains("[") else { return markdown }
         var out: [String] = []
         var fence: String?
-        for line in markdown.split(separator: "\n", omittingEmptySubsequences: false) {
+        let normalized = markdown.replacingOccurrences(of: "\r\n", with: "\n")
+        for line in normalized.split(separator: "\n", omittingEmptySubsequences: false) {
             let trimmed = line.drop { $0 == " " }
             if let open = fence {
                 if trimmed.hasPrefix(open) { fence = nil }
@@ -392,7 +393,7 @@ enum CitationMarkers {
         if start > 0, chars[start - 1] == "\\" || chars[start - 1] == "!" { return nil }
         var end = start + 1
         while end < chars.count, chars[end] != "]" {
-            guard chars[end].isASCII, chars[end].isNumber || ", -–".contains(chars[end]) else { return nil }
+            guard (chars[end].isASCII && chars[end].isNumber) || ", -–".contains(chars[end]) else { return nil }
             end += 1
         }
         guard end < chars.count, end > start + 1 else { return nil }

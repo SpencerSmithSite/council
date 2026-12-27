@@ -106,11 +106,13 @@ struct AskRequest: Equatable, Identifiable {
 enum WindowRoute: Codable, Hashable {
     case source(id: Int, title: String)
     case passage(id: Int)
+    case newConversation(UUID)
 
-    var readingRoute: ReadingRoute {
+    var readingRoute: ReadingRoute? {
         switch self {
         case .source(let id, let title): .source(id: id, title: title)
         case .passage(let id): .passage(id: id)
+        case .newConversation: nil
         }
     }
 }

@@ -5,8 +5,8 @@
 /// someone is scanning for the thing they wrote on Sunday.
 String formatWhen(DateTime when) {
   final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  final day = DateTime(when.year, when.month, when.day);
+  final today = DateTime.utc(now.year, now.month, now.day);
+  final day = DateTime.utc(when.year, when.month, when.day);
   final difference = today.difference(day).inDays;
 
   if (difference == 0) {

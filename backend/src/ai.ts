@@ -80,70 +80,110 @@ export async function chatCompletions(request: Request, env: Env, deps: Deps, ct
   const plan = await entitlementsFor(db, session.userId, now);
   if (!plan.ai) throw new HttpError(402, "subscription_required", "Council AI needs a Council AI subscription.");
 
-  const period = monthOf(now);
-  const usage = await db
-    .prepare("SELECT micro_usd FROM ai_usage WHERE user_id = ? AND period = ?")
-    .bind(session.userId, period)
-    .first<{ micro_usd: number }>();
-  const resetsAt = new Date(startOfNextMonth(now)).toISOString();
-  if ((usage?.micro_usd ?? 0) >= AI_MONTHLY_CAP_MICRO_USD) {
-    throw new HttpError(429, "monthly_limit_reached", "You've reached this month's Council AI limit.", { resets_at: resetsAt });
-  }
-  const trial = plan.aiTrialOnly ? plan.trialSubscription : undefined;
-  if (trial && trial.questions >= TRIAL_QUESTION_CAP) {
-    throw new HttpError(429, "trial_limit_reached", "You've used the free trial's questions. Subscribe to keep asking.");
-  }
   if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "not_configured", "Council AI is not set up yet.");
-
   const body = await readJson<{ messages?: unknown; max_tokens?: unknown; stream?: unknown }>(request);
   const chat = toChatRequest(body);
-  const stream = await deps.chat(env, chat);
+  const period = monthOf(now);
+  const id = "chatcmpl-" + crypto.randomUUID();
+  const timeoutMs = 4 * 60_000;
+  const leaseNow = deps.now();
 
-  const record = async () => {
-    const { inputTokens, outputTokens } = await stream.done();
-    const cost = costMicroUsd(inputTokens, outputTokens);
-    const statements = [
-      db
-        .prepare(
+  // Serialize the spend check through accounting across Worker isolates.
+  // The lease outlasts the provider deadline and recovers after a terminated Worker.
+  const acquired = await db.prepare(
+    `INSERT INTO ai_in_flight (user_id, request_id, expires_at) VALUES (?, ?, ?)
+     ON CONFLICT(user_id) DO UPDATE SET request_id = excluded.request_id, expires_at = excluded.expires_at
+     WHERE ai_in_flight.expires_at <= ?`,
+  ).bind(session.userId, id, leaseNow + timeoutMs + 60_000, leaseNow).run();
+  if (acquired.meta.changes === 0) {
+    throw new HttpError(429, "question_in_progress", "A Council AI question is already running. Try again when it finishes.");
+  }
+  const release = db.prepare("DELETE FROM ai_in_flight WHERE user_id = ? AND request_id = ?").bind(session.userId, id);
+
+  const start = async () => {
+    const usage = await db.prepare("SELECT micro_usd FROM ai_usage WHERE user_id = ? AND period = ?")
+      .bind(session.userId, period).first<{ micro_usd: number }>();
+    if ((usage?.micro_usd ?? 0) >= AI_MONTHLY_CAP_MICRO_USD) {
+      const resetsAt = new Date(startOfNextMonth(now)).toISOString();
+      throw new HttpError(429, "monthly_limit_reached", "You've reached this month's Council AI limit.", { resets_at: resetsAt });
+    }
+    const trial = plan.aiTrialOnly ? plan.trialSubscription : undefined;
+    if (trial) {
+      // Count an accepted request before contacting the provider. A stopped
+      // answer can still cost tokens, and ownership can move on sign-in.
+      const reserved = await db.prepare(
+        `UPDATE subscriptions SET trial_questions = trial_questions + 1
+         WHERE source = ? AND original_id = ? AND user_id = ? AND trial_questions < ?`,
+      ).bind(trial.source, trial.originalId, session.userId, TRIAL_QUESTION_CAP).run();
+      if (reserved.meta.changes === 0) {
+        throw new HttpError(429, "trial_limit_reached", "You've used the free trial's questions. Subscribe to keep asking.");
+      }
+    }
+    return deps.chat(env, chat, AbortSignal.timeout(timeoutMs));
+  };
+
+  let stream: Awaited<ReturnType<Deps["chat"]>>;
+  try {
+    stream = await start();
+  } catch (error) {
+    await release.run();
+    throw error;
+  }
+
+  const recordAndRelease = async () => {
+    try {
+      const { inputTokens, outputTokens } = await stream.done();
+      const cost = costMicroUsd(inputTokens, outputTokens);
+      await db.batch([
+        db.prepare(
           `INSERT INTO ai_usage (user_id, period, micro_usd, questions) VALUES (?, ?, ?, 1)
            ON CONFLICT (user_id, period) DO UPDATE SET
              micro_usd = ai_usage.micro_usd + excluded.micro_usd, questions = ai_usage.questions + 1`,
-        )
-        .bind(session.userId, period, cost),
-    ];
-    if (trial) {
-      statements.push(
-        db
-          .prepare("UPDATE subscriptions SET trial_questions = trial_questions + 1 WHERE source = ? AND original_id = ?")
-          .bind(trial.source, trial.originalId),
-      );
+        ).bind(session.userId, period, cost),
+        release,
+      ]);
+    } catch (error) {
+      try {
+        await release.run();
+      } finally {
+        console.error("Could not record Council AI usage", error);
+      }
     }
-    await db.batch(statements);
   };
 
-  const id = "chatcmpl-" + crypto.randomUUID();
   const created = Math.floor(now / 1000);
   const chunk = (delta: Record<string, unknown>, finish: string | null = null) =>
     JSON.stringify({ id, object: "chat.completion.chunk", created, model: "council-ai", choices: [{ index: 0, delta, finish_reason: finish }] });
 
   if (body.stream === false) {
-    let text = "";
-    for await (const piece of stream.text()) text += piece;
-    const { stopReason } = await stream.done();
-    ctx.waitUntil(record());
-    return Response.json({
-      id,
-      object: "chat.completion",
-      created,
-      model: "council-ai",
-      choices: [{ index: 0, message: { role: "assistant", content: text || refusalText(stopReason) }, finish_reason: finishReason(stopReason) }],
-    });
+    try {
+      let text = "";
+      for await (const piece of stream.text()) text += piece;
+      const { stopReason } = await stream.done();
+      return Response.json({
+        id,
+        object: "chat.completion",
+        created,
+        model: "council-ai",
+        choices: [{ index: 0, message: { role: "assistant", content: text || refusalText(stopReason) }, finish_reason: finishReason(stopReason) }],
+      });
+    } finally {
+      await recordAndRelease();
+    }
   }
 
   const encoder = new TextEncoder();
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
   const writer = writable.getWriter();
-  const send = (data: string) => writer.write(encoder.encode(`data: ${data}\n\n`));
+  let connected = true;
+  const send = async (data: string) => {
+    if (!connected) return;
+    try {
+      await writer.write(encoder.encode(`data: ${data}\n\n`));
+    } catch {
+      connected = false;
+    }
+  };
   const pump = (async () => {
     try {
       await send(chunk({ role: "assistant" }));
@@ -159,9 +199,12 @@ export async function chatCompletions(request: Request, env: Env, deps: Deps, ct
     } catch {
       await send(JSON.stringify({ error: { message: "Council AI stopped unexpectedly. Please try again.", code: "upstream_error" } }));
     } finally {
-      await writer.close().catch(() => {});
+      try {
+        await recordAndRelease();
+      } finally {
+        await writer.close().catch(() => {});
+      }
     }
-    await record().catch(() => {});
   })();
   ctx.waitUntil(pump);
   return new Response(readable, {

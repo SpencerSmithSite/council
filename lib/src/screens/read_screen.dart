@@ -39,6 +39,7 @@ class _ReadScreenState extends State<ReadScreen> {
   List<Map<String, dynamic>>? _sources;
   List<Map<String, dynamic>>? _results;
   bool _searching = false;
+  int _searchRequest = 0;
 
   /// How closely each of [_results] holds what was typed, and what that
   /// says about it as a quotation. Null until worked out (or for one word).
@@ -256,11 +257,22 @@ class _ReadScreenState extends State<ReadScreen> {
     }).toList();
   }
 
+  void _clearSearch() {
+    _searchRequest++;
+    setState(() {
+      _results = null;
+      _searching = false;
+      _searchError = null;
+      _quote = null;
+    });
+  }
+
   Future<void> _search(String text) async {
     if (text.trim().isEmpty) {
-      setState(() => _results = null);
+      _clearSearch();
       return;
     }
+    final request = ++_searchRequest;
     setState(() {
       _searching = true;
       _searchError = null;
@@ -274,7 +286,7 @@ class _ReadScreenState extends State<ReadScreen> {
     final db = context.read<DatabaseService>();
     try {
       var rows = await db.search(text, limit: 40, within: _scope);
-      if (!mounted) return;
+      if (!mounted || request != _searchRequest) return;
       // Off the main isolate: forty chapters compared word by word.
       final quote = await compute(_checkQuote, (
         query: text,
@@ -287,7 +299,7 @@ class _ReadScreenState extends State<ReadScreen> {
               (s['author'] as String).trim(),
         ],
       ));
-      if (!mounted || _query.text != text) return;
+      if (!mounted || request != _searchRequest) return;
       // The passage the verdict is about leads, so the card and the first
       // result agree.
       final lead = quote?.offered == true ? quote!.verdict.index : null;
@@ -312,7 +324,7 @@ class _ReadScreenState extends State<ReadScreen> {
         _searching = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || request != _searchRequest) return;
       setState(() {
         _results = const [];
         _searching = false;
@@ -326,7 +338,7 @@ class _ReadScreenState extends State<ReadScreen> {
   /// if its results are on screen.
   void _keepWithin(LibraryScope? scope) {
     setState(() => _scope = scope);
-    if (_results != null && _query.text.trim().isNotEmpty) _search(_query.text);
+    if (_searching || _results != null) _search(_query.text);
   }
 
   /// A shelf row's long press: search or ask within that work or its author.
@@ -393,7 +405,7 @@ class _ReadScreenState extends State<ReadScreen> {
                 ? 'Search the library'
                 : 'Search within ${_scope!.name}',
             leadingIcon: AppIcons.search,
-            onChanged: (_) => setState(() => _results = null),
+            onChanged: (_) => _clearSearch(),
             onSubmit: () => _search(_query.text),
             onClear: () {
               _query.clear();

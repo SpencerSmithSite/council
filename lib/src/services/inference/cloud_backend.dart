@@ -97,34 +97,30 @@ enum CloudProvider {
   /// (Maple's proxy, LM Studio).
   static Uri? customEndpoint(String base) {
     final root = _customRoot(base);
-    return root == null ? null : Uri.parse('$root/chat/completions');
+    return root?.replace(path: '${root.path}/chat/completions');
   }
 
   /// The model list URL for the address a reader typed (`GET …/models`).
   static Uri? customModelsUrl(String base) {
     final root = _customRoot(base);
-    return root == null ? null : Uri.parse('$root/models');
+    return root?.replace(path: '${root.path}/models');
   }
 
-  static String? _customRoot(String base) {
-    var root = base.trim();
-    while (root.endsWith('/')) {
-      root = root.substring(0, root.length - 1);
-    }
-    const suffix = '/chat/completions';
-    if (root.toLowerCase().endsWith(suffix)) {
-      root = root.substring(0, root.length - suffix.length);
-    }
-    while (root.endsWith('/')) {
-      root = root.substring(0, root.length - 1);
-    }
-    final uri = Uri.tryParse(root);
+  static Uri? _customRoot(String base) {
+    final uri = Uri.tryParse(base.trim());
     if (uri == null ||
         !(uri.scheme == 'http' || uri.scheme == 'https') ||
         uri.host.isEmpty) {
       return null;
     }
-    return root;
+    final trailingSlashes = RegExp(r'/+$');
+    var path = uri.path.replaceFirst(trailingSlashes, '');
+    const suffix = '/chat/completions';
+    if (path.toLowerCase().endsWith(suffix)) {
+      path = path.substring(0, path.length - suffix.length)
+          .replaceFirst(trailingSlashes, '');
+    }
+    return uri.replace(path: path).removeFragment();
   }
 }
 

@@ -155,6 +155,10 @@ public struct VectorIndex: Sendable {
     /// score goes after the earlier one — and a chunk is admitted while the
     /// list is short or when it strictly beats the current last place.
     public func search(query: [Float], limit: Int = 20) -> [ChunkMatch] {
+        search(query: query, limit: limit, allowedUnitIds: nil)
+    }
+
+    private func search(query: [Float], limit: Int, allowedUnitIds: Set<Int>?) -> [ChunkMatch] {
         precondition(query.count == Self.dims, "query must be \(Self.dims)-dimensional")
         // Dart throws on an empty list here (`best.last`); nothing asked for
         // is a valid answer.
@@ -176,6 +180,7 @@ public struct VectorIndex: Sendable {
         vectors.withUnsafeBufferPointer { vectors in
             q.withUnsafeBufferPointer { q in
                 for i in 0..<chunkIds.count {
+                    if let allowedUnitIds, !allowedUnitIds.contains(unitIds[i]) { continue }
                     let base = i * dims
                     var dot = 0.0
                     for d in 0..<dims {
@@ -214,14 +219,16 @@ public struct VectorIndex: Sendable {
     /// returning Carthage and Nicaea. An empty set is a scope that admits
     /// nothing, and returns nothing; `nil` is no scope.
     public func rankedUnits(query: [Float], limit: Int = 30, allowedUnitIds: Set<Int>? = nil) -> [Int] {
-        Self.rankedUnits(from: search(query: query, limit: limit * 6),
-                         limit: limit, allowedUnitIds: allowedUnitIds)
+        guard limit > 0, allowedUnitIds?.isEmpty != true else { return [] }
+        return Self.rankedUnits(from: search(query: query, limit: limit * 6, allowedUnitIds: allowedUnitIds),
+                                limit: limit)
     }
 
     /// The filtering half of `rankedUnits`: matches in order, outside the
     /// scope dropped, one entry per unit at its first position, cut at `limit`.
     public static func rankedUnits(from matches: [ChunkMatch], limit: Int,
                                    allowedUnitIds: Set<Int>? = nil) -> [Int] {
+        guard limit > 0 else { return [] }
         var units: [Int] = []
         var seen = Set<Int>()
         for match in matches {

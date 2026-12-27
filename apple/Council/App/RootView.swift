@@ -133,8 +133,12 @@ struct RootView: View {
         .onAppear {
             guard let opening, !openedOpening else { return }
             openedOpening = true
-            selection = .read
-            readPath.append(opening.readingRoute)
+            if let route = opening.readingRoute {
+                selection = .read
+                readPath.append(route)
+            } else {
+                selection = .ask
+            }
         }
         // A section chosen from the menu bar (View ▸ Ask, ⌘1, …).
         .onChange(of: router.pendingSection) { _, section in

@@ -895,6 +895,7 @@ private struct ReadingPacePicker: View {
     @Environment(AppModel.self) private var model
     @Environment(\.councilPalette) private var palette
     @State private var titles: [String?]?
+    @State private var loadFailed = false
 
     var body: some View {
         Group {
@@ -925,6 +926,10 @@ private struct ReadingPacePicker: View {
                                    : "\(titles.count) \(unit)s · how much a day?")
                     }
                 }
+            } else if loadFailed {
+                ContentUnavailableView("Reading Paces Unavailable", systemImage: "exclamationmark.circle")
+            } else if titles != nil {
+                ContentUnavailableView("Work Unavailable", systemImage: "book.closed")
             } else {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -934,8 +939,18 @@ private struct ReadingPacePicker: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .task {
-            titles = (try? await model.library?.sections(ofSource: work.id).map(\.title)) ?? []
+        .task(id: model.contentRevision) {
+            guard let library = model.library else { return }
+            do {
+                let loaded = try await library.sections(ofSource: work.id).map(\.title)
+                guard !Task.isCancelled else { return }
+                titles = loaded
+                loadFailed = false
+            } catch {
+                guard !Task.isCancelled else { return }
+                titles = nil
+                loadFailed = true
+            }
         }
     }
 }

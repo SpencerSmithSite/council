@@ -6,6 +6,15 @@ import 'package:http/http.dart' as http;
 import '../util/stream_lines.dart';
 
 class OllamaService {
+  static String? matchingModel(String name, List<String> models) {
+    if (name.isEmpty) return null;
+    if (models.contains(name)) return name;
+    if (name.contains(':')) return null;
+    if (models.contains('$name:latest')) return '$name:latest';
+    final tags = models.where((model) => model.startsWith('$name:'));
+    return tags.length == 1 ? tags.single : null;
+  }
+
   final String baseUrl;
   final String defaultModel;
 

@@ -29,6 +29,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
+from prune_unprovenanced import delete_source
+
 DB_PATH = Path(__file__).resolve().parent.parent / "assets" / "theology.db"
 
 BYLINE_RE = re.compile(r"\(([^)]+)\)\s*$")
@@ -133,20 +135,9 @@ def main():
 
     conn.execute("PRAGMA foreign_keys = ON")
     with conn:
-        conn.execute(
-            f"""DELETE FROM content_tags WHERE content_unit_id IN
-                (SELECT id FROM content_units WHERE source_id IN ({placeholders}))""",
-            ids,
-        )
-        conn.execute(
-            f"DELETE FROM content_units WHERE source_id IN ({placeholders})", ids
-        )
-        conn.execute(f"DELETE FROM sources WHERE id IN ({placeholders})", ids)
-
-    # content_fts is an external-content FTS5 table with no sync triggers, so
-    # deleting rows from content_units leaves the index stale. Rebuild it.
-    conn.execute("INSERT INTO content_fts(content_fts) VALUES('rebuild')")
-    conn.commit()
+        for source in ids:
+            delete_source(conn, source)
+        conn.execute("INSERT INTO content_fts(content_fts) VALUES('rebuild')")
     conn.execute("VACUUM")
     conn.close()
 

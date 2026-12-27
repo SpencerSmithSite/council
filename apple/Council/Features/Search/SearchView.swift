@@ -45,6 +45,7 @@ struct SearchView: View {
     /// is only shown for the query that actually found nothing, not for one
     /// still being searched.
     @State private var results: SearchResults?
+    @State private var resultsRevision: Int?
     @State private var errorMessage: String?
     @State private var recents: [String] = []
     /// Every author on the shelf, so a quotation pinned on one of them
@@ -70,10 +71,11 @@ struct SearchView: View {
             #endif
             .safeAreaBar(edge: .top) { topBar }
             .onSubmit(of: .search) { remember(trimmedQuery) }
-            .task(id: model.retrieval != nil) { await loadAuthors() }
+            .task(id: model.retrieval == nil ? nil : model.contentRevision) { await loadAuthors() }
             // Restarts, cancelling the search in flight, whenever the query
             // or the scope changes or retrieval becomes available.
-            .task(id: SearchKey(query: trimmedQuery, scope: scope?.id, ready: model.retrieval != nil)) {
+            .task(id: SearchKey(query: trimmedQuery, scope: scope?.id,
+                                ready: model.retrieval != nil, revision: model.contentRevision)) {
                 await search(trimmedQuery, within: scope)
             }
             // The shelf records the searches it hands over, so re-read when
@@ -131,9 +133,11 @@ struct SearchView: View {
                 ContentUnavailableView("Search Failed", systemImage: "exclamationmark.triangle",
                                        description: Text(errorMessage))
                     .quietPageHeader(pageHeader)
-            } else if let results, !results.groups.isEmpty {
+            } else if let results, resultsRevision == model.contentRevision,
+                      results.scope == scope?.id, !results.groups.isEmpty {
                 resultList(results)
-            } else if let results, results.matches(trimmedQuery, scope) {
+            } else if let results, resultsRevision == model.contentRevision,
+                      results.matches(trimmedQuery, scope) {
                 noResults
                     .quietPageHeader(pageHeader)
             } else {
@@ -344,7 +348,7 @@ struct SearchView: View {
     }
 
     private func loadAuthors() async {
-        guard let shelf = try? await model.library?.shelf() else { return }
+        guard let shelf = try? await model.library?.shelf(), !Task.isCancelled else { return }
         var seen = Set<String>()
         authors = shelf.compactMap { source in
             guard let author = source.author?.trimmingCharacters(in: .whitespacesAndNewlines), !author.isEmpty,
@@ -354,11 +358,12 @@ struct SearchView: View {
     }
 
     private func search(_ text: String, within: LibraryScope?) async {
+        errorMessage = nil
         guard !text.isEmpty, let retrieval = model.retrieval else {
             results = nil
-            errorMessage = nil
             return
         }
+        let revision = model.contentRevision
         // A short pause so typing a word runs one search, not one per letter;
         // the sleep throws when the next keystroke cancels this task.
         do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
@@ -367,8 +372,9 @@ struct SearchView: View {
             // The Read tab's limit in the Flutter app.
             let search = try await retrieval.lexicalSearch(text, limit: 40, within: within)
             let built = await SearchResults.build(query: text, scope: within?.id, search: search, authors: authors)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, revision == model.contentRevision else { return }
             results = built
+            resultsRevision = revision
             errorMessage = nil
         } catch is CancellationError {
             return
@@ -383,6 +389,7 @@ private struct SearchKey: Hashable {
     let query: String
     let scope: String?
     let ready: Bool
+    let revision: Int
 }
 
 // MARK: - Model
