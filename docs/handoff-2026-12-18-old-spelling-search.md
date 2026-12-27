@@ -187,7 +187,7 @@ COUNCIL_SPELLING_BENCH="$PWD/dist/spelling/fresh-swift.db" \
   swift test --package-path apple/CouncilCore --build-system native \
   --filter SearchSpellingBenchmarkTests
 COUNCIL_SPELLING_BENCH="$PWD/dist/spelling/fresh-dart.db" \
-  flutter test test/search_spelling_benchmark_test.dart
+  flutter test tools/search_spelling_benchmark_test.dart
 .venv/bin/python tools/test_search_spelling_embeddings.py
 ```
 
