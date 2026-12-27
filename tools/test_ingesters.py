@@ -13,7 +13,6 @@ Each case here is one that was actually got wrong, and the comment says how.
     python3 tools/test_ingesters.py
 """
 
-import functools
 import gzip
 import hashlib
 import json
@@ -21,6 +20,7 @@ import re
 import sqlite3
 import sys
 import tempfile
+from functools import lru_cache
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -1374,7 +1374,7 @@ def bible_gaps(name):
     return "\n".join(u["content"] for u in document["units"]), gaps, others
 
 
-@functools.lru_cache(maxsize=1)
+@lru_cache(maxsize=1)
 def chapters_of(name):
     """A units file's chapters by title. Kept, because the Geneva's slips alone
     look up over two thousand verses in one 4 MB file."""
