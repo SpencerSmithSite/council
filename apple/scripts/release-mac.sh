@@ -268,12 +268,17 @@ fi
 
 # Mounted as MacUpdateInstaller mounts it, then the same checks it makes on
 # the one app it finds there.
-mounts="$out/mnt"
-mkdir -p "$mounts"
-mount="$(hdiutil attach -nobrowse -readonly -noautoopen -mountrandom "$mounts" "$dmg" |
-  awk -F'\t' '$NF ~ /^\// {print $NF}' | tail -1)"
-[[ -n "$mount" ]] || die "hdiutil could not mount the DMG."
-trap 'hdiutil detach "$mount" >/dev/null 2>&1 || hdiutil detach -force "$mount" >/dev/null 2>&1 || true' EXIT
+mount="$out/mnt"
+mkdir -p "$mount"
+# Asked before each eject, so diskutil is never given a folder that is only a
+# folder on this Mac's own disk. Mounted, it is on another device than $out.
+mounted() { [[ "$(stat -f %d "$mount")" != "$(stat -f %d "$out")" ]]; }
+eject_dmg() {
+  if mounted; then diskutil eject "$mount" >/dev/null 2>&1 || true; fi
+  if mounted; then diskutil eject force "$mount" >/dev/null; fi
+}
+logged "$out/attach.log" diskutil image attach --readOnly --nobrowse --mountPoint "$mount" "$dmg"
+trap 'eject_dmg || true' EXIT
 found=()
 for entry in "$mount"/*.app; do
   [[ -d "$entry" && ! -L "$entry" ]] || continue
@@ -288,9 +293,9 @@ echo "One $BUNDLE_ID at the top of the image, meeting: $REQUIREMENT"
 if (( notarize )); then
   spctl -a -vv -t execute "${found[0]}" || die "Gatekeeper rejects the app in the DMG."
 fi
-hdiutil detach "$mount" >/dev/null 2>&1 || hdiutil detach -force "$mount" >/dev/null
+eject_dmg
 trap - EXIT
-rmdir "$mounts" 2>/dev/null || true
+rmdir "$mount" 2>/dev/null || true
 
 # ---------------------------------------------------------------------------
 sha256="$(shasum -a 256 "$dmg" | awk '{print $1}')"
