@@ -166,6 +166,24 @@ class ChatPrompt {
         ...retrieved,
       ];
 
+  /// The question asks [bibles], as a sentence names them ("the Darby
+  /// Translation"), for [passages] that none of them has. No other Bible's
+  /// words are shown in their place.
+  static String passageNotFound(List<String> passages, List<String> bibles) =>
+      "I couldn't find ${passages.join(' or ')} in ${bibles.join(' or ')}. "
+      'Try another passage, or another Bible.';
+
+  /// Said ahead of an answer that doesn't cover everything asked for: which
+  /// passages which of the Bibles named hasn't got
+  /// ([DatabaseService.passagesLacking]).
+  static String passagesLacking(
+          List<({List<String> passages, List<String> bibles})> lacking) =>
+      [
+        for (final l in lacking)
+          "I couldn't find ${l.passages.join(' or ')} in "
+              "${l.bibles.join(' or ')}.",
+      ].join(' ');
+
   /// The selected passage shaped like a retrieved one, so it can travel
   /// through the same prompt-building and citation code as everything else.
   ///
