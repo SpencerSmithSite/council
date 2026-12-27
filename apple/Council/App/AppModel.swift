@@ -250,15 +250,17 @@ final class AppModel {
 
     /// The verses related to `verse`, in the words of the Bible `bible`, and
     /// the works in the library that comment on it or cite it: the verse
-    /// sheet. Empty before the library has opened.
-    func study(_ verse: VerseKey, bible: Int) async throws -> (related: [RelatedVerse], works: [WorkMentions]) {
+    /// sheet. Empty before the library has opened. `numbers` is how that Bible
+    /// counts its verses.
+    func study(_ verse: VerseKey, numbers: VerseNumbers,
+               bible: Int) async throws -> (related: [RelatedVerse], works: [WorkMentions]) {
         guard let library else { return ([], []) }
         let opening = scriptureIndex ?? Task { try await Self.openScriptureIndex() }
         scriptureIndex = opening
         do {
             let index = try await opening.value
-            return (try await index.related(to: verse, in: library.database, bible: bible),
-                    try await index.lookUp(verse, in: library.database))
+            return (try await index.related(to: verse, numbers: numbers, in: library.database, bible: bible),
+                    try await index.lookUp(verse, numbers: numbers, in: library.database))
         } catch {
             // Let the next look-up try again rather than remember the failure.
             if scriptureIndex == opening { scriptureIndex = nil }

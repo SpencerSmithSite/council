@@ -1221,6 +1221,18 @@ corrections in 963 verses.
 | Webster | `TheHolyBible_201607`: Durrie & Peck, New Haven, 1833. Its text stops at Revelation 4, so "Isachar" (Revelation 7:7) rests on `cu31924029309725`, the New Testament of 1839 (S. Babcock, New Haven) |
 | Geneva | `biblethatisholys00bz`: the Deputies of Christopher Barker, London, 1599, with Tomson's New Testament. Fifteen places on leaves it has lost, and doubtful ones, were read in `biblethatisholys00toms` (the same printers, 1595). Neither is the setting the file was typed from |
 
+**Which verse is which** (2026-12-25, issue 323). Under a few numbers these
+Bibles have other words than the King James, whose numbers *About this verse*
+looks up. `shared/verse-numbers.json` lists them, and the rows come from the
+Bibles' own words: no published table of verse numbers was used, so there is no
+other source or licence to credit. `tools/verse_numbers.py` compares every verse
+with the King James, and each row was then read against both texts. It covers the
+King James, Webster, American Standard, Berean Standard, World English, Young,
+Darby and the Geneva. A Bible added to the library needs its own entry there
+before the sheet is offered in it. The Douay-Rheims and Brenton's Septuagint have
+none yet: they number most of the Psalms another way, and more, and translate
+other texts, so the comparison leaves hundreds of their verses unsettled.
+
 **Clementine Vulgate:** ebible.org's `latVUC` is a complete text (73 books), but
 it would be the library's first work that isn't in English. Search by meaning and
 Ask read only English, so it waits until original-language texts are settled
