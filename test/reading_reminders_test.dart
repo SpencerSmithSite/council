@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:council/src/services/reading_plans.dart';
 import 'package:council/src/services/reading_reminders.dart';
+import 'package:council/src/widgets/reading_reminder_tiles.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -176,6 +178,104 @@ void main() {
         now: at(6));
     expect(reminders.first.title, 'The Psalms in a month');
     expect(reminders.first.body, 'Today: Psalms 1–5');
+  });
+
+  ReadingReminderOutlook outlook(List<ReadingPlan> plans,
+          {Map<int, List<String?>>? titles,
+          int minutes = 420,
+          DateTime? now}) =>
+      ReadingReminderOutlook.of(
+        reminders: ReadingReminderSchedule.reminders(
+            plans: plans,
+            titles: titles ?? {970: genesis},
+            minutes: minutes,
+            now: now ?? at(6)),
+        plans: plans,
+        installed: (titles ?? {970: genesis}).keys.toSet(),
+      );
+
+  test('on with nothing to remind of, it says so', () {
+    const none = 'Reminds you of the day’s reading in a reading plan. Begin a '
+        'plan on Home first.';
+    expect(outlook([]).line(at(6)), none);
+    expect(outlook([bible(done: 30)]).line(at(6)), none);
+    expect(outlook([bible()], titles: {}).line(at(6)),
+        'Install your reading plan’s work again to be reminded of it.');
+  });
+
+  test('off, it says it is for a reading plan, begun or not', () {
+    String? off(List<ReadingPlan> plans) =>
+        ReadingReminderOutlook.whenOff(plans).line(at(6));
+    const none = 'Reminds you of the day’s reading in a reading plan. Begin a '
+        'plan on Home first.';
+    expect(off([]), none);
+    expect(off([bible(done: 30)]), none);
+    expect(off([bible(done: 30), psalter()]),
+        'Reminds you of the day’s reading in your reading plan.');
+  });
+
+  test('it says when the next comes, unless that is today', () {
+    expect(outlook([bible()]).line(at(6)), isNull);
+    // The time has gone by today, or today's reading is done.
+    expect(outlook([bible()], now: at(8)).line(at(8)),
+        'The next reminder comes tomorrow.');
+    expect(outlook([bible(done: 2, lastDone: at(5))]).line(at(6)),
+        'The next reminder comes tomorrow.');
+    // By the date, with today and tomorrow read ahead: 15 Dec, a Tuesday.
+    ReadingPlan ahead(Set<int> read) => ReadingPlan(
+          id: '1',
+          name: 'The Bible in a year',
+          sourceId: 970,
+          title: 'The Holy Bible',
+          first: 0,
+          count: 90,
+          days: 30,
+          readDays: read,
+          started: DateTime(2026),
+          dayOne: DateTime(2026, 12, 13),
+        );
+    expect(
+        outlook([
+          ahead({0, 1})
+        ]).line(at(6)),
+        'The next reminder comes on Tuesday.');
+    expect(
+        outlook([
+          ahead({for (var i = 0; i < 7; i++) i})
+        ]).line(at(6)),
+        'You’ve read ahead. The reminder comes back when a day is unread.');
+  });
+
+  test('today’s reading is unread until it is marked, whatever the hour', () {
+    expect(ReadingReminderSchedule.isUnread([bible()], at(23)), isTrue);
+    expect(
+        ReadingReminderSchedule.isUnread(
+            [bible(done: 2, lastDone: at(9))], at(23)),
+        isFalse);
+    expect(ReadingReminderSchedule.isUnread([], at(6)), isFalse);
+  });
+
+  testWidgets('the line shows under the switch', (tester) async {
+    addTearDown(() => ReadingReminders.instance.outlook.value = null);
+    await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: ReadingReminderOutlookLine())));
+    expect(find.byType(Text), findsNothing);
+    ReadingReminders.instance.outlook.value = const NoPlanToRemindOf();
+    await tester.pump();
+    expect(find.textContaining('Begin a plan on Home'), findsOneWidget);
+  });
+
+  testWidgets('off, the switch has the line under it and no time',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    ReadingReminders.instance.outlook.value = const NoPlanToRemindOf();
+    addTearDown(() => ReadingReminders.instance.outlook.value = null);
+    await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: ReadingReminderTiles())));
+    await tester.pumpAndSettle();
+    expect(find.text('Reading Plan Reminder'), findsOneWidget);
+    expect(find.textContaining('in a reading plan'), findsOneWidget);
+    expect(find.text('Time'), findsNothing);
   });
 
   test('portions without numbers say how many more', () {

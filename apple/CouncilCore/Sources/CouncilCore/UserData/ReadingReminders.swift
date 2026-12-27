@@ -1,4 +1,5 @@
 import Foundation
+import os
 #if canImport(UserNotifications)
 import UserNotifications
 #endif
@@ -136,6 +137,12 @@ public enum ReadingReminderSchedule {
         return out
     }
 
+    /// Whether any plan's reading for `now`'s day is still to do, so a
+    /// reminder already shown for it should stay.
+    public static func isUnread(_ plans: [ReadingPlan], on now: Date = .now, calendar: Calendar = .current) -> Bool {
+        plans.contains { $0.reminderDay(on: now, calendar: calendar) != nil }
+    }
+
     /// "Genesis 4–6", or "Chapter I. Of the Holy Scripture and 2 more".
     static func portionName(_ title: PortionTitle) -> String {
         switch title.more {
@@ -150,6 +157,74 @@ public enum ReadingReminderSchedule {
         guard names.count > 1 else { return names.first ?? "" }
         return names.dropLast().joined(separator: ", ") + " and " + names.last!
     }
+}
+
+/// What the reminder is for, or whether and when the next one comes, for the
+/// line under the switch. The switch sits in Settings beside the catechism
+/// and the devotional, so without the line it reads as a reminder of those
+/// too; and on with nothing to say it looks broken.
+public enum ReadingReminderOutlook: Sendable, Hashable {
+    /// Off, with a plan to remind of.
+    case off
+    /// On or off, no plan has a day left to read, so no reminder will come.
+    case noPlan
+    /// The plans' works aren't installed, so their days can't be named.
+    case workMissing
+    /// Every day ahead has been read already.
+    case nothingDue
+    case next(Date)
+
+    /// - Parameters:
+    ///   - reminders: what `ReadingReminderSchedule.reminders` gave.
+    ///   - installed: the source ids of the plans' works that are installed.
+    public init(reminders: [ReadingReminder], plans: [ReadingPlan], installed: Set<Int>,
+                calendar: Calendar = .current) {
+        if let next = reminders.first.flatMap({ calendar.date(from: $0.fireDate) }) {
+            self = .next(next)
+        } else {
+            let going = plans.filter { !$0.isFinished }
+            if going.isEmpty {
+                self = .noPlan
+            } else {
+                self = going.contains { installed.contains($0.sourceID) } ? .nothingDue : .workMissing
+            }
+        }
+    }
+
+    /// The outlook while the reminder is off.
+    public static func whenOff(plans: [ReadingPlan]) -> Self {
+        plans.contains { !$0.isFinished } ? .off : .noPlan
+    }
+
+    /// What to say under the switch, or nil when there is nothing to add to
+    /// the time shown there: the reminder comes today. Flutter's
+    /// `ReadingReminderOutlook.line`, word for word.
+    public func line(now: Date = .now, calendar: Calendar = .current, locale: Locale = .current) -> String? {
+        switch self {
+        case .off: return "Reminds you of the day’s reading in your reading plan."
+        case .noPlan: return "Reminds you of the day’s reading in a reading plan. Begin a plan on Home first."
+        case .workMissing: return "Install your reading plan’s work again to be reminded of it."
+        case .nothingDue: return "You’ve read ahead. The reminder comes back when a day is unread."
+        case .next(let date):
+            let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now),
+                                               to: calendar.startOfDay(for: date)).day ?? 0
+            if days <= 0 { return nil }
+            if days == 1 { return "The next reminder comes tomorrow." }
+            var weekday = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+            weekday = weekday.weekday(.wide)
+            return "The next reminder comes on \(date.formatted(weekday))."
+        }
+    }
+}
+
+/// Where reminders wait and show: the system's notification centre, or a
+/// test's stand-in.
+protocol ReminderCentre: Sendable {
+    func pendingIdentifiers() async -> [String]
+    func deliveredIdentifiers() async -> [String]
+    func removePending(_ identifiers: [String])
+    func removeDelivered(_ identifiers: [String])
+    func add(_ reminder: ReadingReminder) async
 }
 
 #if canImport(UserNotifications)
@@ -180,19 +255,19 @@ public enum ReadingReminderScheduler {
     }
 
     /// Replaces the pending reminders with `reminders` (none clears them).
-    /// When none is due today any already shown are taken away, since the
-    /// day's reading they named has been done.
+    /// One already shown stays while today's reading is still to do
+    /// (`unreadToday`), and is taken away once it is done.
     ///
     /// One at a time, in the order asked: working out the days ahead takes a
     /// moment, and a set begun before the reader turned the reminder off could
     /// otherwise be put up after it was cleared away.
     @MainActor
-    public static func replace(with reminders: [ReadingReminder], now: Date = .now,
-                               calendar: Calendar = .current) async {
+    public static func replace(with reminders: [ReadingReminder], unreadToday: Bool) async {
         let previous = replacing
         let task = Task { @MainActor in
             await previous?.value
-            await put(ReadingReminderSettings.isEnabled() ? reminders : [], now: now, calendar: calendar)
+            let enabled = ReadingReminderSettings.isEnabled()
+            await put(enabled ? reminders : [], unreadToday: enabled && unreadToday, in: SystemReminderCentre())
         }
         replacing = task
         await task.value
@@ -200,34 +275,19 @@ public enum ReadingReminderScheduler {
 
     @MainActor private static var replacing: Task<Void, Never>?
 
-    private static func put(_ reminders: [ReadingReminder], now: Date, calendar: Calendar) async {
-        let center = UNUserNotificationCenter.current()
-        let pending = await center.pendingNotificationRequests()
-            .map(\.identifier).filter { $0.hasPrefix(ReadingReminderSchedule.identifierPrefix) }
-        center.removePendingNotificationRequests(withIdentifiers: pending)
-        let todayDue = reminders.contains { reminder in
-            calendar.date(from: reminder.fireDate).map { calendar.isDate($0, inSameDayAs: now) } ?? false
+    /// A day's reminder is put over the one already waiting for that day
+    /// (the same identifier replaces it) rather than taken away first:
+    /// taking away happens in the background, after the call returns, and is
+    /// kept to the days no longer wanted so that it can't meet a new one.
+    static func put(_ reminders: [ReadingReminder], unreadToday: Bool, in centre: some ReminderCentre) async {
+        let wanted = Set(reminders.map(\.identifier))
+        let stale = await centre.pendingIdentifiers().filter { isReminder($0) && !wanted.contains($0) }
+        if !stale.isEmpty { centre.removePending(stale) }
+        if !unreadToday {
+            let shown = await centre.deliveredIdentifiers().filter(isReminder)
+            if !shown.isEmpty { centre.removeDelivered(shown) }
         }
-        if !todayDue {
-            let shown = await center.deliveredNotifications()
-                .map(\.request.identifier).filter { $0.hasPrefix(ReadingReminderSchedule.identifierPrefix) }
-            center.removeDeliveredNotifications(withIdentifiers: shown)
-        }
-        for reminder in reminders {
-            let content = UNMutableNotificationContent()
-            content.title = reminder.title
-            content.body = reminder.body
-            content.sound = .default
-            content.threadIdentifier = "reading-plans"
-            if let opening = reminder.opening {
-                content.userInfo = [planKey: opening.planID, sourceKey: opening.sourceID,
-                                    titleKey: opening.title, sectionKey: opening.section,
-                                    unitKey: opening.unitID]
-            }
-            let trigger = UNCalendarNotificationTrigger(dateMatching: reminder.fireDate, repeats: false)
-            try? await center.add(UNNotificationRequest(identifier: reminder.identifier, content: content,
-                                                        trigger: trigger))
-        }
+        for reminder in reminders { await centre.add(reminder) }
     }
 
     /// What a tapped reminder opens, from its `userInfo`; nil for Home.
@@ -242,6 +302,48 @@ public enum ReadingReminderScheduler {
     /// Whether a notification is one of these reminders.
     public static func isReminder(_ identifier: String) -> Bool {
         identifier.hasPrefix(ReadingReminderSchedule.identifierPrefix)
+    }
+}
+
+struct SystemReminderCentre: ReminderCentre {
+    private static let logger = Logger(subsystem: "site.spencersmith.council", category: "Reminders")
+    private var centre: UNUserNotificationCenter { .current() }
+
+    func pendingIdentifiers() async -> [String] {
+        await centre.pendingNotificationRequests().map(\.identifier)
+    }
+
+    func deliveredIdentifiers() async -> [String] {
+        await centre.deliveredNotifications().map(\.request.identifier)
+    }
+
+    func removePending(_ identifiers: [String]) {
+        centre.removePendingNotificationRequests(withIdentifiers: identifiers)
+    }
+
+    func removeDelivered(_ identifiers: [String]) {
+        centre.removeDeliveredNotifications(withIdentifiers: identifiers)
+    }
+
+    func add(_ reminder: ReadingReminder) async {
+        typealias Keys = ReadingReminderScheduler
+        let content = UNMutableNotificationContent()
+        content.title = reminder.title
+        content.body = reminder.body
+        content.sound = .default
+        content.threadIdentifier = "reading-plans"
+        if let opening = reminder.opening {
+            content.userInfo = [Keys.planKey: opening.planID, Keys.sourceKey: opening.sourceID,
+                                Keys.titleKey: opening.title, Keys.sectionKey: opening.section,
+                                Keys.unitKey: opening.unitID]
+        }
+        let trigger = UNCalendarNotificationTrigger(dateMatching: reminder.fireDate, repeats: false)
+        do {
+            try await centre.add(UNNotificationRequest(identifier: reminder.identifier, content: content,
+                                                       trigger: trigger))
+        } catch {
+            Self.logger.error("Reminder not scheduled: \(String(describing: error), privacy: .public)")
+        }
     }
 }
 #endif
