@@ -247,8 +247,8 @@ is listed under *Wanted, with no clean text anywhere* above.
 - **Ecumenical councils** — the acts themselves: creeds, canons and synodal
   letters for all seven ecumenical councils and eleven local synods.
 - **Catholic** — the Summa Theologiae, complete; Trent's canons and decrees
-  (Session 22, missed until 2026-12-22, is parsed as a work of its own and
-  waits to be loaded: `docs/handoff-2026-12-22-text-corrections.md`);
+  (Session 22, missed until 2026-12-22, is a work of its own, loaded on
+  2026-12-24 and not published yet: `docs/handoff-2026-12-22-text-corrections.md`);
   à Kempis, *The Imitation of Christ*. Then, from 2026-08-30, the magisterium
   the tradition had none of: the **First Vatican Council's** dogmatic
   constitutions *Dei Filius* and *Pastor Aeternus*, including the definition of
