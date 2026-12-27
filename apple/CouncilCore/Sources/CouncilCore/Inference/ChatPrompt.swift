@@ -239,6 +239,14 @@ public enum ChatText {
             + "or ask again without the name to search the whole library."
     }
 
+    /// The question asks `bibles`, as a sentence names them ("the Darby
+    /// Translation"), for `passages` that none of them has. No other Bible's
+    /// words are shown in their place.
+    public static func passageNotFound(_ passages: [String], in bibles: [String]) -> String {
+        "I couldn't find \(passages.joined(separator: " or ")) in \(bibles.joined(separator: " or ")). "
+            + "Try another passage, or another Bible."
+    }
+
     /// Search-only mode: the retrieved passages are the answer, shown as this
     /// message's citations.
     public static func searchOnly(passageCount: Int) -> String {

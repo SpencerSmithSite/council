@@ -324,6 +324,9 @@ final class ChatSession {
     /// in when the answer was kept inside one.
     private static func noResults(for question: String, within: LibraryScope?,
                                   from retrieval: Retrieval) async -> String {
+        if let absent = try? await retrieval.passageNotFound(question, within: within) {
+            return ChatText.passageNotFound(absent.passages, in: absent.bibles)
+        }
         if let within { return ChatText.noResults(within: within.name) }
         let authors = (try? await retrieval.authorsAnswering(question)) ?? []
         let bibles = (try? await retrieval.biblesAnswering(question)) ?? []

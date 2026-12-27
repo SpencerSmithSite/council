@@ -179,6 +179,13 @@ class ChatPrompt {
         ...retrieved,
       ];
 
+  /// The question asks [bibles], as a sentence names them ("the Darby
+  /// Translation"), for [passages] that none of them has. No other Bible's
+  /// words are shown in their place.
+  static String passageNotFound(List<String> passages, List<String> bibles) =>
+      "I couldn't find ${passages.join(' or ')} in ${bibles.join(' or ')}. "
+      'Try another passage, or another Bible.';
+
   /// The selected passage shaped like a retrieved one, so it can travel
   /// through the same prompt-building and citation code as everything else.
   ///

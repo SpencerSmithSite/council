@@ -79,6 +79,16 @@ struct NamedBible: Sendable {
         return [titlePrefix, septuagint].contains { title.unicodeScalars.starts(with: $0.unicodeScalars) }
     }
 
+    /// The Bible with this title as a sentence names it: "the Darby
+    /// Translation", "Young's Literal Translation".
+    static func name(_ title: String) -> String {
+        if !title.hasPrefix(titlePrefix), title.hasPrefix("The ") { return "the \(title.dropFirst(4))" }
+        let name = title.hasPrefix(titlePrefix) ? String(title.dropFirst(titlePrefix.count)) : title
+        // Its owner stands in place of the article.
+        let first = name.prefix { $0 != " " }
+        return first.hasSuffix("'s") || first.hasSuffix("\u{2019}s") ? name : "the \(name)"
+    }
+
     init(id: Int, title: String, author: String, namesAnother: (String) -> Bool) {
         func words(_ text: String) -> [String] {
             EntityRecogniser.tokenise(text).map(EntityRecogniser.withoutPossessive)
@@ -175,8 +185,11 @@ struct NamedBible: Sendable {
             // It is as often what is asked about ("Who translated the
             // Septuagint?", "Why does Hebrews 10:5 follow the Septuagint?"), so
             // beside a passage of the Old Testament it has to stand where a
-            // Bible does.
+            // Bible does. One of the New is asked of it only by "Romans 3:28 in
+            // the Septuagint".
             if isRendered { return true }
+            let inIt = word(at - 1) == "the" ? at - 2 : at - 1
+            if question.cites, word(inIt) == "in", TypedQuestion.isNumber(word(inIt - 1)) { return true }
             let places: Set<String> = ["and", "between", "from", "in", "or", "than", "to", "versus", "vs", "with"]
             let stands = places.contains(before) || isOwner || !isLast && ["has", "have"].contains(next)
             return question.citesOld && stands

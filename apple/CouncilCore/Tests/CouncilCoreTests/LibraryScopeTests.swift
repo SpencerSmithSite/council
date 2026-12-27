@@ -366,6 +366,50 @@ private func fixture() throws -> DatabaseQueue {
         #expect(asked.first?.isAskedAbout == true)
     }
 
+    @Test func aNamedBibleWithoutThePassageSaysSo() async throws {
+        let database = try fixtureWithScripture()
+        try await database.write { db in
+            try db.execute(sql: """
+                INSERT INTO sources (id, slug, title, author) VALUES
+                    (1803, 'the-holy-bible-webster-s-revision', 'The Holy Bible: Webster''s Revision', 'Noah Webster');
+                """)
+            for (id, source, title, content) in [
+                (901, 1803, "Romans 3", "28. Therefore we conclude, that a man."),
+                (902, 1803, "Genesis 7", "1. And John. 16. John 3."),
+                (903, 970, "John 3", "16. For God so loved the world."),
+            ] {
+                try db.execute(sql: """
+                    INSERT INTO content_units (id, source_id, sequence, title, content) VALUES (?, ?, ?, ?, ?)
+                    """, arguments: [id, source, id, title, content])
+                try db.execute(sql: "INSERT INTO content_fts (rowid, content, title) VALUES (?, ?, ?)",
+                               arguments: [id, content, title])
+            }
+        }
+        let retrieval = Retrieval(database: database)
+        func ids(_ question: String) async throws -> [Int] {
+            try await retrieval.searchForRAG(question, limit: 5).map(\.id)
+        }
+        let question = "What does Webster's Bible say in John 3:16?"
+        #expect(try await ids(question).isEmpty)
+        let absent = try #require(try await retrieval.passageNotFound(question))
+        #expect(absent == .init(passages: ["John 3:16"], bibles: ["Webster's Revision"]))
+        #expect(ChatText.passageNotFound(absent.passages, in: absent.bibles)
+            == "I couldn't find John 3:16 in Webster's Revision. Try another passage, or another Bible.")
+
+        // One it has is still shown, and the other Bible or an author answers.
+        let both = "What does Webster's Bible say in John 3:16 and Romans 3:28?"
+        #expect(try await ids(both).first == 901)
+        #expect(try await !ids(both).contains(903))
+        #expect(try await retrieval.passageNotFound(both) == nil)
+        #expect(try await ids("Compare John 3:16 in the King James and Webster's Bible").first == 903)
+        #expect(try await ids("What did Aquinas say about grace and John 3:16 in Webster's Bible?") == [200])
+
+        // The King James answers for a Bible that isn't on the device.
+        try await database.write { try $0.execute(sql: "DELETE FROM content_units WHERE source_id = 1803") }
+        #expect(try await ids(question).first == 903)
+        #expect(try await retrieval.passageNotFound(question) == nil)
+    }
+
     @Test func aVerseAskedAboutKeepsItsPlaceWhenAQuotationIsLookedUp() async throws {
         let retrieval = Retrieval(database: try fixtureWithScripture())
         var rows = try await retrieval.searchForRAG("What did Aquinas say about Romans 3:28 and grace?", limit: 1)

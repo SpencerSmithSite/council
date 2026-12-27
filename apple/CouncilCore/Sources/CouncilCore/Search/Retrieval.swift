@@ -448,6 +448,16 @@ public actor Retrieval {
         let recognised = try await recogniser().recognise(query)
         let scope = within.map { Self.narrow(recognised, to: $0) } ?? recognised
 
+        // A passage asked of a Bible that hasn't got it is answered by saying
+        // so, not from the rest of that Bible or in another's words.
+        if try await passageNotIn(query, named: recognised, within: within) != nil {
+            return RAGRetrieval(
+                rows: [], scope: scope, within: within, tags: [], lexicalCalls: [], lexical: [], tagRows: [],
+                proximityMatch: "", proximityCall: nil, semanticAvailable: self.semantic != nil,
+                semanticLimit: limit * 4, allowedUnitIds: nil, semantic: [], fused: [], namedTraditionCalls: [],
+                scripture: [])
+        }
+
         // Inside a scope, the words that named it are left out of the search:
         // the scope already says "Augustine", and as a search term inside his
         // works it ranks the letters addressed to him above what he wrote.
@@ -697,13 +707,15 @@ public actor Retrieval {
         let references = ScriptureReference.findAll(query)
         if references.isEmpty { return ([], []) }
         let bibles = try await biblesFor(named, within: within)
+        let orKingJames = try await givesWay(named, within: within)
         var found: [ScripturePassage] = []
         var lookups: [ScriptureLookup] = []
         var chapters = Set<String>()
         for reference in references {
             if chapters.count >= Self.maxNamedScripture { break }
             if chapters.contains(reference.chapterTitle) { continue }
-            let passages = try await passages(of: reference, in: bibles, within: within, lookups: &lookups)
+            let passages = try await passages(of: reference, in: bibles, orKingJames: orKingJames,
+                                                  lookups: &lookups)
             if passages.isEmpty { continue }
             chapters.insert(reference.chapterTitle)
             // Two psalms of one Bible can be one of another's.
@@ -718,6 +730,60 @@ public actor Retrieval {
     func namedScripture(_ query: String, within: LibraryScope? = nil) async throws -> [ScripturePassage] {
         let named = try await recogniser().recognise(query).bibles
         return try await namedScripture(query, named: named, within: within).0
+    }
+
+    /// What a question asks a Bible for that it hasn't got: the passages, and
+    /// the Bibles on the device it names, as a sentence names them ("the Darby
+    /// Translation").
+    public struct PassageNotFound: Sendable, Equatable {
+        public let passages: [String]
+        public let bibles: [String]
+    }
+
+    /// `PassageNotFound` for `query`. Nil when one of them has one of the
+    /// passages, or when somebody else is asked about them.
+    public func passageNotFound(_ query: String, within: LibraryScope? = nil) async throws -> PassageNotFound? {
+        try await passageNotIn(query, named: recogniser().recognise(query), within: within)
+    }
+
+    private nonisolated func passageNotIn(_ query: String, named: RecognisedEntities,
+                                          within: LibraryScope?) async throws -> PassageNotFound? {
+        guard !named.bibles.isEmpty, named.traditionIds.isEmpty,
+              named.sourceIds.allSatisfy(named.bibles.contains) else { return nil }
+        var passages: [String] = []
+        for reference in ScriptureReference.findAll(query) where !passages.contains(reference.display) {
+            passages.append(reference.display)
+        }
+        if passages.isEmpty { return nil }
+        let here = try await onDevice(named.bibles, within: within)
+        if here.isEmpty { return nil }
+        guard try await namedScripture(query, named: named.bibles, within: within).0.isEmpty else { return nil }
+        return PassageNotFound(passages: passages, bibles: here.map(NamedBible.name))
+    }
+
+    /// The titles of the Bibles `named`, inside `within` when the reader chose
+    /// one, that have text on the device.
+    private nonisolated func onDevice(_ named: [Int], within: LibraryScope?) async throws -> [String] {
+        let wanted = named.filter { within?.sourceIds.contains($0) ?? true }
+        if wanted.isEmpty { return [] }
+        return try await database.read { db in
+            try wanted.compactMap { id in
+                try String.fetchOne(db, sql: """
+                    SELECT title FROM sources WHERE id = ?
+                    AND EXISTS (SELECT 1 FROM content_units WHERE source_id = sources.id)
+                    """, arguments: [id])
+            }
+        }
+    }
+
+    /// Whether a passage that isn't in the Bibles it is looked up in is taken
+    /// from the King James: where the question named none that is on the device,
+    /// and the reader didn't choose other works. One it named that hasn't got
+    /// the passage (the Septuagint has no Romans) is said not to (Captain,
+    /// 2026-12-26).
+    private nonisolated func givesWay(_ named: [Int], within: LibraryScope?) async throws -> Bool {
+        if within != nil { return false }
+        return try await onDevice(named, within: nil).isEmpty
     }
 
     /// The Bibles a passage is taken from, by slug: the ones the question
@@ -741,11 +807,10 @@ public actor Retrieval {
         return wanted.compactMap { id in bibles.first { $0.id == id }?.slug }
     }
 
-    /// `reference` in each of `bibles` that has it, as that Bible numbers it. In
-    /// the King James where none of them does (the Septuagint has no Romans),
-    /// unless the reader chose to keep to other works.
+    /// `reference` in each of `bibles` that has it, as that Bible numbers it; or
+    /// where none of them does, in the King James if `orKingJames` (`givesWay`).
     private nonisolated func passages(
-        of reference: ScriptureReference, in bibles: [String], within: LibraryScope?,
+        of reference: ScriptureReference, in bibles: [String], orKingJames: Bool,
         lookups: inout [ScriptureLookup]
     ) async throws -> [ScripturePassage] {
         // Side by side, the same psalm rather than the same number.
@@ -761,7 +826,7 @@ public actor Retrieval {
             lookups.append(ScriptureLookup(title: reference.chapterTitle, ids: row.map { [$0.id] } ?? []))
             if let passage = row.flatMap({ Self.passage(reference, in: $0) }) { found.append(passage) }
         }
-        if !found.isEmpty || within != nil || bibles == [ScripturePassage.kjvSourceSlug] { return found }
+        if !found.isEmpty || !orKingJames || bibles == [ScripturePassage.kjvSourceSlug] { return found }
         let row = try await chapter(reference.chapterTitle, in: ScripturePassage.kjvSourceSlug)
         lookups.append(ScriptureLookup(title: reference.chapterTitle, ids: row.map { [$0.id] } ?? []))
         return row.flatMap { Self.passage(reference, in: $0) }.map { [$0] } ?? []
@@ -816,19 +881,22 @@ public actor Retrieval {
         }
         let bibles = try await biblesFor(named, within: within)
         var lookups: [ScriptureLookup] = []
-        return try await passages(of: reference, in: Array(bibles.prefix(1)), within: within, lookups: &lookups).first
+        return try await passages(of: reference, in: Array(bibles.prefix(1)),
+                                  orKingJames: givesWay(named, within: within), lookups: &lookups).first
     }
 
     /// `reference`, which the reader typed in `question`, in the Bible it names or
-    /// the one chosen with `within`, or else in the King James.
+    /// the one chosen with `within`, or else in the King James. Nil when the
+    /// question names a Bible on the device that hasn't got it.
     public func passageToPin(_ reference: ScriptureReference, from question: String,
                              within: LibraryScope? = nil) async throws -> ScripturePassage? {
         let named = try await recogniser().recognise(question).bibles
         let bibles = try await biblesFor(named, within: within)
         // Of two that number it differently, the one whose number was typed.
-        let bible = bibles.first { !GreekPsalm.bibles.contains($0) } ?? bibles.first
-        if let bible, let passage = try await scripturePassage(reference, in: bible) { return passage }
-        return try await scripturePassage(reference)
+        for slug in bibles.filter({ !GreekPsalm.bibles.contains($0) }) + bibles.filter(GreekPsalm.bibles.contains) {
+            if let passage = try await scripturePassage(reference, in: slug) { return passage }
+        }
+        return try await onDevice(named, within: within).isEmpty ? scripturePassage(reference) : nil
     }
 
     /// `reference` in the Bible whose slug is `bible`, the bundled King James

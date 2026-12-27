@@ -1071,6 +1071,42 @@
    }
   },
   {
+   "query": "Compare Psalm 116:8-12 in the KJV and the Douay-Rheims",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970,
+     1102
+    ],
+    "sourceIds": [
+     970,
+     1102
+    ],
+    "words": [
+     "Compare",
+     "Psalm",
+     "116"
+    ],
+    "passages": [
+     {
+      "unit": 1019,
+      "reference": "Psalm 116:8–12",
+      "verses": "8. For thou hast delivered my soul from death, mine eyes from tears, and my feet from falling.\n9. I will walk before the LORD in the land of the living.\n10. I believed, therefore have I spoken: I was greatly afflicted:\n11. I said in my haste, All men are liars.\n12. What shall I render unto the LORD for all his benefits toward me?"
+     },
+     {
+      "unit": 1024,
+      "reference": "Psalm 114:8–9",
+      "verses": "7. Turn, O my soul, into thy rest: for the Lord hath been bountiful to thee.\n8. For he hath delivered my soul from death: my eyes from tears, my feet from falling.\n9. I will please the Lord in the land of the living."
+     },
+     {
+      "unit": 1025,
+      "reference": "Psalm 115:1–3",
+      "verses": "1. I have believed, therefore have I spoken; but I have been humbled exceedingly.\n2. I said in my excess: Every man is a liar.\n3. What shall I render to the Lord, for all the things he hath rendered unto me?\n4. I will take the chalice of salvation; and I will call upon the name of the Lord."
+     }
+    ]
+   }
+  },
+  {
    "query": "Compare Psalm 22:1 in the Douay-Rheims and the Septuagint",
    "within": null,
    "expected": {
@@ -1239,13 +1275,7 @@
     "words": [
      "Romans"
     ],
-    "passages": [
-     {
-      "unit": 1001,
-      "reference": "Romans 3:28",
-      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
-     }
-    ]
+    "passages": []
    }
   },
   {
@@ -1770,6 +1800,150 @@
     ],
     "passages": []
    }
+  },
+  {
+   "query": "Romans 3:28 in the Septuagint",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "Romans 3:28 LXX",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "What does Brenton say in Romans 3:28?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "Is Romans 3:28 in the LXX?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "What does the Septuagint say in Isaiah 7:14 and Romans 3:28?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Isaiah",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1012,
+      "reference": "Isaiah 7:14",
+      "verses": "14. Therefore the Lord himself shall give you a sign; behold, a virgin shall conceive in the womb, and shall bring forth a son, and thou shalt call his name Emmanuel."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does the Geneva Bible say in Romans 3:99?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": []
+   }
+  },
+  {
+   "query": "Compare Isaiah 7:14 in the Douay-Rheims and the Geneva Bible",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1102,
+     1804
+    ],
+    "sourceIds": [
+     1102,
+     1804
+    ],
+    "words": [
+     "Compare",
+     "Isaiah"
+    ],
+    "passages": [
+     {
+      "unit": 1011,
+      "reference": "Isaiah 7:14",
+      "verses": "14. Therefore the Lord himselfe will giue you a signe. Beholde, the virgine shall conceiue and beare a sonne, and she shall call his name Immanu-el."
+     }
+    ]
+   }
+  },
+  {
+   "query": "What does the Septuagint say in Romans 3:28?",
+   "within": 1103,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": []
+   }
   }
  ],
  "search": [
@@ -1919,6 +2093,11 @@
     "reference": "Romans 3:28",
     "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
    }
+  },
+  {
+   "text": "Romans 3:28 LXX",
+   "within": null,
+   "expected": null
   }
  ],
  "pin": [
@@ -1961,6 +2140,29 @@
   {
    "question": "What does Romans 3:28 mean?",
    "within": 5,
+   "expected": {
+    "unit": 1001,
+    "reference": "Romans 3:28",
+    "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+   }
+  },
+  {
+   "question": "What does the Septuagint say in Romans 3:28?",
+   "within": null,
+   "expected": null
+  },
+  {
+   "question": "Compare Isaiah 7:14 in the Douay-Rheims and the Septuagint",
+   "within": null,
+   "expected": {
+    "unit": 1012,
+    "reference": "Isaiah 7:14",
+    "verses": "14. Therefore the Lord himself shall give you a sign; behold, a virgin shall conceive in the womb, and shall bring forth a son, and thou shalt call his name Emmanuel."
+   }
+  },
+  {
+   "question": "What does the KJV say in Romans 3:28?",
+   "within": 1103,
    "expected": {
     "unit": 1001,
     "reference": "Romans 3:28",
