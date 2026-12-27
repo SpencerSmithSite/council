@@ -666,18 +666,22 @@ public actor Retrieval {
     }
 
     private static let bibleTitle = "The Holy Bible: "
+    /// Brenton's, which is a Bible though its title doesn't begin as theirs do.
+    private static let septuagint = "The Septuagint"
 
     private nonisolated func bibles(among sourceIds: [Int]) async throws -> [String] {
         if sourceIds.isEmpty { return [] }
         let titles = try await database.read { db in
             try String.fetchAll(db, sql: """
                 SELECT title FROM sources WHERE id IN (\(Self.marks(sourceIds.count)))
-                AND substr(title, 1, \(Self.bibleTitle.count)) = '\(Self.bibleTitle)'
+                AND (substr(title, 1, \(Self.bibleTitle.count)) = '\(Self.bibleTitle)'
+                    OR substr(title, 1, \(Self.septuagint.count)) = '\(Self.septuagint)')
                 AND EXISTS (SELECT 1 FROM content_units WHERE source_id = sources.id)
                 ORDER BY id
                 """, arguments: StatementArguments(sourceIds))
         }
         return titles.map { title in
+            if title.hasPrefix(Self.septuagint) { return "the \(title.dropFirst(4))" }
             let name = String(title.dropFirst(Self.bibleTitle.count))
             // "Young's Literal Translation" has its article already.
             let first = name.prefix(while: { $0 != " " })

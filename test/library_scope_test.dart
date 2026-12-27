@@ -257,6 +257,9 @@ void main() {
             'To the assembly of God in Corinth.'),
         (51, "The Holy Bible: Young's Literal Translation", 'Robert Young',
             'To the assembly of God in Corinth.'),
+        (53, "The Septuagint (Brenton's English Translation)",
+            'Lancelot C. L. Brenton',
+            'In the beginning God made the heaven and the earth.'),
         // Known by name, with no text on the device.
         (52, 'The Holy Bible: Geneva Bible (1599)', 'Geneva Bible', null),
       ]) {
@@ -278,6 +281,12 @@ void main() {
       const young = "What does Young's Literal Translation say about favour?";
       expect(await found(young), isEmpty);
       expect(await db.biblesAnswering(young), ["Young's Literal Translation"]);
+      // A Bible whose title doesn't say so.
+      const greek =
+          'What does the Septuagint say in its English translation about favour?';
+      expect(await found(greek), isEmpty);
+      expect(await db.biblesAnswering(greek),
+          ["the Septuagint (Brenton's English Translation)"]);
       // What it does say is still found, and what is nearest in meaning.
       expect(
           await found('What does the Darby Translation say about Corinth?'),
