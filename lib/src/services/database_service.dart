@@ -672,19 +672,29 @@ class DatabaseService {
 
   static const String _bibleTitle = 'The Holy Bible: ';
 
+  /// Brenton's, which is a Bible though its title doesn't begin as theirs do.
+  static const String _septuagint = 'The Septuagint';
+
   Future<List<String>> _biblesAmong(Set<int> sourceIds) async {
     if (sourceIds.isEmpty) return const [];
     final marks = List.filled(sourceIds.length, '?').join(',');
     final rows = await database.rawQuery(
         'SELECT title FROM sources WHERE id IN ($marks) '
-        'AND substr(title, 1, ?) = ? AND EXISTS '
+        'AND (substr(title, 1, ?) = ? OR substr(title, 1, ?) = ?) AND EXISTS '
         '(SELECT 1 FROM content_units WHERE source_id = sources.id) '
         'ORDER BY id',
-        [...sourceIds, _bibleTitle.length, _bibleTitle]);
+        [
+          ...sourceIds,
+          for (final start in const [_bibleTitle, _septuagint]) ...[
+            start.length,
+            start,
+          ],
+        ]);
     return [for (final row in rows) _bibleNamed(row['title'] as String)];
   }
 
   static String _bibleNamed(String title) {
+    if (title.startsWith(_septuagint)) return 'the ${title.substring(4)}';
     final name = title.substring(_bibleTitle.length);
     // "Young's Literal Translation" has its article already.
     return RegExp("^\\S+['\u2019]s ").hasMatch(name) ? name : 'the $name';

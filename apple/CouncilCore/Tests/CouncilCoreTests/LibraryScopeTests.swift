@@ -179,12 +179,14 @@ private func fixture() throws -> DatabaseQueue {
                 INSERT INTO sources (id, title, author) VALUES
                     (50, 'The Holy Bible: Darby Translation', 'John Nelson Darby'),
                     (51, 'The Holy Bible: Young''s Literal Translation', 'Robert Young'),
-                    (52, 'The Holy Bible: Geneva Bible (1599)', 'Geneva Bible');
+                    (52, 'The Holy Bible: Geneva Bible (1599)', 'Geneva Bible'),
+                    (53, 'The Septuagint (Brenton''s English Translation)', 'Lancelot C. L. Brenton');
                 """)
             // The Geneva is known by name, with no text on the device.
             for (id, source, title, content) in [
                 (500, 50, "1 Corinthians 1", "To the assembly of God in Corinth."),
                 (510, 51, "1 Corinthians 1", "To the assembly of God in Corinth."),
+                (530, 53, "Genesis 1", "In the beginning God made the heaven and the earth."),
                 (102, 10, "Of the church", "The church, grace and all."),
             ] {
                 try db.execute(sql: """
@@ -206,6 +208,10 @@ private func fixture() throws -> DatabaseQueue {
         let young = "What does Young's Literal Translation say about favour?"
         #expect(try await found(young, lexical).isEmpty)
         #expect(try await lexical.biblesAnswering(young) == ["Young's Literal Translation"])
+        // A Bible whose title doesn't say so.
+        let greek = "What does the Septuagint say in its English translation about favour?"
+        #expect(try await found(greek, lexical).isEmpty)
+        #expect(try await lexical.biblesAnswering(greek) == ["the Septuagint (Brenton's English Translation)"])
         // What it does say is still found, and what is nearest in meaning.
         #expect(try await found("What does the Darby Translation say about Corinth?", lexical) == [500])
         let embedded = Retrieval(database: database, semantic: Meaning(ranking: [102, 500]))
