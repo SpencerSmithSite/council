@@ -107,13 +107,13 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   /// M'Cheyne's calendar, for plans through this work that follow it.
   ReadingSchedule? _mcheyne;
 
-  /// The section read-aloud was last heard in, to tell whether the reader is
-  /// following it (still on that section) when it moves on to the next.
-  int? _lastSpokenUnit;
-
   /// Whether reading on finished a chapter, once the page has settled.
   final _chapters = ChapterReading();
   Timer? _settling;
+
+  /// The section read-aloud was last heard in, to tell whether the reader is
+  /// following it (still on that section) when it moves on to the next.
+  int? _lastSpokenUnit;
 
   /// Whether this is a Bible the verse sheet can answer for.
   bool _kjvNumbered = false;
