@@ -46,12 +46,12 @@ struct SourceReaderView: View {
     @State private var foundInTitle: [Range<Int>] = []
     @State private var reveal = FindReveal()
     @State private var follow = SpeakingFollow()
-    /// Whether this is a Bible the verse sheet can answer for.
-    @State private var isKJVNumbered = false
     /// Whether the work is a Bible, whose chapters are set as the pages of a
     /// book, and where its paragraphs and lines of poetry begin.
     @State private var isBible = false
     @State private var bibleLayout: BibleLayout?
+    /// Whether this is a Bible the verse sheet can answer for.
+    @State private var isKJVNumbered = false
     /// The reading plans through this work, so the last section of a day's
     /// portion can offer to mark it read.
     @State private var plans: [ReadingPlan] = []
@@ -145,13 +145,13 @@ struct SourceReaderView: View {
             // and it waited on its spinner for good.
             .task(id: model.library != nil) {
                 guard let library = model.library else { return }
-                // Before the text is up: a verse picked first would be kept
-                // without its Bible, and offer no verse sheet.
-                isKJVNumbered = (try? await library.isKJVNumbered(source: sourceID)) ?? false
                 if let slug = try? await library.bibleSlug(source: sourceID) {
                     bibleLayout = await BibleLayout.bundled(slug: slug)
                     isBible = true
                 }
+                // Before the text is up: a verse picked first would be kept
+                // without its Bible, and offer no verse sheet.
+                isKJVNumbered = (try? await library.isKJVNumbered(source: sourceID)) ?? false
                 await reader.load(library: library, annotations: model.annotations, positions: model.readingPositions,
                                   revision: model.contentRevision)
                 contentsIndex = ContentsIndex(titles: reader.sections.map(\.title))
@@ -251,10 +251,10 @@ struct SourceReaderView: View {
                                   retry: { Task { await reader.retry(section.id) } },
                                   sourceTitle: title,
                                   bible: isKJVNumbered ? .init(id: sourceID, title: title) : nil,
+                                  selection: selection,
                                   opening: isBible ? ChapterOpening(title: section.title) : nil,
                                   setsPage: isBible,
                                   layout: bibleLayout?.chapter(section.title),
-                                  selection: selection,
                                   store: model.annotations,
                                   found: section.id == initialUnitID ? found : [],
                                   foundInTitle: section.id == initialUnitID ? foundInTitle : [],
@@ -505,12 +505,12 @@ private struct ReaderSection: View {
     let retry: () -> Void
     let sourceTitle: String
     let bible: PassageSource.Bible?
+    let selection: PassageSelection
     /// The book and chapter, where the section is a chapter of the Bible.
     let opening: ChapterOpening?
     /// Whether the text is a Bible's, and where its breaks are if known.
     let setsPage: Bool
     let layout: ChapterLayout?
-    let selection: PassageSelection
     let store: AnnotationStore?
     let found: [Range<Int>]
     let foundInTitle: [Range<Int>]

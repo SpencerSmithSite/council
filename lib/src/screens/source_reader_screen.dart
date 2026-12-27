@@ -205,21 +205,21 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     // None of these is the text, which can be read without them.
     final kjvNumbered =
         await _orElse(() => db.isKjvNumbered(widget.sourceId), false);
-    final slug =
-        await _orElse<String?>(() => db.bibleSlug(widget.sourceId), null);
-    final layout = slug == null ? null : await BibleLayout.load(slug);
     final plans =
         await _orElse(() => ReadingPlanStore().load(), const <ReadingPlan>[]);
     final mcheyne = plans.any((p) => p.schedule != null)
         ? await _orElse<ReadingSchedule?>(ReadingSchedule.loadMcheyne, null)
         : null;
+    final slug =
+        await _orElse<String?>(() => db.bibleSlug(widget.sourceId), null);
+    final layout = slug == null ? null : await BibleLayout.load(slug);
     if (!mounted) return;
     setState(() {
       _sections = sections;
       _kjvNumbered = kjvNumbered;
+      _mcheyne = mcheyne;
       _isBible = slug != null;
       _layout = layout;
-      _mcheyne = mcheyne;
       _plans = [
         for (final p in plans)
           if (p.sourceId == widget.sourceId) p
@@ -543,6 +543,11 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                               key: ValueKey(_current?['id'] ?? _index),
                               contentUnitId: (_current?['id'] as int?) ?? -1,
                               content: _current?['content'] as String? ?? '',
+                              biblePage: opening != null,
+                              layout: opening == null
+                                  ? null
+                                  : _layout?.chapter(
+                                      _current?['title'] as String?),
                               unitTitle: _current?['title'] as String? ??
                                   sections[_index]['title'] as String?,
                               sourceTitle:
@@ -556,11 +561,6 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                                   ? widget.initialVerses
                                   : null,
                               onStudyVerse: _kjvNumbered ? _studyVerse : null,
-                              biblePage: opening != null,
-                              layout: opening == null
-                                  ? null
-                                  : _layout?.chapter(
-                                      _current?['title'] as String?),
                               // Clear of the pager floating below. The
                               // selection toolbar is an overlay entry, so it
                               // measures from the true screen edge — hence the
