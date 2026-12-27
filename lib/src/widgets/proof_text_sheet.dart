@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../reader/proof_texts.dart';
 import '../screens/source_reader_screen.dart';
 import '../services/database_service.dart';
 import '../services/proof_passages.dart';
+import '../services/proof_texts.dart';
 import '../theme/app_theme.dart';
 import '../theme/quiet_widgets.dart';
 

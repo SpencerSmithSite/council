@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:council/src/reader/proof_texts.dart';
 import 'package:council/src/services/database_service.dart';
 import 'package:council/src/services/proof_passages.dart';
+import 'package:council/src/services/proof_texts.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 

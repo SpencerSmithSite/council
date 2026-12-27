@@ -8,13 +8,13 @@ import '../screens/chat_screen.dart';
 import '../screens/note_editor_screen.dart';
 import '../services/annotation_service.dart';
 import '../services/chat_history_service.dart';
+import '../services/proof_texts.dart';
 import '../theme/app_theme.dart';
 import '../theme/highlight_colours.dart';
 import '../widgets/proof_text_sheet.dart';
 import 'annotation_anchors.dart';
 import 'passage_action_bar.dart';
 import 'passage_segments.dart';
-import 'proof_texts.dart';
 
 /// A passage that can be marked up.
 ///
@@ -233,6 +233,79 @@ class _PassageReaderState extends State<PassageReader> {
       }
     }
   }
+
+  /// The citations in [segment], as (from, to) in its text, with the place of
+  /// each in [_proofs]. One that a sentence's end runs through ("Rom. |
+  /// XII. 3") is in both pieces.
+  List<(int, int, int)> _proofsIn(PassageSegment segment, int textStart) => [
+        for (final (i, proof) in _proofs.indexed)
+          if (proof.start < segment.end && proof.end > textStart)
+            (
+              (proof.start - textStart).clamp(0, segment.text.length),
+              (proof.end - textStart).clamp(0, segment.text.length),
+              i,
+            ),
+      ];
+
+  /// [segment] with its citations in the accent. Each opens its verse and is
+  /// read out in full ("Romans 3:28" for "Rom. iii. 28"); the words between
+  /// select the segment, as everywhere.
+  TextSpan _withProofs(PassageSegment segment, List<(int, int, int)> proofs,
+      {required TextStyle style,
+      required int from,
+      required int to,
+      required Paint spoken,
+      required Color accent}) {
+    final text = segment.text;
+    // Everywhere the style or the tap changes.
+    final cuts = {
+      0,
+      text.length,
+      for (final (start, end, _) in proofs) ...[start, end],
+      if (from >= 0 && to > from) ...[from, to],
+    }.toList()
+      ..sort();
+    // Where a screen reader is on, the commas between citations aren't stops.
+    final reader = MediaQuery.accessibleNavigationOf(context);
+    final said = <int>{};
+    final pieces = <InlineSpan>[];
+    for (var n = 0; n + 1 < cuts.length; n++) {
+      final (start, end) = (cuts[n], cuts[n + 1]);
+      final words = text.substring(start, end);
+      var shown = from >= 0 && start >= from && end <= to
+          ? style.copyWith(background: spoken)
+          : style;
+      final index = proofs
+          .where((p) => start >= p.$1 && end <= p.$2)
+          .map((p) => p.$3)
+          .firstOrNull;
+      if (index != null) {
+        shown = shown.copyWith(color: accent);
+        pieces.add(TextSpan(
+          text: words,
+          style: shown,
+          recognizer: _proofRecognizers[index],
+          semanticsLabel: said.add(index) ? _proofs[index].label : '',
+        ));
+        continue;
+      }
+      final silent = !_hasWords.hasMatch(words);
+      pieces.add(TextSpan(
+        text: words,
+        style: shown,
+        recognizer:
+            reader && silent ? null : _recognizers[segment.index],
+        semanticsLabel: start == 0 && segment.number != null
+            ? '${_passage.noun(1)} ${segment.number}. $words'
+            : silent
+                ? ''
+                : null,
+      ));
+    }
+    return TextSpan(children: pieces);
+  }
+
+  static final _hasWords = RegExp(r'[\p{L}\p{N}]', unicode: true);
 
   Future<void> _loadHighlights() async {
     // The newest read wins: one begun before a mark was made or cleared must
@@ -716,79 +789,6 @@ class _PassageReaderState extends State<PassageReader> {
       child: text,
     );
   }
-
-  /// The citations in [segment], as (from, to) in its text, with the place of
-  /// each in [_proofs]. One that a sentence's end runs through ("Rom. |
-  /// XII. 3") is in both pieces.
-  List<(int, int, int)> _proofsIn(PassageSegment segment, int textStart) => [
-        for (final (i, proof) in _proofs.indexed)
-          if (proof.start < segment.end && proof.end > textStart)
-            (
-              (proof.start - textStart).clamp(0, segment.text.length),
-              (proof.end - textStart).clamp(0, segment.text.length),
-              i,
-            ),
-      ];
-
-  /// [segment] with its citations in the accent. Each opens its verse and is
-  /// read out in full ("Romans 3:28" for "Rom. iii. 28"); the words between
-  /// select the segment, as everywhere.
-  TextSpan _withProofs(PassageSegment segment, List<(int, int, int)> proofs,
-      {required TextStyle style,
-      required int from,
-      required int to,
-      required Paint spoken,
-      required Color accent}) {
-    final text = segment.text;
-    // Everywhere the style or the tap changes.
-    final cuts = {
-      0,
-      text.length,
-      for (final (start, end, _) in proofs) ...[start, end],
-      if (from >= 0 && to > from) ...[from, to],
-    }.toList()
-      ..sort();
-    // Where a screen reader is on, the commas between citations aren't stops.
-    final reader = MediaQuery.accessibleNavigationOf(context);
-    final said = <int>{};
-    final pieces = <InlineSpan>[];
-    for (var n = 0; n + 1 < cuts.length; n++) {
-      final (start, end) = (cuts[n], cuts[n + 1]);
-      final words = text.substring(start, end);
-      var shown = from >= 0 && start >= from && end <= to
-          ? style.copyWith(background: spoken)
-          : style;
-      final index = proofs
-          .where((p) => start >= p.$1 && end <= p.$2)
-          .map((p) => p.$3)
-          .firstOrNull;
-      if (index != null) {
-        shown = shown.copyWith(color: accent);
-        pieces.add(TextSpan(
-          text: words,
-          style: shown,
-          recognizer: _proofRecognizers[index],
-          semanticsLabel: said.add(index) ? _proofs[index].label : '',
-        ));
-        continue;
-      }
-      final silent = !_hasWords.hasMatch(words);
-      pieces.add(TextSpan(
-        text: words,
-        style: shown,
-        recognizer:
-            reader && silent ? null : _recognizers[segment.index],
-        semanticsLabel: start == 0 && segment.number != null
-            ? '${_passage.noun(1)} ${segment.number}. $words'
-            : silent
-                ? ''
-                : null,
-      ));
-    }
-    return TextSpan(children: pieces);
-  }
-
-  static final _hasWords = RegExp(r'[\p{L}\p{N}]', unicode: true);
 
   /// Scrolls the marked verses to near the top of the page, where a reader
   /// who asked for "Romans 3:28" starts reading.

@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../reader/passage_reader.dart';
-import '../reader/proof_texts.dart';
 import '../services/database_service.dart';
 import '../services/proof_passages.dart';
+import '../services/proof_texts.dart';
 import '../services/scripture_index.dart';
 import '../services/settings_provider.dart';
 import '../services/settings_service.dart';

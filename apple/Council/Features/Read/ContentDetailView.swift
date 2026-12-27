@@ -32,6 +32,8 @@ struct ContentDetailView: View {
 
     @State private var phase: Phase = .loading
     @State private var selection = PassageSelection()
+    /// The Scripture it cites, where a tap opens it.
+    @State private var proofs: SectionProofs?
     /// Counts reads of the marks, so an older one can't undo a newer.
     @State private var marksRead = 0
     @State private var isBookmarked = false
@@ -148,13 +150,13 @@ struct ContentDetailView: View {
             Section {
                 PassageText(
                     passage: section.passage,
-                    proofs: section.proofs,
+                    proofs: proofs?.texts ?? [],
                     highlights: section.highlights,
                     selected: selection.indices(inUnit: unit.id),
                     onTap: { index in
                         selection.toggle(index, in: source, highlights: section.highlights)
                     },
-                    onProof: { selection.open($0, style: section.proofStyle) },
+                    onProof: { selection.open($0, style: proofs?.style) },
                     tapOpensProofs: selection.isEmpty,
                     menu: { index in
                         selection.include(index, in: source, highlights: section.highlights)
@@ -222,12 +224,13 @@ struct ContentDetailView: View {
                 phase = .missing
                 return
             }
-            let style = await proofStyle(of: row, in: library)
-            let (passage, proofs) = await Self.segment(row.content, style: style)
+            let passage = await Self.segment(row.content)
             marksRead += 1
             let reading = marksRead
             let read = await anchoredHighlights(row.content, passage)
+            let cited = await SectionProofs.read(row, in: library)
             guard !Task.isCancelled else { return }
+            proofs = cited
             var highlights = read ?? []
             if case .loaded(let shown, _) = phase {
                 if shown.unit.content != row.content {
@@ -238,8 +241,7 @@ struct ContentDetailView: View {
                     highlights = shown.highlights
                 }
             }
-            phase = .loaded(LoadedSection(unit: row, passage: passage, highlights: highlights, proofStyle: style,
-                                          proofs: proofs), tags: found)
+            phase = .loaded(LoadedSection(unit: row, passage: passage, highlights: highlights), tags: found)
             // Marked or cleared while this was reading.
             if reading != marksRead { await reloadHighlights() }
         } catch {
@@ -248,13 +250,6 @@ struct ContentDetailView: View {
             if case .loaded = phase { return }
             phase = .failed
         }
-    }
-
-    /// Nil where the work's citations don't open, or where that can't be
-    /// read: the passage still can.
-    private func proofStyle(of unit: ContentUnitRow, in library: Library) async -> ProofTextStyle? {
-        guard let work = unit.sourceId else { return nil }
-        return try? await library.proofTextStyle(source: work)
     }
 
     private func reloadHighlights() async {
@@ -294,9 +289,8 @@ struct ContentDetailView: View {
     }
 
     @concurrent
-    private nonisolated static func segment(_ content: String,
-                                            style: ProofTextStyle?) async -> (SegmentedPassage, [ProofText]) {
-        (SegmentedPassage(content), style.map { ProofTexts.find(in: content, style: $0) } ?? [])
+    private nonisolated static func segment(_ content: String) async -> SegmentedPassage {
+        SegmentedPassage(content)
     }
 }
 

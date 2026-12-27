@@ -9,10 +9,22 @@ nonisolated struct LoadedSection: Sendable {
     var highlights: [Highlight]
     /// False when they couldn't be read, which isn't the same as having none.
     var highlightsRead = true
-    /// How the work cites Scripture; nil where its citations don't open.
-    var proofStyle: ProofTextStyle?
-    /// The citations in the text.
-    var proofs: [ProofText] = []
+    /// Nil where the work's citations don't open.
+    var proofs: SectionProofs?
+}
+
+/// The Scripture a section cites, for `PassageText` to open.
+nonisolated struct SectionProofs: Sendable {
+    let style: ProofTextStyle
+    let texts: [ProofText]
+
+    /// Nil where its work's citations don't open, or where that can't be
+    /// read: the section still can.
+    @concurrent
+    static func read(_ unit: ContentUnitRow, in library: Library) async -> SectionProofs? {
+        guard let work = unit.sourceId, let style = try? await library.proofTextStyle(source: work) else { return nil }
+        return SectionProofs(style: style, texts: ProofTexts.find(in: unit.content, style: style))
+    }
 }
 
 /// The continuous reader's data: the work's running order, the sections
@@ -402,19 +414,12 @@ final class SourceReaderModel {
         // Anchored rather than read as stored: a corrected passage's text can
         // have moved out from under its highlights' offsets.
         let highlights = try? await annotations?.anchoredHighlights(for: passages)
-        // A work whose style can't be read is still a work to read.
-        var styles: [Int: ProofTextStyle] = [:]
-        for work in Set(rows.values.compactMap(\.sourceId)) {
-            styles[work] = try? await library.proofTextStyle(source: work)
-        }
         var out: [Int: LoadedSection] = [:]
         for (id, row) in rows {
-            let style = row.sourceId.flatMap { styles[$0] }
             out[id] = LoadedSection(unit: row, passage: passages[id]?.passage ?? SegmentedPassage(row.content),
                                     highlights: highlights?[id] ?? [],
                                     highlightsRead: highlights != nil || annotations == nil,
-                                    proofStyle: style,
-                                    proofs: style.map { ProofTexts.find(in: row.content, style: $0) } ?? [])
+                                    proofs: await SectionProofs.read(row, in: library))
         }
         return out
     }

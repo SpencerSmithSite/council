@@ -17,7 +17,7 @@
 /// rather than as one pattern, so the two read alike.
 library;
 
-import '../services/scripture_reference.dart';
+import 'scripture_reference.dart';
 
 /// How one work cites Scripture.
 class ProofTextStyle {

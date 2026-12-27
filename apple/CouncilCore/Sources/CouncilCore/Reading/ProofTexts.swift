@@ -1,4 +1,4 @@
-// Port of lib/src/reader/proof_texts.dart.
+// Port of lib/src/services/proof_texts.dart.
 //
 // Golden fixture: shared/golden/proof-texts/proof-texts.json, written by
 // test/proof_texts_golden_test.dart and checked here by ProofTextsGoldenTests.

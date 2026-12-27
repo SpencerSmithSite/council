@@ -9,8 +9,8 @@
 /// apple/CouncilCore/Sources/CouncilCore/Reading/ProofPassage.swift.
 library;
 
-import '../reader/proof_texts.dart';
 import 'database_service.dart';
+import 'proof_texts.dart';
 import 'scripture_reference.dart';
 
 /// One verse as the sheet shows it.

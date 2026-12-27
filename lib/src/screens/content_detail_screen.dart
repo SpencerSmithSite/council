@@ -3,10 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../reader/passage_reader.dart';
-import '../reader/proof_texts.dart';
 import '../services/database_service.dart';
 import '../services/bookmark_service.dart';
 import '../services/proof_passages.dart';
+import '../services/proof_texts.dart';
 import 'source_reader_screen.dart';
 
 class ContentDetailScreen extends StatefulWidget {
@@ -246,10 +246,10 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
               child: PassageReader(
                 key: ValueKey(widget.contentId),
                 contentUnitId: widget.contentId,
+                proofTexts: _proofTexts,
                 content: text,
                 unitTitle: title.isNotEmpty ? title : null,
                 sourceTitle: content['source_title'] as String?,
-                proofTexts: _proofTexts,
                 style: Theme.of(context)
                     .textTheme
                     .bodyLarge

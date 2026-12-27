@@ -1,5 +1,5 @@
 {
-  "comment": "Inputs by hand and from the works; outputs written by test/proof_texts_golden_test.dart (--dart-define=UPDATE_GOLDENS=true) from lib/src/reader/proof_texts.dart and lib/src/services/proof_passages.dart. Checked by that test and by apple/CouncilCore ProofTextsGoldenTests. See README.md beside this file.",
+  "comment": "Inputs by hand and from the works; outputs written by test/proof_texts_golden_test.dart (--dart-define=UPDATE_GOLDENS=true) from lib/src/services/proof_texts.dart and lib/src/services/proof_passages.dart. Checked by that test and by apple/CouncilCore ProofTextsGoldenTests. See README.md beside this file.",
   "styles": [
     {
       "type": "confession",

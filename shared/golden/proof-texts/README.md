@@ -6,7 +6,7 @@ reader is shown (issue 244).
 
 | | Finds the citations | Looks up the words | Checked by |
 |---|---|---|---|
-| Flutter | `lib/src/reader/proof_texts.dart` | `lib/src/services/proof_passages.dart` | `test/proof_texts_golden_test.dart` |
+| Flutter | `lib/src/services/proof_texts.dart` | `lib/src/services/proof_passages.dart` | `test/proof_texts_golden_test.dart` |
 | Apple | `CouncilCore/Reading/ProofTexts.swift` | `CouncilCore/Reading/ProofPassage.swift` | `ProofTextsGoldenTests` |
 
 A citation is kept as UTF-16 offsets into the passage's text, which is not
