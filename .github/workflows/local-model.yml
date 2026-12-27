@@ -10,6 +10,10 @@
 # version, and by hand from the Actions tab. Each model is a separate job so a
 # slow one does not hide the result of a quick one. The 4B is the model the
 # picker recommends on most Windows laptops, and the one that crashed.
+#
+# Not on `lib/main.dart`: the test starts the engine itself and never runs the
+# app's own start-up. Nor on `pubspec.yaml`: an engine can't move without
+# `pubspec.lock`, because test.yml installs with --enforce-lockfile.
 
 name: Local model on Windows
 
@@ -18,8 +22,6 @@ on:
     paths:
       - lib/src/services/inference/local_model_*.dart
       - lib/src/services/device_memory.dart
-      - lib/main.dart
-      - pubspec.yaml
       - pubspec.lock
       - integration_test/local_model_answer_test.dart
       - .github/workflows/local-model.yml

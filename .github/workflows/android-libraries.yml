@@ -8,6 +8,10 @@
 # regression at the commit that caused it, rather than on an emulator months
 # later with twenty libraries named and no way to tell which matter.
 #
+# `pubspec.lock` and not `pubspec.yaml`: a version bump, an asset or a comment
+# moves no library, and a dependency can't move without the lock file, because
+# test.yml installs with --enforce-lockfile.
+#
 # Debug rather than release, because a release build needs the signing key and
 # CI must never hold it. For the libraries this checks that changes nothing:
 # every third-party binary is the same file in both.
@@ -18,14 +22,12 @@ on:
   push:
     branches: [main]
     paths:
-      - "pubspec.yaml"
       - "pubspec.lock"
       - "android/**"
       - "tools/check_alignment.sh"
       - ".github/workflows/android-libraries.yml"
   pull_request:
     paths:
-      - "pubspec.yaml"
       - "pubspec.lock"
       - "android/**"
       - "tools/check_alignment.sh"
