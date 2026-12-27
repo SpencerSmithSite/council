@@ -70,6 +70,8 @@ DB_PATH = ROOT / "assets" / "theology.db"
 CORE_GZ = ROOT / "assets" / "theology.db.gz"
 CONFIG_PATH = ROOT / "tools" / "data" / "packs.json"
 CATALOGUE_PATH = ROOT / "assets" / "pack_catalogue.json"
+# Where the Fathers' dates come from: see `author_dates`.
+AUTHOR_DATES_PATH = ROOT / "tools" / "data" / "newadvent_manifest.json"
 MIGRATIONS_PATH = ROOT / "assets" / "unit_id_migrations.json"
 LEDGER_PATH = ROOT / "tools" / "data" / "id_ledger.json"
 
@@ -429,6 +431,28 @@ def work_sort_key(title):
     text = re.sub(r"^(the|a|an)\s+", "", title.strip().lower())
     return [(0, int(part), "") if part.isdigit() else (1, 0, part)
             for part in re.split(r"(\d+)", text) if part]
+
+
+def author_dates(authors):
+    """When each of `authors` lived, for those whose own source prints it.
+
+    For the author pages. New Advent gives dates beside some of the Fathers
+    ("c. 265-c. 340", "d. c. 450"), and those are carried as printed: the
+    corpus's `authors` table has them as bare years, which drops every "c."
+    and files Vincent of Lerins' death as his birth. Nothing is added for an
+    author whose source gives none. A year looked up elsewhere would need a
+    source of its own before it could be shown as the library's.
+    """
+    printed = {}
+    for work in json.loads(AUTHOR_DATES_PATH.read_text(encoding="utf-8")):
+        dates = work.get("author_dates")
+        if not dates or work["author"] not in authors:
+            continue
+        if printed.setdefault(work["author"], dates) != dates:
+            raise SystemExit(f"{work['author']} has two sets of dates: "
+                             f"{printed[work['author']]} and {dates}")
+    return {author: re.sub(r"\s*-\s*", "\u2013", dates)
+            for author, dates in sorted(printed.items())}
 
 
 def merge_catalogues(name, parts):
@@ -1010,6 +1034,9 @@ def main():
             if any(by_fragment.get(f) for f in c["fragments"])
         },
     }
+    catalogue["authorDates"] = author_dates(
+        {author for part in catalogue["fragments"].values()
+         for author in part["authors"]})
     with open(CATALOGUE_PATH, "w") as handle:
         json.dump(catalogue, handle, indent=2)
         handle.write("\n")

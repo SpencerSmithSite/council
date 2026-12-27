@@ -10391,5 +10391,20 @@
         "f-bible-dra"
       ]
     }
+  },
+  "authorDates": {
+    "Ambrose": "340\u2013397",
+    "Aphrahat/Aphraates": "c. 280\u2013367",
+    "Ephraim the Syrian": "306\u2013373",
+    "Eusebius of Caesarea": "c. 265\u2013c. 340",
+    "Gregory the Great, Pope": "c. 540\u2013604",
+    "John Cassian": "c. 360\u2013c. 435",
+    "Leo the Great, Pope": "c. 395\u2013461",
+    "Mar Jacob": "452\u2013521",
+    "Moses of Chorene": "c. 400\u2013c. 490",
+    "Socrates Scholasticus": "c. 379\u2013c. 450",
+    "Sozomen": "c. 375\u2013c. 447",
+    "Sulpitius Severus": "c. 363\u2013c. 420",
+    "Vincent of L\u00e9rins": "d. c. 450"
   }
 }

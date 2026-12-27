@@ -165,6 +165,10 @@ public struct PackCatalogue: Sendable {
     /// entirely from whether an author's text is present.
     public let fragments: [String: PackContents]
 
+    /// When an author lived, for those whose own source prints it
+    /// (`tools/build_packs.py`, `author_dates`).
+    public let authorDates: [String: String]
+
     /// Every author any collection holds, installed or not, each once, in
     /// the catalogue's order (Dart's `authors`). "Is this quote real?" checks
     /// a line pinned on an author against these as well as the shelf,
@@ -182,12 +186,14 @@ public struct PackCatalogue: Sendable {
         return out
     }
 
-    public init(packs: [(id: String, contents: PackContents)], core: [String: Int] = [:], fragments: [String: PackContents] = [:]) {
+    public init(packs: [(id: String, contents: PackContents)], core: [String: Int] = [:], fragments: [String: PackContents] = [:],
+                authorDates: [String: String] = [:]) {
         self.orderedPacks = packs
         // Last one wins on a repeated id, as a Dart map literal or jsonDecode would.
         self.packs = Dictionary(packs.map { ($0.id, $0.contents) }, uniquingKeysWith: { _, last in last })
         self.core = core
         self.fragments = fragments
+        self.authorDates = authorDates
     }
 
     // MARK: - What a pack holds
@@ -290,7 +296,12 @@ public struct PackCatalogue: Sendable {
             guard case .object(let members) = raw else { throw formatError("fragments is not an object") }
             for (id, value) in members { fragments[id] = try PackContents(json: value) }
         }
-        return PackCatalogue(packs: packs, core: core, fragments: fragments)
+        var dates: [String: String] = [:]
+        if let raw = json["authorDates"] {
+            guard case .object(let members) = raw else { throw formatError("authorDates is not an object") }
+            for (author, value) in members { dates[author] = try string(value) }
+        }
+        return PackCatalogue(packs: packs, core: core, fragments: fragments, authorDates: dates)
     }
 
     /// The human-readable name of a pack, for a notice that names it. Falls

@@ -1156,6 +1156,20 @@ class DatabaseService {
         ORDER BY s.id
       ''');
 
+  /// The shelf's rows for one author's works, for their page
+  /// (`LibraryAuthor`).
+  Future<List<Map<String, dynamic>>> worksBy(String author) =>
+      database.rawQuery('''
+        SELECT s.id, s.title, s.author, s.date_composed,
+               COALESCE(t.name, 'Other') AS tradition,
+               COUNT(cu.id) AS units
+        FROM sources s
+        LEFT JOIN traditions t ON s.tradition_id = t.id
+        JOIN content_units cu ON cu.source_id = s.id
+        WHERE TRIM(s.author) = ?
+        GROUP BY s.id
+      ''', [author.trim()]);
+
   /// Get all traditions
   Future<List<Map<String, dynamic>>> getTraditions() async {
     return await database.query('traditions', orderBy: 'name');

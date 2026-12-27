@@ -147,7 +147,12 @@ class PackCatalogue {
   /// entirely from whether an author's text is present.
   final Map<String, PackContents> fragments;
 
-  const PackCatalogue(this.packs, this.core, {this.fragments = const {}});
+  /// When an author lived, for those whose own source prints it
+  /// (`tools/build_packs.py`, `author_dates`).
+  final Map<String, String> authorDates;
+
+  const PackCatalogue(this.packs, this.core,
+      {this.fragments = const {}, this.authorDates = const {}});
 
   /// Every author any collection holds, installed or not, each once, in the
   /// catalogue's order. "Is this quote real?" checks a line pinned on an
@@ -180,7 +185,11 @@ class PackCatalogue {
         PackContents.fromJson((value as Map).cast<String, dynamic>()),
       ),
     );
-    return PackCatalogue(packs, core, fragments: fragments);
+    final dates = (json['authorDates'] as Map? ?? {}).map(
+      (key, value) => MapEntry(key as String, value as String),
+    );
+    return PackCatalogue(packs, core,
+        fragments: fragments, authorDates: dates);
   }
 
   /// The works in [packId], with their authors, in reading order: what a

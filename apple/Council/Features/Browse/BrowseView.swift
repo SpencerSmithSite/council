@@ -52,8 +52,13 @@ struct BrowseView: View {
     private let heldQuery: Binding<String>?
     @State private var ownQuery = ""
 
-    init(query: Binding<String>? = nil) {
+    /// Whether a collection's page links its authors to theirs. Not in
+    /// Settings, whose stack has no reader for the page to open works in.
+    private let linksAuthors: Bool
+
+    init(query: Binding<String>? = nil, linksAuthors: Bool = true) {
         heldQuery = query
+        self.linksAuthors = linksAuthors
     }
 
     private var queryBinding: Binding<String> { heldQuery ?? $ownQuery }
@@ -77,7 +82,7 @@ struct BrowseView: View {
             .quietMeasure()
             .searchable(text: queryBinding, prompt: "Search packs")
             .navigationDestination(item: $openCollection) { collection in
-                PackDetailView(collection: collection)
+                PackDetailView(collection: collection, linksAuthors: linksAuthors)
             }
             // Waits for the pack service, which arrives a moment after the
             // corpus opens on a cold launch.
@@ -447,7 +452,7 @@ private struct CollectionRow: View {
 /// Before 2026-12-21 the two shared one `HStack`, which squeezed the buttons
 /// instead of moving them: on a 6.1-inch iPhone "Remove" hyphenated and
 /// "Update · 29.7 MB" took three lines beside "357 works".
-private struct CollectionFooter<Facts: View, Action: View>: View {
+struct CollectionFooter<Facts: View, Action: View>: View {
     let facts: Facts
     let action: Action
 
@@ -474,7 +479,8 @@ private struct CollectionFooter<Facts: View, Action: View>: View {
     }
 }
 
-/// The one action that applies to a collection, on its row and on its page
+/// The one action that applies to a collection, on its row, on its page and
+/// on the page of an author whose works it holds
 /// (Flutter's `_PackActions`).
 ///
 /// - Busy: progress, and no button. Downloading shows how far it has got,
@@ -494,7 +500,7 @@ private struct CollectionFooter<Facts: View, Action: View>: View {
 /// `prominent` is the page's version: Liquid Glass buttons, the Download one
 /// filled, as the page's one call to action. The rows keep bordered capsules,
 /// so a list of forty doesn't become forty bright buttons.
-private struct CollectionAction: View {
+struct CollectionAction: View {
     let id: String
     let name: String
     let bytesToInstall: Int
@@ -654,6 +660,8 @@ private struct ActionLabelStyle: LabelStyle {
 /// since a card per title would make 338 cards of Church Fathers.
 struct PackDetailView: View {
     let collection: PackCollection
+    /// See `BrowseView.linksAuthors`.
+    var linksAuthors = true
 
     @Environment(AppModel.self) private var model
     @Environment(\.councilPalette) private var palette
@@ -749,9 +757,33 @@ struct PackDetailView: View {
                 .quietListRow()
                 #endif
             } header: {
-                QuietLabel(verbatim: heading(for: group, among: groups.count))
+                sectionHeader(for: group, among: groups.count)
                     .quietListHeader()
             }
+        }
+    }
+
+    /// A section's heading, which where it names an author opens their page:
+    /// that lists what the other collections hold by them too.
+    @ViewBuilder
+    private func sectionHeader(for group: PackWorkGroup, among count: Int) -> some View {
+        let label = QuietLabel(verbatim: heading(for: group, among: count))
+        if linksAuthors, count > 1, let author = LibraryAuthor.pageName(group.author) {
+            NavigationLink(value: ReadingRoute.author(author)) {
+                HStack(spacing: QuietSpace.xs) {
+                    label
+                    Image(systemName: "chevron.forward")
+                        .font(.quietMeta)
+                        .imageScale(.small)
+                        .foregroundStyle(palette.secondaryLabel)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Shows every work by this author.")
+        } else {
+            label
         }
     }
 

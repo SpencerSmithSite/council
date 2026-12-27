@@ -141,6 +141,13 @@ struct ContentDetailView: View {
                     }
                     .quietListRow()
                 }
+                if let author = LibraryAuthor.pageName(unit.sourceAuthor) {
+                    NavigationLink(value: ReadingRoute.author(author)) {
+                        Label("Works by \(author)", systemImage: "person")
+                            .foregroundStyle(palette.text)
+                    }
+                    .quietListRow()
+                }
             } header: {
                 if let kind = unitLabel(unit) { QuietLabel(verbatim: kind) }
             }

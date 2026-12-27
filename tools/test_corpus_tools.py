@@ -1000,6 +1000,25 @@ class Loading(unittest.TestCase):
         conn.close()
 
 
+class AuthorDates(unittest.TestCase):
+    """The dates on an author's page are the source's own, "c." and all."""
+
+    def test_as_printed_and_only_for_authors_asked_about(self):
+        dates = build_packs.author_dates(
+            {"Eusebius of Caesarea", "Vincent of L\u00e9rins", "John Calvin"})
+        self.assertEqual(dates, {
+            "Eusebius of Caesarea": "c. 265\u2013c. 340",
+            "Vincent of L\u00e9rins": "d. c. 450",
+        })
+
+    def test_the_bundled_catalogue_carries_them(self):
+        catalogue = json.loads(build_packs.CATALOGUE_PATH.read_text())
+        authors = {author for part in catalogue["fragments"].values()
+                   for author in part["authors"]}
+        self.assertEqual(catalogue["authorDates"],
+                         build_packs.author_dates(authors))
+
+
 class Packs(unittest.TestCase):
     def setUp(self):
         self.conn = sqlite3.connect(":memory:")

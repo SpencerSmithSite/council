@@ -5,6 +5,9 @@ import 'package:provider/provider.dart';
 import '../reader/passage_reader.dart';
 import '../services/database_service.dart';
 import '../services/bookmark_service.dart';
+import '../services/search/library_author.dart';
+import '../theme/floating_controls.dart';
+import 'author_screen.dart';
 import 'source_reader_screen.dart';
 
 class ContentDetailScreen extends StatefulWidget {
@@ -212,9 +215,20 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
 
           if (content['source_id'] is int) ...[
             const SizedBox(height: 8),
-            _ReadInContext(
+            _WayOut(
+              icon: Icons.menu_book_outlined,
+              label: 'Read in context',
               onTap: () => _openInSource(content['source_id'] as int,
                   content['source_title'] as String?),
+            ),
+          ],
+          if (LibraryAuthor.pageName(content['source_author'] as String?)
+              case final author?) ...[
+            const SizedBox(height: 8),
+            _WayOut(
+              icon: AppIcons.scopeAuthor,
+              label: 'Works by $author',
+              onTap: () => openAuthor(context, author),
             ),
           ],
 
@@ -381,17 +395,21 @@ Shared from Council app'''.trim();
   }
 }
 
-/// The way out of the citation and into the work it was taken from.
+/// A way out of the citation: into the work it was taken from, or to the
+/// author's other works.
 ///
-/// Sits directly under the provenance card because it answers the question
+/// The first sits directly under the provenance card because it answers the question
 /// that card raises: having been told where a passage comes from, the next
 /// thing wanted is to see it there. Deliberately an ordinary tappable row and
 /// not a link on the source's name — the name in the card is being read as
 /// evidence, and evidence that moves when touched is harder to read.
-class _ReadInContext extends StatelessWidget {
+class _WayOut extends StatelessWidget {
+  final IconData icon;
+  final String label;
   final VoidCallback onTap;
 
-  const _ReadInContext({required this.onTap});
+  const _WayOut(
+      {required this.icon, required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -407,11 +425,11 @@ class _ReadInContext extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           child: Row(
             children: [
-              Icon(Icons.menu_book_outlined, size: 18, color: scheme.primary),
+              Icon(icon, size: 18, color: scheme.primary),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Read in context',
+                  label,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: scheme.primary,

@@ -143,7 +143,7 @@ struct SettingsView: View {
     private var librarySection: some View {
         Section {
             NavigationLink {
-                BrowseView()
+                BrowseView(linksAuthors: false)
             } label: {
                 LabeledContent {
                     Text(installedSummary)

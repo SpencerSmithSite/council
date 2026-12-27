@@ -109,7 +109,7 @@ public struct LibraryScope: Sendable, Hashable, Identifiable {
 
     /// By sort key, then by the text itself, comparing UTF-16 code units as
     /// Dart's `compareTo` does, so both apps list the same order.
-    private static func precedes(_ a: (key: String, text: String), _ b: (key: String, text: String)) -> Bool {
+    static func precedes(_ a: (key: String, text: String), _ b: (key: String, text: String)) -> Bool {
         if !a.key.utf16.elementsEqual(b.key.utf16) { return a.key.utf16.lexicographicallyPrecedes(b.key.utf16) }
         return a.text.utf16.lexicographicallyPrecedes(b.text.utf16)
     }

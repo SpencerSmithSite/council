@@ -24,6 +24,14 @@ final class WindowRouter {
     /// An author or work to search within (the shelf's "Search Within…").
     var pendingSearchScope: LibraryScope?
 
+    /// A search with its words already typed, kept to an author or work (an
+    /// author's page). The Search tab, with its results.
+    var pendingScopedSearch: ScopedSearch?
+
+    /// Somewhere for the Library's own stack to go: an author's page, from a
+    /// shelf row's menu, which has no link of its own to follow.
+    var pendingLibraryRoute: ReadingRoute?
+
     /// Something for the Ask tab: ask about a passage (the reader's Ask),
     /// continue a conversation (Chat History), or start afresh (File ▸ New
     /// Conversation). `RootView` switches to the Ask tab and hands it on to
@@ -44,6 +52,14 @@ final class WindowRouter {
 
     func search(within scope: LibraryScope) {
         pendingSearchScope = scope
+    }
+
+    func search(_ text: String, within scope: LibraryScope) {
+        pendingScopedSearch = ScopedSearch(text: text, scope: scope)
+    }
+
+    func openInLibrary(_ route: ReadingRoute) {
+        pendingLibraryRoute = route
     }
 
     /// The shelf's "Ask Within…": the Ask tab, its answers kept inside
@@ -73,6 +89,13 @@ final class WindowRouter {
     func newConversation() {
         pendingAsk = AskRequest(.newConversation)
     }
+}
+
+/// Words to look for, and the author or work to look in
+/// (`WindowRouter.pendingScopedSearch`).
+struct ScopedSearch: Equatable {
+    let text: String
+    let scope: LibraryScope
 }
 
 /// A request for the Ask tab from another screen (`WindowRouter.pendingAsk`).

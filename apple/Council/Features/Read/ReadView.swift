@@ -19,7 +19,8 @@ import SwiftUI
 /// header, as the Files app's Browse list does on iPhone.
 ///
 /// Typing in the search field filters the shelf by title, author and
-/// tradition (Flutter's `_filtered`). In Flutter, submitting the same field
+/// tradition (Flutter's `_filtered`), and offers the page of an author it
+/// names, whether or not any of their works is here. In Flutter, submitting the same field
 /// ran a full-text search inside the passages; here that is the Search tab's
 /// job, so this offers "Search Passages for …" instead, which hands the
 /// query to the Search tab (`WindowRouter.requestSearch`).
@@ -115,11 +116,12 @@ struct ReadView: View {
                     .quietPageHeader(pageHeader)
             } else if let sources {
                 let visible = filtered(sources)
-                if visible.isEmpty {
+                let authors = namedAuthors(sources)
+                if visible.isEmpty, authors.isEmpty {
                     emptyState(installed: !sources.isEmpty)
                         .quietPageHeader(pageHeader)
                 } else {
-                    shelfList(visible)
+                    shelfList(visible, authors: authors)
                 }
             } else {
                 ProgressView()
@@ -140,7 +142,7 @@ struct ReadView: View {
         return Text(count == 1 ? "1 work on your shelf" : "\(count) works on your shelf")
     }
 
-    private func shelfList(_ visible: [ShelfSource]) -> some View {
+    private func shelfList(_ visible: [ShelfSource], authors: [String]) -> some View {
         let layout = ShelfLayout(visible, pinned: pinned)
         return List {
             pageHeader.listRow()
@@ -152,6 +154,32 @@ struct ReadView: View {
                         .buttonStyle(.plain)
                         .foregroundStyle(palette.accent)
                         .quietListRow()
+                }
+            }
+
+            if !authors.isEmpty {
+                Section {
+                    ForEach(authors, id: \.self) { author in
+                        NavigationLink(value: ReadingRoute.author(author)) {
+                            Label {
+                                Text(verbatim: author)
+                                    .font(.quietRowTitle)
+                                    .foregroundStyle(palette.text)
+                            } icon: {
+                                Image(systemName: "person")
+                                    .foregroundStyle(palette.secondaryLabel)
+                            }
+                        }
+                        .quietListRow()
+                    }
+                    if visible.isEmpty {
+                        Text("Nothing on your shelf matches “\(trimmedQuery)”.")
+                            .font(.quietSecondary)
+                            .foregroundStyle(palette.secondaryLabel)
+                            .quietListRow()
+                    }
+                } header: {
+                    ShelfSectionHeader(title: "Authors", count: nil, isShelf: false)
                 }
             }
 
@@ -239,6 +267,11 @@ struct ReadView: View {
             pinButton(source.id, isPinned: isPinned)
             starButton(source.id, isStarred: isStarred)
             OpenInNewWindowButton(route: .source(id: source.id, title: source.title))
+            if let router, let author = LibraryAuthor.pageName(source.author) {
+                Button("Works by \(author)", systemImage: "person") {
+                    router.openInLibrary(.author(author))
+                }
+            }
             scopeButtons(source)
         }
         .quietListRow()
@@ -414,6 +447,13 @@ struct ReadView: View {
                 .lowercased()
                 .contains(needle)
         }
+    }
+
+    /// The authors whose name is being typed, on the shelf or not, so that a
+    /// writer can be reached by name even where none of their works is here.
+    private func namedAuthors(_ all: [ShelfSource]) -> [String] {
+        guard !starredOnly, !trimmedQuery.isEmpty, let catalogue = model.packLibrary.catalogue else { return [] }
+        return LibraryAuthor.matching(trimmedQuery, LibraryAuthor.names(shelf: all, catalogue: catalogue))
     }
 
     /// Every tradition that has a (non-pinned) section on the unfiltered
