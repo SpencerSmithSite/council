@@ -68,7 +68,6 @@
 		9CC4AE983C2EB6A93E859675 /* MigrationNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = C074A6EDF36D5235B134917A /* MigrationNotice.swift */; };
 		9D4C8D8A64999AF13305AF34 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 25B8D8CF1C70CCEBCFE6B676 /* Assets.xcassets */; };
 		9F0C06637780C111C70C90D1 /* vocab.txt in Resources */ = {isa = PBXBuildFile; fileRef = 308BE16BED3349CB214A1ADA /* vocab.txt */; };
-		A0A0A0A0A0A0A0A0A0A0A0A2 /* AuthorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0A0A0A0A0A0A0A0A0A0A0A1 /* AuthorView.swift */; };
 		A4ADF00181F3AF633B4BFC4E /* CouncilCore in Frameworks */ = {isa = PBXBuildFile; productRef = 69DBD37D03A4A083BA4C4FF7 /* CouncilCore */; };
 		A4C6628EE67188637B5FF205 /* Literata-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 52CF37D6E4576499F69FD4FA /* Literata-Medium.ttf */; };
 		A51D2E521BBB462522C40946 /* Literata-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = CBA6EA2CCDB302CB2616E0D4 /* Literata-OFL.txt */; };
@@ -101,6 +100,7 @@
 		DC28DCFF0F103BE892945DB3 /* CouncilCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9527C1856ECCFD581EBD41EC /* CouncilCommands.swift */; };
 		DC68BA8F649B19E1AE0CF4CD /* UpdateModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 581C0DD61CA1D031673A2700 /* UpdateModel.swift */; };
 		DD399C872A6C0D8EBACAB15C /* OnboardingGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB26EB9BFD38831758A396E1 /* OnboardingGate.swift */; };
+		E677A1EEC1736615DD68AA21 /* AuthorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B944BDC4EC5E4B456E693238 /* AuthorView.swift */; };
 		E950ECDA72B1BC85EE95EC09 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0AA26AB0F947273B761AA7 /* OnboardingView.swift */; };
 		EB3995F28C2B8A1AE92CDF4A /* daily_quotes.json in Resources */ = {isa = PBXBuildFile; fileRef = E58DE43224078FCAE740CD1C /* daily_quotes.json */; };
 		ECC7D5997E7F6B55D6339809 /* daily_devotional.json in Resources */ = {isa = PBXBuildFile; fileRef = FD624946DA7A8106BEDBDB7B /* daily_devotional.json */; };
@@ -199,11 +199,11 @@
 		961997C1D76021160698CBEE /* ReadAloudIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadAloudIntent.swift; sourceTree = "<group>"; };
 		9862E5AAA6B4160516235841 /* QuietViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuietViews.swift; sourceTree = "<group>"; };
 		9AB5E45A1991F3C7B1D85DF0 /* BrowseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseView.swift; sourceTree = "<group>"; };
-		A0A0A0A0A0A0A0A0A0A0A0A1 /* AuthorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthorView.swift; sourceTree = "<group>"; };
 		A2F3D5AEF7DB1719817B632C /* InferenceModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InferenceModel.swift; sourceTree = "<group>"; };
 		A743DC0C02C7ECECF76A322F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		ADCC846A437237744EAF486D /* UpdateSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateSettingsSection.swift; sourceTree = "<group>"; };
 		B927324800FE2F5046BEAB1C /* daily_catechism.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = daily_catechism.json; path = ../../../assets/daily_catechism.json; sourceTree = "<group>"; };
+		B944BDC4EC5E4B456E693238 /* AuthorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthorView.swift; sourceTree = "<group>"; };
 		BB3511A2140446D6BE9146E6 /* Literata-MediumItalic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Literata-MediumItalic.ttf"; path = "../../../assets/fonts/Literata-MediumItalic.ttf"; sourceTree = "<group>"; };
 		BC1300D811F39FF916C04C3D /* SettingsToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsToolbar.swift; sourceTree = "<group>"; };
 		BCBE77C20E899C5A90AEEC7D /* ReadAloudControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadAloudControl.swift; sourceTree = "<group>"; };
@@ -437,7 +437,7 @@
 		92A046AD25E4710E518DE15F /* Read */ = {
 			isa = PBXGroup;
 			children = (
-				A0A0A0A0A0A0A0A0A0A0A0A1 /* AuthorView.swift */,
+				B944BDC4EC5E4B456E693238 /* AuthorView.swift */,
 				72CF660234F894F9493DDC0A /* ContentDetailView.swift */,
 				F82E202F5B39DBA13CB0D13E /* ReadView.swift */,
 			);
@@ -770,7 +770,7 @@
 				796355BD32F4FCDF63A3394C /* AIBackendView.swift in Sources */,
 				8437ACBBE055B90C9BF7CD57 /* AccountView.swift in Sources */,
 				D38E9786D5F38161FB02F1AE /* AppModel.swift in Sources */,
-				A0A0A0A0A0A0A0A0A0A0A0A2 /* AuthorView.swift in Sources */,
+				E677A1EEC1736615DD68AA21 /* AuthorView.swift in Sources */,
 				5CDCAFB4EF2925E23A5889CD /* BookmarksView.swift in Sources */,
 				77E5AAEEE45A42B1A4961C6F /* BrowseView.swift in Sources */,
 				1A18BCF1EEAF58ECF83C0574 /* ChatHistoryView.swift in Sources */,
