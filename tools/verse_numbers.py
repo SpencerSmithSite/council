@@ -21,7 +21,8 @@ Reading a row
 A verse in no row has the King James's own number. `absent` names the King
 James verses whose words the Bible hasn't got ("Esther" for the whole book),
 and `read` the places where the comparison below says one thing and reading
-both verses says another.
+both verses says another. `thin` names the pairs in a row of several whose
+words hardly show it, each read and with the reason.
 
 Where the rows come from
   From the words of the Bibles themselves (the units files in tools/data), not
@@ -30,7 +31,8 @@ Where the rows come from
   weighing more. A verse has another's words when at least half of that King
   James verse is in it, or when most of what it shares with the King James is
   from there. Every row was then read against both texts. A verse divided a few
-  words early or late, which leaves each half where it was, is not a row.
+  words early or late, which leaves each half where it was, is not a row. In the
+Psalms of the Douay-Rheims and Brenton's Septuagint a whole clause is enough.
 
 The Douay-Rheims and Brenton's Septuagint
   These number most of the Psalms one lower, count a psalm's title as a verse,
@@ -63,6 +65,7 @@ import json
 import math
 import multiprocessing
 import re
+import textwrap
 import sys
 import unicodedata
 from collections import Counter, defaultdict
@@ -319,8 +322,29 @@ def stretches(keys, table, order):
         yield part, [k for k in near if k // 1000000 == book]
 
 
+# How much of a King James verse, by weight of words, another verse has to have
+# for a row to say that it holds two and mean it.
+THIN = 0.2
+
+
+def thin(bible, own, theirs, size):
+    """The pairs a verse of several is said to be, "Genesis 8:16 = Genesis
+    8:15", whose words hardly bear it out. The comparison by runs can't see a
+    verse too many in a row: this looks at each by itself."""
+    table, out = rows(bible), []
+    for key, words in own.items():
+        listed = king_james(table, key)
+        for there in listed if len(listed) > 1 else ():
+            if there in theirs:
+                shared = Counter(words) & Counter(theirs[there])
+                if size(shared.elements()) < THIN * size(theirs[there]):
+                    out.append(f"{name(key)} = {name(there)}")
+    return out
+
+
 def compare(bible):
-    """[(verse, what its words say, what the rows say)] where they differ."""
+    """[(verse, what its words say, what the rows say)] where they differ, and
+    the pairs that are thin()."""
     kjv = verses(KJV_UNITS)
     counts = Counter(s for text in kjv.values() for s in set(stems(text)))
     weight = {s: math.log(len(kjv) / n) for s, n in counts.items()}
@@ -352,13 +376,13 @@ def compare(bible):
                 if said and said != listed:
                     out.append((name(key), [name(k) for k in said],
                                 [name(k) for k in listed]))
-    return bible["slug"], out
+    return bible["slug"], out, thin(bible, own, theirs, size)
 
 
 def audit():
     failed = 0
     with multiprocessing.Pool() as pool:
-        for bible, (slug, found) in zip(load(), pool.imap(compare, load())):
+        for bible, (slug, found, weak) in zip(load(), pool.imap(compare, load())):
             new = [f for f in found if f[0] not in bible["read"]]
             stale = sorted(set(bible["read"]) - {f[0] for f in found})
             print(f"{slug}: {len(bible['rows'])} rows, {len(new)} to read")
@@ -366,7 +390,13 @@ def audit():
                 print(f"  {verse}: the words say {', '.join(said)}; the rows {', '.join(listed)}")
             for verse in stale:
                 print(f"  {verse}: under `read`, but the words agree with the rows")
-            failed += len(new) + len(stale)
+            unread = [pair for pair in weak if pair not in bible.get("thin", {})]
+            settled = sorted(set(bible.get("thin", {})) - set(weak))
+            for pair in unread:
+                print(f"  {pair}: hardly a word of it is there")
+            for pair in settled:
+                print(f"  {pair}: under `thin`, but its words are there")
+            failed += len(new) + len(stale) + len(unread) + len(settled)
     return 1 if failed else 0
 
 
@@ -407,8 +437,22 @@ def outputs(bibles):
             swift.append(f"                {first}, {last}, {there},\n")
         dart.append("  ],\n")
         swift.append("            ]\n")
-    dart.append("};\n")
-    swift.append("        default:\n            return nil\n        }\n    }\n}\n")
+    dart.append("};\n\n"
+                "/// How many verses each chapter of the King James has, Genesis 1 to\n"
+                "/// Revelation 22.\n"
+                "const List<int> _kingJamesLengths = [\n")
+    swift.append("        default:\n            return nil\n        }\n    }\n\n"
+                 "    /// How many verses each chapter of the King James has, Genesis 1 to\n"
+                 "    /// Revelation 22.\n"
+                 "    static let kingJamesLengths: [Int] = [\n")
+    length = Counter(key // 1000 for key in kjv)
+    for book in range(1, len(BOOKS) + 1):
+        line = ", ".join(str(length[chapter]) for chapter in sorted(length) if chapter // 1000 == book)
+        for text in textwrap.wrap(line, 72):
+            dart.append(f"  {text}{',' * (not text.endswith(','))}\n")
+            swift.append(f"        {text}{',' * (not text.endswith(','))}\n")
+    dart.append("];\n")
+    swift.append("    ]\n}\n")
     return {DART_OUT: "".join(dart), SWIFT_OUT: "".join(swift)}
 
 

@@ -335,7 +335,8 @@ class ScriptureIndex {
       if (chapter == null) continue;
       final verses = reference.versesInFirstChapter!;
       final words = _words(scriptureVerseLines(
-          chapter['content'] as String, verses.first, verses.last));
+          chapter['content'] as String, verses.first, verses.last,
+          lettered: true));
       if (words.isEmpty) continue;
       found.add(RelatedVerse(reference, chapter['id'] as int, words));
     }

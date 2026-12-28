@@ -147,12 +147,6 @@ class ScriptureReference {
   /// "Romans 3", "Song of Solomon 2", "Jude 1".
   String get chapterTitle => '${book.name} $chapter';
 
-  /// The same place where its chapter counts [verses] more verses before it.
-  ScriptureReference shifted(int verses) => ScriptureReference(book, chapter,
-      verse: verse == null ? null : verse! + verses,
-      endChapter: endChapter,
-      endVerse: endVerse == null ? null : endVerse! + verses);
-
   /// The verses to mark in the first chapter, first and last; null for a
   /// whole chapter. A run into a later chapter marks to the end of the
   /// first ([last] null).
@@ -392,26 +386,23 @@ const String kjvSourceSlug = 'the-holy-bible-king-james-version';
 /// conclude…"), joined by newlines. Empty when the chapter has none of them.
 ///
 /// A line's verse is the run of ASCII digits it starts with, after any
-/// spaces or tabs, when a full stop follows. A line with no such number, like
-/// the Septuagint's extra verses ("4a. I will pay…"), belongs to the verse
-/// before it, as it does on the page. The Apple app's
-/// `ScripturePassage.verseLines` reads lines the same way.
-String scriptureVerseLines(String content, int first, int? last) {
+/// spaces or tabs, when a full stop follows. A line with a letter, one of the
+/// Septuagint's extra verses ("2a. Then Joshua built…"), isn't in what is
+/// cited, unless [lettered] asks for the lines after each verse too. The Apple
+/// app's `ScripturePassage.verseLines` reads lines the same way.
+String scriptureVerseLines(String content, int first, int? last,
+    {bool lettered = false}) {
   final kept = <String>[];
   int? verse;
   for (final line in content.split('\n')) {
     if (line.trim().isEmpty) continue;
-    verse = _verseNumber(line) ?? verse;
+    verse = _verseNumber(line) ?? (lettered ? verse : null);
     if (verse == null || verse < first) continue;
     if (last != null && verse > last) continue;
     kept.add(line);
   }
   return kept.join('\n');
 }
-
-/// How many numbered verses a chapter's [content] has.
-int scriptureVerseCount(String content) =>
-    content.split('\n').where((line) => _verseNumber(line) != null).length;
 
 int? _verseNumber(String line) {
   var i = 0;

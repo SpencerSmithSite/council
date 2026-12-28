@@ -317,6 +317,20 @@
       "sequence": 3,
       "title": "Psalms 113",
       "content": "8. Who turned the rock into pools of water.\n9. Not to us, O Lord, not to us."
+    },
+    {
+      "id": 31,
+      "source": 7,
+      "sequence": 12,
+      "title": "The Stranger",
+      "content": "Kept by the Lord (Psalm 146:9)."
+    },
+    {
+      "id": 134,
+      "source": 13,
+      "sequence": 4,
+      "title": "Joshua 9",
+      "content": "2. They came all together to make war.\n2a. Then Joshua built an altar to the Lord."
     }
   ],
   "refs": [
@@ -551,6 +565,14 @@
       1,
       30,
       0
+    ],
+    [
+      19146,
+      9,
+      9,
+      1,
+      31,
+      17
     ]
   ],
   "links": [
@@ -691,6 +713,12 @@
       0,
       19023001,
       19023001
+    ],
+    [
+      1001002,
+      0,
+      6008030,
+      6008035
     ]
   ],
   "titles": [
@@ -1485,6 +1513,33 @@
           "excerpt": "Rom. iii. 28."
         }
       ]
+    },
+    {
+      "key": [
+        19,
+        145,
+        8
+      ],
+      "numbers": "the-septuagint-brenton-s-english-translation",
+      "expected": [
+        {
+          "group": "others",
+          "source": 7,
+          "title": "Sermons",
+          "author": "Jonathan Edwards",
+          "sections": [
+            [
+              31,
+              9,
+              9,
+              17
+            ]
+          ],
+          "best": 31,
+          "bestTitle": "The Stranger",
+          "excerpt": "Kept by the Lord (Psalm 146:9)."
+        }
+      ]
     }
   ],
   "related": [
@@ -1720,6 +1775,22 @@
       "bible": 12,
       "numbers": "the-holy-bible-douay-rheims-challoner-revision",
       "expected": []
+    },
+    {
+      "key": [
+        1,
+        1,
+        2
+      ],
+      "bible": 13,
+      "numbers": "the-septuagint-brenton-s-english-translation",
+      "expected": [
+        {
+          "reference": "Joshua 9:2",
+          "unit": 134,
+          "words": "They came all together to make war. Then Joshua built an altar to the Lord."
+        }
+      ]
     }
   ]
 }

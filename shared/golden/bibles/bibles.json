@@ -249,6 +249,42 @@
    "content": "20. Surely the mountains bring him forth food, where all the beasts of the field play.\n21. He lieth under the shady trees, in the covert of the reed, and fens."
   },
   {
+   "id": 1030,
+   "source": 970,
+   "title": "Psalms 4",
+   "content": "1. Hear me when I call, O God of my righteousness: thou hast enlarged me when I was in distress; have mercy upon me, and hear my prayer.\n2. O ye sons of men, how long will ye turn my glory into shame? how long will ye love vanity, and seek after leasing? Selah.\n3. But know that the LORD hath set apart him that is godly for himself: the LORD will hear when I call unto him.\n4. Stand in awe, and sin not: commune with your own heart upon your bed, and be still. Selah.\n5. Offer the sacrifices of righteousness, and put your trust in the LORD.\n6. There be many that say, Who will shew us any good? LORD, lift thou up the light of thy countenance upon us.\n7. Thou hast put gladness in my heart, more than in the time that their corn and their wine increased.\n8. I will both lay me down in peace, and sleep: for thou, LORD, only makest me dwell in safety."
+  },
+  {
+   "id": 1031,
+   "source": 1102,
+   "title": "Psalms 4",
+   "content": "1. Unto the end, in verses. A psalm for David.\n2. When I called upon him, the God of my justice heard me: when I was in distress, thou hast enlarged me. Have mercy on me: and hear my prayer.\n3. O ye sons of men, how long will you be dull of heart? why do you love vanity, and seek after lying?\n4. Know ye also that the Lord hath made his holy one wonderful: the Lord will hear me when I shall cry unto him.\n5. Be angry, and sin not: the things you say in your hearts, be sorry for them upon your beds.\n6. Offer up the sacrifice of justice, and trust in the Lord: many say, Who sheweth us good things?\n7. The light of thy countenance O Lord, is signed upon us: thou hast given gladness in my heart.\n8. By the fruit of their corn, their wine and oil, they are multiplied.\n9. In peace in the selfsame I will sleep, and I will rest:\n10. For thou, O Lord, singularly hast settled me in hope."
+  },
+  {
+   "id": 1032,
+   "source": 1103,
+   "title": "Psalms 4",
+   "content": "1. For the end, a Song of David among the Psalms.\n2. When I called upon him, the God of my righteousness heard me: thou hast made room for me in tribulation; pity me, and hearken to my prayer.\n3. O ye sons of men, how long will ye be slow of heart? wherefore do ye love vanity, and seek falsehood? Pause.\n4. But know ye that the Lord has done wondrous things for his holy one: the Lord will hear me when I cry to him.\n5. Be ye angry, and sin not; feel compunction upon your beds for what ye say in your hearts. Pause.\n6. Offer the sacrifice of righteousness, and trust in the Lord.\n7. Many say, Who will shew us good things? the light of thy countenance, O Lord, has been manifested towards us.\n8. Thou hast put gladness into my heart: they have been satisfied with the fruit of their corn and wine and oil.\n9. I will both lie down in peace and sleep: for thou, Lord, only hast caused me to dwell securely."
+  },
+  {
+   "id": 1033,
+   "source": 970,
+   "title": "Psalms 117",
+   "content": "1. O praise the LORD, all ye nations: praise him, all ye people.\n2. For his merciful kindness is great toward us: and the truth of the LORD endureth for ever. Praise ye the LORD."
+  },
+  {
+   "id": 1034,
+   "source": 1102,
+   "title": "Psalms 116",
+   "content": "1. O praise the Lord, all ye nations: praise him, all ye people.\n2. For his mercy is confirmed upon us: and the truth of the Lord remaineth for ever."
+  },
+  {
+   "id": 1035,
+   "source": 1103,
+   "title": "Joshua 9",
+   "content": "2. they came all together at the same time to make war against Joshua and Israel.\n2a. Then Joshua built an altar to the Lord God of Israel in mount Gæbal,\n2b. as Moses the servant of the Lord commanded the children of Israel, as it is written in the law of Moses, an altar of unhewn stones, on which iron had not been lifted up; and he offered there whole-burnt-offerings to the Lord, and a peace-offering."
+  },
+  {
    "id": 1,
    "source": 5,
    "title": "Of faith",
@@ -1029,7 +1065,7 @@
      {
       "unit": 1023,
       "reference": "Psalm 50:3",
-      "verses": "2. When Nathan the prophet came to him after he had sinned with Bethsabee.\n3. Have mercy on me, O God, according to thy great mercy. And according to the multitude of thy tender mercies blot out my iniquity.\n4. Wash me yet more from my iniquity, and cleanse me from my sin."
+      "verses": "3. Have mercy on me, O God, according to thy great mercy. And according to the multitude of thy tender mercies blot out my iniquity."
      }
     ],
     "lacking": ""
@@ -1098,7 +1134,7 @@
      {
       "unit": 1025,
       "reference": "Psalm 115:3",
-      "verses": "2. I said in my excess: Every man is a liar.\n3. What shall I render to the Lord, for all the things he hath rendered unto me?\n4. I will take the chalice of salvation; and I will call upon the name of the Lord."
+      "verses": "3. What shall I render to the Lord, for all the things he hath rendered unto me?"
      }
     ],
     "lacking": ""
@@ -1130,12 +1166,12 @@
      {
       "unit": 1024,
       "reference": "Psalm 114:8–9",
-      "verses": "7. Turn, O my soul, into thy rest: for the Lord hath been bountiful to thee.\n8. For he hath delivered my soul from death: my eyes from tears, my feet from falling.\n9. I will please the Lord in the land of the living."
+      "verses": "8. For he hath delivered my soul from death: my eyes from tears, my feet from falling.\n9. I will please the Lord in the land of the living."
      },
      {
       "unit": 1025,
       "reference": "Psalm 115:1–3",
-      "verses": "1. I have believed, therefore have I spoken; but I have been humbled exceedingly.\n2. I said in my excess: Every man is a liar.\n3. What shall I render to the Lord, for all the things he hath rendered unto me?\n4. I will take the chalice of salvation; and I will call upon the name of the Lord."
+      "verses": "1. I have believed, therefore have I spoken; but I have been humbled exceedingly.\n2. I said in my excess: Every man is a liar.\n3. What shall I render to the Lord, for all the things he hath rendered unto me?"
      }
     ],
     "lacking": ""
@@ -1197,7 +1233,7 @@
      {
       "unit": 1026,
       "reference": "Psalm 21:2",
-      "verses": "1. For the end, concerning the morning aid, a Psalm of David.\n2. O God, my God, attend to me: why hast thou forsaken me? the account of my transgressions is far from my salvation.\n3. O my God, I will cry to thee by day, but thou wilt not hear: and by night, and it shall not be accounted for folly to me."
+      "verses": "2. O God, my God, attend to me: why hast thou forsaken me? the account of my transgressions is far from my salvation."
      }
     ],
     "lacking": ""
@@ -2848,6 +2884,141 @@
     ],
     "lacking": ""
    }
+  },
+  {
+   "query": "Compare Psalm 4:6 in the King James, the Douay-Rheims and the Septuagint",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970,
+     1102,
+     1103
+    ],
+    "sourceIds": [
+     970,
+     1102,
+     1103
+    ],
+    "words": [
+     "Compare",
+     "Psalm"
+    ],
+    "passages": [
+     {
+      "unit": 1030,
+      "reference": "Psalm 4:6",
+      "verses": "6. There be many that say, Who will shew us any good? LORD, lift thou up the light of thy countenance upon us."
+     },
+     {
+      "unit": 1031,
+      "reference": "Psalm 4:6–7",
+      "verses": "6. Offer up the sacrifice of justice, and trust in the Lord: many say, Who sheweth us good things?\n7. The light of thy countenance O Lord, is signed upon us: thou hast given gladness in my heart."
+     },
+     {
+      "unit": 1032,
+      "reference": "Psalm 4:7",
+      "verses": "7. Many say, Who will shew us good things? the light of thy countenance, O Lord, has been manifested towards us."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Compare Psalm 4:7 in the King James and the Douay-Rheims",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970,
+     1102
+    ],
+    "sourceIds": [
+     970,
+     1102
+    ],
+    "words": [
+     "Compare",
+     "Psalm"
+    ],
+    "passages": [
+     {
+      "unit": 1030,
+      "reference": "Psalm 4:7",
+      "verses": "7. Thou hast put gladness in my heart, more than in the time that their corn and their wine increased."
+     },
+     {
+      "unit": 1031,
+      "reference": "Psalm 4:7–8",
+      "verses": "7. The light of thy countenance O Lord, is signed upon us: thou hast given gladness in my heart.\n8. By the fruit of their corn, their wine and oil, they are multiplied."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Compare Psalm 116:8-117:1 in the King James and the Douay-Rheims",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970,
+     1102
+    ],
+    "sourceIds": [
+     970,
+     1102
+    ],
+    "words": [
+     "Compare",
+     "Psalm",
+     "116",
+     "117"
+    ],
+    "passages": [
+     {
+      "unit": 1019,
+      "reference": "Psalms 116:8–117:1",
+      "verses": "8. For thou hast delivered my soul from death, mine eyes from tears, and my feet from falling.\n9. I will walk before the LORD in the land of the living.\n10. I believed, therefore have I spoken: I was greatly afflicted:\n11. I said in my haste, All men are liars.\n12. What shall I render unto the LORD for all his benefits toward me?\n13. I will take the cup of salvation, and call upon the name of the LORD.\n14. I will pay my vows unto the LORD now in the presence of all his people.\n15. Precious in the sight of the LORD is the death of his saints.\n16. O LORD, truly I am thy servant; I am thy servant, and the son of thine handmaid: thou hast loosed my bonds.\n17. I will offer to thee the sacrifice of thanksgiving, and will call upon the name of the LORD.\n18. I will pay my vows unto the LORD now in the presence of all his people.\n19. In the courts of the LORD’s house, in the midst of thee, O Jerusalem. Praise ye the LORD."
+     },
+     {
+      "unit": 1024,
+      "reference": "Psalm 114:8–9",
+      "verses": "8. For he hath delivered my soul from death: my eyes from tears, my feet from falling.\n9. I will please the Lord in the land of the living."
+     },
+     {
+      "unit": 1025,
+      "reference": "Psalm 115:1–10",
+      "verses": "1. I have believed, therefore have I spoken; but I have been humbled exceedingly.\n2. I said in my excess: Every man is a liar.\n3. What shall I render to the Lord, for all the things he hath rendered unto me?\n4. I will take the chalice of salvation; and I will call upon the name of the Lord.\n5. I will pay my vows to the Lord before all his people:\n6. Precious in the sight of the Lord is the death of his saints.\n7. O Lord, for I am thy servant: I am thy servant, and the son of thy handmaid. Thou hast broken my bonds:\n8. I will sacrifice to thee the sacrifice of praise, and I will call upon the name of the Lord.\n9. I will pay my vows to the Lord in the sight of all his people:\n10. In the courts of the house of the Lord, in the midst of thee, O Jerusalem."
+     },
+     {
+      "unit": 1034,
+      "reference": "Psalm 116:1",
+      "verses": "1. O praise the Lord, all ye nations: praise him, all ye people."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What does Joshua 9:2 say in the Septuagint?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Joshua"
+    ],
+    "passages": [
+     {
+      "unit": 1035,
+      "reference": "Joshua 9:2",
+      "verses": "2. they came all together at the same time to make war against Joshua and Israel."
+     }
+    ],
+    "lacking": ""
+   }
   }
  ],
  "search": [
@@ -3033,6 +3204,15 @@
     "unit": 1001,
     "reference": "Romans 3:28",
     "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+   }
+  },
+  {
+   "text": "Joshua 9:2 Septuagint",
+   "within": null,
+   "expected": {
+    "unit": 1035,
+    "reference": "Joshua 9:2",
+    "verses": "2. they came all together at the same time to make war against Joshua and Israel."
    }
   }
  ],

@@ -11,7 +11,6 @@ import 'search/library_scope.dart';
 import 'search/semantic_search.dart';
 import 'search/search_spelling.dart';
 import 'search/spelling_index.dart';
-import 'psalm_numbering.dart';
 import 'packs/pack_service.dart';
 import 'scripture_reference.dart';
 import 'verse_numbers.dart';
@@ -1054,34 +1053,17 @@ class DatabaseService {
   }
 
   /// A King James [reference] in a Bible that numbers the Psalms as the Greek
-  /// does. Its verses come with the one before and the one after, because a
-  /// few psalms also divide their verses differently.
+  /// does: the verses that have its words, by the table that the verse sheet
+  /// uses, and one passage for each psalm they are in.
   Future<List<ScripturePassage>> _greekPassages(
       ScriptureReference reference, String slug) async {
+    final numbers =
+        reference.book.name == 'Psalms' ? VerseNumbers.of(slug) : null;
     final found = <ScripturePassage>[];
-    for (final psalm in GreekPsalm.of(reference)) {
-      final there = psalm.reference;
+    for (final there in numbers?.passagesHere(reference) ?? [reference]) {
       final row = await _chapter(slug, there.chapterTitle);
-      if (row == null) continue;
-      final content = row['content'] as String? ?? '';
-      final verses = there.versesInFirstChapter;
-      if (verses == null || there.book.name != 'Psalms') {
-        final passage = _passageOf(there, row);
-        if (passage != null) found.add(passage);
-        continue;
-      }
-      var shift = psalm.shift;
-      if (shift == null) {
-        final here = await _chapter(kjvSourceSlug, reference.chapterTitle);
-        shift = scriptureVerseCount(content) -
-            scriptureVerseCount(here?['content'] as String? ?? '');
-      }
-      final last = verses.last;
-      final lines = scriptureVerseLines(content, verses.first + shift - 1,
-          last == null ? null : last + shift + 1);
-      if (lines.isNotEmpty) {
-        found.add(ScripturePassage(there.shifted(shift), row, lines));
-      }
+      final passage = row == null ? null : _passageOf(there, row);
+      if (passage != null) found.add(passage);
     }
     return found;
   }

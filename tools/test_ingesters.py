@@ -16,10 +16,12 @@ Each case here is one that was actually got wrong, and the comment says how.
 import gzip
 import hashlib
 import json
+import math
 import re
 import sqlite3
 import sys
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -1961,6 +1963,8 @@ def test_verse_numbers():
              "Psalms 147:12", "Praise the LORD, O Jerusalem"),
             ("douay-rheims-challoner-revision", "Daniel 3:91", "Nabuchodonosor", "Daniel 3:24",
              "Nebuchadnezzar"),
+            ("douay-rheims-challoner-revision", "Genesis 8:16", "Go out of the ark", "Genesis 8:16",
+             "Go forth of the ark"),
             (SEPTUAGINT, "Psalms 22:1", "tends me as a shepherd", "Psalms 23:1",
              "The LORD is my shepherd"),
             (SEPTUAGINT, "Psalms 113:9", "Not to us, O Lord", "Psalms 115:1", "Not unto us, O LORD"),
@@ -2006,6 +2010,14 @@ def test_verse_numbers():
     check("a title is verse 0, and a verse may be nowhere",
           [verse_numbers.king_james(table, verse_numbers.span(v)[0])
            for v in ("Psalms 50:1", "Psalms 50:2", "Daniel 3:24")], [[19051000], [19051000], []])
+    # A verse too many in a row is seen by itself: the comparison by runs can't.
+    seen = Counter(s for text in kjv.values() for s in set(verse_numbers.stems(text)))
+    size = lambda words: sum(math.log(len(kjv) / seen[s]) if s in seen else 9.0 for s in words)
+    extra = {"slug": "x", "rows": ["Psalms 22:1 = Psalms 23:1, Psalms 23:6"]}
+    check("a row with a verse too many is seen",
+          verse_numbers.thin(extra, {19022001: verse_numbers.stems("The Lord ruleth me: and I shall want nothing.")},
+                             {k: verse_numbers.stems(kjv[k]) for k in (19023001, 19023006)}, size),
+          ["Psalms 22:1 = Psalms 23:6"])
     check("a lettered line is part of the verse before it",
           "Then Joshua built an altar" in texts[SEPTUAGINT][verse_numbers.span("Joshua 9:2")[0]], True)
 

@@ -17,6 +17,13 @@ import 'scripture_reference.dart';
 
 part 'verse_numbers.g.dart';
 
+/// The Bibles that number most of the Psalms as the Greek and Latin do, one
+/// lower than the King James, by slug.
+const Set<String> greekNumberedBibles = {
+  'the-holy-bible-douay-rheims-challoner-revision',
+  'the-septuagint-brenton-s-english-translation',
+};
+
 class VerseNumbers {
   /// (first, last, the King James verse the first one is), as
   /// [VerseKey.verseKey]s. A verse in more than one row is all of them; a
@@ -63,81 +70,143 @@ class VerseNumbers {
   }
 
   /// The verses of this Bible with the words of the King James's [verse], in
-  /// order. Empty when it has none.
+  /// order. Empty when it has none, or there is no such verse.
   List<VerseKey> fromKingJames(VerseKey verse) {
     final key = verse.verseKey;
     final found = [
       for (final (first, last, there) in _rows)
         if (there > 0 && key >= there && key <= there + last - first)
           first + key - there,
-      if (!_rows.any((r) => key >= r.$1 && key <= r.$2)) key,
+      if (_inKingJames(key) && !_rows.any((r) => key >= r.$1 && key <= r.$2))
+        key,
     ]..sort();
     return [for (final k in found) VerseKey.at(k)];
   }
 
   /// Where this Bible has the King James's [reference], or null when it has
-  /// none of it. A run whose verses have moved apart is where it begins.
+  /// none of it. Verses that have moved apart are where they begin.
   ScriptureReference? referenceHere(ScriptureReference reference) {
     final verse = reference.verse;
     if (_rows.isEmpty || verse == null) return reference;
-    final book =
-        bibleBooks.indexWhere((b) => b.name == reference.book.name) + 1;
-    final crosses = reference.endChapter != null;
-    final last = VerseKey(book, reference.endChapter ?? reference.chapter,
-        reference.endVerse ?? verse);
-    final here = [
-      if (crosses) ...[
-        ...fromKingJames(VerseKey(book, reference.chapter, verse)),
-        ...fromKingJames(last),
-      ] else
-        for (var v = verse; v <= last.verse; v++)
-          ...fromKingJames(VerseKey(book, reference.chapter, v)),
-    ];
+    final here = _versesHere(reference);
     if (here.isEmpty) return null;
-    final chapter = here.first.chapter;
-    final verses = {
-      for (final v in here)
-        if (v.chapter == chapter) v.verse,
-    };
-    // The verses on either side that are in the run too, or that this Bible
-    // skips or adds.
-    var from = here.first.verse, to = from;
-    bool joins(int v, bool Function(int) inside) => crosses
-        ? verses.any(inside)
-        : verses.contains(v) ||
-            _isExtra(book, chapter, v) && verses.any(inside);
-    while (joins(from - 1, (v) => v < from)) {
-      from--;
+    final (from, to) = _run(here.first, here);
+    var end = to;
+    // It goes on into the next chapter: a psalm that is two here.
+    while (_beside(end, 1) == null) {
+      final next = _beside((end ~/ 1000 + 1) * 1000, 1);
+      if (next == null || !here.contains(next)) break;
+      end = _run(next, here).$2;
     }
-    while (joins(to + 1, (v) => v > to)) {
-      to++;
-    }
-    // It goes on into the next chapter, or into the two halves here of a psalm
-    // there. A verse that is only found again further on isn't a run.
-    final ends = fromKingJames(last);
-    final next = chapter +
-        1 +
-        (reference.endChapter ?? reference.chapter) -
-        reference.chapter;
-    if (ends.isNotEmpty &&
-        ends.last.chapter > chapter &&
-        ends.last.chapter <= next &&
-        (crosses ||
-            here.any((v) => v.chapter == ends.last.chapter && v.verse == 1))) {
-      return ScriptureReference(reference.book, chapter,
-          verse: from,
-          endChapter: ends.last.chapter,
-          endVerse: ends.last.verse);
-    }
-    return ScriptureReference(reference.book, chapter,
-        verse: from, endVerse: to == from ? null : to);
+    final last = VerseKey.at(end);
+    return _within(reference.book, from, to,
+        endChapter: end == to ? null : last.chapter, endVerse: last.verse);
   }
 
-  /// Whether nothing in the King James is this verse: a number that this Bible
-  /// skips, or a verse of its own.
-  bool _isExtra(int book, int chapter, int verse) {
-    final key = VerseKey(book, chapter, verse).verseKey;
-    return _rows.any((r) => r.$3 <= 0 && key >= r.$1 && key <= r.$2);
+  /// Everywhere this Bible has the King James's [reference], in order, each
+  /// place within one chapter: Psalm 116:8-12 is 114:8-9 and 115:1-3 in the
+  /// Greek numbering, and the whole psalm is those two.
+  List<ScriptureReference> passagesHere(ScriptureReference reference) {
+    final here = _versesHere(reference);
+    if (reference.verse == null) {
+      return [
+        for (final chapter in {for (final k in here) k ~/ 1000 % 1000})
+          ScriptureReference(reference.book, chapter),
+      ];
+    }
+    final found = <ScriptureReference>[];
+    final left = {...here};
+    while (left.isNotEmpty) {
+      final (from, to) = _run(left.first, here);
+      left.removeWhere((k) => k >= from && k <= to);
+      found.add(_within(reference.book, from, to));
+    }
+    return found;
+  }
+
+  static ScriptureReference _within(BibleBook book, int from, int to,
+      {int? endChapter, int? endVerse}) {
+    final first = VerseKey.at(from), last = VerseKey.at(to);
+    return ScriptureReference(book, first.chapter,
+        verse: first.verse,
+        endChapter: endChapter,
+        endVerse: endChapter != null
+            ? endVerse
+            : to == from
+                ? null
+                : last.verse);
+  }
+
+  /// This Bible's verses with any of the King James's [reference], in the King
+  /// James's order.
+  Set<int> _versesHere(ScriptureReference reference) {
+    final book =
+        bibleBooks.indexWhere((b) => b.name == reference.book.name) + 1;
+    final chapter = reference.chapter, endChapter = reference.endChapter;
+    final first = reference.verse ?? 1;
+    return {
+      for (var c = chapter; c <= (endChapter ?? chapter); c++)
+        for (var v = c == chapter ? first : 1;
+            v <=
+                (c < (endChapter ?? chapter) || reference.verse == null
+                    ? _kingJamesLength(book, c)
+                    : reference.endVerse ?? first);
+            v++)
+          for (final k in fromKingJames(VerseKey(book, c, v))) k.verseKey,
+    };
+  }
+
+  /// The verses around [key] that follow on from it in [verses], within its
+  /// chapter.
+  (int, int) _run(int key, Set<int> verses) {
+    var from = key, to = key;
+    for (int? k = key; k != null && verses.contains(k); k = _beside(k, -1)) {
+      from = k;
+    }
+    for (int? k = key; k != null && verses.contains(k); k = _beside(k, 1)) {
+      to = k;
+    }
+    return (from, to);
+  }
+
+  /// The verse of this Bible after [key] in its chapter, or before it where
+  /// [step] is -1, passing over the numbers that it skips and those that are no
+  /// King James verse. Null at the chapter's end.
+  int? _beside(int key, int step) {
+    final chapter = key ~/ 1000;
+    var last = _kingJamesLength(chapter ~/ 1000, chapter % 1000);
+    for (final (_, end, there) in _rows) {
+      if (there > 0 && end ~/ 1000 == chapter && end % 1000 > last) {
+        last = end % 1000;
+      }
+    }
+    for (var k = key + step; k % 1000 >= 1 && k % 1000 <= last; k += step) {
+      if (k ~/ 1000 != chapter) return null;
+      final found = [
+        for (final (first, end, there) in _rows)
+          if (k >= first && k <= end) there <= 0 ? 0 : there + k - first,
+      ];
+      if (found.isEmpty ? _inKingJames(k) : found.any((t) => t % 1000 > 0)) {
+        return k;
+      }
+    }
+    return null;
+  }
+
+  static bool _inKingJames(int key) =>
+      key % 1000 >= 1 &&
+      key % 1000 <= _kingJamesLength(key ~/ 1000000, key ~/ 1000 % 1000);
+
+  /// How many verses a chapter of the King James has, 0 where it hasn't got
+  /// the chapter.
+  static int _kingJamesLength(int book, int chapter) {
+    if (book < 1 || book > bibleBooks.length) return 0;
+    if (chapter < 1 || chapter > bibleBooks[book - 1].chapters) return 0;
+    var at = chapter - 1;
+    for (var b = 0; b < book - 1; b++) {
+      at += bibleBooks[b].chapters;
+    }
+    return _kingJamesLengths[at];
   }
 
   /// What the King James calls [verse], where that isn't just the same number:

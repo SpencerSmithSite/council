@@ -23,6 +23,13 @@ public struct VerseNumbers: Sendable, Hashable {
         let kingJames: Int
     }
 
+    /// The Bibles that number most of the Psalms as the Greek and Latin do, one
+    /// lower than the King James, by slug.
+    static let greekNumbered: Set<String> = [
+        "the-holy-bible-douay-rheims-challoner-revision",
+        "the-septuagint-brenton-s-english-translation",
+    ]
+
     private let rows: [Row]
 
     private init(rows: [Row]) {
@@ -63,67 +70,121 @@ public struct VerseNumbers: Sendable, Hashable {
     }
 
     /// The verses of this Bible with the words of the King James's `verse`, in
-    /// order. Empty when it has none.
+    /// order. Empty when it has none, or there is no such verse.
     public func fromKingJames(_ verse: VerseKey) -> [VerseKey] {
         let key = verse.verseKey
         var found = rows
             .filter { $0.kingJames > 0 && key >= $0.kingJames && key <= $0.kingJames + $0.last - $0.first }
             .map { $0.first + key - $0.kingJames }
-        if !rows.contains(where: { key >= $0.first && key <= $0.last }) { found.append(key) }
+        if Self.isInKingJames(key), !rows.contains(where: { key >= $0.first && key <= $0.last }) { found.append(key) }
         return found.sorted().map(VerseKey.init(key:))
     }
 
     /// Where this Bible has the King James's `reference`, or nil when it has
-    /// none of it. A run whose verses have moved apart is where it begins.
+    /// none of it. Verses that have moved apart are where they begin.
     public func referenceHere(_ reference: ScriptureReference) -> ScriptureReference? {
-        guard !rows.isEmpty, let verse = reference.verse,
-              let index = BibleBook.all.firstIndex(where: { $0.name == reference.book.name })
-        else { return reference }
-        let book = index + 1
-        let crosses = reference.endChapter != nil
-        let endChapter = reference.endChapter ?? reference.chapter
-        let last = VerseKey(book: book, chapter: endChapter, verse: reference.endVerse ?? verse)
-        let ends = fromKingJames(last)
-        let here: [VerseKey] = if crosses {
-            fromKingJames(VerseKey(book: book, chapter: reference.chapter, verse: verse)) + ends
-        } else if last.verse >= verse {
-            (verse...last.verse).flatMap {
-                fromKingJames(VerseKey(book: book, chapter: reference.chapter, verse: $0))
-            }
-        } else {
-            []
-        }
+        if rows.isEmpty || reference.verse == nil { return reference }
+        let here = versesHere(reference)
         guard let start = here.first else { return nil }
-        let chapter = start.chapter
-        let verses = Set(here.filter { $0.chapter == chapter }.map(\.verse))
-        // The verses on either side that are in the run too, or that this
-        // Bible skips or adds.
-        func joins(_ verse: Int, _ inside: (Int) -> Bool) -> Bool {
-            if crosses { return verses.contains(where: inside) }
-            return verses.contains(verse)
-                || isExtra(VerseKey(book: book, chapter: chapter, verse: verse)) && verses.contains(where: inside)
+        let all = Set(here)
+        let first = run(around: start, in: all)
+        var end = first.upperBound
+        // It goes on into the next chapter: a psalm that is two here.
+        while verse(beside: end, step: 1) == nil,
+              let next = verse(beside: (end / 1000 + 1) * 1000, step: 1), all.contains(next) {
+            end = run(around: next, in: all).upperBound
         }
-        var from = start.verse
-        var to = from
-        while joins(from - 1, { $0 < from }) { from -= 1 }
-        while joins(to + 1, { $0 > to }) { to += 1 }
-        // It goes on into the next chapter, or into the two halves here of a
-        // psalm there. A verse that is only found again further on isn't a run.
-        let next = chapter + 1 + endChapter - reference.chapter
-        if let end = ends.last, end.chapter > chapter, end.chapter <= next,
-           crosses || here.contains(where: { $0.chapter == end.chapter && $0.verse == 1 }) {
-            return ScriptureReference(book: reference.book, chapter: chapter, verse: from,
-                                      endChapter: end.chapter, endVerse: end.verse)
-        }
-        return ScriptureReference(book: reference.book, chapter: chapter, verse: from,
-                                  endVerse: to == from ? nil : to)
+        let from = VerseKey(key: first.lowerBound), to = VerseKey(key: end)
+        if end == first.upperBound { return Self.within(reference.book, first) }
+        return ScriptureReference(book: reference.book, chapter: from.chapter, verse: from.verse,
+                                  endChapter: to.chapter, endVerse: to.verse)
     }
 
-    /// Whether nothing in the King James is this verse: a number that this
-    /// Bible skips, or a verse of its own.
-    private func isExtra(_ verse: VerseKey) -> Bool {
-        let key = verse.verseKey
-        return rows.contains { $0.kingJames <= 0 && key >= $0.first && key <= $0.last }
+    /// Everywhere this Bible has the King James's `reference`, in order, each
+    /// place within one chapter: Psalm 116:8-12 is 114:8-9 and 115:1-3 in the
+    /// Greek numbering, and the whole psalm is those two.
+    func passagesHere(_ reference: ScriptureReference) -> [ScriptureReference] {
+        let here = versesHere(reference)
+        if reference.verse == nil {
+            var chapters: [Int] = []
+            for key in here where !chapters.contains(key / 1000 % 1000) { chapters.append(key / 1000 % 1000) }
+            return chapters.map { ScriptureReference(book: reference.book, chapter: $0) }
+        }
+        let all = Set(here)
+        var runs: [ClosedRange<Int>] = []
+        for key in here where !runs.contains(where: { $0.contains(key) }) {
+            runs.append(run(around: key, in: all))
+        }
+        return runs.map { Self.within(reference.book, $0) }
+    }
+
+    private static func within(_ book: BibleBook, _ run: ClosedRange<Int>) -> ScriptureReference {
+        ScriptureReference(book: book, chapter: run.lowerBound / 1000 % 1000, verse: run.lowerBound % 1000,
+                           endVerse: run.count == 1 ? nil : run.upperBound % 1000)
+    }
+
+    /// This Bible's verses with any of the King James's `reference`, as
+    /// `VerseKey.verseKey`s in the King James's order. A verse can be there
+    /// more than once.
+    private func versesHere(_ reference: ScriptureReference) -> [Int] {
+        guard let index = BibleBook.all.firstIndex(where: { $0.name == reference.book.name }) else { return [] }
+        let endChapter = max(reference.endChapter ?? reference.chapter, reference.chapter)
+        let first = reference.verse ?? 1
+        var found: [Int] = []
+        for chapter in reference.chapter...endChapter {
+            let whole = chapter < endChapter || reference.verse == nil
+            let from = chapter == reference.chapter ? first : 1
+            let to = whole ? Self.kingJamesLength(book: index + 1, chapter: chapter) : reference.endVerse ?? first
+            guard from <= to else { continue }
+            for verse in from...to {
+                found += fromKingJames(VerseKey(book: index + 1, chapter: chapter, verse: verse)).map(\.verseKey)
+            }
+        }
+        return found
+    }
+
+    /// The verses around `key` that follow on from it in `verses`, within its
+    /// chapter.
+    private func run(around key: Int, in verses: Set<Int>) -> ClosedRange<Int> {
+        var from = key, to = key
+        while let before = verse(beside: from, step: -1), verses.contains(before) { from = before }
+        while let after = verse(beside: to, step: 1), verses.contains(after) { to = after }
+        return from...to
+    }
+
+    /// The verse of this Bible after `key` in its chapter, or before it where
+    /// `step` is -1, passing over the numbers that it skips and those that are
+    /// no King James verse. Nil at the chapter's end.
+    private func verse(beside key: Int, step: Int) -> Int? {
+        let chapter = key / 1000
+        var last = Self.kingJamesLength(book: chapter / 1000, chapter: chapter % 1000)
+        for row in rows where row.kingJames > 0 && row.last / 1000 == chapter {
+            last = max(last, row.last % 1000)
+        }
+        var number = key % 1000 + step
+        while number >= 1, number <= last {
+            let here = chapter * 1000 + number
+            let found = rows.filter { here >= $0.first && here <= $0.last }
+            let isVerse = found.isEmpty
+                ? Self.isInKingJames(here)
+                : found.contains { $0.kingJames > 0 && ($0.kingJames + here - $0.first) % 1000 > 0 }
+            if isVerse { return here }
+            number += step
+        }
+        return nil
+    }
+
+    private static func isInKingJames(_ key: Int) -> Bool {
+        key % 1000 >= 1 && key % 1000 <= kingJamesLength(book: key / 1_000_000, chapter: key / 1000 % 1000)
+    }
+
+    /// How many verses a chapter of the King James has, 0 where it hasn't got
+    /// the chapter.
+    private static func kingJamesLength(book: Int, chapter: Int) -> Int {
+        guard book >= 1, book <= BibleBook.all.count, chapter >= 1,
+              chapter <= BibleBook.all[book - 1].chapters else { return 0 }
+        let before = BibleBook.all[..<(book - 1)].reduce(0) { $0 + $1.chapters }
+        return kingJamesLengths[before + chapter - 1]
     }
 
     /// What the King James calls `verse`, where that isn't just the same

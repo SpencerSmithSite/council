@@ -31,7 +31,9 @@ The rules the expected lists show:
   title. Titles compare by UTF-16 code unit.
 - A verse that the King James hasn't got has neither works nor related verses,
   and a psalm's title has the works on the whole psalm.
-- A line with no number of its own ("21a. ...") belongs to the verse before it.
+- A line with a letter ("21a. ...") goes with the verse before it in a related
+  verse's words. In a passage that is cited it doesn't: Joshua 9:2 is verse 2
+  alone (`shared/golden/bibles`).
 - A verse with the words of two King James verses has the works and the related
   verses of both, the strongest of each first and none of them twice.
 

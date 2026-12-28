@@ -242,7 +242,7 @@ public struct ScriptureIndex: Sendable {
                 guard let chapter = chapters[reference.chapterTitle],
                       let verses = reference.versesInFirstChapter else { return nil }
                 let words = Self.words(ScripturePassage.verseLines(in: chapter.content, first: verses.first,
-                                                                   last: verses.last))
+                                                                   last: verses.last, lettered: true))
                 return words.isEmpty ? nil : RelatedVerse(reference: reference, unitID: chapter.id, words: words)
             }
         }

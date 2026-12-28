@@ -17,7 +17,7 @@ Bibles are source slugs.
 | `bibles` | Whether the verse sheet is `offered` in a work: only in a Bible whose every verse has been matched. |
 | `verses` | A Bible's verse, the `kingJames` verses it is, and how the sheet's second line writes them (`display`, null where the number is the same). |
 | `kingJames` | A King James verse, and the Bible's verses that have its words (`here`), none where it hasn't got them. |
-| `references` | A King James reference as it is written, and where the Bible has it (`here`, or null). |
+| `references` | A King James reference as it is written, where the Bible has it (`here`, or null), and every place in it that has any of it, chapter by chapter (`passages`). |
 
 The rules the fixture shows:
 
@@ -28,17 +28,15 @@ The rules the fixture shows:
   King James verse, and has no `display`.
 - A psalm's title that is a verse of its own is the King James's verse 0: "The
   title of Psalm 51". What treats the whole psalm is found by it.
-- A run goes on from where its first verse is, through the verses that are in it
-  and any between them that the Bible adds or skips. Where a part has moved away
-  (Romans 16:25-27 in the World English, 1 Kings in the Septuagint), the run is
-  what is left where it begins.
-- A run goes on into the next chapter where that chapter's first verse is in it:
-  Psalm 116 is Psalms 114 and 115 in the Greek numbering.
+- A run is walked verse by verse. It goes on from where its first verse is,
+  through the verses that follow on in this Bible, passing over any that it adds
+  or skips, and into the next chapter where that follows on too: Psalm 116 is
+  Psalms 114 and 115 in the Greek numbering. Where a part has moved away (Romans
+  16:25-27 in the World English, 1 Kings 6:37-7:1 in the Septuagint), the run is
+  what is left where it begins, and never the verses in between.
 
-Both test files also hold this table to the rule that Ask has for the Psalms
-(`psalm_numbering.dart`, `PsalmNumbering.swift`): the verses that Ask quotes for
-a psalm have to be the ones this table gives. Two halves of verses are not,
-Psalm 4:6 and 4:7 in the Douay-Rheims, and the tests name them.
+Ask uses the same table when it sets the Greek-numbered Bibles beside others, so
+there is one rule for the Psalms and not two (`shared/golden/bibles`).
 
 ## Regenerating and verifying
 
