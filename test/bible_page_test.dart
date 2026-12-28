@@ -213,6 +213,55 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('a verse that runs on into a block with others is still one stop',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    for (final id in [
+      'verse-begins-in-a-carried-line',
+      'mid-verse-paragraph'
+    ]) {
+      final lines = (chapter(id)['content'] as String).split('\n');
+      for (final width in [320.0, 380.0, 1024.0]) {
+        await open(tester, id, width: width);
+        final stops = <SemanticsNode>[];
+        void listen(SemanticsNode node) {
+          final data = node.getSemanticsData();
+          if (data.label.trim().isNotEmpty ||
+              data.hasAction(SemanticsAction.tap)) {
+            stops.add(node);
+          }
+          node.visitChildren((child) {
+            listen(child);
+            return true;
+          });
+        }
+
+        listen(tester.getSemantics(find.byType(PassageReader)));
+        // A verse's number in prose is a stop of its own, as it always was.
+        final heard = [
+          for (final stop in stops)
+            if (int.tryParse(stop.label.trim()) == null) stop.label.trim(),
+        ];
+        expect(heard, [
+          for (final line in lines)
+            'verse ${line.substring(0, line.indexOf('.'))}'
+                '. ${line.substring(line.indexOf(' ') + 1)}',
+        ]);
+        await tester.pumpWidget(const SizedBox());
+      }
+    }
+    handle.dispose();
+  });
+
+  testWidgets('the rest of a verse can be tapped where another begins',
+      (tester) async {
+    await open(tester, 'verse-begins-in-a-carried-line');
+    await tester.tapOnText(find.textRange.ofSubstring('Jozadak'));
+    await tester.pumpAndSettle();
+    expect(words(tester, coloured: true), startsWith('Among the sons'));
+    expect(words(tester, coloured: true), endsWith('and Gedaliah.'));
+  });
+
   testWidgets('read-aloud marks its words, across a turned line',
       (tester) async {
     final content = chapter('psalm-23')['content'] as String;

@@ -32,15 +32,54 @@ class TextRun {
     if (_width case final width?) {
       return WidgetSpan(child: SizedBox(width: width));
     }
+    final label = from == 0
+        ? semanticsLabel ?? (to == null || to == text.length ? null : text)
+        : '';
+    if (label == '') {
+      return _UnspokenSpan(text.substring(from, to), style, recognizer);
+    }
     return TextSpan(
       text: text.substring(from, to),
       style: style,
       recognizer: recognizer,
-      semanticsLabel: from == 0
-          ? semanticsLabel ?? (to == null || to == text.length ? null : text)
-          : '',
+      semanticsLabel: label,
     );
   }
+}
+
+/// Words that were read out with others. They can still be tapped, but a
+/// screen reader doesn't stop at them: a span with a recognizer of its own is a
+/// stop even when it has nothing to say.
+class _UnspokenSpan extends TextSpan {
+  final GestureRecognizer? _onTap;
+
+  const _UnspokenSpan(String text, TextStyle? style, this._onTap)
+      : super(
+          text: text,
+          style: style,
+          mouseCursor:
+              _onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+        );
+
+  @override
+  void computeSemanticsInformation(
+      List<InlineSpanSemanticsInformation> collector,
+      {Locale? inheritedLocale,
+      bool inheritedSpellOut = false}) {
+    collector.add(InlineSpanSemanticsInformation(text!, semanticsLabel: ''));
+  }
+
+  @override
+  void handleEvent(PointerEvent event, HitTestEntry entry) {
+    if (event is PointerDownEvent) _onTap?.addPointer(event);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      super == other && other is _UnspokenSpan && other._onTap == _onTap;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, _onTap);
 }
 
 /// A line of poetry, whose turnover is set further in: the part that doesn't

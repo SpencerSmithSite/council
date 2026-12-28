@@ -677,21 +677,10 @@ class _PassageReaderState extends State<PassageReader> {
     _speakingIn = null;
     _markedIn = null;
 
-    // Lines of poetry that only carry a verse on are read out with its first
-    // line, so a screen reader still goes a verse at a time.
+    // A verse is read out whole where it begins, so a screen reader goes a
+    // verse at a time whatever lines the verse runs over. A block with nothing
+    // but the rest of a verse in it has nothing left to say.
     bool carriesOn(PageBlock b) => b.pieces.every((p) => !p.opens);
-    final spokenWords = <int, String>{};
-    for (final block in blocks) {
-      for (final piece in block.pieces) {
-        final words = _passage.segments[piece.segment].text
-            .substring(piece.from, piece.to);
-        if (piece.opens) {
-          spokenWords[piece.segment] = words;
-        } else if (carriesOn(block)) {
-          spokenWords[piece.segment] = '${spokenWords[piece.segment]} $words';
-        }
-      }
-    }
 
     final children = <Widget>[];
     for (final (i, block) in blocks.indexed) {
@@ -715,8 +704,7 @@ class _PassageReaderState extends State<PassageReader> {
           if (n > 0) TextRun(' ', base),
           ..._runs(theme, base, piece,
               // A line of poetry's own number hangs beside it.
-              number: !(hung && n == 0),
-              semantics: spokenWords[piece.segment]!),
+              number: !(hung && n == 0)),
         ],
       ];
 
@@ -782,7 +770,7 @@ class _PassageReaderState extends State<PassageReader> {
   /// The words of [piece] and what marks them: a selection or a highlight
   /// across all of them, the read-aloud mark across some.
   List<TextRun> _runs(ThemeData theme, TextStyle base, BlockPiece piece,
-      {required bool number, required String semantics}) {
+      {required bool number}) {
     final segment = _passage.segments[piece.segment];
     final dark = theme.brightness == Brightness.dark;
     final highlight = _highlightOn(segment);
@@ -805,9 +793,11 @@ class _PassageReaderState extends State<PassageReader> {
         ((widget.speakingStart ?? -1) - textStart).clamp(piece.from, piece.to);
     final to =
         ((widget.speakingEnd ?? -1) - textStart).clamp(piece.from, piece.to);
-    final label = segment.number == null || !piece.opens
-        ? null
-        : '${_passage.noun(1)} ${segment.number}. $semantics';
+    final label = !piece.opens
+        ? ''
+        : segment.number == null
+            ? null
+            : '${_passage.noun(1)} ${segment.number}. ${segment.text}';
 
     TextRun words(int a, int b, TextStyle style, String? label) =>
         TextRun(segment.text.substring(a, b), style,
