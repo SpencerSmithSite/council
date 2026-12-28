@@ -247,8 +247,8 @@ is listed under *Wanted, with no clean text anywhere* above.
 - **Ecumenical councils** — the acts themselves: creeds, canons and synodal
   letters for all seven ecumenical councils and eleven local synods.
 - **Catholic** — the Summa Theologiae, complete; Trent's canons and decrees
-  (Session 22, missed until 2026-12-22, is parsed as a work of its own and
-  waits to be loaded: `docs/handoff-2026-12-22-text-corrections.md`);
+  (Session 22, missed until 2026-12-22, is a work of its own, loaded on
+  2026-12-24 and not published yet: `docs/handoff-2026-12-22-text-corrections.md`);
   à Kempis, *The Imitation of Christ*. Then, from 2026-08-30, the magisterium
   the tradition had none of: the **First Vatican Council's** dogmatic
   constitutions *Dei Filius* and *Pastor Aeternus*, including the definition of
@@ -997,6 +997,13 @@ These are the things it found wrong or missing in the app as it stands.
   *Names and Places*, which belong to no tradition, are a *Bible Reference*
   pack of their own rather than part of the bundled core.
 
+- **Clarke, and Keil and Delitzsch.** [#309](https://github.com/SpencerSmithSite/council/issues/309)
+  Parsed 2026-12-25, two packs of their own under *Commentaries*, waiting to
+  be loaded (`docs/handoff-2026-12-25-commentaries.md`). Clarke on Joshua is
+  wanting. **Gill's *Exposition* is refused for now**: the only digital text is
+  a modernised one with no terms, and is reachable only as OCR. Don't load it
+  from there; the reasons are in `SOURCES.md`, *Commentaries*.
+
 ## Known, small, deliberately not fixed yet
 
 - ~~**Seven author names carried CCEL's bookkeeping.**~~ Found and fixed
@@ -1103,21 +1110,22 @@ python3 tools/ingest_<whatever>.py fetch && python3 tools/ingest_<whatever>.py p
 python3 tools/load_ccel.py --units tools/data/<whatever>_units.json --write
 python3 tools/tag_units.py --write            # ← the one that gets skipped
 python3 tools/build_chunks.py --write
-.venv/bin/python tools/build_embeddings.py --write   # ← never --all
+.venv/bin/python tools/build_embeddings.py --incremental --write   # ← --incremental
 python3 tools/audit_corpus.py && python3 tools/audit_completeness.py
 python3 tools/prune_unprovenanced.py
 python3 tools/build_packs.py --write
 ```
 
-One of those lines carries two warnings. **No `--all` on the embeddings**: it
-recomputes every vector, 136 minutes when there were 458,717 of them. That used
-to be what happened when `--incremental` was forgotten, and it did happen; since
-2026-12-26 missing and changed vectors are the default. They are also kept in
-`.cache/embeddings.db` by the text they were made from, so putting a backup back
-and loading a work again computes only what the correction changed. **`.venv/bin/python`
+Two of those lines carry a warning rather than a preference. **`--incremental`
+on the embeddings**, without which the table is truncated and all 458,717
+vectors are recomputed — 136 minutes, and it has happened. **`.venv/bin/python`
 for that one command**, because `onnxruntime` is not in the system interpreter
 and the failure is a `ModuleNotFoundError` after the chunk build has already
 run.
+
+Vectors are also kept in `.cache/embeddings.db` by the text they were made from,
+so putting a backup back and loading a work again computes only what the
+correction changed.
 
 After the rebuild, `tools/build_packs.py --write` ends by saying which of two
 cases you are in:

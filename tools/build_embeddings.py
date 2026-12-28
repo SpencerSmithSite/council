@@ -15,14 +15,13 @@ Vectors are L2-normalized then quantized to int8, which makes cosine similarity
 a plain dot product and costs 384 bytes per chunk instead of 1,536.
 
     python3 tools/build_embeddings.py            # report
-    python3 tools/build_embeddings.py --write    # compute what is missing
-    python3 tools/build_embeddings.py --all --write    # every vector again: hours
+    python3 tools/build_embeddings.py --incremental --write  # update the corpus
+    python3 tools/build_embeddings.py --rebuild --write      # replace all vectors
 
-Only missing and changed chunks are embedded unless --all asks for the rest.
 Vectors are also kept in .cache/, by the text they were made from, so loading a
 work again after putting a backup back doesn't compute them twice (see
-embedding_cache.py). COUNCIL_EMBEDDING_CACHE names another file, for sharing
-one between checkouts.
+embedding_cache.py). --rebuild computes every one again and keeps the new ones.
+COUNCIL_EMBEDDING_CACHE names another file, for sharing one between checkouts.
 """
 
 import argparse
@@ -116,13 +115,19 @@ def main():
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--limit", type=int,
                         help="only process N chunks, leaving the other vectors as they are")
-    parser.add_argument("--all", action="store_true",
-                        help="compute every vector again, using none already made")
-    parser.add_argument("--incremental", action="store_true",
-                        help="what happens anyway without --all; kept for the commands that pass it")
+    strategy = parser.add_mutually_exclusive_group()
+    strategy.add_argument("--incremental", action="store_true",
+                          help="embed missing vectors and changed spelling-normalised inputs")
+    strategy.add_argument("--rebuild", action="store_true",
+                          help="recompute all vectors, replacing the existing index")
     args = parser.parse_args()
-    if args.all and args.incremental:
-        parser.error("--all and --incremental ask for opposite things")
+    if args.rebuild and args.limit is not None:
+        parser.error("--rebuild cannot be combined with --limit")
+    if args.limit is not None and args.limit < 1:
+        parser.error("--limit must be at least 1")
+    if args.write and not (args.incremental or args.rebuild or args.limit):
+        parser.error("--write requires --incremental for a corpus update, "
+                     "or --rebuild to recompute every vector")
 
     mode = "" if args.write else "?mode=ro"
     conn = sqlite3.connect(f"file:{args.db}{mode}", uri=True)
@@ -133,7 +138,7 @@ def main():
     existing = {r[0] for r in conn.execute('SELECT chunk_id FROM chunk_embeddings')}
     has_fts = conn.execute("SELECT 1 FROM sqlite_master WHERE name='content_fts'").fetchone()
     predicate, parameters = '', []
-    if not args.all and has_fts:
+    if args.incremental and has_fts:
         recorded_clause = ' OR c.id IN (SELECT chunk_id FROM search_embedding_inputs)' if has_inputs else ''
         predicate = f'''WHERE NOT EXISTS(SELECT 1 FROM chunk_embeddings e WHERE e.chunk_id=c.id)
             OR c.content_unit_id IN (SELECT rowid FROM content_fts WHERE content_fts MATCH ?)
@@ -154,7 +159,7 @@ def main():
         # later table revision restore a word to its original model input.
         fingerprint = hashlib.sha256(folded.encode()).hexdigest() if folded != text or cid in recorded else None
         changed = fingerprint is not None and recorded.get(cid) != fingerprint
-        if args.all or cid not in existing or changed:
+        if not args.incremental or cid not in existing or changed:
             rows.append(cid)
             if fingerprint is not None: input_hashes[cid] = fingerprint
     if args.limit:
@@ -164,30 +169,27 @@ def main():
           f"-> {len(rows) * DIMS / 1048576:.1f} MB")
 
     if not args.write:
-        print("\ndry run — pass --write to compute and store")
+        print("\ndry run — use --incremental --write to update, or --rebuild --write to replace every vector")
         return
 
+    model = load_model() if rows and args.rebuild else None
     conn.executescript(SCHEMA)
-    conn.execute('DELETE FROM search_embedding_inputs WHERE chunk_id NOT IN (SELECT id FROM content_chunks)')
-    if args.all and not args.limit:
+    removed_inputs = conn.execute(
+        'DELETE FROM search_embedding_inputs WHERE chunk_id NOT IN (SELECT id FROM content_chunks)'
+    ).rowcount
+    if args.rebuild:
         conn.execute("DELETE FROM chunk_embeddings")
         conn.execute("DELETE FROM search_embedding_inputs")
 
-    if not rows:
-        conn.commit()
-        conn.close()
-        print("every chunk already has its embedding")
-        return
-
-    cache = EmbeddingCache(CACHE_PATH, MODEL_DIR / "model_quantized.onnx", MAX_TOKENS)
-    model = None
+    if rows:
+        cache = EmbeddingCache(CACHE_PATH, MODEL_DIR / "model_quantized.onnx", MAX_TOKENS)
     reused = 0
     started = time.monotonic()
     for offset in range(0, len(rows), BATCH):
         batch = rows[offset : offset + BATCH]
         # What `embed` gives the model, so that is what a vector is kept under.
         texts = [normalize(text) for text in read_texts(conn, batch)]
-        vectors = {} if args.all else cache.get(texts)
+        vectors = {} if args.rebuild else cache.get(texts)
         missing = [text for text in dict.fromkeys(texts) if text not in vectors]
         reused += len(texts) - len(missing)
         if missing:
@@ -215,10 +217,12 @@ def main():
             conn.commit()
 
     conn.commit()
-    cache.close()
+    if rows:
+        cache.close()
     if reused:
         print(f"  {reused} of them were computed before and kept")
-    conn.execute("VACUUM")
+    if rows or removed_inputs or args.rebuild:
+        conn.execute("VACUUM")
 
     stored = conn.execute("SELECT count(*) FROM chunk_embeddings").fetchone()[0]
     print(f"stored {stored} embeddings in {(time.monotonic() - started) / 60:.1f} min")

@@ -32,6 +32,15 @@ import Testing
         #expect(Set(sections.map(\.id)).count == 1189)
     }
 
+    @Test func everySectionHasItsTextsLength() async throws {
+        let sections = try await library.sections(ofSource: Self.kjv)
+        let lengths = try await library.sectionLengths(ofSource: Self.kjv)
+        #expect(Set(lengths.keys) == Set(sections.map(\.id)))
+        let genesis = try #require(try await library.contentUnit(id: 23558))
+        #expect(lengths[23558] == genesis.content.utf8.count)
+        #expect(try await library.sectionLengths(ofSource: 99_999_999).isEmpty)
+    }
+
     @Test func aUnitRoundTripsWithItsSource() async throws {
         let unit = try #require(try await library.contentUnit(id: 23558))
         #expect(unit.id == 23558)
