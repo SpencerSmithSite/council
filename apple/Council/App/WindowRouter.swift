@@ -91,6 +91,42 @@ final class WindowRouter {
     }
 }
 
+extension View {
+    /// For a sheet a reader can open works and authors in: what they ask for
+    /// there (a passage's Ask, a search from an author's page) is the
+    /// window's to carry out, but behind the sheet, so the sheet closes first.
+    ///
+    /// Goes on the sheet's own stack. A sheet over another passes the request
+    /// to that one, which closes in turn.
+    func closesForWindowRequests() -> some View {
+        modifier(ClosesForWindowRequests())
+    }
+}
+
+private struct ClosesForWindowRequests: ViewModifier {
+    /// The window's, or that of the sheet this one is over.
+    @Environment(WindowRouter.self) private var router: WindowRouter?
+    @Environment(\.dismiss) private var dismiss
+    @State private var requests = WindowRouter()
+
+    func body(content: Content) -> some View {
+        content
+            .environment(requests)
+            .onChange(of: requests.pendingAsk) { _, request in
+                guard let request else { return }
+                requests.pendingAsk = nil
+                dismiss()
+                router?.pendingAsk = request
+            }
+            .onChange(of: requests.pendingScopedSearch) { _, search in
+                guard let search else { return }
+                requests.pendingScopedSearch = nil
+                dismiss()
+                router?.pendingScopedSearch = search
+            }
+    }
+}
+
 /// Words to look for, and the author or work to look in
 /// (`WindowRouter.pendingScopedSearch`).
 struct ScopedSearch: Equatable {
