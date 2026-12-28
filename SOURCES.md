@@ -652,8 +652,8 @@ Articles were properly sourced. The EEBO-TCP build below now addresses them.
   with Proofs*, beside the 1690 text and not in its place, so that notes on that
   one stay where they are (Captain, 2026-12-28). The American revision and its
   proofs, which Schaff prints in brackets, are left out. Ten of his citations are
-  misprints; each is corrected from the Edinburgh edition of 1855 and listed in
-  the ingester. Four that look odd are in both books and stay as printed: Job
+  misprints; nine are corrected from the Edinburgh edition of 1855 and one
+  ("1 James") on its face. All are listed in the ingester. Four that look odd are in both books and stay as printed: Job
   34:10 at 5.3, Psalm 77:1-10, 12 at 5.5, Genesis 17:7, 9 at 28.4 and
   1 Corinthians 10:6 at 29.4.
 - [x] **The Westminster catechisms' Scripture proofs** — found 2026-12-28. CCEL's

@@ -47,6 +47,7 @@ SECTION = 'id="iv.xvii.ii-p0.1"'
 # looked up: the verse printed says nothing to the purpose or doesn't exist,
 # and the one put in its place is what the Church of Scotland's edition of 1855
 # (Edinburgh, archive.org confessionoffait00chur_0) prints and quotes there.
+# "1 James" is put right on its face.
 CORRECTIONS = [
     ("4.2", "Gen. ii. 27", "Gen. i. 27", "Genesis 2 has 25 verses"),
     ("7.6", "Gal. ii. 17", "Col. ii. 17", "a shadow of things to come"),
