@@ -8,7 +8,7 @@ Mac to the same answers for the same reading data.
 | `churchYear` | Every day of 2024, 2026 and 2027: its season, the countdown, the line under it, the colour, and Advent's candles |
 | `logs` | A log of days read, and what the reading tracker says of it: the run, the longest, the week's dots, the season's grid |
 | `plans` | A plan on a day: which day, what to read, whether it is done, what comes next |
-| `marks` | What *Mark today read* writes, or `null` where it must write nothing (drawn yesterday, or before the plan was begun again) |
+| `marks` | What *Mark today read* writes, or `null` where it must write nothing (by the date, drawn yesterday; or drawn before the plan was begun again) |
 | `words` | The day's verse, catechism question, devotional and quotation |
 | `times` | When the widgets change by themselves: midnight, 5 AM and 5 PM, across clock changes too |
 | `links` | Where each tap opens the app |

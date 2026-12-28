@@ -15,7 +15,9 @@ import java.time.ZonedDateTime
  *
  * The widgets run in the app's process, so both sides see one copy of the
  * preferences; the Dart side keeps a cache of its own, and reads it again
- * when told of a change ([ReadingWidgets.listen]).
+ * when told of a change ([ReadingWidgets.listen]). What both sides change, the
+ * plans and the log, is written only here, under one lock: a widget by
+ * [markRead], the app by [replace].
  */
 class WidgetStore(context: Context) {
     private val context = context.applicationContext
@@ -31,8 +33,8 @@ class WidgetStore(context: Context) {
 
     fun plans(): List<ReadingPlan> = ReadingPlan.decode(string(PLANS))
 
-    /** The section titles the app has told the widgets, by work. */
-    fun sectionTitles(): Map<Int, List<String?>> = WidgetMirror.decode(string(MIRROR)).sectionTitles
+    /** What only the app can work out, as it last said. */
+    fun mirror(): WidgetMirror = WidgetMirror.decode(string(MIRROR))
 
     fun schedule(): ReadingSchedule? = lists.schedule(context)
 
@@ -40,7 +42,7 @@ class WidgetStore(context: Context) {
     fun entry(now: ZonedDateTime, widgetId: Int): WidgetEntry {
         val date = now.toLocalDate()
         val today = CalendarDay.number(date)
-        val mirror = WidgetMirror.decode(string(MIRROR))
+        val mirror = mirror()
         val plan = follow(plans(), chosenPlan(widgetId))?.let {
             PlanDay(it, mirror.sectionTitles[it.sourceId], mirror.sectionIds[it.sourceId],
                 if (it.schedule == null) null else lists.schedule(context), date, now.zone)
@@ -66,8 +68,11 @@ class WidgetStore(context: Context) {
 
     /**
      * Marks the day read and logs today, if the plan is as the button was
-     * drawn from and [day] is still today's: a button left on the Home screen
-     * over midnight, or over a restart in the app, marks nothing.
+     * drawn from and [day] is still the one to read. By the date, a button left
+     * on the Home screen over midnight marks nothing, since its day has gone by.
+     * At the reader's own pace the same portion is still next after midnight,
+     * and in a plan begun again before any of it was read, so the button does
+     * what a new one would.
      */
     fun markRead(planId: String, day: Int, revision: String, now: ZonedDateTime): Boolean = synchronized(LOCK) {
         val stored = string(PLANS)
@@ -76,6 +81,21 @@ class WidgetStore(context: Context) {
         val marked = ReadingPlan.marking(stored, planId, day, revision, Instant.from(now)) ?: return false
         val log = ReadingLog.decode(string(LOG)) + CalendarDay.number(now.toLocalDate())
         app.edit().putString("$PREFIX$PLANS", marked).putString("$PREFIX$LOG", ReadingLog.encode(log)).commit()
+    }
+
+    /**
+     * The app's change to the plans or the log: writes [value] only if what is
+     * stored is still [expected], which the app worked it out from. Refused, the
+     * app reads again and works it out afresh, so neither side writes over a day
+     * the other has just marked.
+     */
+    fun replace(key: String, expected: String?, value: String): Boolean = synchronized(LOCK) {
+        require(key == PLANS || key == LOG) { "$key is not shared with the widgets" }
+        if (string(key) != expected) return false
+        // In memory at once, for this side to read; on disk before the app is
+        // put away. This is the main thread, so it doesn't wait for that.
+        app.edit().putString("$PREFIX$key", value).apply()
+        true
     }
 
     /** Kept with its day, so tomorrow's question comes with its answer hidden. */

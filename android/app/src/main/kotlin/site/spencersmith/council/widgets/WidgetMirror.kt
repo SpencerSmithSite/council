@@ -19,7 +19,12 @@ class WidgetMirror(
     val continueReading: ContinueReading? = null,
     /** Works the library holds, of those a widget may open. */
     val installedSources: Set<Int> = emptySet(),
+    /** The plans' works that the library doesn't hold. */
+    private val missingSources: Set<Int> = emptySet(),
 ) {
+    /** Whether the app has said what is in the work, or that it isn't there. */
+    fun knows(sourceId: Int): Boolean = sourceId in sectionTitles || sourceId in missingSources
+
     /** The work last open, and how far through it the open section is. */
     data class ContinueReading(
         val sourceId: Int,
@@ -45,14 +50,17 @@ class WidgetMirror(
                         ContinueReading(it.getInt("sourceId"), it.getString("title"), it.opt("author") as? String,
                             it.opt("section") as? String, it.getInt("index"), it.getInt("count"))
                     },
-                    installedSources = raw.optJSONArray("installedSources")
-                        ?.let { list -> (0 until list.length()).mapTo(mutableSetOf()) { list.getInt(it) } }
-                        ?: emptySet(),
+                    installedSources = raw.ids("installedSources"),
+                    missingSources = raw.ids("missingSources"),
                 )
             } catch (_: JSONException) {
                 WidgetMirror()
             }
         }
+
+        private fun JSONObject.ids(name: String): Set<Int> = optJSONArray(name)
+            ?.let { list -> (0 until list.length()).mapTo(mutableSetOf()) { list.getInt(it) } }
+            ?: emptySet()
 
         private fun <T> JSONObject.lists(name: String, read: (JSONArray, Int) -> T): Map<Int, List<T>> {
             val raw = optJSONObject(name) ?: return emptyMap()

@@ -98,7 +98,7 @@ object PlanReminders {
 
     fun follow(context: Context, store: WidgetStore, now: ZonedDateTime) {
         val plans = store.plans()
-        val titles = store.sectionTitles()
+        val mirror = store.mirror()
         val zone = now.zone
         val stored = context.getSharedPreferences(SCHEDULED, Context.MODE_PRIVATE)
         val pending = stored.getString(SCHEDULED, null)?.let(::JSONArray) ?: JSONArray()
@@ -112,20 +112,25 @@ object PlanReminders {
                 continue
             }
             val alarm = Intent(context, ScheduledNotificationReceiver::class.java)
-            if (plans.none { it.reminderDay(date, zone) != null }) {
+            val due = plans.filter { it.reminderDay(date, zone) != null }
+            // Until the app has said what is in each work that is due, or that
+            // it isn't installed, the day can't be named in full: the reminder
+            // stays as the app worded it rather than lose a plan.
+            if (due.any { !mirror.knows(it.sourceId) }) {
+                kept.put(details)
+                continue
+            }
+            val reminder = ReadingReminder.on(date, zone, due, mirror.sectionTitles) { store.schedule() }
+            if (reminder == null) {
                 val set = PendingIntent.getBroadcast(context, id, alarm, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
                 if (set != null) (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(set)
                 continue
             }
-            // One that can't be named (the app hasn't said what is in the work
-            // yet) is left as the app worded it.
-            ReadingReminder.on(date, zone, plans, titles) { store.schedule() }?.let {
-                details.put("title", it.title).put("body", it.body).put("payload", it.opening?.payload())
-                // The alarm holds this same intent, so its time stands and only
-                // what it carries is replaced.
-                PendingIntent.getBroadcast(context, id, alarm.putExtra(DETAILS, details.toString()),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            }
+            details.put("title", reminder.title).put("body", reminder.body).put("payload", reminder.opening?.payload())
+            // The alarm holds this same intent, so its time stands and only
+            // what it carries is replaced.
+            PendingIntent.getBroadcast(context, id, alarm.putExtra(DETAILS, details.toString()),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             kept.put(details)
         }
         if (pending.length() > 0) stored.edit().putString(SCHEDULED, kept.toString()).commit()

@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'reading_widgets.dart';
+
 /// The days the reader read: one entry per calendar day, written when a
 /// plan's day is marked read or a chapter is read to its end. What the
 /// widgets' streak and season grid are made of, since the plans keep only
@@ -26,12 +28,13 @@ class ReadingLogStore {
   /// Logs [now]'s day as read. Returns whether it was new.
   Future<bool> record([DateTime? now]) async {
     final day = dayOf(now ?? DateTime.now());
-    final prefs = await SharedPreferences.getInstance();
-    final days = decode(prefs.getString(key));
-    if (!days.add(day)) return false;
-    await prefs.setString(key, jsonEncode(days.toList()..sort()));
-    onChanged?.call();
-    return true;
+    // The widgets log days too.
+    final added = await ReadingWidgets.edit(key, (stored) {
+      final days = decode(stored);
+      return days.add(day) ? jsonEncode(days.toList()..sort()) : null;
+    });
+    if (added) onChanged?.call();
+    return added;
   }
 
   /// The reader's own calendar day, wherever they are: "2026-12-21".

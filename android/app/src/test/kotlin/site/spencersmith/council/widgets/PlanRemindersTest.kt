@@ -65,8 +65,8 @@ class PlanRemindersTest {
         (0 until list.length()).map { list.getJSONObject(it) }
     }
 
-    private fun plan(id: String, read: List<Int>, first: Int = 0, dayOne: LocalDate? = null) = JSONObject(mapOf(
-        "id" to id, "name" to "Plan $id", "sourceId" to 970, "title" to "The Holy Bible", "first" to first, "count" to 10,
+    private fun plan(id: String, read: List<Int>, first: Int = 0, dayOne: LocalDate? = null, source: Int = 970) = JSONObject(mapOf(
+        "id" to id, "name" to "Plan $id", "sourceId" to source, "title" to "The Holy Bible", "first" to first, "count" to 10,
         "days" to 5, "done" to 0, "read" to read, "started" to 0,
     )).apply { dayOne?.let { put("dayOne", it.atStartOfDay(zone).toInstant().toEpochMilli()) } }
 
@@ -80,11 +80,15 @@ class PlanRemindersTest {
         ReadingWidgets.marked(context, store, now)
     }
 
+    private fun mirror(missing: List<Int> = emptyList()) {
+        app.edit().putString("flutter.widget_mirror", JSONObject(mapOf(
+            "sectionTitles" to mapOf("970" to (1..50).map { "Genesis $it" }), "missingSources" to missing)).toString()).commit()
+    }
+
     @Before
     fun aPlanAndThreeRemindersAhead() {
         plans(plan("p", listOf(0, 1)))
-        app.edit().putString("flutter.widget_mirror",
-            JSONObject(mapOf("sectionTitles" to mapOf("970" to (1..50).map { "Genesis $it" }))).toString()).commit()
+        mirror()
         stored.edit().putString(PlanReminders.SCHEDULED, JSONArray((17..19).map { remind(it) }).toString()).commit()
     }
 
@@ -148,6 +152,27 @@ class PlanRemindersTest {
         mark("p", 2)
         assertEquals(setOf(18, 19), set().keys)
         assertEquals("Today: Genesis 5–6", set().getValue(18).getString("body"))
+    }
+
+    @Test
+    fun `a plan the app hasn't named the work of yet isn't dropped from a reminder`() {
+        plans(plan("p", listOf(0, 1)), plan("q", emptyList(), source = 5))
+        val both = "Genesis 5–6 and Chapter I. Of the Holy Scripture"
+        stored.edit().putString(PlanReminders.SCHEDULED, JSONArray((17..19).map { remind(it, both) }).toString()).commit()
+        mark("p", 2)
+        assertEquals(setOf(17, 18, 19), set().keys)
+        assertEquals(setOf(both), set().values.map { it.getString("body") }.toSet())
+        assertEquals(setOf(both), kept().map { it.getString("body") }.toSet())
+    }
+
+    @Test
+    fun `a plan whose work isn't installed is left out, as the app leaves it out`() {
+        plans(plan("p", listOf(0, 1)), plan("q", emptyList(), source = 5))
+        mirror(missing = listOf(5))
+        mark("p", 2)
+        // Nothing the app could remind of is left today.
+        assertEquals(setOf(18, 19), set().keys)
+        assertEquals("Today: Genesis 7–8", set().getValue(18).getString("body"))
     }
 
     @Test

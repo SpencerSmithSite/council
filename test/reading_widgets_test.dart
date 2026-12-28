@@ -5,6 +5,7 @@ import 'package:council/src/screens/home_screen.dart';
 import 'package:council/src/services/daily_catechism.dart';
 import 'package:council/src/services/daily_devotional.dart';
 import 'package:council/src/services/database_service.dart';
+import 'package:council/src/services/reading_log.dart';
 import 'package:council/src/services/reading_plans.dart';
 import 'package:council/src/services/reading_widgets.dart';
 import 'package:council/src/services/recent_reading.dart';
@@ -82,8 +83,8 @@ void main() {
     await userDb.close();
   });
 
-  ReadingPlan plan({Set<int> read = const {}}) => ReadingPlan(
-      id: 'p',
+  ReadingPlan plan({Set<int> read = const {}, String id = 'p'}) => ReadingPlan(
+      id: id,
       name: 'Genesis in a week',
       sourceId: 1,
       title: 'The Holy Bible',
@@ -139,6 +140,15 @@ void main() {
       expect(reading['count'], 10);
     });
 
+    test('says which plan’s work isn’t installed', () async {
+      await ReadingPlanStore().add(plan());
+      expect((await mirror())['missingSources'], isEmpty);
+      await corpus.delete('content_units', where: 'source_id = 1');
+      final m = await mirror();
+      expect(m['missingSources'], [1]);
+      expect(m['sectionTitles'], isEmpty);
+    });
+
     test('says nothing of a library with nothing read', () async {
       final m = await mirror();
       expect(m['sectionTitles'], isEmpty);
@@ -174,12 +184,15 @@ void main() {
     });
 
     /// Written as a widget does: to the store, behind the copy held here.
-    Future<void> markOnWidget(Set<int> read) =>
-        SharedPreferencesStorePlatform.instance.setValue('String',
-            'flutter.${ReadingPlanStore.key}', jsonEncode([plan(read: read)]));
+    Future<void> markOnWidget(Set<int> read,
+            {List<ReadingPlan> beside = const []}) =>
+        SharedPreferencesStorePlatform.instance.setValue(
+            'String',
+            'flutter.${ReadingPlanStore.key}',
+            jsonEncode([plan(read: read), ...beside]));
 
     Future<Set<int>> read() async =>
-        (await ReadingPlanStore().load()).single.readDays;
+        (await ReadingPlanStore().load()).first.readDays;
 
     /// What Kotlin tells the app, when it is there to hear.
     Future<void> tell(String method) => messenger.handlePlatformMessage(
@@ -195,6 +208,90 @@ void main() {
       await widgets.initialise(db);
       expect(await read(), {0});
       expect(widgets.changes.value, before + 1);
+    });
+
+    /// Android's store, which the widgets write too: it takes the app's
+    /// change only over what the app worked it out from, one at a time.
+    var turn = Future<Object?>.value();
+    Future<Object?> kotlin(MethodCall call) => turn = turn.then((_) async {
+          if (call.method != 'replace') return null;
+          final {'key': String key, 'value': String value} =
+              call.arguments as Map;
+          final store = SharedPreferencesStorePlatform.instance;
+          if ((await store.getAll())['flutter.$key'] !=
+              call.arguments['expected']) {
+            return false;
+          }
+          return store.setValue('String', 'flutter.$key', value);
+        });
+
+    test('before the app hears of it is kept by the app’s next change',
+        () async {
+      messenger.setMockMethodCallHandler(channel, kotlin);
+      await ReadingPlanStore().add(plan());
+      await ReadingPlanStore().add(plan(id: 'q'));
+      await widgets.initialise(db);
+      final before = widgets.changes.value;
+      await markOnWidget({0}, beside: [plan(id: 'q')]);
+      // Not yet told.
+      await ReadingPlanStore().markRead('p', DateTime.now(), day: 1);
+      expect(await read(), {0, 1});
+      expect(widgets.changes.value, before + 1);
+      await tell('changed');
+      expect(await read(), {0, 1});
+      expect(widgets.changes.value, before + 1);
+      // A change to another plan writes them all, so it matters there too.
+      await markOnWidget({0, 1, 2}, beside: [plan(id: 'q')]);
+      await ReadingPlanStore().remove('q');
+      expect(await read(), {0, 1, 2});
+    });
+
+    test('at the very moment of the app’s change is kept', () async {
+      await ReadingPlanStore().add(plan());
+      await widgets.initialise(db);
+      var asked = 0;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        // The widget gets in first, twice.
+        if (call.method == 'replace' && ++asked < 3) {
+          await markOnWidget({for (var d = 0; d < asked; d++) d});
+        }
+        return kotlin(call);
+      });
+      await ReadingPlanStore().markRead('p', DateTime.now(), day: 4);
+      expect(await read(), {0, 1, 4});
+      expect(await ReadingLogStore().load(), hasLength(1));
+    });
+
+    test('two changes the app makes at once both count', () async {
+      messenger.setMockMethodCallHandler(channel, kotlin);
+      await ReadingPlanStore().add(plan());
+      final now = DateTime.now();
+      await Future.wait([
+        for (var d = 0; d < 4; d++)
+          ReadingPlanStore().markRead('p', now, day: d),
+      ]);
+      expect(await read(), {0, 1, 2, 3});
+    });
+
+    test('logs its day beside those the app logs', () async {
+      messenger.setMockMethodCallHandler(channel, kotlin);
+      await ReadingLogStore().record(DateTime(2026, 12, 1));
+      await SharedPreferencesStorePlatform.instance.setValue('String',
+          'flutter.${ReadingLogStore.key}', '["2026-12-01","2026-12-02"]');
+      expect(await ReadingLogStore().record(DateTime(2026, 12, 3)), isTrue);
+      expect(await ReadingLogStore().load(),
+          {'2026-12-01', '2026-12-02', '2026-12-03'});
+      expect(await ReadingLogStore().record(DateTime(2026, 12, 3)), isFalse);
+    });
+
+    test('is not written over when the widgets’ store can’t be asked',
+        () async {
+      messenger.setMockMethodCallHandler(
+          channel, (_) async => throw PlatformException(code: 'gone'));
+      await ReadingPlanStore().add(plan());
+      await markOnWidget({0});
+      await ReadingPlanStore().markRead('p', DateTime.now(), day: 1);
+      expect(await read(), {0, 1});
     });
 
     test('is not undone by the app’s next change', () async {

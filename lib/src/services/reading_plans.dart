@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'reading_log.dart';
+import 'reading_widgets.dart';
 
 /// A reading plan: a stretch of one work's sections, read a portion a day.
 ///
@@ -303,25 +304,25 @@ class ReadingPlanStore {
     return decode(prefs.getString(key));
   }
 
-  Future<void> _save(List<ReadingPlan> plans) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(key, jsonEncode([for (final p in plans) p.toJson()]));
+  /// Makes [change] to the plans as they are stored at that moment: a widget
+  /// may have marked a day since they were last read ([ReadingWidgets.edit]).
+  Future<void> _edit(
+      List<ReadingPlan> Function(List<ReadingPlan> plans) change) async {
+    await ReadingWidgets.edit(
+        key,
+        (stored) =>
+            jsonEncode([for (final p in change(decode(stored))) p.toJson()]));
     onChanged?.call();
   }
 
   /// Adds [plan] at the end.
-  Future<void> add(ReadingPlan plan) async {
-    final plans = await load();
-    await _save([...plans.where((p) => p.id != plan.id), plan]);
-  }
+  Future<void> add(ReadingPlan plan) =>
+      _edit((plans) => [...plans.where((p) => p.id != plan.id), plan]);
 
-  Future<void> remove(String id) async {
-    final plans = await load();
-    await _save([
-      for (final p in plans)
-        if (p.id != id) p
-    ]);
-  }
+  Future<void> remove(String id) => _edit((plans) => [
+        for (final p in plans)
+          if (p.id != id) p
+      ]);
 
   /// Marks day [day] read at [now], or the first unread day when null. A day
   /// newly marked logs today as a day read ([ReadingLogStore]).
@@ -329,6 +330,7 @@ class ReadingPlanStore {
     var newly = false;
     await _update(id, (p) {
       final d = day ?? p.nextUnread;
+      newly = false;
       if (d == null || d < 0 || d >= p.days) return p;
       newly = !p.isRead(d);
       return p
@@ -387,11 +389,8 @@ class ReadingPlanStore {
         );
       });
 
-  Future<void> _update(
-      String id, ReadingPlan Function(ReadingPlan) change) async {
-    final plans = await load();
-    await _save([for (final p in plans) p.id == id ? change(p) : p]);
-  }
+  Future<void> _update(String id, ReadingPlan Function(ReadingPlan) change) =>
+      _edit((plans) => [for (final p in plans) p.id == id ? change(p) : p]);
 
   static List<ReadingPlan> decode(String? stored) {
     if (stored == null) return const [];

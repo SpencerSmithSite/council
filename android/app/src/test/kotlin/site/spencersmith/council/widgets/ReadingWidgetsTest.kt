@@ -14,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -30,6 +31,7 @@ import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /**
  * The widgets on a simulated Home screen, on the oldest Android the app runs
@@ -185,6 +187,63 @@ class ReadingWidgetsTest {
         press(button)
         assertEquals(emptySet<Int>(), plans().single().readDays)
         assertNull(app.getString("flutter.reading_log", null))
+    }
+
+    /** Left on the Home screen, it does just what a new button there would. */
+    @Test
+    fun `at the reader's own pace a button from before midnight marks the portion still next`() {
+        val tonight = ZonedDateTime.now().withHour(23).withMinute(59)
+        val drawn = plans().single()
+        assertEquals(2, drawn.dayOn(tonight.toLocalDate(), tonight.zone))
+        val after = tonight.plusMinutes(2)
+        assertEquals(2, drawn.dayOn(after.toLocalDate(), after.zone))
+        assertTrue(WidgetStore(context).markRead("p", 2, drawn.revision, after))
+        assertEquals("[\"${after.toLocalDate()}\"]", app.getString("flutter.reading_log", null))
+        // By the date its day has gone by.
+        app.edit().remove("flutter.reading_log").commit()
+        store(plan(read = listOf(0, 1)).put("dayOne", tonight.toLocalDate().minusDays(2).atStartOfDay(tonight.zone).toInstant().toEpochMilli()))
+        assertFalse(WidgetStore(context).markRead("p", 2, plans().single().revision, after))
+        assertNull(app.getString("flutter.reading_log", null))
+    }
+
+    @Test
+    fun `the app's change is refused once a widget has marked a day, and is not lost`() {
+        val store = WidgetStore(context)
+        val known = app.getString("flutter.reading_plans", null)
+        assertTrue(store.markRead("p", 2, plans().single().revision, ZonedDateTime.now()))
+        val marked = app.getString("flutter.reading_plans", null)
+        assertFalse(store.replace("reading_plans", known, "[]"))
+        assertEquals(marked, app.getString("flutter.reading_plans", null))
+        assertTrue(store.replace("reading_plans", marked, "[]"))
+        assertEquals("[]", app.getString("flutter.reading_plans", null))
+        // The first ever written, over nothing.
+        app.edit().remove("flutter.reading_log").commit()
+        assertFalse(store.replace("reading_log", "[]", "[\"2026-12-17\"]"))
+        assertTrue(store.replace("reading_log", null, "[\"2026-12-17\"]"))
+        assertThrows(IllegalArgumentException::class.java) { store.replace("quiet_accent", null, "sage") }
+    }
+
+    /** The app and a widget marking days at once: every day either marks stays. */
+    @Test
+    fun `days marked on both sides at the same moment are all kept`() {
+        val days = 200
+        store(plan(read = emptyList()).put("days", days).put("count", days))
+        val zone = ZonedDateTime.now()
+        val app = thread {
+            // Its half from the end, worked out from what it last read.
+            for (day in days - 1 downTo days / 2) {
+                do {
+                    val known = this.app.getString("flutter.reading_plans", null)
+                    val plan = ReadingPlan.decode(known).single()
+                    val value = ReadingPlan.marking(known, "p", day, plan.revision, zone.toInstant())!!
+                } while (!WidgetStore(context).replace("reading_plans", known, value))
+            }
+        }
+        for (day in 0 until days / 2) {
+            while (!WidgetStore(context).markRead("p", day, plans().single().revision, zone)) Unit
+        }
+        app.join()
+        assertEquals((0 until days).toSet(), plans().single().readDays)
     }
 
     @Test

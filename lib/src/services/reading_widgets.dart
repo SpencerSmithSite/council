@@ -80,14 +80,63 @@ class ReadingWidgets {
   /// and at launch and on coming back to the front in case it went unheard.
   Future<void> catchUp() async {
     if (!supported) return;
+    await _reload(await SharedPreferences.getInstance());
+  }
+
+  /// [beside] is what this side has just written, which is no news.
+  Future<void> _reload(SharedPreferences prefs,
+      {(String, String)? beside}) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final known = prefs.getString(ReadingPlanStore.key);
+      final known = beside?.$1 == ReadingPlanStore.key
+          ? beside!.$2
+          : prefs.getString(ReadingPlanStore.key);
       await prefs.reload();
       if (prefs.getString(ReadingPlanStore.key) != known) changes.value++;
     } catch (e) {
       debugPrint('The preferences could not be read again: $e');
     }
+  }
+
+  /// Changes the preference [key], one of the two the widgets write as well:
+  /// the plans and the log of days read. [change] is given what is stored and
+  /// returns what to store instead, or null to leave it; it may be asked more
+  /// than once. Returns whether anything was written.
+  ///
+  /// A widget can mark a day at any moment, and this side hears of it only
+  /// afterwards, so a list worked out from the copy held here could write over
+  /// that day. On Android the write therefore goes through the store the widgets
+  /// use (`WidgetStore.replace`), which refuses it if the list has moved on, and
+  /// the change is made again to what is there now.
+  static Future<bool> edit(
+      String key, String? Function(String? stored) change) async {
+    final prefs = await SharedPreferences.getInstance();
+    // Refused more than once or twice only if a widget is marking days as fast
+    // as this can read them.
+    for (var tries = 0; supported && tries < 5; tries++) {
+      final stored = prefs.getString(key);
+      final value = change(stored);
+      if (value == null) return false;
+      final bool? replaced;
+      try {
+        replaced = await _channel.invokeMethod<bool>(
+            'replace', {'key': key, 'expected': stored, 'value': value});
+      } catch (e) {
+        debugPrint('$key could not be changed beside the widgets: $e');
+        break;
+      }
+      if (replaced == null) break;
+      // Either way the copy here is behind, and any page showing a day a
+      // widget marked meanwhile is told of it.
+      await instance._reload(prefs, beside: replaced ? (key, value) : null);
+      if (replaced) return true;
+    }
+    if (supported) await instance._reload(prefs);
+    // Nothing waits between reading and writing, so two changes made here at
+    // once both count.
+    final value = change(prefs.getString(key));
+    if (value == null) return false;
+    await prefs.setString(key, value);
+    return true;
   }
 
   /// Writes the mirror again, and has the widgets drawn if it changed or if
@@ -127,6 +176,10 @@ class WidgetMirror {
   static const key = 'widget_mirror';
 
   final Map<int, List<({int id, String title})>> sections;
+
+  /// The plans' works that aren't installed, so that a widget can tell one of
+  /// those from one it hasn't been told of yet.
+  final List<int> missing;
   final RecentReading? last;
 
   /// The author of [last]'s work, and how many sections it has.
@@ -136,6 +189,7 @@ class WidgetMirror {
 
   const WidgetMirror({
     this.sections = const {},
+    this.missing = const [],
     this.last,
     this.author,
     this.count = 0,
@@ -145,9 +199,14 @@ class WidgetMirror {
   static Future<WidgetMirror> of(DatabaseService library) async {
     final plans = await ReadingPlanStore().load();
     final sections = <int, List<({int id, String title})>>{};
+    final missing = <int>[];
     for (final id in {for (final p in plans) p.sourceId}) {
       final found = await library.getSections(id);
-      if (found.isNotEmpty) sections[id] = found;
+      if (found.isEmpty) {
+        missing.add(id);
+      } else {
+        sections[id] = found;
+      }
     }
 
     // As Home's Continue reading: not a work a plan is reading through.
@@ -174,6 +233,7 @@ class WidgetMirror {
       ..sort();
     return WidgetMirror(
       sections: sections,
+      missing: missing..sort(),
       last: count == 0 ? null : last,
       author: last == null
           ? null
@@ -208,6 +268,7 @@ class WidgetMirror {
           for (final MapEntry(:key, :value) in sections.entries)
             '$key': [for (final s in value) s.id],
         },
+        'missingSources': missing,
         if (last case final last?)
           'continueReading': {
             'sourceId': last.sourceId,

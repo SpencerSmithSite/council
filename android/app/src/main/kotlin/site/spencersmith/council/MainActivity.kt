@@ -14,6 +14,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import site.spencersmith.council.widgets.ReadingWidgets
+import site.spencersmith.council.widgets.WidgetStore
 
 class MainActivity : FlutterActivity() {
     private var widgets: MethodChannel? = null
@@ -94,7 +95,8 @@ class MainActivity : FlutterActivity() {
 
         // The Home screen widgets, which draw themselves without Dart: it
         // says when something they show has changed, takes the taps they open
-        // the app with, and hears of a day they mark read in place.
+        // the app with, hears of a day they mark read in place, and changes
+        // the plans and the log through the store they do.
         val widgets = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "site.spencersmith.council/widgets",
@@ -105,6 +107,13 @@ class MainActivity : FlutterActivity() {
                     ReadingWidgets.run({ ReadingWidgets.drawAll(applicationContext) })
                     result.success(null)
                 }
+                "replace" -> result.success(
+                    WidgetStore(applicationContext).replace(
+                        key = call.argument<String>("key")!!,
+                        expected = call.argument<String>("expected"),
+                        value = call.argument<String>("value")!!,
+                    ),
+                )
                 "takeLink" -> {
                     result.success(link)
                     link = null
