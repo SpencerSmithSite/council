@@ -249,6 +249,47 @@ Three defects produce it, and they are told apart differently:
 Run all three before and after any corpus change. `TODO.md` is the running
 ledger of what each has found; work still to do is in GitHub issues.
 
+### A wrong credit in the Ante-Nicene Fathers: Theodotus, 2026-12-28
+
+New Advent 0802, *Excerpts* by "Theodotus", is **Clement of Alexandria's
+*Eclogae propheticae***, his *Prophetic Eclogues*. Captain asked for the credit to
+be checked and corrected on 2026-12-27.
+
+**It is the same text.** The opening of each of the library's 13 passages was
+read beside the Greek in Otto Stählin's edition of Clement (*Clemens
+Alexandrinus*, vol. 3, 1909, pp. 137–155; archive.org
+`clemensalexandri17clemuoft`). All 13 are there, in the same order and under the
+same chapter numbers, I to LXIII. Both break off at the same word of chapter 63
+("nor forbearing…", ἀνεξίκακος), where Stählin notes that the Florence manuscript
+ends. He adds two short sayings (64 and 65) from other manuscripts, which this
+translation doesn't have.
+
+**Whose it is.** Current scholarship files it under Clement: the Perseus
+catalogue (tlg0555.tlg005); Plátová, Černušková and Hušek, *Studia theologica*
+23/2 (2021), who take it for his own working notes; a survey of the Alexandrian
+teachers in *Verbum et Ecclesia* (article 1766), which prints it as "Eclogae
+Propheticae (Selections from the Prophetic Scriptures)"; and Havrda's *The
+So-Called Eighth Stromateus* (2016), as reviewed in BMCR 2017.09.38. What is
+debated is what kind of notes these are, and how much comes from Clement's
+teachers, not whether they are among his works. The text itself says "our
+Pantænus used to say": Pantaenus taught Clement.
+
+**Against it** stands the notice of 1886 that the Ante-Nicene Fathers prints before
+it. It doubted Clement, thought of a Montanist, and could not say which of
+three or four men named Theodotus was meant. No later work read here follows
+it.
+
+**Where the name came from.** In the manuscript another work comes just before
+this one: the *Excerpts of Theodotus*, passages from the Valentinian Theodotus
+which Clement copied out and answered. The translation gave that title to both
+("Excerpts of Theodotus; or, Selections from the Prophetic Scriptures"). That
+other work is not in the library.
+
+The title keeps *Excerpts*, by which readers know it and find it, and adds the name
+modern writers use. *Selections from the Prophetic Scriptures* was not taken: Ask
+would then have read any question about "the prophetic Scriptures" as naming this
+work. The correction is in `tools/data/newadvent_credits.json`.
+
 ## Archives
 
 Checked on 2026-07-22 by request:

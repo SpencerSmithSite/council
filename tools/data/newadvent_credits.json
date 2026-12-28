@@ -1,0 +1,28 @@
+{
+  "_comment": [
+    "Titles and authors corrected against what New Advent prints. The manifest",
+    "is a faithful record of what that archive holds, so it keeps the archive's",
+    "own words: a correction is named here instead, `ingest_newadvent.py parse`",
+    "applies it to the units file, and `correct_credits.py` to the corpus.",
+    "",
+    "Only the credit changes. The text, its unit ids and the units' own titles",
+    "stay as they were, so nothing a reader has marked is touched.",
+    "",
+    "`was` has to match what is there, or nothing is corrected. `why` says what",
+    "the correction rests on; SOURCES.md has the sources in full."
+  ],
+  "corrected": [
+    {
+      "id": "0802",
+      "was": {
+        "title": "Excerpts",
+        "author": "Theodotus"
+      },
+      "now": {
+        "title": "Excerpts (Prophetic Eclogues)",
+        "author": "Clement of Alexandria"
+      },
+      "why": "Clement's Eclogae propheticae, printed in the Ante-Nicene Fathers as 'Excerpts of Theodotus; or, Selections from the Prophetic Scriptures'. The Excerpts of Theodotus are another work, which comes just before it in the manuscript."
+    }
+  ]
+}

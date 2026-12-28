@@ -18,6 +18,7 @@ import re
 import shutil
 import sqlite3
 import sys
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -108,9 +109,16 @@ def tags_for(text, tag_ids):
 
 def not_held(conn, works):
     """`works` less those the corpus already has. Run a second time, this would
-    otherwise add every one of them again under new ids."""
+    otherwise add every one of them again under new ids.
+
+    A title only tells works apart where several share an address. A work with an
+    address of its own is held whatever it is called, or one whose title was
+    corrected on one side (`correct_credits.py`) would go in a second time."""
     held = {tuple(row) for row in conn.execute("SELECT source_url, title FROM sources")}
-    return [w for w in works if (w["url"], w["title"]) not in held]
+    addresses = {url for url, _ in held}
+    shared = Counter(w["url"] for w in works)
+    return [w for w in works if (w["url"], w["title"]) not in held
+            and not (shared[w["url"]] == 1 and w["url"] in addresses)]
 
 
 def insert_works(conn, works, tag_ids):

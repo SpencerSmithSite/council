@@ -35,6 +35,7 @@ MANIFEST = ROOT / "tools" / "data" / "newadvent_manifest.json"
 PARTS = ROOT / "tools" / "data" / "newadvent_parts.json"
 UNITS = ROOT / "tools" / "data" / "newadvent_units.json"
 WITHDRAWN = ROOT / "tools" / "data" / "withdrawn.json"
+CREDITS = ROOT / "tools" / "data" / "newadvent_credits.json"
 
 BASE = "https://www.newadvent.org/fathers/"
 INDEX = BASE
@@ -559,6 +560,34 @@ def withdrawn_ids():
     return {e["id"]: e for e in entries}
 
 
+def corrected_credits():
+    """Manifest id -> the title and author it has wrong, and the right ones.
+
+    The manifest keeps New Advent's own words, for the reason `withdrawn_ids`
+    gives, so a wrong credit is named in `newadvent_credits.json` instead.
+    Without it the next parse would bring the wrong name back.
+    """
+    entries = json.loads(CREDITS.read_text(encoding="utf-8"))["corrected"]
+    return {e["id"]: e for e in entries}
+
+
+def with_corrected_credit(record, corrections):
+    """`record` under its right title and author.
+
+    Done to the finished record, not to the work before it is parsed: a page with
+    no headings has its units named after the work ("Excerpts — 4"), and those
+    names are in the corpus and on readers' notes already.
+    """
+    entry = corrections.get(record["work_id"])
+    if entry is None:
+        return record
+    held = {key: record[key] for key in entry["was"]}
+    if held != entry["was"]:
+        sys.exit(f"{CREDITS.name} corrects {entry['was']}, but New Advent's "
+                 f"{record['work_id']} now says {held}. Look at it again.")
+    return {**record, **entry["now"]}
+
+
 def parse_all():
     works = json.loads(MANIFEST.read_text(encoding="utf-8"))
 
@@ -574,6 +603,7 @@ def parse_all():
         for part in json.loads(PARTS.read_text(encoding="utf-8")):
             parts_by_parent.setdefault(part["parent_id"], []).append(part)
 
+    corrections = corrected_credits()
     parsed, skipped, multipart = [], 0, 0
     absent, unparted = [], []
 
@@ -598,7 +628,7 @@ def parse_all():
         if record is None:
             skipped += 1
             continue
-        parsed.append(record)
+        parsed.append(with_corrected_credit(record, corrections))
 
     if unparted:
         sys.exit(f"{len(unparted)} works are in several parts that "
