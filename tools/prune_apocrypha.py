@@ -208,7 +208,7 @@ def main():
     print(f"removed {len(doomed)}; {after} sources remain")
     print("\nnow re-run, in order:")
     print("  python3 tools/build_chunks.py --write")
-    print("  python3 tools/build_embeddings.py --write")
+    print("  python3 tools/build_embeddings.py --incremental --write")
     print("  python3 tools/build_packs.py --write")
     print("and drop f-apocrypha from tools/data/packs.json — it is now empty.")
 
