@@ -22,9 +22,9 @@ breaks come from another King James: F. H. A. Scrivener's Cambridge Paragraph
 Bible of 1873 (public domain), whose whole purpose was to set that text in
 paragraphs and its poetry in lines. Its spelling and a few of its words differ
 from ours, so the two are matched word by word. A break whose words can't be
-matched is left out and counted, never guessed. An edition that starts every
-verse on a line of its own, or marks nothing inside a chapter, has no paragraphs
-to give, and gets no file.
+matched, or that could stand in two places, is left out and counted, never
+guessed. An edition that starts every verse on a line of its own, or marks
+nothing inside a chapter, has no paragraphs to give, and gets no file.
 
 Section headings are not taken: neither King James has any, and those the
 Berean Bible's publisher adds are left out of its text too (`ingest_usfm.py`).
@@ -209,10 +209,15 @@ def place(pieces, text):
             out = [(0, kind, gap)]
             continue
         # The word that opens the line, or failing that the one that closed the
-        # line before, has to be the same word in both.
+        # line before, has to be the same word in both. Where both are and our
+        # text has more words between them, nothing says which line those are
+        # in, so the break is left out.
         at = matched.get(index)
-        if at is None and index - 1 in matched:
-            at = matched[index - 1] + 1
+        after = matched[index - 1] + 1 if index - 1 in matched else None
+        if at is None:
+            at = after
+        elif after is not None and after != at:
+            at = None
         if at is None or not 0 < at < len(own) or (out and offsets[at] <= out[-1][0]):
             lost += 1
         else:

@@ -1719,6 +1719,13 @@ def test_bible_layout():
     check("a break whose words aren't ours is dropped and counted",
           layout.place([("q", False, ["one", "two"]), ("q", False, ["nine", "ten"])], "one three four"),
           ([(0, "q", False)], 1))
+    check("a break with a word of ours in the middle of it is dropped and counted",
+          layout.chapter_breaks(layout.source_verses(
+              "\\c 1\n\\q1\n\\v 1 First line.\n\\q2 That was the second line.\n")[1],
+              "1. First line. Indeed that was the second line."), ("1q", 1))
+    check("one where a word of ours stands for the line's last is kept",
+          layout.place([("q", False, ["he", "goeth"]), ("r", False, ["to", "rest"])], "he went to rest"),
+          ([(0, "q", False), (8, "r", False)], 0))
     check("a psalm's title our text hasn't got gives way to its first line",
           layout.place([("m", False, ["A", "Psalm", "of", "David."]), ("q", False, ["The", "LORD", "is"])],
                        "The LORD is"), ([(0, "q", False)], 0))

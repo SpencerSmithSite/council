@@ -1,14 +1,31 @@
 # Handoff: the Bible page's paragraphs, 2026-12-24
 
 Branch `claude/bible-page-307-cqejs7`, issue 307. Both apps now set a chapter of
-the Bible as a page of a book. **The file that says where the King James's
-paragraphs and lines of poetry begin is a sample: Ruth 1, Psalms 23 and 24 and
-Luke 2.** The rest has to be built on Captain's Mac before this merges, because
-ebible.org can't be reached from the cloud sandbox and the other Bibles are only
-in the full library.
+the Bible as a page of a book.
 
-A chapter with no breaks is safe but plain: it opens as designed and then runs
-on as one paragraph.
+**Built on Captain's Mac on 27 December, for every Bible whose own file marks
+paragraphs or poetry:** the King James (from the 1873 Cambridge Paragraph Bible),
+World English, American Standard, Berean, Darby, Douay-Rheims and Brenton's
+Septuagint. Young's, Webster's and the Geneva mark nothing inside a chapter, so
+they have no file, and each chapter runs on as one paragraph.
+
+**Still to run once (28 December).** The review of pull request 343 found that a
+break was placed without being counted where our text has a word of its own
+between the two lines. Such a break is now left out and counted. The seven files
+were built before that, and the sources are only on the Mac:
+
+```bash
+python3 tools/build_bible_layout.py build --write
+python3 tools/build_bible_layout.py check
+git diff --stat assets/layout/
+```
+
+No difference means nothing was misplaced, and there is nothing to commit. If
+breaks have gone, they were the uncertain ones: commit the files, and give the
+new "breaks not placed" counts in the pull request.
+
+What follows is how the files were first built, for the next Bible or the next
+correction to one.
 
 ## On the Mac
 
@@ -43,8 +60,9 @@ Look at three things in the report:
    on the pull request rather than shipping it.
 3. **`git diff assets/layout/the-holy-bible-king-james-version.json`**: the four
    sample chapters were read by hand from the printed page, in two separate
-   machine readings of it. They should come out the same. If they don't, look at
-   which is right before going on.
+   machine readings of it. Psalm 23 and Luke 2 came out the same. Ruth 1 opens
+   without an indent and Psalm 24 has a space above verse 7, as the source has
+   them. If anything else differs, look at which is right before going on.
 
 Then open the app and read a few chapters against a scan of the 1873 print:
 Genesis 1, Job 3, Psalm 119, Isaiah 40, Matthew 5, Revelation 4.
@@ -59,10 +77,12 @@ whole, so new files in it need no `xcodegen`.
 
 - Android, Windows and Linux: every test passes, and pages were drawn and looked
   at on Linux at phone and window sizes, light and dark, and at large text.
-- iPhone, iPad and Mac: compiled and tested in CI only. The tests lay the pages
-  out with TextKit on a Mac, and their drawings of Ruth 1, Psalm 23 and Luke 2
-  were looked at (set `COUNCIL_PAGE_SNAPSHOTS` to a folder to draw them again).
-  Nobody has seen it in the app or on a device. Look at Ruth 1, Psalm 23, Psalm 117 and Psalm 119 on an iPhone, at the
+- iPhone, iPad and Mac: the tests lay the pages out with TextKit in CI, and
+  their drawings of Ruth 1, Psalm 23 and Luke 2 were looked at (set
+  `COUNCIL_PAGE_SNAPSHOTS` to a folder to draw them again). Seven chapters were
+  read in the iPhone simulator at the usual text size. Nobody has seen it on a
+  device. Look at Ruth 1, Psalm 23, Psalm 117 and Psalm 119 on an iPhone, at the
   usual text size and at the largest, and with VoiceOver on.
-- The tool's reading of USFM is tested on small examples, not on the real 1873
-  file, which it has never seen.
+- The Mac's build of the seven files: Codex built 70 chapters again from the
+  sources on 28 December and all came out the same. That was before the change to
+  the tool described above.
