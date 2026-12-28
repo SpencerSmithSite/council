@@ -85,14 +85,21 @@ final class WidgetBridge {
             mirror.sectionIDs = previous.sectionIDs
             mirror.continueReading = previous.continueReading
             mirror.installedSources = previous.installedSources
+            mirror.missingSources = previous.missingSources
             return mirror
         }
         let plans = model.readingPlans.plans()
+        var missing: Set<Int> = []
         for sourceID in Set(plans.map(\.sourceID)) {
-            guard let sections = try? await library.sections(ofSource: sourceID), !sections.isEmpty else { continue }
+            guard let sections = try? await library.sections(ofSource: sourceID) else { continue }
+            guard !sections.isEmpty else {
+                missing.insert(sourceID)
+                continue
+            }
             mirror.sectionTitles[sourceID] = sections.map { $0.title ?? "" }
             mirror.sectionIDs[sourceID] = sections.map(\.id)
         }
+        mirror.missingSources = missing
         let planned = Set(plans.filter { !$0.isFinished }.map(\.sourceID))
         let recent = await RecentReadingStore.held(model.recentReading.entries()) { id in
             (try? await library.source(id: id)) != nil

@@ -233,15 +233,15 @@ import Testing
     /// The week's reminders as the app set them at 6:00 for `time`, and one
     /// that isn't the plans', then `after` as a widget's mark left the plans.
     private func marked(_ before: [ReadingPlan], _ after: [ReadingPlan], sections: [Int: [SectionHeader]]? = nil,
-                        delivered: Set<String> = []) async -> FakeReminderCentre {
+                        missing: Set<Int> = [], delivered: Set<String> = []) async -> FakeReminderCentre {
         let works = [970: genesis, 971: psalms]
         let centre = FakeReminderCentre(pending: ["something-else"], delivered: delivered)
         for reminder in ReadingReminderSchedule.reminders(plans: before, sections: works, minutes: 21 * 60 + 15,
                                                           now: at(6), calendar: calendar) {
             await centre.add(reminder)
         }
-        await ReadingReminderScheduler.correct(plans: after, sections: sections ?? works, now: at(9),
-                                               calendar: calendar, in: centre)
+        await ReadingReminderScheduler.correct(plans: after, sections: sections ?? works, missing: missing,
+                                               now: at(9), calendar: calendar, in: centre)
         #expect(centre.pending.contains("something-else"))
         return centre
     }
@@ -292,6 +292,17 @@ import Testing
         #expect(bodies(unnamed) == Dictionary(uniqueKeysWithValues: (14...19).map { ($0, "Today: Genesis 4–6") }))
         let off = await marked([], [bible()])
         #expect(off.pending == ["something-else"])
+    }
+
+    /// One of two works the widget hasn't been told of: naming only the other
+    /// would drop a plan from the reminder.
+    @Test func aPlanTheWidgetCannotNameYetIsNotDroppedFromAReminder() async {
+        let marks = ([bible(), psalter()], [bible(done: 2, lastDone: at(9)), psalter()])
+        let untold = await marked(marks.0, marks.1, sections: [970: genesis])
+        #expect(bodies(untold) == Dictionary(uniqueKeysWithValues: (13...19).map { ($0, "Genesis 4–6 and Psalms 1–5") }))
+        // Known not to be installed, it is left out, as the app leaves it out.
+        let gone = await marked(marks.0, marks.1, sections: [970: genesis], missing: [971])
+        #expect(bodies(gone) == Dictionary(uniqueKeysWithValues: (14...19).map { ($0, "Today: Genesis 7–9") }))
     }
 
     @Test func theWidgetsMirrorNamesAWorksSections() {

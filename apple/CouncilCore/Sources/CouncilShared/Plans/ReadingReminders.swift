@@ -331,8 +331,9 @@ public enum ReadingReminderScheduler {
             let plans = ReadingPlanStore(defaults: AppGroup.defaults).plans()
             var schedules: [String: ReadingSchedule] = [:]
             for id in Set(plans.compactMap(\.schedule)) { schedules[id] = ReadingSchedule.bundled(id) }
-            await correct(plans: plans, sections: WidgetMirror.load().sections, schedules: schedules,
-                          in: SystemReminderCentre())
+            let mirror = WidgetMirror.load()
+            await correct(plans: plans, sections: mirror.sections, missing: mirror.missingSources ?? [],
+                          schedules: schedules, in: SystemReminderCentre())
         }
         replacing = task
         await task.value
@@ -342,21 +343,26 @@ public enum ReadingReminderScheduler {
     /// nothing left to read is taken away, and the others are worded again
     /// for the same day and time. The days ahead, the time and whether the
     /// reminder is on stay the app's to decide.
-    static func correct(plans: [ReadingPlan], sections: [Int: [SectionHeader]],
+    ///
+    /// `missing` are the plans' works that aren't installed, which the app
+    /// leaves out. Until it has said what is in each other work that is due, a
+    /// day can't be named in full, and its reminder stays as the app worded it
+    /// rather than lose a plan.
+    static func correct(plans: [ReadingPlan], sections: [Int: [SectionHeader]], missing: Set<Int> = [],
                         schedules: [String: ReadingSchedule] = [:], now: Date = .now,
                         calendar: Calendar = .current, in centre: some ReminderCentre) async {
         var done: [String] = []
         var reworded: [ReadingReminder] = []
         for (identifier, fireDate) in await centre.pendingRequests() where isReminder(identifier) {
             guard let fire = fireDate.flatMap({ calendar.date(from: $0) }) else { continue }
-            if !ReadingReminderSchedule.isUnread(plans, on: fire, calendar: calendar) {
-                done.append(identifier)
-            } else if let reminder = ReadingReminderSchedule.reminder(
-                at: fire, plans: plans, sections: sections, schedules: schedules, calendar: calendar) {
+            let due = plans.filter { $0.reminderDay(on: fire, calendar: calendar) != nil }
+            guard due.allSatisfy({ sections[$0.sourceID] != nil || missing.contains($0.sourceID) }) else { continue }
+            if let reminder = ReadingReminderSchedule.reminder(
+                at: fire, plans: due, sections: sections, schedules: schedules, calendar: calendar) {
                 reworded.append(reminder)
+            } else {
+                done.append(identifier)
             }
-            // Otherwise what is due can't be named here, and the reminder
-            // stays as the app worded it.
         }
         if !done.isEmpty { centre.removePending(done) }
         let shown = await centre.deliveredIdentifiers().filter {
