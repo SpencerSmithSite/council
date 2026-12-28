@@ -19,23 +19,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'scripture_reference.dart';
+import 'verse_numbers.dart';
 
-/// The Bibles whose verses the index's numbers fit: it counts books, chapters
-/// and verses as the King James Version does. The Douay-Rheims and Brenton's
-/// Septuagint number the Psalms (and more) differently, and the Geneva Bible
-/// parts of Job and a few other chapters. Young's and Darby's have the King
-/// James's numbers but not always its verses: Young ends Genesis 8:15 later,
-/// and Darby has Philippians 1:16 and 17 the other way round. A verse in any of
-/// them could be answered with another verse's commentaries.
-const Set<String> kjvNumberedBibles = {
-  kjvSourceSlug,
-  'the-holy-bible-world-english-bible',
-  'the-holy-bible-american-standard-version',
-  'the-holy-bible-berean-standard-bible',
-  'the-holy-bible-webster-s-revision',
-};
-
-/// One verse, as the index counts them.
+/// One verse: of the King James Version where the index counts them, or of the
+/// Bible being read, whose numbers [VerseNumbers] turns into those.
 class VerseKey {
   /// 1 to 66, in the King James order.
   final int book;
@@ -43,6 +30,10 @@ class VerseKey {
   final int verse;
 
   const VerseKey(this.book, this.chapter, this.verse);
+
+  /// The verse whose [verseKey] is [key].
+  const VerseKey.at(int key)
+      : this(key ~/ 1000000, key ~/ 1000 % 1000, key % 1000);
 
   /// The verse [number] of the Bible chapter titled [unitTitle] ("Romans 3",
   /// "Jude 1"), or null when the title isn't one of the 66 books'.
@@ -182,13 +173,21 @@ class ScriptureIndex {
   }
 
   /// The works in [corpus] on [verse], by group: commentaries on it, then
-  /// the works that cite it, a work appearing once.
-  Future<List<WorkMentions>> lookUp(DatabaseExecutor corpus, VerseKey verse) async {
+  /// the works that cite it, a work appearing once. [verse] is counted as its
+  /// Bible counts, by [numbers].
+  Future<List<WorkMentions>> lookUp(DatabaseExecutor corpus, VerseKey verse,
+      {VerseNumbers numbers = VerseNumbers.kingJames}) async {
+    final verses = numbers.toKingJames(verse);
+    final holds = List.filled(verses.length,
+            '(chapter = ? AND ((first <= ? AND last >= ?) OR first = 0))')
+        .join(' OR ');
     final rows = await _index.rawQuery('''
       SELECT kind, unit_id, first, last, at FROM passage_refs
-      WHERE chapter = ? AND ((first <= ? AND last >= ?) OR first = 0)
+      WHERE $holds
       ORDER BY kind, unit_id, first, last
-    ''', [verse.chapterKey, verse.verse, verse.verse]);
+    ''', [
+      for (final v in verses) ...[v.chapterKey, v.verse, v.verse],
+    ]);
     if (rows.isEmpty) return const [];
 
     final units = <int, Map<String, Object?>>{};
@@ -287,19 +286,30 @@ class ScriptureIndex {
 
   /// The verses related to [verse], strongest first, in the words of the
   /// Bible whose source id is [bible]. One that Bible hasn't got is left out.
+  /// Both [verse] and the references are counted as that Bible counts, by
+  /// [numbers].
   ///
   /// From OpenBible.info's cross references, which must be credited (CC BY)
   /// wherever they are shown.
   Future<List<RelatedVerse>> related(DatabaseExecutor corpus, VerseKey verse,
-      {required int bible}) async {
+      {required int bible,
+      VerseNumbers numbers = VerseNumbers.kingJames}) async {
+    final verses = numbers.toKingJames(verse);
     final links = await _index.rawQuery(
-        'SELECT first, last FROM verse_links WHERE verse = ? ORDER BY rank',
-        [verse.verseKey]);
-    if (links.isEmpty) return const [];
-    final references = [
-      for (final link in links)
-        _reference(link['first'] as int, link['last'] as int),
-    ];
+        'SELECT first, last FROM verse_links '
+        'WHERE verse IN (${List.filled(verses.length, '?').join(',')}) '
+        'ORDER BY rank, verse',
+        [for (final v in verses) v.verseKey]);
+    final references = <ScriptureReference>[];
+    final seen = {verse.display};
+    for (final link in links) {
+      final here = numbers
+          .referenceHere(_reference(link['first'] as int, link['last'] as int));
+      // A verse with the words of two has both their links, some of them the
+      // same and some to each other.
+      if (here != null && seen.add(here.display)) references.add(here);
+    }
+    if (references.isEmpty) return const [];
     final titles = {for (final r in references) r.chapterTitle}.toList();
     final rows = await corpus.rawQuery('''
       SELECT id, title, content FROM content_units
