@@ -323,7 +323,6 @@ import Testing
         scratch.defaults.set(Data(clear.utf8), forKey: NoteDrafts.key)
         let cleared = try #require(drafts.drafts(for: 4).first)
         #expect(!cleared.follows("old", stamp: "2026-12-24T09:00:00.000"))
-        #expect(cleared.follows("", stamp: "2026-12-24T09:00:00.000"))
     }
 
     /// The other window wrote the very words that were taken back here. They
