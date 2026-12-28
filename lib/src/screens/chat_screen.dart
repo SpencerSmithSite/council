@@ -516,14 +516,11 @@ class ChatScreenState extends State<ChatScreen> {
       // A quotation in the question is looked up as Search would look it up,
       // so "is this quote real?" gets Search's answer, and the passage that
       // holds it is answered from (AskQuoteCheck).
-      final lookupQuery = AskQuoteCheck.lookupQuery(text);
-      final lookup = lookupQuery == null
-          ? null
-          : await _databaseService.search(lookupQuery,
-              limit: AskQuoteCheck.lookupLimit, within: within);
+      final lookup =
+          await AskQuoteCheck.lookup(_databaseService, text, within: within);
       // The shelf's authors and every collection's, installed or not: a line
       // is most often pinned on someone the reader doesn't have.
-      final known = lookup == null
+      final known = AskQuoteCheck.lookupQuery(text) == null
           ? const <String>[]
           : <String>{
               for (final s in await _databaseService.scopeSources())

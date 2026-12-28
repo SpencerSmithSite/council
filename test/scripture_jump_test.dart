@@ -308,6 +308,34 @@ void main() {
           expect(await db.passageNotFound(asked), isNull);
         });
 
+        test('words found in another Bible are not shown for it', () async {
+          const words = '“For God so loved the world”';
+          Future<int?> held(String question) async {
+            final rows = await AskQuoteCheck.lookup(db, question);
+            return rows == null ? null : ids(rows).first;
+          }
+
+          expect(await held("John 3:16 in Webster's Bible; $words"), isNull);
+          expect(
+              await held("John 3:16 and Romans 3:28 in Webster's Bible; $words"),
+              isNull);
+          // Where that Bible, or none, is named, it is.
+          expect(
+              await held("John 3:16, King James and Webster's Bible; $words"),
+              105);
+          expect(await held('Is $words in John 3:16?'), 105);
+          // And an author's are still found.
+          await corpus.update('content_units',
+              {'content': 'Grace. For God so loved the world, he says.'},
+              where: 'id = 201');
+          await corpus
+              .execute("INSERT INTO content_fts(content_fts) VALUES('rebuild')");
+          expect(
+              await held('What did Calvin say about $words in '
+                  "John 3:16 in Webster's Bible?"),
+              201);
+        });
+
         test('the King James answers for a Bible not on the device', () async {
           await corpus.delete('content_units', where: 'source_id = 1803');
           expect(ids(await db.searchForRAG(question)).first, 105);

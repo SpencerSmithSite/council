@@ -358,6 +358,22 @@ private func fixture() throws -> DatabaseQueue {
         #expect(try await ids("Compare John 3:16 in the King James and Webster's Bible").first == 903)
         #expect(try await ids("What did Aquinas say about grace and John 3:16 in Webster's Bible?") == [200])
 
+        // Words found in another Bible are not shown for it, but in one that is
+        // named, or an author, they are.
+        let words = "\u{201C}For God so loved the world\u{201D}"
+        func held(_ question: String) async throws -> Int? {
+            try await AskQuoteCheck.lookup(question, in: retrieval)?.first?.id
+        }
+        #expect(try await held("John 3:16 in Webster's Bible; \(words)") == nil)
+        #expect(try await held("John 3:16 and Romans 3:28 in Webster's Bible; \(words)") == nil)
+        #expect(try await held("John 3:16, King James and Webster's Bible; \(words)") == 903)
+        #expect(try await held("Is \(words) in John 3:16?") == 903)
+        try await database.write { db in
+            try db.execute(sql: "UPDATE content_units SET content = 'Grace. For God so loved the world.' WHERE id = 200")
+            try db.execute(sql: "INSERT INTO content_fts(content_fts) VALUES ('rebuild')")
+        }
+        #expect(try await held("What did Aquinas say about \(words) in John 3:16 in Webster's Bible?") == 200)
+
         // The King James answers for a Bible that isn't on the device.
         try await database.write { try $0.execute(sql: "DELETE FROM content_units WHERE source_id = 1803") }
         #expect(try await ids(question).first == 903)

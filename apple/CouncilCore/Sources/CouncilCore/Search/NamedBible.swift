@@ -88,8 +88,15 @@ struct NamedBible: Sendable {
     /// What says that a passage takes its words from somewhere: "what does
     /// Hebrews 1:6 quote from the Septuagint?".
     private static let quoting: Set<String> = [
-        "allude", "alludes", "citation", "cite", "cited", "cites", "citing", "follow", "followed",
+        "allude", "alludes", "borrow", "borrowed", "borrows", "citation", "cite", "cited", "cites", "citing", "follow", "followed",
         "following", "follows", "quotation", "quotations", "quote", "quoted", "quotes", "quoting",
+        "taken", "takes",
+    ]
+
+    /// What may follow a short name that stands right after the passage, beside
+    /// `following`: "Romans 9:3 in the Septuagint about Israel".
+    private static let onward: Set<String> = [
+        "about", "concerning", "please", "regarding", "that", "when", "where", "which", "who",
     ]
 
     /// All that comes before a city that is meant as a Bible, beside the
@@ -219,7 +226,7 @@ struct NamedBible: Sendable {
     private func shortSpans(in question: TypedQuestion) -> [Range<Int>] {
         question.words.indices.compactMap { at -> Range<Int>? in
             if isAuthorisedAt(question, at) { return at..<(at + 2) }
-            guard first != "king", isShortAt(question, at),
+            guard first != "king", isShortAt(question, at), !isQuotedFrom(question, at),
                   goesOn(question, at + short.count, isListed: true) else { return nil }
             return at..<(at + short.count)
         }
@@ -351,12 +358,14 @@ struct NamedBible: Sendable {
         // "The young" are not a Bible.
         let isOrdinary = Self.ordinary.contains(first) && !isOwner
         if isOrdinary, hasThe { return false }
+        if isQuotedFrom(question, at) { return false }
         // "In world English".
         if Self.vague.contains(first), !hasThe {
             return question.cites && isLast && Self.isPassage(word(at - 1))
         }
         // Right after the passage.
-        if question.cites, isLast, !isOrdinary, TypedQuestion.isNumber(word(at - 1)) { return true }
+        if question.cites, isLast || Self.onward.contains(next), !isOrdinary,
+           TypedQuestion.isNumber(word(at - 1)) { return true }
         // "Romans 8:1 in the Berean", "What does John 1:1 say in the LXX?" and
         // "according to the Geneva". Not "Romans 3 was translated from the
         // Septuagint".
@@ -364,7 +373,9 @@ struct NamedBible: Sendable {
             && (TypedQuestion.isNumber(word(link - 1))
                 || word(link) != "from" && Self.worded.contains(word(link - 1)))
         let isAccording = word(link) == "to" && word(link - 1) == "according"
-        let isIn = question.cites && goesOn(question, end) && (isPlaced || isAccording)
+        let isOnward = Self.onward.contains(next) && TypedQuestion.isNumber(word(link - 1))
+            && (hasThe || !Self.places.contains(first))
+        let isIn = question.cites && (isOnward || goesOn(question, end)) && (isPlaced || isAccording)
         if first == "septuagint" {
             // It is as often what is asked about ("Who translated the
             // Septuagint?", "Why does Hebrews 10:5 follow the Septuagint?"), so
@@ -374,7 +385,7 @@ struct NamedBible: Sendable {
             if !question.citesOld {
                 // "Is Romans 3:10 from the Septuagint?"
                 let asksWhence = word(link) == "from" && ["are", "is", "was", "were"].contains(word(0))
-                return (isRendered || isIn) && !(question.cites && Self.isOfQuoting(words)) && !asksWhence
+                return (isRendered || isIn) && !asksWhence
             }
             if isRendered || isIn || isOwner || next == "has" || next == "have" { return true }
             let places: Set<String> = [
@@ -396,6 +407,17 @@ struct NamedBible: Sendable {
         }
         // "What does the Berean say in Romans 8:1?", "Young's on Romans 8:1".
         return isIn || question.cites && (hasThe || isOwner) && Self.following.contains(next)
+    }
+
+    /// Whether the Septuagint at `at` is what a passage of the New Testament is
+    /// said to quote, and isn't asked for its own words: "Does Hebrews 1:6 quote
+    /// Deuteronomy 32:43 from the Septuagint?", but not "What does the
+    /// Septuagint say in Deuteronomy 32:43, which Hebrews 1:6 quotes?".
+    private func isQuotedFrom(_ question: TypedQuestion, _ at: Int) -> Bool {
+        guard first == "septuagint", question.citesNew, Self.isOfQuoting(question.words) else { return false }
+        let link = question.word(question.word(at - 1) == "the" ? at - 2 : at - 1)
+        let isAsked = (link == "did" || link == "does") && Self.rendering.contains(question.word(at + 1))
+        return !(question.citesOld && isAsked)
     }
 
     /// Whether a question about a passage and the Septuagint is about the one
@@ -425,10 +447,11 @@ struct TypedQuestion {
     /// Where each is in the text, by its scalars.
     let places: [Range<Int>]
 
-    /// Whether the question cites a passage of Scripture, and one of the Old
-    /// Testament.
+    /// Whether the question cites a passage of Scripture, one of the Old
+    /// Testament and one of the New.
     let cites: Bool
     let citesOld: Bool
+    let citesNew: Bool
 
     /// The word at `at`, and nothing past either end.
     func word(_ at: Int) -> String { words.indices.contains(at) ? words[at] : "" }
@@ -485,5 +508,6 @@ struct TypedQuestion {
         self.places = places
         self.cites = !references.isEmpty
         self.citesOld = references.contains { Self.oldTestament.contains($0.book.name) }
+        self.citesNew = references.contains { !Self.oldTestament.contains($0.book.name) }
     }
 }

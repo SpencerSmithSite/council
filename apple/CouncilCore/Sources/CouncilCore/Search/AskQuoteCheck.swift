@@ -43,6 +43,30 @@ public enum AskQuoteCheck {
         return "\"\(first)\""
     }
 
+    /// Search's answer to `question`'s quotation, for `plan`: nil when it puts
+    /// nothing in quote marks.
+    ///
+    /// Nil as well when the question names a Bible that hasn't got the passage
+    /// it cites and nothing else is asked for: the same words found in another
+    /// Bible are not what it says there. Where the Bible lacks only one of
+    /// them, or an author is asked too, the quotation may still be found, but
+    /// not in a Bible that the question doesn't name; and when it is only
+    /// there, nothing is said of it, rather than that the library hasn't got
+    /// it.
+    public static func lookup(_ question: String, in retrieval: Retrieval,
+                              within: LibraryScope? = nil) async throws -> [ContentUnitRow]? {
+        guard let query = lookupQuery(question),
+              try await retrieval.passageNotFound(question, within: within) == nil else { return nil }
+        let rows = try await retrieval.lexicalSearch(query, limit: lookupLimit, within: within).rows
+        if try await retrieval.passagesLacking(question, within: within).isEmpty { return rows }
+        let named = try await retrieval.recogniser().recognise(question).bibles
+        let kept = rows.filter { row in
+            !EntityRecogniser.isBible(row.sourceTitle) || row.sourceId.map(named.contains) == true
+        }
+        if kept.count == rows.count { return rows }
+        return QuoteCheck.judge(question, contents: kept.map(\.content)).index == nil ? nil : kept
+    }
+
     /// Checks `question`'s quotation against what Ask will answer from, and
     /// says which passages to answer from.
     ///

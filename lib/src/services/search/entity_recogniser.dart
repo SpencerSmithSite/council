@@ -111,9 +111,16 @@ class _Bible {
   /// What says that a passage takes its words from somewhere: "what does
   /// Hebrews 1:6 quote from the Septuagint?".
   static const _quoting = {
-    'allude', 'alludes', 'citation', 'cite', 'cited', 'cites', 'citing',
+    'allude', 'alludes', 'borrow', 'borrowed', 'borrows', 'citation', 'cite', 'cited', 'cites', 'citing',
     'follow', 'followed', 'following', 'follows', 'quotation', 'quotations',
-    'quote', 'quoted', 'quotes', 'quoting', //
+    'quote', 'quoted', 'quotes', 'quoting', 'taken', 'takes', //
+  };
+
+  /// What may follow a short name that stands right after the passage, beside
+  /// [_following]: "Romans 9:3 in the Septuagint about Israel".
+  static const _onward = {
+    'about', 'concerning', 'please', 'regarding', 'that', 'when', 'where',
+    'which', 'who', //
   };
 
   /// All that comes before a city that is meant as a Bible, beside the passage:
@@ -238,6 +245,7 @@ class _Bible {
             (start: at, end: at + 2)
           else if (_first != 'king' &&
               _isShortAt(question, at) &&
+              !_isQuotedFrom(question, at) &&
               _goesOn(question, at + _short.length, isListed: true))
             (start: at, end: at + _short.length),
       ];
@@ -390,21 +398,26 @@ class _Bible {
     // "The young" are not a Bible.
     final isOrdinary = _ordinary.contains(_first) && !isOwner;
     if (isOrdinary && hasThe) return false;
+    if (_isQuotedFrom(question, at)) return false;
     // "In world English".
     if (_vague.contains(_first) && !hasThe) {
       return question.cites && isLast && _isPassage(word(at - 1));
     }
     // Right after the passage.
     if (question.cites &&
-        isLast &&
+        (isLast || _onward.contains(words[end])) &&
         EntityRecogniser._isNumber(word(at - 1)) &&
         !isOrdinary) {
       return true;
     }
     // "Romans 8:1 in the Berean", "What does John 1:1 say in the LXX?" and
     // "according to the Geneva".
+    final isOnward = !isLast &&
+        _onward.contains(words[end]) &&
+        EntityRecogniser._isNumber(word(link - 1)) &&
+        (hasThe || !_places.contains(_first));
     final isIn = question.cites &&
-        _goesOn(question, end) &&
+        (isOnward || _goesOn(question, end)) &&
         (_within.contains(word(link)) &&
                 (EntityRecogniser._isNumber(word(link - 1)) ||
                     // "Romans 3 was translated from the Septuagint".
@@ -417,7 +430,6 @@ class _Bible {
       // asked of it only where nothing is said of quoting it.
       if (!question.citesOld) {
         return (isRendered || isIn) &&
-            !(question.cites && _isOfQuoting(words)) &&
             // "Is Romans 3:10 from the Septuagint?"
             !(word(link) == 'from' &&
                 const {'are', 'is', 'was', 'were'}.contains(words.first));
@@ -461,6 +473,22 @@ class _Bible {
             _following.contains(words[end]);
   }
 
+  /// Whether the Septuagint at [at] is what a passage of the New Testament is
+  /// said to quote, and isn't asked for its own words: "Does Hebrews 1:6 quote
+  /// Deuteronomy 32:43 from the Septuagint?", but not "What does the Septuagint
+  /// say in Deuteronomy 32:43, which Hebrews 1:6 quotes?".
+  bool _isQuotedFrom(_Typed question, int at) {
+    if (_first != 'septuagint' ||
+        !question.citesNew ||
+        !_isOfQuoting(question.words)) {
+      return false;
+    }
+    final link = question.word(at - 1) == 'the' ? at - 2 : at - 1;
+    return !(question.citesOld &&
+        const {'did', 'does'}.contains(question.word(link)) &&
+        _rendering.contains(question.word(at + 1)));
+  }
+
   /// Whether a question about a passage and the Septuagint is about the one
   /// quoting the other, and doesn't ask to have it quoted: "Quote John 1:1 from
   /// the LXX".
@@ -477,7 +505,7 @@ class _Bible {
 /// The words of a question as they were typed, which is how it names a Bible.
 class _Typed {
   _Typed._(this.words, this.breaks, this.capitals, this.at,
-      {required this.cites, required this.citesOld})
+      {required this.cites, required this.citesOld, required this.citesNew})
       : plain = [for (final word in words) EntityRecogniser._plain(word)];
 
   /// [text] of a question that cites [references].
@@ -485,6 +513,8 @@ class _Typed {
     final lower = text
         .replaceAll(RegExp('[\u2018\u2019]'), "'")
         .toLowerCase();
+    bool isOld(ScriptureReference reference) =>
+        bibleBooks.indexWhere((book) => book.name == reference.book.name) < 39;
     // As good as always. Where it isn't, no word is taken to be in capitals.
     final isAligned = lower.length == text.length;
     final words = <String>[];
@@ -506,8 +536,8 @@ class _Typed {
     }
     return _Typed._(words, breaks, capitals, isAligned ? at : const [],
         cites: references.isNotEmpty,
-        citesOld: references.any((r) =>
-            bibleBooks.indexWhere((book) => book.name == r.book.name) < 39));
+        citesOld: references.any(isOld),
+        citesNew: references.any((reference) => !isOld(reference)));
   }
 
   static final _stops = RegExp('[,.?!;:\n]');
@@ -530,10 +560,11 @@ class _Typed {
   /// The word at [at], and nothing past either end.
   String word(int at) => at >= 0 && at < words.length ? words[at] : '';
 
-  /// Whether the question cites a passage of Scripture, and one of the Old
-  /// Testament.
+  /// Whether the question cites a passage of Scripture, one of the Old
+  /// Testament and one of the New.
   final bool cites;
   final bool citesOld;
+  final bool citesNew;
 }
 
 /// Whether [author] is a placeholder rather than somebody's name.

@@ -195,9 +195,8 @@ final class ChatSession {
             // passage that holds it is answered from (`AskQuoteCheck`).
             var lookup: [ContentUnitRow]?
             var known: [String] = []
-            if let query = AskQuoteCheck.lookupQuery(text) {
-                lookup = try await retrieval.lexicalSearch(query, limit: AskQuoteCheck.lookupLimit,
-                                                           within: within).rows
+            if AskQuoteCheck.lookupQuery(text) != nil {
+                lookup = try await AskQuoteCheck.lookup(text, in: retrieval, within: within)
                 known = await Self.authors(in: app.library, catalogue: app.packLibrary.catalogue)
             }
             let quote = await Self.planQuote(question: text, retrieved: found, lookup: lookup, pinned: pinned,

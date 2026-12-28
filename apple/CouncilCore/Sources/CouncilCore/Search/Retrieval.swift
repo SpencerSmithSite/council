@@ -845,11 +845,41 @@ public actor Retrieval {
         of reference: ScriptureReference, inOne slug: String, isMixed: Bool, lookups: inout [ScriptureLookup]
     ) async throws -> [ScripturePassage] {
         if isMixed, GreekPsalm.bibles.contains(slug) {
-            return try await greekPassages(of: reference, in: slug, lookups: &lookups)
+            var found: [ScripturePassage] = []
+            for part in try await psalms(in: reference) {
+                found += try await greekPassages(of: part, in: slug, lookups: &lookups)
+            }
+            return found
         }
         let row = try await chapter(reference.chapterTitle, in: slug)
         lookups.append(ScriptureLookup(title: reference.chapterTitle, ids: row.map { [$0.id] } ?? []))
         return row.flatMap { Self.passage(reference, in: $0) }.map { [$0] } ?? []
+    }
+
+    /// `reference`, a psalm at a time where it runs over more than one, since
+    /// each is numbered in its own way there: Psalm 116:8 to 117:1 is the rest
+    /// of 116 and the first verse of 117. The first `maxNamedScripture` of them.
+    private nonisolated func psalms(in reference: ScriptureReference) async throws -> [ScriptureReference] {
+        guard reference.book.name == "Psalms", let end = reference.endChapter else { return [reference] }
+        var parts: [ScriptureReference] = []
+        var psalm = reference.chapter
+        while psalm <= end, parts.count < Self.maxNamedScripture {
+            let whole = ScriptureReference(book: reference.book, chapter: psalm)
+            let first = psalm == reference.chapter ? reference.verse ?? 1 : 1
+            var last = psalm == end ? reference.endVerse : nil
+            psalm += 1
+            if first == 1, last == nil {
+                parts.append(whole)
+                continue
+            }
+            if last == nil {
+                let here = try await chapter(whole.chapterTitle, in: ScripturePassage.kjvSourceSlug)
+                last = ScripturePassage.verseCount(in: here?.content ?? "")
+            }
+            parts.append(ScriptureReference(book: reference.book, chapter: whole.chapter, verse: first,
+                                            endVerse: last.flatMap { $0 > first ? $0 : nil }))
+        }
+        return parts
     }
 
     /// A King James `reference` in a Bible that numbers the Psalms as the Greek
