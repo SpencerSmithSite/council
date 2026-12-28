@@ -1578,6 +1578,9 @@ def test_bible_layout():
     check("a section's heading that our text has takes the space",
           layout.chapter_breaks(acrostic, "8. I will keep: O forsake me not. BETH.\n9. Wherewithal shall a young man"),
           ("8q 8.13q 8.31+q 9q 9.18q", 0))
+    lettered = layout.source_verses("\\c 119\n\\q1 \\v 8 I will keep.\n\\qa \u05d1\n\\qa BETH\n\\q1 \\v 9 How can\n")[119]
+    check("so does a section the Berean's publisher heads with a letter",
+          layout.chapter_breaks(lettered, "8. I will keep.\n9. How can"), ("8q 9+q", 0))
     titled = layout.source_verses(
         "\\c 34\n\\d A Psalm of David.\n\\q1\n\\v 1 (\u05d0) I will bless\n\\q1 His praise\n")[34]
     check("an acrostic psalm's first line is poetry when our text lacks its title",
@@ -1590,6 +1593,12 @@ def test_bible_layout():
           layout.paragraphed(every_verse), False)
     check("one that marks some has", layout.paragraphed(
         {"Ruth": {1: {n: [("p" if n == 6 else None, False, ["x"])] for n in range(1, 9)}}}), True)
+
+    check("one that only opens its chapters has none", layout.paragraphed(
+        {"Ruth": {c: {n: [("p" if n == 1 else None, False, ["x"])] for n in range(1, 9)} for c in (1, 2)}}), False)
+    counted = layout.source_verses("\\c 2\n\\li1\n\\v 1 Of Gad.\n\\lf\n\\v 2 The total.\n")[2]
+    check("the line that closes a list starts afresh",
+          layout.chapter_breaks(counted, "1. Of Gad.\n2. The total."), ("1q 2m", 0))
 
     wrong = layout.faults({"chapters": {
         "Ruth 1": [layout.checksum(content), "2.5q 1p 9p x"], "Ruth 2": ["0", "1p"], "Ruth 3": ["0", "1p"]}},

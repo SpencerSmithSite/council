@@ -23,7 +23,8 @@ Bible of 1873 (public domain), whose whole purpose was to set that text in
 paragraphs and its poetry in lines. Its spelling and a few of its words differ
 from ours, so the two are matched word by word. A break whose words can't be
 matched is left out and counted, never guessed. An edition that starts every
-verse on a line of its own has no paragraphs to give, and gets no file.
+verse on a line of its own, or marks nothing inside a chapter, has no paragraphs
+to give, and gets no file.
 
 Section headings are not taken: neither King James has any, and those the
 Berean Bible's publisher adds are left out of its text too (`ingest_usfm.py`).
@@ -85,7 +86,7 @@ PARAGRAPH_KJV = {
 # title, which the text carries at the head of verse 1.
 KINDS = {
     **dict.fromkeys(("p", "pm", "pmr", "pc", "pr", "ph", "ph1", "ph2", "pi", "pi1", "pi2"), "p"),
-    **dict.fromkeys(("m", "mi", "nb", "pmo", "pmc", "cls", "d", "tr"), "m"),
+    **dict.fromkeys(("m", "mi", "nb", "pmo", "pmc", "cls", "d", "tr", "lh", "lf"), "m"),
     **dict.fromkeys(("q", "q1", "qm", "qm1", "qc", "qr", "li", "li1"), "q"),
     **dict.fromkeys(("q2", "qm2", "li2"), "r"),
     **dict.fromkeys(("q3", "q4", "qm3", "li3", "li4"), "s"),
@@ -98,10 +99,12 @@ CHAPTER_RE = re.compile(r"\\c\s+(\d+)\b")
 # Lines that are apparatus rather than text: headings, parallel references,
 # chapter labels, introductions and running heads.
 APPARATUS_RE = re.compile(
-    r"(?m)^\\(?:s\d?|ms\d?|mr|r|qa|sp|sr|cl|cp|cd|mt\d?|mte\d?|h\d?|toc\w*|toca\w*|rem|id|ide|"
+    r"(?m)^\\(?:s\d?|ms\d?|mr|r|sp|sr|cl|cp|cd|mt\d?|mte\d?|h\d?|toc\w*|toca\w*|rem|id|ide|"
     r"i[a-z]+\d?|sts|usfm)(?![a-z0-9*])[^\n]*$")
 # An acrostic psalm's letter at the head of a verse, "(\u05d0) Blessed", which no
-# text of ours carries, and a letter's name standing over a section of Psalm 119.
+# text of ours carries, and a letter's name standing over a section of Psalm 119:
+# marked as a heading, which leaves a space, or as a line, which `sections` reads.
+LETTER_HEADING_RE = re.compile(r"(?m)^\\qa(?![a-z0-9*])[^\n]*$")
 ACROSTIC_RE = re.compile(r"\([\u05d0-\u05ea]+\)\s*")
 SECTION_RE = re.compile(
     r"(?:[\u05d0-\u05ea] )?(?:ALEPH|BETH|GIMEL|DALETH|HE|VAU|VAV|WAW|ZAIN|ZAYIN|CHETH|HETH|HHETH|TETH|JOD|YOD|YODH|"
@@ -134,6 +137,7 @@ def source_verses(text):
     A verse's first piece has kind None when it begins in the middle of a
     block, which is what most verses of prose do.
     """
+    text = LETTER_HEADING_RE.sub(lambda _: "\\b", text)
     text = ACROSTIC_RE.sub("", usfm.FOOTNOTE_RE.sub("", APPARATUS_RE.sub("", text)))
     parts = CHAPTER_RE.split(text)
     chapters = {}
@@ -252,11 +256,15 @@ def chapter_breaks(verses, content):
 
 def paragraphed(chapters):
     """Whether an edition marks paragraphs, rather than starting every verse of
-    prose on a line of its own."""
+    prose on a line of its own, or only every chapter: a chapter in one
+    paragraph is what the reader draws without a file."""
+    inside = any(kind is not None for book in chapters.values() for chapter in book.values()
+                 for number, verse in chapter.items()
+                 for kind, _, _ in (verse[1:] if number == 1 else verse))
     prose = [verse[0][0] for book in chapters.values() for chapter in book.values()
              for number, verse in chapter.items() if verse and number > 1
              and all(kind in (None, "p", "m") for kind, _, _ in verse)]
-    return bool(prose) and sum(kind is not None for kind in prose) < 0.9 * len(prose)
+    return inside and bool(prose) and sum(kind is not None for kind in prose) < 0.9 * len(prose)
 
 
 def read_zip(path):
@@ -330,7 +338,7 @@ def build(write, only=None):
                 continue
             books = read_zip(path)
             if not paragraphed(books):
-                print(f"  none  {slug}: the edition starts every verse on its own line")
+                print(f"  none  {slug}: the edition marks no paragraphs of its own")
                 continue
             out, lost, missing, kinds = {}, 0, [], Counter()
             for title, content in chapters.items():
