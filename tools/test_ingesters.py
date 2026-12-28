@@ -1567,6 +1567,21 @@ def test_bible_layout():
     check("a psalm's title our text hasn't got gives way to its first line",
           layout.place([("m", False, ["A", "Psalm", "of", "David."]), ("q", False, ["The", "LORD", "is"])],
                        "The LORD is"), ([(0, "q", False)], 0))
+    # An acrostic psalm: the 1873 file sets the Hebrew letter in the verse and
+    # its name between the sections. Neither is in our King James.
+    acrostic = layout.source_verses(
+        "\\c 119\n\\qc ALEPH.\n\\q1\n\\v 8 (\u05d0) I will keep:\n\\q1 O forsake me not.\n"
+        "\\qc BETH.\n\\q1\n\\v 9 (\u05d1) Wherewithal shall\n\\q1 A young man\n")[119]
+    check("a section of Psalm 119 stands apart, and its missing heading isn't counted",
+          layout.chapter_breaks(acrostic, "8. I will keep: O forsake me not.\n9. Wherewithal shall a young man"),
+          ("8q 8.13q 9+q 9.18q", 0))
+    check("a section's heading that our text has takes the space",
+          layout.chapter_breaks(acrostic, "8. I will keep: O forsake me not. BETH.\n9. Wherewithal shall a young man"),
+          ("8q 8.13q 8.31+q 9q 9.18q", 0))
+    titled = layout.source_verses(
+        "\\c 34\n\\d A Psalm of David.\n\\q1\n\\v 1 (\u05d0) I will bless\n\\q1 His praise\n")[34]
+    check("an acrostic psalm's first line is poetry when our text lacks its title",
+          layout.chapter_breaks(titled, "1. I will bless his praise"), ("1q 1.13q", 0))
     check("offsets count UTF-16 units",
           layout.place([("q", False, ["\U0001D11E", "a"]), ("q", False, ["b"])], "\U0001D11E a b")[0][1][0], 5)
 

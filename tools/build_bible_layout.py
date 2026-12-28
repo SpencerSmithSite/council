@@ -100,6 +100,13 @@ CHAPTER_RE = re.compile(r"\\c\s+(\d+)\b")
 APPARATUS_RE = re.compile(
     r"(?m)^\\(?:s\d?|ms\d?|mr|r|qa|sp|sr|cl|cp|cd|mt\d?|mte\d?|h\d?|toc\w*|toca\w*|rem|id|ide|"
     r"i[a-z]+\d?|sts|usfm)(?![a-z0-9*])[^\n]*$")
+# An acrostic psalm's letter at the head of a verse, "(\u05d0) Blessed", which no
+# text of ours carries, and a letter's name standing over a section of Psalm 119.
+ACROSTIC_RE = re.compile(r"\([\u05d0-\u05ea]+\)\s*")
+SECTION_RE = re.compile(
+    r"(?:[\u05d0-\u05ea] )?(?:ALEPH|BETH|GIMEL|DALETH|HE|VAU|VAV|WAW|ZAIN|ZAYIN|CHETH|HETH|HHETH|TETH|JOD|YOD|YODH|"
+    r"CAPH|KAPH|KAPF|LAMED|LAMEDH|MEM|NUN|SAMECH|SAMEKH|AIN|AYIN|PE|TZADDI|TZADHE|TSADHE|KOPH|QOPH|"
+    r"RESH|SCHIN|SHIN|SIN|SIN AND SHIN|TAU|TAV)\.?")
 BREAK_RE = re.compile(r"(\d+)(?:\.(\d+))?(\+?)([pmqrs])")
 
 
@@ -127,7 +134,7 @@ def source_verses(text):
     A verse's first piece has kind None when it begins in the middle of a
     block, which is what most verses of prose do.
     """
-    text = usfm.FOOTNOTE_RE.sub("", APPARATUS_RE.sub("", text))
+    text = ACROSTIC_RE.sub("", usfm.FOOTNOTE_RE.sub("", APPARATUS_RE.sub("", text)))
     parts = CHAPTER_RE.split(text)
     chapters = {}
     for number, body in zip(parts[1::2], parts[2::2]):
@@ -209,11 +216,34 @@ def place(pieces, text):
     return out, lost
 
 
+def sections(pieces, text, due):
+    """A verse's pieces with a space above each section of Psalm 119.
+
+    The space goes above the section's heading, or above the line after it when
+    our text hasn't got the heading. That line is usually in the next verse, so
+    whether a space is still `due` is taken and given back.
+    """
+    out = []
+    for kind, gap, words in pieces:
+        heading = " ".join(words)
+        if kind is not None and SECTION_RE.fullmatch(heading):
+            due = True
+            if f" {heading} " not in f" {text} ":
+                continue
+        if kind is not None:
+            gap, due = gap or due, False
+        out.append((kind, gap, words))
+    return out, due
+
+
 def chapter_breaks(verses, content):
     """The breaks string for a stored chapter, and how many breaks were lost."""
-    out, lost = [], 0
+    out, lost, due = [], 0, False
     for number, text in ours(content).items():
-        placed, missed = place(verses.get(number, []), text)
+        pieces, due = sections(verses.get(number, []), text, due)
+        if not out and pieces and pieces[0][1] and SECTION_RE.fullmatch(" ".join(verses[number][0][2])):
+            pieces[0] = (pieces[0][0], False, pieces[0][2])  # the chapter's opening has its own space
+        placed, missed = place(pieces, text)
         lost += missed
         out += [f"{number}{f'.{at}' if at else ''}{'+' if gap else ''}{kind}"
                 for at, kind, gap in placed]
