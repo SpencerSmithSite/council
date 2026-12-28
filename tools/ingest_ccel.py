@@ -19,6 +19,10 @@ mid-sentence ("...colatur et servetur Most Invincible Emperor, Caesar
 Augustus..."). Ingesting that would produce passages no reader could use and
 no model could cite.
 
+The Heidelberg Catechism keeps its Scripture proofs, which this edition prints
+as footnotes: they are the last paragraph of each answer that has them. The
+other two documents' notes are the editor's and are left out.
+
     python3 tools/ingest_ccel.py fetch
     python3 tools/ingest_ccel.py parse
 """
@@ -30,6 +34,7 @@ import sys
 import time
 from pathlib import Path
 
+import scripture_refs
 import units_file
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -59,6 +64,7 @@ WORKS = [
                 "tradition": "Reformed",
                 "kind": "Catechism",
                 "unit_re": r"^\s*Question (\d+)\s*$",
+                "proofs": True,
             },
             {
                 "start": "The Canons of Dordt",
@@ -83,6 +89,17 @@ WORKS = [
         "end": "Indexes",
     },
 ]
+
+
+# Slips in the Heidelberg's proofs, by note number. Two name verses that don't
+# exist. The right readings are those of the Dutch church book that prints the
+# same proofs (De berijmde Psalmen, 1898, ed. Rutgers, Bavinck and Kuyper;
+# archive.org deberijmdepsalme00gere).
+PROOF_ERRATA = {
+    94: ("1 John 1:7, 16", "1 John 1:7"),               # Q30
+    108: ("Matt. 24:34", "Matt. 25:34"),                # Q32
+    178: ("Mic. 7:19, 23-25", "Mic. 7:19; Rom. 7:23-25"),  # Q56
+}
 
 
 def fetch_one(url, path):
@@ -170,6 +187,45 @@ def clean(block):
     return text.strip()
 
 
+def scripture_proofs(raw, label=""):
+    """The proofs that stand as footnotes under an answer, as one paragraph.
+
+    The notes are numbered through the whole catechism and marked in the
+    answer, "...in life and death, [5] am not my own, [6]...". The marks go,
+    as `clean` takes them out; the citations are kept in the order the marks
+    came, so the answer itself reads as it did. Returns "" for an answer with
+    no notes. A note with no mark, or one that can't be read whole, stops the
+    parse; a mark whose note is the editor's own words is passed over.
+    """
+    raw = re.sub(r"_{20,}", "\n\n", raw)
+    notes, body = {}, []
+    for paragraph in re.split(r"\n\s*\n", raw):
+        text = " ".join(paragraph.split())
+        note = re.match(r"\[(\d+)\]\s*(.*)$", text)
+        # A wrapped answer can open a paragraph with a mark: only a list of
+        # citations is a note.
+        if note and re.match(r"\W*(?:[1-3] )?[A-Z][a-z]+\.? ?\d", note[2]):
+            notes[int(note[1])] = note[2]
+        else:
+            body.append(text)
+    marks = [int(n) for n in re.findall(r"\[(\d+)\]", " ".join(body))]
+    if set(notes) - set(marks):
+        raise SystemExit(f"{label}: notes without a mark "
+                         f"{sorted(set(notes) - set(marks))}")
+    citations = []
+    for mark in marks:
+        if mark not in notes:
+            continue                       # the editor's own note
+        text = notes[mark]
+        if mark in PROOF_ERRATA:
+            wrong, right = PROOF_ERRATA[mark]
+            if text.count(wrong) != 1:
+                raise SystemExit(f"{label}: note {mark} hasn't {wrong!r}")
+            text = text.replace(wrong, right)
+        citations += scripture_refs.parse(text)
+    return scripture_refs.proofs(citations) if citations else ""
+
+
 def drop_interleaved_headings(raw):
     """Remove section headings that sit between one unit and the next.
 
@@ -228,6 +284,10 @@ def carve(text, document, next_start, work_end):
             continue
 
         label = mark.group(0).strip()
+        if document.get("proofs"):
+            proofs = scripture_proofs(raw, label)
+            if proofs:
+                content = f"{content}\n\n{proofs}"
         units.append({
             "number": _to_int(mark.group(1)),
             "title": f"{label} — {subtitle}" if subtitle else label,

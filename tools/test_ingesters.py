@@ -39,6 +39,7 @@ import ingest_treasury as treasury  # noqa: E402
 import ingest_trent  # noqa: E402
 import ingest_usfm as usfm  # noqa: E402
 import ingest_wesley_notes as wesley_notes  # noqa: E402
+import scripture_refs  # noqa: E402
 import verse_numbers  # noqa: E402
 
 FAILURES = []
@@ -1979,6 +1980,144 @@ def test_verse_numbers():
           [most(v) % 1000 for v in (1018009, 1018012, 1018013, 1018015)], [9, 11, 12, 15])
 
 
+def proof_paragraph(content):
+    """The proofs that end a unit's text, read back, or None."""
+    text = scripture_refs.without_proofs(content)
+    return None if text == content else scripture_refs.parse(content[len(text) + 2:])
+
+
+def test_proof_lists():
+    """Lists of Scripture proofs are read strictly and written one way."""
+    def read(text):
+        return scripture_refs.proofs(scripture_refs.parse(text))
+    check("a book is named with every citation, and roman chapters are not",
+          read("Rom. ii. 14, 15; i. 19, 20 with 1 Cor. x. 1\u20134"),
+          "Rom. 2:14, 15; Rom. 1:19, 20; 1 Cor. 10:1-4.")
+    check("a verse before a numbered book is not run into its number",
+          read("John v. 23 and 2 Cor. xiii. 14"), "John 5:23; 2 Cor. 13:14.")
+    check("a citation given twice is written once",
+          read("Isa. lv. 3; Acts ii. 39; Isa. 55:3."), "Isa. 55:3; Acts 2:39.")
+    check("whole chapters, books of one chapter and short ranges",
+          read("Psa. cx.; Jude 6, 7; Neh. xiii. 105-7"),
+          "Ps. 110; Jude 6, 7; Neh. 13:105-107.")
+    refused = []
+    for text in ("Rom. ii. 14, compared", "xiii. 14", "1 James i. 13", "l Pet. i. 3"):
+        try:
+            scripture_refs.parse(text)
+        except scripture_refs.Unread:
+            refused.append(text)
+    check("what can't be read for certain is refused", refused,
+          ["Rom. ii. 14, compared", "xiii. 14", "1 James i. 13", "l Pet. i. 3"])
+    check("a verse that isn't there is found",
+          scripture_refs.missing(("Mark", 4, ((41, 42),))), [("Mark", 4, 42)])
+    check("only a paragraph that is all proofs is taken off",
+          [scripture_refs.without_proofs(t) for t in
+           ("Q?\n\nA.\n\nJohn 1:1; Gen. 1.", "Q?\n\nSee John 1:1.", "John 1:1.")],
+          ["Q?\n\nA.", "Q?\n\nSee John 1:1.", "John 1:1."])
+
+
+def test_proof_texts():
+    """The Heidelberg and Westminster proofs end the text that was there. Every
+    verse exists, and Home's question of the day leaves them out."""
+    import build_daily_catechism as daily
+    import ingest_westminster_proofs
+    works = {r["title"]: r["units"] for name in ("ccel", "standards")
+             for r in json.loads((ROOT / "tools" / "data" / f"{name}_units.json")
+                                 .read_text(encoding="utf-8"))}
+    lists = ingest_westminster_proofs.load()
+    without = {"The Heidelberg Catechism": [23, 24, 68, 83, 92],
+               "The Westminster Shorter Catechism": [8],
+               "The Westminster Larger Catechism": [100, 188]}
+    found = {title: {u["number"]: proof_paragraph(u["content"])
+                     for u in works[title]} for title in without}
+    check("the questions with no proofs are the ones that have none in print",
+          {t: [n for n, proofs in f.items() if not proofs] for t, f in found.items()},
+          without)
+    check("citations", {t: sum(len(p) for p in f.values() if p)
+                        for t, f in found.items()},
+          {"The Heidelberg Catechism": 1106,
+           "The Westminster Shorter Catechism": 398,
+           "The Westminster Larger Catechism": 2340})
+    check("every verse is in the King James Version",
+          [(t, n, c) for t, f in found.items() for n, p in f.items()
+           for c in p or [] if scripture_refs.missing(c)], [])
+    check("the Westminster units carry the lists as they were settled",
+          [n for t, name in (("The Westminster Shorter Catechism", "shorter"),
+                             ("The Westminster Larger Catechism", "larger"))
+           for n, p in found[t].items() if (p or []) != lists[name].get(n, [])], [])
+    check("the first of each", [f[1][0] for f in found.values()],
+          [("Romans", 14, ((7, 7), (8, 8))), ("1 Corinthians", 10, ((31, 31),)),
+           ("Romans", 11, ((36, 36),))])
+
+    # What readers' marks and Home rest on: the words before the proofs.
+    home = {c["id"]: c["questions"] for c in
+            json.loads(daily.OUT.read_text(encoding="utf-8"))["catechisms"]}
+    db = sqlite3.connect(":memory:")
+    db.executescript("""
+        CREATE TABLE sources (id INTEGER PRIMARY KEY, slug TEXT);
+        CREATE TABLE content_units (id INTEGER PRIMARY KEY, source_id INTEGER,
+            unit_number INTEGER, title TEXT, content TEXT, sequence INTEGER);
+        INSERT INTO sources VALUES (1, 'shorter'), (2, 'heidelberg');""")
+    for source, title, cid in (
+            (1, "The Westminster Shorter Catechism", "westminster-shorter"),
+            (2, "The Heidelberg Catechism", "heidelberg")):
+        db.executemany("INSERT INTO content_units VALUES (?,?,?,?,?,?)", [
+            (h["unitId"], source, u["number"], u["title"], u["content"], u["number"])
+            for h, u in zip(home[cid], works[title], strict=True)])
+    check("Home's Shorter Catechism is as it was, without the proofs",
+          daily.numbered_blank_line(db, "shorter")[1] == home["westminster-shorter"],
+          True)
+    check("and its Heidelberg",
+          daily.numbered_question_mark(db, "heidelberg")[1] == home["heidelberg"],
+          True)
+
+
+def test_westminster_1647():
+    """The Confession of 1647 is a work of its own: whole, with its proofs, and
+    nothing of the American revision or the Latin beside it."""
+    import ingest_westminster_1647 as confession
+    records = json.loads(confession.UNITS.read_text(encoding="utf-8"))
+    units = records[0]["units"]
+    check("one work, added and not put in another's place",
+          ([r["title"] for r in records], not_appended(records)),
+          (["The Westminster Confession with Proofs"], []))
+    check("sections by chapter",
+          {c: sum(u["title"].startswith(f"{c}.") for u in units)
+           for c in range(1, confession.CHAPTERS + 1)}, confession.EXPECTED)
+    proofs = {u["title"].split(" ")[0]: proof_paragraph(u["content"]) for u in units}
+    check("every section has proofs, and every verse exists",
+          [k for k, p in proofs.items()
+           if not p or any(scripture_refs.missing(c) for c in p)], [])
+    check("citations", sum(map(len, proofs.values())), 1581)
+    check("a misprint is put right", ("Genesis", 1, ((27, 27),)) in proofs["4.2."], True)
+    text = {u["title"].split(" ")[0]: scripture_refs.without_proofs(u["content"])
+            for u in units}
+    check("no footnote marks, brackets or Latin",
+          [k for k, t in text.items()
+           if re.search(r"[\[\]\u27e6\u27e7*&\d]|\b(?:quae|atque|Dei|Am\. ed)\b", t)], [])
+    check("the magistrate's section is the Assembly's, not the American one",
+          "he hath authority, and it is his duty to take order" in text["23.3."], True)
+    check("a section carried over a page is joined",
+          text["28.1."][:52], "Baptism is a sacrament of the New Testament, ordaine")
+
+    # A table small enough to read: a page break, an American proof, a
+    # misprint of its own kind, and a section with two numbers.
+    def row(english, latin="Latine."):
+        return (f'<tr><td>{english}</td><td lang="LA">{latin}</td></tr>')
+    cells, notes = confession.english(
+        f'<x><h3 {confession.SECTION}>T</h3><table>'
+        + row("Chapter I.") + row("<i>Of the Church</i>.")
+        + row("I. The Church of")
+        + row('God,<note n="1">Rom. i. 1; [Am. ed. Gal. ii. 2].</note> is one.')
+        + row("II. [III.] It stands.") + "</table></div3></x>")
+    check("cells joined into sections", confession.sections(cells),
+          [[1, "Of the Church", 1, "The Church of God,\u27e61\u27e7 is one."],
+           [1, "Of the Church", 2, "It stands."]])
+    check("the American proofs are left out",
+          confession.citations(notes["1"][0], "1.1", set()),
+          [("Romans", 1, ((1, 1),))])
+
+
 def main():
     for test in (test_creators, test_public_domain, test_display_matter,
                  test_titles, test_containment, test_reference_apparatus,
@@ -1986,6 +2125,7 @@ def main():
                  test_ledger_keys, test_ledger_shape, test_pack_assignment, test_unit_id_migration_build, test_inline_tags,
                  test_ccel_footnote_lines, test_web_edition_leftovers,
                  test_anglican_catechism, test_baltimore_three, test_schaff_confessions,
+                 test_proof_lists, test_proof_texts, test_westminster_1647,
                  test_eebo_formularies, test_loading_keeps_readers_ids,
                  test_wesley_notes, test_catechism_explanations,
                  test_daily_quotes, test_scripture_index, test_berean_bible,

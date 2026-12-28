@@ -641,6 +641,39 @@ Articles were properly sourced. The EEBO-TCP build below now addresses them.
   of some chapters and not others; matching one form silently absorbed 1.5 and
   1.8 into their neighbours. Chapter 31 having five paragraphs rather than four
   is what distinguishes the original from the American revision of 1788.
+
+  **The punctuated text was found on 2026-12-28, with its proofs.** Schaff's
+  *Creeds of Christendom*, volume III, reprints the second edition of 1647,
+  "with the Quotations and Texts of Scripture annexed", spelling and stops
+  modernised. CCEL's XML of it is marked Public Domain and keeps the English and
+  the Latin in separate cells, which its plain text does not.
+  `tools/ingest_westminster_1647.py`: 172 sections, 1,581 citations, every one
+  to a verse that exists. It is a work of its own, *The Westminster Confession
+  with Proofs*, beside the 1690 text and not in its place, so that notes on that
+  one stay where they are (Captain, 2026-12-28). The American revision and its
+  proofs, which Schaff prints in brackets, are left out. Ten of his citations are
+  misprints; each is corrected from the Edinburgh edition of 1855 and listed in
+  the ingester. Four that look odd are in both books and stay as printed: Job
+  34:10 at 5.3, Psalm 77:1-10, 12 at 5.5, Genesis 17:7, 9 at 28.4 and
+  1 Corinthians 10:6 at 29.4.
+- [x] **The Westminster catechisms' Scripture proofs** — found 2026-12-28. CCEL's
+  texts of the two catechisms leave the proofs out, and no typed copy of them
+  with clear terms was found. They are read from the Church of Scotland's
+  printed editions, scanned at archive.org: Edinburgh 1855
+  (`confessionoffait0000scot` and `confessionoffait00chur_0`), with 1827 and
+  1860 beside it. The books quote each verse in full, so a reference the scan
+  has blurred can be told from its words. `tools/data/westminster_proofs.json`
+  holds the lists: 398 citations in the Shorter, 2,340 in the Larger.
+  `tools/ingest_westminster_proofs.py check` lines them up with the scans again:
+  2,327 are in all three editions, 371 in two and 32 in one. The other eight
+  name whole chapters or long passages, and were read by eye. Where the
+  editions differ, 1855 is followed. Shorter 8 and Larger 100 and 188 have none
+  in print.
+- [x] **The Heidelberg Catechism's proofs** — 2026-12-28. CCEL's text always had
+  them, as footnotes, and `ingest_ccel.py` dropped them. 1,106 citations under
+  124 of the 129 answers. Three were misprints, two of them verses that don't
+  exist; they are corrected from the Dutch church book of 1898
+  (`deberijmdepsalme00gere`), which prints the same proofs.
 - [x] **Scots Confession (1560)** — done, 2026-07-23. 25 chapters, 0.041 M
   chars, replacing a 6-unit 1,882-character stub. `tools/ingest_scots.py`.
   Text from Wikisource (declared `{{PD-old}}` — public domain by age, which for
@@ -1408,7 +1441,8 @@ transcription is complete before planning around it. Companions:
 - Beza's Confession (scan marked CC0; old spelling).
 - The Cambridge Platform (1648). *(Keyed by EEBO-TCP; `tools/ingest_eebo.py` has it built in draft PR #187, pending publication. See EEBO-TCP under* Candidate sources*.)*
 - The 1855 Edinburgh volume of the Westminster standards (archive.org
-  `confessionoffait00chur_0`), for what the app lacks of them: the Directory
+  `confessionoffait00chur_0`; the catechisms' proofs are taken from it), for what
+  the app lacks of them: the Directory
   for Public Worship (built from EEBO-TCP in draft PR #187, pending publication), the Form of Church Government, the Directory for
   Family Worship, the Sum of Saving Knowledge, the National Covenant and the
   Solemn League and Covenant.
