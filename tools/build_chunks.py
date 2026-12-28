@@ -122,11 +122,12 @@ def build(conn, write):
         text = content or ""
         for seq, (start, end) in enumerate(chunk_spans(text), 1):
             if seq >= CHUNKS_PER_UNIT:
-                print(f"  WARNING: unit {unit_id} exceeds {CHUNKS_PER_UNIT} "
-                      f"chunks; ids would collide", file=sys.stderr)
-                break
+                sys.exit(f"REFUSED: unit {unit_id} exceeds {CHUNKS_PER_UNIT - 1} "
+                         "chunks; ids would collide. Existing chunks kept.")
             rows.append((unit_id * CHUNKS_PER_UNIT + seq, unit_id, seq, start, end))
 
+    if not rows:
+        sys.exit("REFUSED: no chunks found. Existing chunks kept.")
     lengths = [end - start for _, _, _, start, end in rows]
     print(f"{len(units)} units -> {len(rows)} chunks")
     print(f"  mean {sum(lengths) / len(lengths):.0f} chars, max {max(lengths)}")
