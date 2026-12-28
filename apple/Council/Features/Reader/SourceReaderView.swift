@@ -47,7 +47,7 @@ struct SourceReaderView: View {
     @State private var reveal = FindReveal()
     @State private var follow = SpeakingFollow()
     /// Whether this is a Bible the verse sheet can answer for.
-    @State private var isKJVNumbered = false
+    @State private var verseNumbers: VerseNumbers?
     /// The reading plans through this work, so the last section of a day's
     /// portion can offer to mark it read.
     @State private var plans: [ReadingPlan] = []
@@ -143,7 +143,7 @@ struct SourceReaderView: View {
                 guard let library = model.library else { return }
                 // Before the text is up: a verse picked first would be kept
                 // without its Bible, and offer no verse sheet.
-                isKJVNumbered = (try? await library.isKJVNumbered(source: sourceID)) ?? false
+                verseNumbers = try? await library.verseNumbers(source: sourceID)
                 await reader.load(library: library, annotations: model.annotations, positions: model.readingPositions,
                                   revision: model.contentRevision)
                 contentsIndex = ContentsIndex(titles: reader.sections.map(\.title))
@@ -239,10 +239,11 @@ struct SourceReaderView: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(reader.sections) { section in
                     ReaderSection(header: section, loaded: reader.loaded[section.id],
+                                  length: reader.length(of: section.id),
                                   unread: reader.unread.contains(section.id),
                                   retry: { Task { await reader.retry(section.id) } },
                                   sourceTitle: title,
-                                  bible: isKJVNumbered ? .init(id: sourceID, title: title) : nil,
+                                  bible: verseNumbers.map { .init(id: sourceID, title: title, numbers: $0) },
                                   selection: selection,
                                   store: model.annotations,
                                   found: section.id == initialUnitID ? found : [],
@@ -484,11 +485,40 @@ extension EnvironmentValues {
     @Entry var isLookUp = false
 }
 
-/// One section: its title, then its text, or a stand-in of fixed height until
-/// the text arrives.
+/// Room for text on its way: as tall as that much of it is likely to be at the
+/// width offered (`ReaderPrefetch.height`). A layout, so the height is right
+/// the first time: one worked out from a width measured afterwards would
+/// change under the lazy stack.
+private struct StandInLayout: Layout {
+    /// Nil for the height every stand-in has while the page is opening.
+    let characters: Int?
+    let advance: CGFloat
+    let lineHeight: CGFloat
+    /// Room for the spinner, or for saying the text couldn't be read.
+    private static let least: CGFloat = 120
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions().width
+        let height = characters.map {
+            ReaderPrefetch.height(characters: $0, advance: advance, lineHeight: lineHeight, width: width)
+        } ?? SourceReaderModel.openingStandInHeight
+        return CGSize(width: width, height: max(height, Self.least))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for subview in subviews {
+            subview.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+        }
+    }
+}
+
+/// One section: its title, then its text, or until that arrives a stand-in of
+/// about the same height.
 private struct ReaderSection: View {
     let header: SectionHeader
     let loaded: LoadedSection?
+    /// How long its text is, in characters; nil while the page is opening.
+    let length: Int?
     /// Whether the text couldn't be read, and how to try again.
     let unread: Bool
     let retry: () -> Void
@@ -539,8 +569,8 @@ private struct ReaderSection: View {
                     PlanEnd(plan: marked.plan, day: marked.day, done: marked.text) {}
                 }
             } else {
-                Color.clear
-                    .frame(height: SourceReaderModel.placeholderHeight)
+                StandInLayout(characters: length, advance: style.typography.averageAdvance(dynamicTypeSize),
+                              lineHeight: style.typography.lineHeight(dynamicTypeSize)) { Color.clear }
                     .overlay(alignment: .top) {
                         if unread {
                             VStack(spacing: 12) {
