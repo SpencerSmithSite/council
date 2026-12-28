@@ -446,7 +446,7 @@ public actor Retrieval {
         // returns Carthage and Nicaea.
         // Only the reader's own words name anybody, not a passage they pasted.
         let pasted = try await pastedText(in: query, within: within)
-        let recognised = try await recogniser().recognise(pasted.own)
+        let recognised = PastedText.named(try await recogniser(), pasted.words)
         let scope = within.map { Self.narrow(recognised, to: $0) } ?? recognised
 
         // Inside a scope, the words that named it are left out of the search:
@@ -664,7 +664,7 @@ public actor Retrieval {
     /// words begin. `within` keeps the passages to the reader's choice, though
     /// one outside it is still known for a pasted one.
     private nonisolated func pastedText(in question: String, within: LibraryScope? = nil) async throws
-        -> (own: String, passages: [ContentUnitRow]) {
+        -> (words: PastedText.Words, passages: [ContentUnitRow]) {
         let probes = PastedText.probes(question)
         var hits: [Int: Int] = [:]
         var works: [Int: Int] = [:]
@@ -709,7 +709,7 @@ public actor Retrieval {
                 .map { (id: $0.key, date: rows[$0.key]?.dateComposed, cover: $0.value) })
         }
         return (
-            own: PastedText.ownWords(question, choose { _ in true }.compactMap { covers[$0] }),
+            words: PastedText.ownWords(question, choose { _ in true }.compactMap { covers[$0] }),
             passages: choose(isWithin).compactMap { id in
                 guard let row = rows[id], let cover = covers[id] else { return nil }
                 let end = min(cover.end, cover.start + AskQuoteCheck.excerptLength)
@@ -722,7 +722,7 @@ public actor Retrieval {
     /// The authors a question named who have works on the device, and so the
     /// only ones `searchForRAG` answers it from.
     public func authorsAnswering(_ query: String) async throws -> [String] {
-        let named = try await recogniser().recognise(pastedText(in: query).own)
+        let named = PastedText.named(try await recogniser(), try await pastedText(in: query).words)
         return try await holdsUnits(named.authorSourceIds) ? named.authors : []
     }
 

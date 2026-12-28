@@ -665,7 +665,8 @@ class DatabaseService {
   /// The authors a question named who have works on the device, and so the only
   /// ones [searchForRAG] answers it from.
   Future<List<String>> authorsAnswering(String query) async {
-    final named = (await recogniser).recognise((await _pastedIn(query)).own);
+    final named =
+        PastedText.named(await recogniser, (await _pastedIn(query)).words);
     return await _holdsUnits(named.authorSourceIds) ? named.authors : const [];
   }
 
@@ -700,7 +701,7 @@ class DatabaseService {
     // and a question about the Council of Trent returns Carthage and Nicaea.
     // Only the reader's own words name anybody, not a passage they pasted.
     final pasted = await _pastedIn(query, within);
-    final recognised = (await recogniser).recognise(pasted.own);
+    final recognised = PastedText.named(await recogniser, pasted.words);
     final scope = within == null ? recognised : narrow(recognised, within);
 
     // Inside a scope, the words that named it are left out of the search:
@@ -892,8 +893,11 @@ class DatabaseService {
   /// What [question] has pasted into it, and what is left of it to say whom it
   /// asks ([PastedText]). [within] keeps the passages to the reader's choice,
   /// though one outside it is still known for a pasted one.
-  Future<({String own, List<_PastedPassage> passages})> _pastedIn(
-      String question, [LibraryScope? within]) async {
+  Future<
+      ({
+        ({String own, String all}) words,
+        List<_PastedPassage> passages,
+      })> _pastedIn(String question, [LibraryScope? within]) async {
     final hits = <int, int>{};
     final works = <int, int?>{};
     for (final probe in PastedText.probes(question)) {
@@ -933,7 +937,7 @@ class DatabaseService {
               ),
         ]);
     return (
-      own: PastedText.ownWords(
+      words: PastedText.ownWords(
           question, [for (final id in choose((_) => true)) covers[id]!]),
       passages: [
         for (final id in choose(isWithin)) _PastedPassage(rows[id]!, covers[id]!),

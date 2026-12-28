@@ -16,8 +16,8 @@ The Swift side is `PastedText` and `Retrieval.searchForRAG`, checked by
 | `probes` | The FTS5 phrases looked for (`PastedText.probes`). |
 | `covers` | For each unit that holds a run of the question: which `words` of it, as inclusive runs of positions counted from 0, and from where to where in the unit, in UTF-16 code units (`PastedText.cover`). |
 | `chosen` | The units that hold what was pasted, best first (`PastedText.choose`). |
-| `own` | What is left of the question (`PastedText.ownWords`). |
-| `names` | Whom that names (`RecognisedEntities.labels`). |
+| `own`, `all` | What is left of the question without what looks pasted, and without only what certainly is (`PastedText.ownWords`). |
+| `names` | Whom those name (`PastedText.named`, its `labels`). |
 | `ask` | What `searchForRAG(question, limit: 6)` returns, with no semantic ranking: the `unit`, whether it is only `askedAbout`, and the `length` and first 60 code units (`head`) of its text. |
 
 To add a case, write its `why`, `question` and `within`. Then let the Flutter

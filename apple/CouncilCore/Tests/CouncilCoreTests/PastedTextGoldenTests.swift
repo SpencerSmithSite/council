@@ -50,6 +50,7 @@ private struct GoldenPasted: Decodable {
             let covers: [Cover]
             let chosen: [Int]
             let own: String
+            let all: String
             let names: [String]
             let ask: [Row]
         }
@@ -152,11 +153,12 @@ private func runs(_ numbers: [Int]) -> [[Int]] {
             let chosen = PastedText.choose(covers)
             #expect(chosen == item.expected.chosen, "\(item.why)")
 
-            let own = PastedText.ownWords(item.question, chosen.compactMap { id in
+            let words = PastedText.ownWords(item.question, chosen.compactMap { id in
                 covers.first { $0.id == id }?.cover
             })
-            #expect(DartText.equal(own, item.expected.own), "\(item.why): \(own)")
-            #expect(recogniser.recognise(own).labels == item.expected.names, "\(item.why)")
+            #expect(DartText.equal(words.own, item.expected.own), "\(item.why): \(words.own)")
+            #expect(DartText.equal(words.all, item.expected.all), "\(item.why): \(words.all)")
+            #expect(PastedText.named(recogniser, words).labels == item.expected.names, "\(item.why)")
         }
     }
 

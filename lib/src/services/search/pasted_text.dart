@@ -1,3 +1,4 @@
+import 'entity_recogniser.dart';
 import 'quote_check.dart';
 
 /// Where a passage holds words of a question ([PastedText.cover]).
@@ -24,11 +25,14 @@ class PastedCover {
 /// Does Not Injure Himself*, so Ask answered it from Chrysostom alone and
 /// never looked at Trent.
 ///
-/// So only the reader's own words name anybody ([ownWords]). The rest is told
-/// by finding it: short runs of the question are looked for word for word
-/// ([probes]), and a passage that holds enough of it ([cover]) is what was
+/// So only the reader's own words name anybody ([ownWords], [named]). The rest
+/// is told by finding it: short runs of the question are looked for word for
+/// word ([probes]), and a passage that holds enough of it ([cover]) is what was
 /// pasted. Ask puts that passage first. What isn't in the library is told by
-/// its quote marks, or by how much of it there is that asks nothing.
+/// its quote marks. Without them it can only be guessed at, from how much there
+/// is in one go that neither asks anything nor speaks of the reader, and so
+/// whatever is written there as a name still counts, and so does an author or a
+/// Bible however it is written.
 ///
 /// The Apple app's `PastedText` (apple/CouncilCore/.../Search/PastedText.swift)
 /// has the same rules, held to the same answers by `shared/golden/pasted`.
@@ -48,8 +52,9 @@ class PastedText {
   /// word changed, or a note's number left out.
   static const int maxGap = 5;
 
-  /// How many words that ask nothing are taken for a passage that isn't in the
-  /// library. Twice [minWords], because nothing else shows that it is one.
+  /// How many words in a row, of sentences that aren't the reader's
+  /// ([_isReaders]), are taken for a passage that isn't in the library. Twice
+  /// [minWords], because nothing else shows that it is one.
   static const int statedWords = 40;
 
   /// The most runs of a question to look for.
@@ -166,16 +171,18 @@ class PastedText {
     return chosen;
   }
 
-  /// [question] without what was pasted into it: the words that [covers] hold,
-  /// [minWords] or more in quote marks, and [statedWords] or more that ask
-  /// nothing. Whoever is named in what is left is whom the reader asks.
+  /// [question] without what was pasted into it. `all` leaves out what was
+  /// certainly pasted: the words that [covers] hold, and [minWords] or more in
+  /// quote marks. `own` also leaves out what only looks it: [statedWords] or
+  /// more in a row that aren't the reader's sentences. A question is never left
+  /// out, wherever it stands.
   ///
-  /// The question itself when nothing was, which is every question shorter
-  /// than [minWords].
-  static String ownWords(String question,
+  /// Both are the question itself when nothing was pasted, which is every
+  /// question shorter than [minWords].
+  static ({String own, String all}) ownWords(String question,
       [List<PastedCover> covers = const []]) {
     final words = QuoteCheck.words(question);
-    if (words.length < minWords) return question;
+    if (words.length < minWords) return (own: question, all: question);
 
     final pasted = List<bool>.filled(words.length, false);
     void mark(int from, int to) => pasted.fillRange(from, to + 1, true);
@@ -193,33 +200,81 @@ class PastedText {
       ];
       if (inside.length >= minWords) mark(inside.first, inside.last);
     }
+    final all = _without(question, words, pasted);
 
-    // What is left, sentence by sentence: the ones that ask nothing are a
-    // passage when there is enough of them, with whatever stands between.
-    final stated = <int>[];
+    var stated = <int>[];
+    void leaveOut() {
+      if (stated.length >= statedWords) {
+        for (final at in stated) {
+          if (!_isNameLike(question, words[at])) mark(at, at);
+        }
+      }
+      stated = [];
+    }
+
     for (final (from, to) in _sentences(question, words)) {
-      final own = [
+      final left = [
         for (var i = from; i <= to; i++)
           if (!pasted[i]) i,
       ];
-      if (own.isEmpty || _asks(question, words, own.first, to)) continue;
-      stated.addAll(own);
+      if (left.isEmpty) continue;
+      if (_isReaders(question, words, left, to)) {
+        leaveOut();
+      } else {
+        stated.addAll(left);
+      }
     }
-    if (stated.length >= statedWords) mark(stated.first, stated.last);
+    leaveOut();
+    return (own: _without(question, words, pasted), all: all);
+  }
 
-    if (!pasted.contains(true)) return question;
+  /// Whether a word is written as names are: "Heidelberg", and not "no one" or
+  /// a heading in capitals.
+  static bool _isNameLike(String text, (String, int, int) word) {
+    final letters = text.substring(word.$2, word.$3).runes.take(2).toList();
+    return _isCapital(letters.first) &&
+        (letters.length < 2 || !_isCapital(letters.last));
+  }
+
+  static bool _isCapital(int rune) {
+    final letter = String.fromCharCode(rune);
+    return letter != letter.toLowerCase();
+  }
+
+  /// Whom [words] name, as [ownWords] gave them.
+  ///
+  /// Where the reader's own words name no author and no Bible, one named in what
+  /// only looks pasted is still who is asked: "luther wrote that… Was he right?"
+  /// Not a work or a tradition, which ordinary words are enough to name.
+  static RecognisedEntities named(
+      EntityRecogniser recogniser, ({String own, String all}) words) {
+    bool namesOne(RecognisedEntities named) =>
+        named.authors.isNotEmpty ||
+        named.labels.any((label) => label.startsWith(_bibleTitle));
+    final own = recogniser.recognise(words.own);
+    if (words.own == words.all || namesOne(own)) return own;
+    final all = recogniser.recognise(words.all);
+    return namesOne(all) ? all : own;
+  }
+
+  static const _bibleTitle = 'The Holy Bible: ';
+
+  /// [text] without the words that are [pasted].
+  static String _without(
+      String text, List<(String, int, int)> words, List<bool> pasted) {
+    if (!pasted.contains(true)) return text;
     final left = StringBuffer();
     var from = 0;
     for (var i = 0; i < words.length; i++) {
       if (!pasted[i]) continue;
-      if (words[i].$2 > from) left.write(question.substring(from, words[i].$2));
+      if (words[i].$2 > from) left.write(text.substring(from, words[i].$2));
       while (i + 1 < words.length && pasted[i + 1]) {
         i++;
       }
       left.write(' ');
       from = words[i].$3;
     }
-    left.write(question.substring(from));
+    left.write(text.substring(from));
     return left.toString();
   }
 
@@ -261,31 +316,36 @@ class PastedText {
   }
 
   static bool _ends(String between, String word) =>
-      const ['?', '!', ':', '\n'].any(between.contains) ||
+      const ['?', '!', '\n'].any(between.contains) ||
+      // Not the colon of "Psalm 22:1".
+      between.contains(':') && between.length > 1 ||
       between.contains('.') && word.length > 2;
 
-  /// Whether the sentence of the words [from] to [to] asks for something. One
-  /// without a question mark is short when it does: "Tell me who wrote this",
-  /// and not a relative clause that a passage was cut at.
-  static bool _asks(
-      String text, List<(String, int, int)> words, int from, int to) {
+  /// Whether a sentence is the reader's own: of its words, the ones [left] when
+  /// what was pasted is taken out, and [to] its last.
+  ///
+  /// It is when it asks for something, or when it isn't long and speaks of the
+  /// reader: "My new pastor is Reformed." One that asks without a question mark
+  /// is short: "Tell me who wrote this", and not a relative clause that a
+  /// passage was cut at.
+  static bool _isReaders(String text, List<(String, int, int)> words,
+      List<int> left, int to) {
     final after = to + 1 < words.length ? words[to + 1].$2 : text.length;
     if (text.substring(words[to].$3, after).contains('?')) return true;
-    if (to - from + 1 >= minWords) return false;
-    // "I'm reading…", and not "I believe in God, the Father Almighty".
-    return _asking.contains(words[from].$1) ||
-        words[from].$1 == 'i' &&
-            from < to &&
-            _wishing.contains(words[from + 1].$1);
+    if (left.length < minWords && _asking.contains(words[left.first].$1)) {
+      return true;
+    }
+    return left.length < statedWords &&
+        left.any((at) => _reader.contains(words[at].$1));
   }
 
   /// What a sentence that asks starts with.
   static const _asking = {
-    'are', 'can', 'compare', 'could', 'define', 'describe', 'did', 'discuss',
-    'do', 'does', 'explain', 'find', 'give', 'help', 'how', 'identify', 'is',
-    'list', 'please', 'should', 'show', 'summarise', 'summarize', 'tell',
-    'was', 'were', 'what', 'when', 'where', 'which', 'who', 'whom', 'whose',
-    'why', 'would', //
+    'answer', 'are', 'can', 'cite', 'compare', 'could', 'define', 'describe',
+    'did', 'discuss', 'do', 'does', 'explain', 'find', 'give', 'help', 'how',
+    'identify', 'is', 'list', 'please', 'should', 'show', 'summarise',
+    'summarize', 'tell', 'was', 'were', 'what', 'when', 'where', 'which',
+    'who', 'whom', 'whose', 'why', 'would', //
   };
-  static const _wishing = {'d', 'll', 'm', 'need', 've', 'want'};
+  static const _reader = {'i', 'me', 'mine', 'my', 'myself'};
 }

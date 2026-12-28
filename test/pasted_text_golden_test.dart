@@ -109,9 +109,9 @@ void main() {
         for (final MapEntry(key: id, value: cover) in covers.entries)
           (id: id, date: date(id), cover: cover),
       ]);
-      final own =
+      final words =
           PastedText.ownWords(question, [for (final id in chosen) covers[id]!]);
-      final named = (await db.recogniser).recognise(own);
+      final named = PastedText.named(await db.recogniser, words);
       final rows = await db.searchForRAG(question,
           limit: 6, within: scope(c['within']));
       final actual = {
@@ -126,7 +126,8 @@ void main() {
             },
         ],
         'chosen': chosen,
-        'own': own,
+        'own': words.own,
+        'all': words.all,
         'names': named.labels,
         'ask': [
           for (final row in rows)

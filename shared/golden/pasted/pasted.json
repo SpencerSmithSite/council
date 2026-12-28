@@ -189,6 +189,7 @@
      20
     ],
     "own": " .",
+    "all": " .",
     "names": [],
     "ask": [
      {
@@ -266,6 +267,7 @@
      20
     ],
     "own": "What does this mean:  .",
+    "all": "What does this mean:  .",
     "names": [],
     "ask": [
      {
@@ -343,6 +345,7 @@
      20
     ],
     "own": " .\n\nWho wrote this, and when?",
+    "all": " .\n\nWho wrote this, and when?",
     "names": [],
     "ask": [
      {
@@ -420,6 +423,7 @@
      20
     ],
     "own": "How would John Chrysostom answer this?  .",
+    "all": "How would John Chrysostom answer this?  .",
     "names": [
      "John Chrysostom",
      "No One Can Harm the Man Who Does Not Injure Himself",
@@ -482,6 +486,7 @@
      30
     ],
     "own": "What did Chrysostom mean by this: “ ”?",
+    "all": "What did Chrysostom mean by this: “ ”?",
     "names": [
      "John Chrysostom"
     ],
@@ -548,6 +553,7 @@
      21
     ],
     "own": "Is this what the Council of Trent taught?  .",
+    "all": "Is this what the Council of Trent taught?  .",
     "names": [
      "The Canons and Decrees of the Council of Trent"
     ],
@@ -629,6 +635,7 @@
      20
     ],
     "own": " .",
+    "all": " .",
     "names": [],
     "ask": [
      {
@@ -729,6 +736,7 @@
      60
     ],
     "own": "Do these agree?\n\n ",
+    "all": "Do these agree?\n\n ",
     "names": [],
     "ask": [
      {
@@ -817,6 +825,7 @@
      21
     ],
     "own": " .",
+    "all": " .",
     "names": [],
     "ask": [
      {
@@ -894,6 +903,7 @@
      20
     ],
     "own": "Explain this:  .",
+    "all": "Explain this:  .",
     "names": [],
     "ask": [
      {
@@ -952,6 +962,7 @@
      21
     ],
     "own": "Explain this:  .",
+    "all": "Explain this:  .",
     "names": [],
     "ask": [
      {
@@ -992,6 +1003,7 @@
      10
     ],
     "own": "What does it mean that  .",
+    "all": "What does it mean that  .",
     "names": [],
     "ask": [
      {
@@ -1062,6 +1074,7 @@
      10
     ],
     "own": "What did John Wesley say about this?  .",
+    "all": "What did John Wesley say about this?  .",
     "names": [
      "John Wesley",
      "Sermons on Several Occasions"
@@ -1111,6 +1124,7 @@
      10
     ],
     "own": "John 3:16 says  . What does Wesley make of it?",
+    "all": "John 3:16 says  . What does Wesley make of it?",
     "names": [
      "John Wesley"
     ],
@@ -1150,7 +1164,8 @@
     ],
     "covers": [],
     "chosen": [],
-    "own": " ",
+    "own": "But   God   Council   Lyons,   Exigit ;  ",
+    "all": "But if anyone, which God forbid, shall presume to receive anything more than is prescribed in any of the cases above named ; besides the restitution of double the amount, which is to be made within a month, he shall also be subjected, without any hope of pardon, to the other penalties contained in the constitution of the general Council of Lyons, which begins Exigit ; as also to the",
     "names": [],
     "ask": [
      {
@@ -1213,7 +1228,8 @@
     ],
     "covers": [],
     "chosen": [],
-    "own": "What would St. Augustine say to this:  ",
+    "own": "What would St. Augustine say to this: But   God   Council   Lyons,   Exigit ;  ",
+    "all": "What would St. Augustine say to this: But if anyone, which God forbid, shall presume to receive anything more than is prescribed in any of the cases above named ; besides the restitution of double the amount, which is to be made within a month, he shall also be subjected, without any hope of pardon, to the other penalties contained in the constitution of the general Council of Lyons, which begins Exigit ; as also to the",
     "names": [
      "Augustine of Hippo"
     ],
@@ -1241,6 +1257,7 @@
     "covers": [],
     "chosen": [],
     "own": "Did Wesley write “ ”?",
+    "all": "Did Wesley write “ ”?",
     "names": [
      "John Wesley"
     ],
@@ -1286,6 +1303,7 @@
      60
     ],
     "own": "🤔 What is Miræ cáritatis?   It’s Augustine’s, isn’t it?",
+    "all": "🤔 What is Miræ cáritatis?   It’s Augustine’s, isn’t it?",
     "names": [
      "Augustine of Hippo"
     ],
@@ -1308,6 +1326,7 @@
     "covers": [],
     "chosen": [],
     "own": "What did Augustine say about the restless heart?",
+    "all": "What did Augustine say about the restless heart?",
     "names": [
      "Augustine of Hippo"
     ],
@@ -1342,6 +1361,7 @@
     ],
     "chosen": [],
     "own": "Who said “our hearts are restless until they rest in You”?",
+    "all": "Who said “our hearts are restless until they rest in You”?",
     "names": [],
     "ask": [
      {
@@ -1382,6 +1402,7 @@
     "covers": [],
     "chosen": [],
     "own": "My sister was brought up Catholic and I have been reading John Wesley, so we often talk about how a person is forgiven after falling into sin. Could you compare what Wesley preached about grace with what the Council of Trent decreed about penance?",
+    "all": "My sister was brought up Catholic and I have been reading John Wesley, so we often talk about how a person is forgiven after falling into sin. Could you compare what Wesley preached about grace with what the Council of Trent decreed about penance?",
     "names": [
      "John Wesley",
      "The Canons and Decrees of the Council of Trent"
@@ -1415,6 +1436,366 @@
    }
   },
   {
+   "why": "A reader's own long question: the author in the middle of it is asked.",
+   "question": "I grew up in a church where nobody ever explained the Lord's Supper to me, and I have been trying to understand it for some years now without much success. What does Augustine say about the Lord's Supper? I am asking because my new pastor quotes him and he keeps mentioning that Christ is really present in it.",
+   "within": null,
+   "expected": {
+    "probes": [
+     "\"i grew up in a church\"",
+     "\"where nobody ever explained the lord\"",
+     "\"s supper to me and i\"",
+     "\"have been trying to understand it\"",
+     "\"for some years now without much\"",
+     "\"success what does augustine say about\"",
+     "\"the lord s supper i am\"",
+     "\"asking because my new pastor quotes\"",
+     "\"him and he keeps mentioning that\"",
+     "\"christ is really present in it\""
+    ],
+    "covers": [],
+    "chosen": [],
+    "own": "I grew up in a church where nobody ever explained the Lord's Supper to me, and I have been trying to understand it for some years now without much success. What does Augustine say about the Lord's Supper? I am asking because my new pastor quotes him and he keeps mentioning that Christ is really present in it.",
+    "all": "I grew up in a church where nobody ever explained the Lord's Supper to me, and I have been trying to understand it for some years now without much success. What does Augustine say about the Lord's Supper? I am asking because my new pastor quotes him and he keeps mentioning that Christ is really present in it.",
+    "names": [
+     "Augustine of Hippo"
+    ],
+    "ask": [
+     {
+      "unit": 60,
+      "askedAbout": false,
+      "length": 1387,
+      "head": "1. Great are You, O Lord, and greatly to be praised; great i"
+     }
+    ]
+   }
+  },
+  {
+   "why": "The same where nothing before or after the question speaks of the reader.",
+   "question": "There is a debate at the seminary next week about the atonement. One side will defend the satisfaction theory and the other will argue that the early church thought of a victory over death and the devil. The students have two weeks to prepare. What did John Chrysostom argue? The hall opens at seven.",
+   "within": null,
+   "expected": {
+    "probes": [
+     "\"there is a debate at the\"",
+     "\"seminary next week about the atonement\"",
+     "\"one side will defend the satisfaction\"",
+     "\"theory and the other will argue\"",
+     "\"that the early church thought of\"",
+     "\"a victory over death and the\"",
+     "\"devil the students have two weeks\"",
+     "\"to prepare what did john chrysostom\"",
+     "\"argue the hall opens at seven\""
+    ],
+    "covers": [],
+    "chosen": [],
+    "own": "There  . One  . The  . What did John Chrysostom argue? The hall opens at seven.",
+    "all": "There is a debate at the seminary next week about the atonement. One side will defend the satisfaction theory and the other will argue that the early church thought of a victory over death and the devil. The students have two weeks to prepare. What did John Chrysostom argue? The hall opens at seven.",
+    "names": [
+     "John Chrysostom",
+     "No One Can Harm the Man Who Does Not Injure Himself",
+     "Homilies on the Gospel of St. Matthew"
+    ],
+    "ask": [
+     {
+      "unit": 30,
+      "askedAbout": false,
+      "length": 1722,
+      "head": "1. I know well that to coarse-minded persons, who are greedy"
+     },
+     {
+      "unit": 40,
+      "askedAbout": false,
+      "length": 2576,
+      "head": "Matthew 5:1-2.\n\nAnd Jesus seeing the multitudes went up into"
+     }
+    ]
+   }
+  },
+  {
+   "why": "The author is named before the question, among sentences that ask nothing.",
+   "question": "John Wesley preached to miners in the open air at Kingswood. Thousands came to hear him and many of them wept. The bishops disliked it and closed their pulpits to him, and he said that he looked upon all the world as his parish. Was he right to go on?",
+   "within": null,
+   "expected": {
+    "probes": [
+     "\"john wesley preached to miners in\"",
+     "\"the open air at kingswood thousands\"",
+     "\"came to hear him and many\"",
+     "\"of them wept the bishops disliked\"",
+     "\"it and closed their pulpits to\"",
+     "\"him and he said that he\"",
+     "\"looked upon all the world as\"",
+     "\"his parish was he right to\""
+    ],
+    "covers": [],
+    "chosen": [],
+    "own": "John Wesley   Kingswood. Thousands  . The  . Was he right to go on?",
+    "all": "John Wesley preached to miners in the open air at Kingswood. Thousands came to hear him and many of them wept. The bishops disliked it and closed their pulpits to him, and he said that he looked upon all the world as his parish. Was he right to go on?",
+    "names": [
+     "John Wesley",
+     "Sermons on Several Occasions"
+    ],
+    "ask": [
+     {
+      "unit": 80,
+      "askedAbout": false,
+      "length": 2179,
+      "head": "\"By grace are ye saved through faith.\"\n\nEph. 2:8.\n\n1. All th"
+     }
+    ]
+   }
+  },
+  {
+   "why": "The same with no capitals.",
+   "question": "the college library has a page in the hand of john wesley. it has his notes in it all the way through. the sermon is quoted on nearly every page of them and he seems to have argued with it about usury and about bishops. what did he say about lending money?",
+   "within": null,
+   "expected": {
+    "probes": [
+     "\"the college library has a page\"",
+     "\"in the hand of john wesley\"",
+     "\"it has his notes in it\"",
+     "\"all the way through the sermon\"",
+     "\"is quoted on nearly every page\"",
+     "\"of them and he seems to\"",
+     "\"have argued with it about usury\"",
+     "\"and about bishops what did he\""
+    ],
+    "covers": [],
+    "chosen": [],
+    "own": " . what did he say about lending money?",
+    "all": "the college library has a page in the hand of john wesley. it has his notes in it all the way through. the sermon is quoted on nearly every page of them and he seems to have argued with it about usury and about bishops. what did he say about lending money?",
+    "names": [
+     "John Wesley",
+     "Sermons on Several Occasions"
+    ],
+    "ask": [
+     {
+      "unit": 80,
+      "askedAbout": false,
+      "length": 2179,
+      "head": "\"By grace are ye saved through faith.\"\n\nEph. 2:8.\n\n1. All th"
+     }
+    ]
+   }
+  },
+  {
+   "why": "A work is named before the question, as titles are written.",
+   "question": "The Council of Trent met in three periods over eighteen years. It answered the Reformers on justification, on the sacraments and on Scripture, and it reformed the training of priests. Protestants were invited but hardly any of them came. The work was finished in a hurry at the end. How did it define penance?",
+   "within": null,
+   "expected": {
+    "probes": [
+     "\"the council of trent met in\"",
+     "\"three periods over eighteen years it\"",
+     "\"answered the reformers on justification on\"",
+     "\"the sacraments and on scripture and\"",
+     "\"it reformed the training of priests\"",
+     "\"protestants were invited but hardly any\"",
+     "\"of them came the work was\"",
+     "\"finished in a hurry at the\"",
+     "\"end how did it define penance\""
+    ],
+    "covers": [],
+    "chosen": [],
+    "own": "The Council   Trent  . It   Reformers   Scripture,  . Protestants  . The  . How did it define penance?",
+    "all": "The Council of Trent met in three periods over eighteen years. It answered the Reformers on justification, on the sacraments and on Scripture, and it reformed the training of priests. Protestants were invited but hardly any of them came. The work was finished in a hurry at the end. How did it define penance?",
+    "names": [
+     "Scripture",
+     "The Canons and Decrees of the Council of Trent"
+    ],
+    "ask": [
+     {
+      "unit": 20,
+      "askedAbout": false,
+      "length": 4145,
+      "head": "SESSION THE FOURTEENTH,\n\nBeing the fourth under the Sovereig"
+     },
+     {
+      "unit": 10,
+      "askedAbout": false,
+      "length": 4139,
+      "head": "1. There was a man of the Pharisees, named Nicodemus, a rule"
+     },
+     {
+      "unit": 22,
+      "askedAbout": false,
+      "length": 2854,
+      "head": "DECREE ON REFORMATION.\n\nCHAPTER I.\n\nOn the Institution of a "
+     },
+     {
+      "unit": 11,
+      "askedAbout": false,
+      "length": 3113,
+      "head": "1. What advantage then hath the Jew? or what profit is there"
+     },
+     {
+      "unit": 21,
+      "askedAbout": false,
+      "length": 2295,
+      "head": "CHAPTER III.\n\nOn the parts, and on the fruit of this Sacrame"
+     }
+    ]
+   }
+  },
+  {
+   "why": "Nobody asks anything, and nobody is left out.",
+   "question": "The work of John Chrysostom is read in the East more than in the West. It was preached for the most part and taken down by others as he spoke, and the best of it is on Matthew. The preacher had been trained as a lawyer and it shows in how he argues with the crowd.",
+   "within": null,
+   "expected": {
+    "probes": [
+     "\"the work of john chrysostom is\"",
+     "\"read in the east more than\"",
+     "\"in the west it was preached\"",
+     "\"for the most part and taken\"",
+     "\"down by others as he spoke\"",
+     "\"and the best of it is\"",
+     "\"on matthew the preacher had been\"",
+     "\"trained as a lawyer and it\"",
+     "\"shows in how he argues with\""
+    ],
+    "covers": [],
+    "chosen": [],
+    "own": "The   John Chrysostom   East   West. It   Matthew. The  .",
+    "all": "The work of John Chrysostom is read in the East more than in the West. It was preached for the most part and taken down by others as he spoke, and the best of it is on Matthew. The preacher had been trained as a lawyer and it shows in how he argues with the crowd.",
+    "names": [
+     "John Chrysostom",
+     "No One Can Harm the Man Who Does Not Injure Himself",
+     "Homilies on the Gospel of St. Matthew"
+    ],
+    "ask": [
+     {
+      "unit": 40,
+      "askedAbout": false,
+      "length": 2576,
+      "head": "Matthew 5:1-2.\n\nAnd Jesus seeing the multitudes went up into"
+     },
+     {
+      "unit": 30,
+      "askedAbout": false,
+      "length": 1722,
+      "head": "1. I know well that to coarse-minded persons, who are greedy"
+     }
+    ]
+   }
+  },
+  {
+   "why": "Not in this library, with a question in the middle of it: the question stays, and names nobody.",
+   "question": "But if anyone, which God forbid, shall presume to receive anything more than is prescribed in any of the cases above named ; besides the restitution of double the amount, which is to be made within a month, he shall also be subjected, without any hope of pardon, to the other penalties contained in the constitution of the general Council of Lyons, which begins Exigit ; as also to the. Is there any other? But if anyone, which God forbid, shall presume to receive anything more than is prescribed in any of the cases above named ; besides the restitution of double the amount, which is to be made within a month, he shall also be subjected, without any hope of pardon, to the other penalties contained in the constitution of the general Council of Lyons, which begins Exigit ; as also to the",
+   "within": null,
+   "expected": {
+    "probes": [
+     "\"but if anyone which god forbid\"",
+     "\"shall presume to receive anything more\"",
+     "\"the cases above named besides the\"",
+     "\"is to be made within a\"",
+     "\"without any hope of pardon to\"",
+     "\"constitution of the general council of\"",
+     "\"to the is there any other\""
+    ],
+    "covers": [],
+    "chosen": [],
+    "own": "But   God   Council   Lyons,   Exigit ;  . Is there any other? But   God   Council   Lyons,   Exigit ;  ",
+    "all": "But if anyone, which God forbid, shall presume to receive anything more than is prescribed in any of the cases above named ; besides the restitution of double the amount, which is to be made within a month, he shall also be subjected, without any hope of pardon, to the other penalties contained in the constitution of the general Council of Lyons, which begins Exigit ; as also to the. Is there any other? But if anyone, which God forbid, shall presume to receive anything more than is prescribed in any of the cases above named ; besides the restitution of double the amount, which is to be made within a month, he shall also be subjected, without any hope of pardon, to the other penalties contained in the constitution of the general Council of Lyons, which begins Exigit ; as also to the",
+    "names": [],
+    "ask": [
+     {
+      "unit": 11,
+      "askedAbout": false,
+      "length": 3113,
+      "head": "1. What advantage then hath the Jew? or what profit is there"
+     },
+     {
+      "unit": 80,
+      "askedAbout": false,
+      "length": 2179,
+      "head": "\"By grace are ye saved through faith.\"\n\nEph. 2:8.\n\n1. All th"
+     },
+     {
+      "unit": 10,
+      "askedAbout": false,
+      "length": 4139,
+      "head": "1. There was a man of the Pharisees, named Nicodemus, a rule"
+     },
+     {
+      "unit": 20,
+      "askedAbout": false,
+      "length": 4145,
+      "head": "SESSION THE FOURTEENTH,\n\nBeing the fourth under the Sovereig"
+     },
+     {
+      "unit": 22,
+      "askedAbout": false,
+      "length": 2854,
+      "head": "DECREE ON REFORMATION.\n\nCHAPTER I.\n\nOn the Institution of a "
+     },
+     {
+      "unit": 70,
+      "askedAbout": false,
+      "length": 595,
+      "head": "Q. What does the Council of Trent say of contrition?\n\nA. Con"
+     }
+    ]
+   }
+  },
+  {
+   "why": "A chapter and verse is not the end of a sentence.",
+   "question": "The verse is painted over the door of the old school and the letters have nearly gone. The parish would like to paint them again before the summer, and wants to be sure of the spelling first, and of the size of the letters. The words of John 3:16 go where on the wall?",
+   "within": null,
+   "expected": {
+    "probes": [
+     "\"the verse is painted over the\"",
+     "\"door of the old school and\"",
+     "\"the letters have nearly gone the\"",
+     "\"parish would like to paint them\"",
+     "\"again before the summer and wants\"",
+     "\"to be sure of the spelling\"",
+     "\"first and of the size of\"",
+     "\"the letters the words of john\"",
+     "\"3 16 go where on the\""
+    ],
+    "covers": [],
+    "chosen": [],
+    "own": "The  . The  . The words of John 3:16 go where on the wall?",
+    "all": "The verse is painted over the door of the old school and the letters have nearly gone. The parish would like to paint them again before the summer, and wants to be sure of the spelling first, and of the size of the letters. The words of John 3:16 go where on the wall?",
+    "names": [],
+    "ask": [
+     {
+      "unit": 10,
+      "askedAbout": false,
+      "length": 145,
+      "head": "16. For God so loved the world, that he gave his only begott"
+     },
+     {
+      "unit": 40,
+      "askedAbout": false,
+      "length": 2576,
+      "head": "Matthew 5:1-2.\n\nAnd Jesus seeing the multitudes went up into"
+     },
+     {
+      "unit": 30,
+      "askedAbout": false,
+      "length": 1722,
+      "head": "1. I know well that to coarse-minded persons, who are greedy"
+     },
+     {
+      "unit": 20,
+      "askedAbout": false,
+      "length": 4145,
+      "head": "SESSION THE FOURTEENTH,\n\nBeing the fourth under the Sovereig"
+     },
+     {
+      "unit": 11,
+      "askedAbout": false,
+      "length": 3113,
+      "head": "1. What advantage then hath the Jew? or what profit is there"
+     },
+     {
+      "unit": 50,
+      "askedAbout": false,
+      "length": 1354,
+      "head": "I. Those who bestow laudatory addresses on the rich appear t"
+     }
+    ]
+   }
+  },
+  {
    "why": "Nothing.",
    "question": "",
    "within": null,
@@ -1423,6 +1804,7 @@
     "covers": [],
     "chosen": [],
     "own": "",
+    "all": "",
     "names": [],
     "ask": []
    }

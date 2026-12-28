@@ -23,11 +23,14 @@ public struct PastedCover: Sendable, Hashable {
 /// Not Injure Himself*, so Ask answered it from Chrysostom alone and never
 /// looked at Trent.
 ///
-/// So only the reader's own words name anybody (`ownWords`). The rest is told by
-/// finding it: short runs of the question are looked for word for word
-/// (`probes`), and a passage that holds enough of it (`cover`) is what was
+/// So only the reader's own words name anybody (`ownWords`, `named`). The rest
+/// is told by finding it: short runs of the question are looked for word for
+/// word (`probes`), and a passage that holds enough of it (`cover`) is what was
 /// pasted. Ask puts that passage first. What isn't in the library is told by its
-/// quote marks, or by how much of it there is that asks nothing.
+/// quote marks. Without them it can only be guessed at, from how much there is in
+/// one go that neither asks anything nor speaks of the reader, and so whatever is
+/// written there as a name still counts, and so does an author or a Bible however
+/// it is written.
 public enum PastedText {
     /// The fewest words that are a passage and not a line. A question seldom has
     /// so many in the order that a work has them, unless they were taken from
@@ -42,8 +45,9 @@ public enum PastedText {
     /// word changed, or a note's number left out.
     static let maxGap = 5
 
-    /// How many words that ask nothing are taken for a passage that isn't in the
-    /// library. Twice `minWords`, because nothing else shows that it is one.
+    /// How many words in a row, of sentences that aren't the reader's
+    /// (`isReaders`), are taken for a passage that isn't in the library. Twice
+    /// `minWords`, because nothing else shows that it is one.
     static let statedWords = 40
 
     /// The most runs of a question to look for.
@@ -151,15 +155,25 @@ public enum PastedText {
         return chosen
     }
 
-    /// `question` without what was pasted into it: the words that `covers` hold,
-    /// `minWords` or more in quote marks, and `statedWords` or more that ask
-    /// nothing. Whoever is named in what is left is whom the reader asks.
+    /// A question without what was pasted into it (`ownWords`).
+    public struct Words: Sendable, Hashable {
+        /// Without what only looks pasted, either.
+        public let own: String
+        /// Without what certainly was.
+        public let all: String
+    }
+
+    /// `question` without what was pasted into it. `all` leaves out what was
+    /// certainly pasted: the words that `covers` hold, and `minWords` or more in
+    /// quote marks. `own` also leaves out what only looks it: `statedWords` or
+    /// more in a row that aren't the reader's sentences, but for the words
+    /// written as names. A question is never left out, wherever it stands.
     ///
-    /// The question itself when nothing was, which is every question shorter
-    /// than `minWords`.
-    public static func ownWords(_ question: String, _ covers: [PastedCover] = []) -> String {
+    /// Both are the question itself when nothing was pasted, which is every
+    /// question shorter than `minWords`.
+    public static func ownWords(_ question: String, _ covers: [PastedCover] = []) -> Words {
         let words = QuoteCheck.words(in: question)
-        if words.count < minWords { return question }
+        if words.count < minWords { return Words(own: question, all: question) }
         let text = Array(question.utf16)
 
         var isPasted = Array(repeating: false, count: words.count)
@@ -179,17 +193,59 @@ public enum PastedText {
             }
             if inside.count >= minWords { mark(inside[0]...inside[inside.count - 1]) }
         }
+        let all = without(question, text, words, isPasted)
 
-        // What is left, sentence by sentence: the ones that ask nothing are a
-        // passage when there is enough of them, with whatever stands between.
         var stated: [Int] = []
-        for sentence in sentences(text, words) {
-            let own = sentence.filter { !isPasted[$0] }
-            guard let first = own.first, !asks(text, words, first...sentence.upperBound) else { continue }
-            stated += own
+        func leaveOut() {
+            if stated.count >= statedWords {
+                for at in stated where !isNameLike(text, words[at]) { isPasted[at] = true }
+            }
+            stated = []
         }
-        if stated.count >= statedWords { mark(stated[0]...stated[stated.count - 1]) }
+        for sentence in sentences(text, words) {
+            let left = sentence.filter { !isPasted[$0] }
+            if left.isEmpty { continue }
+            if isReaders(text, words, left, endingAt: sentence.upperBound) {
+                leaveOut()
+            } else {
+                stated += left
+            }
+        }
+        leaveOut()
+        return Words(own: without(question, text, words, isPasted), all: all)
+    }
 
+    /// Whether a word is written as names are: "Heidelberg", and not "no one" or
+    /// a heading in capitals.
+    private static func isNameLike(_ text: [UInt16], _ word: Word) -> Bool {
+        let letters = String(decoding: text[word.start..<word.end], as: UTF16.self).unicodeScalars.prefix(2)
+        guard let first = letters.first, let last = letters.last else { return false }
+        return isCapital(first) && (letters.count < 2 || !isCapital(last))
+    }
+
+    private static func isCapital(_ scalar: Unicode.Scalar) -> Bool {
+        DartText.lowercased(scalar) != scalar
+    }
+
+    /// Whom `words` name, as `ownWords` gave them.
+    ///
+    /// Where the reader's own words name no author and no Bible, one named in
+    /// what only looks pasted is still who is asked: "luther wrote that… Was he
+    /// right?" Not a work or a tradition, which ordinary words are enough to
+    /// name.
+    static func named(_ recogniser: EntityRecogniser, _ words: Words) -> RecognisedEntities {
+        func namesOne(_ named: RecognisedEntities) -> Bool {
+            !named.authors.isEmpty || named.labels.contains { $0.hasPrefix("The Holy Bible: ") }
+        }
+        let own = recogniser.recognise(words.own)
+        if DartText.equal(words.own, words.all) || namesOne(own) { return own }
+        let all = recogniser.recognise(words.all)
+        return namesOne(all) ? all : own
+    }
+
+    /// `question` without the words that are pasted, `text` being its code units.
+    private static func without(_ question: String, _ text: [UInt16], _ words: [Word],
+                                _ isPasted: [Bool]) -> String {
         if !isPasted.contains(true) { return question }
         var left: [UInt16] = []
         var from = 0
@@ -239,32 +295,34 @@ public enum PastedText {
     }
 
     private static func ends(_ between: ArraySlice<UInt16>, after word: String) -> Bool {
-        // "?", "!", ":" and a new line; then a full stop.
-        between.contains { [0x3F, 0x21, 0x3A, 0x0A].contains($0) }
+        // "?", "!" and a new line; a colon, but not that of "Psalm 22:1"; and a
+        // full stop.
+        between.contains { [0x3F, 0x21, 0x0A].contains($0) }
+            || between.contains(0x3A) && between.count > 1
             || between.contains(0x2E) && word.utf16.count > 2
     }
 
-    /// Whether `sentence` asks for something. One without a question mark is
-    /// short when it does: "Tell me who wrote this", and not a relative clause
-    /// that a passage was cut at.
-    private static func asks(_ text: [UInt16], _ words: [Word], _ sentence: ClosedRange<Int>) -> Bool {
-        let from = sentence.lowerBound
-        let to = sentence.upperBound
+    /// Whether a sentence is the reader's own: of its words, the ones `left` when
+    /// what was pasted is taken out, and `to` its last.
+    ///
+    /// It is when it asks for something, or when it isn't long and speaks of the
+    /// reader: "My new pastor is Reformed." One that asks without a question mark
+    /// is short: "Tell me who wrote this", and not a relative clause that a
+    /// passage was cut at.
+    private static func isReaders(_ text: [UInt16], _ words: [Word], _ left: [Int], endingAt to: Int) -> Bool {
         let after = to + 1 < words.count ? words[to + 1].start : text.count
         if text[words[to].end..<after].contains(0x3F) { return true }
-        if sentence.count >= minWords { return false }
-        // "I'm reading…", and not "I believe in God, the Father Almighty".
-        return asking.contains(words[from].text)
-            || words[from].text == "i" && from < to && wishing.contains(words[from + 1].text)
+        if left.count < minWords, asking.contains(words[left[0]].text) { return true }
+        return left.count < statedWords && left.contains { reader.contains(words[$0].text) }
     }
 
     /// What a sentence that asks starts with.
     private static let asking: Set<String> = [
-        "are", "can", "compare", "could", "define", "describe", "did", "discuss",
-        "do", "does", "explain", "find", "give", "help", "how", "identify", "is",
-        "list", "please", "should", "show", "summarise", "summarize", "tell",
-        "was", "were", "what", "when", "where", "which", "who", "whom", "whose",
-        "why", "would",
+        "answer", "are", "can", "cite", "compare", "could", "define",
+        "describe", "did", "discuss", "do", "does", "explain", "find", "give",
+        "help", "how", "identify", "is", "list", "please", "should", "show",
+        "summarise", "summarize", "tell", "was", "were", "what", "when",
+        "where", "which", "who", "whom", "whose", "why", "would",
     ]
-    private static let wishing: Set<String> = ["d", "ll", "m", "need", "ve", "want"]
+    private static let reader: Set<String> = ["i", "me", "mine", "my", "myself"]
 }
