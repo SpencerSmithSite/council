@@ -393,23 +393,21 @@ struct VoicePickerView: View {
             if let engine = player.onDevice {
                 NaturalVoicesSection(engine: engine, player: player)
             }
-            ForEach([SpeechVoice.Kind.system], id: \.self) { kind in
-                let voices = player.voices.filter { $0.kind == kind }
-                if !voices.isEmpty {
-                    Section {
-                        ForEach(voices) { voice in
-                            VoiceRow(voice: voice, chosen: voice.id == player.voice?.id,
-                                     previewing: player.previewing == voice.id,
-                                     choose: { player.select(voice) },
-                                     preview: { player.preview(voice) })
-                        }
-                    } header: {
-                        Text(Self.title(kind))
-                    } footer: {
-                        if kind == .system { systemFooter }
+            let voices = player.voices.filter { $0.kind == .system }
+            if !voices.isEmpty {
+                Section {
+                    ForEach(voices) { voice in
+                        VoiceRow(voice: voice, chosen: voice.id == player.voice?.id,
+                                 previewing: player.previewing == voice.id,
+                                 choose: { player.select(voice) },
+                                 preview: { player.preview(voice) })
                     }
-                    .councilListRow()
+                } header: {
+                    Text("System Voices")
+                } footer: {
+                    systemFooter
                 }
+                .councilListRow()
             }
             if let cloud = player.cloud {
                 CloudVoicesSections(engine: cloud, player: player)
@@ -445,13 +443,6 @@ struct VoicePickerView: View {
         #endif
     }
 
-    private static func title(_ kind: SpeechVoice.Kind) -> String {
-        switch kind {
-        case .onDevice: String(localized: "On This Device")
-        case .system: String(localized: "System Voices")
-        case .cloud: String(localized: "Cloud Voices")
-        }
-    }
 }
 
 private struct VoiceRow: View {

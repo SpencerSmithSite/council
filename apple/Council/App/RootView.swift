@@ -113,7 +113,7 @@ struct RootView: View {
     @State private var libraryList: LibraryDestination?
     /// The stacks of the tabs with no reason to be reached from outside
     /// (Home, Collections, Search and the sidebar's lists), kept here only so that they
-    /// survive a trip to another section: see `kept(_:in:)`.
+    /// survive a trip to another section: see `sectionPath(_:)`.
     @State private var otherPaths: [Section: NavigationPath] = [:]
 
     #if os(iOS)
@@ -225,27 +225,25 @@ struct RootView: View {
     private var tabs: some View {
         TabView(selection: tabSelection) {
             Tab(value: .home) {
-                NavigationStack(path: keptPath(for: .home)) { HomeView().readingDestinations() }
+                sectionStack(.home)
             } label: {
                 TabLabel("Home", systemImage: "house")
             }
             Tab(value: .read) {
-                NavigationStack(path: kept($readPath, in: .read)) { ReadView(starredOnly: $shelfStarredOnly, query: $shelfQuery).settingsToolbar().readingDestinations() }
+                sectionStack(.read)
             } label: {
                 TabLabel("Library", systemImage: "books.vertical")
             }
             // Sidebar only: in the compact tab bar a sixth tab would make a
             // More tab, so there Collections is reached from the Library.
             Tab(value: .browse) {
-                NavigationStack(path: keptPath(for: .browse)) { BrowseView(query: $collectionsQuery).settingsToolbar().readingDestinations() }
+                sectionStack(.browse)
             } label: {
                 TabLabel("Collections", systemImage: "square.grid.2x2")
             }
             .hidden(isCompact)
             Tab(value: .ask) {
-                NavigationStack(path: kept($askPath, in: .ask)) {
-                    ChatView(request: $askRequest, path: $askPath, session: askSession, draft: $askDraft).settingsToolbar().readingDestinations()
-                }
+                sectionStack(.ask)
             } label: {
                 TabLabel("Ask", systemImage: "bubble.left.and.text.bubble.right")
             }
@@ -264,19 +262,14 @@ struct RootView: View {
                 ForEach(LibraryDestination.allCases) { destination in
                     Tab(destination.title, systemImage: destination.systemImage,
                         value: Section.list(destination)) {
-                        NavigationStack(path: keptPath(for: .list(destination))) { destination.content.settingsToolbar().readingDestinations() }
+                        sectionStack(.list(destination))
                     }
                     .hidden(isCompact)
                 }
             }
 
             Tab(value: .search, role: .search) {
-                NavigationStack(path: keptPath(for: .search)) {
-                    SearchView(query: $searchQuery, scope: $searchScope)
-                        .searchFocused($searchFieldFocused)
-                        .settingsToolbar()
-                        .readingDestinations()
-                }
+                sectionStack(.search)
             }
         }
         .tabViewStyle(.sidebarAdaptable)
@@ -336,9 +329,7 @@ struct RootView: View {
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 280)
         } detail: {
-            NavigationStack(path: sectionPath(visibleSelection)) {
-                sectionRoot(visibleSelection)
-            }
+            sectionStack(visibleSelection)
             // A stack of its own for each section, built on the section's
             // path, so going back to a section pushes what it had open.
             .id(visibleSelection)
@@ -376,6 +367,12 @@ struct RootView: View {
         selection = order[next]
     }
 
+    #endif
+
+    private func sectionStack(_ section: Section) -> some View {
+        NavigationStack(path: sectionPath(section)) { sectionRoot(section) }
+    }
+
     @ViewBuilder private func sectionRoot(_ section: Section) -> some View {
         switch section {
         case .home:
@@ -407,7 +404,6 @@ struct RootView: View {
             setPath(newPath, for: section)
         }
     }
-    #endif
 
     /// Whether the tab bar is the compact one, which gets one Notes tab in
     /// place of the Notes section. Never on the Mac, whose window always has room.
@@ -450,32 +446,15 @@ struct RootView: View {
     }
 
     #if os(iOS)
-    /// `path` for the stack in `section`'s tab: each tab's stack keeps to its
-    /// own path, deaf only while its tab isn't showing. (The Mac's sidebar
-    /// TabView didn't, which is one reason the Mac has its own sidebar.)
-    private func kept(_ path: Binding<NavigationPath>, in section: Section) -> Binding<NavigationPath> {
-        Binding { path.wrappedValue } set: { newPath in
-            guard visibleSelection == section else { return }
-            path.wrappedValue = newPath
-        }
-    }
-
-    /// `kept(_:in:)` for a tab whose stack lives in `otherPaths`.
-    private func keptPath(for section: Section) -> Binding<NavigationPath> {
-        kept(Binding { otherPaths[section] ?? NavigationPath() } set: { otherPaths[section] = $0 }, in: section)
-    }
-
     private var tabSelection: Binding<Section> {
         Binding { visibleSelection } set: { selection = $0 }
     }
     #endif
 
-    #if os(macOS)
     private func currentPath(for section: Section) -> NavigationPath {
         switch section {
         case .ask: askPath
         case .read: readPath
-        case .library: libraryPath
         default: otherPaths[section] ?? NavigationPath()
         }
     }
@@ -484,11 +463,9 @@ struct RootView: View {
         switch section {
         case .ask: askPath = newPath
         case .read: readPath = newPath
-        case .library: libraryPath = newPath
         default: otherPaths[section] = newPath
         }
     }
-    #endif
 
     /// After a resize, make the mapping real, so the reader comes back to the
     /// same list at either width: Bookmarks in the sidebar becomes Notes →

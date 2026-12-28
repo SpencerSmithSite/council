@@ -1,15 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:council/src/services/search/hybrid_ranker.dart';
-import 'package:council/src/services/search/vector_index.dart';
-
-ChunkMatch _match(int chunkId, int unitId, double score) => ChunkMatch(
-      chunkId: chunkId,
-      contentUnitId: unitId,
-      charStart: 0,
-      charEnd: 100,
-      score: score,
-    );
-
 void main() {
   _threeEngineTests();
   group('fuse', () {
@@ -88,39 +78,6 @@ void main() {
   });
 
   _diversityTests();
-
-  group('bestPerUnit', () {
-    test('collapses overlapping chunks from one unit to its best', () {
-      // Overlapping chunks mean one long work can otherwise occupy every slot.
-      final collapsed = HybridRanker.bestPerUnit([
-        _match(1, 100, 0.9),
-        _match(2, 100, 0.7),
-        _match(3, 100, 0.5),
-        _match(4, 200, 0.6),
-      ]);
-
-      expect(collapsed.length, 2);
-      expect(collapsed.first.chunkId, 1);
-      expect(collapsed.map((m) => m.contentUnitId), containsAll([100, 200]));
-    });
-
-    test('returns results sorted by score', () {
-      final collapsed = HybridRanker.bestPerUnit([
-        _match(1, 10, 0.2),
-        _match(2, 20, 0.9),
-        _match(3, 30, 0.5),
-      ]);
-
-      expect(
-        collapsed.map((m) => m.score).toList(),
-        [0.9, 0.5, 0.2],
-      );
-    });
-
-    test('handles an empty input', () {
-      expect(HybridRanker.bestPerUnit([]), isEmpty);
-    });
-  });
 }
 
 /// A retrieval result reduced to what diversification cares about.

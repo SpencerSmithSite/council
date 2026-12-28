@@ -49,7 +49,6 @@ class AppVersion implements Comparable<AppVersion> {
       if (value == null || value < 0) return null;
       parts.add(value);
     }
-    if (parts.isEmpty) return null;
     return AppVersion(parts, build: parsedBuild);
   }
 

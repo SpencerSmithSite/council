@@ -6,9 +6,8 @@ import SwiftUI
 /// reading lately. The native counterpart of
 /// lib/src/screens/home_screen.dart, and the Quiet design's front page.
 ///
-/// Content only: the Home tab supplies the NavigationStack, the Settings gear
-/// and the reading destinations, so the verse and the rows push
-/// `ReadingRoute`s onto it.
+/// The Home tab supplies the navigation stack and reading destinations.
+/// On iOS, this view presents Settings.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.councilPalette) private var palette
@@ -674,15 +673,7 @@ private struct PlanToday: View {
             } else if let name, name.more > 0 {
                 note(name.more == 1 ? "and the next section" : "and \(name.more) more sections")
             }
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(palette.separator)
-                    Capsule().fill(palette.accent)
-                        .frame(width: proxy.size.width * plan.fraction)
-                }
-            }
-            .frame(height: 2)
-            .accessibilityHidden(true)
+            readingProgressMeter(plan.fraction, palette: palette)
         }
         .padding(.vertical, QuietSpace.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -970,8 +961,7 @@ struct ReadingProgress: Equatable {
         if contents.groups {
             let stem = contents.stem(at: index)
             let members = titles.indices.filter { contents.stem(at: $0) == stem }
-            guard let at = members.firstIndex(of: index) else { return nil }
-            position = at + 1
+            position = members.prefix(while: { $0 < index }).count + 1
             count = members.count
             grouped = true
         } else {
@@ -981,7 +971,7 @@ struct ReadingProgress: Equatable {
         }
     }
 
-    var fraction: Double { count > 0 ? Double(position) / Double(count) : 0 }
+    var fraction: Double { Double(position) / Double(count) }
 }
 
 /// Where the reader left off: the section in the display serif, how far
@@ -1016,15 +1006,7 @@ private struct ContinueReading: View {
                     .foregroundStyle(palette.secondaryLabel)
                     .padding(.top, -QuietSpace.s)
             }
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(palette.separator)
-                    Capsule().fill(palette.accent)
-                        .frame(width: proxy.size.width * (progress?.fraction ?? 0))
-                }
-            }
-            .frame(height: 2)
-            .accessibilityHidden(true)
+            readingProgressMeter(progress?.fraction ?? 0, palette: palette)
         }
         .padding(.vertical, QuietSpace.xs)
         .contentShape(.rect)
@@ -1077,4 +1059,16 @@ private struct RecentRow: View {
     }
     .environment(AppModel())
     .councilTheme(.preview())
+}
+
+private func readingProgressMeter(_ fraction: Double, palette: CouncilPalette) -> some View {
+    GeometryReader { proxy in
+        ZStack(alignment: .leading) {
+            Capsule().fill(palette.separator)
+            Capsule().fill(palette.accent)
+                .frame(width: proxy.size.width * fraction)
+        }
+    }
+    .frame(height: 2)
+    .accessibilityHidden(true)
 }

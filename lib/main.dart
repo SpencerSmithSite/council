@@ -323,12 +323,6 @@ class MainScreen extends StatefulWidget {
   State<MainScreen> createState() => _MainScreenState();
 }
 
-/// The three primary areas.
-///
-/// Asking is what the app is for, so Ask is first. Browse, Search and Bookmarks
-/// collapsed into Read — three routes into one act. Settings is not one of
-/// these: it sits at the foot of the drawer and behind the floating gear,
-/// not in the primary navigation.
 enum _Area {
   home('Home'),
   read('Library'),
@@ -490,9 +484,7 @@ class _MainScreenState extends State<MainScreen> {
             ),
           ),
 
-          // Top-right: settings, and — on Ask only — a compose button. Launch
-          // already lands on an empty thread, so this is for putting the
-          // current one away mid-session and starting over.
+          // The Ask compose button starts a new thread mid-session.
           Positioned(
             top: top + 8,
             right: ChromeMetrics.edgeInset,
@@ -559,18 +551,10 @@ class _TopScrim extends StatelessWidget {
   }
 }
 
-/// The navigation sidebar: the three primary areas, then the reader's own
-/// material below a rule, and Settings pinned to the foot.
+/// Primary destinations, saved items, and Settings.
 ///
-/// Bookmarks, Notes and Chat history are deliberately *not* areas. An area is a
-/// place the app can sit in; these three are lists you go into, take something
-/// out of, and come back from — a bookmark opens the passage it marks, Notes
-/// opens an editor, and picking a conversation puts it in the Ask tab rather
-/// than becoming a fourth destination of its own.
-///
-/// Bookmarks sits with them rather than in the Read tab's header, where it used
-/// to live. Read is a shelf of *works*; a bookmark points at a passage inside
-/// one. Putting the list of saved passages behind a button on the shelf made it
+/// Bookmarks lives here because it saves passages while Library lists works.
+/// Putting the list of saved passages behind a button on the shelf made it
 /// look like a way to filter the shelf, which it never was — that button is now
 /// the starred-works filter, which is what readers were reaching for.
 class _NavigationDrawer extends StatelessWidget {

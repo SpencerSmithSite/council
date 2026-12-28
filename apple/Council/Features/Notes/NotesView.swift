@@ -308,7 +308,6 @@ private struct NoteRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: QuietSpace.xs + QuietSpace.xxs) {
-            // The reader's own words, in the reading face.
             Text(note.body.isEmpty ? "No text" : note.body)
                 .font(.councilReading())
                 .foregroundStyle(note.body.isEmpty ? palette.secondaryLabel : palette.text)

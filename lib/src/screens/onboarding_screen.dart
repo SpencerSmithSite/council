@@ -231,7 +231,6 @@ class _BiblesPage extends StatelessWidget {
             .toList();
 
     return _Page(
-      icon: Icons.menu_book_outlined,
       title: 'Start with Scripture',
       subtitle:
           'The King James Bible is already installed and works offline. Add any '
@@ -286,7 +285,6 @@ class _StartHerePage extends StatelessWidget {
             .toList();
 
     return _Page(
-      icon: Icons.auto_stories_outlined,
       title: 'Build your library',
       subtitle:
           'The councils, creeds, confessions and church fathers. Start with '
@@ -326,7 +324,6 @@ class _AiPage extends StatelessWidget {
     final selected = inference.backendId;
 
     return _Page(
-      icon: Icons.auto_awesome_outlined,
       title: 'Answers, your way',
       subtitle:
           'Council is a searchable library first. AI is optional — and you '
@@ -449,16 +446,14 @@ class _AiPage extends StatelessWidget {
   }
 }
 
-/// The frame every step shares: an icon, a title and a subtitle, then the
+/// The frame every step shares: a title and a subtitle, then the
 /// step's own scrolling content.
 class _Page extends StatelessWidget {
-  final IconData icon;
   final String title;
   final String subtitle;
   final Widget child;
 
   const _Page({
-    required this.icon,
     required this.title,
     required this.subtitle,
     required this.child,

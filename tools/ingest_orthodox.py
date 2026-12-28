@@ -63,6 +63,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from ingest_gutenberg import split_oversized
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from html_text import drop_inline_tags  # noqa: E402
 
@@ -511,7 +513,6 @@ APPENDIX_BODY = re.compile(r"^\[Illustration\]\s*$", re.M)
 
 # A display unit larger than this is not a citable passage. Matches the ceiling
 # already used for the Book of Concord in ingest_gutenberg.py.
-MAX_UNIT_CHARS = 9000
 
 
 def clean_gutenberg(block):
@@ -522,30 +523,6 @@ def clean_gutenberg(block):
     # italic, so leaving them in would underscore half the book.
     text = re.sub(r"_([^_\n]{1,400})_", r"\1", text)
     return re.sub(r"[ \t]+", " ", text).strip()
-
-
-def split_oversized(units):
-    result = []
-    for unit in units:
-        if len(unit["content"]) <= MAX_UNIT_CHARS:
-            result.append(unit)
-            continue
-        parts, chunk, size = [], [], 0
-        for para in unit["content"].split("\n\n"):
-            chunk.append(para)
-            size += len(para)
-            if size >= MAX_UNIT_CHARS * 0.6:
-                parts.append("\n\n".join(chunk))
-                chunk, size = [], 0
-        if chunk:
-            parts.append("\n\n".join(chunk))
-        for i, part in enumerate(parts, 1):
-            result.append({
-                "number": unit["number"],
-                "title": f"{unit['title']} ({i} of {len(parts)})",
-                "content": part,
-            })
-    return result
 
 
 _ROMAN = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
@@ -626,7 +603,6 @@ def parse_book_of_needs(text):
             "content": content,
         })
 
-    chapters = len(units)
     units.extend(appendix_units(body, start_number=to_int(numerals[-1]) + 1))
 
     units = split_oversized(units)

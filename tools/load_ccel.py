@@ -23,19 +23,11 @@ import sqlite3
 import sys
 from pathlib import Path
 
+from build_corpus import slugify
+
 ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = ROOT / "assets" / "theology.db"
 UNITS = ROOT / "tools" / "data" / "ccel_units.json"
-
-
-def slugify(text, taken):
-    base = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:80] or "source"
-    slug, n = base, 2
-    while slug in taken:
-        slug = f"{base}-{n}"
-        n += 1
-    taken.add(slug)
-    return slug
 
 
 def lookup(conn, table, name):

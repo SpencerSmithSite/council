@@ -79,10 +79,6 @@ enum CloudProvider {
   /// custom service: only the reader knows where theirs is.
   final String keyUrl;
 
-  /// Whether requests and replies take OpenAI's chat completions shape.
-  bool get isOpenAiCompatible =>
-      this == openai || this == xai || this == custom;
-
   static CloudProvider fromId(String id) =>
       CloudProvider.values.firstWhere((p) => p.id == id,
           orElse: () => CloudProvider.anthropic);

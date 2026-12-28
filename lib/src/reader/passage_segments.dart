@@ -280,11 +280,6 @@ SegmentedPassage _segmentProse(String content) {
     add(cursor, block.$2);
   }
 
-  if (segments.isEmpty) {
-    // A passage with no blank lines and no sentence ends — a title, a fragment.
-    // One segment is still better than none: it can be copied and highlighted.
-    add(0, content.length);
-  }
 
   return SegmentedPassage(
     segments: segments,

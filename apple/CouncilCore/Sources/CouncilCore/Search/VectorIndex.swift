@@ -45,9 +45,6 @@ public struct ChunkMatch: Sendable, Hashable {
 public struct VectorIndex: Sendable {
     public static let dims = SearchConstants.vectorDims
 
-    /// Quantization scale used by tools/build_embeddings.py.
-    private static let scale = 127.0
-
     public enum LoadError: Error, Equatable {
         /// A `chunk_embeddings.vector` blob shorter than `dims` bytes.
         case malformedVector(chunkId: Int, byteCount: Int)
@@ -168,7 +165,7 @@ public struct VectorIndex: Sendable {
         // arithmetic as converting inside the loop.
         let q = query.map { Double($0) }
         let dims = Self.dims
-        let scale = Self.scale
+        let scale = Double(SearchConstants.quantizationScale)
 
         // A small heap would be tidier, but with the limits used here an
         // insertion into a sorted list of that size is cheaper than heap

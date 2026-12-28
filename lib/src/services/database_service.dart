@@ -129,7 +129,6 @@ class DatabaseService {
   /// compresses to ~39 MB. That keeps the download and the repository within
   /// sane limits at the cost of a one-off decompression on first launch.
   Future<void> _copyDatabaseFromAsset(String dbPath) async {
-    // Create parent directory if needed
     final parent = p.dirname(dbPath);
     await Directory(parent).create(recursive: true);
 
@@ -142,7 +141,6 @@ class DatabaseService {
     await File(dbPath).writeAsBytes(bytes, flush: true);
   }
   
-  /// Get database instance
   Database get database {
     if (_database == null) {
       throw StateError('Database not initialized. Call initialize() first.');
@@ -408,7 +406,6 @@ class DatabaseService {
       }
     }
 
-    // If FTS5 returns no results, fall back to LIKE search
     if (results.isEmpty) {
       return await _searchLike(query, limit: limit, within: within);
     }
@@ -559,7 +556,6 @@ class DatabaseService {
   }
 
   Future<Map<int, String>> _traditionNames(Set<int> ids) async {
-    if (ids.isEmpty) return const {};
     final marks = List.filled(ids.length, '?').join(',');
     final rows = await database.rawQuery(
       'SELECT id, name FROM traditions WHERE id IN ($marks)', ids.toList());
@@ -670,10 +666,8 @@ class DatabaseService {
             : await _searchScoped(proximityMatch, proximityScope,
                 limit: limit * 4);
 
-    // Extract potential tags from query
     final queryTags = extractTags(query);
     
-    // Get tag-based results if we have tags
     List<Map<String, dynamic>> tagResults = [];
     if (queryTags.isNotEmpty) {
       final tagScope = proximityScope;
@@ -1013,35 +1007,6 @@ class DatabaseService {
         ORDER BY s.id
       ''');
 
-  /// Get all traditions
-  Future<List<Map<String, dynamic>>> getTraditions() async {
-    return await database.query('traditions', orderBy: 'name');
-  }
-  
-  /// Get all source types
-  Future<List<Map<String, dynamic>>> getSourceTypes() async {
-    return await database.query('source_types', orderBy: 'name');
-  }
-  
-  /// Get sources by tradition
-  Future<List<Map<String, dynamic>>> getSourcesByTradition(int traditionId) async {
-    return await database.query(
-      'sources',
-      where: 'tradition_id = ?',
-      whereArgs: [traditionId],
-      orderBy: 'date_composed',
-    );
-  }
-  
-  /// Get sources by type
-  Future<List<Map<String, dynamic>>> getSourcesByType(int typeId) async {
-    return await database.query(
-      'sources',
-      where: 'source_type_id = ?',
-      whereArgs: [typeId],
-      orderBy: 'date_composed',
-    );
-  }
   
   /// A work's section titles in reading order (null where a section has
   /// none), for Home's Continue reading progress.
@@ -1077,15 +1042,6 @@ class DatabaseService {
   }
 
   /// Get content units for a source
-  Future<List<Map<String, dynamic>>> getContentForSource(int sourceId) async {
-    return await database.query(
-      'content_units',
-      where: 'source_id = ?',
-      whereArgs: [sourceId],
-      orderBy: 'sequence',
-    );
-  }
-  
   /// Columns shared by every query that returns a content unit with its source.
   ///
   /// Callers rely on `source_title` being present — bookmarks, recently viewed,
@@ -1133,7 +1089,6 @@ class DatabaseService {
     return results.isNotEmpty ? results.first : null;
   }
 
-  /// Get tags for content unit
   Future<List<Map<String, dynamic>>> getTagsForContent(int contentId) async {
     return await database.rawQuery('''
       SELECT t.id, t.name, t.slug, t.category
@@ -1144,7 +1099,6 @@ class DatabaseService {
     ''', [contentId]);
   }
   
-  /// Get database statistics
   Future<Map<String, dynamic>> getStats() async {
     final sources = Sqflite.firstIntValue(
       await database.rawQuery('SELECT COUNT(*) FROM sources')
@@ -1170,7 +1124,6 @@ class DatabaseService {
     };
   }
   
-  /// Close database
   Future<void> close() async {
     await _database?.close();
     _database = null;

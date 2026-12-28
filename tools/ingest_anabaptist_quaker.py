@@ -31,8 +31,7 @@ to sit `MIN_GAP` past the previous one reads well and quietly fails on exactly
 the books that need it most: a contents block spanning more than the threshold
 produces accepted matches of its own, so Barclay's first "unit" was his whole
 contents page and *No Cross, No Crown* began at Chapter III with the first two
-chapters swallowed. It is kept only as a secondary guard, well below the size of
-a real section.
+chapters swallowed. The threshold now groups consecutive headings.
 
 ## What is not here
 

@@ -19,6 +19,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'support/settle_database.dart';
+
 /// The three primary screens at the widths phones actually have.
 ///
 /// The coverage notice overflowed by 25 px on an iPhone 17 because a `Row`
@@ -181,17 +183,6 @@ void main() {
     return conversation.id;
   }
 
-  /// The real event loop, so the screen's queries finish — see
-  /// `citation_to_source_test.dart`.
-  Future<void> settle(WidgetTester tester) async {
-    for (var round = 0; round < 6; round++) {
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)));
-      await tester.pump();
-    }
-    await tester.pump(const Duration(milliseconds: 400));
-  }
-
   /// Drag the length of a list, pumping as it goes.
   ///
   /// A `ListView` lays out what it paints, so a name that breaks the layout
@@ -202,7 +193,7 @@ void main() {
           find.byType(Scrollable).first, const Offset(0, -400));
       await tester.pump();
     }
-    await settle(tester);
+    await settleDatabase(tester);
   }
 
   Future<void> show(
@@ -241,7 +232,7 @@ void main() {
       ),
     ));
 
-    await settle(tester);
+    await settleDatabase(tester);
   }
 
   Future<void> showAsk(
@@ -328,7 +319,7 @@ void main() {
     );
     await tester.pump();
     await tester.testTextInput.receiveAction(TextInputAction.done);
-    await settle(tester);
+    await settleDatabase(tester);
 
     // Nothing is installed in this database, so a question naming two
     // collections has to produce a notice — if it stops doing so, this test is
@@ -359,9 +350,9 @@ void main() {
     // under the floating search bar — where the tap reaches the search field
     // instead and the failure reads as a missing widget.
     await tester.ensureVisible(find.text('Reformed and Presbyterian'));
-    await settle(tester);
+    await settleDatabase(tester);
     await tester.tap(find.text('Reformed and Presbyterian'));
-    await settle(tester);
+    await settleDatabase(tester);
     expect(find.textContaining('Seven Ecumenical Councils'), findsWidgets);
   }
 
@@ -383,7 +374,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'eucharist');
     await tester.pump();
     await tester.testTextInput.receiveAction(TextInputAction.done);
-    await settle(tester);
+    await settleDatabase(tester);
 
     expect(find.textContaining('Chalcedon'), findsWidgets);
   });
@@ -391,7 +382,7 @@ void main() {
   // ---- Browse -----------------------------------------------------------
 
   testWidgets('the library fits a 320 px phone', (tester) async {
-    await show(tester, const BrowseScreen(embedded: true));
+    await show(tester, const BrowseScreen());
 
     // The manifest resolved, so the rows carry the download sizes that are the
     // whole reason these labels are long.
@@ -399,22 +390,13 @@ void main() {
   });
 
   testWidgets('the library fits at the largest font size', (tester) async {
-    await show(tester, const BrowseScreen(embedded: true), textScale: 1.5);
+    await show(tester, const BrowseScreen(), textScale: 1.5);
 
     expect(find.textContaining('MB'), findsWidgets);
     // Every collection in the real catalogue, not just the handful above the
     // fold: a list only lays out what it paints, so the row with the longest
     // name in it is reached by scrolling or not at all.
     await scrollThrough(tester);
-  });
-
-  testWidgets('the pushed library fits at the largest font size',
-      (tester) async {
-    // Pushed rather than embedded: it paints its own background and carries a
-    // back button, so its top row is not the one tested above.
-    await show(tester, const BrowseScreen(), textScale: 1.5);
-
-    expect(find.textContaining('MB'), findsWidgets);
   });
 }
 

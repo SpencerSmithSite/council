@@ -75,9 +75,6 @@ class _Generation {
     if (!finished.isCompleted) finished.complete();
   }
 
-  void fail(Object error, StackTrace stack) {
-    if (!finished.isCompleted) finished.completeError(error, stack);
-  }
 
   /// Cancel the request, and release whoever is waiting on it.
   Future<void> stop() async {

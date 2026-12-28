@@ -1,6 +1,5 @@
 // Port of lib/src/services/search/library_scope.dart.
 
-import Foundation
 
 /// One author or one work that Search and Ask can be kept inside.
 ///

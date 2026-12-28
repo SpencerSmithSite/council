@@ -22,7 +22,6 @@ __pycache__/
 
 # Uncompressed corpus: built by tools/build_corpus.py, shipped as .gz
 assets/theology.db
-assets/theology.db.bak
 # SQLite's rollback journal, present only while a build is mid-write.
 assets/theology.db-journal
 # Ad-hoc copies taken before a destructive prune. `git checkout` cannot restore
@@ -30,7 +29,6 @@ assets/theology.db-journal
 # bundled core, not the 895 MB corpus — so a local copy is the only way back,
 # and it must never be committed: at 895 MB it is nine times GitHub's hard
 # per-file limit and the push would be rejected.
-assets/theology.db.presafe
 assets/*.db.presafe
 
 # Embedding model weights: ~22MB, fetched by tools/fetch_model.sh

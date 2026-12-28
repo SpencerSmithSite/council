@@ -730,7 +730,6 @@ public actor Retrieval {
     /// primary key walks the sorted IN list on both SQLite builds, so rows
     /// come back by ascending id either way.
     private nonisolated func traditionNames(_ ids: [Int]) async throws -> [(id: Int, name: String)] {
-        if ids.isEmpty { return [] }
         let rows = try await database.read { db in
             try Row.fetchAll(db, sql: "SELECT id, name FROM traditions WHERE id IN (\(Self.marks(ids.count)))",
                              arguments: StatementArguments(ids))

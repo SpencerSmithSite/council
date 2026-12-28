@@ -415,12 +415,6 @@ struct PassageSegmenter {
             add(cursor, block.upperBound)
         }
 
-        if segments.isEmpty {
-            // A passage with no blank lines and no sentence ends — a title, a
-            // fragment. One segment is still better than none: it can be copied
-            // and highlighted.
-            add(0, units.count)
-        }
 
         // Reported as sentences only when something actually was split that
         // way; calling a list of whole paragraphs "sentences" would be a lie

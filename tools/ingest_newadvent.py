@@ -493,6 +493,10 @@ def parse_work(work, body, minimum=MIN_WORK_CHARS):
     if not units or total < minimum:
         return None
 
+    return work_record(work, provenance, units)
+
+
+def work_record(work, provenance, units):
     return {
         "work_id": work["id"],
         "url": work["url"],
@@ -529,15 +533,7 @@ def parse_multipart(work, parts):
     if not units:
         return None
 
-    return {
-        "work_id": work["id"],
-        "url": work["url"],
-        "title": work["title"],
-        "author": work["author"],
-        "author_dates": work.get("author_dates"),
-        "provenance": provenance,
-        "units": units,
-    }
+    return work_record(work, provenance, units)
 
 
 def withdrawn_ids():

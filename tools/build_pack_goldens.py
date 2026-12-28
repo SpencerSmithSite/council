@@ -191,6 +191,8 @@ def build_upstream(path, *scripts):
     conn = sqlite3.connect(path)
     for name in ("schema.sql",) + scripts:
         conn.executescript((CORPUS / name).read_text(encoding="utf-8"))
+        if name in {"build1.sql", "build2.sql", "build3-occupied.sql"}:
+            conn.executescript((CORPUS / "complete-chunks.sql").read_text(encoding="utf-8"))
     conn.commit()
     conn.close()
     return path
@@ -230,11 +232,7 @@ def check_id_space(db_path, ledger, tmp):
 
 
 def publish(db_path, out_dir, tmp, id_space, embedding_model=None):
-    """Cut and publish fragments exactly as build_packs.main does.
-
-    The manifest is assembled here because main() is not callable piecemeal,
-    but it has the same keys, order and formatting.
-    """
+    """Cut and publish fragments using the production pack builder."""
     out_dir.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(dir=tmp))
     bp.DB_PATH = db_path  # build_pack ATTACHes the corpus by this path
@@ -245,38 +243,14 @@ def publish(db_path, out_dir, tmp, id_space, embedding_model=None):
         source_ids = grouped.get(fragment["id"], [])
         if not source_ids:
             continue
-        pack_db = work / f"{fragment['id']}.db"
-        bp.build_pack(conn, fragment["id"], source_ids, pack_db)
-        final = out_dir / f"{fragment['id']}.db.gz"
-        shutil.copyfile(bp.gzip_file(pack_db), final)
-        stats = bp.pack_stats(conn, source_ids)
-        built[fragment["id"]] = {
-            "id": fragment["id"],
-            "file": final.name,
-            "bytes": final.stat().st_size,
-            "sha256": bp.sha256(final),
-            "sources": stats["sources"],
-            "units": stats["units"],
-            "chunks": stats["chunks"],
-        }
+        built[fragment["id"]] = bp.publish_fragment(
+            conn, fragment["id"], source_ids, work, out_dir
+        )
     conn.close()
-    manifest = {
-        "corpusVersion": bp.CORPUS_VERSION,
-        "idSpace": id_space,
-        "embeddingModel": embedding_model or bp.EMBEDDING_MODEL,
-        "fragments": [built[f["id"]] for f in FRAGMENTS if f["id"] in built],
-        "collections": [
-            {
-                "id": c["id"],
-                "kind": c["kind"],
-                "name": c["name"],
-                "description": c["description"],
-                "fragments": [f for f in c["fragments"] if f in built],
-            }
-            for c in COLLECTIONS
-            if any(f in built for f in c["fragments"])
-        ],
-    }
+    manifest = bp.pack_manifest(
+        id_space, FRAGMENTS, COLLECTIONS, built,
+        embedding_model=embedding_model or bp.EMBEDDING_MODEL,
+    )
     write_manifest(out_dir / "manifest.json", manifest)
     return manifest
 

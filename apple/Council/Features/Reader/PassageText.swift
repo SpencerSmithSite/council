@@ -392,8 +392,6 @@ final class PassageUITextView: UITextView {
             element.index = segment.index
             element.onActivate = { [weak coordinator] in coordinator?.onTap(segment.index) }
             element.accessibilityLabel = PassageLayout.accessibilityLabel(segment, in: passage)
-            element.accessibilityHint = rendering.selected.contains(segment.index)
-                ? "Double-tap to deselect." : "Double-tap to select."
             element.accessibilityTraits = rendering.selected.contains(segment.index)
                 ? [.staticText, .selected] : .staticText
             element.accessibilityFrameInContainerSpace = coordinator.rects(forSegment: segment.index)

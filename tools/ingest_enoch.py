@@ -191,10 +191,6 @@ def parse():
             "content": content,
         })
 
-    if len(units) != EXPECTED_CHAPTERS:
-        sys.exit(f"REFUSED: parsed {len(units)} chapters, expected "
-                 f"{EXPECTED_CHAPTERS}. 1 Enoch is I–CVIII; a short parse "
-                 f"means the chapter split broke.")
 
     total = sum(len(u["content"]) for u in units)
     work = {

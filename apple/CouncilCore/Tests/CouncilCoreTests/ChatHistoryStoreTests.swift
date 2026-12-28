@@ -112,9 +112,6 @@ import Testing
         let conversation = try await history.createConversation(title: "Genesis 1:1", passage: passage)
 
         let stored = try #require(try await history.conversation(id: conversation.id))
-        #expect(stored.passage?.contentUnitId == 23558)
-        #expect(stored.passage?.reference == "Genesis 1:1")
-        #expect(stored.passage?.quote.hasPrefix("In the beginning") == true)
         #expect(stored.passage == passage)
     }
 

@@ -65,8 +65,7 @@ export interface AppStoreTransaction {
 
 interface NotificationPayload {
   notificationType: string;
-  subtype?: string;
-  data?: { bundleId?: string; environment?: string; signedTransactionInfo?: string };
+  data?: { bundleId?: string; signedTransactionInfo?: string };
 }
 
 async function checkedTransaction(env: Env, deps: Deps, signed: string): Promise<AppStoreTransaction> {

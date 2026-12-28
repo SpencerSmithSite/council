@@ -7,10 +7,6 @@ import os
 /// be, and the one install in flight. Mirrors `PackProvider` in
 /// lib/src/services/packs/pack_provider.dart.
 ///
-/// Phase 5's chat uses it for the coverage notice (a collection that would
-/// have helped isn't installed, with a button to add it); Phase 6's Browse
-/// builds on it.
-///
 /// Two sources, kept apart as Flutter keeps them. The *catalogue*
 /// (`pack_catalogue.json`, bundled) says what every pack holds, so the app can
 /// say what it is missing on first launch, offline, before anyone opens
@@ -100,7 +96,6 @@ final class PackLibrary {
         return name.isEmpty ? packID : name
     }
 
-    /// The collection with this id, once the manifest has been fetched.
     func collection(_ id: String) -> PackCollection? {
         manifest?.collection(id)
     }

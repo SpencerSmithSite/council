@@ -283,12 +283,6 @@ class AnnotationService {
     return rows.map(Note.fromRow).toList();
   }
 
-  Future<int> countNotes() async {
-    final db = await _db;
-    return Sqflite.firstIntValue(
-            await db.rawQuery('SELECT COUNT(*) FROM notes')) ??
-        0;
-  }
 
   Future<Note> createNote({
     int? contentUnitId,

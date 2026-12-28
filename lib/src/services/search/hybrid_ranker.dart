@@ -1,5 +1,3 @@
-import 'vector_index.dart';
-
 /// Combines a lexical ranking with a semantic one.
 ///
 /// The two find different things and neither subsumes the other. FTS5 nails
@@ -164,23 +162,5 @@ class HybridRanker {
     }
 
     return selected;
-  }
-
-  /// Keep only the best-scoring chunk per content unit.
-  ///
-  /// Overlapping chunks mean one passage can occupy several of the top slots.
-  /// Without this, a single long work crowds out every other source and the
-  /// answer ends up citing one author repeatedly.
-  static List<ChunkMatch> bestPerUnit(List<ChunkMatch> matches) {
-    final best = <int, ChunkMatch>{};
-    for (final match in matches) {
-      final existing = best[match.contentUnitId];
-      if (existing == null || match.score > existing.score) {
-        best[match.contentUnitId] = match;
-      }
-    }
-
-    return best.values.toList()
-      ..sort((a, b) => b.score.compareTo(a.score));
   }
 }

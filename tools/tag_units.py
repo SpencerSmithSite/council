@@ -49,6 +49,19 @@ DB_PATH = ROOT / "assets" / "theology.db"
 SCAN_CHARS = 4000
 
 
+def report_by_tradition(conn):
+    for slug, total, tagged in conn.execute("""
+        SELECT COALESCE(t.slug, '(none)'), COUNT(DISTINCT cu.id),
+               COUNT(DISTINCT ct.content_unit_id)
+        FROM sources s
+        LEFT JOIN traditions t ON s.tradition_id = t.id
+        JOIN content_units cu ON cu.source_id = s.id
+        LEFT JOIN content_tags ct ON ct.content_unit_id = cu.id
+        GROUP BY 1 ORDER BY 2 DESC
+    """):
+        print(f"  {slug:20} {tagged:6}/{total:<6} tagged")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--db", type=Path, default=DB_PATH)
@@ -88,16 +101,7 @@ def main():
     # Report by tradition, because the point of this is the confessional
     # documents specifically, not the raw total.
     print("\nby tradition")
-    for slug, total, tagged in conn.execute("""
-        SELECT COALESCE(t.slug, '(none)'), COUNT(DISTINCT cu.id),
-               COUNT(DISTINCT ct.content_unit_id)
-        FROM sources s
-        LEFT JOIN traditions t ON s.tradition_id = t.id
-        JOIN content_units cu ON cu.source_id = s.id
-        LEFT JOIN content_tags ct ON ct.content_unit_id = cu.id
-        GROUP BY 1 ORDER BY 2 DESC
-    """):
-        print(f"  {slug:20} {tagged:6}/{total:<6} tagged")
+    report_by_tradition(conn)
 
     if not args.write:
         print("\ndry run — pass --write to apply")
@@ -115,16 +119,7 @@ def main():
     conn.commit()
 
     print("\nafter")
-    for slug, total, tagged in conn.execute("""
-        SELECT COALESCE(t.slug, '(none)'), COUNT(DISTINCT cu.id),
-               COUNT(DISTINCT ct.content_unit_id)
-        FROM sources s
-        LEFT JOIN traditions t ON s.tradition_id = t.id
-        JOIN content_units cu ON cu.source_id = s.id
-        LEFT JOIN content_tags ct ON ct.content_unit_id = cu.id
-        GROUP BY 1 ORDER BY 2 DESC
-    """):
-        print(f"  {slug:20} {tagged:6}/{total:<6} tagged")
+    report_by_tradition(conn)
 
 
 if __name__ == "__main__":

@@ -935,19 +935,6 @@ struct LibraryScopeControl: View {
     }
 }
 
-extension View {
-    /// `LibraryScopeControl` floating at the top of the page, lined up with
-    /// the measure's leading edge.
-    func libraryScopeBar(_ scope: Binding<LibraryScope?>) -> some View {
-        safeAreaBar(edge: .top) {
-            LibraryScopeControl(scope: scope)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal)
-                .padding(.vertical, QuietSpace.xs + 2)
-                .frame(maxWidth: quietMeasureWidth)
-        }
-    }
-}
 
 /// Chooses an author or work to search and ask within: the whole library
 /// first, then every author with their number of works, then every work,

@@ -206,11 +206,6 @@ import Testing
             """)
     }
 
-    // An installed pack's vectors must have been built by the model this app
-    // encodes queries with. The failure it guards against is silent: vectors
-    // from one model compared against queries from another are noise, and
-    // every checksum, row count and fragment record stays correct while
-    // semantic retrieval stops working.
 
     @Test func installedCollectionNamesComeFromTheLocalRecord() async throws {
         // What the library lists offline, with no manifest to name them.

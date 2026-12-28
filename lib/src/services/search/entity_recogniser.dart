@@ -248,7 +248,6 @@ class EntityRecogniser {
     final base = name.toLowerCase().split(' ').last;
     yield base;
     yield '${base}s';
-    if (base.endsWith('an')) yield '${base}s';
     if (base == 'orthodoxy') yield 'orthodox';
     if (base == 'reformed') yield 'calvinist';
     if (base == 'catholic') yield 'roman';
@@ -317,8 +316,7 @@ class EntityRecogniser {
     for (final entry in hits.entries) {
       final total = _sourceTokenCounts[entry.key] ?? 0;
       if (total == 0 || entry.value < _minTokensNamingWork) continue;
-      if (entry.value >= total ||
-          entry.value >= total * _minTitleFraction ||
+      if (entry.value >= total * _minTitleFraction ||
           withDistinctive.contains(entry.key)) {
         namedWorks.add(entry.key);
       }

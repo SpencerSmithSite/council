@@ -21,7 +21,6 @@ class SettingsProvider extends ChangeNotifier {
   bool _showCitations = true;
   String? _dailyCatechism;
   bool _autoCheckUpdates = true;
-  bool _isLoaded = false;
   bool _hasOnboarded = false;
   TranslucencyScope _translucencyScope = TranslucencyScope.off;
   double _transparency = 0.3;
@@ -75,11 +74,6 @@ class SettingsProvider extends ChangeNotifier {
   /// False on first launch, and only then.
   bool get hasOnboarded => _hasOnboarded;
 
-  /// False until the first load from disk completes.
-  bool get isLoaded => _isLoaded;
-
-  /// True when the theme follows the OS brightness rather than an override.
-  bool get followsSystemTheme => _themeMode == AppThemeMode.system;
 
   Future<void> completeOnboarding() async {
     _hasOnboarded = true;
@@ -104,7 +98,6 @@ class SettingsProvider extends ChangeNotifier {
         TranslucencyScope.fromName(await _settings.getTranslucencyScope());
     _transparency = await _settings.getTransparency();
     _blur = await _settings.getBlur();
-    _isLoaded = true;
     notifyListeners();
   }
 

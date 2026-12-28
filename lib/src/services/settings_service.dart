@@ -79,7 +79,6 @@ class SettingsService {
     await prefs.setString(_quietAccentKey, name);
   }
 
-  /// Get font size multiplier (1.0 = default)
   /// Where the reader stopped in a given work.
   ///
   /// Per source rather than one global position: someone reading Genesis and
@@ -107,7 +106,6 @@ class SettingsService {
     await prefs.setDouble(_fontSizeKey, size.clamp(0.8, 1.5));
   }
   
-  /// Get show citations preference
   /// Whether the reader has been through first-run setup.
   ///
   /// Stored rather than inferred from an empty library: someone who
@@ -140,7 +138,6 @@ class SettingsService {
     await prefs.setString('daily_catechism', id);
   }
 
-  /// Set show citations preference
   Future<void> setShowCitations(bool show) async {
     final prefs = await _prefs;
     await prefs.setBool(_showCitationsKey, show);
@@ -198,7 +195,6 @@ class SettingsService {
     await prefs.setDouble(_blurKey, value.clamp(0.0, 1.0));
   }
 
-  /// Clear all settings
   Future<void> clearAll() async {
     final prefs = await _prefs;
     await prefs.remove(_darkModeKey);

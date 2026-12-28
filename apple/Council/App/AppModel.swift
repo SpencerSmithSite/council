@@ -37,7 +37,7 @@ final class AppModel {
 
     /// Nil until `state` is `.ready`.
     private(set) var retrieval: Retrieval?
-    /// Nil until `state` is `.ready`. Phase 6's pack screen uses it.
+    /// Nil until `state` is `.ready`.
     private(set) var packs: PackService?
     /// The content library's UI state (installed, available, the install in
     /// flight), over `packs` once the corpus is open.
@@ -196,7 +196,6 @@ final class AppModel {
         recentReadingRevision += 1
     }
 
-    /// Changes the reading plans and tells the screens showing them.
     func changePlans(_ change: (ReadingPlanStore) -> Void) {
         change(readingPlans)
         readingPlansRevision += 1
@@ -211,7 +210,6 @@ final class AppModel {
         return added
     }
 
-    /// Removes a passage's bookmark and tells the screens.
     func removeBookmark(contentID: Int) {
         bookmarks.remove(contentID)
         bookmarksRevision += 1

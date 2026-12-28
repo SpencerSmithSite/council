@@ -62,6 +62,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ingest_owen import bigrams
 import ingest_reformation as reformation  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -292,14 +293,6 @@ def units_for(psalm, text):
 
 
 # --- corroboration -----------------------------------------------------------
-
-WORDS = re.compile(r"[a-z']+")
-
-
-def bigrams(text):
-    tokens = WORDS.findall(text.lower())
-    return {f"{a} {b}" for a, b in zip(tokens, tokens[1:])}
-
 
 def scan_path(identifier):
     return CACHE / f"scan-{identifier}.txt"

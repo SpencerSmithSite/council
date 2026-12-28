@@ -7,7 +7,7 @@ variant. This writes the same data out twice:
 
   lib/src/theme/themes.g.dart
       `kNamedThemes`, as a `part of 'themes.dart'` so it can call the private
-      `_palette` derivation there. The public API of themes.dart is unchanged.
+      `buildPalette` derivation there. The public API of themes.dart is unchanged.
 
   apple/CouncilCore/Sources/CouncilCore/Themes/ThemeCatalogue.g.swift
       `ThemeCatalogue.named`, the same themes as Swift values, fed to the
@@ -49,7 +49,7 @@ SWIFT_OUT = (
 QUIET_DART_OUT = ROOT / "lib" / "src" / "theme" / "quiet.g.dart"
 QUIET_SWIFT_OUT = SWIFT_OUT.with_name("QuietCatalogue.g.swift")
 
-# The order fields are written in, which is also the order `_palette` and
+# The order fields are written in, which is also the order `buildPalette` and
 # `ThemeVariant` take them. `error` is optional; the derivation supplies a
 # default red per brightness when it is absent.
 REQUIRED = ["bg", "surface", "surface2", "text", "subtext", "separator",
@@ -232,7 +232,7 @@ def render_dart(themes: list[dict]) -> str:
         ]
         for variant in ("light", "dark"):
             out += [
-                f"    {variant}: _palette(",
+                f"    {variant}: buildPalette(",
                 f"      brightness: Brightness.{variant},",
             ]
             for k, value in t[variant].items():

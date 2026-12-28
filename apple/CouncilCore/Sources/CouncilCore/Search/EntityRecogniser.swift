@@ -209,10 +209,7 @@ public struct EntityRecogniser: Sendable {
         var authorSources: [ExactString: OrderedSet<Int>] = [:]
         var authorOrder: [String] = []
         for row in sources {
-            let author = DartText.trimmed(row.author ?? "")
-            if author.isEmpty || DartText.equal(author, "Miscellaneous") || DartText.equal(author, "Apocrypha") {
-                continue
-            }
+            guard let author = LibraryScope.authorName(row.author) else { continue }
             let key = ExactString(author)
             if authorSources[key] == nil { authorOrder.append(author) }
             authorSources[key, default: OrderedSet()].insert(row.id)
@@ -300,7 +297,6 @@ public struct EntityRecogniser: Sendable {
             base = lower
         }
         var forms = [base, base + "s"]
-        if base.utf16.reversed().starts(with: "an".utf16.reversed()) { forms.append(base + "s") }
         if DartText.equal(base, "orthodoxy") { forms.append("orthodox") }
         if DartText.equal(base, "reformed") { forms.append("calvinist") }
         if DartText.equal(base, "catholic") { forms.append("roman") }
@@ -344,12 +340,8 @@ public struct EntityRecogniser: Sendable {
                 labels.append(author)
             }
         }
-        let namedAuthor = !sourceIds.isEmpty
 
-        // Then individual works. Score each candidate by how much of its
-        // identity the question used, so "On the Trinity" does not match every
-        // work with "trinity" in the title — except where a token is rare
-        // enough to identify its work by itself.
+        // Rare title tokens can identify a work even with a low title match.
         var hitOrder: [Int] = []
         var hits: [Int: Int] = [:]
         var withDistinctive = Set<Int>()
@@ -373,8 +365,7 @@ public struct EntityRecogniser: Sendable {
             let count = hits[id]!
             let total = sourceTokenCounts[id] ?? 0
             if total == 0 || count < Self.minTokensNamingWork { continue }
-            if count >= total
-                || Double(count) >= Double(total) * Self.minTitleFraction
+            if Double(count) >= Double(total) * Self.minTitleFraction
                 || withDistinctive.contains(id) {
                 namedWorks.insert(id)
             }
@@ -383,15 +374,8 @@ public struct EntityRecogniser: Sendable {
         // Naming many works at once is naming a topic. An author scope is
         // exempt: it legitimately covers dozens of works.
         if namedWorks.count > Self.maxNamedWorks {
-            return RecognisedEntities(
-                sourceIds: namedAuthor ? sourceIds.elements : [],
-                traditionIds: traditionIds.elements,
-                labels: labels,
-                nameWords: nameWords,
-                namedWorkIds: []
-            )
+            namedWorks = OrderedSet<Int>()
         }
-
         for id in namedWorks {
             sourceIds.insert(id)
             labels.append(sourceNames[id]!)

@@ -613,6 +613,43 @@ def check_id_space(conn):
     return space, now
 
 
+def publish_fragment(conn, fragment_id, source_ids, work, destination):
+    pack_db = work / f"{fragment_id}.db"
+    build_pack(conn, fragment_id, source_ids, pack_db)
+    final = destination / f"{fragment_id}.db.gz"
+    shutil.copyfile(gzip_file(pack_db), final)
+    stats = pack_stats(conn, source_ids)
+    return {
+        "id": fragment_id,
+        "file": final.name,
+        "bytes": final.stat().st_size,
+        "sha256": sha256(final),
+        "sources": stats["sources"],
+        "units": stats["units"],
+        "chunks": stats["chunks"],
+    }
+
+
+def pack_manifest(id_space, fragments, collections, built, *, embedding_model=EMBEDDING_MODEL):
+    return {
+        "corpusVersion": CORPUS_VERSION,
+        "idSpace": id_space,
+        "embeddingModel": embedding_model,
+        "fragments": [built[f["id"]] for f in fragments if f["id"] in built],
+        "collections": [
+            {
+                "id": c["id"],
+                "kind": c["kind"],
+                "name": c["name"],
+                "description": c["description"],
+                "fragments": [f for f in c["fragments"] if f in built],
+            }
+            for c in collections
+            if any(f in built for f in c["fragments"])
+        ],
+    }
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true", help="build the packs")
@@ -675,22 +712,9 @@ def main():
                 print(f"  skipping empty fragment {fragment['id']}")
                 continue
 
-            db_path = tmp / f"{fragment['id']}.db"
-            build_pack(conn, fragment["id"], source_ids, db_path)
-            final = DIST / f"{fragment['id']}.db.gz"
-            shutil.copyfile(gzip_file(db_path), final)
-
-            stats = pack_stats(conn, source_ids)
-            built[fragment["id"]] = {
-                "id": fragment["id"],
-                "file": final.name,
-                "bytes": final.stat().st_size,
-                "sha256": sha256(final),
-                "sources": stats["sources"],
-                "units": stats["units"],
-                "chunks": stats["chunks"],
-            }
-            print(f"  {final.name:28} {final.stat().st_size / 1e6:6.1f} MB")
+            info = publish_fragment(conn, fragment["id"], source_ids, tmp, DIST)
+            built[fragment["id"]] = info
+            print(f"  {info['file']:28} {info['bytes'] / 1e6:6.1f} MB")
 
     # A collection lists fragment ids only. Its size is the sum of the
     # fragments a reader does not already have, so it is computed in the app
@@ -698,23 +722,7 @@ def main():
     # different people.
     published_space = (read_ledger() or {}).get("idSpace", ID_SPACE_START)
     id_space, ledger = check_id_space(conn)
-    manifest = {
-        "corpusVersion": CORPUS_VERSION,
-        "idSpace": id_space,
-        "embeddingModel": EMBEDDING_MODEL,
-        "fragments": [built[f["id"]] for f in fragments if f["id"] in built],
-        "collections": [
-            {
-                "id": c["id"],
-                "kind": c["kind"],
-                "name": c["name"],
-                "description": c["description"],
-                "fragments": [f for f in c["fragments"] if f in built],
-            }
-            for c in collections
-            if any(f in built for f in c["fragments"])
-        ],
-    }
+    manifest = pack_manifest(id_space, fragments, collections, built)
 
     with open(DIST / "manifest.json", "w") as handle:
         json.dump(manifest, handle, indent=2)

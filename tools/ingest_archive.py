@@ -42,6 +42,7 @@ scores 47.4 and is refused as a source on exactly that basis.
 """
 
 import argparse
+import difflib
 import json
 import re
 import subprocess
@@ -63,7 +64,6 @@ USER_AGENT = ("council-corpus/1.0 (offline theology corpus; "
 DELAY_SECONDS = 2.0
 
 MIN_UNIT_CHARS = 200
-MAX_UNIT_CHARS = 9000
 MIN_WORK_CHARS = 4000
 
 # The two scanner failures that dominate this material, both of which produce
@@ -237,13 +237,16 @@ def artefact_rate(text):
 
 def agreement(a, b):
     """Fraction of the first witness's words the second corroborates."""
-    import difflib
     wa = [w.lower() for w in re.findall(r"[A-Za-z']+", a)]
     wb = [w.lower() for w in re.findall(r"[A-Za-z']+", b)]
     if not wa or not wb:
         return 0.0
     matcher = difflib.SequenceMatcher(None, wa, wb, autojunk=False)
     return sum(block.size for block in matcher.get_matching_blocks()) / len(wa)
+
+
+def _letters(text):
+    return re.sub(r"[^a-z]", "", text.lower())
 
 
 def chapter_named(paragraph, chapters):
@@ -257,16 +260,12 @@ def chapter_named(paragraph, chapters):
     """
     if not chapters or len(paragraph) > 90:
         return None
-    import difflib
 
-    def letters(text):
-        return re.sub(r"[^a-z]", "", text.lower())
-
-    scanned = letters(paragraph)
+    scanned = _letters(paragraph)
     if len(scanned) < 4:
         return None
     for chapter in chapters:
-        if difflib.SequenceMatcher(None, scanned, letters(chapter)).ratio() >= 0.88:
+        if difflib.SequenceMatcher(None, scanned, _letters(chapter)).ratio() >= 0.88:
             return chapter
     return None
 
@@ -289,15 +288,11 @@ def strip_running_heads(paragraphs, title):
     this book's own chapter "THE BOOK OF GENESIS" — 0.63 similar to the running
     head, against 0.94 for the misread variants.
     """
-    import difflib
 
-    def letters(text):
-        return re.sub(r"[^a-z]", "", text.lower())
-
-    head = letters(title)
+    head = _letters(title)
     kept = []
     for paragraph in paragraphs:
-        stripped = letters(paragraph)
+        stripped = _letters(paragraph)
         if len(stripped) < 3:        # a page number, or gutter noise, alone
             continue
         if len(paragraph) <= 90 and difflib.SequenceMatcher(

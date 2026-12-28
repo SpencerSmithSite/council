@@ -46,18 +46,14 @@ import html
 import json
 import re
 import statistics
-import subprocess
 import sys
 from pathlib import Path
+
+from ingest_baptist import run
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "baptist"
 UNITS = ROOT / "tools" / "data" / "first_london_units.json"
-
-USER_AGENT = (
-    "council-research/0.1 (offline theology corpus; "
-    "contact via github SpencerSmithSite/council)"
-)
 
 CONFESSION_URL = "https://www.reformedreader.org/ccc/1644lbc.htm"
 
@@ -107,28 +103,13 @@ NOTE_RE = re.compile(r"<a[^>]*>\[(\d+)\]</a>(.*?)(?=<a[^>]*>\[\d+\]</a>|$)", re.
 TAG_RE = re.compile(r"<[^>]+>")
 
 
-def run(url, path):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists():
-        print(f"  cached   {path.name}")
-        return
-    print(f"  fetching {path.name}")
-    result = subprocess.run(
-        ["curl", "-fsSL", "--max-time", "180", "-A", USER_AGENT, url, "-o", str(path)],
-        capture_output=True,
-    )
-    if result.returncode != 0:
-        sys.exit(f"FAILED {path.name}: curl exit {result.returncode}")
-
-
 def fetch():
     run(CONFESSION_URL, CACHE / "first_london.html")
     run(UNDERHILL_URL, CACHE / "underhill.txt")
 
 
-def clean(fragment, keep_anchors=False):
-    if not keep_anchors:
-        fragment = ANCHOR_RE.sub(" ", fragment)
+def clean(fragment):
+    fragment = ANCHOR_RE.sub(" ", fragment)
     text = html.unescape(TAG_RE.sub(" ", fragment))
     return re.sub(r"\s+", " ", text).strip()
 

@@ -147,7 +147,6 @@ struct OllamaSettingsSections: View {
         } header: {
             Text("Model")
         } footer: {
-            // Only the instruction: a list of models speaks for itself.
             if models?.isEmpty != false {
                 Text("Leave this blank — connect first, then pick from the models the host reports.")
                     .foregroundStyle(palette.secondaryLabel)
