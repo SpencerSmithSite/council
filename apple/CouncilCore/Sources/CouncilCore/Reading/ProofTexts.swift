@@ -14,7 +14,9 @@
 //
 // A wrong verse is worse than none. What can't be read for certain is left as
 // plain text: a scan's "2 Cor. iv. 1 6", a chapter the book hasn't got, a
-// "ver. 5" with no chapter named in its paragraph.
+// "ver. 5" with no chapter named in its paragraph. So is a number the work
+// itself prints wrong, where the words it quotes are another verse's
+// (ProofTextMisprints.swift).
 //
 // A walk over UTF-16 units rather than one pattern, so that the two apps read
 // alike and the offsets are Dart's.
@@ -30,11 +32,20 @@ public struct ProofTextStyle: Sendable, Hashable {
     /// and a book the King James Version hasn't got is counted as the
     /// Douay-Rheims counts it.
     public var latin: Bool
+    /// 1 and 2 Kings are our 1 and 2 Samuel, as in the Greek Bible too, and
+    /// the rest is as the King James Version has it.
+    public var fourKings: Bool
+    /// Citations that print a wrong number, which stay plain text: each as the
+    /// words it ends with.
+    public var misprints: [String]
 
-    public init(commas: Bool = false, greekPsalms: Bool = false, latin: Bool = false) {
+    public init(commas: Bool = false, greekPsalms: Bool = false, latin: Bool = false, fourKings: Bool = false,
+                misprints: [String] = []) {
         self.commas = commas
         self.greekPsalms = greekPsalms
         self.latin = latin
+        self.fourKings = fourKings
+        self.misprints = misprints
     }
 
     /// The kinds of work whose citations open: what the churches teach
@@ -68,6 +79,11 @@ public struct ProofTextStyle: Sendable, Hashable {
         "an-explanation-of-the-baltimore-catechism-of-christian-doctrine",
     ]
 
+    static let fourKingsWorks: Set<String> = [
+        "nicaea-ii-787-councils",
+        "the-longer-catechism-of-the-orthodox-catholic-eastern-church",
+    ]
+
     /// How the work `slug`, of source type `type`, cites Scripture; nil where
     /// its citations don't open.
     public static func of(type: String?, slug: String?) -> ProofTextStyle? {
@@ -76,7 +92,9 @@ public struct ProofTextStyle: Sendable, Hashable {
         let papal = type == "encyclical"
         return ProofTextStyle(commas: commaWorks.contains(slug),
                               greekPsalms: papal || greekPsalmWorks.contains(slug),
-                              latin: papal || latinWorks.contains(slug))
+                              latin: papal || latinWorks.contains(slug),
+                              fourKings: fourKingsWorks.contains(slug),
+                              misprints: ProofTextMisprints.all[slug] ?? [])
     }
 }
 
@@ -294,6 +312,7 @@ private struct ChapterNumber {
 private struct ProofReader {
     private let style: ProofTextStyle
     private let u: [UInt16]
+    private let misprints: [[UInt16]]
     private var found: [ProofText] = []
 
     /// The book and chapter last cited in this paragraph, which "chap. 5" and
@@ -306,9 +325,11 @@ private struct ProofReader {
     /// another book in passing. A bare "ver. 5" may then be of any of them.
     private var mixed = false
 
-    /// Whether the paragraph has since spoken of "this very epistle": the one
-    /// the work is on, which "chap. 5" is then of, and not the one last cited.
+    /// Whether the paragraph has since spoken of "this epistle": the one the
+    /// work is on, which "chap. 5" is then of, and not the one last cited.
+    /// "Ver. 5" is too only after "this very epistle" or "this same letter".
     private var elsewhere = false
+    private var wellElsewhere = false
 
     /// Where the last citation ended. The further on "chap. 5" is, the
     /// likelier it is of a book named in words ("as our Saviour says"). These
@@ -321,6 +342,7 @@ private struct ProofReader {
     init(_ text: String, _ style: ProofTextStyle) {
         self.style = style
         u = Array(text.utf16)
+        misprints = style.misprints.map { Array($0.utf16) }
     }
 
     mutating func read() -> [ProofText] {
@@ -345,6 +367,7 @@ private struct ProofReader {
         book = nil
         chapter = nil
         elsewhere = false
+        wellElsewhere = false
     }
 
     /// Words that are no citation but say that what follows may be of another
@@ -360,6 +383,7 @@ private struct ProofReader {
                 if words(after, " epistle") != nil || words(after, " letter") != nil
                     || words(after, " gospel") != nil || words(after, " book") != nil {
                     elsewhere = true
+                    if !rest.isEmpty { wellElsewhere = true }
                 }
             }
             return
@@ -439,7 +463,10 @@ private struct ProofReader {
         let strict = ProofTexts.needVerse.contains(alias)
         let chapterWord = chapterWord(j)
         j = chapterWord ?? j
-        if let place = place(j, book), stopped || (alias != "is" && alias != "am") {
+        let placed = place(j, book)
+        // "Than I. John iii. 16": the Gospel, or the first epistle.
+        if let placed, book.name == "John", placed.chapter <= 5, isAfterNumeral(i) { return nil }
+        if let place = placed, stopped || (alias != "is" && alias != "am") {
             let end = add(i, named, place.chapter, place.verses, roman: place.roman)
             return more(end)
         }
@@ -491,7 +518,7 @@ private struct ProofReader {
     /// chapter as often as the fifth verse where chapters are in roman
     /// numerals.
     private mutating func verseAgain(_ i: Int) -> Int? {
-        guard let named = book, let chapter, !mixed, i - last <= Self.verseReach,
+        guard let named = book, let chapter, !mixed, !wellElsewhere, i - last <= Self.verseReach,
               let j = verseWord(i), !(roman && at(i + 1) | 0x20 != 0x65),
               let verses = verses(j, 0) else { return nil }
         return add(i, named, chapter, verses, roman: roman)
@@ -542,10 +569,19 @@ private struct ProofReader {
         self.chapter = chapter
         self.roman = roman
         elsewhere = false
+        wellElsewhere = false
+    }
+
+    /// Whether the citation that ends at `end` is one of the work's misprints.
+    private func isMisprint(_ end: Int) -> Bool {
+        misprints.contains { words in
+            end >= words.count && u[(end - words.count)..<end].elementsEqual(words)
+        }
     }
 
     private mutating func emit(_ start: Int, _ end: Int, _ named: NamedBook, _ chapter: Int, _ runs: [VerseRun],
                                _ endChapter: Int?) {
+        if isMisprint(end) { return }
         let book = named.book
         func written(_ place: (Int, Int?) -> (psalm: Int, verse: Int?)) -> [ScriptureReference] {
             if runs.isEmpty {
@@ -587,7 +623,7 @@ private struct ProofReader {
                 if let after = words(end, name.rest) { return NamedBook(book: name.book, cited: nil, end: after) }
             }
         }
-        if style.latin, let ordinal, ["kings", "kgs", "kin", "ki"].contains(word),
+        if style.latin || style.fourKings, let ordinal, ["kings", "kgs", "kin", "ki"].contains(word),
            let book = BibleBook.all.first(where: { $0.name == ProofTexts.latinKings[ordinal - 1] }) {
             return NamedBook(book: book, cited: "\(ordinal) Kings", end: end)
         }
@@ -603,8 +639,18 @@ private struct ProofReader {
         return end - i > 4 && ProofTexts.books[ProofTexts.BookKey(ordinal: 1, alias: word(i, end))] != nil
     }
 
+    /// Whether "I.", "II." or "III." stands just before `i`.
+    private func isAfterNumeral(_ i: Int) -> Bool {
+        var end = i - 1
+        while at(end) == 0x20 { end -= 1 }
+        guard at(end) == Self.stop else { return false }
+        var start = end
+        while at(start - 1) == 0x49 { start -= 1 }
+        return end - start > 0 && end - start < 4 && !Self.isWord(at(start - 1))
+    }
+
     /// 1 to 4 before a name, and where the name begins: "1 Cor", "II Tim",
-    /// "i Pet" (a scan's 1), "First John".
+    /// "i Pet" (a scan's 1), "First John", "1 S. John", "(I. Cor".
     private func ordinalAt(_ i: Int) -> (number: Int, end: Int)? {
         var end = i
         while Self.isWord(at(end)) { end += 1 }
@@ -621,10 +667,19 @@ private struct ProofReader {
         if at(j) == Self.stop {
             // "1. John 3:16" at the start of a line is a list's first point.
             let before = i == 0 ? 0x0A : u[i - 1]
-            if before == 0x0A || !Self.isDigit(u[i]) { return nil }
+            if before == 0x0A { return nil }
+            // "He is greater than I. John xiv. 28" is the Gospel.
+            if !Self.isDigit(u[i]), before != 0x28, before != 0x5B, !["in", "see"].contains(wordBefore(i)) {
+                return nil
+            }
             j += 1
         }
         j = spaces(j)
+        // "1 S. John" and "1 St. Peter".
+        if at(j) == 0x53 {
+            let saint = skip(j + 1, 0x74)
+            if at(saint) == Self.stop { j = spaces(saint + 1) }
+        }
         // "1John", but not "IJohn".
         if j == end, !Self.isDigit(u[i]) { return nil }
         return (number, j)
@@ -655,6 +710,11 @@ private struct ProofReader {
             return Self.isDigit(at(verse)) ? verse : nil
         }
         if roman {
+            // "ii., 9".
+            if mark == Self.stop, at(i + 1) == Self.comma {
+                let verse = spaces(i + 2)
+                return Self.isDigit(at(verse)) ? verse : nil
+            }
             if mark == Self.semicolon || after == i { return nil }
             return Self.isDigit(at(after)) ? after : nil
         }
@@ -734,8 +794,7 @@ private struct ProofReader {
             if at(end) == Self.stop, Self.isDigit(at(end + 1)), endsAt(end + 1) { return nil }
         }
         // "James I. 5 February 1603".
-        if at(end) == 0x20,
-           Self.months.contains(String(decoding: u[(end + 1)..<letters(end + 1)], as: UTF16.self)) { return nil }
+        if at(end) == 0x20, isMonth(end + 1) { return nil }
         // A scan's "1 6" is 16, or it isn't: unless a numbered book comes
         // next.
         let space = spaces(end)
@@ -743,11 +802,19 @@ private struct ProofReader {
         return (value, end)
     }
 
-    /// Not May, which begins sentences.
     private static let months: Set<String> = [
         "January", "February", "March", "April", "June", "July", "August",
         "September", "October", "November", "December",
     ]
+
+    /// Whether a month is named at `i`. May begins sentences too, so it is one
+    /// only with its year: "5 May 1603".
+    private func isMonth(_ i: Int) -> Bool {
+        let word = String(decoding: u[i..<letters(i)], as: UTF16.self)
+        if word != "May" { return Self.months.contains(word) }
+        let year = spaces(skip(letters(i), Self.comma))
+        return digits(year) - year == 4
+    }
 
     /// Whether the number at `i` ends there, rather than going on as the
     /// chapter of a place set tight: after "2.17", ".3.17" is another place.

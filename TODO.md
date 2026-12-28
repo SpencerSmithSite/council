@@ -2009,9 +2009,12 @@ Sources that would feed these are in SOURCES.md, under *Candidate sources*.
       `ProofTexts.swift`, `shared/golden/proof-texts`). The citations are read
       out of the text as it is shown: nothing was added to the corpus and no
       text changed, so notes and highlights keep their offsets. In corpus-v23
-      that is about 13,600 citations in some 50 works, about 90 of them to a
-      verse the King James Version hasn't got, which the sheet says may be a
-      misprint in the work.
+      that is about 13,300 citations in some 50 works.
+      - **Wrong numbers stay plain** (2026-12-28). 257 citations print a number
+        that isn't the verse they quote, or a verse the chapter hasn't got, most
+        of them in Ridgley. They are listed in `proof_text_misprints.dart` and
+        `ProofTextMisprints.swift` and are no links. The printed words are left
+        as they are: correcting them would change the source.
       - **Which works:** creeds, confessions, catechisms, councils, church
         orders, disciplines, conference minutes, encyclicals, liturgies, rules,
         and expositions of a creed or catechism. Not commentaries, sermons or

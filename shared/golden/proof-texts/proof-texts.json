@@ -91,6 +91,20 @@
       "type": null,
       "slug": null,
       "style": null
+    },
+    {
+      "type": "council",
+      "slug": "nicaea-ii-787-councils",
+      "style": [
+        "fourKings"
+      ]
+    },
+    {
+      "type": "catechism",
+      "slug": "the-longer-catechism-of-the-orthodox-catholic-eastern-church",
+      "style": [
+        "fourKings"
+      ]
     }
   ],
   "psalms": [
@@ -8982,6 +8996,308 @@
           ]
         }
       ]
+    },
+    {
+      "about": "Nicaea II: the first book of Kings is 1 Samuel",
+      "style": [
+        "fourKings"
+      ],
+      "text": "And David rose up and fell upon his face and did reverence to (προσεκυνήσε) Jonathan three times and kissed him 1 Kings 20:41.",
+      "found": [
+        {
+          "at": [
+            112,
+            125
+          ],
+          "words": "1 Kings 20:41",
+          "label": "1 Kings 20:41",
+          "kingJames": "1 Samuel 20:41",
+          "references": [
+            "1 Samuel 20:41"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "Philaret: the second book of Kings is 2 Samuel",
+      "style": [
+        "fourKings"
+      ],
+      "text": "I will set up thy seed after thee, and I will establish his throne forever. 2 Kings vii. 12,13",
+      "found": [
+        {
+          "at": [
+            76,
+            94
+          ],
+          "words": "2 Kings vii. 12,13",
+          "label": "2 Kings 7:12–13",
+          "kingJames": "2 Samuel 7:12–13",
+          "references": [
+            "2 Samuel 7:12–13"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "The Prayer Book's saints",
+      "style": [],
+      "text": "But if we confess our sins, he is faithful and just to forgive us our sins, and to cleanse us from all unrighteousness. 1 S. John 1.8, 9.",
+      "found": [
+        {
+          "at": [
+            120,
+            136
+          ],
+          "words": "1 S. John 1.8, 9",
+          "label": "1 John 1:8–9",
+          "references": [
+            "1 John 1:8–9"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "A saint and a letter: The Epistle. 1 S. Pet. 3.17, and forms like it",
+      "style": [],
+      "text": "The Epistle. 1 S. Pet. 3.17; 2 St. Peter 1.4; 1 S Pet. 2.11; The Gospel. S. John 3.1.",
+      "found": [
+        {
+          "at": [
+            13,
+            27
+          ],
+          "words": "1 S. Pet. 3.17",
+          "label": "1 Peter 3:17",
+          "references": [
+            "1 Peter 3:17"
+          ]
+        },
+        {
+          "at": [
+            29,
+            44
+          ],
+          "words": "2 St. Peter 1.4",
+          "label": "2 Peter 1:4",
+          "references": [
+            "2 Peter 1:4"
+          ]
+        },
+        {
+          "at": [
+            76,
+            84
+          ],
+          "words": "John 3.1",
+          "label": "John 3:1",
+          "references": [
+            "John 3:1"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "Baltimore: a full stop after the book's number, and a comma after the chapter's",
+      "style": [
+        "latin"
+      ],
+      "text": "\"That eye hath not seen, nor ear heard, neither hath it entered into the heart of man what things God hath prepared for them that love Him.\" (I. Cor. ii., 9.)",
+      "found": [
+        {
+          "at": [
+            142,
+            156
+          ],
+          "words": "I. Cor. ii., 9",
+          "label": "1 Corinthians 2:9",
+          "references": [
+            "1 Corinthians 2:9"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "Ridgley: the first epistle of John, its number with a full stop",
+      "style": [],
+      "text": "The former is the translation of ανομια in I. John iii. 4.",
+      "found": [
+        {
+          "at": [
+            43,
+            57
+          ],
+          "words": "I. John iii. 4",
+          "label": "1 John 3:4",
+          "references": [
+            "1 John 3:4"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "Ridgley: \"than I\" before the Gospel",
+      "style": [],
+      "text": "“The Father, saith he, is greater than I. John xiv. 28.",
+      "found": [
+        {
+          "at": [
+            42,
+            54
+          ],
+          "words": "John xiv. 28",
+          "label": "John 14:28",
+          "references": [
+            "John 14:28"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "\"Than I\" before a chapter both books have",
+      "style": [],
+      "text": "He was before I. John iii. 16. See I. John iii. 16; II. Cor. v. 2.",
+      "found": [
+        {
+          "at": [
+            35,
+            50
+          ],
+          "words": "I. John iii. 16",
+          "label": "1 John 3:16",
+          "references": [
+            "1 John 3:16"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "A verse after \"this very epistle\", which the work is on",
+      "style": [],
+      "text": "Romans 8:1. In this very epistle we are told at ver. 5.",
+      "found": [
+        {
+          "at": [
+            0,
+            10
+          ],
+          "words": "Romans 8:1",
+          "label": "Romans 8:1",
+          "references": [
+            "Romans 8:1"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "A verse after \"this same letter\"",
+      "style": [],
+      "text": "Romans 8:1. In this same letter, ver. 5.",
+      "found": [
+        {
+          "at": [
+            0,
+            10
+          ],
+          "words": "Romans 8:1",
+          "label": "Romans 8:1",
+          "references": [
+            "Romans 8:1"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "Ridgley: \"this epistle\" is the one cited",
+      "style": [],
+      "text": "2 Tim. i. 18. The Lord grant unto him, that he may find mercy of the Lord in that day; whereas, it is concluded by some, that, at the time the apostle wrote this epistle, Onesiphorus was dead, since there are two petitions put up, one in this verse for him, and another in ver. 16.",
+      "found": [
+        {
+          "at": [
+            0,
+            12
+          ],
+          "words": "2 Tim. i. 18",
+          "label": "2 Timothy 1:18",
+          "references": [
+            "2 Timothy 1:18"
+          ]
+        },
+        {
+          "at": [
+            273,
+            280
+          ],
+          "words": "ver. 16",
+          "label": "2 Timothy 1:16",
+          "references": [
+            "2 Timothy 1:16"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "A king and the month of May",
+      "style": [],
+      "text": "James I. 5 May 1603; James I. 5 May, 1603; James i. 5 May be read here.",
+      "found": [
+        {
+          "at": [
+            43,
+            53
+          ],
+          "words": "James i. 5",
+          "label": "James 1:5",
+          "references": [
+            "James 1:5"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "Luther's Small Catechism prints 6:12 for three requests",
+      "style": [],
+      "work": "luther-s-small-catechism",
+      "text": "And forgive our guilt, as we forgive those guilty of sinning against us. (Matthew 6:12)\n\nAnd lead us not into temptation. (Matthew 6:12)\n\nBut set us free from the Evil One. ( Matthew 6:12)\n",
+      "found": [
+        {
+          "at": [
+            74,
+            86
+          ],
+          "words": "Matthew 6:12",
+          "label": "Matthew 6:12",
+          "references": [
+            "Matthew 6:12"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "Ephesus prints wrong numbers beside the words of others",
+      "style": [],
+      "work": "ephesus-431-councils",
+      "text": "It is the Spirit that quickens; the flesh profits nothing John 6:61, let him be anathema. [He adds, God is a Spirit John 4:24",
+      "found": [
+        {
+          "at": [
+            116,
+            125
+          ],
+          "words": "John 4:24",
+          "label": "John 4:24",
+          "references": [
+            "John 4:24"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "The Prayer Book prints 43 for 63",
+      "style": [],
+      "work": "the-book-of-common-prayer-1662",
+      "text": "For the Epistle. Isai. 43.1.\n\nWHo is this that cometh from Edom",
+      "found": []
     }
   ],
   "bibles": [
@@ -9483,5 +9799,306 @@
         "120 My flesh."
       ]
     }
-  ]
+  ],
+  "misprints": {
+    "a-body-of-divinity-vol-i": [
+      "1 Pet. i. 8",
+      "Psal. lxxxiii. 24",
+      "Isa. xli. 24",
+      "Psal. lxiii. 24",
+      "1 Cor. i. 24",
+      "1 Tim. iv. 18",
+      "Gen. xvi. 17",
+      "Job xxxviii. 19",
+      "2 Chron. xvi. 3",
+      "2 Kings v. 6",
+      "Matth. xxii. 19",
+      "Psal. xxx. 19",
+      "Amos iv. 8, 18",
+      "Lam. iii. 35",
+      "1 Tim. ii. 25",
+      "Psal. lxvi. 24",
+      "John xi. 3",
+      "Heb. v. 3",
+      "which, ver. 16",
+      "replies, ver. 17",
+      "said, ver. 18",
+      "John vi. 38",
+      "2 Cor. x",
+      "Heb. ix. 24",
+      "chap. xxiii. 4",
+      "elsewhere, in John i. 3",
+      "Acts xviii. 37",
+      "world: John vii. 17",
+      "John v. 13-17",
+      "Job ii. 7, 8, 9",
+      "Acts xviii. 31",
+      "chap. ix. 16",
+      "Deut. xxiv. 29",
+      "1 Cor. iv. 27"
+    ],
+    "a-body-of-divinity-vol-ii": [
+      "Gen. iii. 18",
+      "Psal. xxxvii. 26",
+      "Gen. xxi. 7",
+      "Psal. lvii. 3",
+      "Heb. v. 26",
+      "Gen. xi. 9, 10, 11",
+      "Rom. ix. 15",
+      "Luke xxiv. 21",
+      "Luke xxiv. 29",
+      "Mat. xi. 48, 50",
+      "Psal. ii. 2",
+      "liveth, ver. 25",
+      "Rev. i. 8",
+      "John xv. 18",
+      "Acts vii. 80",
+      "in Acts xvii. 26",
+      "Gen. xli. 51",
+      "chap. v. 20",
+      "Phil. iii. 12",
+      "Luke xxiii. 59",
+      "Matt, xxvii. 38, 39",
+      "ver. 40",
+      "ver. 43",
+      "Luke ii. 43",
+      "Gal. iv. 14",
+      "Matt. xv. 20",
+      "1 Pet. ii. 14",
+      "2 Pet. i. 18",
+      "greater, 1 John v. 19",
+      "Luke xii. 21",
+      "Exod. xxiv. 28",
+      "1 Tim. iv. 13",
+      "Psal. xlii. 10",
+      "1 Pet. ii. 22",
+      "faith, Heb. xii. 3",
+      "1 Cor. xi. 28",
+      "Luke xii. 5",
+      "Gal. iii. 16",
+      "1 Cor. xii. 38"
+    ],
+    "a-body-of-divinity-vol-iii": [
+      "1 Cor. i. 8",
+      "1 Sam. xxiv. 12",
+      "chap. vii. 17",
+      "chap. xvii. 13",
+      "James i. 16",
+      "2 Chron. xxxiv. 1",
+      "2 Sam. xiv. 2",
+      "Rom. v. 29",
+      "Christ, Eph. i. 3",
+      "Prov. xxiii. 26, 27",
+      "Rom. ii. 28",
+      "Mat. xi. 25",
+      "redemption, 1 Cor. i. 31",
+      "chap. xxxii. 16",
+      "Heb. iv. 18",
+      "children, Eph. i. 6",
+      "Matt. xix. 16",
+      "Gal. v. 19",
+      "John xvii. 14",
+      "Rev. v. 19",
+      "1 Sam. vii. 14, 15",
+      "1 Thes. v. 7",
+      "Matt. vii. 2",
+      "Phil. iii. 10",
+      "Tit. iii. 6",
+      "Job xxvii. 20",
+      "Isa. xxxvii. 12, 13",
+      "Psal. xlix. 27",
+      "Col. ii. 12",
+      "Zech. xii. 2",
+      "2 Cor. xii. 5",
+      "Deut. xxxi. 26",
+      "Mat. xiii. 9",
+      "Matt. xxiii. 43",
+      "1 Cor. vi. 2",
+      "Psal. cxxix. 136",
+      "Exod. viii. 7",
+      "2 Kings xix. 25",
+      "Psal. xxv. 4",
+      "them? chap. xvii. 12",
+      "Exod. xvi. 13",
+      "month, ver. 2",
+      "Exod. xxv. 3",
+      "Prov. xvi. 16",
+      "2 Cor. x. 24",
+      "1 Chron. xxvi. 16-18",
+      "Prov. xvi. 13",
+      "Rom. xi. 19"
+    ],
+    "a-body-of-divinity-vol-iv": [
+      "Gal. iv. 39",
+      "Prov. ii. 28",
+      "Matth. vi. 6",
+      "2 Pet. i. 15",
+      "Psal. xxxix. 8",
+      "Luke xxi. 42",
+      "Heb. vi. 25",
+      "Psal. xix. 16",
+      "2 Sam. xxii. 2",
+      "Isa. xvi. 23",
+      "Mark, chap. iii. 17",
+      "born, chap. v. 9",
+      "Exod. xviii. 31",
+      "2 Chron. xvi. 19",
+      "Rom. vii. 14",
+      "2 Cor. xii. 14",
+      "1 Cor. ii. 14",
+      "Tit. ii. 13",
+      "Heb. iv. 17, 18",
+      "people, Gen. xiv. 1",
+      "Psal. cxxxvii. 7",
+      "John i. 17",
+      "ver. 10",
+      "circumcised, ver. 12",
+      "ver. 24-27",
+      "Psal. xcviii. 10",
+      "Esther x. 8",
+      "Psal. lxxix. 15",
+      "1 Cor. ix. 27",
+      "Heb. xii. 25",
+      "Heb. x. 67",
+      "Acts xii. 26",
+      "Matt. xi. 37, 38",
+      "Psal. civ. 3",
+      "Job xxiii. 2, 3",
+      "1 Tim. iv. 18",
+      "Luke xii. 13",
+      "John i. 48",
+      "Prov. iii. 17",
+      "Psal. xli. 5",
+      "Gal. v. 2",
+      "Jer. xxx. 39, 40",
+      "chap. xxvi. 4",
+      "Isa. 21",
+      "Psal. cxl. 14",
+      "John viii. 7",
+      "Psal. xxxvi. 24, 28",
+      "Exod. xxxiii. 10, 11, 31, 32",
+      "few, 1 Kings viii. 27",
+      "Job xii. 33",
+      "Col. ii. 17",
+      "1 Thess. i. 3",
+      "Job i. 24",
+      "Rev. vi. 10",
+      "God, Prov. xxii. 2",
+      "Job xxxiv. 52",
+      "1 Tim. i. 6",
+      "Acts xxiv. 16",
+      "2 Cor. xi. 24",
+      "Job vii. 22"
+    ],
+    "an-explanation-of-luther-s-small-catechism": [
+      "Exod 8:14",
+      "Gen. 38:9",
+      "Heb. 5:16",
+      "Ps. 143:18",
+      "Matt. 26:89",
+      "Gen. 3:31",
+      "John 10:19",
+      "Eph. 3:25-27",
+      "Matt. 26:29",
+      "[John 5:14",
+      "Eph. 3:32",
+      "Gal. 3:36"
+    ],
+    "divinum-illud-the-holy-spirit": [
+      "xi. 23"
+    ],
+    "ephesus-431-councils": [
+      "Psalm 108:3",
+      "John 6:61"
+    ],
+    "lessons-in-the-small-catechism-of-dr-martin-luther": [
+      "3 John 5,39",
+      "Gen. 17,7",
+      "Gen. 30,9",
+      "Jer. 3,31",
+      "1 Pet 4,9",
+      "sins. Matt. 7,21"
+    ],
+    "luther-s-small-catechism": [
+      "temptation. (Matthew 6:12",
+      "( Matthew 6:12"
+    ],
+    "minutes-of-some-late-conversations": [
+      "Romans x. 4",
+      "1 Corinthians i. 3",
+      "John iii. 8"
+    ],
+    "providentissimus-deus-the-study-of-holy-scripture": [
+      "Rom. 1",
+      "Ps. xxx",
+      "1 Tim. iv. 20"
+    ],
+    "the-apology-of-the-augsburg-confession": [
+      "Gen. 3, 16",
+      "Gal. 2, 15",
+      "Dan. 4, 24",
+      "John 16",
+      "Ps. 143, 9",
+      "Luke 5, 23",
+      "John 6, 29",
+      "John 16, 5",
+      "Eph. 6, 25 f",
+      "Ps. 19, 13",
+      "Luke, v. 74",
+      "Luke 10,10",
+      "Is. 49, 23, and 28",
+      "Rom. 4, 13",
+      "1 Cor. 16, 67",
+      "John 6, 23",
+      "I Tim. 4, 6",
+      "1 Tim. 2, 16",
+      "Titus 1, 16"
+    ],
+    "the-augsburg-confession": [
+      "John 16,6",
+      "Matt. 16, 9",
+      "John 18, 33"
+    ],
+    "the-book-of-common-prayer-1662": [
+      "Isai. 43.1",
+      "Matth. II. 28",
+      "deorum. Psal. 1",
+      "Psal. 31.15",
+      "Psal. 71.9",
+      "Ps. 73.18",
+      "Ps. 66.9",
+      "Ps. 71.18",
+      "Psal. 78.6, 9",
+      "Psal. 40.19"
+    ],
+    "the-canons-and-decrees-of-the-council-of-trent": [
+      "Rom. v. 23"
+    ],
+    "the-confession-of-dositheus": [
+      "1 Corinthians 2:24",
+      "1 Corinthians 2:25",
+      "1 Corinthians 13:28"
+    ],
+    "the-first-london-baptist-confession-of-faith": [
+      "Isa. 44:67",
+      "Ecc. 7:31"
+    ],
+    "the-longer-catechism-of-the-orthodox-catholic-eastern-church": [
+      "Psalm xi. 8"
+    ],
+    "the-second-helvetic-confession": [
+      "Isa. xli. 8",
+      "Gen. xlix. 10",
+      "John vi. 50"
+    ],
+    "the-second-london-baptist-confession-of-faith": [
+      "Psalms 1:21"
+    ],
+    "the-smalcald-articles": [
+      "Ps. 19, 13"
+    ],
+    "the-standard-confession": [
+      "Neh. 6.12"
+    ]
+  }
 }

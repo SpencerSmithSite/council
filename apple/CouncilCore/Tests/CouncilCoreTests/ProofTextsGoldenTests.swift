@@ -32,6 +32,7 @@ private struct GoldenProofTexts: Decodable {
 
         let about: String
         let style: [String]
+        let work: String?
         let text: String
         let found: [Found]
     }
@@ -67,6 +68,7 @@ private struct GoldenProofTexts: Decodable {
         let verses: [String]
     }
 
+    let misprints: [String: [String]]
     let lines: [Lines]
     let styles: [Style]
     let psalms: [Psalm]
@@ -82,9 +84,10 @@ private struct GoldenProofTexts: Decodable {
 }
 
 extension ProofTextStyle {
-    fileprivate init(flags: [String]) {
+    fileprivate init(flags: [String], work: String? = nil) {
         self.init(commas: flags.contains("commas"), greekPsalms: flags.contains("greekPsalms"),
-                  latin: flags.contains("latin"))
+                  latin: flags.contains("latin"), fourKings: flags.contains("fourKings"),
+                  misprints: work.flatMap { ProofTextMisprints.all[$0] } ?? [])
     }
 }
 
@@ -94,7 +97,7 @@ extension ProofTextStyle {
         #expect(!styles.isEmpty)
         for style in styles {
             #expect(ProofTextStyle.of(type: style.type, slug: style.slug)
-                == style.style.map(ProofTextStyle.init(flags:)), "\(style.slug ?? "nil")")
+                == style.style.map { ProofTextStyle(flags: $0, work: style.slug) }, "\(style.slug ?? "nil")")
         }
     }
 
@@ -112,7 +115,8 @@ extension ProofTextStyle {
         #expect(!texts.isEmpty)
         for text in texts {
             let units = Array(text.text.utf16)
-            let found = ProofTexts.find(in: text.text, style: ProofTextStyle(flags: text.style)).map { proof in
+            let found = ProofTexts.find(in: text.text, style: ProofTextStyle(flags: text.style, work: text.work))
+                .map { proof in
                 GoldenProofTexts.Text.Found(
                     at: [proof.start, proof.end],
                     words: String(decoding: units[proof.start..<proof.end], as: UTF16.self),
@@ -122,6 +126,12 @@ extension ProofTextStyle {
             }
             #expect(found == text.found, "\(text.about): \(text.text)")
         }
+    }
+
+    @Test func citationsThatPrintAWrongNumber() throws {
+        let misprints = try GoldenProofTexts.load().misprints
+        #expect(!misprints.isEmpty)
+        #expect(ProofTextMisprints.all == misprints)
     }
 
     @Test func versesInAChaptersLines() throws {
@@ -180,7 +190,7 @@ extension ProofTextStyle {
                 """)
         }
         let library = Library(database: corpus)
-        #expect(try await library.proofTextStyle(source: 1) == ProofTextStyle(commas: true))
+        #expect(try await library.proofTextStyle(source: 1) == ProofTextStyle(flags: ["commas"], work: "the-smalcald-articles"))
         #expect(try await library.proofTextStyle(source: 2) == nil)
         #expect(try await library.proofTextStyle(source: 3) == nil)
     }

@@ -9,7 +9,9 @@
 ///
 /// **A wrong verse is worse than none.** What can't be read for certain is
 /// left as plain text: a scan's "2 Cor. iv. 1 6", a chapter the book hasn't
-/// got, a "ver. 5" with no chapter named in its paragraph.
+/// got, a "ver. 5" with no chapter named in its paragraph. So is a number the
+/// work itself prints wrong, where the words it quotes are another verse's
+/// (proof_text_misprints.dart).
 ///
 /// The native Apple app has the same in
 /// apple/CouncilCore/Sources/CouncilCore/Reading/ProofTexts.swift, and both
@@ -17,6 +19,7 @@
 /// rather than as one pattern, so the two read alike.
 library;
 
+import 'proof_text_misprints.dart';
 import 'scripture_reference.dart';
 
 /// How one work cites Scripture.
@@ -33,10 +36,20 @@ class ProofTextStyle {
   /// counts it.
   final bool latin;
 
+  /// 1 and 2 Kings are our 1 and 2 Samuel, as in the Greek Bible too, and the
+  /// rest is as the King James Version has it.
+  final bool fourKings;
+
+  /// Citations that print a wrong number, which stay plain text: each as the
+  /// words it ends with.
+  final List<String> misprints;
+
   const ProofTextStyle({
     this.commas = false,
     this.greekPsalms = false,
     this.latin = false,
+    this.fourKings = false,
+    this.misprints = const [],
   });
 
   /// The kinds of work whose citations open: what the churches teach
@@ -70,6 +83,11 @@ class ProofTextStyle {
     'an-explanation-of-the-baltimore-catechism-of-christian-doctrine',
   };
 
+  static const Set<String> fourKingsWorks = {
+    'nicaea-ii-787-councils',
+    'the-longer-catechism-of-the-orthodox-catholic-eastern-church',
+  };
+
   /// How the work [slug], of source type [type], cites Scripture; null where
   /// its citations don't open.
   static ProofTextStyle? of({String? type, String? slug}) {
@@ -79,6 +97,8 @@ class ProofTextStyle {
       commas: commaWorks.contains(slug),
       greekPsalms: papal || greekPsalmWorks.contains(slug),
       latin: papal || latinWorks.contains(slug),
+      fourKings: fourKingsWorks.contains(slug),
+      misprints: proofTextMisprints[slug] ?? const [],
     );
   }
 
@@ -87,10 +107,13 @@ class ProofTextStyle {
       other is ProofTextStyle &&
       other.commas == commas &&
       other.greekPsalms == greekPsalms &&
-      other.latin == latin;
+      other.latin == latin &&
+      other.fourKings == fourKings &&
+      identical(other.misprints, misprints);
 
   @override
-  int get hashCode => Object.hash(commas, greekPsalms, latin);
+  int get hashCode => Object.hash(
+      commas, greekPsalms, latin, fourKings, identityHashCode(misprints));
 }
 
 /// One citation in a passage: a chapter and the verses named in it.
@@ -275,9 +298,11 @@ class _Reader {
   /// book in passing. A bare "ver. 5" may then be of any of them.
   bool _mixed = false;
 
-  /// Whether the paragraph has since spoken of "this very epistle": the one
-  /// the work is on, which "chap. 5" is then of, and not the one last cited.
+  /// Whether the paragraph has since spoken of "this epistle": the one the work
+  /// is on, which "chap. 5" is then of, and not the one last cited. "Ver. 5" is
+  /// too only after "this very epistle" or "this same letter".
   bool _elsewhere = false;
+  bool _wellElsewhere = false;
 
   /// Where the last citation ended. The further on "chap. 5" is, the likelier
   /// it is of a book named in words ("as our Saviour says"). These are how far
@@ -311,6 +336,7 @@ class _Reader {
     _book = null;
     _chapter = null;
     _elsewhere = false;
+    _wellElsewhere = false;
   }
 
   /// Words that are no citation but say that what follows may be of another
@@ -330,6 +356,7 @@ class _Reader {
             _words(after, ' gospel') != null ||
             _words(after, ' book') != null) {
           _elsewhere = true;
+          if (rest.isNotEmpty) _wellElsewhere = true;
         }
       }
       return;
@@ -424,6 +451,13 @@ class _Reader {
     final chapterWord = _chapterWord(j);
     j = chapterWord ?? j;
     final place = _place(j, book);
+    // "Than I. John iii. 16": the Gospel, or the first epistle.
+    if (place != null &&
+        book.name == 'John' &&
+        place.chapter <= 5 &&
+        _afterNumeral(i)) {
+      return null;
+    }
     if (place != null && (stopped || alias != 'is' && alias != 'am')) {
       final end = _add(i, named, place.chapter, place.verses,
           roman: place.roman);
@@ -495,7 +529,9 @@ class _Reader {
   int? _verseAgain(int i) {
     final named = _book;
     final chapter = _chapter;
-    if (named == null || chapter == null || _mixed) return null;
+    if (named == null || chapter == null || _mixed || _wellElsewhere) {
+      return null;
+    }
     if (i - _last > _verseReach) return null;
     final j = _verseWord(i);
     if (j == null || (_roman && (_at(i + 1) | 0x20) != 0x65)) return null;
@@ -557,10 +593,16 @@ class _Reader {
     _chapter = chapter;
     _roman = roman;
     _elsewhere = false;
+    _wellElsewhere = false;
   }
+
+  /// Whether the citation that ends at [end] is one of the work's misprints.
+  bool _isMisprint(int end) => style.misprints.any((words) =>
+      end >= words.length && text.startsWith(words, end - words.length));
 
   void _emit(int start, int end, _Named named, int chapter, List<_Run> runs,
       int? endChapter) {
+    if (_isMisprint(end)) return;
     final book = named.book;
     List<ScriptureReference> written((int, int?) Function(int, int?) place) {
       if (runs.isEmpty) {
@@ -620,7 +662,7 @@ class _Reader {
         }
       }
     }
-    if (style.latin &&
+    if ((style.latin || style.fourKings) &&
         ordinal != null &&
         const {'kings', 'kgs', 'kin', 'ki'}.contains(word)) {
       final name = const ['1 Samuel', '2 Samuel', '1 Kings', '2 Kings']
@@ -648,8 +690,22 @@ class _Reader {
             .containsKey((1, text.substring(i, end).toLowerCase()));
   }
 
+  /// Whether "I.", "II." or "III." stands just before [i].
+  bool _afterNumeral(int i) {
+    var end = i - 1;
+    while (_at(end) == 0x20) {
+      end--;
+    }
+    if (_at(end) != _stop) return false;
+    var start = end;
+    while (_at(start - 1) == 0x49) {
+      start--;
+    }
+    return end - start > 0 && end - start < 4 && !_isWord(_at(start - 1));
+  }
+
   /// 1 to 4 before a name, and where the name begins: "1 Cor", "II Tim",
-  /// "i Pet" (a scan's 1), "First John".
+  /// "i Pet" (a scan's 1), "First John", "1 S. John", "(I. Cor".
   (int, int)? _ordinalAt(int i) {
     var end = i;
     while (_isWord(_at(end))) {
@@ -669,10 +725,22 @@ class _Reader {
     if (_at(j) == _stop) {
       // "1. John 3:16" at the start of a line is a list's first point.
       final before = i == 0 ? 0x0A : u[i - 1];
-      if (before == 0x0A || !_isDigit(u[i])) return null;
+      if (before == 0x0A) return null;
+      // "He is greater than I. John xiv. 28" is the Gospel.
+      if (!_isDigit(u[i]) &&
+          before != 0x28 &&
+          before != 0x5B &&
+          !const {'in', 'see'}.contains(_wordBefore(i))) {
+        return null;
+      }
       j++;
     }
     j = _spaces(j);
+    // "1 S. John" and "1 St. Peter".
+    if (_at(j) == 0x53) {
+      final saint = _skip(j + 1, 0x74);
+      if (_at(saint) == _stop) j = _spaces(saint + 1);
+    }
     // "1John", but not "IJohn".
     if (j == end && !_isDigit(u[i])) return null;
     return (number, j);
@@ -708,6 +776,11 @@ class _Reader {
       return _isDigit(_at(verse)) ? verse : null;
     }
     if (roman) {
+      // "ii., 9".
+      if (mark == _stop && _at(i + 1) == _comma) {
+        final verse = _spaces(i + 2);
+        return _isDigit(_at(verse)) ? verse : null;
+      }
       if (mark == _semicolon || after == i) return null;
       return _isDigit(_at(after)) ? after : null;
     }
@@ -806,7 +879,7 @@ class _Reader {
       }
     }
     // "James I. 5 February 1603".
-    if (_at(end) == 0x20 && _months.contains(_wordAt(end + 1))) return null;
+    if (_at(end) == 0x20 && _isMonth(end + 1)) return null;
     // A scan's "1 6" is 16, or it isn't: unless a numbered book comes next.
     final space = _spaces(end);
     if (space > end && _isDigit(_at(space)) && _bookAt(space) == null) {
@@ -815,11 +888,23 @@ class _Reader {
     return (value: value, end: end);
   }
 
-  /// Not May, which begins sentences.
   static const Set<String> _months = {
     'January', 'February', 'March', 'April', 'June', 'July', 'August', //
     'September', 'October', 'November', 'December',
   };
+
+  /// Whether a month is named at [i]. May begins sentences too, so it is one
+  /// only with its year: "5 May 1603".
+  bool _isMonth(int i) {
+    final word = _wordAt(i);
+    if (word != 'May') return _months.contains(word);
+    final year = _spaces(_skip(_letters(i), _comma));
+    var end = year;
+    while (_isDigit(_at(end))) {
+      end++;
+    }
+    return end - year == 4;
+  }
 
   /// Whether the number at [i] ends there, rather than going on as the chapter
   /// of a place set tight: after "2.17", ".3.17" is another place.

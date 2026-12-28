@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:council/src/services/database_service.dart';
 import 'package:council/src/services/proof_passages.dart';
+import 'package:council/src/services/proof_text_misprints.dart';
 import 'package:council/src/services/proof_texts.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -27,6 +28,8 @@ void main() {
       commas: flags.contains('commas'),
       greekPsalms: flags.contains('greekPsalms'),
       latin: flags.contains('latin'),
+      fourKings: flags.contains('fourKings'),
+      misprints: proofTextMisprints[from['work']] ?? const [],
     );
   }
 
@@ -42,6 +45,7 @@ void main() {
               if (style.commas) 'commas',
               if (style.greekPsalms) 'greekPsalms',
               if (style.latin) 'latin',
+              if (style.fourKings) 'fourKings',
             ],
     };
   }
@@ -59,6 +63,7 @@ void main() {
   Map<String, Object?> text(Map<String, dynamic> t) => {
         'about': t['about'],
         'style': t['style'],
+        if (t['work'] != null) 'work': t['work'],
         'text': t['text'],
         'found': [
           for (final p in ProofTexts.find(t['text'] as String, styleOf(t)))
@@ -141,6 +146,7 @@ void main() {
         'texts': [for (final t in list('texts')) text(t)],
         'passages': [for (final p in list('passages')) await passage(p)],
         'lines': [for (final l in list('lines')) lines(l)],
+        'misprints': proofTextMisprints,
       };
       File(path).writeAsStringSync(
           '${const JsonEncoder.withIndent('  ').convert(out)}\n');
@@ -180,6 +186,15 @@ void main() {
     for (final l in list('lines')) {
       expect(l.containsKey('verses'), isTrue);
       expect(lines(l), l);
+    }
+  });
+
+  test('citations that print a wrong number', () {
+    expect(proofTextMisprints, isNotEmpty);
+    expect(proofTextMisprints, golden['misprints']);
+    for (final MapEntry(key: slug, value: all) in proofTextMisprints.entries) {
+      expect(all.toSet(), hasLength(all.length), reason: slug);
+      expect(all, everyElement(isNotEmpty));
     }
   });
 
