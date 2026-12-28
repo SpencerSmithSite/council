@@ -289,7 +289,7 @@ struct BackendChoiceRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let choice: BackendChoice
     /// The off-device warnings the reader has dismissed (`PrivacyNotices`).
-    var notices = PrivacyNotices()
+    let notices: PrivacyNotices
 
     var body: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
@@ -337,14 +337,12 @@ struct BackendChoiceRow: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     InlineIconText("Your question and the passages are sent to \(destination)",
                                    systemImage: "arrow.up.forward.circle")
-                    if notices.canDismiss {
-                        Button("Dismiss", systemImage: "xmark") { notices.dismiss(key) }
-                            .labelStyle(.iconOnly)
-                            .buttonStyle(.borderless)
-                            .imageScale(.small)
-                            .accessibilityLabel("Dismiss warning")
-                            .help("Dismiss")
-                    }
+                    Button("Dismiss", systemImage: "xmark") { notices.dismiss(key) }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .imageScale(.small)
+                        .accessibilityLabel("Dismiss warning")
+                        .help("Dismiss")
                 }
                 .foregroundStyle(palette.caution)
             }
@@ -361,18 +359,14 @@ struct PrivacyNotices {
 
     /// The stored lines; empty, nothing is dismissed.
     var stored = ""
-    /// Writes a new value back; nil, the warnings can't be dismissed (a
-    /// preview, or a row shown somewhere without storage).
-    var store: ((String) -> Void)?
-
-    var canDismiss: Bool { store != nil }
+    let store: (String) -> Void
 
     func dismissed(_ key: String) -> Bool {
         stored.split(separator: "\n").contains { $0 == key }
     }
 
     func dismiss(_ key: String) {
-        guard let store, !dismissed(key) else { return }
+        guard !dismissed(key) else { return }
         store(stored.isEmpty ? key : stored + "\n" + key)
     }
 }

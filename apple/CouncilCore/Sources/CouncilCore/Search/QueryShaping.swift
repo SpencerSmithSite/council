@@ -292,11 +292,7 @@ public enum QueryShaping {
     /// Escape the two characters LIKE reads as wildcards, for use with
     /// `LIKE ? ESCAPE '\'`.
     ///
-    /// Searching for "100%" otherwise asks for the whole library: `%100%%`
-    /// matches every unit there is, and forty arbitrary passages come back
-    /// looking like results. `_` is the single-character wildcard and does the
-    /// same in miniature — a reader searching `__init__` or a bare `_` got the
-    /// same thing.
+    /// Escape literal percent and underscore in reader queries.
     public static func escapeLike(_ value: String) -> String {
         // By scalar rather than with `replacing`, which matches Characters:
         // a backslash followed by a combining mark is one Character and would

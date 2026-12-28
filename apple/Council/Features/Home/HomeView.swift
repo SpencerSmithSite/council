@@ -6,9 +6,8 @@ import SwiftUI
 /// reading lately. The native counterpart of
 /// lib/src/screens/home_screen.dart, and the Quiet design's front page.
 ///
-/// Content only: the Home tab supplies the NavigationStack, the Settings gear
-/// and the reading destinations, so the verse and the rows push
-/// `ReadingRoute`s onto it.
+/// The Home tab supplies the navigation stack and reading destinations.
+/// On iOS, this view presents Settings.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.councilPalette) private var palette

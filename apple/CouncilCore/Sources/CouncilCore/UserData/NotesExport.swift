@@ -52,7 +52,7 @@ public enum NotesExport {
             out += "\n## Highlights\n"
             for highlight in highlights {
                 var details: [String] = []
-                let colour = dartTrim(highlight.colour)
+                let colour = DartText.trimmed(highlight.colour)
                 if !colour.isEmpty { details.append(colourLabel(colour)) }
                 details.append(date(highlight.createdAt, calendar))
                 entry(&out,
@@ -113,7 +113,7 @@ public enum NotesExport {
 
         // The work is left out of the line under the heading when the heading
         // already is the work (a note on a passage with no title of its own).
-        let work = dartTrim(source ?? "")
+        let work = DartText.trimmed(source ?? "")
         var meta: [String] = []
         if !work.isEmpty && work != heading { meta.append(inline(work)) }
         meta += details.filter { !$0.isEmpty }
@@ -139,12 +139,12 @@ public enum NotesExport {
     /// space, else `fallback`.
     private static func heading(_ candidates: [String?], fallback: String) -> String {
         for candidate in candidates {
-            let text = dartTrim(candidate ?? "")
+            let text = DartText.trimmed(candidate ?? "")
             guard !text.isEmpty else { continue }
             var collapsed = String.UnicodeScalarView()
             var inSpace = false
             for scalar in text.unicodeScalars {
-                if isDartSpace(scalar) {
+                if DartText.isTrimWhitespace(scalar) {
                     if !inSpace { collapsed.append(" ") }
                     inSpace = true
                 } else {
@@ -159,7 +159,7 @@ public enum NotesExport {
 
     /// Line endings made `\n`, and blank lines and spaces at either end gone.
     private static func clean(_ text: String) -> String {
-        dartTrim(text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n"))
+        DartText.trimmed(text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n"))
     }
 
     /// The corpus's words made safe to print as Markdown without changing how
@@ -207,30 +207,9 @@ public enum NotesExport {
 
     // MARK: - Dart's white space
 
-    /// The characters Dart's `String.trim` removes, so that both apps trim
-    /// and collapse exactly the same text. Swift's `.whitespacesAndNewlines`
-    /// differs at the edges (U+FEFF, for one).
-    private static func isDartSpace(_ scalar: Unicode.Scalar) -> Bool {
-        switch scalar.value {
-        case 0x09...0x0D, 0x20, 0x85, 0xA0, 0x1680, 0x2000...0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000,
-             0xFEFF:
-            true
-        default:
-            false
-        }
-    }
-
-    private static func dartTrim(_ text: String) -> String {
-        let scalars = text.unicodeScalars
-        guard let first = scalars.firstIndex(where: { !isDartSpace($0) }),
-              let last = scalars.lastIndex(where: { !isDartSpace($0) })
-        else { return "" }
-        return String(scalars[first...last])
-    }
-
     private static func dartTrimRight(_ text: String) -> String {
         let scalars = text.unicodeScalars
-        guard let last = scalars.lastIndex(where: { !isDartSpace($0) }) else { return "" }
+        guard let last = scalars.lastIndex(where: { !DartText.isTrimWhitespace($0) }) else { return "" }
         return String(scalars[...last])
     }
 }

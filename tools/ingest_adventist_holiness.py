@@ -128,17 +128,8 @@ def rights_for(author_slug, fields):
     archive that states a *restriction* must not be reasoned past on the
     strength of an author's dates.
     """
-    rights = fields.get("Rights", "")
-    if "public domain" in rights.lower():
-        return f"CCEL states: {rights}", None
-    if rights:
-        return None, f"rights are {rights!r}"
-
-    basis = fields.get("Print Basis", "")
-    if basis:
-        years = [int(y) for y in ccel.YEAR.findall(basis)]
-        if years and max(years) >= ccel.PD_CUTOFF:
-            return None, f"no rights statement and print basis is {basis!r}"
+    if (decision := ccel.explicit_rights(fields)) is not None:
+        return decision
 
     died = DIED.get(author_slug)
     if died is None:

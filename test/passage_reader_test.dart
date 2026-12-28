@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'support/settle_database.dart';
+
 /// Selecting verses and acting on them, driven through the real widget.
 ///
 /// The interesting failures here are not in the segmentation — that has its
@@ -61,26 +63,6 @@ void main() {
   Future<void> tapVerse(WidgetTester tester, String fragment) async {
     await tester.tapOnText(find.textRange.ofSubstring(fragment));
     await tester.pumpAndSettle();
-  }
-
-  /// Let a database read or write that the widget started actually run.
-  ///
-  /// `testWidgets` drives a fake clock, and sqflite's work completes on the
-  /// real event loop — so without turning the real loop here, every query the
-  /// UI kicks off simply never finishes and the test hangs rather than fails.
-  ///
-  /// Alternated rather than done once, because a screen typically issues
-  /// several queries in turn and each one's `setState` only lands on the next
-  /// pump — and pumped a fixed number of frames rather than settled, because a
-  /// screen that is still loading is showing a spinner, and a spinner never
-  /// settles.
-  Future<void> settleDatabase(WidgetTester tester) async {
-    for (var round = 0; round < 6; round++) {
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)));
-      await tester.pump();
-    }
-    await tester.pump(const Duration(milliseconds: 400));
   }
 
   testWidgets('no toolbar until something is selected', (tester) async {

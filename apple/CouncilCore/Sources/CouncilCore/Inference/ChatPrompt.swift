@@ -150,7 +150,6 @@ public struct ChatPrompt: Sendable, Hashable {
     }
 
     static func prompt(question: String, passages: [Passage], anchor: PinnedPassage?, perPassage: Int) -> String {
-        // `StringBuffer.writeln` is the text then "\n".
         var context = "Relevant sources:\n\n"
         for (index, passage) in passages.enumerated() {
             context += "[\(index + 1)] \(passage.citation.promptLabel)\n"

@@ -12,6 +12,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'support/settle_database.dart';
+
 /// Following a citation into the work it was taken from.
 ///
 /// A cited passage is opened as a card of its own, and the objection to a
@@ -90,22 +92,6 @@ void main() {
     await userDb.close();
   });
 
-  /// Let the queries a screen started actually run.
-  ///
-  /// `testWidgets` drives a fake clock and sqflite completes on the real event
-  /// loop, so without turning the real loop here nothing the screen asked for
-  /// ever arrives. Pumped a fixed number of frames rather than settled: a
-  /// screen that is still loading is showing a spinner, and a spinner never
-  /// settles.
-  Future<void> settle(WidgetTester tester) async {
-    for (var round = 0; round < 6; round++) {
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)));
-      await tester.pump();
-    }
-    await tester.pump(const Duration(milliseconds: 400));
-  }
-
   Future<void> show(WidgetTester tester, Widget home) async {
     await tester.pumpWidget(MultiProvider(
       providers: [
@@ -121,7 +107,7 @@ void main() {
       ],
       child: MaterialApp(home: home),
     ));
-    await settle(tester);
+    await settleDatabase(tester);
   }
 
   Future<void> open(WidgetTester tester, {int? unitId, int? index}) {
@@ -142,7 +128,7 @@ void main() {
     expect(find.textContaining('THE efficacy of'), findsOneWidget);
 
     await tester.tap(find.text('Read in context'));
-    await settle(tester);
+    await settleDatabase(tester);
 
     // The reader, open at the cited section rather than at the confession's
     // first article — with the rest of the work either side of it.
@@ -200,14 +186,14 @@ void main() {
     await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Open passage'));
-    await settle(tester);
+    await settleDatabase(tester);
     expect(find.byType(ContentDetailScreen), findsOneWidget);
 
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'My note after reading');
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
-    await settle(tester);
+    await settleDatabase(tester);
 
     final saved = (await tester.runAsync(annotations.allNotes))!;
     expect(saved.single.id, note.id);

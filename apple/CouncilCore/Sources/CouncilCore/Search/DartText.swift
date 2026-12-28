@@ -54,6 +54,10 @@ enum DartText {
         }
     }
 
+    static func isTrimWhitespace(_ scalar: Unicode.Scalar) -> Bool {
+        UInt16(exactly: scalar.value).map { isTrimWhitespace($0) } ?? false
+    }
+
     /// `String.trim()`.
     static func trimmed(_ text: String) -> String {
         let units = Array(text.utf16)

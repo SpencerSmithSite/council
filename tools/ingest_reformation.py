@@ -491,6 +491,21 @@ def read_header(text):
     return fields
 
 
+def explicit_rights(fields):
+    rights = fields.get("Rights", "")
+    if "public domain" in rights.lower():
+        return f"CCEL states: {rights}", None
+    if rights:
+        return None, f"rights are {rights!r}"
+
+    basis_edition = fields.get("Print Basis", "")
+    if basis_edition:
+        years = [int(y) for y in YEAR.findall(basis_edition)]
+        if years and max(years) >= PD_CUTOFF:
+            return None, f"no rights statement and print basis is {basis_edition!r}"
+    return None
+
+
 def public_domain(author_slug, fields, death_year):
     """Decide, and say on what basis. Returns (statement, None) or (None, why).
 
@@ -517,17 +532,8 @@ def public_domain(author_slug, fields, death_year):
     archive has affirmatively cleared it, on the strength of a date the archive
     can see too, is second-guessing the only party who actually knows.
     """
-    rights = fields.get("Rights", "")
-    if "public domain" in rights.lower():
-        return f"CCEL states: {rights}", None
-    if rights:
-        return None, f"rights are {rights!r}"
-
-    basis_edition = fields.get("Print Basis", "")
-    if basis_edition:
-        years = [int(y) for y in YEAR.findall(basis_edition)]
-        if years and max(years) >= PD_CUTOFF:
-            return None, f"no rights statement and print basis is {basis_edition!r}"
+    if (decision := explicit_rights(fields)) is not None:
+        return decision
 
     if author_slug not in ENGLISH_ORIGINAL:
         return None, ("no rights statement, and the English is a translation "

@@ -341,10 +341,7 @@ public struct EntityRecogniser: Sendable {
             }
         }
 
-        // Then individual works. Score each candidate by how much of its
-        // identity the question used, so "On the Trinity" does not match every
-        // work with "trinity" in the title — except where a token is rare
-        // enough to identify its work by itself.
+        // Rare title tokens can identify a work even with a low title match.
         var hitOrder: [Int] = []
         var hits: [Int: Int] = [:]
         var withDistinctive = Set<Int>()

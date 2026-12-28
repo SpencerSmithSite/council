@@ -38,14 +38,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
     super.dispose();
   }
 
-  static String _title(SpeechVoiceKind kind) => switch (kind) {
-        SpeechVoiceKind.onDevice => 'On this device',
-        SpeechVoiceKind.system => 'System voices',
-        SpeechVoiceKind.cloud => 'Cloud voices',
-      };
-
-  static String? _footer(SpeechVoiceKind kind) {
-    if (kind != SpeechVoiceKind.system) return null;
+  static String? _systemFooter() {
     if (Platform.isWindows) {
       return 'More natural voices can be added in Windows Settings › Time & '
           'language › Speech.';
@@ -101,15 +94,14 @@ class _VoiceScreenState extends State<VoiceScreen> {
     if (cloud != null) {
       groups.add(_CloudVoiceGroups(engine: cloud, player: player, row: row));
     }
-    for (final kind in SpeechVoiceKind.values) {
-      if (kind != SpeechVoiceKind.system) continue;
-      final voices = player.voices.where((v) => v.kind == kind).toList();
-      if (voices.isEmpty) continue;
+    final systemVoices =
+        player.voices.where((v) => v.kind == SpeechVoiceKind.system);
+    if (systemVoices.isNotEmpty) {
       groups
         ..add(InsetGroup(
-          header: _title(kind),
-          footer: _footer(kind),
-          children: [for (final voice in voices) row(voice)],
+          header: 'System voices',
+          footer: _systemFooter(),
+          children: [for (final voice in systemVoices) row(voice)],
         ))
         ..add(const SizedBox(height: 22));
     }

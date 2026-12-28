@@ -36,30 +36,6 @@ class NamedTheme {
 /// this build does not know, opens as Quiet.
 const String kDefaultThemeId = 'default';
 
-/// [_palette] for other theme files (Quiet lives in `quiet.dart`).
-AppPalette buildPalette({
-  required Brightness brightness,
-  required Color bg,
-  required Color surface,
-  required Color surface2,
-  required Color text,
-  required Color subtext,
-  required Color separator,
-  required Color accent,
-  required Color onAccent,
-}) =>
-    _palette(
-      brightness: brightness,
-      bg: bg,
-      surface: surface,
-      surface2: surface2,
-      text: text,
-      subtext: subtext,
-      separator: separator,
-      accent: accent,
-      onAccent: onAccent,
-    );
-
 /// Expand a handful of core colours into a full [AppPalette].
 ///
 /// A theme is famous for a background, a text colour and an accent; the dozen
@@ -67,7 +43,7 @@ AppPalette buildPalette({
 /// each theme by its few identifying colours — rather than hand-filling a
 /// `ColorScheme` twenty-four times — is what keeps the catalogue readable and
 /// the palettes consistent with one another.
-AppPalette _palette({
+AppPalette buildPalette({
   required Brightness brightness,
   required Color bg, // page / grouped background
   required Color surface, // a cell resting on the page
