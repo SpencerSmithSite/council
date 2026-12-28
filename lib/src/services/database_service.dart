@@ -1054,13 +1054,15 @@ class DatabaseService {
 
   /// A King James [reference] in a Bible that numbers the Psalms as the Greek
   /// does: the verses that have its words, by the table that the verse sheet
-  /// uses, and one passage for each psalm they are in.
+  /// uses, and one passage for each psalm they are in. Of a run of psalms, the
+  /// first [maxNamedScripture].
   Future<List<ScripturePassage>> _greekPassages(
       ScriptureReference reference, String slug) async {
     final numbers =
         reference.book.name == 'Psalms' ? VerseNumbers.of(slug) : null;
     final found = <ScripturePassage>[];
-    for (final there in numbers?.passagesHere(reference) ?? [reference]) {
+    final places = numbers?.passagesHere(reference) ?? [reference];
+    for (final there in places.take(maxNamedScripture)) {
       final row = await _chapter(slug, there.chapterTitle);
       final passage = row == null ? null : _passageOf(there, row);
       if (passage != null) found.add(passage);

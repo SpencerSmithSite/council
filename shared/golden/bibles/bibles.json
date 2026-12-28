@@ -3177,6 +3177,48 @@
     ],
     "lacking": ""
    }
+  },
+  {
+   "query": "Compare Psalms 22-116 in the King James and the Douay-Rheims",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970,
+     1102
+    ],
+    "sourceIds": [
+     970,
+     1102
+    ],
+    "words": [
+     "Compare",
+     "Psalms",
+     "116"
+    ],
+    "passages": [
+     {
+      "unit": 1016,
+      "reference": "Psalms 22–116",
+      "verses": null
+     },
+     {
+      "unit": 1020,
+      "reference": "Psalm 21",
+      "verses": null
+     },
+     {
+      "unit": 1021,
+      "reference": "Psalm 22",
+      "verses": null
+     },
+     {
+      "unit": 1022,
+      "reference": "Psalm 23",
+      "verses": null
+     }
+    ],
+    "lacking": ""
+   }
   }
  ],
  "search": [

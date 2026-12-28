@@ -854,13 +854,15 @@ public actor Retrieval {
 
     /// A King James `reference` in a Bible that numbers the Psalms as the Greek
     /// does: the verses that have its words, by the table that the verse sheet
-    /// uses, and one passage for each psalm they are in.
+    /// uses, and one passage for each psalm they are in. Of a run of psalms, the
+    /// first `maxNamedScripture`.
     private nonisolated func greekPassages(
         of reference: ScriptureReference, in slug: String, lookups: inout [ScriptureLookup]
     ) async throws -> [ScripturePassage] {
         let numbers = reference.book.name == "Psalms" ? VerseNumbers(slug: slug) : nil
         var found: [ScripturePassage] = []
-        for there in numbers?.passagesHere(reference) ?? [reference] {
+        let places = numbers?.passagesHere(reference) ?? [reference]
+        for there in places.prefix(Self.maxNamedScripture) {
             let row = try await chapter(there.chapterTitle, in: slug)
             lookups.append(ScriptureLookup(title: there.chapterTitle, ids: row.map { [$0.id] } ?? []))
             if let row, let passage = Self.passage(there, in: row) { found.append(passage) }
