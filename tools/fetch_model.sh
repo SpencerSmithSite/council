@@ -18,25 +18,61 @@ MODEL_SHA=afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1
 TOKENIZER_SHA=da0e79933b9ed51798a3ae27893d3c5fa4a201126cef75586296df9b4d2c62a0
 BASE="https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/$REVISION"
 
-mkdir -p "$DIR"
-echo "fetching all-MiniLM-L6-v2 (quantized) -> $DIR"
 digest() {
   { sha256sum "$1" 2>/dev/null || shasum -a 256 "$1"; } | cut -d' ' -f1
 }
-# Fetched beside its place, and both moved in once both are whole and checked:
-# half a file under the real name is taken for the model by everything that
-# looks for it, and a model beside another's tokenizer gives wrong vectors.
+
+matches() {
+  [[ -f "$1" && "$(digest "$1")" == "$2" ]]
+}
+
+if matches "$DIR/model_quantized.onnx" "$MODEL_SHA" &&
+   matches "$DIR/tokenizer.json" "$TOKENIZER_SHA"; then
+  echo "Embedding model is already verified in $DIR"
+  exit 0
+fi
+
+# Use the same cache in every worktree. Verify it as if it came from the
+# network, and keep partial files out of both the cache and the app's assets.
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/council/models/$REVISION"
+mkdir -p "$DIR"
+scratch="$(mktemp -d "$DIR/.fetch-model.XXXXXX")"
+trap 'rm -rf "$scratch"' EXIT
+
 fetch() {
-  curl -fsSL -o "$DIR/$2.part" "$BASE/$1"
-  if [ "$(digest "$DIR/$2.part")" != "$3" ]; then
-    rm -f "$DIR/$2.part"
-    echo "REFUSED: $2 isn't the file this repository was built with." >&2
-    exit 1
+  local upstream="$1" name="$2" expected="$3"
+  if matches "$DIR/$name" "$expected"; then
+    cp "$DIR/$name" "$scratch/$name"
+  elif [[ -f "$CACHE/$name" ]] &&
+       cp "$CACHE/$name" "$scratch/$name" &&
+       matches "$scratch/$name" "$expected"; then
+    echo "Using cached $name"
+  else
+    echo "Downloading $name"
+    curl -fsSL -o "$scratch/$name" "$BASE/$upstream"
+    if ! matches "$scratch/$name" "$expected"; then
+      echo "REFUSED: $name isn't the file this repository was built with." >&2
+      exit 1
+    fi
   fi
 }
+
+cache_file() {
+  local name="$1" expected="$2" temporary
+  matches "$CACHE/$name" "$expected" && return
+  temporary="$(mktemp "$CACHE/.model.XXXXXX")" || return
+  if ! (cp "$scratch/$name" "$temporary" && mv -f "$temporary" "$CACHE/$name"); then
+    rm -f "$temporary"
+  fi
+}
+
 fetch onnx/model_quantized.onnx model_quantized.onnx "$MODEL_SHA"
 fetch tokenizer.json tokenizer.json "$TOKENIZER_SHA"
+if mkdir -p "$CACHE"; then
+  cache_file model_quantized.onnx "$MODEL_SHA" || true
+  cache_file tokenizer.json "$TOKENIZER_SHA" || true
+fi
 for file in model_quantized.onnx tokenizer.json; do
-  mv "$DIR/$file.part" "$DIR/$file"
+  mv -f "$scratch/$file" "$DIR/$file"
 done
 ls -lh "$DIR"

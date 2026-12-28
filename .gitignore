@@ -64,6 +64,8 @@ tools/data/treasury_units.json
 #     python3 tools/ingest_gutenberg_library.py parse
 tools/data/gutenberg_library_units.json
 tools/data/expositors_bible_units.json
+tools/data/clarke_units.json
+tools/data/keil_delitzsch_units.json
 
 # Local Python environment for the corpus tools (onnxruntime, numpy).
 .venv/
