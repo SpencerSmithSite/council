@@ -12,6 +12,7 @@ Mac to the same answers for the same reading data.
 | `words` | The day's verse, catechism question, devotional and quotation |
 | `times` | When the widgets change by themselves: midnight, 5 AM and 5 PM, across clock changes too |
 | `links` | Where each tap opens the app |
+| `reminders` | What a day's reading-plan reminder says and opens, or `null` where nothing is left to read, and whether one already shown stays |
 
 `books` (the King James Version's chapters) and `churchYears` are what the
 cases are worked out from. In each case everything but `expect` is the input.
@@ -22,9 +23,11 @@ cases are worked out from. In each case everything but `expect` is the input.
   are Kotlin: `android/app/src/test/.../widgets/WidgetGoldenTest.kt` checks
   every section, and is what writes the file.
 - **Apple**: `apple/CouncilCore/Tests/CouncilSharedTests/WidgetGoldenTests.swift`
-  checks every section.
+  checks every section but `reminders`. The Apple app's reminders are in
+  `CouncilCore`, where `ReadingReminderTests.swift` checks them; its widgets
+  don't touch them.
 - **Dart** has only what the app does as well as its widgets (the plan's day,
-  marking it, the day's words, reading a link):
+  marking it, the day's words, reading a link, a day's reminder):
   `test/widgets_golden_test.dart` checks those.
 
 ## Changing it

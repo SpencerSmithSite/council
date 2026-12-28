@@ -6,6 +6,7 @@ import 'package:council/src/services/daily_devotional.dart';
 import 'package:council/src/services/daily_verse.dart';
 import 'package:council/src/services/reading_log.dart';
 import 'package:council/src/services/reading_plans.dart';
+import 'package:council/src/services/reading_reminders.dart';
 import 'package:council/src/services/widget_link.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,8 +15,8 @@ import 'package:timezone/timezone.dart' as tz;
 
 /// What the app and its Android widgets must agree on, against
 /// `shared/golden/widgets/widgets.json`: the day of a plan Home shows and what
-/// is read on it, what marking it read writes, the day's words, and the links
-/// a tap carries.
+/// is read on it, what marking it read writes, the day's words, the links a tap
+/// carries, and what a day's reminder says.
 ///
 /// The widgets draw without Dart running, so the rules only they have (the
 /// streak, the season's grid, the church year, when they change) are in
@@ -41,9 +42,9 @@ void main() {
 
   /// The case's plan with its moments as the clock in the case's zone had
   /// them, so that it says the same whatever zone the test runs in.
-  Map<String, dynamic> planOf(Map<String, dynamic> c) {
-    final zone = tz.getLocation(c['zone'] as String);
-    final plan = {...c['plan'] as Map<String, dynamic>};
+  Map<String, dynamic> localised(Map<String, dynamic> given, String zoneName) {
+    final zone = tz.getLocation(zoneName);
+    final plan = {...given};
     for (final key in ['started', 'lastDone', 'dayOne']) {
       if (plan[key] case final int ms) {
         final t = tz.TZDateTime.fromMillisecondsSinceEpoch(zone, ms);
@@ -53,6 +54,9 @@ void main() {
     }
     return plan;
   }
+
+  Map<String, dynamic> planOf(Map<String, dynamic> c) =>
+      localised(c['plan'] as Map<String, dynamic>, c['zone'] as String);
 
   group('a plan on a day', () {
     for (final c in cases('plans')) {
@@ -146,6 +150,42 @@ void main() {
                 ? null
                 : [devotional.evening, devotional.reference, devotional.unitId],
             expected['devotional']);
+      });
+    }
+  });
+
+  // A widget rewords the reminders ahead once it marks a day, with the app
+  // closed, so it has to word them as the app would.
+  group('the day’s reminder', () {
+    for (final c in cases('reminders')) {
+      test(c['id'], () {
+        final on = DateTime.parse(c['on'] as String);
+        final works = c['works'] as Map<String, dynamic>? ?? const {};
+        final reminder = ReadingReminderSchedule.reminders(
+          plans: [
+            for (final p in (c['plans'] as List).cast<Map<String, dynamic>>())
+              ReadingPlan.fromJson(localised(p, c['zone'] as String))!
+          ],
+          titles: {
+            970: kingJames,
+            for (final MapEntry(:key, :value) in works.entries)
+              int.parse(key): [
+                for (final t in (value as List)) t == '' ? null : t as String
+              ],
+          },
+          minutes: ReadingReminderSettings.defaultMinutes,
+          now: on,
+          calendars: {'mcheyne': mcheyne},
+        ).where((r) => r.when.day == on.day).firstOrNull;
+        final expected = c['expect'] as Map<String, dynamic>;
+        expect(reminder?.title, expected['title']);
+        expect(reminder?.body, expected['body']);
+        final opening = reminder?.opening;
+        expect(
+            opening == null
+                ? null
+                : [opening.planId, opening.sourceId, opening.section],
+            expected['opening']);
       });
     }
   });

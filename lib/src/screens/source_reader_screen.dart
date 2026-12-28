@@ -11,6 +11,7 @@ import '../services/settings_provider.dart';
 import '../services/settings_service.dart';
 import '../services/reading_log.dart';
 import '../services/reading_plans.dart';
+import '../services/reading_widgets.dart';
 import '../services/recent_reading.dart';
 import '../speech/read_aloud_player.dart';
 import '../speech/speech_voice.dart';
@@ -123,12 +124,14 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     super.initState();
     _player = context.read<ReadAloudPlayer>();
     _player.addListener(_followReading);
+    ReadingWidgets.instance.changes.addListener(_reloadPlans);
     _load();
   }
 
   @override
   void dispose() {
     _player.removeListener(_followReading);
+    ReadingWidgets.instance.changes.removeListener(_reloadPlans);
     _settling?.cancel();
     _scroll.dispose();
     super.dispose();
@@ -384,6 +387,16 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
       if (endsHere(d)) return d;
     }
     return null;
+  }
+
+  /// A day marked read on a Home screen widget while this page was open.
+  Future<void> _reloadPlans() async {
+    final plans = await ReadingPlanStore().load();
+    if (!mounted) return;
+    setState(() => _plans = [
+          for (final p in plans)
+            if (p.sourceId == widget.sourceId) p
+        ]);
   }
 
   Future<void> _markRead(ReadingPlan plan, int day) async {

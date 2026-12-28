@@ -12,9 +12,11 @@ import 'package:council/src/services/settings_provider.dart';
 import 'package:council/src/services/user_database.dart';
 import 'package:council/src/speech/read_aloud_player.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// What the app tells the Android widgets of the library, and where Home
@@ -155,6 +157,69 @@ void main() {
     });
   });
 
+  group('a day marked on a widget', () {
+    const channel = MethodChannel('site.spencersmith.council/widgets');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final widgets = ReadingWidgets.instance;
+
+    setUp(() {
+      ReadingWidgets.supportedInTest = true;
+      messenger.setMockMethodCallHandler(channel, (_) async => null);
+    });
+
+    tearDown(() {
+      ReadingWidgets.supportedInTest = false;
+      messenger.setMockMethodCallHandler(channel, null);
+    });
+
+    /// Written as a widget does: to the store, behind the copy held here.
+    Future<void> markOnWidget(Set<int> read) =>
+        SharedPreferencesStorePlatform.instance.setValue('String',
+            'flutter.${ReadingPlanStore.key}', jsonEncode([plan(read: read)]));
+
+    Future<Set<int>> read() async =>
+        (await ReadingPlanStore().load()).single.readDays;
+
+    /// What Kotlin tells the app, when it is there to hear.
+    Future<void> tell(String method) => messenger.handlePlatformMessage(
+        channel.name,
+        const StandardMethodCodec().encodeMethodCall(MethodCall(method)),
+        (_) {});
+
+    test('while the app was starting is known by the time it has', () async {
+      await ReadingPlanStore().add(plan());
+      await markOnWidget({0});
+      expect(await read(), isEmpty);
+      final before = widgets.changes.value;
+      await widgets.initialise(db);
+      expect(await read(), {0});
+      expect(widgets.changes.value, before + 1);
+    });
+
+    test('is not undone by the app’s next change', () async {
+      await ReadingPlanStore().add(plan());
+      await widgets.initialise(db);
+      await markOnWidget({0});
+      await tell('changed');
+      await ReadingPlanStore().markRead('p', DateTime.now(), day: 1);
+      expect(await read(), {0, 1});
+    });
+
+    test('unheard, is caught up on when the app is next in front', () async {
+      await ReadingPlanStore().add(plan());
+      await widgets.initialise(db);
+      final before = widgets.changes.value;
+      await markOnWidget({0});
+      await widgets.catchUp();
+      expect(await read(), {0});
+      expect(widgets.changes.value, before + 1);
+      // Nothing new, nothing said.
+      await widgets.catchUp();
+      expect(widgets.changes.value, before + 1);
+    });
+  });
+
   group('a tap', () {
     final key = GlobalKey<HomeScreenState>();
 
@@ -187,6 +252,19 @@ void main() {
       unawaited(key.currentState!.openWork(2, unitId: 2002));
       await settle(tester);
       expect(find.text('3 of 3'), findsOneWidget);
+    });
+
+    testWidgets('that marks the open reading read is shown by the reader',
+        (tester) async {
+      await ReadingPlanStore().add(plan());
+      await home(tester);
+      unawaited(key.currentState!.openWork(1, unitId: 1001));
+      await settle(tester);
+      expect(find.text('Mark as read'), findsOneWidget);
+      await ReadingPlanStore().markRead('p', DateTime.now(), day: 0);
+      ReadingWidgets.instance.changes.value++;
+      await settle(tester);
+      expect(find.text('Mark as read'), findsNothing);
     });
 
     testWidgets('on a work since removed stays on Home', (tester) async {

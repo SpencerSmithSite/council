@@ -17,6 +17,9 @@ import site.spencersmith.council.widgets.ReadingWidgets
 
 class MainActivity : FlutterActivity() {
     private var widgets: MethodChannel? = null
+    private val changed: () -> Unit = {
+        runOnUiThread { widgets?.invokeMethod("changed", null) }
+    }
 
     /** A widget's tap that Dart hasn't taken yet ([ReadingWidgets.OPEN]). */
     private var link: String? = null
@@ -110,13 +113,11 @@ class MainActivity : FlutterActivity() {
             }
         }
         this.widgets = widgets
-        ReadingWidgets.onChanged = {
-            runOnUiThread { this.widgets?.invokeMethod("changed", null) }
-        }
+        ReadingWidgets.listen(changed)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
-        ReadingWidgets.onChanged = null
+        ReadingWidgets.stopListening(changed)
         widgets = null
         super.cleanUpFlutterEngine(flutterEngine)
     }

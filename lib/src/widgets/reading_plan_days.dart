@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/reading_plans.dart';
+import '../services/reading_widgets.dart';
 import '../theme/floating_controls.dart';
 import '../theme/quiet_widgets.dart';
 
@@ -54,10 +55,13 @@ class _ReadingPlanDaysScreenState extends State<ReadingPlanDaysScreen> {
   void initState() {
     super.initState();
     _load();
+    // A day marked read on a Home screen widget meanwhile.
+    ReadingWidgets.instance.changes.addListener(_load);
   }
 
   @override
   void dispose() {
+    ReadingWidgets.instance.changes.removeListener(_load);
     _scroll?.dispose();
     super.dispose();
   }

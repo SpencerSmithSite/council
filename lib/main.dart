@@ -139,7 +139,6 @@ class _CouncilBootstrapState extends State<_CouncilBootstrap> {
       widgets.refresh(redraw: true);
     };
     await reminders.initialise();
-    unawaited(reminders.reschedule());
 
     // The Home screen widgets (Android): they show the plans, the days read
     // and the work last open, in the accent and with the catechism and the
@@ -158,6 +157,8 @@ class _CouncilBootstrapState extends State<_CouncilBootstrap> {
       widgets.refresh(redraw: true);
     });
     await widgets.initialise(dbService);
+    // Now, with any day a widget marked while the app was starting.
+    unawaited(reminders.reschedule());
     // Fetched at startup rather than when Browse is first opened. It is
     // 1.4 KB, and without it the coverage notice can name a collection but not
     // say what it costs. Not awaited, so a slow network never holds up launch.
@@ -422,11 +423,14 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  /// Back in front, perhaps on another day: the reminders ahead move on.
+  /// Back in front, perhaps on another day: the reminders ahead move on,
+  /// from the plans as a widget may have left them.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(ReadingReminders.instance.reschedule());
+      unawaited(ReadingWidgets.instance
+          .catchUp()
+          .then((_) => ReadingReminders.instance.reschedule()));
     }
   }
 

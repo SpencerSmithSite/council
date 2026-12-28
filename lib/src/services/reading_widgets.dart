@@ -26,7 +26,11 @@ class ReadingWidgets {
 
   static final instance = ReadingWidgets._();
 
-  static bool get supported => !kIsWeb && Platform.isAndroid;
+  static bool get supported =>
+      supportedInTest || (!kIsWeb && Platform.isAndroid);
+
+  @visibleForTesting
+  static bool supportedInTest = false;
 
   static const _channel = MethodChannel('site.spencersmith.council/widgets');
 
@@ -38,7 +42,7 @@ class ReadingWidgets {
   final taps = ValueNotifier<WidgetLink?>(null);
 
   /// Moves on each time a widget has changed the plans (a day marked read in
-  /// place), once this side has read them again.
+  /// place), once this side has read them again ([catchUp]).
   final changes = ValueNotifier<int>(0);
 
   /// Begins once the library is open, and takes the tap that launched the
@@ -51,11 +55,12 @@ class ReadingWidgets {
         case 'tapped':
           await _takeTap();
         case 'changed':
-          await reload();
-          changes.value++;
+          await catchUp();
       }
     });
     await _takeTap();
+    // A day marked while the app was starting, before it could hear of it.
+    await catchUp();
     refresh(redraw: true);
   }
 
@@ -69,12 +74,17 @@ class ReadingWidgets {
     }
   }
 
-  /// Reads the preferences again. A widget writes them behind this side's
-  /// back, and a change built on the copy held here would undo its own.
-  Future<void> reload() async {
+  /// Reads the preferences again, and says so if a widget has changed the
+  /// plans. It writes them behind this side's back, and a change built on the
+  /// copy held here would undo its own. Called whenever a widget says it has,
+  /// and at launch and on coming back to the front in case it went unheard.
+  Future<void> catchUp() async {
     if (!supported) return;
     try {
-      await (await SharedPreferences.getInstance()).reload();
+      final prefs = await SharedPreferences.getInstance();
+      final known = prefs.getString(ReadingPlanStore.key);
+      await prefs.reload();
+      if (prefs.getString(ReadingPlanStore.key) != known) changes.value++;
     } catch (e) {
       debugPrint('The preferences could not be read again: $e');
     }

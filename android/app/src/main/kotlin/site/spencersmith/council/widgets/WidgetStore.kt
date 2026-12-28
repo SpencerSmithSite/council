@@ -15,7 +15,7 @@ import java.time.ZonedDateTime
  *
  * The widgets run in the app's process, so both sides see one copy of the
  * preferences; the Dart side keeps a cache of its own, and reads it again
- * when told of a change ([ReadingWidgets.onChanged]).
+ * when told of a change ([ReadingWidgets.listen]).
  */
 class WidgetStore(context: Context) {
     private val context = context.applicationContext
@@ -30,6 +30,11 @@ class WidgetStore(context: Context) {
     private fun string(key: String): String? = app.all["$PREFIX$key"] as? String
 
     fun plans(): List<ReadingPlan> = ReadingPlan.decode(string(PLANS))
+
+    /** The section titles the app has told the widgets, by work. */
+    fun sectionTitles(): Map<Int, List<String?>> = WidgetMirror.decode(string(MIRROR)).sectionTitles
+
+    fun schedule(): ReadingSchedule? = lists.schedule(context)
 
     /** The entry for [now], following the plan chosen for [widgetId]. */
     fun entry(now: ZonedDateTime, widgetId: Int): WidgetEntry {

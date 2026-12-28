@@ -48,7 +48,6 @@ class ReadingWidgetsTest {
 
     @Before
     fun aReaderPartWayThroughGenesis() {
-        ReadingWidgets.onChanged = null
         store(plan(read = listOf(0, 1)))
         app.edit().putString("flutter.widget_mirror", JSONObject(mapOf(
             "sectionTitles" to mapOf("970" to (1..10).map { "Genesis $it" }),
@@ -159,11 +158,19 @@ class ReadingWidgetsTest {
     fun `marking today read keeps it, logs it and tells the app`() {
         val id = place(TodayWidget::class.java, 360, 180)
         var told = 0
-        ReadingWidgets.onChanged = { told++ }
+        val opened: () -> Unit = { told++ }
+        ReadingWidgets.listen(opened)
         press(spots(id).getValue("Mark today read"))
         assertEquals(setOf(0, 1, 2), plans().single().readDays)
         assertEquals("""["$today"]""", app.getString("flutter.reading_log", null))
         assertEquals(1, told)
+        // An old window closing after a new one opened leaves the new one listening.
+        ReadingWidgets.stopListening {}
+        ReadingWidgets.marked(context, WidgetStore(context), ZonedDateTime.now())
+        assertEquals(2, told)
+        ReadingWidgets.stopListening(opened)
+        ReadingWidgets.marked(context, WidgetStore(context), ZonedDateTime.now())
+        assertEquals(2, told)
         // In place: the button has gone, and the app was not opened.
         assertNull(spots(id)["Mark today read"])
         assertTrue(view(id).contentDescription.contains("tomorrow is Genesis 7–8"))

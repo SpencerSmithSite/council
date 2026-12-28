@@ -64,6 +64,12 @@ class ReadingPlan(
 
     fun readOn(date: LocalDate, zone: ZoneId): Boolean = lastDone != null && localDate(lastDone, zone) == date
 
+    /** The day a reminder on [date] is for, or null when there is nothing left to read that day. */
+    fun reminderDay(date: LocalDate, zone: ZoneId): Int? {
+        val day = dayOn(date, zone)
+        return if (day == null || isRead(day) || !byDate && readOn(date, zone)) null else day
+    }
+
     companion object {
         private fun localDate(milliseconds: Long, zone: ZoneId): LocalDate =
             Instant.ofEpochMilli(milliseconds).atZone(zone).toLocalDate()

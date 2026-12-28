@@ -32,7 +32,31 @@ object ReadingWidgets {
 
     /** Hears that a widget changed the plans, while the app is open. */
     @Volatile
-    var onChanged: (() -> Unit)? = null
+    private var listener: (() -> Unit)? = null
+
+    fun listen(listener: () -> Unit) {
+        this.listener = listener
+    }
+
+    /** Only the one listening is taken away: an old window can close after a new one opens. */
+    fun stopListening(listener: () -> Unit) {
+        if (this.listener === listener) this.listener = null
+    }
+
+    /**
+     * A day was marked read on a widget. The reminders are put right here
+     * whether or not the app is open, since it may be on its way out, and the
+     * app then does them again with the days ahead.
+     */
+    fun marked(context: Context, store: WidgetStore, now: ZonedDateTime) {
+        try {
+            PlanReminders.follow(context, store, now)
+        } catch (e: Exception) {
+            // The day is marked either way.
+            Log.e("CouncilWidgets", "The reminders could not follow a day marked read", e)
+        }
+        listener?.invoke()
+    }
 
     private val providers: Map<WidgetKind, Class<out CouncilWidget>> = mapOf(
         WidgetKind.TRACKER to TrackerWidget::class.java,

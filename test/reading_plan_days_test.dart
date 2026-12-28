@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:council/src/services/reading_plans.dart';
+import 'package:council/src/services/reading_widgets.dart';
 import 'package:council/src/widgets/reading_plan_days.dart';
 
 /// The list of every day in a plan: ticking any day, and going by the date.
@@ -33,6 +34,23 @@ void main() {
     ));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('shows a day marked read on a widget while it is open',
+      (tester) async {
+    await show(tester);
+    await ReadingPlanStore().markRead('1', DateTime.now(), day: 0);
+    await tester.pumpAndSettle();
+    expect(find.text('0 of 25 days read'), findsOneWidget);
+    ReadingWidgets.instance.changes.value++;
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 25 days read'), findsOneWidget);
+
+    // And stops listening once it is closed.
+    await tester.pumpWidget(const SizedBox());
+    ReadingWidgets.instance.changes.value++;
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('lists every day by its portion and ticks any of them',
       (tester) async {

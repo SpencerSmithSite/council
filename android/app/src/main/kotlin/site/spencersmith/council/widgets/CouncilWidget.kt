@@ -48,13 +48,14 @@ class WidgetReceiver : BroadcastReceiver() {
             val now = ZonedDateTime.now()
             when (intent.action) {
                 MARK -> {
-                    val marked = WidgetStore(context).markRead(
+                    val store = WidgetStore(context)
+                    val marked = store.markRead(
                         planId = intent.getStringExtra(PLAN).orEmpty(),
                         day = intent.getIntExtra(DAY, -1),
                         revision = intent.getStringExtra(REVISION).orEmpty(),
                         now = now,
                     )
-                    if (marked) ReadingWidgets.onChanged?.invoke()
+                    if (marked) ReadingWidgets.marked(context, store, now)
                 }
                 ANSWER -> WidgetStore(context).showAnswer(intent.getBooleanExtra(SHOWN, false), now)
             }
