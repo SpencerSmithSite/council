@@ -2,7 +2,7 @@
 
 New Advent 0802, *Excerpts* by "Theodotus", is Clement of Alexandria's *Eclogae
 propheticae*. The evidence is in `SOURCES.md` (*A wrong credit in the Ante-Nicene
-Fathers*). It becomes **Excerpts (Prophetic Eclogues)** by **Clement of
+Fathers*). It becomes **Excerpts (Eclogues)** by **Clement of
 Alexandria**. Prepared in a cloud session without the full corpus. Nothing is
 published, and Captain decides when it is.
 
@@ -31,6 +31,19 @@ After the text corrections, in a checkout with this branch merged, start from a
 (`~/Programming/council/corpus-v24/assets/theology.db`, or a later one) as
 `assets/theology.db`. Leave the original alone.
 
+**The draft library of 2026-12-28 has an earlier title.**
+`~/Programming/council/corpus-v24-draft` was built from this branch at `f3023477`,
+when the title was *Excerpts (Prophetic Eclogues)*. `correct_credits.py` refuses a
+title it doesn't know. To go on from a copy of that corpus, with Malachi's
+correction already in it, put the old credit back first. It has to print 1:
+
+```bash
+sqlite3 assets/theology.db "UPDATE sources SET title = 'Excerpts', author = 'Theodotus'
+  WHERE id = 876 AND title = 'Excerpts (Prophetic Eclogues)'; SELECT changes();"
+```
+
+Then, whichever copy it is:
+
 ```bash
 python3 tools/correct_credits.py            # has to name source 876, and only it
 python3 tools/correct_credits.py --write
@@ -39,16 +52,23 @@ python3 tools/audit_corpus.py && python3 tools/audit_completeness.py
 
 Two columns of one row change. The text doesn't, so there is nothing to tag,
 chunk or embed again, and the verse sheet's index reads the author from the
-corpus. Then the packs, measured against the ones readers have:
+corpus. Then the packs, measured against the ones readers have.
+
+**Commit the bundled library first if Malachi's correction is in this corpus**
+(`docs/handoff-2026-12-25-king-james-malachi.md`, step by step, up to its new
+`assets/theology.db.gz`). The pack build writes that file too, and the last line
+below puts back the committed one. Uncommitted, the correction would be undone
+there without a word. So the first line stops if the file has changes:
 
 ```bash
 # LIVE is the corpus the live packs were built from, as in the text corrections.
-python3 tools/build_packs.py --unpublished
-python3 tools/build_packs.py --write --unpublished --previous-db "$LIVE"
-git checkout -- assets/theology.db.gz       # the core doesn't change
+git diff --quiet HEAD -- assets/theology.db.gz || { echo "commit theology.db.gz first"; false; } &&
+python3 tools/build_packs.py --unpublished &&
+python3 tools/build_packs.py --write --unpublished --previous-db "$LIVE" &&
+git checkout -- assets/theology.db.gz       # back to the committed one
 ```
 
-- The report has to say `regrouped  Excerpts (Prophetic Eclogues)  (source 876)
+- The report has to say `regrouped  Excerpts (Eclogues)  (source 876)
   f-fathers-rest -> f-clement-alexandria`, and id space 5.
 - Against the packs already built in `corpus-v24`, only `f-clement-alexandria` and
   `f-fathers-rest` should differ. If another does, find out why before using it.
@@ -56,6 +76,11 @@ git checkout -- assets/theology.db.gz       # the core doesn't change
   here, so until then the app lists the work as the published packs do.
 - `tools/data/id_ledger.json`, `assets/unit_id_migrations.json` and the catalogue
   go in with the release, as the text corrections' handoff says.
+
+**When they are published, 12 packs change, not the 10** that the text corrections'
+handoff first listed: `f-clement-alexandria` and `f-fathers-rest` come on top.
+Upload both, or neither. With only the new Clement pack, its install fails beside
+the old Fathers one. With only the new Fathers pack, the work is in no pack at all.
 
 After publishing, the website's catalogue: `tools/export_catalogue.py`.
 
@@ -85,10 +110,11 @@ the same step. Clement's own note can stay as it is.
 
 - Notes, highlights and bookmarks made before still show the title they were saved
   with, *Excerpts*, beside their words in the list and in an export. New ones show
-  *Excerpts (Prophetic Eclogues)*. Both open the same passages.
+  *Excerpts (Eclogues)*. Both open the same passages.
 - The passages are still called "Excerpts — 1" to "Excerpts — 13".
-- Searching the Library for *Excerpts* finds it. Searching for *Theodotus* no
-  longer does: the apps have no way to keep a second author name.
+- Searching the Library for *Excerpts* or *Eclogues* finds it. Searching for
+  *Theodotus* no longer does: the apps have no way to keep a second author name.
+  Nor does *prophetic*, on purpose (`SOURCES.md` says why).
 - If this work's passages ever get new ids, notes saved under the old title would
   go to Unplaced, as after any renaming (`UnitIdMigrations`).
 

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:council/src/services/search/entity_recogniser.dart';
 
@@ -133,6 +136,32 @@ void main() {
   });
 
   group('false positives', () {
+    test('a question about prophecy does not name Clement\'s Eclogues', () {
+      // Titled "Excerpts (Prophetic Eclogues)", the work was named by "prophetic"
+      // and the "Alexandria" of its author, and Ask looked nowhere else. The
+      // title comes from tools/data/newadvent_credits.json.
+      EntityRecogniser titled(String title) => EntityRecogniser.build(
+            sources: [
+              {'id': 1, 'title': title, 'author': 'Clement of Alexandria'},
+              {'id': 2, 'title': 'The Instructor', 'author': 'Clement of Alexandria'},
+              {'id': 3, 'title': 'First Epistle', 'author': 'Clement of Rome'},
+              {'id': 4, 'title': 'Catholic Epistle', 'author': 'Alexander of Alexandria'},
+              {'id': 5, 'title': 'Canonical Epistle', 'author': 'Peter of Alexandria'},
+            ],
+            traditions: const [],
+          );
+      const question = 'Did the church at Alexandria accept prophetic books?';
+      final credits =
+          jsonDecode(File('tools/data/newadvent_credits.json').readAsStringSync());
+      final title = (credits['corrected'] as List)
+          .firstWhere((entry) => entry['id'] == '0802')['now']['title'] as String;
+
+      expect(titled('Excerpts (Prophetic Eclogues)').recognise(question).sourceIds, {1});
+      expect(titled(title).recognise(question).sourceIds, isEmpty);
+      expect(titled(title).recognise("What do Clement's Eclogues say of fire?").sourceIds,
+          contains(1));
+    });
+
     // These are the cases that made a rare-token rule untenable: each word is
     // rare among titles while being ordinary theological vocabulary.
     test('a topical question does not scope to a similarly-worded title', () {

@@ -285,10 +285,14 @@ which Clement copied out and answered. The translation gave that title to both
 ("Excerpts of Theodotus; or, Selections from the Prophetic Scriptures"). That
 other work is not in the library.
 
-The title keeps *Excerpts*, by which readers know it and find it, and adds the name
-modern writers use. *Selections from the Prophetic Scriptures* was not taken: Ask
-would then have read any question about "the prophetic Scriptures" as naming this
-work. The correction is in `tools/data/newadvent_credits.json`.
+The title, *Excerpts (Eclogues)*, keeps the word by which readers know it and find
+it, and adds the name modern writers use, without "Prophetic" (Captain,
+2026-12-28). Ask reads two telling words of a title and its author as naming a
+work, and *prophetic* is in no other title. "Did the church at Alexandria accept
+prophetic books?" would have been answered out of these 13 passages alone.
+*Selections from the Prophetic Scriptures* has the same fault. The price is that a
+Library search for "prophetic" doesn't list it. The correction is in
+`tools/data/newadvent_credits.json`.
 
 ## Archives
 
