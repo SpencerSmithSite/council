@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_corpus  # noqa: E402
 import build_packs  # noqa: E402
 import correct_in_place  # noqa: E402
+import embedding_cache  # noqa: E402
 import gutenberg_structure  # noqa: E402
 import ingest_adventist_holiness  # noqa: E402
 import ingest_archive  # noqa: E402
@@ -1087,6 +1088,32 @@ class Packs(unittest.TestCase):
                 self.conn, {1: "f-rest", 2: "f-rest"})
         self.assertEqual((same, moved), (4, 5))
         self.assertEqual(ledger["sources"]["2"]["fragment"], "f-rest")
+
+
+class VectorsKept(unittest.TestCase):
+    """The cache is only right if nothing but the same input finds a vector."""
+
+    def test_kept_by_text_model_and_limit(self):
+        with TemporaryDirectory() as tmp:
+            model, other = Path(tmp) / "model", Path(tmp) / "other"
+            model.write_bytes(b"one model")
+            other.write_bytes(b"another")
+            path = Path(tmp) / "new" / "cache.db"
+            cache = embedding_cache.EmbeddingCache(path, model, 256)
+            self.assertEqual(cache.get([FAITH]), {})
+            cache.put({FAITH: b"faith", SIN: b"sin"})
+            cache.put({SIN: b"sin again"})
+            cache.close()
+            # Opened again, as the next run does.
+            cache = embedding_cache.EmbeddingCache(path, model, 256)
+            self.assertEqual(cache.get([THANKS, SIN, FAITH]),
+                             {FAITH: b"faith", SIN: b"sin again"})
+            self.assertEqual(cache.get([FAITH + " "]), {})
+            cache.close()
+            for made_by in ((other, 256), (model, 512)):
+                cache = embedding_cache.EmbeddingCache(path, *made_by)
+                self.assertEqual(cache.get([FAITH, SIN]), {})
+                cache.close()
 
 
 if __name__ == "__main__":

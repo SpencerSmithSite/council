@@ -1123,6 +1123,10 @@ for that one command**, because `onnxruntime` is not in the system interpreter
 and the failure is a `ModuleNotFoundError` after the chunk build has already
 run.
 
+Vectors are also kept in `.cache/embeddings.db` by the text they were made from,
+so putting a backup back and loading a work again computes only what the
+correction changed.
+
 After the rebuild, `tools/build_packs.py --write` ends by saying which of two
 cases you are in:
 

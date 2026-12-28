@@ -17,9 +17,15 @@ a plain dot product and costs 384 bytes per chunk instead of 1,536.
     python3 tools/build_embeddings.py            # report
     python3 tools/build_embeddings.py --incremental --write  # update the corpus
     python3 tools/build_embeddings.py --rebuild --write      # replace all vectors
+
+Vectors are also kept in .cache/, by the text they were made from, so loading a
+work again after putting a backup back doesn't compute them twice (see
+embedding_cache.py). --rebuild computes every one again and keeps the new ones.
+COUNCIL_EMBEDDING_CACHE names another file, for sharing one between checkouts.
 """
 
 import argparse
+import os
 import sqlite3
 import sys
 import time
@@ -28,12 +34,14 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 from tokenizers import Tokenizer
+from embedding_cache import EmbeddingCache
 from search_spelling import normalize, INDEX_MATCH, VERSION as SPELLING_VERSION
 import hashlib
 
 ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = ROOT / "assets" / "theology.db"
 MODEL_DIR = ROOT / "assets" / "model"
+CACHE_PATH = Path(os.environ.get("COUNCIL_EMBEDDING_CACHE") or ROOT / ".cache" / "embeddings.db")
 
 DIMS = 384
 MAX_TOKENS = 256
@@ -164,8 +172,7 @@ def main():
         print("\ndry run — use --incremental --write to update, or --rebuild --write to replace every vector")
         return
 
-    if rows:
-        tokenizer, session = load_model()
+    model = load_model() if rows and args.rebuild else None
     conn.executescript(SCHEMA)
     removed_inputs = conn.execute(
         'DELETE FROM search_embedding_inputs WHERE chunk_id NOT IN (SELECT id FROM content_chunks)'
@@ -174,14 +181,27 @@ def main():
         conn.execute("DELETE FROM chunk_embeddings")
         conn.execute("DELETE FROM search_embedding_inputs")
 
+    if rows:
+        cache = EmbeddingCache(CACHE_PATH, MODEL_DIR / "model_quantized.onnx", MAX_TOKENS)
+    reused = 0
     started = time.monotonic()
     for offset in range(0, len(rows), BATCH):
         batch = rows[offset : offset + BATCH]
-        vectors = quantize(embed(tokenizer, session, read_texts(conn, batch)))
+        # What `embed` gives the model, so that is what a vector is kept under.
+        texts = [normalize(text) for text in read_texts(conn, batch)]
+        vectors = {} if args.rebuild else cache.get(texts)
+        missing = [text for text in dict.fromkeys(texts) if text not in vectors]
+        reused += len(texts) - len(missing)
+        if missing:
+            model = model or load_model()
+            made = {text: vector.tobytes()
+                    for text, vector in zip(missing, quantize(embed(*model, missing)))}
+            cache.put(made)
+            vectors.update(made)
 
         conn.executemany(
             "INSERT OR REPLACE INTO chunk_embeddings (chunk_id, vector) VALUES (?, ?)",
-            [(cid, vec.tobytes()) for cid, vec in zip(batch, vectors)],
+            [(cid, vectors[text]) for cid, text in zip(batch, texts)],
         )
         conn.executemany(
             'INSERT OR REPLACE INTO search_embedding_inputs VALUES (?, ?, ?)',
@@ -197,6 +217,10 @@ def main():
             conn.commit()
 
     conn.commit()
+    if rows:
+        cache.close()
+    if reused:
+        print(f"  {reused} of them were computed before and kept")
     if rows or removed_inputs or args.rebuild:
         conn.execute("VACUUM")
 
