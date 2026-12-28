@@ -52,7 +52,7 @@ struct SourceReaderView: View {
         self.title = title
         self.initialUnitID = initialUnitID
         self.find = find
-        _reader = State(initialValue: SourceReaderModel(sourceID: sourceID, title: title, initialUnitID: initialUnitID))
+        _reader = State(initialValue: SourceReaderModel(sourceID: sourceID, initialUnitID: initialUnitID))
     }
 
     var body: some View {

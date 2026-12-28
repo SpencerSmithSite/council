@@ -151,12 +151,6 @@ async function mergeInto(db: D1Database, from: string, to: string) {
  */
 export function deleteUserStatements(db: D1Database, userId: string): D1PreparedStatement[] {
   return [
-    db.prepare("UPDATE subscriptions SET user_id = NULL WHERE user_id = ?").bind(userId),
-    db.prepare("DELETE FROM sync_items WHERE user_id = ?").bind(userId),
-    db.prepare("DELETE FROM sync_counters WHERE user_id = ?").bind(userId),
-    db.prepare("DELETE FROM ai_usage WHERE user_id = ?").bind(userId),
-    db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId),
-    db.prepare("DELETE FROM identities WHERE user_id = ?").bind(userId),
     db.prepare("DELETE FROM users WHERE id = ?").bind(userId),
   ];
 }

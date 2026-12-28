@@ -4,7 +4,6 @@
 // there are replayed by PackGoldenTests.swift and by the Flutter app's
 // test/pack_golden_test.dart, and both must end with the same database.
 
-import CryptoKit
 import Foundation
 import GRDB
 
@@ -372,13 +371,7 @@ public final class PackService: Sendable {
     /// The hash is over the compressed bytes, as published. The manifest's
     /// `bytes` is not checked; the hash already covers it.
     private func verify(_ fragment: PackFragment, archive: URL) throws {
-        let handle = try FileHandle(forReadingFrom: archive)
-        defer { try? handle.close() }
-        var hasher = SHA256()
-        while let chunk = try handle.read(upToCount: 256 * 1024), !chunk.isEmpty {
-            hasher.update(data: chunk)
-        }
-        let digest = hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        let digest = try UpdateService.sha256(of: archive)
         guard digest == fragment.sha256 else { throw PackError.checksumMismatch }
     }
 

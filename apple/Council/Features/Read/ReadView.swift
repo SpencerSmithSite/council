@@ -172,7 +172,8 @@ struct ReadView: View {
                 // inside it. Left out where it would only repeat that name.
                 if branch.showsHeader {
                     Section {} header: {
-                        BranchHeader(title: branch.name)
+                        // Spacing sets this above the tradition names.
+                        QuietLabel(verbatim: branch.name).quietListHeader()
                     }
                 }
                 ForEach(branch.traditions) { tradition in
@@ -432,7 +433,6 @@ struct ReadView: View {
         model.shelf.setStarred(next)
     }
 
-    /// Collapse everything, or expand everything if it is all collapsed.
     private func toggleCollapseAll() {
         let next = allCollapsed ? [] : traditionNames
         collapsed = next
@@ -558,18 +558,6 @@ private struct ShelfSectionHeader: View {
 }
 
 /// The name of a branch of the church, over the traditions inside it: the
-/// Quiet design's spaced capitals in the secondary ink, as in Flutter. It
-/// outranks the serif tradition names below it by standing apart, not by
-/// colour or size.
-private struct BranchHeader: View {
-    let title: String
-
-    var body: some View {
-        QuietLabel(verbatim: title)
-            .quietListHeader()
-    }
-}
-
 /// The Pinned section with nothing in it: the instruction for the gesture
 /// that fills it.
 private struct PinnedPlaceholder: View {

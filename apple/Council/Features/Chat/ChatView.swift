@@ -679,8 +679,6 @@ private struct ProgressRow: View {
 /// several questions in a row and the text has to still be there for the
 /// third (Flutter's `_PassageBanner`). Three lines of it, since it is a
 /// reminder rather than the reading surface; Open shows it all.
-///
-/// On the palette's surface, not glass: it is body text.
 private struct PassageBanner: View {
     let passage: PinnedPassage
     let dismiss: () -> Void
@@ -725,19 +723,6 @@ private struct PassageBanner: View {
     }
 }
 
-extension CouncilPalette {
-    /// The card an answer and the pinned passage sit on. The palette's
-    /// surface, except in Default on the Mac, where the system's control
-    /// background is all but the window's own colour in dark mode and the
-    /// card vanished; there it is the system's own quaternary fill.
-    var chatCard: Color {
-        #if os(macOS)
-        isSystem ? Color(nsColor: .quaternarySystemFill) : surface
-        #else
-        surface
-        #endif
-    }
-}
 
 extension PinnedPassage {
     /// "Romans 8:28 · The Holy Bible", leaving out what's missing, and the

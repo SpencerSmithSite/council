@@ -510,12 +510,6 @@ public struct CloudBackend: InferenceBackend {
         return nil
     }
 
-    /// Dart's `_describeError`: the provider's own message when the body
-    /// carries one (`error.message`, or a top-level `message`), otherwise a
-    /// sentence for the status.
-    static func describeError(provider: CloudProvider, model: String, status: Int, body: String) -> String {
-        describeError(name: provider.label, model: model, status: status, body: body)
-    }
 
     static func describeError(name: String, model: String, status: Int, body: String) -> String {
         if let decoded = OrderedJSON.parse(body), decoded.isObject {

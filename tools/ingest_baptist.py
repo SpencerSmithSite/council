@@ -68,7 +68,6 @@ USER_AGENT = (
     "contact via github SpencerSmithSite/council)"
 )
 
-WIKISOURCE_PAGE = "1689 Baptist Confession of Faith"
 WIKISOURCE_API = (
     "https://en.wikisource.org/w/api.php?action=parse&page="
     "1689%20Baptist%20Confession%20of%20Faith&prop=wikitext&format=json"
@@ -196,8 +195,6 @@ def unfuse(stream, vocabulary):
     return repaired, fixed
 
 
-def shingles(stream, size=8):
-    return {tuple(stream[i:i + size]) for i in range(len(stream) - size + 1)}
 
 
 def parse_wikisource(body):

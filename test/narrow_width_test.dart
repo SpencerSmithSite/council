@@ -391,7 +391,7 @@ void main() {
   // ---- Browse -----------------------------------------------------------
 
   testWidgets('the library fits a 320 px phone', (tester) async {
-    await show(tester, const BrowseScreen(embedded: true));
+    await show(tester, const BrowseScreen());
 
     // The manifest resolved, so the rows carry the download sizes that are the
     // whole reason these labels are long.
@@ -399,22 +399,13 @@ void main() {
   });
 
   testWidgets('the library fits at the largest font size', (tester) async {
-    await show(tester, const BrowseScreen(embedded: true), textScale: 1.5);
+    await show(tester, const BrowseScreen(), textScale: 1.5);
 
     expect(find.textContaining('MB'), findsWidgets);
     // Every collection in the real catalogue, not just the handful above the
     // fold: a list only lays out what it paints, so the row with the longest
     // name in it is reached by scrolling or not at all.
     await scrollThrough(tester);
-  });
-
-  testWidgets('the pushed library fits at the largest font size',
-      (tester) async {
-    // Pushed rather than embedded: it paints its own background and carries a
-    // back button, so its top row is not the one tested above.
-    await show(tester, const BrowseScreen(), textScale: 1.5);
-
-    expect(find.textContaining('MB'), findsWidgets);
   });
 }
 

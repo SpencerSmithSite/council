@@ -17,14 +17,6 @@ class ChunkMatch {
     required this.charEnd,
     required this.score,
   });
-
-  ChunkMatch withScore(double newScore) => ChunkMatch(
-        chunkId: chunkId,
-        contentUnitId: contentUnitId,
-        charStart: charStart,
-        charEnd: charEnd,
-        score: newScore,
-      );
 }
 
 /// In-memory nearest-neighbour search over the precomputed chunk embeddings.

@@ -78,11 +78,7 @@ public enum HybridRanker {
             var counted = Set<Int>()
             for (i, id) in ranking.enumerated() where counted.insert(id).inserted {
                 let contribution = weight / (k + Double(i) + 1)
-                if let existing = scores[id] {
-                    scores[id] = existing + contribution
-                } else {
-                    scores[id] = contribution
-                }
+                scores[id, default: 0] += contribution
             }
         }
 
@@ -145,10 +141,7 @@ public enum HybridRanker {
         var perTradition: [Tradition: Int] = [:]
 
         for item in ranked {
-            if selected.count >= limit {
-                deferred.append(item)
-                continue
-            }
+            if selected.count >= limit { break }
 
             let source = sourceOf(item)
             let tradition = traditionOf(item)

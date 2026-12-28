@@ -40,7 +40,6 @@ dependencies:
   http: ^1.1.0
   
   # UI
-  cupertino_icons: ^1.0.6
   flutter_markdown: ^0.6.18
   
   # Utils
@@ -172,7 +171,6 @@ flutter:
     - assets/daily_catechism.json
     - assets/model/vocab.txt
     - assets/model/model_quantized.onnx
-    - assets/icon/icon.png
     # The mark on its tile, which BrandLoader draws on the splash and
     # onboarding. Undeclared, the loader showed only its glow.
     - assets/icon/tile.png

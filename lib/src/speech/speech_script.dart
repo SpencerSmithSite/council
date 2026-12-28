@@ -167,7 +167,7 @@ List<(int, int)> _clauses(String text, int s, int e) {
     for (final mark in const [';', ':', '—', ',']) {
       final at = text.lastIndexOf(mark, limit - 1);
       // Not so early that the piece is a word or two.
-      if (at > from + maxUtteranceLength ~/ 3 && at > cut) {
+      if (at > from + maxUtteranceLength ~/ 3) {
         cut = at + 1;
         break;
       }

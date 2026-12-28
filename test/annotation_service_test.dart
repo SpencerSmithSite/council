@@ -182,7 +182,6 @@ void main() {
       await annotations.createNote(body: 'kept');
       await annotations.deleteNote(note.id);
 
-      expect(await annotations.countNotes(), 1);
       expect((await annotations.allNotes()).single.body, 'kept');
     });
   });

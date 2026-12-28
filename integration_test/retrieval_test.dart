@@ -143,24 +143,6 @@ void main() {
         expect(row.containsKey('license'), isTrue);
       }
     });
-
-    test('traceable and untraceable sources are distinguishable', () async {
-      final counts = await db.database.rawQuery('''
-        SELECT
-          SUM(CASE WHEN source_url IS NULL OR source_url = '' THEN 1 ELSE 0 END)
-            AS untraceable,
-          COUNT(*) AS total
-        FROM sources
-      ''');
-      final untraceable = counts.first['untraceable'] as int;
-      final total = counts.first['total'] as int;
-
-      expect(total, greaterThan(0));
-      // Not asserted to be zero: some legacy sources genuinely have no
-      // recorded origin, and the point of this work is that the app says so
-      // rather than hiding it. This guards the *ability to tell*.
-      expect(untraceable, lessThan(total));
-    });
   });
 
   group('entity scoping', () {

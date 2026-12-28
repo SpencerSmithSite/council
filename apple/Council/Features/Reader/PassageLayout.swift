@@ -84,7 +84,6 @@ struct PassageRendering: Equatable {
         accent.withAlphaComponent(dark ? 0.32 : 0.20)
     }
 
-    /// The mark on a search's words (`FindMarks.colour`).
     var findColour: PlatformColor {
         FindMarks.colour(dark: dark)
     }

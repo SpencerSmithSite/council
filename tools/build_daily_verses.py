@@ -172,7 +172,6 @@ def build() -> str:
             if missing:
                 raise SystemExit(f"{ref}: verses {missing} not found")
             text = " ".join(lines[n] for n in range(first, last + 1))
-            book = m["book"]
             # "Psalms 23:1" reads as "Psalm 23:1" for a single psalm.
             shown = ref.replace("Psalms ", "Psalm ", 1)
             verses.append({

@@ -108,37 +108,6 @@ class OllamaService {
     }
   }
   
-  /// Generate a response (non-streaming)
-  Future<String> generate({
-    required String prompt,
-    String? system,
-    String? model,
-    double temperature = 0.7,
-    int? numPredict,
-  }) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/api/generate'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'model': model ?? defaultModel,
-        'prompt': prompt,
-        'system': system,
-        'stream': false,
-        'options': {
-          'temperature': temperature,
-          if (numPredict != null) 'num_predict': numPredict,
-        },
-      }),
-    );
-    
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      return data['response'] as String;
-    } else {
-      throw OllamaException('Failed to generate: ${response.statusCode}');
-    }
-  }
-  
   /// Generate a response with streaming (for real-time display)
   Stream<String> generateStream({
     required String prompt,
@@ -209,50 +178,6 @@ class OllamaService {
     }
   }
   
-  /// Generate with context (RAG-style)
-  Future<GenerateResult> generateWithContext({
-    required String query,
-    required List<ContextPassage> passages,
-    String? model,
-    double temperature = 0.7,
-  }) async {
-    // Build system prompt
-    final systemPrompt = buildSystemPrompt();
-    
-    // Build context from passages
-    final contextBuilder = StringBuffer();
-    contextBuilder.writeln('Relevant sources:');
-    contextBuilder.writeln();
-    
-    for (int i = 0; i < passages.length; i++) {
-      final passage = passages[i];
-      contextBuilder.writeln('[${i + 1}] ${passage.source}');
-      contextBuilder.writeln(passage.contextContent);
-      contextBuilder.writeln();
-    }
-    
-    // Build full prompt
-    final fullPrompt = '''
-$contextBuilder
-
-User question: $query
-
-Please answer the question using the provided sources. Include citations like [1], [2], etc. when referencing specific sources.
-''';
-    
-    final response = await generate(
-      prompt: fullPrompt,
-      system: systemPrompt,
-      model: model,
-      temperature: temperature,
-    );
-    
-    return GenerateResult(
-      response: response,
-      sources: passages.map((p) => p.source).toList(),
-    );
-  }
-  
   /// The system prompt every backend is given, through [ChatPrompt].
   ///
   /// It holds the model to the sources it is handed. An earlier wording asked
@@ -278,73 +203,7 @@ Guidelines:
 - Present the traditions in the sources fairly, and keep what a source says apart from your own summary of it.
 - Keep the answer focused on the question.''';
   }
-  
-  /// Check model availability and pull if needed
-  Future<bool> ensureModelAvailable(String modelName) async {
-    final models = await getModels();
-    
-    if (models.any((m) => m.startsWith(modelName))) {
-      return true;
-    }
-    
-    // Try to pull the model
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/api/pull'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'name': modelName}),
-      );
-      
-      return response.statusCode == 200;
-    } catch (e) {
-      return false;
-    }
-  }
 }
-
-class ContextPassage {
-  /// Per-passage character budget for RAG context.
-  ///
-  /// Passage lengths are wildly uneven — most are a few hundred characters but
-  /// the longest single unit is ~83 KB, which would blow a local model's
-  /// context window on its own.
-  static const int maxContextChars = 1500;
-
-  final String source;
-  final String content;
-  final String? tradition;
-  final String? date;
-
-  ContextPassage({
-    required this.source,
-    required this.content,
-    this.tradition,
-    this.date,
-  });
-
-  /// [content] trimmed to [maxContextChars], cut at a word boundary so the
-  /// model doesn't receive a truncated word.
-  String get contextContent {
-    if (content.length <= maxContextChars) return content;
-
-    final clipped = content.substring(0, maxContextChars);
-    final lastSpace = clipped.lastIndexOf(RegExp(r'\s'));
-    final cut = lastSpace > maxContextChars ~/ 2 ? lastSpace : maxContextChars;
-
-    return '${content.substring(0, cut).trimRight()}… [passage truncated]';
-  }
-}
-
-class GenerateResult {
-  final String response;
-  final List<String> sources;
-  
-  GenerateResult({
-    required this.response,
-    required this.sources,
-  });
-}
-
 class OllamaException implements Exception {
   final String message;
   

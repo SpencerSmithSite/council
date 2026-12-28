@@ -55,7 +55,9 @@ struct ContentDetailView: View {
                     // which sends what.
                     if selection.isEmpty {
                         ToolbarItem(placement: .primaryAction) {
-                            ShareLink(item: shareText(section.unit),
+                            // The share sheet also offers Copy.
+                            ShareLink(item: PassageCitation.sharedPassage(
+                                title: section.unit.title, content: section.unit.content, sourceTitle: section.unit.sourceTitle),
                                       subject: Text(nonEmpty(section.unit.title) ?? "From Council")) {
                                 Label("Share Passage", systemImage: "square.and.arrow.up")
                             }
@@ -227,12 +229,6 @@ struct ContentDetailView: View {
                                             title: unit.title ?? "Untitled",
                                             source: unit.sourceTitle ?? "Unknown Source",
                                             preview: BookmarkPreview.text(unit.content))
-    }
-
-    /// Flutter's `_shareContent` copies this to the clipboard; here it goes
-    /// to the share sheet, which has Copy among its actions.
-    private func shareText(_ unit: ContentUnitRow) -> String {
-        PassageCitation.sharedPassage(title: unit.title, content: unit.content, sourceTitle: unit.sourceTitle)
     }
 
     @concurrent

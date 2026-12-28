@@ -19,12 +19,3 @@ DELETE FROM sources WHERE id = 2;
 INSERT INTO sources VALUES (6, 2, 2, 'Golden Beta Letters', 'golden-beta-letters', 'Golden Author Beta', '1655', 0, 'en', 'en', NULL, 'public domain', 1, 'Fixture: f-beta, written onto ids build 1 gave the core.', '2026-03-01 00:00:00');
 INSERT INTO content_units VALUES (201, 6, 'letter', 1, 'Letter 1', 'Beta letter text: reusing an id the core already holds.', NULL, 1, '2026-03-01 00:00:00', 'primary_text');
 INSERT INTO content_units VALUES (202, 6, 'letter', 2, 'Letter 2', 'Beta letter text: a second reused id.', NULL, 2, '2026-03-01 00:00:00', 'primary_text');
-
-INSERT INTO content_chunks
-  SELECT id * 1000 + 1, id, 1, 0, length(content) FROM content_units
-  WHERE id NOT IN (SELECT content_unit_id FROM content_chunks);
-INSERT INTO chunk_embeddings
-  SELECT id, unhex(replace(printf('%96s', ''), ' ', printf('%08X', id)))
-  FROM content_chunks WHERE id NOT IN (SELECT chunk_id FROM chunk_embeddings);
-
-INSERT INTO content_fts(content_fts) VALUES('rebuild');

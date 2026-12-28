@@ -28,6 +28,8 @@ import sys
 import time
 from pathlib import Path
 
+from ingest_gutenberg import split_oversized
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "trent"
 UNITS = ROOT / "tools" / "data" / "trent_units.json"
@@ -70,7 +72,6 @@ SESSION_TOPICS = {
     "TWENTY-FIFTH": "On Purgatory and the Veneration of Saints",
 }
 
-MAX_UNIT_CHARS = 9000
 
 
 def fetch():
@@ -107,30 +108,6 @@ def normalise(block):
     paragraphs = [re.sub(r"\s+", " ", p).strip()
                   for p in re.split(r"\n\s*\n", text)]
     return "\n\n".join(p for p in paragraphs if len(p) > 1).strip()
-
-
-def split_oversized(units):
-    result = []
-    for unit in units:
-        if len(unit["content"]) <= MAX_UNIT_CHARS:
-            result.append(unit)
-            continue
-        parts, chunk, size = [], [], 0
-        for para in unit["content"].split("\n\n"):
-            chunk.append(para)
-            size += len(para)
-            if size >= MAX_UNIT_CHARS * 0.6:
-                parts.append("\n\n".join(chunk))
-                chunk, size = [], 0
-        if chunk:
-            parts.append("\n\n".join(chunk))
-        for i, part in enumerate(parts, 1):
-            result.append({
-                "number": unit["number"],
-                "title": f"{unit['title']} ({i} of {len(parts)})",
-                "content": part,
-            })
-    return result
 
 
 def parse():

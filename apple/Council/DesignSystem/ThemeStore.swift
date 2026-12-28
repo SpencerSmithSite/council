@@ -120,11 +120,6 @@ final class ThemeStore {
         scheme == .dark ? dark : light
     }
 
-    /// The derived CouncilCore palette. Always set now that every theme has
-    /// fixed colours; optional for the views that still handle the system look.
-    func resolvedPalette(for scheme: ColorScheme) -> ResolvedPalette? {
-        palette(for: scheme).resolved
-    }
 
     /// How the window and the page over it are painted.
     var backdrop: CouncilWindowBackdrop {

@@ -281,7 +281,6 @@ class SupertonicSynthesizer {
       (r >= 0x1F300 && r <= 0x1F5FF) ||
       (r >= 0x1F680 && r <= 0x1F6FF) ||
       (r >= 0x1F700 && r <= 0x1F7FF) ||
-      (r >= 0x1F780 && r <= 0x1F7FF) ||
       (r >= 0x1F800 && r <= 0x1F8FF) ||
       (r >= 0x1F900 && r <= 0x1F9FF) ||
       (r >= 0x1FA00 && r <= 0x1FA6F) ||
@@ -422,7 +421,6 @@ class SupertonicWorker {
             job[2] as String,
             job[3] as String,
             job[4] as double,
-            isCancelled: () => cancelled.contains(id),
           );
           reply.send([
             'done',
@@ -430,9 +428,6 @@ class SupertonicWorker {
             TransferableTypedData.fromList([samples]),
             synthesizer!.sampleRate,
           ]);
-        } on _Cancelled {
-          cancelled.remove(id);
-          reply.send(['cancelled', id]);
         } catch (e) {
           reply.send(['failed', id, e.toString()]);
         }

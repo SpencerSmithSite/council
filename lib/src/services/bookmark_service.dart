@@ -37,7 +37,6 @@ class BookmarkService {
     return bookmarks;
   }
   
-  /// Add a bookmark
   Future<void> addBookmark({
     required int contentId,
     required String title,
@@ -46,7 +45,6 @@ class BookmarkService {
   }) async {
     final bookmarks = await getBookmarks();
     
-    // Check if already bookmarked
     if (bookmarks.any((b) => b.contentId == contentId)) {
       return; // Already bookmarked
     }
@@ -62,14 +60,12 @@ class BookmarkService {
     await _saveBookmarks(bookmarks);
   }
   
-  /// Remove a bookmark
   Future<void> removeBookmark(int contentId) async {
     final bookmarks = await getBookmarks();
     bookmarks.removeWhere((b) => b.contentId == contentId);
     await _saveBookmarks(bookmarks);
   }
   
-  /// Toggle bookmark status
   Future<bool> toggleBookmark({
     required int contentId,
     required String title,
@@ -91,19 +87,12 @@ class BookmarkService {
     }
   }
   
-  /// Check if content is bookmarked
   Future<bool> isBookmarked(int contentId) async {
     final bookmarks = await getBookmarks();
     return bookmarks.any((b) => b.contentId == contentId);
   }
   
-  /// Get bookmark count
-  Future<int> getBookmarkCount() async {
-    final bookmarks = await getBookmarks();
-    return bookmarks.length;
-  }
   
-  /// Save bookmarks to preferences
   Future<void> _saveBookmarks(List<Bookmark> bookmarks) async {
     final prefs = await _prefs;
     final json = jsonEncode(bookmarks.map((b) => b.toJson()).toList());

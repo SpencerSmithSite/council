@@ -370,16 +370,9 @@ class _OllamaSettingsState extends State<_OllamaSettings> {
     });
   }
 
-  /// Guidance for the host field, which differs by platform for a reason the
-  /// user cannot be expected to infer.
-  ///
-  String get _hostHelp =>
-      'e.g. http://localhost:11434, or a machine on your network or VPN.';
-
   @override
   Widget build(BuildContext context) {
     final inference = context.watch<InferenceProvider>();
-    final scheme = Theme.of(context).colorScheme;
     final models = _models;
 
     return Padding(
@@ -391,7 +384,8 @@ class _OllamaSettingsState extends State<_OllamaSettings> {
             controller: _host,
             decoration: InputDecoration(
               labelText: 'Host',
-              helperText: _hostHelp,
+              helperText:
+                  'e.g. http://localhost:11434, or a machine on your network or VPN.',
               helperMaxLines: 4,
               border: const OutlineInputBorder(),
             ),
@@ -453,28 +447,8 @@ class _OllamaSettingsState extends State<_OllamaSettings> {
                 : const Text('Test Connection + Pull models'),
           ),
 
-          if (_testMessage != null) ...[
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  _testOk ? Icons.check_circle : Icons.error_outline,
-                  size: 18,
-                  color: _testOk ? scheme.primary : scheme.error,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    _testMessage!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: _testOk ? scheme.onSurface : scheme.error,
-                        ),
-                  ),
-                ),
-              ],
-            ),
-          ],
+          if (_testMessage != null)
+            _ConnectionFeedback(message: _testMessage!, ok: _testOk),
         ],
       ),
     );
@@ -669,7 +643,6 @@ class _CloudSettingsState extends State<_CloudSettings> {
   }
 
   Widget _customModel(BuildContext context, InferenceProvider inference) {
-    final scheme = Theme.of(context).colorScheme;
     final models = _models;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -731,28 +704,8 @@ class _CloudSettingsState extends State<_CloudSettings> {
                   ? 'Test connection + Load models'
                   : 'Refresh models'),
         ),
-        if (_testMessage != null) ...[
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                _testOk ? Icons.check_circle : Icons.error_outline,
-                size: 18,
-                color: _testOk ? scheme.primary : scheme.error,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  _testMessage!,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: _testOk ? scheme.onSurface : scheme.error,
-                      ),
-                ),
-              ),
-            ],
-          ),
-        ],
+        if (_testMessage != null)
+          _ConnectionFeedback(message: _testMessage!, ok: _testOk),
       ],
     );
   }
@@ -1589,6 +1542,36 @@ class _LocalModelUnavailableState extends State<_LocalModelUnavailable> {
             Text(_error!,
                 style: text.bodySmall?.copyWith(color: scheme.error)),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ConnectionFeedback extends StatelessWidget {
+  const _ConnectionFeedback({required this.message, required this.ok});
+
+  final String message;
+  final bool ok;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(ok ? Icons.check_circle : Icons.error_outline,
+              size: 18, color: ok ? scheme.primary : scheme.error),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(message,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: ok ? scheme.onSurface : scheme.error,
+                )),
+          ),
         ],
       ),
     );

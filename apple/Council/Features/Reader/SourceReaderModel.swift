@@ -31,7 +31,6 @@ final class SourceReaderModel {
     }
 
     let sourceID: Int
-    let title: String
     /// The work's author, for reading history; nil until loaded, or if it has none.
     private(set) var author: String?
     let initialUnitID: Int?
@@ -65,9 +64,8 @@ final class SourceReaderModel {
     /// sections it hasn't laid out stays close to the truth.
     static let placeholderHeight: CGFloat = 900
 
-    init(sourceID: Int, title: String, initialUnitID: Int?) {
+    init(sourceID: Int, initialUnitID: Int?) {
         self.sourceID = sourceID
-        self.title = title
         self.initialUnitID = initialUnitID
     }
 

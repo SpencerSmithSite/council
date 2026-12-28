@@ -448,10 +448,6 @@ class _ReadScreenState extends State<ReadScreen> {
 
 /// A copy of this set with [value] removed if present and added if not.
 ///
-/// A copy rather than a mutation because the shelf's state fields are compared
-/// by identity when Flutter decides what to rebuild; mutating the existing set
-/// in place would leave the field pointing at the same object and the change
-/// could be missed.
 extension _Toggle<T> on Set<T> {
   Set<T> toggled(T value) {
     final next = Set<T>.of(this);

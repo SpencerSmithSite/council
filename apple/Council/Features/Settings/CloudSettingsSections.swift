@@ -341,8 +341,6 @@ struct CloudSettingsSections: View {
         } header: {
             Text("API Key")
         } footer: {
-            // Only the instruction: where the key is kept went with the
-            // other explanatory footers.
             if isCustom {
                 Text("Leave it empty if your service doesn’t need one.")
                     .foregroundStyle(palette.secondaryLabel)

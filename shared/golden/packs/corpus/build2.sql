@@ -25,12 +25,3 @@ INSERT INTO content_units VALUES (502, 5, 'question', 2, 'Question 2', 'Beta cat
 
 INSERT INTO content_tags VALUES (501, 3);
 INSERT INTO content_tags VALUES (502, 3);
-
-INSERT INTO content_chunks
-  SELECT id * 1000 + 1, id, 1, 0, length(content) FROM content_units
-  WHERE id NOT IN (SELECT content_unit_id FROM content_chunks);
-INSERT INTO chunk_embeddings
-  SELECT id, unhex(replace(printf('%96s', ''), ' ', printf('%08X', id)))
-  FROM content_chunks WHERE id NOT IN (SELECT chunk_id FROM chunk_embeddings);
-
-INSERT INTO content_fts(content_fts) VALUES('rebuild');

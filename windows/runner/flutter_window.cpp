@@ -43,9 +43,7 @@ bool FlutterWindow::OnCreate() {
 
 void FlutterWindow::OnDestroy() {
   backdrop_ = nullptr;
-  if (flutter_controller_) {
-    flutter_controller_ = nullptr;
-  }
+  flutter_controller_ = nullptr;
 
   Win32Window::OnDestroy();
 }

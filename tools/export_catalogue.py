@@ -108,8 +108,6 @@ def parse_notes(notes):
             parsed["edition"] = re.sub(r"\s+,", ",", part)
         elif part.startswith("Public-domain translation,"):
             parsed["rights"] = parsed["rights"] or part
-        elif part.startswith("From "):
-            parsed["extra"].append(part)
         else:
             parsed["extra"].append(part)
     return parsed

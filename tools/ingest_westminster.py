@@ -61,7 +61,6 @@ USER_AGENT = (
     "contact via github SpencerSmithSite/council)"
 )
 
-PAGE = "Confession of Faith Ratification Act 1690"
 API = ("https://en.wikisource.org/w/api.php?action=parse&page="
        "Confession%20of%20Faith%20Ratification%20Act%201690"
        "&prop=wikitext&format=json")

@@ -21,11 +21,6 @@ struct UpdateSheet: View {
     private var updates: UpdateModel { model.updates }
     private var flow: UpdateFlow { updates.flow }
 
-    /// The scrolling part's natural height and the buttons', for the sheet's
-    /// fitted detent.
-    @State private var bodyHeight: CGFloat = 240
-    @State private var actionsHeight: CGFloat = 80
-    private var fittedHeight: CGFloat { bodyHeight + actionsHeight + 24 }
 
     var body: some View {
         Group {
@@ -38,13 +33,7 @@ struct UpdateSheet: View {
             }
         }
         .councilScreenBackground()
-        #if os(iOS)
-        // As tall as what it says (measured below), never half a screen of
-        // nothing; pull it up for long notes.
-        .presentationDetents([.height(fittedHeight), .large])
-        #else
         .frame(width: 440)
-        #endif
     }
 
     private func content(_ release: PlatformRelease) -> some View {
@@ -61,13 +50,11 @@ struct UpdateSheet: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(24)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bodyHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
             actions(release)
                 .padding([.horizontal, .bottom], 24)
                 .padding(.top, 8)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionsHeight = $0 }
         }
     }
 

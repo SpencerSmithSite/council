@@ -24,7 +24,6 @@ void main() {
     expect(settings.themeMode, ThemeMode.system);
     expect(settings.fontScale, 1.0);
     expect(settings.showCitations, isTrue);
-    expect(settings.isLoaded, isTrue);
   });
 
   test('persists and reloads mode and named theme independently', () async {

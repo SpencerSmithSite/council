@@ -15,16 +15,7 @@ import '../services/packs/pack_provider.dart';
 /// material that makes the app useful before anything has been downloaded.
 /// Everything else is chosen.
 class BrowseScreen extends StatefulWidget {
-  /// True when hosted inside the main tab shell, which already paints the
-  /// background and floats the menu and settings bubbles over the content.
-  ///
-  /// False when the screen is pushed as its own route — from Settings' "Manage
-  /// content" or from the Read tab. A pushed route has none of that chrome, so
-  /// it must paint its own themed background (a transparent scaffold otherwise
-  /// shows through to black) and offer a back button of its own.
-  final bool embedded;
-
-  const BrowseScreen({super.key, this.embedded = false});
+  const BrowseScreen({super.key});
 
   @override
   State<BrowseScreen> createState() => _BrowseScreenState();
@@ -137,11 +128,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
             ),
       );
 
-    // As a tab, the shell paints the background and the chrome; the screen stays
-    // transparent. As a pushed route it owns both — a themed background and a
-    // floating back button in the top-left corner.
     return Scaffold(
-      backgroundColor: widget.embedded ? Colors.transparent : null,
       // The search capsule floats over the shelf; the packs pass behind it.
       extendBody: true,
       bottomNavigationBar: FloatingComposer(
@@ -154,22 +141,20 @@ class _BrowseScreenState extends State<BrowseScreen> {
           setState(() {});
         },
       ),
-      body: widget.embedded
-          ? content
-          : Stack(
-              children: [
-                Positioned.fill(child: content),
-                Positioned(
-                  top: top + 8,
-                  left: ChromeMetrics.edgeInset,
-                  child: FloatingBubble(
-                    icon: AppIcons.back,
-                    tooltip: 'Back',
-                    onTap: () => Navigator.of(context).maybePop(),
-                  ),
-                ),
-              ],
+      body: Stack(
+        children: [
+          Positioned.fill(child: content),
+          Positioned(
+            top: top + 8,
+            left: ChromeMetrics.edgeInset,
+            child: FloatingBubble(
+              icon: AppIcons.back,
+              tooltip: 'Back',
+              onTap: () => Navigator.of(context).maybePop(),
             ),
+          ),
+        ],
+      ),
     );
   }
 }

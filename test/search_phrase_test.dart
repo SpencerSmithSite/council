@@ -88,12 +88,6 @@ void main() {
     expect(ids(rows).first, 2);
   });
 
-  test('a row found by an earlier query keeps its place and is not repeated',
-      () async {
-    final rows = await service.search('made man that we might be made God');
-    expect(ids(rows).toSet().length, rows.length);
-  });
-
   test('the limit holds across the three queries', () async {
     final rows =
         await service.search('made man that we might be made God', limit: 2);

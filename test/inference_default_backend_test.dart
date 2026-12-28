@@ -1,5 +1,3 @@
-import 'dart:ffi';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -55,18 +53,9 @@ void main() {
     final inference = InferenceProvider();
     await inference.load();
 
-    // True on every architecture these tests run on, macOS arm64 and the Linux
-    // x64 runner alike, so the third case — neither backend available and
-    // search-only standing — is asserted separately below.
+    // True on macOS arm64 and the Linux x64 runner.
     expect(LocalModelChoice.runsHere, isTrue);
     expect(inference.backendId, LocalModelBackend.backendId);
-  });
-
-  test('a device that can run neither stays on search only', () async {
-    // Nothing here can pose as a 32-bit phone, so this asserts the rule the
-    // opening choice is built on rather than the wiring: with no built-in model
-    // and no local engine there is nothing to lead with.
-    expect(LocalModelChoice.runsOn(Abi.androidArm), isFalse);
   });
 
   test('the opening choice survives the launch after onboarding', () async {

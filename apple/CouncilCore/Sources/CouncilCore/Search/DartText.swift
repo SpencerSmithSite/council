@@ -57,12 +57,9 @@ enum DartText {
     /// `String.trim()`.
     static func trimmed(_ text: String) -> String {
         let units = Array(text.utf16)
-        var start = 0
-        var end = units.count
-        while start < end && isTrimWhitespace(units[start]) { start += 1 }
-        while end > start && isTrimWhitespace(units[end - 1]) { end -= 1 }
-        if start == 0 && end == units.count { return text }
-        return String(decoding: units[start..<end], as: UTF16.self)
+        let range = trimmedBounds(units, 0..<units.count)
+        if range.count == units.count { return text }
+        return String(decoding: units[range], as: UTF16.self)
     }
 
     /// The part of `units[range]` that `String.trim()` keeps, as offsets into
@@ -144,7 +141,6 @@ struct OrderedSet<Element: Hashable>: Sequence {
     var count: Int { elements.count }
     var isEmpty: Bool { elements.isEmpty }
 
-    func contains(_ item: Element) -> Bool { members.contains(item) }
 
     /// Returns whether `item` was newly added, like Dart's `Set.add`.
     @discardableResult

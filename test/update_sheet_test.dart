@@ -70,7 +70,6 @@ void main() {
   /// can be looked at part-way through a download.
   ({UpdateProvider provider, StreamController<List<int>> body}) harness({
     String manifest = '',
-    List<int>? payload,
   }) {
     final body = StreamController<List<int>>();
     final client = MockClient.streaming((request, _) async {
@@ -79,7 +78,7 @@ void main() {
             Stream.value(utf8.encode(manifest)), 200);
       }
       return http.StreamedResponse(body.stream, 200,
-          contentLength: payload?.length ?? installer.length);
+          contentLength: installer.length);
     });
 
     final service = UpdateService(client: client)

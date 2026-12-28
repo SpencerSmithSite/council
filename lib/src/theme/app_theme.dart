@@ -162,10 +162,6 @@ ThemeData _build(AppPalette palette) {
         fontWeight: FontWeight.w600,
       ),
     ),
-    navigationBarTheme: const NavigationBarThemeData(
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-    ),
     // Cells: Material's filled card, flat, with a hairline edge.
     cardTheme: CardThemeData(
       color: scheme.surface,
@@ -183,7 +179,6 @@ ThemeData _build(AppPalette palette) {
         color: palette.secondaryLabel,
       ),
     ),
-    switchTheme: base.switchTheme,
     // A segmented / filled selection accent that stays on-brand across palettes.
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(

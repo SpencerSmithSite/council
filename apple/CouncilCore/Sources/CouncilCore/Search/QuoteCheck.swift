@@ -138,7 +138,6 @@ public enum QuoteCheck {
     public static let pastedLineWords = 6
 
     /// Characters that open or close a quotation, as Search reads them.
-    static let quoteMarks: Set<Unicode.Scalar> = ["\u{22}", "\u{201C}", "\u{201D}", "\u{201E}"]
 
     // Alignment scores. A word matched outweighs a word missing on either
     // side, so the alignment bridges a word or two left out; a different word
@@ -158,7 +157,7 @@ public enum QuoteCheck {
         var buffer = String.UnicodeScalarView()
         var inQuote = false
         for scalar in query.unicodeScalars {
-            if quoteMarks.contains(scalar) {
+            if QueryShaping.quoteMarks.contains(scalar) {
                 if inQuote { quoted.append(DartText.trimmed(String(buffer))) }
                 buffer = String.UnicodeScalarView()
                 inQuote.toggle()
@@ -173,7 +172,7 @@ public enum QuoteCheck {
     /// Whether `query` puts a quotation in quote marks: a reader asking
     /// whether these words are real, not searching a topic.
     public static func isQuoted(_ query: String) -> Bool {
-        let marks = query.unicodeScalars.filter { quoteMarks.contains($0) }.count
+        let marks = query.unicodeScalars.filter { QueryShaping.quoteMarks.contains($0) }.count
         return marks >= 2 && !quotations(query).isEmpty
     }
 
@@ -196,7 +195,7 @@ public enum QuoteCheck {
         var out = String.UnicodeScalarView()
         var inQuote = false
         for scalar in query.unicodeScalars {
-            if quoteMarks.contains(scalar) {
+            if QueryShaping.quoteMarks.contains(scalar) {
                 inQuote.toggle()
                 out.append(" ")
             } else if !inQuote {
@@ -482,7 +481,6 @@ public enum QuoteCheck {
             swap(&qStart, &prevQStart)
             swap(&pStart, &prevPStart)
         }
-        guard best > 0 else { return .nothing }
 
         // Quote words before the alignment began or after it ended are
         // missing too.

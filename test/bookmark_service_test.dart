@@ -66,7 +66,6 @@ void main() {
   });
 
   test('an entry that is not an object at all is skipped', () async {
-    await store([good(1, 'Book I', '01')]);
     SharedPreferences.setMockInitialValues({
       'bookmarks': jsonEncode([good(1, 'Book I', '01'), 'not an object', 42]),
     });

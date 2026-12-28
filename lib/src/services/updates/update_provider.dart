@@ -76,9 +76,6 @@ class UpdateProvider extends ChangeNotifier {
     return (_received / _total).clamp(0.0, 1.0);
   }
 
-  int get receivedBytes => _received;
-  int get totalBytes => _total;
-
   /// True when this platform hands off to a store rather than installing.
   bool get goesToStore => _release?.delivery == ReleaseDelivery.store;
 

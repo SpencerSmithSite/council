@@ -85,19 +85,5 @@ extension DartText {
         text.utf16.starts(with: prefix.utf16)
     }
 
-    /// `String.trimLeft()`.
-    static func trimmedLeft(_ text: String) -> String {
-        let units = Array(text.utf16)
-        var start = 0
-        while start < units.count && isTrimWhitespace(units[start]) { start += 1 }
-        return start == 0 ? text : String(decoding: units[start...], as: UTF16.self)
-    }
 
-    /// `String.trimRight()`.
-    static func trimmedRight(_ text: String) -> String {
-        let units = Array(text.utf16)
-        var end = units.count
-        while end > 0 && isTrimWhitespace(units[end - 1]) { end -= 1 }
-        return end == units.count ? text : String(decoding: units[..<end], as: UTF16.self)
-    }
 }

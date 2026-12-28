@@ -158,11 +158,6 @@ def bigrams(text):
     return {f"{a} {b}" for a, b in zip(tokens, tokens[1:])}
 
 
-def containment(text, witness):
-    pairs = bigrams(text)
-    if not pairs:
-        return 0.0
-    return len(pairs & witness) / len(pairs)
 
 
 def witness_path(volume):
@@ -264,7 +259,8 @@ def parse():
         entry = entry_for(work_id)
         path = reformation.path_for(entry)
         text = path.read_bytes().decode("utf-8", errors="replace")
-        record, why = parse_work_provisionally(entry, text)
+        record, why = reformation.parse_work(
+            entry, text, rights_override="pending corroboration")
         if record is None:
             skipped.append((work_id, why))
             continue
@@ -348,11 +344,6 @@ def parse():
     UNITS.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
     print(f"\n-> {UNITS}")
 
-
-def parse_work_provisionally(entry, text):
-    """Segment a work with the rights question deferred to the score."""
-    return reformation.parse_work(
-        entry, text, rights_override="pending corroboration")
 
 
 def main():
