@@ -17,6 +17,12 @@ on:
     branches: [main]
   pull_request:
 
+# Stop older checks for the same PR. Give main, manual runs and reruns
+# their own groups so they cannot displace queued work.
+concurrency:
+  group: council-test-${{ github.event_name == 'pull_request' && github.run_attempt == 1 && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -26,29 +32,26 @@ env:
   FLUTTER_VERSION: "3.44.8"
 
 jobs:
-  test:
-    name: Analyse and test
+  # Nothing under apple/, backend/, docs/ or release-notes/, and no Markdown
+  # file at the top, is read by the Flutter analyser or a Flutter test. A pull
+  # request that touches only those skips the toolchain and the suite; the
+  # Python checks still run, since they read apple/. Every push to main runs
+  # everything. Decided here rather than with `paths-ignore`, because a required
+  # check that never starts blocks the merge for ever. If a Flutter test starts
+  # to read one of these, take it off the list.
+  scope:
+    name: Does this touch the Flutter app?
     runs-on: ubuntu-latest
-    # The suite takes well under a minute; anything approaching this is a hang,
-    # and a hung job holds a runner until GitHub's own six-hour ceiling.
-    timeout-minutes: 20
-
+    timeout-minutes: 5
+    outputs:
+      flutter: ${{ steps.scope.outputs.flutter }}
     steps:
       - uses: actions/checkout@v4
         with:
-          # The merge commit and its parents, so the step below can list what
+          # The merge commit and its parents, so the next step can list what
           # the pull request changes.
           fetch-depth: 2
-
-      # Nothing under apple/, backend/, docs/ or release-notes/, and no Markdown
-      # file at the top, is read by the Flutter analyser or a Flutter test. A
-      # pull request that touches only those skips the toolchain and the suite;
-      # the Python checks still run, since they read apple/. Every push to main
-      # runs everything. Skipped here, by step, rather than with `paths-ignore`,
-      # because a required check that never starts blocks the merge for ever.
-      # If a Flutter test starts to read one of these, take it off the list.
-      - name: Does this touch the Flutter app?
-        id: scope
+      - id: scope
         run: |
           flutter=true
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
@@ -60,10 +63,16 @@ jobs:
           fi
           echo "flutter=$flutter" | tee -a "$GITHUB_OUTPUT"
 
-      # The ingesters' own self-tests, first because they need nothing — no
-      # Flutter, no corpus, no network, stdlib and an in-memory database — so a
-      # failure here is worth knowing about before spending four minutes on a
-      # toolchain.
+  analyse:
+    name: Analyse Flutter and check corpus tools
+    needs: scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # The ingesters' self-tests need only the Python standard library.
       #
       # They cover the small functions that make judgements rather than crash:
       # whether a work is public domain, whether a block of text is a title
@@ -90,8 +99,16 @@ jobs:
       - name: Generated theme catalogue is current
         run: python3 tools/generate_themes.py --check
 
+      # Which King James verse each Bible's verse is. --audit compares every
+      # verse's words again, so a corrected or a new text can't leave the table
+      # pointing at the wrong verse.
+      - name: Verse numbers are current, and right
+        run: |
+          python3 tools/verse_numbers.py --check
+          python3 tools/verse_numbers.py --audit
+
       - uses: subosito/flutter-action@v2
-        if: steps.scope.outputs.flutter == 'true'
+        if: needs.scope.outputs.flutter == 'true'
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -103,22 +120,72 @@ jobs:
       # asset`, for a reason that has nothing to do with the change under test.
       # See the same step in release-desktop.yml.
       - name: Fetch the embedding model
-        if: steps.scope.outputs.flutter == 'true'
+        if: needs.scope.outputs.flutter == 'true'
         run: bash tools/fetch_model.sh
 
       # Fails when pubspec.yaml asks for something pubspec.lock doesn't have. The
       # Android and Windows jobs run on changes to the lock file alone, so a
       # dependency must not be able to change without it.
       - run: flutter pub get --enforce-lockfile
-        if: steps.scope.outputs.flutter == 'true'
+        if: needs.scope.outputs.flutter == 'true'
 
       # The whole package, integration_test included. It cannot run here — it
       # needs a device — but it can still be kept compiling, and code that is
       # never analysed is where the rot starts.
       - run: flutter analyze
-        if: steps.scope.outputs.flutter == 'true'
+        if: needs.scope.outputs.flutter == 'true'
+
+  flutter_tests:
+    name: Flutter tests (shard ${{ matrix.shard }})
+    needs: scope
+    if: needs.scope.outputs.flutter == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      # assets/model/model_quantized.onnx is gitignored but declared in
+      # pubspec.yaml, so a fresh checkout cannot build its asset bundle at all —
+      # every test that reads an asset fails on `No file or variants found for
+      # asset`, for a reason that has nothing to do with the change under test.
+      # See the same step in release-desktop.yml.
+      - name: Fetch the embedding model
+        run: bash tools/fetch_model.sh
+
+      - run: flutter pub get --enforce-lockfile
 
       # One test process per core. Left alone the runner uses half of them, and
       # much of the suite is screens waiting for a query, not work.
-      - run: flutter test --concurrency=4
-        if: steps.scope.outputs.flutter == 'true'
+      - run: flutter test --concurrency=4 --total-shards 3 --shard-index "$SHARD"
+        env:
+          SHARD: ${{ matrix.shard }}
+
+  test:
+    # Keep the required check stable and fail it if any lane fails, or skips
+    # when `scope` didn't say the suite could be skipped.
+    name: Analyse and test
+    needs: [scope, analyse, flutter_tests]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require all checks to pass
+        env:
+          ANALYSE_RESULT: ${{ needs.analyse.result }}
+          TEST_RESULT: ${{ needs.flutter_tests.result }}
+          TEST_EXPECTED: ${{ needs.scope.outputs.flutter == 'false' && 'skipped' || 'success' }}
+        run: |
+          if [[ "$ANALYSE_RESULT" != success || "$TEST_RESULT" != "$TEST_EXPECTED" ]]; then
+            echo "::error::Analysis and corpus tools: $ANALYSE_RESULT. Flutter test shards: $TEST_RESULT."
+            exit 1
+          fi

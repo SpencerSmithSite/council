@@ -325,7 +325,7 @@ def main():
     total = conn.execute("SELECT COUNT(*) FROM sources").fetchone()[0]
     print(f"removed {len(doomed)}; {left} of {total} sources still lack "
           f"provenance")
-    print("now re-run: build_chunks.py --write && build_embeddings.py --write")
+    print("now re-run: build_chunks.py --write && build_embeddings.py --incremental --write")
 
 
 if __name__ == "__main__":

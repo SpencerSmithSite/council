@@ -15,7 +15,8 @@ Vectors are L2-normalized then quantized to int8, which makes cosine similarity
 a plain dot product and costs 384 bytes per chunk instead of 1,536.
 
     python3 tools/build_embeddings.py            # report
-    python3 tools/build_embeddings.py --write    # compute and store
+    python3 tools/build_embeddings.py --incremental --write  # update the corpus
+    python3 tools/build_embeddings.py --rebuild --write      # replace all vectors
 """
 
 import argparse
@@ -96,9 +97,19 @@ def main():
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--limit", type=int,
                         help="only process N chunks, leaving the other vectors as they are")
-    parser.add_argument("--incremental", action="store_true",
-                        help="embed missing vectors and changed spelling-normalised inputs")
+    strategy = parser.add_mutually_exclusive_group()
+    strategy.add_argument("--incremental", action="store_true",
+                          help="embed missing vectors and changed spelling-normalised inputs")
+    strategy.add_argument("--rebuild", action="store_true",
+                          help="recompute all vectors, replacing the existing index")
     args = parser.parse_args()
+    if args.rebuild and args.limit is not None:
+        parser.error("--rebuild cannot be combined with --limit")
+    if args.limit is not None and args.limit < 1:
+        parser.error("--limit must be at least 1")
+    if args.write and not (args.incremental or args.rebuild or args.limit):
+        parser.error("--write requires --incremental for a corpus update, "
+                     "or --rebuild to recompute every vector")
 
     mode = "" if args.write else "?mode=ro"
     conn = sqlite3.connect(f"file:{args.db}{mode}", uri=True)
@@ -139,13 +150,16 @@ def main():
           f"-> {len(rows) * DIMS / 1048576:.1f} MB")
 
     if not args.write:
-        print("\ndry run — pass --write to compute and store")
+        print("\ndry run — use --incremental --write to update, or --rebuild --write to replace every vector")
         return
 
-    tokenizer, session = load_model()
+    if rows:
+        tokenizer, session = load_model()
     conn.executescript(SCHEMA)
-    conn.execute('DELETE FROM search_embedding_inputs WHERE chunk_id NOT IN (SELECT id FROM content_chunks)')
-    if not args.incremental and not args.limit:
+    removed_inputs = conn.execute(
+        'DELETE FROM search_embedding_inputs WHERE chunk_id NOT IN (SELECT id FROM content_chunks)'
+    ).rowcount
+    if args.rebuild:
         conn.execute("DELETE FROM chunk_embeddings")
         conn.execute("DELETE FROM search_embedding_inputs")
 
@@ -172,7 +186,8 @@ def main():
             conn.commit()
 
     conn.commit()
-    conn.execute("VACUUM")
+    if rows or removed_inputs or args.rebuild:
+        conn.execute("VACUUM")
 
     stored = conn.execute("SELECT count(*) FROM chunk_embeddings").fetchone()[0]
     print(f"stored {stored} embeddings in {(time.monotonic() - started) / 60:.1f} min")
