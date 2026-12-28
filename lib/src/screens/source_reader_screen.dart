@@ -13,6 +13,7 @@ import '../services/reading_log.dart';
 import '../services/reading_plans.dart';
 import '../services/reading_widgets.dart';
 import '../services/recent_reading.dart';
+import '../services/verse_numbers.dart';
 import '../speech/read_aloud_player.dart';
 import '../speech/speech_voice.dart';
 import '../theme/floating_insets.dart';
@@ -116,8 +117,8 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   /// following it (still on that section) when it moves on to the next.
   int? _lastSpokenUnit;
 
-  /// Whether this is a Bible the verse sheet can answer for.
-  bool _kjvNumbered = false;
+  /// How this Bible numbers its verses; null where the verse sheet can't answer.
+  VerseNumbers? _verseNumbers;
 
   @override
   void initState() {
@@ -207,8 +208,8 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
       WHERE source_id = ? ORDER BY sequence
     ''', [widget.sourceId]);
     // None of these is the text, which can be read without them.
-    final kjvNumbered =
-        await _orElse(() => db.isKjvNumbered(widget.sourceId), false);
+    final verseNumbers = await _orElse<VerseNumbers?>(
+        () => db.verseNumbers(widget.sourceId), null);
     final plans =
         await _orElse(() => ReadingPlanStore().load(), const <ReadingPlan>[]);
     final mcheyne = plans.any((p) => p.schedule != null)
@@ -217,7 +218,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     if (!mounted) return;
     setState(() {
       _sections = sections;
-      _kjvNumbered = kjvNumbered;
+      _verseNumbers = verseNumbers;
       _mcheyne = mcheyne;
       _plans = [
         for (final p in plans)
@@ -553,7 +554,8 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                                       _current?['id'] == widget.initialUnitId
                                   ? widget.initialVerses
                                   : null,
-                              onStudyVerse: _kjvNumbered ? _studyVerse : null,
+                              onStudyVerse:
+                                  _verseNumbers == null ? null : _studyVerse,
                               // Clear of the pager floating below. The
                               // selection toolbar is an overlay entry, so it
                               // measures from the true screen edge — hence the
@@ -598,10 +600,12 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
 
   Future<void> _studyVerse(int number, String words) async {
     final verse = VerseKey.of(_current?['title'] as String?, number);
-    if (verse == null) return;
+    final numbers = _verseNumbers;
+    if (verse == null || numbers == null) return;
     await showVerseSheet(
       context,
       verse: verse,
+      numbers: numbers,
       words: words,
       bible: (id: widget.sourceId, title: widget.title),
     );

@@ -190,7 +190,7 @@ def main():
     chars = conn.execute("SELECT sum(length(content)) FROM content_units").fetchone()[0]
     print(f"replaced {len(changed)} works")
     print(f"corpus now: {sources} sources, {units} units, {chars / 1e6:.1f} M chars")
-    print("now re-run: build_chunks.py --write && build_embeddings.py --write")
+    print("now re-run: build_chunks.py --write && build_embeddings.py --incremental --write")
     conn.close()
 
 

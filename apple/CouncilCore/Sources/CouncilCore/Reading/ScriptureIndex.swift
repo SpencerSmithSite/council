@@ -7,7 +7,8 @@
 import Foundation
 import GRDB
 
-/// One verse, as the index counts them.
+/// One verse: of the King James Version where the index counts them, or of the
+/// Bible being read, whose numbers `VerseNumbers` turns into those.
 public struct VerseKey: Sendable, Hashable {
     /// 1 to 66, in the King James order.
     public let book: Int
@@ -29,6 +30,11 @@ public struct VerseKey: Sendable, Hashable {
               (1...BibleBook.all[book].chapters).contains(chapter)
         else { return nil }
         self.init(book: book + 1, chapter: chapter, verse: number)
+    }
+
+    /// The verse whose `verseKey` is `key`.
+    init(key: Int) {
+        self.init(book: key / 1_000_000, chapter: key / 1000 % 1000, verse: key % 1000)
     }
 
     var chapterKey: Int { book * 1000 + chapter }
@@ -120,19 +126,6 @@ public struct ScriptureIndex: Sendable {
 
     public static let bundledArchiveName = "scripture_index.db.gz"
 
-    /// The Bibles whose verses the index's numbers fit: it counts books,
-    /// chapters and verses as the King James Version does. The Douay-Rheims
-    /// and Brenton's Septuagint number the Psalms (and more) differently, and
-    /// the Geneva Bible parts of Job and a few other chapters, so a verse in
-    /// them would be answered with another verse's commentaries.
-    public static let kjvNumberedBibles: Set<String> = [
-        ScripturePassage.kjvSourceSlug,
-        "the-holy-bible-world-english-bible",
-        "the-holy-bible-american-standard-version",
-        "the-holy-bible-berean-standard-bible",
-        "the-holy-bible-webster-s-revision",
-    ]
-
     private let index: any DatabaseReader
 
     public init(index: any DatabaseReader) {
@@ -181,14 +174,20 @@ public struct ScriptureIndex: Sendable {
     }
 
     /// The works in `corpus` on `verse`, by group: commentaries on it, then
-    /// the works that cite it, a work appearing once.
-    public func lookUp(_ verse: VerseKey, in corpus: any DatabaseReader) async throws -> [WorkMentions] {
+    /// the works that cite it, a work appearing once. `verse` is counted as its
+    /// Bible counts, by `numbers`.
+    public func lookUp(_ verse: VerseKey, numbers: VerseNumbers = .kingJames,
+                       in corpus: any DatabaseReader) async throws -> [WorkMentions] {
+        let verses = numbers.toKingJames(verse)
+        let holds = Array(repeating: "(chapter = ? AND ((first <= ? AND last >= ?) OR first = 0))",
+                          count: verses.count).joined(separator: " OR ")
         let references = try await index.read { db in
             try Row.fetchAll(db, sql: """
                 SELECT kind, unit_id, first, last, at FROM passage_refs
-                WHERE chapter = ? AND ((first <= ? AND last >= ?) OR first = 0)
+                WHERE \(holds)
                 ORDER BY kind, unit_id, first, last
-                """, arguments: [verse.chapterKey, verse.verse, verse.verse]).map { row in
+                """, arguments: StatementArguments(verses.flatMap { [$0.chapterKey, $0.verse, $0.verse] }))
+            .map { row in
                 Reference(comments: (row["kind"] as Int) == 0, unitID: row["unit_id"],
                           first: row["first"], last: row["last"], at: row["at"])
             }
@@ -201,16 +200,26 @@ public struct ScriptureIndex: Sendable {
 
     /// The verses related to `verse`, strongest first, in the words of the
     /// Bible whose source id is `bible`. One that Bible hasn't got is left out.
+    /// Both `verse` and the references are counted as that Bible counts, by
+    /// `numbers`.
     ///
     /// From OpenBible.info's cross references, which must be credited (CC BY)
     /// wherever they are shown.
-    public func related(to verse: VerseKey, in corpus: any DatabaseReader, bible: Int) async throws
-        -> [RelatedVerse] {
-        let references = try await index.read { db in
-            try Row.fetchAll(db, sql: "SELECT first, last FROM verse_links WHERE verse = ? ORDER BY rank",
-                             arguments: [verse.verseKey])
+    public func related(to verse: VerseKey, numbers: VerseNumbers = .kingJames, in corpus: any DatabaseReader,
+                        bible: Int) async throws -> [RelatedVerse] {
+        let verses = numbers.toKingJames(verse)
+        let links = try await index.read { db in
+            try Row.fetchAll(db, sql: """
+                SELECT first, last FROM verse_links
+                WHERE verse IN (\(SQLList.marks(verses.count)))
+                ORDER BY rank, verse
+                """, arguments: StatementArguments(verses.map(\.verseKey)))
                 .compactMap { Self.reference(first: $0["first"], last: $0["last"]) }
         }
+        // A verse with the words of two has both their links, some of them the
+        // same and some to each other.
+        var seen: Set<String> = [verse.display]
+        let references = links.compactMap(numbers.referenceHere).filter { seen.insert($0.display).inserted }
         guard !references.isEmpty else { return [] }
         let titles = Array(Set(references.map(\.chapterTitle)))
         return try await corpus.read { db in
@@ -382,12 +391,12 @@ public struct ScriptureIndex: Sendable {
 }
 
 extension Library {
-    /// Whether `sourceID` is a Bible the verse sheet's index numbers fit
-    /// (`ScriptureIndex.kjvNumberedBibles`).
-    public func isKJVNumbered(source sourceID: Int) async throws -> Bool {
+    /// How the Bible `sourceID` numbers its verses, or nil where the verse
+    /// sheet can't answer for it (`VerseNumbers.init(slug:)`).
+    public func verseNumbers(source sourceID: Int) async throws -> VerseNumbers? {
         let slug = try await database.read { db in
             try String.fetchOne(db, sql: "SELECT slug FROM sources WHERE id = ?", arguments: [sourceID])
         }
-        return slug.map(ScriptureIndex.kjvNumberedBibles.contains) ?? false
+        return VerseNumbers(slug: slug)
     }
 }
