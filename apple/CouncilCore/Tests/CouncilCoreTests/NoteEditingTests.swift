@@ -318,6 +318,12 @@ import Testing
         #expect(draft.body == "kept")
         #expect(draft.follows("old", stamp: "2026-12-24T09:00:00.000"))
         #expect(!draft.follows("kept", stamp: "2026-12-24T09:00:00.000"))
+        // Nor whose the words were it was typed over, so it doesn't clear them.
+        let clear = #"[{"id":"b","noteID":4,"body":"","base":"old","unplaced":0}]"#
+        scratch.defaults.set(Data(clear.utf8), forKey: NoteDrafts.key)
+        let cleared = try #require(drafts.drafts(for: 4).first)
+        #expect(!cleared.follows("old", stamp: "2026-12-24T09:00:00.000"))
+        #expect(cleared.follows("", stamp: "2026-12-24T09:00:00.000"))
     }
 
     /// The other window wrote the very words that were taken back here. They
@@ -348,6 +354,130 @@ import Testing
         let again = await open(note)
         #expect(again.text == "Amen")
         #expect(again.earlier == (after.isEmpty ? nil : after))
+    }
+
+    /// A new note open in two windows, with the same words saved from both.
+    /// Clearing it in one and closing that window leaves them to the other,
+    /// whichever saved last, and when the database won't have the clearing
+    /// until the next launch.
+    @Test(arguments: [true, false], [true, false])
+    func aNoteClearedInOneWindowKeepsTheSameWordsOfAnother(clearedSavedLast: Bool, refused: Bool) async throws {
+        let note = try await note()
+        let cleared = await open(note)
+        let other = await open(note)
+        cleared.text = "same words"
+        other.text = "same words"
+        for editing in clearedSavedLast ? [other, cleared] : [cleared, other] {
+            editing.save()
+            await editing.settled()
+        }
+        if refused { try await refuseWrites(true) }
+        cleared.text = ""
+        cleared.leave()
+        await cleared.settled()
+        if refused {
+            try await refuseWrites(false)
+            try await recover()
+        }
+        #expect(try await bodies() == ["same words"])
+        // Nothing of the clearing is offered or done later.
+        let again = await open(note)
+        #expect(again.text == "same words")
+        #expect(again.earlier == nil)
+        #expect(drafts.all().isEmpty)
+    }
+
+    /// The same when the clearing is saved while the window stays open: it
+    /// asks first, as over any words of another window's.
+    @Test func clearingWordsAnotherWindowSavedTooAsksFirst() async throws {
+        let note = try await note("before")
+        let one = await open(note)
+        let two = await open(note)
+        for editing in [one, two] {
+            editing.text = "same words"
+            editing.save()
+            await editing.settled()
+        }
+        await one.storeChanged()
+        one.text = ""
+        one.save()
+        await one.settled()
+        #expect(one.problem == .changedElsewhere)
+        #expect(try await bodies() == ["same words"])
+        one.keepMine()
+        await one.settled()
+        #expect(one.problem == nil)
+        #expect(try await bodies() == [""])
+        #expect(drafts.all().isEmpty)
+    }
+
+    /// Typed in both windows and saved from one: the other hears of it before
+    /// it has saved, and its words are its own all the same.
+    @Test func wordsTypedInBothWindowsAreBothWindows() async throws {
+        let note = try await note()
+        let one = await open(note)
+        let two = await open(note)
+        one.text = "same words"
+        two.text = "same words"
+        one.save()
+        await one.settled()
+        await two.storeChanged()
+        await two.settled()
+        #expect(!two.isUnsaved)
+        await one.storeChanged()
+        one.text = ""
+        one.leave()
+        await one.settled()
+        #expect(try await bodies() == ["same words"])
+    }
+
+    /// One window that follows another's words may change or clear them.
+    @Test func wordsFollowedFromAnotherWindowCanBeCleared() async throws {
+        let note = try await note("before")
+        let one = await open(note)
+        let two = await open(note)
+        one.text = "one"
+        one.save()
+        await one.settled()
+        await two.storeChanged()
+        two.text = ""
+        two.save()
+        await two.settled()
+        #expect(two.problem == nil)
+        #expect(try await bodies() == [""])
+    }
+
+    /// Two drafts left by windows that closed: one says what the note says, the
+    /// other would clear or change it. The first keeps the words, whether the
+    /// note is opened or Council is launched again. Recovered after the other,
+    /// it still has them to offer.
+    @Test(arguments: ["", "new"], [true, false])
+    func aWaitingDraftOfTheSameWordsKeepsThem(after: String, sameFirst: Bool) async throws {
+        for atLaunch in [true, false] {
+            let note = try await note("before")
+            let mine = NoteDraft.Write(body: "Amen")
+            _ = try #require(try await store.save(NoteDraft(note: note, body: "Amen", base: "before"), as: mine))
+            let waiting = [NoteDraft(note: note, body: "Amen", base: "before"),
+                           NoteDraft(note: note, body: after, base: "before", writes: [mine])]
+            for draft in sameFirst ? waiting : waiting.reversed() { drafts.keep(draft) }
+            if atLaunch, sameFirst { try await recover() }
+            let again = await open(note)
+            #expect(again.text == "Amen")
+            #expect(again.earlier == (after.isEmpty ? nil : after))
+            again.discardEarlier()
+            #expect(drafts.all().isEmpty)
+            #expect(try await store.note(id: note.id)?.body == "Amen")
+        }
+        guard !sameFirst else { return }
+        let note = try await note("before")
+        let mine = NoteDraft.Write(body: "Amen")
+        _ = try #require(try await store.save(NoteDraft(note: note, body: "Amen", base: "before"), as: mine))
+        drafts.keep(NoteDraft(note: note, body: after, base: "before", writes: [mine]))
+        drafts.keep(NoteDraft(note: note, body: "Amen", base: "before"))
+        try await recover()
+        let again = await open(note)
+        #expect(again.text == after)
+        #expect(again.earlier == "Amen")
     }
 
     /// Saved twice from here and by nobody else, they are still only this

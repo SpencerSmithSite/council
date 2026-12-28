@@ -3724,6 +3724,31 @@ void main() {
           <int>{}
         ),
         (
+          "Can Calvin's teaching on election be traced to Augustine's teaching?",
+          {3, 4, 16},
+          <int>{}
+        ),
+        (
+          "Does Luther's view of grace come from Augustine's?",
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          "Does Calvin's view of prayer come from Luther's Large Catechism?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Can Calvin’s letters be traced to Luther’s house?",
+          {16},
+          <int>{}
+        ),
+        (
+          "Can Calvin's visit to Basel be traced to Luther's trial?",
+          {16},
+          <int>{}
+        ),
+        (
           "What is Luther's view of the works taken from Augustine?",
           {1, 2},
           <int>{}

@@ -613,13 +613,13 @@ class LocalModelChoice {
 
   /// The files that have passed their check, each with the checksum it was
   /// checked against (a name can be published again with other contents) and
-  /// its size and time of writing as it passed. One name has one file, so it
+  /// its size and times as it passed. One name has one file, so it
   /// has at most one record.
   static const checkedKey = 'local_models_checked';
   String _checkedAs(String? state) => '$fileName:$sha256:$state';
 
   /// The file here as it is now, before anything is read: where it is, its
-  /// size and time of writing, and how often it had been let go of by then.
+  /// size and times, and how often it had been let go of by then.
   Future<_ModelFileHere> _look() async {
     final goes = _lettingsGo[fileName];
     Map<String, String>? paths;
@@ -634,7 +634,10 @@ class LocalModelChoice {
   String? _pathIn(Map<String, String>? paths) =>
       paths?.values.where((path) => p.basename(path) == fileName).firstOrNull;
 
-  /// Size and time of writing, which change when a file is written again. Null
+  /// Size and time of writing, which change when a file is written again, and
+  /// the time that changes when another of the same size and time of writing
+  /// is put in its place: of the file's last change of any kind on Android and
+  /// Linux, of its creation on Windows, where times are in whole seconds. Null
   /// for one that isn't there.
   static Future<String?> _stateOf(String? path) async {
     if (path == null) return null;
@@ -642,6 +645,7 @@ class LocalModelChoice {
       final stat = await File(path).stat();
       return stat.type == FileSystemEntityType.file
           ? '${stat.size}:${stat.modified.microsecondsSinceEpoch}'
+              ':${stat.changed.microsecondsSinceEpoch}'
           : null;
     } catch (_) {
       return null;

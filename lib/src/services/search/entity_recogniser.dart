@@ -954,11 +954,13 @@ class _Sentence {
   /// Whether [name] is whom something of the one before it, [previous], is said
   /// to come from: "Can Calvin's teaching on election be traced to Augustine?"
   /// is as much about what Augustine taught. Not "What is Luther's view of the
-  /// works taken from Augustine?".
+  /// works taken from Augustine?", nor "Can Calvin's letters be traced to
+  /// Luther's house?", which asks for nothing Luther taught.
   bool _isOrigin(_Name name, _Name previous) {
     final at = before(name);
     final coming = EntityRecogniser._coming[word(at)];
     if (coming == null || !has(previous)) return false;
+    if (isOwner(name) && !_ownsWords(name)) return false;
     final put = before(previous);
     if (EntityRecogniser._abouts.contains(word(put)) ||
         EntityRecogniser._putting.contains(word(put)) &&
@@ -973,6 +975,14 @@ class _Sentence {
     }
     return false;
   }
+
+  /// "Augustine's", "Augustine's teaching", "Luther's Large Catechism", and not
+  /// "Luther's house".
+  bool _ownsWords(_Name name) =>
+      word(name.end).isEmpty ||
+      [name.end, name.end + 1].map(word).any((w) =>
+          EntityRecogniser._views.contains(w) ||
+          EntityRecogniser._kindsOfWork.contains(w));
 
   /// Whether [name] does something of their own, or is one more beside whoever
   /// came before [after], and so isn't what that one is asked about.

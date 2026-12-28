@@ -718,10 +718,12 @@ final class AskedSentence {
     /// Whether `name` is whom something of the one before it, `previous`, is said
     /// to come from: "Can Calvin's teaching on election be traced to Augustine?"
     /// is as much about what Augustine taught. Not "What is Luther's view of the
-    /// works taken from Augustine?".
+    /// works taken from Augustine?", nor "Can Calvin's letters be traced to
+    /// Luther's house?", which asks for nothing Luther taught.
     private func isOrigin(_ name: Named, of previous: Named) -> Bool {
         let at = before(name)
         guard let coming = Words.coming[word(at)], has(previous) else { return false }
+        if isOwner(name), !ownsWords(name) { return false }
         let put = before(previous)
         if word(put, isIn: Words.abouts) { return false }
         if word(put, isIn: Words.putting), word(put - 1, isIn: ["what", "which"]) { return false }
@@ -732,6 +734,14 @@ final class AskedSentence {
             verb -= 1
         }
         return false
+    }
+
+    /// "Augustine's", "Augustine's teaching", "Luther's Large Catechism", and
+    /// not "Luther's house".
+    private func ownsWords(_ name: Named) -> Bool {
+        word(name.end).isEmpty || [name.end, name.end + 1].contains {
+            word($0, isIn: Words.havings) || word($0, isIn: Words.kindsOfWork)
+        }
     }
 
     private static let joining: Set<String> = ["but", "then", "whereas", "while"]

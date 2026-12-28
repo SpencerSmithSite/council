@@ -153,6 +153,27 @@ void main() {
       });
     }
 
+    test('that gives way to one of its size and time is checked again',
+        () async {
+      final path = await write('m.litertlm', 'abc');
+      final written = DateTime(2026, 12, 25, 9);
+      await File(path).setLastModified(written);
+      expect(await model.isInstalled(), isTrue);
+      relaunch();
+      expect(await model.isInstalled(), isTrue);
+      expect(files.readings, 1);
+
+      // Windows gives times in whole seconds.
+      await Future<void>.delayed(
+          Duration(milliseconds: Platform.isWindows ? 1100 : 20));
+      final next = File(await write('next', 'abd'));
+      await next.setLastModified(written);
+      await next.rename(path);
+      relaunch();
+      expect(await model.isInstalled(), isFalse);
+      expect(files.readings, 2);
+    });
+
     test('that is replaced by the published file passes again', () async {
       await write('m.litertlm', 'abc');
       expect(await model.isInstalled(), isTrue);
