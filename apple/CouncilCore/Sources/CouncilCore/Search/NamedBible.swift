@@ -32,7 +32,7 @@ struct NamedBible: Sendable {
     /// What readers call them besides their titles. Each of these names nothing
     /// else.
     private static let alsoCalled: [String: [[String]]] = [
-        "King James Version": [["kjv"], ["authorised", "version"], ["authorized", "version"]],
+        "King James Version": [["kjv"]],
         "World English Bible": [["web", "bible"]],
         "American Standard Version": [["asv"]],
         "Berean Standard Bible": [["bsb"]],
@@ -40,6 +40,13 @@ struct NamedBible: Sendable {
         "Geneva Bible (1599)": [["gnv"]],
         "Douay-Rheims (Challoner Revision)": [["dra"], ["drb"]],
     ]
+
+    /// The King James's other name, which is said of more than a Bible: "is there
+    /// an authorised version of the liturgy?".
+    private static let authorised: Set<String> = ["authorised", "authorized"]
+
+    /// What there can be an Authorised Version "of".
+    private static let scripture: Set<String> = ["bible", "holy", "scripture", "scriptures"]
 
     /// Letters that are also a word, and name a Bible only in capitals: "the
     /// WEB".
@@ -55,6 +62,47 @@ struct NamedBible: Sendable {
         "translate", "translates",
     ]
 
+    /// What a passage does, or has done to it, in a Bible: "what does John 1:1
+    /// say in the LXX?".
+    private static let worded: Set<String> = rendering.union([
+        "appear", "appears", "mean", "means", "rendered", "translated", "worded", "written",
+    ])
+
+    /// What puts a passage in a Bible: "Romans 8:1 in the Berean".
+    private static let within: Set<String> = ["from", "in", "per", "using", "via"]
+
+    /// What may follow the short name of a Bible that is no other thing's: "the
+    /// Geneva reading of…", "the Berean on…", but not "the Berean Jews".
+    private static let following: Set<String> = rendering.union([
+        "at", "compare", "compares", "differ", "differs", "has", "have", "in", "on", "reading",
+        "rendering", "to", "versus", "vs", "with", "wording",
+    ])
+
+    /// What sets one Bible beside another: "Geneva or King James", "how does the
+    /// Geneva differ from the Berean".
+    private static let linking: Set<String> = [
+        "against", "and", "compare", "compared", "compares", "differ", "differs", "different",
+        "from", "in", "or", "than", "the", "to", "versus", "vs", "with",
+    ]
+
+    /// What says that a passage takes its words from somewhere: "what does
+    /// Hebrews 1:6 quote from the Septuagint?".
+    private static let quoting: Set<String> = [
+        "allude", "alludes", "citation", "cite", "cited", "cites", "citing", "follow", "followed",
+        "following", "follows", "quotation", "quotations", "quote", "quoted", "quotes", "quoting",
+    ]
+
+    /// All that comes before a city that is meant as a Bible, beside the
+    /// passage: "Show me Romans 8:1 in Geneva", but not "Calvin's sermons on
+    /// Romans 8 in Geneva".
+    private static let requesting: Set<String> = linking.union(worded).union(within).union([
+        "according", "are", "can", "chapter", "could", "do", "does", "explain", "find", "give",
+        "how", "is", "it", "me", "of", "on", "open", "passage", "please", "quote", "show", "tell",
+        "text", "verse", "verses", "what", "would", "you",
+    ])
+
+    private static let wordings: Set<String> = ["reading", "rendering", "wording"]
+
     let id: Int
 
     /// Runs of words that name it, without a possessive's 's.
@@ -64,8 +112,11 @@ struct NamedBible: Sendable {
     /// "the young Bible reader" isn't.
     private let owned: [[String]]
 
-    /// The first word of its title: "geneva", "webster", "septuagint".
-    private let first: String
+    /// The start of its title that means it by itself where it can mean nothing
+    /// else (`isShort`): "geneva", "webster", "septuagint", "american standard".
+    private let short: [String]
+
+    private var first: String { short.first ?? "" }
 
     /// Every word of its title and its translator's name, and what a reader puts
     /// beside them: the rest of "the 1599 Geneva Bible".
@@ -123,13 +174,71 @@ struct NamedBible: Sendable {
         self.id = id
         self.names = names
         self.owned = owned
-        self.first = first
+        self.short = Array(edition.prefix(Self.vague.contains(first) ? 2 : 1))
         self.own = Set(edition).union(credit).union(Self.kinds)
         self.letters = Self.inCapitals[called]
     }
 
-    /// Where `question` names this Bible.
-    func named(in question: TypedQuestion) -> [Range<Int>] {
+    /// Where `question` names each of `bibles`, in their order.
+    ///
+    /// A name too short to be sure of by itself is sure beside another Bible's:
+    /// "Romans 8:1 in Geneva, Darby and Young".
+    static func allNamed(_ bibles: [NamedBible], in question: TypedQuestion)
+        -> [(bible: NamedBible, spans: [Range<Int>])] {
+        var named = bibles.map { (bible: $0, spans: $0.named(in: question)) }
+        guard question.cites else { return named }
+        var isMore = true
+        while isMore {
+            isMore = false
+            for at in named.indices {
+                let bible = named[at].bible
+                var beside: [Range<Int>] = []
+                for other in named.indices where other != at {
+                    beside += named[other].spans
+                    // "Compare Geneva and Young", but not "the exiles in Geneva
+                    // and Douay".
+                    let arePlaces = places.contains(bible.first) && places.contains(named[other].bible.first)
+                    beside += named[other].bible.shortSpans(in: question).filter {
+                        !arePlaces || isOnlyAsked(question, $0.lowerBound)
+                    }
+                }
+                for span in bible.named(in: question, beside: beside) {
+                    let isKnown = named[at].spans.contains {
+                        $0.lowerBound <= span.lowerBound && $0.upperBound >= span.upperBound
+                    }
+                    if isKnown { continue }
+                    named[at].spans.append(span)
+                    isMore = true
+                }
+            }
+        }
+        return named
+    }
+
+    /// Where a short name of this Bible is, that may mean it.
+    private func shortSpans(in question: TypedQuestion) -> [Range<Int>] {
+        question.words.indices.compactMap { at -> Range<Int>? in
+            if isAuthorisedAt(question, at) { return at..<(at + 2) }
+            guard first != "king", isShortAt(question, at),
+                  goesOn(question, at + short.count, isListed: true) else { return nil }
+            return at..<(at + short.count)
+        }
+    }
+
+    /// Whether only what sets two Bibles side by side is between `a` and `b`.
+    private static func areLinked(_ question: TypedQuestion, _ a: Range<Int>, _ b: Range<Int>) -> Bool {
+        let from = a.lowerBound < b.lowerBound ? a.upperBound : b.upperBound
+        let to = a.lowerBound < b.lowerBound ? b.lowerBound : a.lowerBound
+        guard from <= to else { return false }
+        let between = question.words[from..<to]
+        guard between.count < 5, between.allSatisfy(linking.contains) else { return false }
+        return between.contains { $0 != "the" && $0 != "in" }
+            || question.breaks.contains { $0 >= from && $0 <= to }
+    }
+
+    /// Where `question` names this Bible: by itself, or by a short name `beside`
+    /// where it names others.
+    private func named(in question: TypedQuestion, beside: [Range<Int>]? = nil) -> [Range<Int>] {
         let words = question.words
         let plain = question.plain
         func stands(_ name: [String], at start: Int) -> Bool {
@@ -154,52 +263,148 @@ struct NamedBible: Sendable {
             }
             found.append(from..<end)
         }
+        if let beside {
+            for span in shortSpans(in: question) {
+                if beside.contains(where: { Self.areLinked(question, span, $0) }) {
+                    add(span.lowerBound, span.count)
+                }
+            }
+            return found
+        }
         for at in words.indices {
             for name in names where stands(name, at: at) { add(at, name.count) }
             if words[at] != plain[at] {
                 for name in owned where stands(name, at: at) { add(at, name.count) }
             }
             if let letters, words[at] == letters, question.capitals.contains(at) { add(at, 1) }
-            if isShort(question, at) { add(at, 1) }
+            if isShort(question, at) { add(at, short.count) }
+            if isAuthorised(question, at) { add(at, 2) }
         }
         return found
     }
 
-    /// Whether the word at `at` is the first of its title and means this Bible
-    /// by itself: "the Geneva" in "what does the Geneva say?", and "Geneva" in
+    /// Whether the King James's other name is at `at`.
+    private func isAuthorisedAt(_ question: TypedQuestion, _ at: Int) -> Bool {
+        first == "king" && Self.authorised.contains(question.words[at]) && at + 1 < question.words.count
+            && question.plain[at + 1] == "version" && !question.breaks.contains(at + 1)
+    }
+
+    /// Whether it is there and means the King James: "the Authorised Version",
+    /// but not "an authorised version" or "the authorised version of the creed".
+    private func isAuthorised(_ question: TypedQuestion, _ at: Int) -> Bool {
+        guard isAuthorisedAt(question, at) else { return false }
+        if question.word(at + 2) == "of", !question.breaks.contains(at + 2) {
+            let what = question.word(question.word(at + 3) == "the" ? at + 4 : at + 3)
+            if !Self.scripture.contains(what), !Self.isPassage(what) { return false }
+        }
+        let before = question.word(at - 1)
+        if at == 0 || before == "the" || TypedQuestion.isNumber(before) { return true }
+        return question.cites && (Self.within.contains(before) || Self.linking.contains(before))
+    }
+
+    /// Whether the start of its title is at `at`.
+    private func isShortAt(_ question: TypedQuestion, _ at: Int) -> Bool {
+        if first == "septuagint", question.plain[at] == "lxx" { return true }
+        guard !short.isEmpty, at + short.count <= question.words.count else { return false }
+        return short.indices.allSatisfy {
+            question.plain[at + $0] == short[$0] && ($0 == 0 || !question.breaks.contains(at + $0))
+        }
+    }
+
+    /// Whether a short name that ends before `end` can be a Bible's there, and
+    /// is not the start of something else's: "the Geneva church", "young
+    /// people", "the American standard of living".
+    private func goesOn(_ question: TypedQuestion, _ end: Int, isListed: Bool = false) -> Bool {
+        if end >= question.words.count || question.breaks.contains(end) { return true }
+        let next = question.words[end]
+        if Self.following.contains(next) || Self.isPassage(next) { return true }
+        if next == "for" || next == "of" { return Self.isPassage(question.word(end + 1)) }
+        return (next == "and" || next == "or") && (isListed || !Self.places.contains(first))
+    }
+
+    /// Whether `word` is one of a passage's: "Romans" or "8".
+    private static func isPassage(_ word: String) -> Bool {
+        TypedQuestion.isNumber(word) || EntityRecogniser.bookWords.contains(word)
+    }
+
+    /// Whether nothing but a request for a passage comes before the word at
+    /// `at`.
+    private static func isOnlyAsked(_ question: TypedQuestion, _ at: Int) -> Bool {
+        question.words[..<at].allSatisfy { requesting.contains($0) || isPassage($0) }
+    }
+
+    /// Whether the start of its title is at `at` and means this Bible by
+    /// itself: "the Geneva" in "what does the Geneva say?", and "Geneva" in
     /// "Romans 3:28 Geneva".
     private func isShort(_ question: TypedQuestion, _ at: Int) -> Bool {
+        guard isShortAt(question, at), first != "king" else { return false }
         let words = question.words
-        func word(_ at: Int) -> String { words.indices.contains(at) ? words[at] : "" }
-        let isSeptuagint = first == "septuagint"
-        let isOwner = words[at] != question.plain[at]
-        guard question.plain[at] == first || isSeptuagint && words[at] == "lxx" else { return false }
-        if Self.vague.contains(first) || Self.ordinary.contains(first) && !isOwner { return false }
-        let next = word(at + 1)
-        let isLast = at + 1 == words.count || question.breaks.contains(at + 1)
+        func word(_ at: Int) -> String { question.word(at) }
+        let end = at + short.count
+        let isOwner = words[end - 1] != question.plain[end - 1]
+        let isLast = end == words.count || question.breaks.contains(end)
+        // Nothing, where a comma or a stop ends the name.
+        let next = isLast ? "" : words[end]
+        let isRendered = Self.rendering.contains(next)
+        let hasThe = word(at - 1) == "the" && !question.breaks.contains(at)
+        let link = hasThe ? at - 2 : at - 1
+        // "The young" are not a Bible.
+        let isOrdinary = Self.ordinary.contains(first) && !isOwner
+        if isOrdinary, hasThe { return false }
+        // "In world English".
+        if Self.vague.contains(first), !hasThe {
+            return question.cites && isLast && Self.isPassage(word(at - 1))
+        }
         // Right after the passage.
-        if question.cites, isLast, TypedQuestion.isNumber(word(at - 1)) { return true }
-        let isRendered = !isLast && Self.rendering.contains(next)
-        let before = word(at - 1) == "the" ? word(at - 2) : word(at - 1)
-        if isSeptuagint {
+        if question.cites, isLast, !isOrdinary, TypedQuestion.isNumber(word(at - 1)) { return true }
+        // "Romans 8:1 in the Berean", "What does John 1:1 say in the LXX?" and
+        // "according to the Geneva". Not "Romans 3 was translated from the
+        // Septuagint".
+        let isPlaced = Self.within.contains(word(link))
+            && (TypedQuestion.isNumber(word(link - 1))
+                || word(link) != "from" && Self.worded.contains(word(link - 1)))
+        let isAccording = word(link) == "to" && word(link - 1) == "according"
+        let isIn = question.cites && goesOn(question, end) && (isPlaced || isAccording)
+        if first == "septuagint" {
             // It is as often what is asked about ("Who translated the
             // Septuagint?", "Why does Hebrews 10:5 follow the Septuagint?"), so
             // beside a passage of the Old Testament it has to stand where a
-            // Bible does. One of the New is asked of it only by "Romans 3:28 in
-            // the Septuagint".
-            if isRendered { return true }
-            let inIt = word(at - 1) == "the" ? at - 2 : at - 1
-            if question.cites, word(inIt) == "in", TypedQuestion.isNumber(word(inIt - 1)) { return true }
-            let places: Set<String> = ["and", "between", "from", "in", "or", "than", "to", "versus", "vs", "with"]
-            let stands = places.contains(before) || isOwner || !isLast && ["has", "have"].contains(next)
-            return question.citesOld && stands
+            // Bible does. One of the New is asked of it only where nothing is
+            // said of quoting it.
+            if !question.citesOld {
+                // "Is Romans 3:10 from the Septuagint?"
+                let asksWhence = word(link) == "from" && ["are", "is", "was", "were"].contains(word(0))
+                return (isRendered || isIn) && !(question.cites && Self.isOfQuoting(words)) && !asksWhence
+            }
+            if isRendered || isIn || isOwner || next == "has" || next == "have" { return true }
+            let places: Set<String> = [
+                "and", "between", "from", "in", "or", "per", "than", "to", "using", "versus", "vs", "with",
+            ]
+            if places.contains(word(link)) { return true }
+            return (next == "of" || Self.wordings.contains(next)) && goesOn(question, end)
+                && !Self.isOfQuoting(words)
         }
-        guard Self.places.contains(first), word(at - 1) == "the", !question.breaks.contains(at) else { return false }
-        let following: Set<String> = ["at", "differ", "has", "have", "on", "to", "versus", "vs", "with"]
-        // "The Geneva and the King James", but not "the Geneva and Zurich
-        // churches".
-        let isJoined = ["and", "or"].contains(next) && word(at + 2) == "the"
-        return isLast || isRendered || following.contains(next) || isJoined
+        if Self.places.contains(first) {
+            // Without "the" it is the city, unless nothing else is said.
+            guard hasThe else { return isIn && Self.isOnlyAsked(question, at) }
+            if isLast || isRendered || isIn { return true }
+            let after: Set<String> = ["at", "differ", "has", "have", "on", "to", "versus", "vs", "with"]
+            if after.contains(next) || question.cites && Self.wordings.contains(next) { return true }
+            // "The Geneva and the King James", but not "the Geneva and Zurich
+            // churches".
+            return (next == "and" || next == "or") && word(end + 1) == "the"
+        }
+        // "What does the Berean say in Romans 8:1?", "Young's on Romans 8:1".
+        return isIn || question.cites && (hasThe || isOwner) && Self.following.contains(next)
+    }
+
+    /// Whether a question about a passage and the Septuagint is about the one
+    /// quoting the other, and doesn't ask to have it quoted: "Quote John 1:1
+    /// from the LXX".
+    private static func isOfQuoting(_ words: [String]) -> Bool {
+        guard let at = words.firstIndex(where: quoting.contains) else { return false }
+        let polite: Set<String> = ["can", "could", "please", "would", "you"]
+        return !(words[at] == "quote" && words[..<at].allSatisfy(polite.contains))
     }
 }
 
@@ -224,6 +429,9 @@ struct TypedQuestion {
     /// Testament.
     let cites: Bool
     let citesOld: Bool
+
+    /// The word at `at`, and nothing past either end.
+    func word(_ at: Int) -> String { words.indices.contains(at) ? words[at] : "" }
 
     static let oldTestament = Set(BibleBook.all.prefix(39).map(\.name))
 

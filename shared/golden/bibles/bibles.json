@@ -2052,15 +2052,16 @@
    "within": null,
    "expected": {
     "bibles": [
-     970
+     970,
+     1103
     ],
     "sourceIds": [
-     970
+     970,
+     1103
     ],
     "words": [
      "Compare",
-     "Romans",
-     "Septuagint"
+     "Romans"
     ],
     "passages": [
      {
@@ -2069,7 +2070,7 @@
       "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
      }
     ],
-    "lacking": ""
+    "lacking": "I couldn't find Romans 3:28 in the Septuagint (Brenton's English Translation)."
    }
   },
   {
@@ -2097,6 +2098,755 @@
      }
     ],
     "lacking": "I couldn't find Romans 3:28 in the Septuagint (Brenton's English Translation). I couldn't find James 2:24 in the Septuagint (Brenton's English Translation) or the Darby Translation."
+   }
+  },
+  {
+   "query": "What does Romans 3:28 say in the Septuagint?",
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [],
+    "lacking": "I couldn't find Romans 3:28 in the Septuagint (Brenton's English Translation)."
+   }
+  },
+  {
+   "query": "Explain Romans 3:28 using the LXX",
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Explain",
+     "Romans",
+     "using"
+    ],
+    "passages": [],
+    "lacking": "I couldn't find Romans 3:28 in the Septuagint (Brenton's English Translation)."
+   }
+  },
+  {
+   "query": "What is Romans 3:28 according to the Septuagint?",
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Romans",
+     "according"
+    ],
+    "passages": [],
+    "lacking": "I couldn't find Romans 3:28 in the Septuagint (Brenton's English Translation)."
+   }
+  },
+  {
+   "query": "Quote Romans 3:28 from the LXX",
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Quote",
+     "Romans"
+    ],
+    "passages": [],
+    "lacking": "I couldn't find Romans 3:28 in the Septuagint (Brenton's English Translation)."
+   }
+  },
+  {
+   "query": "What is the Septuagint reading of Isaiah 7:14?",
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "reading",
+     "Isaiah"
+    ],
+    "passages": [
+     {
+      "unit": 1012,
+      "reference": "Isaiah 7:14",
+      "verses": "14. Therefore the Lord himself shall give you a sign; behold, a virgin shall conceive in the womb, and shall bring forth a son, and thou shalt call his name Emmanuel."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Explain Isaiah 7:14 using the Septuagint",
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Explain",
+     "Isaiah",
+     "using"
+    ],
+    "passages": [
+     {
+      "unit": 1012,
+      "reference": "Isaiah 7:14",
+      "verses": "14. Therefore the Lord himself shall give you a sign; behold, a virgin shall conceive in the womb, and shall bring forth a son, and thou shalt call his name Emmanuel."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Show me the Septuagint of Isaiah 7:14",
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Show",
+     "Isaiah"
+    ],
+    "passages": [
+     {
+      "unit": 1012,
+      "reference": "Isaiah 7:14",
+      "verses": "14. Therefore the Lord himself shall give you a sign; behold, a virgin shall conceive in the womb, and shall bring forth a son, and thou shalt call his name Emmanuel."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What does James 2:24 quote from the Septuagint?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "James",
+     "quote",
+     "Septuagint"
+    ],
+    "passages": [
+     {
+      "unit": 1013,
+      "reference": "James 2:24",
+      "verses": "24. Ye see then how that by works a man is justified, and not by faith only."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Is the quotation in James 2:23 in the Septuagint?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "quotation",
+     "James",
+     "Septuagint"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What does the Septuagint say where James 2:23 quotes it?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Septuagint",
+     "James",
+     "quotes"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Is Romans 3:10 from the Septuagint?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Romans",
+     "Septuagint"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Is there an authorised version of the liturgy?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "authorised",
+     "version",
+     "liturgy"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What is the authorized version of the creed?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "authorized",
+     "version",
+     "creed"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Is there an authorised version of Romans 3:28 for the liturgy?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "authorised",
+     "version",
+     "Romans",
+     "liturgy"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What does the Authorised Version of the Bible say about Noah?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "Bible",
+     "Noah"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "How does the Authorised Version of Romans 3:28 read?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "Romans",
+     "read"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Romans 3:28 in the Authorized Version",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Compare Geneva and King James on Romans 3:28",
+   "expected": {
+    "bibles": [
+     1804,
+     970
+    ],
+    "sourceIds": [
+     970,
+     1804
+    ],
+    "words": [
+     "Compare",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     },
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Compare Geneva and Authorised Version on Romans 3:28",
+   "expected": {
+    "bibles": [
+     1804,
+     970
+    ],
+    "sourceIds": [
+     970,
+     1804
+    ],
+    "words": [
+     "Compare",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     },
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Compare Geneva and Douay on Romans 3:28",
+   "expected": {
+    "bibles": [
+     1804,
+     1102
+    ],
+    "sourceIds": [
+     1102,
+     1804
+    ],
+    "words": [
+     "Compare",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     },
+     {
+      "unit": 1004,
+      "reference": "Romans 3:28",
+      "verses": "28. For we account a man to be justified by faith, without the works of the law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Which translation is better, Geneva or King James, at Romans 3:28?",
+   "expected": {
+    "bibles": [
+     1804,
+     970
+    ],
+    "sourceIds": [
+     970,
+     1804
+    ],
+    "words": [
+     "translation",
+     "better",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     },
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Romans 3:28 in Geneva, Darby and Young",
+   "expected": {
+    "bibles": [
+     1804,
+     1802,
+     1801
+    ],
+    "sourceIds": [
+     1801,
+     1802,
+     1804
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     },
+     {
+      "unit": 1007,
+      "reference": "Romans 3:28",
+      "verses": "28. for we reckon that a man is justified by faith, without works of law."
+     },
+     {
+      "unit": 1006,
+      "reference": "Romans 3:28",
+      "verses": "28. therefore do we reckon a man to be declared righteous by faith, apart from works of law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Romans 3:28 in Geneva",
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1009,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude, that a man is iustified by faith, without the workes of the Lawe."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Romans 3:28 in the Berean",
+   "expected": {
+    "bibles": [
+     1800
+    ],
+    "sourceIds": [
+     1800
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1005,
+      "reference": "Romans 3:28",
+      "verses": "28. For we maintain that a man is justified by faith apart from works of the law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Romans 3:28 in Young's",
+   "expected": {
+    "bibles": [
+     1801
+    ],
+    "sourceIds": [
+     1801
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1006,
+      "reference": "Romans 3:28",
+      "verses": "28. therefore do we reckon a man to be declared righteous by faith, apart from works of law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What does Young's say in Romans 3:28?",
+   "expected": {
+    "bibles": [
+     1801
+    ],
+    "sourceIds": [
+     1801
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1006,
+      "reference": "Romans 3:28",
+      "verses": "28. therefore do we reckon a man to be declared righteous by faith, apart from works of law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Romans 3:28 in the American Standard",
+   "expected": {
+    "bibles": [
+     1101
+    ],
+    "sourceIds": [
+     1101
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1003,
+      "reference": "Romans 3:28",
+      "verses": "28. We reckon therefore that a man is justified by faith apart from the works of the law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Romans 3:28 in the World English",
+   "expected": {
+    "bibles": [
+     1100
+    ],
+    "sourceIds": [
+     1100
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1002,
+      "reference": "Romans 3:28",
+      "verses": "28. We maintain therefore that a man is justified by faith apart from the works of the law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What does the Berean say in Romans 3:28?",
+   "expected": {
+    "bibles": [
+     1800
+    ],
+    "sourceIds": [
+     1800
+    ],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1005,
+      "reference": "Romans 3:28",
+      "verses": "28. For we maintain that a man is justified by faith apart from works of the law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What did Calvin teach on Romans 3:28 in Geneva?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Calvin",
+     "Romans",
+     "Geneva"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What did pastors in Geneva and Zurich say about Romans 3?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "pastors",
+     "Geneva",
+     "Zurich",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3",
+      "verses": null
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Did the exiles in Geneva and Douay read Romans 3?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "exiles",
+     "Geneva",
+     "Douay",
+     "read",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3",
+      "verses": null
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What does the KJV say to young people in Romans 3?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "young",
+     "people",
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3",
+      "verses": null
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "How does Romans 3 fit the American standard of living?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Romans",
+     "fit",
+     "American",
+     "standard",
+     "living"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3",
+      "verses": null
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What does Romans 3:28 say of the world?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Romans",
+     "world"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ],
+    "lacking": ""
    }
   }
  ],
@@ -2252,6 +3002,38 @@
    "text": "Romans 3:28 LXX",
    "within": null,
    "expected": null
+  },
+  {
+   "text": "Romans 3:28 in the Berean",
+   "expected": {
+    "unit": 1005,
+    "reference": "Romans 3:28",
+    "verses": "28. For we maintain that a man is justified by faith apart from works of the law."
+   }
+  },
+  {
+   "text": "Romans 3:28 in Young's",
+   "expected": {
+    "unit": 1006,
+    "reference": "Romans 3:28",
+    "verses": "28. therefore do we reckon a man to be declared righteous by faith, apart from works of law."
+   }
+  },
+  {
+   "text": "Romans 3:28 American Standard",
+   "expected": {
+    "unit": 1003,
+    "reference": "Romans 3:28",
+    "verses": "28. We reckon therefore that a man is justified by faith apart from the works of the law."
+   }
+  },
+  {
+   "text": "Romans 3:28 Authorised Version",
+   "expected": {
+    "unit": 1001,
+    "reference": "Romans 3:28",
+    "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+   }
   }
  ],
  "pin": [
@@ -2322,6 +3104,10 @@
     "reference": "Romans 3:28",
     "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
    }
+  },
+  {
+   "question": "What does Romans 3:28 say in the LXX?",
+   "expected": null
   }
  ]
 }

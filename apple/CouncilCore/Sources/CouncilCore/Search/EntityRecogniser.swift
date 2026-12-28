@@ -901,6 +901,10 @@ public struct EntityRecogniser: Sendable {
     /// The books of the Bible, and what readers shorten them to.
     private static let books = Set(BibleBook.all.flatMap(\.aliases))
 
+    /// The words of those: "song" of "Song of Songs".
+    static let bookWords = Set(books.flatMap { $0.split(separator: " ").map(String.init) })
+        .subtracting(["the", "of"])
+
     /// Those of `question` that aren't part of the name of one of `bibles`:
     /// "Darby's Bible" asks for his Bible, and not for the rest of his works, and
     /// "the John Nelson Darby translation" for no other John. Nor is "John 3:16"
@@ -921,7 +925,7 @@ public struct EntityRecogniser: Sendable {
     /// The people, churches, works and Bibles `question` names, in its order.
     private func named(in typed: TypedQuestion) -> [Named] {
         let question = typed.words
-        let bibles = self.bibles.flatMap { $0.named(in: typed) }
+        let bibles = NamedBible.allNamed(self.bibles, in: typed).flatMap(\.spans)
         let namings = self.namings(in: question, beside: bibles)
         let people = namings.filter(\.isPerson)
         var found: [Named] = []
@@ -1067,7 +1071,7 @@ public struct EntityRecogniser: Sendable {
     /// it names none.
     func withoutBible(_ query: String) -> String? {
         let typed = TypedQuestion(query, citing: ScriptureReference.findAll(query))
-        let spans = bibles.flatMap { $0.named(in: typed) }
+        let spans = NamedBible.allNamed(bibles, in: typed).flatMap(\.spans)
         if spans.isEmpty { return nil }
         let scalars = Array(query.unicodeScalars)
         var kept = String.UnicodeScalarView()
@@ -1111,7 +1115,7 @@ public struct EntityRecogniser: Sendable {
         let words = typed.words
         let sentences = self.sentences(of: query, citing: references)
         let voices = self.voices(in: sentences)
-        let named = bibles.map { (bible: $0, spans: $0.named(in: typed)) }
+        let named = NamedBible.allNamed(bibles, in: typed)
         let namings = self.namings(in: words, beside: named.flatMap { $0.spans })
         // Those it says to leave out, where it names another to take instead.
         let refusedWords = Self.refused(in: sentences)
