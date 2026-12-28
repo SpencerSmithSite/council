@@ -87,7 +87,9 @@ class LocalModelUpgrade {
       final catalogue = LocalModelCatalogue.compatible ?? LocalModelChoice.catalogue;
       final next = successor(currentId, catalogue);
       if (next == null ||
-          !LocalModelChoice.catalogue.any((model) => model.id == next.id)) return;
+          !LocalModelChoice.catalogue.any((model) => model.id == next.id)) {
+        return;
+      }
       final current = LocalModelChoice.byId(currentId);
 
       // Nothing downloaded yet: nothing to lose, so the choice just moves on

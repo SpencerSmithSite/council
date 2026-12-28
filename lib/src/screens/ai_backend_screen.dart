@@ -382,12 +382,12 @@ class _OllamaSettingsState extends State<_OllamaSettings> {
         children: [
           TextField(
             controller: _host,
-            decoration: InputDecoration(
+            decoration: const InputDecoration(
               labelText: 'Host',
               helperText:
                   'e.g. http://localhost:11434, or a machine on your network or VPN.',
               helperMaxLines: 4,
-              border: const OutlineInputBorder(),
+              border: OutlineInputBorder(),
             ),
             onSubmitted: (_) => _test(),
           ),
