@@ -161,11 +161,12 @@ void main() {
       test(c['id'], () {
         final on = DateTime.parse(c['on'] as String);
         final works = c['works'] as Map<String, dynamic>? ?? const {};
+        final plans = [
+          for (final p in (c['plans'] as List).cast<Map<String, dynamic>>())
+            ReadingPlan.fromJson(localised(p, c['zone'] as String))!
+        ];
         final reminder = ReadingReminderSchedule.reminders(
-          plans: [
-            for (final p in (c['plans'] as List).cast<Map<String, dynamic>>())
-              ReadingPlan.fromJson(localised(p, c['zone'] as String))!
-          ],
+          plans: plans,
           titles: {
             970: kingJames,
             for (final MapEntry(:key, :value) in works.entries)
@@ -186,6 +187,12 @@ void main() {
                 ? null
                 : [opening.planId, opening.sourceId, opening.section],
             expected['opening']);
+        if (c['shown'] case final String shown) {
+          expect(
+              ReadingReminderSchedule.staysShown(
+                  int.parse(shown.replaceAll('-', '')), plans, on),
+              expected['stays']);
+        }
       });
     }
   });
