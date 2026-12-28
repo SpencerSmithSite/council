@@ -208,6 +208,9 @@ def report(units, verdicts, sample_count):
     by_id = {u["id"]: u for u in units}
     counts = Counter(v for v, _ in verdicts.values())
     total = len(units)
+    if not total:
+        print("Corpus audit — no content units.")
+        return
 
     print(f"Corpus audit — {total} content units\n")
     print(f"{'verdict':<16}{'units':>8}{'share':>9}")

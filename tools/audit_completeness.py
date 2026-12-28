@@ -125,11 +125,9 @@ def unexpanded_hubs(conn):
         excluded = {e["id"]: e for e in
                     json.loads(WITHDRAWN.read_text(encoding="utf-8"))["withdrawn"]}
 
-    findings, absent, withheld = [], [], []
+    findings, absent, withheld, unchecked = [], [], [], []
     for work in json.loads(MANIFEST.read_text(encoding="utf-8")):
         page = CACHE / f"{work['id']}.html"
-        if not page.exists():
-            continue
         if work["id"] in excluded:
             withheld.append((work["title"], excluded[work["id"]]["reason"]))
             continue
@@ -141,13 +139,16 @@ def unexpanded_hubs(conn):
             # there was looked at sources that exist.
             absent.append((work["title"], work["author"], work["url"]))
             continue
+        if not page.exists():
+            unchecked.append(work["title"])
+            continue
         parts = len(sub_links(work, page.read_text(encoding="utf-8")))
         title, units = entry
         if parts >= 2 and units < max(2, parts / 2):
             findings.append((parts, units, title, work["author"], work["url"]))
 
     findings.sort(reverse=True)
-    return findings, sorted(absent), sorted(withheld)
+    return findings, sorted(absent), sorted(withheld), sorted(unchecked)
 
 
 def main():
@@ -202,9 +203,11 @@ def main():
         conn.close()
         return
 
-    hubs, absent, withheld = checked
+    hubs, absent, withheld, unchecked = checked
+    if unchecked:
+        print(f"Could not check multipart coverage for {len(unchecked)} works with no cached page.")
     if not hubs:
-        print("Every multi-part New Advent work has its parts ingested.")
+        print("No multipart gaps found in the New Advent pages checked.")
     else:
         print(f"{len(hubs)} New Advent works hold fewer units than their page "
               f"has parts:\n")
@@ -215,7 +218,7 @@ def main():
 
     print()
     if not absent:
-        print("Every work in the New Advent manifest is in the corpus.")
+        print("Every non-withdrawn work in the New Advent manifest is in the corpus.")
     else:
         print(f"{len(absent)} works are in the manifest and not in the corpus "
               f"at all:\n")
