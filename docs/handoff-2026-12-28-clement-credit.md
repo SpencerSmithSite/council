@@ -118,6 +118,11 @@ the same step. Clement's own note can stay as it is.
 - If this work's passages ever get new ids, notes saved under the old title would
   go to Unplaced, as after any renaming (`UnitIdMigrations`).
 
+- **Requests for "excerpts"** (Codex's review, 2026-12-28): the word no longer makes
+  Ask take a question for this work, in either app. "Can you give excerpts from
+  Clement of Rome about baptism?" did, through "excerpts" and "Clement". This is app
+  code: no pack depends on it, and none has to be built again for it.
+
 ## Not checked
 
 - Anything on the full corpus, and the packs in either app.

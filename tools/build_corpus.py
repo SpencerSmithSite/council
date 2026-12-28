@@ -18,7 +18,6 @@ import re
 import shutil
 import sqlite3
 import sys
-from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -111,14 +110,18 @@ def not_held(conn, works):
     """`works` less those the corpus already has. Run a second time, this would
     otherwise add every one of them again under new ids.
 
-    A title only tells works apart where several share an address. A work with an
-    address of its own is held whatever it is called, or one whose title was
-    corrected on one side (`correct_credits.py`) would go in a second time."""
+    Works are told apart by address and title together, since several can share an
+    address (Trent's decrees and its Session 22). The one exception is a work whose
+    title is corrected in `newadvent_credits.json`: the corpus may have it under
+    either of its two titles, depending on whether `correct_credits.py` has run."""
+    from ingest_newadvent import BASE, corrected_credits
+
     held = {tuple(row) for row in conn.execute("SELECT source_url, title FROM sources")}
-    addresses = {url for url, _ in held}
-    shared = Counter(w["url"] for w in works)
-    return [w for w in works if (w["url"], w["title"]) not in held
-            and not (shared[w["url"]] == 1 and w["url"] in addresses)]
+    for work_id, entry in corrected_credits().items():
+        titles = {(f"{BASE}{work_id}.htm", entry[key]["title"]) for key in ("was", "now")}
+        if titles & held:
+            held |= titles
+    return [w for w in works if (w["url"], w["title"]) not in held]
 
 
 def insert_works(conn, works, tag_ids):

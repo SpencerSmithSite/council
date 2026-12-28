@@ -1002,11 +1002,26 @@ class Loading(unittest.TestCase):
         conn.close()
 
     def test_a_work_under_a_corrected_title_is_not_added_again(self):
+        entry = ingest_newadvent.corrected_credits()["0802"]
+        url = f"{ingest_newadvent.BASE}0802.htm"
+        works = [{"url": url, "title": entry[key]["title"]} for key in ("was", "now")]
+        for held in works:
+            conn = sqlite3.connect(":memory:")
+            conn.execute("CREATE TABLE sources(source_url TEXT, title TEXT)")
+            self.assertEqual(build_corpus.not_held(conn, works), works)
+            conn.execute("INSERT INTO sources VALUES (:url, :title)", held)
+            self.assertEqual(build_corpus.not_held(conn, works), [])
+            other = [{"url": url, "title": "Another work"}, {"url": "v", "title": "Excerpts"}]
+            self.assertEqual(build_corpus.not_held(conn, other), other)
+            conn.close()
+
+    def test_another_work_at_a_held_address_is_added_on_its_own(self):
+        """Trent's Session 22 came later, alone, and from the decrees' address."""
         conn = sqlite3.connect(":memory:")
         conn.execute("CREATE TABLE sources(source_url TEXT, title TEXT)")
-        conn.execute("INSERT INTO sources VALUES ('u', 'Excerpts')")
-        works = [{"url": "u", "title": "Eclogues"}, {"url": "v", "title": "Excerpts"}]
-        self.assertEqual(build_corpus.not_held(conn, works), works[1:])
+        conn.execute("INSERT INTO sources VALUES ('u', 'The Canons and Decrees')")
+        works = [{"url": "u", "title": "Session 22"}]
+        self.assertEqual(build_corpus.not_held(conn, works), works)
         conn.close()
 
 

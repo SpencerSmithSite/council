@@ -162,6 +162,54 @@ void main() {
           contains(1));
     });
 
+    test('a request for excerpts does not name the Excerpts', () {
+      // Against every work the library has, with the credit as it is corrected.
+      final entry = (jsonDecode(File('tools/data/newadvent_credits.json')
+              .readAsStringSync())['corrected'] as List)
+          .firstWhere((entry) => entry['id'] == '0802');
+      final was = entry['was'], now = entry['now'];
+      final fragments = jsonDecode(File('assets/pack_catalogue.json')
+          .readAsStringSync())['fragments'] as Map<String, dynamic>;
+      final sources = <Map<String, Object?>>[];
+      for (final fragment in fragments.values) {
+        for (final work in fragment['works'] as List) {
+          final isIt = work['title'] == was['title'] && work['author'] == was['author'];
+          sources.add({
+            'id': sources.length + 1,
+            'title': isIt ? now['title'] : work['title'],
+            'author': isIt ? now['author'] : work['author'],
+          });
+        }
+      }
+      int idOf(String title, String author) => sources.singleWhere(
+          (s) => s['title'] == title && s['author'] == author)['id'] as int;
+      final excerpts = idOf(now['title'] as String, now['author'] as String);
+      final library =
+          EntityRecogniser.build(sources: sources, traditions: const []);
+
+      final roman = library
+          .recognise('Can you give excerpts from Clement of Rome about baptism?')
+          .sourceIds;
+      expect(roman, contains(idOf('First Epistle', 'Clement of Rome')));
+      expect(roman, isNot(contains(excerpts)));
+      for (final question in [
+        'Show excerpts from the prophetic Scriptures about baptism',
+        'Show me excerpts from the bishops of Alexandria',
+        'Find excerpts from Peter of Alexandria on repentance',
+        'Excerpts from the letter of Clement to the Corinthians',
+      ]) {
+        expect(library.recognise(question).sourceIds, isNot(contains(excerpts)),
+            reason: question);
+      }
+      for (final question in [
+        "What do Clement's Eclogues say of fire?",
+        'Summarise the Excerpts (Eclogues) of Clement of Alexandria',
+      ]) {
+        expect(library.recognise(question).sourceIds, contains(excerpts),
+            reason: question);
+      }
+    });
+
     // These are the cases that made a rare-token rule untenable: each word is
     // rare among titles while being ordinary theological vocabulary.
     test('a topical question does not scope to a similarly-worded title', () {

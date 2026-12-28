@@ -1502,6 +1502,40 @@ struct EntityRecogniserTests {
         #expect(Set(found.traditionIds) == traditions)
     }
 
+    /// The Flutter test asks the same of the whole library
+    /// (`entity_recogniser_test.dart`).
+    @Test func aRequestForExcerptsDoesNotNameTheExcerpts() {
+        let shelf = EntityRecogniser(
+            sources: [
+                .init(id: 1, title: "Excerpts (Eclogues)", author: "Clement of Alexandria"),
+                .init(id: 2, title: "The Instructor", author: "Clement of Alexandria"),
+                .init(id: 3, title: "First Epistle", author: "Clement of Rome"),
+                .init(id: 4, title: "Second Epistle", author: "Clement of Rome"),
+                .init(id: 5, title: "The Canonical Epistle", author: "Peter of Alexandria"),
+                .init(id: 6, title: "Catholic Epistle", author: "Alexander of Alexandria"),
+            ],
+            traditions: []
+        )
+        let roman = shelf.recognise("Can you give excerpts from Clement of Rome about baptism?")
+        #expect(roman.sourceIds.contains(3))
+        #expect(!roman.sourceIds.contains(1))
+        for question in [
+            "Did the church at Alexandria accept prophetic books?",
+            "Show excerpts from the prophetic Scriptures about baptism",
+            "Show me excerpts from the bishops of Alexandria",
+            "Find excerpts from Peter of Alexandria on repentance",
+            "Excerpts from the letter of Clement to the Corinthians",
+        ] {
+            #expect(!shelf.recognise(question).sourceIds.contains(1), "\(question)")
+        }
+        for question in [
+            "What do Clement's Eclogues say of fire?",
+            "Summarise the Excerpts (Eclogues) of Clement of Alexandria",
+        ] {
+            #expect(shelf.recognise(question).sourceIds.contains(1), "\(question)")
+        }
+    }
+
     @Test func aNameThatIsAlsoAPoliteWordIsStillAName() {
         let shelf = EntityRecogniser(
             sources: [

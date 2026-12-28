@@ -177,6 +177,12 @@ public struct EntityRecogniser: Sendable {
     static let minTokensNamingWork = 2
     static let minTitleFraction = 0.6
 
+    /// Words of titles that a request uses for what it wants, whoever wrote it.
+    /// However rare among titles, one identifies none: "Can you give excerpts
+    /// from Clement of Rome?" had "excerpts" and "Clement" of the *Excerpts
+    /// (Eclogues)* of Clement of Alexandria. It still counts towards the title.
+    static let askedFor: Set<String> = ["excerpts"]
+
     /// A token appearing in at most this many works is distinctive enough that
     /// matching it, *alongside at least one other token*, names the work even
     /// if the title is long.
@@ -1062,7 +1068,7 @@ public struct EntityRecogniser: Sendable {
         var withDistinctive = Set<Int>()
         for token in tokens {
             guard let candidates = sourceTokens[token] else { continue }
-            if candidates.count <= Self.distinctiveWorkThreshold {
+            if candidates.count <= Self.distinctiveWorkThreshold, !Self.askedFor.contains(token) {
                 withDistinctive.formUnion(candidates.elements)
             }
             for id in candidates {
