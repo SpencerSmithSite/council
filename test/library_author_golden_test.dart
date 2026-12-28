@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:council/src/services/packs/pack_catalogue.dart';
 import 'package:council/src/services/search/library_author.dart';
+import 'package:council/src/services/search/library_scope.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Who has a page, and what is on it, for the shelves in
@@ -33,6 +34,8 @@ void main() {
   final everyone = LibraryAuthor.names(shelf: const [], catalogue: catalogue);
   final results = <String, Object? Function(Map<String, dynamic>)>{
     'pageNames': (c) => LibraryAuthor.pageName(c['author'] as String?),
+    'writers': (c) =>
+        LibraryScope.writerOf(c['title'] as String, c['author'] as String?),
     'names': (c) => LibraryAuthor.names(shelf: shelf(c), catalogue: catalogue),
     'matching': (c) => LibraryAuthor.matching(
         c['query'] as String, (c['names'] as List?)?.cast<String>() ?? everyone),
@@ -84,7 +87,7 @@ void main() {
   for (final kind in results.keys) {
     group(kind, () {
       for (final c in cases(kind)) {
-        test('${c['id'] ?? c['query'] ?? c['author']}', () {
+        test('${c['id'] ?? c['query'] ?? c['title'] ?? c['author']}', () {
           expect(c.containsKey('result'), isTrue,
               reason: 'no result; regenerate with '
                   '--dart-define=UPDATE_GOLDENS=true');
@@ -112,7 +115,8 @@ void main() {
           {
             for (final fragment in shipped.fragments.values)
               for (final work in fragment.works)
-                if (work.author == name) work.title,
+                if (LibraryScope.writerOf(work.title, work.author) == name)
+                  work.title,
           }.toList()
             ..sort(),
           reason: name,
@@ -120,11 +124,41 @@ void main() {
         for (final group in author.elsewhere) {
           final held = {
             for (final work in shipped.worksIn(group.packId!))
-              if (work.author == name) work.title,
+              if (LibraryScope.writerOf(work.title, work.author) == name)
+                work.title,
           };
           expect(held, containsAll(group.titles), reason: name);
         }
       }
+    });
+
+    test('gives each work with no author recorded to somebody with a page', () {
+      final unrecorded = {
+        for (final fragment in shipped.fragments.values)
+          for (final work in fragment.works)
+            if ((work.author ?? '').isEmpty) work.title,
+      };
+      // A title that has since been changed, or given its author, would leave
+      // its line in the table doing nothing.
+      expect(unrecorded, containsAll(LibraryScope.uncredited.keys));
+      final credited = {
+        for (final fragment in shipped.fragments.values) ...fragment.authors,
+      };
+      expect(credited, containsAll(LibraryScope.uncredited.values.toSet()));
+      List<String> works(String name) => [
+            for (final group in page(name)!.elsewhere) ...group.titles,
+          ];
+      expect(
+          works('Westminster Assembly'),
+          containsAll([
+            'The Directory for the Public Worship of God',
+            'The Westminster Confession of Faith',
+            'The Westminster Larger Catechism',
+            'The Westminster Shorter Catechism',
+          ]));
+      expect(works('Martin Luther'), contains("Luther's Small Catechism"));
+      expect(works('Church of England'),
+          contains('The Thirty-Nine Articles of Religion'));
     });
 
     test('names nobody twice in another case, accent or spacing', () {

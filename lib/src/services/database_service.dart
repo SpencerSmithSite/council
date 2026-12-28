@@ -1157,9 +1157,16 @@ class DatabaseService {
       ''');
 
   /// The shelf's rows for one author's works, for their page
-  /// (`LibraryAuthor`).
-  Future<List<Map<String, dynamic>>> worksBy(String author) =>
-      database.rawQuery('''
+  /// (`LibraryAuthor`): those credited to them, and those with no author
+  /// recorded that [LibraryScope.uncredited] says are theirs.
+  Future<List<Map<String, dynamic>>> worksBy(String author) {
+    final name = author.trim();
+    final uncredited = [
+      for (final MapEntry(key: title, value: writer)
+          in LibraryScope.uncredited.entries)
+        if (writer == name) title,
+    ];
+    return database.rawQuery('''
         SELECT s.id, s.title, s.author, s.date_composed,
                COALESCE(t.name, 'Other') AS tradition,
                COUNT(cu.id) AS units
@@ -1167,8 +1174,12 @@ class DatabaseService {
         LEFT JOIN traditions t ON s.tradition_id = t.id
         JOIN content_units cu ON cu.source_id = s.id
         WHERE TRIM(s.author) = ?
+           OR (TRIM(COALESCE(s.author, '')) = ''
+               AND TRIM(s.title) IN
+                   (${List.filled(uncredited.length, '?').join(', ')}))
         GROUP BY s.id
-      ''', [author.trim()]);
+      ''', [name, ...uncredited]);
+  }
 
   /// Get all traditions
   Future<List<Map<String, dynamic>>> getTraditions() async {

@@ -63,7 +63,7 @@ public struct LibraryAuthor: Sendable, Equatable {
                  installedFragments: Set<String>) {
         guard let name = Self.pageName(author) else { return nil }
 
-        let mine = shelf.filter { LibraryScope.authorName($0.author) == name }
+        let mine = shelf.filter { LibraryScope.writer($0) == name }
         let byID = Dictionary(mine.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
         let here = LibraryScope.works(in: Array(byID.values)).compactMap { byID[$0.sourceIds[0]] }
 
@@ -74,7 +74,10 @@ public struct LibraryAuthor: Sendable, Equatable {
         var missing: [String: [String]] = [:]
         for id in catalogue.fragments.keys.sorted() where !installedFragments.contains(id) {
             let titles = catalogue.fragments[id]!.works
-                .filter { LibraryScope.authorName($0.author) == name && seen.insert($0.title).inserted }
+                .filter {
+                    LibraryScope.writer(of: $0.title, creditedTo: $0.author) == name
+                        && seen.insert($0.title).inserted
+                }
                 .map(\.title)
             if !titles.isEmpty { missing[id] = titles }
         }
@@ -90,7 +93,11 @@ public struct LibraryAuthor: Sendable, Equatable {
 
     /// Every author with a page, on the device or not, by name.
     public static func names(shelf: [ShelfSource], catalogue: PackCatalogue) -> [String] {
-        let credited = shelf.compactMap(\.author) + catalogue.fragments.values.flatMap(\.authors)
+        var credited = shelf.compactMap { LibraryScope.writer($0) }
+        for fragment in catalogue.fragments.values {
+            credited += fragment.authors
+            credited += fragment.works.compactMap { LibraryScope.writer(of: $0.title, creditedTo: $0.author) }
+        }
         return Set(credited.compactMap(pageName)).sorted {
             LibraryScope.precedes((LibraryScope.sortKey($0), $0), (LibraryScope.sortKey($1), $1))
         }

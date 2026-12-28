@@ -41,7 +41,7 @@ void main() {
     databaseFactory = databaseFactoryFfi;
   });
 
-  Future<void> work(int id, String title, String author, int tradition,
+  Future<void> work(int id, String title, String? author, int tradition,
       String content) async {
     await corpus.insert('sources', {
       'id': id,
@@ -204,6 +204,28 @@ void main() {
     expect(find.textContaining('In Holiness'), findsOneWidget);
     expect(find.text('Download'), findsNWidgets(2));
     expect(find.text('The Large Catechism'), findsNothing);
+  });
+
+  testWidgets('has the works the library records no author for',
+      (tester) async {
+    await tester.runAsync(() async {
+      await work(4, "Luther's Small Catechism", null, 2, 'We should fear God.');
+      await work(5, 'The Smalcald Articles', ' ', 2, 'Christ alone is the Lamb.');
+      await work(6, 'The Augsburg Confession', null, 2, 'Our churches teach.');
+    });
+    await show(tester, const AuthorScreen(author: 'Martin Luther'),
+        size: const Size(420, 4000));
+
+    expect(find.textContaining('3 on your shelf'), findsOneWidget);
+    expect(find.text("Luther's Small Catechism"), findsOneWidget);
+    expect(find.text('The Smalcald Articles'), findsOneWidget);
+    expect(find.text('The Augsburg Confession'), findsNothing);
+    await tester.runAsync(() async {
+      Future<Set<Object?>> ids(String author) async =>
+          {for (final row in await db.worksBy(author)) row['id']};
+      expect(await ids('Martin Luther'), {3, 4, 5});
+      expect(await ids('John Wesley'), {1, 2});
+    });
   });
 
   testWidgets('a work opens in the reader, a collection on its page',

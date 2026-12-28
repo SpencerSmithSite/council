@@ -85,6 +85,27 @@ private func fixture() throws -> DatabaseQueue {
         #expect(works.last?.author == "Thomas Aquinas")
     }
 
+    @Test func anAuthorHasTheWorksTheLibraryRecordsNoAuthorFor() throws {
+        func source(_ id: Int, _ title: String, _ author: String?) -> ShelfSource {
+            ShelfSource(id: id, title: title, author: author, dateComposed: nil,
+                        tradition: "Reformed", branch: "Protestant", units: 1)
+        }
+        let sources = [
+            source(1, "The Large Catechism", "Martin Luther"),
+            source(2, "Luther's Small Catechism", nil),
+            source(3, "The Scots Confession", ""),
+            source(4, "The Belgic Confession", nil),
+            source(5, "The Westminster Confession of Faith", "Miscellaneous"),
+        ]
+        let authors = LibraryScope.authors(in: sources)
+        #expect(authors.map(\.name) == ["John Knox", "Martin Luther"])
+        let luther = try #require(LibraryScope.author("Martin Luther", in: sources))
+        #expect(luther.sourceIds == [1, 2])
+        #expect(luther.refreshed(in: sources) == luther)
+        // Listed by itself, the work still says no author.
+        #expect(LibraryScope.work(sources[1]).author == nil)
+    }
+
     @Test func idsAreStableAndRefreshingFollowsTheShelf() throws {
         let calvin = try #require(LibraryScope.author("John Calvin", in: shelf))
         #expect(calvin.id == "author:John Calvin")

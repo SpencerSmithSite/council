@@ -259,6 +259,72 @@
      "author": "Johann Arndt"
     }
    ]
+  },
+  "f-confessions": {
+   "authors": [
+    "Westminster Assembly"
+   ],
+   "titles": [
+    "The Belgic Confession",
+    "The Directory for the Public Worship of God",
+    "The Scots Confession",
+    "The Westminster Confession of Faith",
+    "The Westminster Shorter Catechism"
+   ],
+   "tags": {},
+   "traditions": [
+    "Reformed"
+   ],
+   "works": [
+    {
+     "title": "The Westminster Confession of Faith",
+     "author": null
+    },
+    {
+     "title": "The Westminster Shorter Catechism",
+     "author": null
+    },
+    {
+     "title": "The Scots Confession",
+     "author": null
+    },
+    {
+     "title": "The Belgic Confession",
+     "author": null
+    },
+    {
+     "title": "The Directory for the Public Worship of God",
+     "author": "Westminster Assembly"
+    }
+   ]
+  },
+  "f-lutheran": {
+   "authors": [
+    "Martin Luther"
+   ],
+   "titles": [
+    "Luther's Small Catechism",
+    "The Augsburg Confession",
+    "The Large Catechism"
+   ],
+   "tags": {},
+   "traditions": [
+    "Lutheran"
+   ],
+   "works": [
+    {
+     "title": "Luther's Small Catechism",
+     "author": null
+    },
+    {
+     "title": "The Augsburg Confession",
+     "author": null
+    },
+    {
+     "title": "The Large Catechism",
+     "author": "Martin Luther"
+    }
+   ]
   }
  },
  "packs": {
@@ -469,6 +535,44 @@
    ],
    "fragments": [
     "f-tewahedo"
+   ]
+  },
+  "confessions": {
+   "name": "Confessions",
+   "authors": [
+    "Westminster Assembly"
+   ],
+   "titles": [
+    "The Belgic Confession",
+    "The Directory for the Public Worship of God",
+    "The Scots Confession",
+    "The Westminster Confession of Faith",
+    "The Westminster Shorter Catechism"
+   ],
+   "tags": {},
+   "traditions": [
+    "Reformed"
+   ],
+   "fragments": [
+    "f-confessions"
+   ]
+  },
+  "lutheran": {
+   "name": "Lutheran",
+   "authors": [
+    "Martin Luther"
+   ],
+   "titles": [
+    "Luther's Small Catechism",
+    "The Augsburg Confession",
+    "The Large Catechism"
+   ],
+   "tags": {},
+   "traditions": [
+    "Lutheran"
+   ],
+   "fragments": [
+    "f-lutheran"
    ]
   }
  },

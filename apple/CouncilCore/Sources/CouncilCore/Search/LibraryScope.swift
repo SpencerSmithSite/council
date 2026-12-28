@@ -53,7 +53,7 @@ public struct LibraryScope: Sendable, Hashable, Identifiable {
     /// pack holding them was removed).
     public static func author(_ author: String, in shelf: [ShelfSource]) -> LibraryScope? {
         let name = DartText.trimmed(author)
-        let ids = shelf.filter { Self.authorName($0.author).map { DartText.equal($0, name) } ?? false }.map(\.id)
+        let ids = shelf.filter { writer($0).map { DartText.equal($0, name) } ?? false }.map(\.id)
         return ids.isEmpty ? nil : LibraryScope(kind: .author, name: name, sourceIds: ids)
     }
 
@@ -67,7 +67,7 @@ public struct LibraryScope: Sendable, Hashable, Identifiable {
         var order: [String] = []
         var ids: [String: [Int]] = [:]
         for source in shelf {
-            guard let name = authorName(source.author) else { continue }
+            guard let name = writer(source) else { continue }
             if ids[name] == nil { order.append(name) }
             ids[name, default: []].append(source.id)
         }
@@ -113,6 +113,42 @@ public struct LibraryScope: Sendable, Hashable, Identifiable {
         if !a.key.utf16.elementsEqual(b.key.utf16) { return a.key.utf16.lexicographicallyPrecedes(b.key.utf16) }
         return a.text.utf16.lexicographicallyPrecedes(b.text.utf16)
     }
+
+    /// Whose works `source` is among: the author it is credited to, or for a
+    /// work with none recorded, who `uncredited` says wrote it. Nil for
+    /// neither.
+    static func writer(_ source: ShelfSource) -> String? {
+        writer(of: source.title, creditedTo: source.author)
+    }
+
+    /// `writer(_:)`, for a title and the author it is credited to.
+    static func writer(of title: String, creditedTo author: String?) -> String? {
+        DartText.trimmed(author ?? "").isEmpty ? uncredited[DartText.trimmed(title)] : authorName(author)
+    }
+
+    /// Works the corpus records no author for, by title, and the author who
+    /// wrote them. Without this an author's page, and a search kept to them,
+    /// would leave out works the library has: Luther's own Small Catechism.
+    ///
+    /// Only for authors with a page already: nobody who wrote the others with
+    /// none recorded (the Belgic Confession, the Heidelberg Catechism) has one.
+    /// The work itself still shows no author where it is listed.
+    ///
+    /// The Flutter app has the same table; `shared/golden/authors` holds them
+    /// together, and the tests fail if a title here is no longer in the
+    /// library without an author.
+    static let uncredited: [String: String] = [
+        "Luther's Small Catechism": "Martin Luther",
+        "The Smalcald Articles": "Martin Luther",
+        "The Westminster Confession of Faith": "Westminster Assembly",
+        "The Westminster Larger Catechism": "Westminster Assembly",
+        "The Westminster Shorter Catechism": "Westminster Assembly",
+        "The Thirty-Nine Articles of Religion": "Church of England",
+        "The Savoy Declaration: Platform of Discipline": "Congregational Churches in England",
+        "The Scots Confession": "John Knox",
+        "The Canons and Decrees of the Council of Trent": "Councils",
+        "The Decrees of the Vatican Council": "Councils",
+    ]
 
     /// A shelf author worth scoping to: trimmed, and not a placeholder.
     static func authorName(_ author: String?) -> String? {

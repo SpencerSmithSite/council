@@ -152,6 +152,27 @@ void main() {
       expect(works.last.author, 'Thomas Aquinas');
     });
 
+    test('an author has the works the library records no author for', () {
+      final sources = [
+        {'id': 1, 'title': 'The Large Catechism', 'author': 'Martin Luther'},
+        {'id': 2, 'title': "Luther's Small Catechism", 'author': null},
+        {'id': 3, 'title': 'The Scots Confession', 'author': ''},
+        {'id': 4, 'title': 'The Belgic Confession', 'author': null},
+        {
+          'id': 5,
+          'title': 'The Westminster Confession of Faith',
+          'author': 'Miscellaneous'
+        },
+      ];
+      final authors = LibraryScope.authors(sources);
+      expect(authors.map((a) => a.name), ['John Knox', 'Martin Luther']);
+      expect(authors.last.sourceIds, [1, 2]);
+      expect(LibraryScope.forAuthor('Martin Luther', sources)!.sourceIds, [1, 2]);
+      expect(authors.last.refreshed(sources), authors.last);
+      // Listed by itself, the work still says no author.
+      expect(LibraryScope.work(sources[1]).author, isNull);
+    });
+
     test('ids are stable and refreshing follows the shelf', () {
       final calvin = LibraryScope.forAuthor('John Calvin', shelf())!;
       expect(calvin.id, 'author:John Calvin');

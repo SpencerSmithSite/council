@@ -81,7 +81,7 @@ class LibraryAuthor {
 
     final byId = {
       for (final source in shelf)
-        if (LibraryScope.authorName(source['author'] as String?) == name)
+        if (LibraryScope.writer(source) == name)
           source['id'] as int: source,
     };
     final here = [
@@ -97,7 +97,7 @@ class LibraryAuthor {
       if (installedFragments.contains(id)) continue;
       final titles = [
         for (final work in catalogue.fragments[id]!.works)
-          if (LibraryScope.authorName(work.author) == name &&
+          if (LibraryScope.writerOf(work.title, work.author) == name &&
               seen.add(work.title))
             work.title,
       ];
@@ -121,8 +121,12 @@ class LibraryAuthor {
     required PackCatalogue catalogue,
   }) {
     final credited = [
-      for (final source in shelf) source['author'] as String?,
-      for (final fragment in catalogue.fragments.values) ...fragment.authors,
+      for (final source in shelf) LibraryScope.writer(source),
+      for (final fragment in catalogue.fragments.values) ...[
+        ...fragment.authors,
+        for (final work in fragment.works)
+          LibraryScope.writerOf(work.title, work.author),
+      ],
     ];
     return credited.map(pageName).nonNulls.toSet().toList()
       ..sort((a, b) {

@@ -25,6 +25,12 @@ private struct GoldenAuthors: Decodable, Sendable {
         let result: String?
     }
 
+    struct Writer: Decodable, Sendable {
+        let title: String
+        let author: String?
+        let result: String?
+    }
+
     struct Names: Decodable, Sendable {
         let id: String
         let shelf: [GoldenShelfRow]
@@ -62,6 +68,7 @@ private struct GoldenAuthors: Decodable, Sendable {
     }
 
     let pageNames: [PageName]
+    let writers: [Writer]
     let names: [Names]
     let matching: [Matching]
     let authors: [Page]
@@ -80,6 +87,14 @@ private struct GoldenAuthors: Decodable, Sendable {
         #expect(!Self.golden.pageNames.isEmpty)
         for golden in Self.golden.pageNames {
             #expect(LibraryAuthor.pageName(golden.author) == golden.result, "\(golden.author ?? "null")")
+        }
+    }
+
+    @Test func whoseWorkItIs() {
+        #expect(!Self.golden.writers.isEmpty)
+        for golden in Self.golden.writers {
+            #expect(LibraryScope.writer(of: golden.title, creditedTo: golden.author) == golden.result,
+                    "\(golden.title), \(golden.author ?? "null")")
         }
     }
 
@@ -122,14 +137,29 @@ private struct GoldenAuthors: Decodable, Sendable {
         for name in names {
             let page = try #require(LibraryAuthor(name, shelf: [], catalogue: Self.shipped, installedFragments: []))
             let credited = Set(Self.shipped.fragments.values.flatMap(\.works)
-                .filter { $0.author == name }.map(\.title))
+                .filter { LibraryScope.writer(of: $0.title, creditedTo: $0.author) == name }.map(\.title))
             #expect(page.elsewhere.flatMap(\.titles).sorted() == credited.sorted(), "\(name)")
             for group in page.elsewhere {
                 let pack = try #require(group.packID, "\(name)")
-                let held = Set(Self.shipped.works(in: pack).filter { $0.author == name }.map(\.title))
+                let held = Set(Self.shipped.works(in: pack)
+                    .filter { LibraryScope.writer(of: $0.title, creditedTo: $0.author) == name }.map(\.title))
                 #expect(held.isSuperset(of: group.titles), "\(name)")
             }
         }
+    }
+
+    @Test func theShippedWorksWithNoAuthorRecordedAreOnAPage() throws {
+        let works = Self.shipped.fragments.values.flatMap(\.works)
+        let unrecorded = Set(works.filter { ($0.author ?? "").isEmpty }.map(\.title))
+        #expect(unrecorded.isSuperset(of: LibraryScope.uncredited.keys))
+        let credited = Set(works.compactMap(\.author))
+        #expect(credited.isSuperset(of: LibraryScope.uncredited.values))
+        let assembly = try #require(LibraryAuthor("Westminster Assembly", shelf: [], catalogue: Self.shipped,
+                                                  installedFragments: []))
+        #expect(Set(assembly.elsewhere.flatMap(\.titles)).isSuperset(of: [
+            "The Directory for the Public Worship of God", "The Westminster Confession of Faith",
+            "The Westminster Larger Catechism", "The Westminster Shorter Catechism",
+        ]))
     }
 
     @Test func theShippedDatesAreTheSources() {
