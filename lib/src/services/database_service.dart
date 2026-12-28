@@ -1047,40 +1047,10 @@ class DatabaseService {
       String slug, ScriptureReference reference,
       {required bool isMixed}) async {
     if (isMixed && greekNumberedBibles.contains(slug)) {
-      return [
-        for (final part in await _psalmsIn(reference))
-          ...await _greekPassages(part, slug),
-      ];
+      return _greekPassages(reference, slug);
     }
     final passage = await scripturePassage(reference, slug);
     return [if (passage != null) passage];
-  }
-
-  /// [reference], a psalm at a time where it runs over more than one, since
-  /// each is numbered in its own way there: Psalm 116:8 to 117:1 is the rest of
-  /// 116 and the first verse of 117. The first [maxNamedScripture] of them.
-  Future<List<ScriptureReference>> _psalmsIn(
-      ScriptureReference reference) async {
-    final end = reference.endChapter;
-    if (reference.book.name != 'Psalms' || end == null) return [reference];
-    final parts = <ScriptureReference>[];
-    for (var psalm = reference.chapter;
-        psalm <= end && parts.length < maxNamedScripture;
-        psalm++) {
-      final first = psalm == reference.chapter ? reference.verse ?? 1 : 1;
-      var last = psalm == end ? reference.endVerse : null;
-      if (first == 1 && last == null) {
-        parts.add(ScriptureReference(reference.book, psalm));
-        continue;
-      }
-      if (last == null) {
-        final here = await _chapter(kjvSourceSlug, '${reference.book.name} $psalm');
-        last = scriptureVerseCount(here?['content'] as String? ?? '');
-      }
-      parts.add(ScriptureReference(reference.book, psalm,
-          verse: first, endVerse: last > first ? last : null));
-    }
-    return parts;
   }
 
   /// A King James [reference] in a Bible that numbers the Psalms as the Greek
