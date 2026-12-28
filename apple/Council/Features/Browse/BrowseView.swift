@@ -39,7 +39,9 @@ import SwiftUI
 /// name and description, and by the titles and authors of the works inside
 /// each collection as the bundled catalogue lists them
 /// (`PackCollection.matches(_:in:)`, Flutter's `_matching`). A collection
-/// found only by a work inside it says which.
+/// found only by a work inside it says which. The field is pinned open under
+/// the title on iPhone and iPad, as Search's is: by default it stayed folded
+/// away until the page was pulled down, and nothing said it was there (#334).
 ///
 /// Choosing a collection opens its page (`PackDetailView`, Flutter's
 /// `PackDetailScreen`): every work in it under its author, before anything
@@ -75,7 +77,12 @@ struct BrowseView: View {
             .quietNavigationTitle("Collections")
             .councilScreenBackground(grouped: true)
             .quietMeasure()
+            #if os(iOS)
+            .searchable(text: queryBinding, placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: "Search packs")
+            #else
             .searchable(text: queryBinding, prompt: "Search packs")
+            #endif
             .navigationDestination(item: $openCollection) { collection in
                 PackDetailView(collection: collection)
             }

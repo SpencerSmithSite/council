@@ -2,6 +2,8 @@
   "about": "Works that go through Scripture passage by passage, and how to tell which passage a section treats. Read by tools/build_scripture_index.py; see its docstring. `slug` is matched against the start of a source's slug. `book` is the book a work treats when its section titles don't name one.",
   "works": [
     {"slug": "barnes-new-testament-notes", "passages": "title", "headings": "verse"},
+    {"slug": "biblical-commentary-on-the-old-testament-", "passages": "title", "headings": "none"},
+    {"slug": "commentary-and-critical-notes-on-the-bible-", "passages": "title", "headings": "verse"},
     {"slug": "commentary-on-the-whole-bible-volume-", "passages": "title", "headings": "inline"},
     {"slug": "commentaries-on-the-catholic-epistles", "passages": "title", "headings": "number"},
     {"slug": "commentary-on-acts-volume-", "passages": "title", "headings": "number"},

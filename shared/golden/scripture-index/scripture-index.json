@@ -60,6 +60,12 @@
       "title": "The Holy Bible",
       "author": null,
       "type": "scripture"
+    },
+    {
+      "id": 11,
+      "title": "The Holy Bible: World English Bible",
+      "author": null,
+      "type": "scripture"
     }
   ],
   "units": [
@@ -174,6 +180,48 @@
       "sequence": 4,
       "title": "Jude 1",
       "content": "3. Beloved, when I gave all diligence.\n5. I will therefore put you in remembrance."
+    },
+    {
+      "id": 23,
+      "source": 1,
+      "sequence": 3,
+      "title": "Romans 16:21-27",
+      "content": "25. Now to him that is able. Paul closes with praise."
+    },
+    {
+      "id": 24,
+      "source": 2,
+      "sequence": 2,
+      "title": "Romans 14",
+      "content": "24. A word on the verse this number has in the King James, had it one."
+    },
+    {
+      "id": 25,
+      "source": 7,
+      "sequence": 9,
+      "title": "The Mystery Revealed",
+      "content": "Kept secret since the world began (Rom. 16:25, 26)."
+    },
+    {
+      "id": 111,
+      "source": 11,
+      "sequence": 1,
+      "title": "Romans 14",
+      "content": "23. But he who doubts is condemned if he eats.\n24. Now to him who is able to establish you.\n25. but now is revealed.\n26. to the only wise God."
+    },
+    {
+      "id": 112,
+      "source": 11,
+      "sequence": 2,
+      "title": "Romans 16",
+      "content": "24. The grace of our Lord Jesus Christ be with you all! Amen."
+    },
+    {
+      "id": 113,
+      "source": 11,
+      "sequence": 3,
+      "title": "Matthew 23",
+      "content": "13. For you devour widows’ houses.\n14. Because you shut up the Kingdom of Heaven."
     }
   ],
   "refs": [
@@ -304,6 +352,54 @@
       1,
       21,
       0
+    ],
+    [
+      45016,
+      25,
+      25,
+      0,
+      23,
+      0
+    ],
+    [
+      45014,
+      24,
+      24,
+      0,
+      24,
+      0
+    ],
+    [
+      45016,
+      25,
+      25,
+      1,
+      25,
+      32
+    ],
+    [
+      45016,
+      26,
+      26,
+      1,
+      25,
+      43
+    ],
+    [
+      40023,
+      13,
+      14,
+      0,
+      24,
+      0
+    ],
+    [
+      40023,
+      14,
+      14,
+      1,
+      25,
+      0
     ]
   ],
   "links": [
@@ -348,6 +444,54 @@
       0,
       48002015,
       48002016
+    ],
+    [
+      45016025,
+      0,
+      45016026,
+      45016027
+    ],
+    [
+      45016025,
+      1,
+      40023013,
+      40023013
+    ],
+    [
+      45016025,
+      2,
+      45016024,
+      45016024
+    ],
+    [
+      45016025,
+      3,
+      45016020,
+      45016027
+    ],
+    [
+      1008015,
+      0,
+      40023014,
+      40023014
+    ],
+    [
+      1008016,
+      0,
+      40023013,
+      40023013
+    ],
+    [
+      1008016,
+      1,
+      40023014,
+      40023014
+    ],
+    [
+      1008015,
+      1,
+      1008016,
+      1008016
     ]
   ],
   "titles": [
@@ -743,6 +887,163 @@
         1
       ],
       "expected": []
+    },
+    {
+      "key": [
+        45,
+        14,
+        24
+      ],
+      "numbers": "the-holy-bible-world-english-bible",
+      "expected": [
+        {
+          "group": "commentaries",
+          "source": 1,
+          "title": "Commentary on Romans",
+          "author": "John Calvin",
+          "sections": [
+            [
+              23,
+              25,
+              25,
+              0
+            ]
+          ],
+          "best": 23,
+          "bestTitle": "Romans 16:21-27",
+          "excerpt": "25. Now to him that is able. Paul closes with praise."
+        },
+        {
+          "group": "others",
+          "source": 7,
+          "title": "Sermons",
+          "author": "Jonathan Edwards",
+          "sections": [
+            [
+              25,
+              25,
+              25,
+              32
+            ]
+          ],
+          "best": 25,
+          "bestTitle": "The Mystery Revealed",
+          "excerpt": "Kept secret since the world began (Rom. 16:25, 26)."
+        }
+      ]
+    },
+    {
+      "key": [
+        45,
+        14,
+        24
+      ],
+      "expected": [
+        {
+          "group": "commentaries",
+          "source": 2,
+          "title": "Notes on the New Testament",
+          "author": "Albert Barnes",
+          "sections": [
+            [
+              24,
+              24,
+              24,
+              0
+            ]
+          ],
+          "best": 24,
+          "bestTitle": "Romans 14",
+          "excerpt": "24. A word on the verse this number has in the King James, had it one."
+        }
+      ]
+    },
+    {
+      "key": [
+        45,
+        16,
+        25
+      ],
+      "expected": [
+        {
+          "group": "commentaries",
+          "source": 1,
+          "title": "Commentary on Romans",
+          "author": "John Calvin",
+          "sections": [
+            [
+              23,
+              25,
+              25,
+              0
+            ]
+          ],
+          "best": 23,
+          "bestTitle": "Romans 16:21-27",
+          "excerpt": "25. Now to him that is able. Paul closes with praise."
+        },
+        {
+          "group": "others",
+          "source": 7,
+          "title": "Sermons",
+          "author": "Jonathan Edwards",
+          "sections": [
+            [
+              25,
+              25,
+              25,
+              32
+            ]
+          ],
+          "best": 25,
+          "bestTitle": "The Mystery Revealed",
+          "excerpt": "Kept secret since the world began (Rom. 16:25, 26)."
+        }
+      ]
+    },
+    {
+      "key": [
+        40,
+        23,
+        13
+      ],
+      "numbers": "the-holy-bible-world-english-bible",
+      "expected": [
+        {
+          "group": "commentaries",
+          "source": 2,
+          "title": "Notes on the New Testament",
+          "author": "Albert Barnes",
+          "sections": [
+            [
+              24,
+              13,
+              14,
+              0
+            ]
+          ],
+          "best": 24,
+          "bestTitle": "Romans 14",
+          "excerpt": "24. A word on the verse this number has in the King James, had it one."
+        },
+        {
+          "group": "others",
+          "source": 7,
+          "title": "Sermons",
+          "author": "Jonathan Edwards",
+          "sections": [
+            [
+              25,
+              14,
+              14,
+              0
+            ]
+          ],
+          "best": 25,
+          "bestTitle": "The Mystery Revealed",
+          "excerpt": "Kept secret since the world began (Rom. 16:25, 26)."
+        }
+      ]
     }
   ],
   "related": [
@@ -808,6 +1109,83 @@
       ],
       "bible": 10,
       "expected": []
+    },
+    {
+      "key": [
+        45,
+        14,
+        24
+      ],
+      "bible": 11,
+      "numbers": "the-holy-bible-world-english-bible",
+      "expected": [
+        {
+          "reference": "Romans 14:25–26",
+          "unit": 111,
+          "words": "but now is revealed. to the only wise God."
+        },
+        {
+          "reference": "Matthew 23:14",
+          "unit": 113,
+          "words": "Because you shut up the Kingdom of Heaven."
+        },
+        {
+          "reference": "Romans 16:24",
+          "unit": 112,
+          "words": "The grace of our Lord Jesus Christ be with you all! Amen."
+        },
+        {
+          "reference": "Romans 16:20–24",
+          "unit": 112,
+          "words": "The grace of our Lord Jesus Christ be with you all! Amen."
+        }
+      ]
+    },
+    {
+      "key": [
+        45,
+        16,
+        25
+      ],
+      "bible": 11,
+      "expected": [
+        {
+          "reference": "Matthew 23:13",
+          "unit": 113,
+          "words": "For you devour widows’ houses."
+        },
+        {
+          "reference": "Romans 16:24",
+          "unit": 112,
+          "words": "The grace of our Lord Jesus Christ be with you all! Amen."
+        },
+        {
+          "reference": "Romans 16:20–27",
+          "unit": 112,
+          "words": "The grace of our Lord Jesus Christ be with you all! Amen."
+        }
+      ]
+    },
+    {
+      "key": [
+        1,
+        8,
+        15
+      ],
+      "bible": 11,
+      "numbers": "the-holy-bible-young-s-literal-translation",
+      "expected": [
+        {
+          "reference": "Matthew 23:14",
+          "unit": 113,
+          "words": "Because you shut up the Kingdom of Heaven."
+        },
+        {
+          "reference": "Matthew 23:13",
+          "unit": 113,
+          "words": "For you devour widows’ houses."
+        }
+      ]
     }
   ]
 }
