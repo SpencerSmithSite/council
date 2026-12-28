@@ -8,10 +8,17 @@ class PackWork {
   final String title;
   final String? author;
 
-  const PackWork(this.title, [this.author]);
+  /// The work's `sources.id`, the same in every copy of its pack, whatever it
+  /// has since been called or credited to. Null in a catalogue from before
+  /// they were recorded.
+  final int? id;
 
-  factory PackWork.fromJson(Map<String, dynamic> json) =>
-      PackWork(json['title'] as String? ?? '', json['author'] as String?);
+  const PackWork(this.title, [this.author, this.id]);
+
+  factory PackWork.fromJson(Map<String, dynamic> json) => PackWork(
+      json['title'] as String? ?? '',
+      json['author'] as String?,
+      json['id'] as int?);
 }
 
 /// A pack's works under one author, for the list on a pack's page. [author]

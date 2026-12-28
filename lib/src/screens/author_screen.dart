@@ -38,6 +38,9 @@ class _AuthorScreenState extends State<AuthorScreen> {
 
   /// Null until the shelf has been read.
   List<Map<String, dynamic>>? _shelf;
+
+  /// Every work on the device, read with [_shelf].
+  Set<int> _onDevice = const {};
   String? _problem;
 
   late final PackProvider _packs;
@@ -69,11 +72,13 @@ class _AuthorScreenState extends State<AuthorScreen> {
 
   Future<void> _load() async {
     try {
-      final shelf =
-          await context.read<DatabaseService>().worksBy(widget.author);
+      final db = context.read<DatabaseService>();
+      final shelf = await db.worksBy(widget.author);
+      final onDevice = await db.sourceIds();
       if (!mounted) return;
       setState(() {
         _shelf = shelf;
+        _onDevice = onDevice;
         _problem = null;
       });
     } catch (_) {
@@ -99,7 +104,7 @@ class _AuthorScreenState extends State<AuthorScreen> {
             widget.author,
             shelf: shelf,
             catalogue: packs.catalogue,
-            installedFragments: packs.installedFragments,
+            onDevice: _onDevice,
           );
     final searchable = author?.scope != null;
 

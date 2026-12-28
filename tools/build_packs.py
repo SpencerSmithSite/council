@@ -409,13 +409,13 @@ def pack_catalogue(conn, source_ids):
     ]
     works = sorted(
         {
-            (title, author)
-            for title, author in conn.execute(
-                f"SELECT title, author FROM sources WHERE id IN ({marks})",
+            (source_id, title, author)
+            for source_id, title, author in conn.execute(
+                f"SELECT id, title, author FROM sources WHERE id IN ({marks})",
                 source_ids,
             )
         },
-        key=lambda work: work_sort_key(work[0]),
+        key=lambda work: (work_sort_key(work[1]), work[0]),
     )
     return {
         "authors": sorted(authors),
@@ -429,7 +429,12 @@ def pack_catalogue(conn, source_ids):
         # Only fragments carry it (`merge_catalogues` leaves it out): a
         # collection's works are its fragments' works, so storing them twice
         # would only make the bundled file larger.
-        "works": [{"title": title, "author": author} for title, author in works],
+        #
+        # The id is what tells an author's page whether the device already has
+        # a work: it outlasts a new title or credit, and a reader's copy of
+        # the fragment may date from before the work was added to it.
+        "works": [{"id": source_id, "title": title, "author": author}
+                  for source_id, title, author in works],
     }
 
 

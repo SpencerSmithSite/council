@@ -16,7 +16,7 @@ the same answers so that both apps list the same authors with the same works.
 | `writers` | a work's title and the author a source credits it to | whose page it belongs on: that author, or for a work with none recorded, the one `LibraryScope.uncredited` gives it, or null |
 | `names` | the shelf | everyone with a page, in order |
 | `matching` | what a reader types, and the `names` to look among (those of the catalogue, if none are given) | the authors it names |
-| `authors` | an author, the shelf, the fragments installed | their page: dates, Council's note, traditions, the ids of the works on the shelf in order, and the works that aren't under the collections that would bring them; or null |
+| `authors` | an author, the shelf | their page: dates, Council's note, traditions, the ids of the works on the shelf in order, and the works that aren't under the collections that would bring them; or null |
 
 A work in `elsewhere` with a null `pack` is in no collection.
 

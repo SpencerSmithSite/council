@@ -1181,6 +1181,12 @@ class DatabaseService {
       ''', [name, ...uncredited]);
   }
 
+  /// The id of every work on the device.
+  Future<Set<int>> sourceIds() async => {
+        for (final row in await database.query('sources', columns: ['id']))
+          row['id'] as int,
+      };
+
   /// Get all traditions
   Future<List<Map<String, dynamic>>> getTraditions() async {
     return await database.query('traditions', orderBy: 'name');

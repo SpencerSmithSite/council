@@ -56,27 +56,31 @@ public struct LibraryAuthor: Sendable, Equatable {
         return name
     }
 
-    /// `author`'s works, from `shelf` and from the fragments of `catalogue`
-    /// not among `installedFragments`. Nil when there are none, or `author`
-    /// has no page.
-    public init?(_ author: String, shelf: [ShelfSource], catalogue: PackCatalogue,
-                 installedFragments: Set<String>) {
+    /// `author`'s works: those on `shelf`, which is the whole shelf, and those
+    /// of `catalogue` that aren't on it, whoever it credits them to. Nil when
+    /// there are none, or `author` has no page.
+    public init?(_ author: String, shelf: [ShelfSource], catalogue: PackCatalogue) {
         guard let name = Self.pageName(author) else { return nil }
 
         let mine = shelf.filter { LibraryScope.writer($0) == name }
         let byID = Dictionary(mine.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
         let here = LibraryScope.works(in: Array(byID.values)).compactMap { byID[$0.sourceIds[0]] }
 
-        // Judged by fragment, which holds each text once, and not by title
-        // alone: a work since renamed would otherwise be offered to a reader
-        // who has it.
-        var seen = Set(here.map(\.title))
+        // Judged work by work, by an id that outlasts a new title or credit.
+        // Not by title: a work since renamed would be offered to a reader who
+        // has it. Nor by fragment: the reader's copy of one may be older than
+        // a work in it, which would then be on neither list.
+        let onDevice = Set(shelf.map(\.id))
+        let listed = Set(catalogue.fragments.values.flatMap(\.works).compactMap(\.id))
+        // A text replaced under a new id is the one case for the title.
+        let replaced = Set(here.filter { !listed.contains($0.id) }.map(\.title))
         var missing: [String: [String]] = [:]
-        for id in catalogue.fragments.keys.sorted() where !installedFragments.contains(id) {
+        for id in catalogue.fragments.keys.sorted() {
             let titles = catalogue.fragments[id]!.works
                 .filter {
                     LibraryScope.writer(of: $0.title, creditedTo: $0.author) == name
-                        && seen.insert($0.title).inserted
+                        && !($0.id.map(onDevice.contains) ?? false)
+                        && !replaced.contains($0.title)
                 }
                 .map(\.title)
             if !titles.isEmpty { missing[id] = titles }

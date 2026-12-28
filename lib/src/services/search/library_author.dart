@@ -67,14 +67,15 @@ class LibraryAuthor {
     return name;
   }
 
-  /// [author]'s works, from [shelf] (`id`, `title`, `author` and `tradition`)
-  /// and from the fragments of [catalogue] not among [installedFragments].
-  /// Null when there are none, or [author] has no page.
+  /// [author]'s works: those on [shelf] (`id`, `title`, `author` and
+  /// `tradition`), and those of [catalogue] that aren't among [onDevice], the
+  /// ids of every work on the device, whoever it is credited to. Null when
+  /// there are none, or [author] has no page.
   static LibraryAuthor? of(
     String author, {
     required List<Map<String, dynamic>> shelf,
     required PackCatalogue catalogue,
-    required Set<String> installedFragments,
+    required Set<int> onDevice,
   }) {
     final name = pageName(author);
     if (name == null) return null;
@@ -89,16 +90,26 @@ class LibraryAuthor {
         byId[work.sourceIds.first]!,
     ];
 
-    // Judged by fragment, which holds each text once, and not by title alone:
-    // a work since renamed would otherwise be offered to a reader who has it.
-    final seen = {for (final source in here) source['title'] as String? ?? ''};
+    // Judged work by work, by an id that outlasts a new title or credit. Not
+    // by title: a work since renamed would be offered to a reader who has it.
+    // Nor by fragment: the reader's copy of one may be older than a work in
+    // it, which would then be on neither list.
+    final listed = {
+      for (final fragment in catalogue.fragments.values)
+        for (final work in fragment.works) work.id,
+    };
+    // A text replaced under a new id is the one case for the title.
+    final replaced = {
+      for (final source in here)
+        if (!listed.contains(source['id'])) source['title'] as String? ?? '',
+    };
     final missing = <String, List<String>>{};
     for (final id in catalogue.fragments.keys.toList()..sort()) {
-      if (installedFragments.contains(id)) continue;
       final titles = [
         for (final work in catalogue.fragments[id]!.works)
           if (LibraryScope.writerOf(work.title, work.author) == name &&
-              seen.add(work.title))
+              !onDevice.contains(work.id) &&
+              !replaced.contains(work.title))
             work.title,
       ];
       if (titles.isNotEmpty) missing[id] = titles;

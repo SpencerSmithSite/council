@@ -10,10 +10,25 @@ import Foundation
 public struct PackWork: Equatable, Hashable, Sendable {
     public let title: String
     public let author: String?
+    /// The work's `sources.id`, the same in every copy of its pack, whatever
+    /// it has since been called or credited to. Nil in a catalogue from before
+    /// they were recorded.
+    public let id: Int?
 
-    public init(title: String, author: String? = nil) {
+    public init(title: String, author: String? = nil, id: Int? = nil) {
         self.title = title
         self.author = author
+        self.id = id
+    }
+
+    /// The same title by the same author is one line on a pack's page.
+    public static func == (a: PackWork, b: PackWork) -> Bool {
+        a.title == b.title && a.author == b.author
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(title)
+        hasher.combine(author)
     }
 }
 
@@ -733,9 +748,18 @@ public struct PackCatalogue: Sendable {
                 guard case .object = item else { throw formatError("a work is not an object") }
                 let author = try item["author"].map(string) ?? ""
                 return PackWork(title: try item["title"].map(string) ?? "",
-                                author: author.isEmpty ? nil : author)
+                                author: author.isEmpty ? nil : author,
+                                id: try item["id"].flatMap(workID))
             }
         default: throw formatError("expected a list of works")
+        }
+    }
+
+    static func workID(_ json: OrderedJSON) throws -> Int? {
+        switch json {
+        case .int(let n): return n
+        case .null: return nil
+        default: throw formatError("expected a whole-number id")
         }
     }
 

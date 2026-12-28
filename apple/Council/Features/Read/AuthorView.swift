@@ -33,8 +33,7 @@ struct AuthorView: View {
 
     private var author: LibraryAuthor? {
         guard let shelf else { return nil }
-        return LibraryAuthor(name, shelf: shelf, catalogue: library.catalogue ?? PackCatalogue(packs: []),
-                             installedFragments: library.installedFragments)
+        return LibraryAuthor(name, shelf: shelf, catalogue: library.catalogue ?? PackCatalogue(packs: []))
     }
 
     var body: some View {

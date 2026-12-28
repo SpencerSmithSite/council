@@ -63,7 +63,6 @@ private struct GoldenAuthors: Decodable, Sendable {
         let id: String
         let author: String
         let shelf: [GoldenShelfRow]
-        let installedFragments: Set<String>
         let result: Result?
     }
 
@@ -119,7 +118,7 @@ private struct GoldenAuthors: Decodable, Sendable {
         #expect(Self.golden.authors.contains { $0.result == nil }, "some have none")
         for golden in Self.golden.authors {
             let page = LibraryAuthor(golden.author, shelf: golden.shelf.map(\.source),
-                                     catalogue: Self.catalogue, installedFragments: golden.installedFragments)
+                                     catalogue: Self.catalogue)
             let result = page.map { page in
                 GoldenAuthors.Page.Result(
                     name: page.name, dates: page.dates, description: page.description,
@@ -135,7 +134,7 @@ private struct GoldenAuthors: Decodable, Sendable {
         let names = LibraryAuthor.names(shelf: [], catalogue: Self.shipped)
         #expect(!names.isEmpty)
         for name in names {
-            let page = try #require(LibraryAuthor(name, shelf: [], catalogue: Self.shipped, installedFragments: []))
+            let page = try #require(LibraryAuthor(name, shelf: [], catalogue: Self.shipped))
             let credited = Set(Self.shipped.fragments.values.flatMap(\.works)
                 .filter { LibraryScope.writer(of: $0.title, creditedTo: $0.author) == name }.map(\.title))
             #expect(page.elsewhere.flatMap(\.titles).sorted() == credited.sorted(), "\(name)")
@@ -154,12 +153,17 @@ private struct GoldenAuthors: Decodable, Sendable {
         #expect(unrecorded.isSuperset(of: LibraryScope.uncredited.keys))
         let credited = Set(works.compactMap(\.author))
         #expect(credited.isSuperset(of: LibraryScope.uncredited.values))
-        let assembly = try #require(LibraryAuthor("Westminster Assembly", shelf: [], catalogue: Self.shipped,
-                                                  installedFragments: []))
+        let assembly = try #require(LibraryAuthor("Westminster Assembly", shelf: [], catalogue: Self.shipped))
         #expect(Set(assembly.elsewhere.flatMap(\.titles)).isSuperset(of: [
             "The Directory for the Public Worship of God", "The Westminster Confession of Faith",
             "The Westminster Larger Catechism", "The Westminster Shorter Catechism",
         ]))
+    }
+
+    @Test func theShippedWorksHaveIdsOfTheirOwn() {
+        let works = Self.shipped.fragments.values.flatMap(\.works)
+        #expect(works.allSatisfy { $0.id != nil })
+        #expect(Set(works.map(\.id)).count == works.count)
     }
 
     @Test func theShippedDatesAreTheSources() {
@@ -173,7 +177,7 @@ private struct GoldenAuthors: Decodable, Sendable {
         let notes = Self.shipped.authorDescriptions
         let names = LibraryAuthor.names(shelf: [], catalogue: Self.shipped)
         #expect(Set(names) == Set(notes.keys))
-        let page = try #require(LibraryAuthor("Mathetes", shelf: [], catalogue: Self.shipped, installedFragments: []))
+        let page = try #require(LibraryAuthor("Mathetes", shelf: [], catalogue: Self.shipped))
         #expect(page.description?.hasPrefix("Nobody knows who wrote the Epistle to Diognetus.") == true)
     }
 }

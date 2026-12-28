@@ -428,31 +428,31 @@
    "id": "nothing on the shelf: John Wesley",
    "author": "John Wesley",
    "shelf": [],
-   "installedFragments": [],
    "result": {
     "name": "John Wesley",
     "dates": null,
     "description": null,
     "traditions": [
-     "Holiness",
-     "Methodist"
+     "Methodist",
+     "Holiness"
     ],
-    "workCount": 4,
+    "workCount": 5,
     "shelf": [],
     "scope": null,
     "elsewhere": [
+     {
+      "pack": "methodist",
+      "titles": [
+       "An Earnest Appeal",
+       "Sermons on Several Occasions",
+       "The Character of a Methodist"
+      ]
+     },
      {
       "pack": "holiness",
       "titles": [
        "A Plain Account of Christian Perfection",
        "Sermons on Several Occasions"
-      ]
-     },
-     {
-      "pack": "methodist",
-      "titles": [
-       "An Earnest Appeal",
-       "The Character of a Methodist"
       ]
      }
     ]
@@ -462,7 +462,6 @@
    "id": "nothing on the shelf: Handley C. G. Moule",
    "author": "Handley C. G. Moule",
    "shelf": [],
-   "installedFragments": [],
    "result": {
     "name": "Handley C. G. Moule",
     "dates": null,
@@ -494,7 +493,6 @@
    "id": "nothing on the shelf: Alexander Maclaren",
    "author": "Alexander Maclaren",
    "shelf": [],
-   "installedFragments": [],
    "result": {
     "name": "Alexander Maclaren",
     "dates": null,
@@ -526,7 +524,6 @@
    "id": "nothing on the shelf: Eusebius of Caesarea",
    "author": "Eusebius of Caesarea",
    "shelf": [],
-   "installedFragments": [],
    "result": {
     "name": "Eusebius of Caesarea",
     "dates": "c. 265–c. 340",
@@ -552,7 +549,6 @@
    "id": "nothing on the shelf: Vincent of Lérins",
    "author": "Vincent of Lérins",
    "shelf": [],
-   "installedFragments": [],
    "result": {
     "name": "Vincent of Lérins",
     "dates": "d. c. 450",
@@ -577,7 +573,6 @@
    "id": "nothing on the shelf: Robert Young",
    "author": "Robert Young",
    "shelf": [],
-   "installedFragments": [],
    "result": {
     "name": "Robert Young",
     "dates": null,
@@ -600,7 +595,6 @@
    "id": "nothing on the shelf: Johann Arndt",
    "author": "Johann Arndt",
    "shelf": [],
-   "installedFragments": [],
    "result": {
     "name": "Johann Arndt",
     "dates": null,
@@ -625,21 +619,18 @@
    "id": "nothing on the shelf: Anonymous",
    "author": "Anonymous",
    "shelf": [],
-   "installedFragments": [],
    "result": null
   },
   {
    "id": "nothing on the shelf: Geneva Bible",
    "author": "Geneva Bible",
    "shelf": [],
-   "installedFragments": [],
    "result": null
   },
   {
    "id": "nothing on the shelf: Nobody Here",
    "author": "Nobody Here",
    "shelf": [],
-   "installedFragments": [],
    "result": null
   },
   {
@@ -700,11 +691,6 @@
      "author": "Apocrypha",
      "tradition": "Early Church"
     }
-   ],
-   "installedFragments": [
-    "f-methodist",
-    "f-expositors",
-    "f-bible-young"
    ],
    "result": {
     "name": "John Wesley",
@@ -795,11 +781,6 @@
      "tradition": "Early Church"
     }
    ],
-   "installedFragments": [
-    "f-methodist",
-    "f-expositors",
-    "f-bible-young"
-   ],
    "result": {
     "name": "Handley C. G. Moule",
     "dates": null,
@@ -884,11 +865,6 @@
      "tradition": "Early Church"
     }
    ],
-   "installedFragments": [
-    "f-methodist",
-    "f-expositors",
-    "f-bible-young"
-   ],
    "result": {
     "name": "Alexander Maclaren",
     "dates": null,
@@ -896,7 +872,7 @@
     "traditions": [
      "Baptist"
     ],
-    "workCount": 2,
+    "workCount": 3,
     "shelf": [],
     "scope": null,
     "elsewhere": [
@@ -905,6 +881,12 @@
       "titles": [
        "Expositions: Genesis",
        "Expositions: Exodus"
+      ]
+     },
+     {
+      "pack": "expositors",
+      "titles": [
+       "The Epistles to the Colossians and Philemon"
       ]
      }
     ]
@@ -968,11 +950,6 @@
      "author": "Apocrypha",
      "tradition": "Early Church"
     }
-   ],
-   "installedFragments": [
-    "f-methodist",
-    "f-expositors",
-    "f-bible-young"
    ],
    "result": {
     "name": "Robert Young",
@@ -1052,11 +1029,6 @@
      "tradition": "Early Church"
     }
    ],
-   "installedFragments": [
-    "f-methodist",
-    "f-expositors",
-    "f-bible-young"
-   ],
    "result": {
     "name": "Someone New",
     "dates": null,
@@ -1073,7 +1045,7 @@
    }
   },
   {
-   "id": "a work on the shelf that no installed fragment accounts for",
+   "id": "an older copy of a collection, without all of its works",
    "author": "John Wesley",
    "shelf": [
     {
@@ -1083,16 +1055,15 @@
      "tradition": "Methodist"
     }
    ],
-   "installedFragments": [],
    "result": {
     "name": "John Wesley",
     "dates": null,
     "description": null,
     "traditions": [
-     "Holiness",
-     "Methodist"
+     "Methodist",
+     "Holiness"
     ],
-    "workCount": 4,
+    "workCount": 5,
     "shelf": [
      12
     ],
@@ -1110,7 +1081,8 @@
      {
       "pack": "methodist",
       "titles": [
-       "An Earnest Appeal"
+       "An Earnest Appeal",
+       "Sermons on Several Occasions"
       ]
      }
     ]
@@ -1120,7 +1092,6 @@
    "id": "works with no author recorded, none on the shelf",
    "author": "Westminster Assembly",
    "shelf": [],
-   "installedFragments": [],
    "result": {
     "name": "Westminster Assembly",
     "dates": null,
@@ -1166,7 +1137,6 @@
      "tradition": "Reformed"
     }
    ],
-   "installedFragments": [],
    "result": {
     "name": "Westminster Assembly",
     "dates": null,
@@ -1204,9 +1174,6 @@
      "author": null,
      "tradition": "Reformed"
     }
-   ],
-   "installedFragments": [
-    "f-confessions"
    ],
    "result": {
     "name": "John Knox",
@@ -1248,9 +1215,6 @@
      "tradition": "Lutheran"
     }
    ],
-   "installedFragments": [
-    "f-lutheran"
-   ],
    "result": {
     "name": "Martin Luther",
     "dates": null,
@@ -1268,6 +1232,149 @@
      75
     ],
     "elsewhere": []
+   }
+  },
+  {
+   "id": "a work here under an earlier credit",
+   "author": "Eusebius of Caesarea",
+   "shelf": [
+    {
+     "id": 22,
+     "title": "Life of Constantine",
+     "author": "Miscellaneous",
+     "tradition": "Ecumenical"
+    }
+   ],
+   "result": {
+    "name": "Eusebius of Caesarea",
+    "dates": "c. 265–c. 340",
+    "description": null,
+    "traditions": [
+     "Early Church"
+    ],
+    "workCount": 1,
+    "shelf": [],
+    "scope": null,
+    "elsewhere": [
+     {
+      "pack": "fathers",
+      "titles": [
+       "Church History"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "a work here under an earlier credit and nothing else",
+   "author": "Vincent of Lérins",
+   "shelf": [
+    {
+     "id": 23,
+     "title": "A Commonitory",
+     "author": "Someone New",
+     "tradition": "Ecumenical"
+    }
+   ],
+   "result": null
+  },
+  {
+   "id": "a text since replaced under a new id",
+   "author": "Eusebius of Caesarea",
+   "shelf": [
+    {
+     "id": 900,
+     "title": "Church History",
+     "author": "Eusebius of Caesarea",
+     "tradition": "Ecumenical"
+    }
+   ],
+   "result": {
+    "name": "Eusebius of Caesarea",
+    "dates": "c. 265–c. 340",
+    "description": null,
+    "traditions": [
+     "Early Church",
+     "Ecumenical"
+    ],
+    "workCount": 2,
+    "shelf": [
+     900
+    ],
+    "scope": [
+     900
+    ],
+    "elsewhere": [
+     {
+      "pack": "fathers",
+      "titles": [
+       "Life of Constantine"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "two works of one title, neither here",
+   "author": "Ambrose",
+   "shelf": [],
+   "result": {
+    "name": "Ambrose",
+    "dates": "340–397",
+    "description": null,
+    "traditions": [
+     "Early Church"
+    ],
+    "workCount": 3,
+    "shelf": [],
+    "scope": null,
+    "elsewhere": [
+     {
+      "pack": "fathers",
+      "titles": [
+       "Concerning Virgins",
+       "Letters",
+       "Letters"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "two works of one title, one here",
+   "author": "Ambrose",
+   "shelf": [
+    {
+     "id": 26,
+     "title": "Letters",
+     "author": "Ambrose",
+     "tradition": "Ecumenical"
+    }
+   ],
+   "result": {
+    "name": "Ambrose",
+    "dates": "340–397",
+    "description": null,
+    "traditions": [
+     "Early Church",
+     "Ecumenical"
+    ],
+    "workCount": 3,
+    "shelf": [
+     26
+    ],
+    "scope": [
+     26
+    ],
+    "elsewhere": [
+     {
+      "pack": "fathers",
+      "titles": [
+       "Concerning Virgins",
+       "Letters"
+      ]
+     }
+    ]
    }
   }
  ]

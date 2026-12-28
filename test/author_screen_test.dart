@@ -41,8 +41,16 @@ void main() {
     databaseFactory = databaseFactoryFfi;
   });
 
-  Future<void> work(int id, String title, String? author, int tradition,
+  /// The id the library gives [title], as every copy of its pack does.
+  int idOf(String title, [String? author]) => catalogue.fragments.values
+      .expand((f) => f.works)
+      .firstWhere(
+          (w) => w.title == title && (author == null || w.author == author))
+      .id!;
+
+  Future<void> work(String title, String? author, int tradition,
       String content) async {
+    final id = idOf(title, (author ?? '').trim().isEmpty ? null : author);
     await corpus.insert('sources', {
       'id': id,
       'title': title,
@@ -69,6 +77,7 @@ void main() {
     SharedPreferences.setMockInitialValues(
         {'has_onboarded': true, 'auto_check_updates': false});
     online = true;
+    catalogue = await PackCatalogue.load();
     corpus = await databaseFactoryFfi.openDatabase(
       inMemoryDatabasePath,
       options: OpenDatabaseOptions(singleInstance: false),
@@ -97,11 +106,11 @@ void main() {
       await corpus.execute(sql);
     }
     await PackService.createTables(corpus);
-    await work(1, 'The Character of a Methodist', 'John Wesley', 1,
+    await work('The Character of a Methodist', 'John Wesley', 1,
         'Grace makes the heart glad.');
-    await work(2, 'An Address to the Clergy', 'John Wesley', 1,
+    await work('An Address to the Clergy', 'John Wesley', 1,
         'Let every shepherd search himself.');
-    await work(3, 'The Large Catechism', 'Martin Luther', 2,
+    await work('The Large Catechism', 'Martin Luther', 2,
         'Grace is given in the word.');
 
     userDb = await databaseFactoryFfi.openDatabase(
@@ -110,7 +119,6 @@ void main() {
     );
     await UserDatabase.useForTesting(userDb);
     db = DatabaseService()..useForTesting(corpus);
-    catalogue = await PackCatalogue.load();
     packs = PackProvider(
       PackService(
         corpus,
@@ -209,9 +217,9 @@ void main() {
   testWidgets('has the works the library records no author for',
       (tester) async {
     await tester.runAsync(() async {
-      await work(4, "Luther's Small Catechism", null, 2, 'We should fear God.');
-      await work(5, 'The Smalcald Articles', ' ', 2, 'Christ alone is the Lamb.');
-      await work(6, 'The Augsburg Confession', null, 2, 'Our churches teach.');
+      await work("Luther's Small Catechism", null, 2, 'We should fear God.');
+      await work('The Smalcald Articles', ' ', 2, 'Christ alone is the Lamb.');
+      await work('The Augsburg Confession', null, 2, 'Our churches teach.');
     });
     await show(tester, const AuthorScreen(author: 'Martin Luther'),
         size: const Size(420, 4000));
@@ -223,8 +231,15 @@ void main() {
     await tester.runAsync(() async {
       Future<Set<Object?>> ids(String author) async =>
           {for (final row in await db.worksBy(author)) row['id']};
-      expect(await ids('Martin Luther'), {3, 4, 5});
-      expect(await ids('John Wesley'), {1, 2});
+      expect(await ids('Martin Luther'), {
+        idOf('The Large Catechism'),
+        idOf("Luther's Small Catechism"),
+        idOf('The Smalcald Articles'),
+      });
+      expect(await ids('John Wesley'), {
+        idOf('The Character of a Methodist'),
+        idOf('An Address to the Clergy'),
+      });
     });
   });
 
@@ -245,7 +260,7 @@ void main() {
         tester
             .widget<SourceReaderScreen>(find.byType(SourceReaderScreen))
             .sourceId,
-        1);
+        idOf('The Character of a Methodist'));
   });
 
   testWidgets('gives the dates the source prints, and none it does not',
@@ -288,7 +303,11 @@ void main() {
     await show(tester, const AuthorScreen(author: 'Eusebius of Caesarea'));
     expect(find.text('ON YOUR SHELF'), findsNothing);
     await tester.runAsync(() async {
-      await work(4, 'Church History', 'Eusebius of Caesarea', 1, 'Text.');
+      for (final w in catalogue.fragments['f-fathers-rest']!.works) {
+        if (w.author == 'Eusebius of Caesarea') {
+          await work(w.title, w.author, 1, 'Text.');
+        }
+      }
       await corpus.insert('installed_fragments', {
         'id': 'f-fathers-rest',
         'bytes': 1,
@@ -302,6 +321,36 @@ void main() {
     expect(find.text('ON YOUR SHELF'), findsOneWidget);
     expect(find.text('NOT DOWNLOADED'), findsNothing);
     expect(find.byType(TextField), findsOneWidget);
+  });
+
+  testWidgets('offers an update for a work added since a pack was installed',
+      (tester) async {
+    await tester.runAsync(() async {
+      // An older copy: another checksum, and only two of Wesley's works.
+      await corpus.insert('installed_collections', {
+        'id': 'tradition-methodist',
+        'name': 'Methodist & Wesleyan',
+        'corpus_version': DatabaseService.idSpace,
+        'installed_at': '2026-12-01',
+      });
+      await corpus.insert('installed_fragments', {
+        'id': 'f-methodist',
+        'bytes': 1,
+        'units': 1,
+        'installed_at': '2026-12-01',
+        'sha256': 'older',
+      });
+      await packs.loadInstalled();
+    });
+    await show(tester, const AuthorScreen(author: 'John Wesley'),
+        size: const Size(420, 4000));
+    expect(find.text('${missing().length + 2} works · 2 on your shelf'),
+        findsOneWidget);
+    for (final title in missing()) {
+      expect(find.text(title), findsOneWidget, reason: title);
+    }
+    expect(find.textContaining('Update · '), findsOneWidget);
+    expect(find.text('Download'), findsOneWidget);
   });
 
   for (final scale in [1.0, 1.5]) {
@@ -360,7 +409,8 @@ void main() {
     });
 
     testWidgets('from a passage', (tester) async {
-      await show(tester, const ContentDetailScreen(contentId: 30));
+      await show(tester,
+          ContentDetailScreen(contentId: idOf('The Large Catechism') * 10));
       await tester.tap(find.text('Works by Martin Luther'));
       await settle(tester);
       expect(tester.widget<AuthorScreen>(find.byType(AuthorScreen)).author,
@@ -396,7 +446,7 @@ void main() {
     expect(
         tester.widget<LibraryScopeChip>(find.byType(LibraryScopeChip)).scope!
             .sourceIds,
-        [2, 1]);
+        [idOf('An Address to the Clergy'), idOf('The Character of a Methodist')]);
     expect(find.textContaining('Section one of The Character of a Methodist'),
         findsOneWidget);
     expect(find.textContaining('The Large Catechism'), findsNothing);

@@ -20,22 +20,27 @@
    ],
    "works": [
     {
+     "id": 10,
      "title": "An Earnest Appeal",
      "author": "John Wesley"
     },
     {
+     "id": 11,
      "title": "Sermons on Several Occasions",
      "author": "John Wesley"
     },
     {
+     "id": 12,
      "title": "The Character of a Methodist",
      "author": "John Wesley"
     },
     {
+     "id": 13,
      "title": "Entire Sanctification",
      "author": "Adam Clarke"
     },
     {
+     "id": 14,
      "title": "The Articles of Religion",
      "author": null
     }
@@ -57,14 +62,17 @@
    ],
    "works": [
     {
+     "id": 15,
      "title": "A Plain Account of Christian Perfection",
      "author": "John Wesley"
     },
     {
+     "id": 16,
      "title": "Sermons on Several Occasions",
      "author": "John Wesley"
     },
     {
+     "id": 17,
      "title": "The Backslider in Heart",
      "author": "Charles G. Finney"
     }
@@ -84,6 +92,7 @@
     "Commonitory",
     "Concerning Virgins",
     "Demonstrations",
+    "Letters",
     "Life of Constantine"
    ],
    "tags": {},
@@ -92,28 +101,44 @@
    ],
    "works": [
     {
+     "id": 20,
      "title": "Concerning Virgins",
      "author": "Ambrose"
     },
     {
+     "id": 21,
      "title": "Church History",
      "author": "Eusebius of Caesarea"
     },
     {
+     "id": 22,
      "title": "Life of Constantine",
      "author": "Eusebius of Caesarea"
     },
     {
+     "id": 23,
      "title": "Commonitory",
      "author": "Vincent of Lérins"
     },
     {
+     "id": 24,
      "title": "Acts of Sharbil",
      "author": "Miscellaneous"
     },
     {
+     "id": 25,
      "title": "Demonstrations",
      "author": "Aphrahat/Aphraates"
+    },
+    {
+     "id": 26,
+     "title": "Letters",
+     "author": "Ambrose"
+    },
+    {
+     "id": 27,
+     "title": "Letters",
+     "author": "Ambrose"
     }
    ]
   },
@@ -133,10 +158,12 @@
    ],
    "works": [
     {
+     "id": 30,
      "title": "The Epistle to the Romans",
      "author": "Handley C. G. Moule"
     },
     {
+     "id": 31,
      "title": "The Epistles to the Colossians and Philemon",
      "author": "Alexander Maclaren"
     }
@@ -156,10 +183,12 @@
    ],
    "works": [
     {
+     "id": 32,
      "title": "Colossian Studies",
      "author": "Handley C. G. Moule"
     },
     {
+     "id": 33,
      "title": "Philippian Studies",
      "author": "Handley C. G. Moule"
     }
@@ -179,10 +208,12 @@
    ],
    "works": [
     {
+     "id": 34,
      "title": "Expositions: Genesis",
      "author": "Alexander Maclaren"
     },
     {
+     "id": 35,
      "title": "Expositions: Exodus",
      "author": "Alexander Maclaren"
     }
@@ -201,6 +232,7 @@
    ],
    "works": [
     {
+     "id": 40,
      "title": "The Holy Bible: Young's Literal Translation",
      "author": "Robert Young"
     }
@@ -219,6 +251,7 @@
    ],
    "works": [
     {
+     "id": 42,
      "title": "The Holy Bible: Geneva Bible (1599)",
      "author": "Geneva Bible"
     }
@@ -237,6 +270,7 @@
    ],
    "works": [
     {
+     "id": 43,
      "title": "The Book of Enoch",
      "author": "Anonymous"
     }
@@ -255,6 +289,7 @@
    ],
    "works": [
     {
+     "id": 44,
      "title": "True Christianity",
      "author": "Johann Arndt"
     }
@@ -277,22 +312,27 @@
    ],
    "works": [
     {
+     "id": 70,
      "title": "The Westminster Confession of Faith",
      "author": null
     },
     {
+     "id": 78,
      "title": "The Westminster Shorter Catechism",
      "author": null
     },
     {
+     "id": 73,
      "title": "The Scots Confession",
      "author": null
     },
     {
+     "id": 71,
      "title": "The Belgic Confession",
      "author": null
     },
     {
+     "id": 79,
      "title": "The Directory for the Public Worship of God",
      "author": "Westminster Assembly"
     }
@@ -313,14 +353,17 @@
    ],
    "works": [
     {
+     "id": 75,
      "title": "Luther's Small Catechism",
      "author": null
     },
     {
+     "id": 76,
      "title": "The Augsburg Confession",
      "author": null
     },
     {
+     "id": 74,
      "title": "The Large Catechism",
      "author": "Martin Luther"
     }
@@ -409,6 +452,7 @@
     "Commonitory",
     "Concerning Virgins",
     "Demonstrations",
+    "Letters",
     "Life of Constantine"
    ],
    "tags": {},

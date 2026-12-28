@@ -44,8 +44,7 @@ void main() {
         c['author'] as String,
         shelf: shelf(c),
         catalogue: catalogue,
-        installedFragments:
-            (c['installedFragments'] as List).cast<String>().toSet(),
+        onDevice: {for (final source in shelf(c)) source['id'] as int},
       );
       return page == null
           ? null
@@ -103,7 +102,7 @@ void main() {
         File('assets/pack_catalogue.json').readAsStringSync());
     final names = LibraryAuthor.names(shelf: const [], catalogue: shipped);
     LibraryAuthor? page(String name) => LibraryAuthor.of(name,
-        shelf: const [], catalogue: shipped, installedFragments: const {});
+        shelf: const [], catalogue: shipped, onDevice: const {});
 
     test('gives every author a page with every work, each in a collection',
         () {
@@ -159,6 +158,21 @@ void main() {
       expect(works('Martin Luther'), contains("Luther's Small Catechism"));
       expect(works('Church of England'),
           contains('The Thirty-Nine Articles of Religion'));
+    });
+
+    test('knows every work by an id of its own', () {
+      final works = [
+        for (final fragment in shipped.fragments.values) ...fragment.works,
+      ];
+      expect(works.map((w) => w.id), everyElement(isNotNull));
+      expect(works.map((w) => w.id).toSet(), hasLength(works.length));
+      // Those the published packs go by.
+      final ledger = (jsonDecode(
+              File('tools/data/id_ledger.json').readAsStringSync())
+          as Map)['sources'] as Map;
+      for (final work in works) {
+        expect((ledger['${work.id}'] as Map?)?['title'], work.title);
+      }
     });
 
     test('names nobody twice in another case, accent or spacing', () {
