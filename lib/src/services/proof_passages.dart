@@ -104,7 +104,7 @@ extension ProofPassages on DatabaseService {
       final runs = [
         for (final (from, to) in _versesOf(references, title == titles.first,
             title == titles.last))
-          _verses(scriptureVerseLines(content, from, to)),
+          proofVerses(scriptureVerseLines(content, from, to)),
       ];
       chapters.add(ProofChapter(
           title, row['id'] as int, [for (final r in runs) if (r.isNotEmpty) r]));
@@ -129,13 +129,27 @@ extension ProofPassages on DatabaseService {
     final run = references.first;
     return [(isFirst ? run.verse ?? 1 : 1, isLast ? run.endVerse : null)];
   }
-
-  static List<ProofVerse> _verses(String lines) => [
-        for (final line in lines.split('\n'))
-          if (line.isNotEmpty)
-            (
-              number: int.parse(line.trimLeft().split('.').first),
-              text: line.substring(line.indexOf('.') + 1).trim(),
-            ),
-      ];
 }
+
+/// The verses in [lines] of a chapter, "28. Therefore we conclude". A line
+/// with no whole number of its own goes on with the verse before, as the
+/// Septuagint's extra verses do ("4a. I will pay").
+List<ProofVerse> proofVerses(String lines) {
+  final verses = <ProofVerse>[];
+  for (final line in lines.split('\n')) {
+    final numbered = _numbered.firstMatch(line);
+    final text = (numbered?.group(3) ?? line).trim();
+    if (text.isEmpty) continue;
+    final number = numbered == null ? null : int.parse(numbered.group(1)!);
+    final before = verses.lastOrNull;
+    if (number != null &&
+        (numbered!.group(2)!.isEmpty || before?.number != number)) {
+      verses.add((number: number, text: text));
+    } else if (before != null) {
+      verses.last = (number: before.number, text: '${before.text} $text');
+    }
+  }
+  return verses;
+}
+
+final RegExp _numbered = RegExp(r'^[ \t]*([0-9]{1,3})([a-z]?)\.(.*)$', dotAll: true);

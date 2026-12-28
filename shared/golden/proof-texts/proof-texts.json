@@ -8787,6 +8787,201 @@
           ]
         }
       ]
+    },
+    {
+      "about": "A chapter named without a verse: \"ver.\" may be of it (A Body of Divinity)",
+      "style": [],
+      "text": "Isa. xxvi. 14. They are dead, they shall not live; they are deceased, they shall not rise; therefore hast thou visited and destroyed them, and made all their memory to perish; and, in chap. xiv. he describes the utter destruction of the Chaldeans, the church’s enemies, by whom they had been carried captive, in a very beautiful manner, and carries on the metaphor, taken from persons departed out of this world, in. ver. 9, 10, 11",
+      "found": [
+        {
+          "at": [
+            0,
+            13
+          ],
+          "words": "Isa. xxvi. 14",
+          "label": "Isaiah 26:14",
+          "references": [
+            "Isaiah 26:14"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "Chapters in a list (A Body of Divinity)",
+      "style": [],
+      "text": "Isaiah x. ver. 5, &c. xi. xii. xiii. xiv. ver. 28",
+      "found": [
+        {
+          "at": [
+            0,
+            16
+          ],
+          "words": "Isaiah x. ver. 5",
+          "label": "Isaiah 10:5",
+          "references": [
+            "Isaiah 10:5"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "Chapters in a list (A Body of Divinity)",
+      "style": [],
+      "text": "In the same year Jeremiah xlviii. xlix. ver. 1-34",
+      "found": [
+        {
+          "at": [
+            17,
+            32
+          ],
+          "words": "Jeremiah xlviii",
+          "label": "Jeremiah 48",
+          "references": [
+            "Jeremiah 48"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "Chapters in a list (A Body of Divinity)",
+      "style": [],
+      "text": "Jeremiah xxxix. ver. 11-15. sixth month xl. ver. 1-7",
+      "found": [
+        {
+          "at": [
+            0,
+            26
+          ],
+          "words": "Jeremiah xxxix. ver. 11-15",
+          "label": "Jeremiah 39:11–15",
+          "references": [
+            "Jeremiah 39:11–15"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "A chapter in figures without a verse",
+      "style": [],
+      "text": "Rom. 8:1. In chapter 9 he turns to Israel, and in verse 5 he names the fathers.",
+      "found": [
+        {
+          "at": [
+            0,
+            8
+          ],
+          "words": "Rom. 8:1",
+          "label": "Romans 8:1",
+          "references": [
+            "Romans 8:1"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "The next chapter",
+      "style": [],
+      "text": "Rom. 8:1. So he says in the next chapter, verse 5.",
+      "found": [
+        {
+          "at": [
+            0,
+            8
+          ],
+          "words": "Rom. 8:1",
+          "label": "Romans 8:1",
+          "references": [
+            "Romans 8:1"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "This chapter is the one cited",
+      "style": [],
+      "text": "Rom. 8:1. So he says in this chapter, verse 5; and chapter 8, verse 6.",
+      "found": [
+        {
+          "at": [
+            0,
+            8
+          ],
+          "words": "Rom. 8:1",
+          "label": "Romans 8:1",
+          "references": [
+            "Romans 8:1"
+          ]
+        },
+        {
+          "at": [
+            38,
+            45
+          ],
+          "words": "verse 5",
+          "label": "Romans 8:5",
+          "references": [
+            "Romans 8:5"
+          ]
+        },
+        {
+          "at": [
+            51,
+            69
+          ],
+          "words": "chapter 8, verse 6",
+          "label": "Romans 8:6",
+          "references": [
+            "Romans 8:6"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "\"This very epistle\" is the one the work is on (A Body of Divinity)",
+      "style": [],
+      "text": "(Eph. vi. 4.) as also in the directions that are given in this very epistle, chap. iii. 13",
+      "found": [
+        {
+          "at": [
+            1,
+            11
+          ],
+          "words": "Eph. vi. 4",
+          "label": "Ephesians 6:4",
+          "references": [
+            "Ephesians 6:4"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "A king and a date",
+      "style": [],
+      "text": "James I. 5 February 1603; Philip II. 3 ships; Philip. ii. 3; Philip, iv. 11, 12.",
+      "found": [
+        {
+          "at": [
+            46,
+            59
+          ],
+          "words": "Philip. ii. 3",
+          "label": "Philippians 2:3",
+          "references": [
+            "Philippians 2:3"
+          ]
+        },
+        {
+          "at": [
+            61,
+            79
+          ],
+          "words": "Philip, iv. 11, 12",
+          "label": "Philippians 4:11–12",
+          "references": [
+            "Philippians 4:11–12"
+          ]
+        }
+      ]
     }
   ],
   "bibles": [
@@ -9247,6 +9442,45 @@
             ]
           ]
         }
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "lines": "28. Therefore we conclude.",
+      "verses": [
+        "28 Therefore we conclude."
+      ]
+    },
+    {
+      "lines": "4. Offer the sacrifice.\n4a. I will pay thee.\n5. Be ye angry.",
+      "verses": [
+        "4 Offer the sacrifice. I will pay thee.",
+        "5 Be ye angry."
+      ]
+    },
+    {
+      "lines": "  7. Thou hast put gladness.\nand the rest of it\n\n8. I will lay me down.",
+      "verses": [
+        "7 Thou hast put gladness. and the rest of it",
+        "8 I will lay me down."
+      ]
+    },
+    {
+      "lines": "4a. I will pay thee.\n4b. And sing.",
+      "verses": [
+        "4 I will pay thee. And sing."
+      ]
+    },
+    {
+      "lines": "no number at all",
+      "verses": []
+    },
+    {
+      "lines": "119. Princes.  \n120. My flesh.\n",
+      "verses": [
+        "119 Princes.",
+        "120 My flesh."
       ]
     }
   ]

@@ -124,6 +124,14 @@ void main() {
     };
   }
 
+  Map<String, Object?> lines(Map<String, dynamic> l) => {
+        'lines': l['lines'],
+        'verses': [
+          for (final v in proofVerses(l['lines'] as String))
+            '${v.number} ${v.text}',
+        ],
+      };
+
   if (update) {
     test('rewrite $path', () async {
       final out = {
@@ -132,6 +140,7 @@ void main() {
         'psalms': [for (final p in list('psalms')) psalm(p)],
         'texts': [for (final t in list('texts')) text(t)],
         'passages': [for (final p in list('passages')) await passage(p)],
+        'lines': [for (final l in list('lines')) lines(l)],
       };
       File(path).writeAsStringSync(
           '${const JsonEncoder.withIndent('  ').convert(out)}\n');
@@ -164,6 +173,13 @@ void main() {
     for (final p in list('passages')) {
       expect(p.containsKey('chapters'), isTrue);
       expect(await passage(p), p, reason: '${p['text']}');
+    }
+  });
+
+  test('the verses in a chapter\'s lines', () {
+    for (final l in list('lines')) {
+      expect(l.containsKey('verses'), isTrue);
+      expect(lines(l), l);
     }
   });
 

@@ -62,6 +62,12 @@ private struct GoldenProofTexts: Decodable {
         let chapters: [Shown]
     }
 
+    struct Lines: Decodable {
+        let lines: String
+        let verses: [String]
+    }
+
+    let lines: [Lines]
     let styles: [Style]
     let psalms: [Psalm]
     let texts: [Text]
@@ -115,6 +121,14 @@ extension ProofTextStyle {
                     references: proof.references.map(\.display))
             }
             #expect(found == text.found, "\(text.about): \(text.text)")
+        }
+    }
+
+    @Test func versesInAChaptersLines() throws {
+        let lines = try GoldenProofTexts.load().lines
+        #expect(!lines.isEmpty)
+        for line in lines {
+            #expect(ProofVerse.read(line.lines).map { "\($0.number) \($0.text)" } == line.verses, "\(line.lines)")
         }
     }
 

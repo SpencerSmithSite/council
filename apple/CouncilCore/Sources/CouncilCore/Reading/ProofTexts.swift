@@ -306,6 +306,10 @@ private struct ProofReader {
     /// another book in passing. A bare "ver. 5" may then be of any of them.
     private var mixed = false
 
+    /// Whether the paragraph has since spoken of "this very epistle": the one
+    /// the work is on, which "chap. 5" is then of, and not the one last cited.
+    private var elsewhere = false
+
     /// Where the last citation ended. The further on "chap. 5" is, the
     /// likelier it is of a book named in words ("as our Saviour says"). These
     /// are how far the ones that quote their verse were right, read against
@@ -330,7 +334,9 @@ private struct ProofReader {
                 i += 1
                 continue
             }
-            i = named(i) ?? chapterAgain(i) ?? verseAgain(i) ?? i + 1
+            let end = named(i) ?? chapterAgain(i) ?? verseAgain(i)
+            if end == nil { notice(i) }
+            i = end ?? i + 1
         }
         return found
     }
@@ -338,6 +344,55 @@ private struct ProofReader {
     private mutating func forget() {
         book = nil
         chapter = nil
+        elsewhere = false
+    }
+
+    /// Words that are no citation but say that what follows may be of another
+    /// chapter: "in chap. xiv. he describes", "the next chapter", and "xi.
+    /// xii." in a list of them. A bare "ver. 5" then stays plain.
+    private mutating func notice(_ i: Int) {
+        guard let named = book else { return }
+        let end = letters(i)
+        let word = word(i, end)
+        if word == "this" {
+            for rest in [" very", " same", ""] {
+                guard let after = rest.isEmpty ? end : words(end, rest) else { continue }
+                if words(after, " epistle") != nil || words(after, " letter") != nil
+                    || words(after, " gospel") != nil || words(after, " book") != nil {
+                    elsewhere = true
+                }
+            }
+            return
+        }
+        if Self.chapterWords.contains(word) {
+            if let number = chapterNumber(spaces(skip(end, Self.stop))) {
+                if number.value != chapter { mixed = true }
+            } else if !Self.sameChapter.contains(wordBefore(i)) {
+                mixed = true
+            }
+            return
+        }
+        if roman, end - i > 1, u[i] >= 0x61, let number = chapterNumber(i), number.value != chapter,
+           number.value <= named.book.chapters {
+            mixed = true
+        }
+    }
+
+    private static let chapterWords: Set<String> = ["chap", "ch", "chapter", "chapters", "chaps"]
+
+    /// "In this chapter", which is the one cited; not "in the next chapter".
+    private static let sameChapter: Set<String> = ["this", "that", "the", "same", "whole", "very", "a"]
+
+    /// The word that ends just before `i`, or an empty one.
+    private func wordBefore(_ i: Int) -> String {
+        var end = i
+        while end > 0, !Self.isWord(u[end - 1]) {
+            if u[end - 1] != 0x20, u[end - 1] != 0x0A { return "" }
+            end -= 1
+        }
+        var start = end
+        while start > 0, Self.isLetter(u[start - 1]) { start -= 1 }
+        return word(start, end)
     }
 
     // MARK: Citations
@@ -379,6 +434,8 @@ private struct ProofReader {
         }
 
         let alias = word(i, named.end)
+        // "Philip II. 3 ships" is a king; the epistle is "Philip. ii. 3".
+        if alias == "philip", at(named.end) == 0x20, Self.isCapital(at(j)) { return nil }
         let strict = ProofTexts.needVerse.contains(alias)
         let chapterWord = chapterWord(j)
         j = chapterWord ?? j
@@ -424,7 +481,7 @@ private struct ProofReader {
 
     /// "chap. xiv. 15" and "ch. 3:5": the book last named.
     private mutating func chapterAgain(_ i: Int) -> Int? {
-        guard let named = book, i - last <= Self.chapterReach, let j = chapterWord(i),
+        guard let named = book, !elsewhere, i - last <= Self.chapterReach, let j = chapterWord(i),
               let place = place(j, named.book) else { return nil }
         let end = add(i, named, place.chapter, place.verses, roman: place.roman)
         return more(end)
@@ -484,6 +541,7 @@ private struct ProofReader {
         book = named
         self.chapter = chapter
         self.roman = roman
+        elsewhere = false
     }
 
     private mutating func emit(_ start: Int, _ end: Int, _ named: NamedBook, _ chapter: Int, _ runs: [VerseRun],
@@ -675,12 +733,21 @@ private struct ProofReader {
             if at(colon) == Self.colon, Self.isDigit(at(spaces(colon + 1))) { return nil }
             if at(end) == Self.stop, Self.isDigit(at(end + 1)), endsAt(end + 1) { return nil }
         }
+        // "James I. 5 February 1603".
+        if at(end) == 0x20,
+           Self.months.contains(String(decoding: u[(end + 1)..<letters(end + 1)], as: UTF16.self)) { return nil }
         // A scan's "1 6" is 16, or it isn't: unless a numbered book comes
         // next.
         let space = spaces(end)
         if space > end, Self.isDigit(at(space)), bookAt(space) == nil { return nil }
         return (value, end)
     }
+
+    /// Not May, which begins sentences.
+    private static let months: Set<String> = [
+        "January", "February", "March", "April", "June", "July", "August",
+        "September", "October", "November", "December",
+    ]
 
     /// Whether the number at `i` ends there, rather than going on as the
     /// chapter of a place set tight: after "2.17", ".3.17" is another place.
@@ -746,6 +813,8 @@ private struct ProofReader {
         (unit >= 0x41 && unit <= 0x5A) || (unit >= 0x61 && unit <= 0x7A)
             || (unit >= 0xC0 && unit <= 0x24F && unit != 0xD7 && unit != 0xF7)
     }
+
+    private static func isCapital(_ unit: UInt16) -> Bool { unit >= 0x41 && unit <= 0x5A }
 
     private static func isWord(_ unit: UInt16) -> Bool { isDigit(unit) || isLetter(unit) }
 
@@ -819,7 +888,7 @@ private struct ProofReader {
 
     /// Past "chap.", "ch.", "chapter" and the space after.
     private func chapterWord(_ i: Int) -> Int? {
-        pastWord(i, ["chap", "ch", "chapter", "chapters", "chaps"])
+        pastWord(i, Self.chapterWords)
     }
 
     /// Past "ver.", "verse", "v." and the space after.

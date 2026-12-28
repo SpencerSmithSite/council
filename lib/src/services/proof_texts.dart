@@ -275,6 +275,10 @@ class _Reader {
   /// book in passing. A bare "ver. 5" may then be of any of them.
   bool _mixed = false;
 
+  /// Whether the paragraph has since spoken of "this very epistle": the one
+  /// the work is on, which "chap. 5" is then of, and not the one last cited.
+  bool _elsewhere = false;
+
   /// Where the last citation ended. The further on "chap. 5" is, the likelier
   /// it is of a book named in words ("as our Saviour says"). These are how far
   /// the ones that quote their verse were right, read against the King James
@@ -296,7 +300,9 @@ class _Reader {
         i++;
         continue;
       }
-      i = _named(i) ?? _chapterAgain(i) ?? _verseAgain(i) ?? i + 1;
+      final end = _named(i) ?? _chapterAgain(i) ?? _verseAgain(i);
+      if (end == null) _notice(i);
+      i = end ?? i + 1;
     }
     return found;
   }
@@ -304,6 +310,70 @@ class _Reader {
   void _forget() {
     _book = null;
     _chapter = null;
+    _elsewhere = false;
+  }
+
+  /// Words that are no citation but say that what follows may be of another
+  /// chapter: "in chap. xiv. he describes", "the next chapter", and "xi. xii."
+  /// in a list of them. A bare "ver. 5" then stays plain.
+  void _notice(int i) {
+    final named = _book;
+    if (named == null) return;
+    final end = _letters(i);
+    final word = text.substring(i, end).toLowerCase();
+    if (word == 'this') {
+      for (final rest in const [' very', ' same', '']) {
+        final after = rest.isEmpty ? end : _words(end, rest);
+        if (after == null) continue;
+        if (_words(after, ' epistle') != null ||
+            _words(after, ' letter') != null ||
+            _words(after, ' gospel') != null ||
+            _words(after, ' book') != null) {
+          _elsewhere = true;
+        }
+      }
+      return;
+    }
+    if (_chapterWords.contains(word)) {
+      final number = _chapterNumber(_spaces(_skip(end, _stop)));
+      if (number != null
+          ? number.value != _chapter
+          : !_sameChapter.contains(_wordBefore(i))) {
+        _mixed = true;
+      }
+      return;
+    }
+    if (_roman && end - i > 1 && u[i] >= 0x61) {
+      final number = _chapterNumber(i);
+      if (number != null &&
+          number.value != _chapter &&
+          number.value <= named.book.chapters) {
+        _mixed = true;
+      }
+    }
+  }
+
+  static const Set<String> _chapterWords = {
+    'chap', 'ch', 'chapter', 'chapters', 'chaps', //
+  };
+
+  /// "In this chapter", which is the one cited; not "in the next chapter".
+  static const Set<String> _sameChapter = {
+    'this', 'that', 'the', 'same', 'whole', 'very', 'a', //
+  };
+
+  /// The word that ends just before [i], or an empty one.
+  String _wordBefore(int i) {
+    var end = i;
+    while (end > 0 && !_isWord(u[end - 1])) {
+      if (u[end - 1] != 0x20 && u[end - 1] != 0x0A) return '';
+      end--;
+    }
+    var start = end;
+    while (start > 0 && _isLetter(u[start - 1])) {
+      start--;
+    }
+    return text.substring(start, end).toLowerCase();
   }
 
   // --------------------------------------------------------------- citations
@@ -346,6 +416,10 @@ class _Reader {
     }
 
     final alias = text.substring(i, named.end).toLowerCase();
+    // "Philip II. 3 ships" is a king; the epistle is "Philip. ii. 3".
+    if (alias == 'philip' && _at(named.end) == 0x20 && _isCapital(_at(j))) {
+      return null;
+    }
     final strict = ProofTexts._needVerse.contains(alias);
     final chapterWord = _chapterWord(j);
     j = chapterWord ?? j;
@@ -407,7 +481,7 @@ class _Reader {
   /// "chap. xiv. 15" and "ch. 3:5": the book last named.
   int? _chapterAgain(int i) {
     final named = _book;
-    if (named == null || i - _last > _chapterReach) return null;
+    if (named == null || _elsewhere || i - _last > _chapterReach) return null;
     final j = _chapterWord(i);
     if (j == null) return null;
     final place = _place(j, named.book);
@@ -482,6 +556,7 @@ class _Reader {
     _book = named;
     _chapter = chapter;
     _roman = roman;
+    _elsewhere = false;
   }
 
   void _emit(int start, int end, _Named named, int chapter, List<_Run> runs,
@@ -730,6 +805,8 @@ class _Reader {
         return null;
       }
     }
+    // "James I. 5 February 1603".
+    if (_at(end) == 0x20 && _months.contains(_wordAt(end + 1))) return null;
     // A scan's "1 6" is 16, or it isn't: unless a numbered book comes next.
     final space = _spaces(end);
     if (space > end && _isDigit(_at(space)) && _bookAt(space) == null) {
@@ -737,6 +814,12 @@ class _Reader {
     }
     return (value: value, end: end);
   }
+
+  /// Not May, which begins sentences.
+  static const Set<String> _months = {
+    'January', 'February', 'March', 'April', 'June', 'July', 'August', //
+    'September', 'October', 'November', 'December',
+  };
 
   /// Whether the number at [i] ends there, rather than going on as the chapter
   /// of a place set tight: after "2.17", ".3.17" is another place.
@@ -813,7 +896,19 @@ class _Reader {
       (unit >= 0x61 && unit <= 0x7A) ||
       (unit >= 0xC0 && unit <= 0x24F && unit != 0xD7 && unit != 0xF7);
 
+  static bool _isCapital(int unit) => unit >= 0x41 && unit <= 0x5A;
+
   static bool _isWord(int unit) => _isDigit(unit) || _isLetter(unit);
+
+  /// Where the run of letters at [i] ends.
+  int _letters(int i) {
+    while (_isLetter(_at(i))) {
+      i++;
+    }
+    return i;
+  }
+
+  String _wordAt(int i) => text.substring(i, _letters(i));
 
   int _skip(int i, int unit) => _at(i) == unit ? i + 1 : i;
 
@@ -872,8 +967,7 @@ class _Reader {
   }
 
   /// Past "chap.", "ch.", "chapter" and the space after.
-  int? _chapterWord(int i) =>
-      _word(i, const {'chap', 'ch', 'chapter', 'chapters', 'chaps'});
+  int? _chapterWord(int i) => _word(i, _chapterWords);
 
   /// Past "ver.", "verse", "v." and the space after.
   int? _verseWord(int i) {

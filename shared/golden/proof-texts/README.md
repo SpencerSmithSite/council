@@ -31,6 +31,7 @@ read the diff.
 | `texts` | A passage and every citation in it. `at` is its place, `label` the reference as the work numbers it, `references` what it opens in the King James Version's numbers, and `kingJames` those written out where they differ from `label`. From the corpus unless `about` says what the case is for. |
 | `bibles`, `chapters` | A small library. |
 | `passages` | A citation, the Bibles on the device, and what is shown: the Bible, the chapter's unit and its verses, a list to each run. `bible` null: none there has the book. A chapter with no runs hasn't got the verse. |
+| `lines` | Lines of a chapter, and the verses read from them. A line with no whole number of its own ("4a.", as the Septuagint has) goes on with the verse before. |
 
 ## The rules
 
@@ -51,5 +52,10 @@ plain text.
   of one chapter ("John 16:13, 16-18") are one citation.
 - "chap. ii. 7" is of the book last cited in the paragraph, no more than 300
   units back. "ver. 5" is of the chapter last cited, no more than 600 back, and
-  only where the paragraph has cited one chapter and named no other book.
+  only where the paragraph has cited one chapter and named no other book or
+  chapter: after "in chap. xiv. he describes", "the next chapter" or "x. ver.
+  5, xi. xii.", it could be of either.
+- After "this epistle" (or "very epistle", "book", "gospel"), "chap. iii. 13"
+  is of the book the work is on, which isn't named, and makes no citation.
+- "Philip II. 3 ships" and "James I. 5 February" are kings.
 - A number that a scan has split ("1 6") makes no citation.

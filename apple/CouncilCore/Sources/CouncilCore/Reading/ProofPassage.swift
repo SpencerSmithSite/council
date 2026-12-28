@@ -15,6 +15,38 @@ public struct ProofVerse: Sendable, Hashable, Identifiable {
     public let number: Int
     public let text: String
     public var id: Int { number }
+
+    /// The verses in `lines` of a chapter, "28. Therefore we conclude". A line
+    /// with no whole number of its own goes on with the verse before, as the
+    /// Septuagint's extra verses do ("4a. I will pay").
+    static func read(_ lines: String) -> [ProofVerse] {
+        var verses: [ProofVerse] = []
+        for line in lines.components(separatedBy: "\n") {
+            let (number, isPart, words) = numbered(line)
+            let text = words.trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.isEmpty { continue }
+            if let number, !isPart || verses.last?.number != number {
+                verses.append(ProofVerse(number: number, text: text))
+            } else if let before = verses.popLast() {
+                verses.append(ProofVerse(number: before.number, text: "\(before.text) \(text)"))
+            }
+        }
+        return verses
+    }
+
+    /// A line's number, whether a letter follows it ("4a."), and its words.
+    private static func numbered(_ line: String) -> (number: Int?, isPart: Bool, words: String) {
+        let units = Array(line.utf16)
+        var i = 0
+        while i < units.count, units[i] == 0x20 || units[i] == 0x09 { i += 1 }
+        let start = i
+        while i < units.count, units[i] >= 0x30, units[i] <= 0x39 { i += 1 }
+        let number = i > start && i - start <= 3 ? Int(String(decoding: units[start..<i], as: UTF16.self)) : nil
+        let isPart = i < units.count && units[i] >= 0x61 && units[i] <= 0x7A
+        if isPart { i += 1 }
+        guard let number, i < units.count, units[i] == 0x2E else { return (nil, false, line) }
+        return (number, isPart, String(decoding: units[(i + 1)...], as: UTF16.self))
+    }
 }
 
 /// A chapter cited, and its verses in the runs they are cited in: "John
@@ -110,7 +142,7 @@ extension Library {
         let chapters = titles.compactMap { title -> ProofChapter? in
             guard let row = rows.first(where: { $0.title == title }) else { return nil }
             let runs = Self.verses(of: references, isFirst: title == titles.first, isLast: title == titles.last)
-                .map { Self.verses(ScripturePassage.verseLines(in: row.content, first: $0.first, last: $0.last)) }
+                .map { ProofVerse.read(ScripturePassage.verseLines(in: row.content, first: $0.first, last: $0.last)) }
             return ProofChapter(title: title, unitID: row.id, runs: runs.filter { !$0.isEmpty })
         }
         return ProofPassage(bible: bible, chapters: chapters)
@@ -124,14 +156,5 @@ extension Library {
             return references.map { ($0.verse ?? 1, $0.verse == nil ? nil : $0.endVerse ?? $0.verse) }
         }
         return [(isFirst ? run.verse ?? 1 : 1, isLast ? run.endVerse : nil)]
-    }
-
-    private static func verses(_ lines: String) -> [ProofVerse] {
-        lines.split(separator: "\n").compactMap { line in
-            guard let number = ScripturePassage.verseNumber(String(line)), let stop = line.firstIndex(of: ".")
-            else { return nil }
-            return ProofVerse(number: number, text: line[line.index(after: stop)...]
-                .trimmingCharacters(in: .whitespacesAndNewlines))
-        }
     }
 }
