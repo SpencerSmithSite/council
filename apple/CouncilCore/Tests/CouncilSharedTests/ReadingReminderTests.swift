@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import CouncilCore
+@testable import CouncilShared
 
 /// The daily reading-plan reminder: which days get one, what it says and
 /// what a tap opens. test/reading_reminders_test.dart checks the same cases.
@@ -225,6 +225,81 @@ import Testing
         #expect(centre.pending == ["something-else"])
     }
 
+    /// What waits on each day of December, in `centre`.
+    private func bodies(_ centre: FakeReminderCentre) -> [Int: String] {
+        Dictionary(uniqueKeysWithValues: centre.waiting.values.compactMap { $0 }.map { ($0.fireDate.day!, $0.body) })
+    }
+
+    /// The week's reminders as the app set them at 6:00 for `time`, and one
+    /// that isn't the plans', then `after` as a widget's mark left the plans.
+    private func marked(_ before: [ReadingPlan], _ after: [ReadingPlan], sections: [Int: [SectionHeader]]? = nil,
+                        delivered: Set<String> = []) async -> FakeReminderCentre {
+        let works = [970: genesis, 971: psalms]
+        let centre = FakeReminderCentre(pending: ["something-else"], delivered: delivered)
+        for reminder in ReadingReminderSchedule.reminders(plans: before, sections: works, minutes: 21 * 60 + 15,
+                                                          now: at(6), calendar: calendar) {
+            await centre.add(reminder)
+        }
+        await ReadingReminderScheduler.correct(plans: after, sections: sections ?? works, now: at(9),
+                                               calendar: calendar, in: centre)
+        #expect(centre.pending.contains("something-else"))
+        return centre
+    }
+
+    /// Marking a day on a widget with Council closed used to leave that day's
+    /// reminder, and the week's after it naming the portion just read.
+    @Test func aDayMarkedOnAWidgetTakesItsReminderAwayAndRewordsTheRest() async throws {
+        let centre = await marked([bible()], [bible(done: 2, lastDone: at(9))],
+                                  delivered: ["reading-reminder-2026-12-12", "something-else"])
+        #expect(bodies(centre) == Dictionary(uniqueKeysWithValues: (14...19).map { ($0, "Today: Genesis 7–9") }))
+        let next = try #require(centre.waiting["reading-reminder-2026-12-14"] ?? nil)
+        // The time is the one the app set, which the widget can't look up.
+        #expect(next.fireDate.hour == 21)
+        #expect(next.fireDate.minute == 15)
+        #expect(next.opening?.section == 6)
+        #expect(next.opening?.unitID == 1006)
+        #expect(centre.delivered == ["something-else"])
+    }
+
+    @Test func withAnotherPlanStillDueTheDaysReminderNamesOnlyThat() async {
+        let centre = await marked([bible(), psalter()], [bible(done: 2, lastDone: at(9)), psalter()],
+                                  delivered: ["reading-reminder-2026-12-13"])
+        #expect(bodies(centre)[13] == "Today: Psalms 1–5")
+        #expect(bodies(centre)[14] == "Genesis 7–9 and Psalms 1–5")
+        #expect(centre.delivered == ["reading-reminder-2026-12-13"])
+    }
+
+    @Test func byTheDateAMarkTakesAwayOnlyItsOwnDay() async {
+        func plan(read: Set<Int>) -> ReadingPlan {
+            ReadingPlan(id: "1", name: "The Bible in a year", sourceID: 970, title: "The Holy Bible",
+                        first: 0, count: 90, days: 30, readDays: read, started: .distantPast, dayOne: at(0))
+        }
+        let centre = await marked([plan(read: [])], [plan(read: [0])])
+        #expect(bodies(centre).count == 6)
+        #expect(bodies(centre)[13] == nil)
+        #expect(bodies(centre)[14] == "Today: Genesis 4–6")
+    }
+
+    @Test func theLastDayMarkedLeavesNoReminder() async {
+        let centre = await marked([bible(done: 29)], [bible(done: 30, lastDone: at(9))])
+        #expect(centre.pending == ["something-else"])
+    }
+
+    /// Before the app has told the widgets of a work, or with the reminder
+    /// off, a mark must not lose a reminder still due or make one.
+    @Test func aMarkNeitherLosesWhatItCannotNameNorAddsAny() async {
+        let unnamed = await marked([bible()], [bible(done: 2, lastDone: at(9))], sections: [:])
+        #expect(bodies(unnamed) == Dictionary(uniqueKeysWithValues: (14...19).map { ($0, "Today: Genesis 4–6") }))
+        let off = await marked([], [bible()])
+        #expect(off.pending == ["something-else"])
+    }
+
+    @Test func theWidgetsMirrorNamesAWorksSections() {
+        let mirror = WidgetMirror(sectionTitles: [5: ["Of God", ""], 6: ["Alone"]], sectionIDs: [5: [50, 51]])
+        #expect(mirror.sections == [5: [SectionHeader(id: 50, title: "Of God", unitNumber: nil),
+                                        SectionHeader(id: 51, title: nil, unitNumber: nil)]])
+    }
+
     @Test func portionsWithoutNumbersSayHowManyMore() {
         #expect(ReadingReminderSchedule.portionName(PortionTitle(titles: ["A", "B", "C"], portion: 0..<3))
             == "A and 2 more sections")
@@ -245,21 +320,25 @@ import Testing
 
 /// A notification centre that only keeps lists.
 private final class FakeReminderCentre: ReminderCentre, @unchecked Sendable {
-    var pending: Set<String>
+    /// What waits, by identifier; nil for one put there by hand.
+    var waiting: [String: ReadingReminder?]
+    var pending: Set<String> { Set(waiting.keys) }
     var delivered: Set<String>
     var removed: Set<String> = []
 
     init(pending: Set<String> = [], delivered: Set<String> = []) {
-        self.pending = pending
+        waiting = Dictionary(uniqueKeysWithValues: pending.map { ($0, ReadingReminder?.none) })
         self.delivered = delivered
     }
 
-    func pendingIdentifiers() async -> [String] { Array(pending) }
+    func pendingRequests() async -> [(identifier: String, fireDate: DateComponents?)] {
+        waiting.map { ($0.key, $0.value?.fireDate) }
+    }
     func deliveredIdentifiers() async -> [String] { Array(delivered) }
     func removePending(_ identifiers: [String]) {
         removed.formUnion(identifiers)
-        pending.subtract(identifiers)
+        for identifier in identifiers { waiting.removeValue(forKey: identifier) }
     }
     func removeDelivered(_ identifiers: [String]) { delivered.subtract(identifiers) }
-    func add(_ reminder: ReadingReminder) async { pending.insert(reminder.identifier) }
+    func add(_ reminder: ReadingReminder) async { waiting[reminder.identifier] = .some(reminder) }
 }

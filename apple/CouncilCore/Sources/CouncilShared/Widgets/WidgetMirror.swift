@@ -72,6 +72,19 @@ public struct WidgetMirror: Codable, Sendable, Hashable {
         sectionTitles[sourceID].map { $0.map { $0.isEmpty ? nil : $0 } }
     }
 
+    /// The sections of each plan's work, as the reminders take them. A work
+    /// whose titles and ids don't match up is left out.
+    public var sections: [Int: [SectionHeader]] {
+        var out: [Int: [SectionHeader]] = [:]
+        for (source, titles) in sectionTitles {
+            guard let ids = sectionIDs[source], ids.count == titles.count else { continue }
+            out[source] = zip(ids, titles).map {
+                SectionHeader(id: $0, title: $1.isEmpty ? nil : $1, unitNumber: nil)
+            }
+        }
+        return out
+    }
+
     static let key = "widget_mirror"
 
     /// The mirror as last written, or an empty one.

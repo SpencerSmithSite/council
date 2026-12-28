@@ -3,9 +3,10 @@ import CouncilShared
 import WidgetKit
 
 /// "Mark today read" on the Today widget: marks the plan's day read and logs
-/// today, in the widget's own process, without opening the app. The app
-/// hears of it (`AppGroup.postChanged`) if it is running, and reads the
-/// shared plans afresh when it next comes forward.
+/// today, in the widget's own process, without opening the app, and puts the
+/// waiting reminders right (`followWidgetMark`). The app hears of it
+/// (`AppGroup.postChanged`) if it is running, and reads the shared plans
+/// afresh when it next comes forward.
 struct MarkTodayReadIntent: AppIntent {
     static let title: LocalizedStringResource = "Mark Today’s Reading Read"
     static let isDiscoverable = false
@@ -36,6 +37,9 @@ struct MarkTodayReadIntent: AppIntent {
         if store.plans().first(where: { $0.id == planID })?.day(on: .now) == day,
            store.markRead(planID, day: day, revision: revision) {
             ReadingLogStore().record()
+            // Before the app is told, so that its own say on the reminders,
+            // if it is running, comes last.
+            await ReadingReminderScheduler.followWidgetMark()
         }
         AppGroup.postChanged()
         // The tracker's streak and dots move too, not only this widget.
