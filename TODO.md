@@ -2010,7 +2010,7 @@ Sources that would feed these are in SOURCES.md, under *Candidate sources*.
       out of the text as it is shown: nothing was added to the corpus and no
       text changed, so notes and highlights keep their offsets. In corpus-v23
       that is about 13,300 citations in some 50 works.
-      - **Wrong numbers stay plain** (2026-12-28). 257 citations print a number
+      - **Wrong numbers stay plain** (2026-12-28). 259 citations print a number
         that isn't the verse they quote, or a verse the chapter hasn't got, most
         of them in Ridgley. They are listed in `proof_text_misprints.dart` and
         `ProofTextMisprints.swift` and are no links. The printed words are left
