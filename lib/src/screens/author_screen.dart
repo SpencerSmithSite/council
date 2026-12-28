@@ -177,6 +177,7 @@ class _AuthorScreenState extends State<AuthorScreen> {
         if (author.shelf.isNotEmpty && author.elsewhere.isNotEmpty)
           '${author.shelf.length} on your shelf',
       ].join(' · ')),
+      if (author.description case final description?) _Description(description),
       const SizedBox(height: 12),
       if (author.shelf.isNotEmpty) ...[
         const QuietLabel('On your shelf', padding: _labelPadding),
@@ -213,6 +214,36 @@ class _Note extends StatelessWidget {
         text,
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: isError ? scheme.error : scheme.onSurfaceVariant),
+      ),
+    );
+  }
+}
+
+/// Council's brief note on who the author was. Labelled, because everything
+/// else in the library is someone's own words and this isn't.
+class _Description extends StatelessWidget {
+  final String text;
+
+  const _Description(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+      child: MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(text, style: theme.textTheme.bodyMedium),
+            const SizedBox(height: 4),
+            Text(
+              'A note by Council',
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+          ],
+        ),
       ),
     );
   }

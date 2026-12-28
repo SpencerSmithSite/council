@@ -169,6 +169,10 @@ public struct PackCatalogue: Sendable {
     /// (`tools/build_packs.py`, `author_dates`).
     public let authorDates: [String: String]
 
+    /// Council's own brief note on each author, by name
+    /// (`tools/data/author_descriptions.json`). Not library text.
+    public let authorDescriptions: [String: String]
+
     /// Every author any collection holds, installed or not, each once, in
     /// the catalogue's order (Dart's `authors`). "Is this quote real?" checks
     /// a line pinned on an author against these as well as the shelf,
@@ -187,13 +191,14 @@ public struct PackCatalogue: Sendable {
     }
 
     public init(packs: [(id: String, contents: PackContents)], core: [String: Int] = [:], fragments: [String: PackContents] = [:],
-                authorDates: [String: String] = [:]) {
+                authorDates: [String: String] = [:], authorDescriptions: [String: String] = [:]) {
         self.orderedPacks = packs
         // Last one wins on a repeated id, as a Dart map literal or jsonDecode would.
         self.packs = Dictionary(packs.map { ($0.id, $0.contents) }, uniquingKeysWith: { _, last in last })
         self.core = core
         self.fragments = fragments
         self.authorDates = authorDates
+        self.authorDescriptions = authorDescriptions
     }
 
     // MARK: - What a pack holds
@@ -301,7 +306,13 @@ public struct PackCatalogue: Sendable {
             guard case .object(let members) = raw else { throw formatError("authorDates is not an object") }
             for (author, value) in members { dates[author] = try string(value) }
         }
-        return PackCatalogue(packs: packs, core: core, fragments: fragments, authorDates: dates)
+        var descriptions: [String: String] = [:]
+        if let raw = json["authorDescriptions"] {
+            guard case .object(let members) = raw else { throw formatError("authorDescriptions is not an object") }
+            for (author, value) in members { descriptions[author] = try string(value) }
+        }
+        return PackCatalogue(packs: packs, core: core, fragments: fragments, authorDates: dates,
+                             authorDescriptions: descriptions)
     }
 
     /// The human-readable name of a pack, for a notice that names it. Falls

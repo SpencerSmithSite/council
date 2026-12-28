@@ -9,9 +9,10 @@ import 'library_scope.dart';
 /// ([LibraryScope]), the works on the device come from the shelf, and those
 /// that aren't come from the bundled [PackCatalogue], offline as well.
 ///
-/// Facts only. The tradition is where the library shelves the works, and the
-/// dates are the ones an author's own source prints
-/// ([PackCatalogue.authorDates]); an author without them has none here.
+/// The tradition is where the library shelves the works, and the dates are the
+/// ones an author's own source prints ([PackCatalogue.authorDates]); an author
+/// without them has none here. Only [description] was written for Council, and
+/// the page says so.
 ///
 /// The Swift app's `LibraryAuthor` (apple/CouncilCore) is a port of this, held
 /// to it by `shared/golden/authors/authors.json`.
@@ -20,6 +21,10 @@ class LibraryAuthor {
 
   /// "c. 265–c. 340", as the source prints them, or null.
   final String? dates;
+
+  /// Council's brief note on who this is ([PackCatalogue.authorDescriptions]),
+  /// or null for an author who has none yet.
+  final String? description;
 
   /// Where the library shelves the works, the one with the most first.
   final List<String> traditions;
@@ -33,6 +38,7 @@ class LibraryAuthor {
   const LibraryAuthor({
     required this.name,
     this.dates,
+    this.description,
     required this.traditions,
     required this.shelf,
     required this.elsewhere,
@@ -102,6 +108,7 @@ class LibraryAuthor {
     return LibraryAuthor(
       name: name,
       dates: catalogue.authorDates[name],
+      description: catalogue.authorDescriptions[name],
       traditions: _traditions(here, missing, catalogue),
       shelf: here,
       elsewhere: _collections(missing, catalogue),

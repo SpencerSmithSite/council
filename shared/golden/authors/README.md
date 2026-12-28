@@ -15,7 +15,7 @@ the same answers so that both apps list the same authors with the same works.
 | `pageNames` | an author as a source credits them | the name their page has, or null where there is none (a collection's placeholder, "Anonymous", a Bible credited to itself) |
 | `names` | the shelf | everyone with a page, in order |
 | `matching` | what a reader types, and the `names` to look among (those of the catalogue, if none are given) | the authors it names |
-| `authors` | an author, the shelf, the fragments installed | their page: dates, traditions, the ids of the works on the shelf in order, and the works that aren't under the collections that would bring them; or null |
+| `authors` | an author, the shelf, the fragments installed | their page: dates, Council's note, traditions, the ids of the works on the shelf in order, and the works that aren't under the collections that would bring them; or null |
 
 A work in `elsewhere` with a null `pack` is in no collection.
 

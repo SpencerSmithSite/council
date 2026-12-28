@@ -151,8 +151,14 @@ class PackCatalogue {
   /// (`tools/build_packs.py`, `author_dates`).
   final Map<String, String> authorDates;
 
+  /// Council's own brief note on each author, by name
+  /// (`tools/data/author_descriptions.json`). Not library text.
+  final Map<String, String> authorDescriptions;
+
   const PackCatalogue(this.packs, this.core,
-      {this.fragments = const {}, this.authorDates = const {}});
+      {this.fragments = const {},
+      this.authorDates = const {},
+      this.authorDescriptions = const {}});
 
   /// Every author any collection holds, installed or not, each once, in the
   /// catalogue's order. "Is this quote real?" checks a line pinned on an
@@ -188,8 +194,13 @@ class PackCatalogue {
     final dates = (json['authorDates'] as Map? ?? {}).map(
       (key, value) => MapEntry(key as String, value as String),
     );
+    final descriptions = (json['authorDescriptions'] as Map? ?? {}).map(
+      (key, value) => MapEntry(key as String, value as String),
+    );
     return PackCatalogue(packs, core,
-        fragments: fragments, authorDates: dates);
+        fragments: fragments,
+        authorDates: dates,
+        authorDescriptions: descriptions);
   }
 
   /// The works in [packId], with their authors, in reading order: what a

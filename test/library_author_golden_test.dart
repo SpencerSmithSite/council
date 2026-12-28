@@ -49,6 +49,7 @@ void main() {
           : {
               'name': page.name,
               'dates': page.dates,
+              'description': page.description,
               'traditions': page.traditions,
               'workCount': page.workCount,
               'shelf': [for (final source in page.shelf) source['id']],
@@ -138,6 +139,13 @@ void main() {
       expect(names, containsAll(shipped.authorDates.keys));
       expect(shipped.authorDates['Vincent of Lérins'], 'd. c. 450');
       expect(page('John Calvin')!.dates, isNull);
+    });
+
+    test('has a note by Council on every author it lists', () {
+      final notes = shipped.authorDescriptions;
+      expect(names, unorderedEquals(notes.keys));
+      expect(page('Mathetes')!.description,
+          startsWith('Nobody knows who wrote the Epistle to Diognetus.'));
     });
   });
 }

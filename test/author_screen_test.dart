@@ -235,6 +235,15 @@ void main() {
     expect(find.byType(TextField), findsNothing);
   });
 
+  testWidgets('says briefly who the author was, as Council\'s own note',
+      (tester) async {
+    for (final author in ['Mathetes', 'John Wesley']) {
+      await show(tester, AuthorScreen(key: ValueKey(author), author: author));
+      expect(find.text(catalogue.authorDescriptions[author]!), findsOneWidget);
+      expect(find.text('A note by Council'), findsOneWidget);
+    }
+  });
+
   testWidgets('offline, a missing work still shows, and leads to Collections',
       (tester) async {
     online = false;
@@ -277,6 +286,8 @@ void main() {
     testWidgets('fits a 320 px phone at $scale', (tester) async {
       for (final author in [
         'John Wesley',
+        'Caius',
+        'Johann Joseph Ignaz von Döllinger',
         'Evangelical Lutheran Synod of Missouri, Ohio, and Other States',
       ]) {
         await show(tester, AuthorScreen(key: ValueKey(author), author: author),

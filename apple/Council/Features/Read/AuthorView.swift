@@ -125,6 +125,22 @@ struct AuthorView: View {
             .font(.quietSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
+
+            // Council's brief note on who the author was. Labelled, because
+            // everything else in the library is someone's own words and this
+            // isn't.
+            if let description = author.description {
+                VStack(alignment: .leading, spacing: QuietSpace.xs) {
+                    Text(verbatim: description)
+                        .foregroundStyle(palette.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("A note by Council")
+                        .foregroundStyle(palette.secondaryLabel)
+                }
+                .font(.quietSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+            }
         }
         .quietListRow()
 

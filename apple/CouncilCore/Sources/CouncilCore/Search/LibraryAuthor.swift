@@ -10,9 +10,10 @@ import Foundation
 /// (`LibraryScope`), the works on the device come from the shelf, and those
 /// that aren't come from the bundled `PackCatalogue`, offline as well.
 ///
-/// Facts only. The tradition is where the library shelves the works, and the
-/// dates are the ones an author's own source prints
-/// (`PackCatalogue.authorDates`); an author without them has none here.
+/// The tradition is where the library shelves the works, and the dates are the
+/// ones an author's own source prints (`PackCatalogue.authorDates`); an author
+/// without them has none here. Only `description` was written for Council, and
+/// the page says so.
 ///
 /// Held to the Flutter app's answers by shared/golden/authors/authors.json.
 public struct LibraryAuthor: Sendable, Equatable {
@@ -26,6 +27,10 @@ public struct LibraryAuthor: Sendable, Equatable {
     public let name: String
     /// "c. 265–c. 340", as the source prints them, or nil.
     public let dates: String?
+    /// Council's brief note on who this is
+    /// (`PackCatalogue.authorDescriptions`), or nil for an author who has
+    /// none yet.
+    public let description: String?
     /// Where the library shelves the works, the one with the most first.
     public let traditions: [String]
     /// The works on the device, by title.
@@ -77,6 +82,7 @@ public struct LibraryAuthor: Sendable, Equatable {
 
         self.name = name
         dates = catalogue.authorDates[name]
+        description = catalogue.authorDescriptions[name]
         traditions = Self.traditions(here, missing, catalogue)
         self.shelf = here
         elsewhere = Self.collections(missing, catalogue)

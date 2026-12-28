@@ -72,6 +72,14 @@ CONFIG_PATH = ROOT / "tools" / "data" / "packs.json"
 CATALOGUE_PATH = ROOT / "assets" / "pack_catalogue.json"
 # Where the Fathers' dates come from: see `author_dates`.
 AUTHOR_DATES_PATH = ROOT / "tools" / "data" / "newadvent_manifest.json"
+# Council's own notes on the authors: see `author_descriptions`.
+AUTHOR_DESCRIPTIONS_PATH = (
+    ROOT / "tools" / "data" / "author_descriptions.json")
+# Credits the apps give no page, so they need no note. The apps' own list is
+# LibraryAuthor's.
+NOT_AUTHORS = {
+    "American Standard Version", "Anonymous", "Berean Standard Bible",
+    "Geneva Bible", "Miscellaneous", "World English Bible"}
 MIGRATIONS_PATH = ROOT / "assets" / "unit_id_migrations.json"
 LEDGER_PATH = ROOT / "tools" / "data" / "id_ledger.json"
 
@@ -453,6 +461,21 @@ def author_dates(authors):
                              f"{printed[work['author']]} and {dates}")
     return {author: re.sub(r"\s*-\s*", "\u2013", dates)
             for author, dates in sorted(printed.items())}
+
+
+def author_descriptions(authors):
+    """Council's brief note on each of `authors`: who they were, and what was
+    special about them.
+
+    The one thing on an author's page that was written for Council, so the
+    apps label it as Council's. Captain asked for them, as the exception to
+    rule 5 in AGENTS.md. They go in the catalogue and nowhere else: they are
+    not library text, and Search and Ask never see them.
+    """
+    notes = json.loads(
+        AUTHOR_DESCRIPTIONS_PATH.read_text(encoding="utf-8"))["authors"]
+    return {author: note["text"] for author, note in sorted(notes.items())
+            if author in authors}
 
 
 def merge_catalogues(name, parts):
@@ -1034,9 +1057,14 @@ def main():
             if any(by_fragment.get(f) for f in c["fragments"])
         },
     }
-    catalogue["authorDates"] = author_dates(
-        {author for part in catalogue["fragments"].values()
-         for author in part["authors"]})
+    authors = {author for part in catalogue["fragments"].values()
+               for author in part["authors"]}
+    catalogue["authorDates"] = author_dates(authors)
+    catalogue["authorDescriptions"] = author_descriptions(authors)
+    unnoted = authors - NOT_AUTHORS - set(catalogue["authorDescriptions"])
+    if unnoted:
+        print("No note in author_descriptions.json, so none on the page of: "
+              + ", ".join(sorted(unnoted)))
     with open(CATALOGUE_PATH, "w") as handle:
         json.dump(catalogue, handle, indent=2)
         handle.write("\n")

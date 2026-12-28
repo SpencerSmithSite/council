@@ -46,6 +46,7 @@ private struct GoldenAuthors: Decodable, Sendable {
         struct Result: Decodable, Sendable, Equatable {
             let name: String
             let dates: String?
+            let description: String?
             let traditions: [String]
             let workCount: Int
             let shelf: [Int]
@@ -106,7 +107,8 @@ private struct GoldenAuthors: Decodable, Sendable {
                                      catalogue: Self.catalogue, installedFragments: golden.installedFragments)
             let result = page.map { page in
                 GoldenAuthors.Page.Result(
-                    name: page.name, dates: page.dates, traditions: page.traditions, workCount: page.workCount,
+                    name: page.name, dates: page.dates, description: page.description,
+                    traditions: page.traditions, workCount: page.workCount,
                     shelf: page.shelf.map(\.id), scope: page.scope?.sourceIds,
                     elsewhere: page.elsewhere.map { .init(pack: $0.packID, titles: $0.titles) })
             }
@@ -135,5 +137,13 @@ private struct GoldenAuthors: Decodable, Sendable {
         #expect(Self.shipped.authorDates["John Calvin"] == nil)
         #expect(Set(LibraryAuthor.names(shelf: [], catalogue: Self.shipped))
             .isSuperset(of: Self.shipped.authorDates.keys))
+    }
+
+    @Test func theShippedNotesAreOnAuthorsWithPages() throws {
+        let notes = Self.shipped.authorDescriptions
+        let names = LibraryAuthor.names(shelf: [], catalogue: Self.shipped)
+        #expect(Set(names) == Set(notes.keys))
+        let page = try #require(LibraryAuthor("Mathetes", shelf: [], catalogue: Self.shipped, installedFragments: []))
+        #expect(page.description?.hasPrefix("Nobody knows who wrote the Epistle to Diognetus.") == true)
     }
 }

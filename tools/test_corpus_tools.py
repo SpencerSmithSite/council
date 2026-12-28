@@ -1019,6 +1019,41 @@ class AuthorDates(unittest.TestCase):
                          build_packs.author_dates(authors))
 
 
+class AuthorDescriptions(unittest.TestCase):
+    """Council's own notes on the authors."""
+
+    def setUp(self):
+        self.catalogue = json.loads(build_packs.CATALOGUE_PATH.read_text())
+        self.notes = json.loads(
+            build_packs.AUTHOR_DESCRIPTIONS_PATH.read_text(encoding="utf-8")
+        )["authors"]
+
+    def test_only_for_authors_asked_about(self):
+        self.assertEqual(
+            list(build_packs.author_descriptions({"Mathetes", "Nobody"})),
+            ["Mathetes"])
+
+    def test_every_author_today_has_one(self):
+        credited = {author for part in self.catalogue["fragments"].values()
+                    for author in part["authors"]}
+        self.assertEqual(
+            credited - build_packs.NOT_AUTHORS - set(self.notes), set())
+
+    def test_each_is_brief(self):
+        for author, note in self.notes.items():
+            self.assertLessEqual(len(note["text"]), 320, author)
+
+    def test_the_bundled_catalogue_carries_every_one(self):
+        # A name the library no longer credits would leave its note unseen.
+        self.assertEqual(
+            self.catalogue["authorDescriptions"],
+            {author: note["text"] for author, note in self.notes.items()})
+
+    def test_each_says_where_it_was_checked(self):
+        for author, note in self.notes.items():
+            self.assertTrue(note["checked"], author)
+
+
 class Packs(unittest.TestCase):
     def setUp(self):
         self.conn = sqlite3.connect(":memory:")
