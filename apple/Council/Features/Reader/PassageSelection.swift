@@ -17,12 +17,14 @@ struct PassageSource: Equatable {
     /// The passage's text as stored, which its marks are placed in.
     let content: String
     /// The Bible this is a chapter of, when the verse sheet can answer for it
-    /// (`Library.isKJVNumbered`); nil for everything else.
+    /// (`Library.verseNumbers`); nil for everything else.
     var bible: Bible?
 
     struct Bible: Hashable {
         let id: Int
         let title: String
+        /// How it numbers its verses.
+        let numbers: VerseNumbers
     }
 }
 
@@ -63,6 +65,7 @@ final class PassageSelection {
     var studying: StudyVerse?
 
     struct StudyVerse: Identifiable {
+        /// As `bible` numbers it.
         let verse: VerseKey
         let words: String
         let bible: PassageSource.Bible
