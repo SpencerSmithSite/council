@@ -2336,6 +2336,164 @@
    }
   },
   {
+   "query": "Does James 2:23 quote Isaiah 7:14 from the Septuagint?",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "James",
+     "quote",
+     "Isaiah",
+     "Septuagint"
+    ],
+    "passages": [
+     {
+      "unit": 1010,
+      "reference": "Isaiah 7:14",
+      "verses": "14. Therefore the Lord himself shall give you a sign; Behold, a virgin shall conceive, and bear a son, and shall call his name Immanuel."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Is James 2:23 taken from Isaiah 7:14 in the Septuagint?",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "James",
+     "taken",
+     "Isaiah",
+     "Septuagint"
+    ],
+    "passages": [
+     {
+      "unit": 1010,
+      "reference": "Isaiah 7:14",
+      "verses": "14. Therefore the Lord himself shall give you a sign; Behold, a virgin shall conceive, and bear a son, and shall call his name Immanuel."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What does the Septuagint say in Isaiah 7:14, which James 2:23 quotes?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Isaiah",
+     "James",
+     "quotes"
+    ],
+    "passages": [
+     {
+      "unit": 1012,
+      "reference": "Isaiah 7:14",
+      "verses": "14. Therefore the Lord himself shall give you a sign; behold, a virgin shall conceive in the womb, and shall bring forth a son, and thou shalt call his name Emmanuel."
+     }
+    ],
+    "lacking": "I couldn't find James 2:23 in the Septuagint (Brenton's English Translation)."
+   }
+  },
+  {
+   "query": "Quote Isaiah 7:14 and James 2:23 from the Septuagint",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Quote",
+     "Isaiah",
+     "James"
+    ],
+    "passages": [
+     {
+      "unit": 1012,
+      "reference": "Isaiah 7:14",
+      "verses": "14. Therefore the Lord himself shall give you a sign; behold, a virgin shall conceive in the womb, and shall bring forth a son, and thou shalt call his name Emmanuel."
+     }
+    ],
+    "lacking": "I couldn't find James 2:23 in the Septuagint (Brenton's English Translation)."
+   }
+  },
+  {
+   "query": "Romans 3:28 in the Septuagint about television",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Romans",
+     "television"
+    ],
+    "passages": [],
+    "lacking": "I couldn't find Romans 3:28 in the Septuagint (Brenton's English Translation)."
+   }
+  },
+  {
+   "query": "Romans 3:28 in the Berean about works",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1800
+    ],
+    "sourceIds": [
+     1800
+    ],
+    "words": [
+     "Romans",
+     "works"
+    ],
+    "passages": [
+     {
+      "unit": 1005,
+      "reference": "Romans 3:28",
+      "verses": "28. For we maintain that a man is justified by faith apart from works of the law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Calvin on Romans 3:28 in Geneva about works",
+   "within": null,
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Calvin",
+     "Romans",
+     "Geneva",
+     "works"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
    "query": "Is there an authorised version of the liturgy?",
    "expected": {
     "bibles": [],

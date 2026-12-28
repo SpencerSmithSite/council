@@ -171,7 +171,7 @@ void main() {
 
   final key = GlobalKey<ChatScreenState>();
 
-  Future<void> show(WidgetTester tester) async {
+  Future<void> show(WidgetTester tester, {bool isPinned = true}) async {
     await tester.pumpWidget(MultiProvider(
       providers: [
         Provider<DatabaseService>.value(value: db),
@@ -187,12 +187,14 @@ void main() {
       child: MaterialApp(
         home: ChatScreen(
           key: key,
-          passage: const PinnedPassage(
-            contentUnitId: 90,
-            quote: 'Baptism is treated here at some length.',
-            reference: 'Book I',
-            sourceTitle: 'The Confessions',
-          ),
+          passage: isPinned
+              ? const PinnedPassage(
+                  contentUnitId: 90,
+                  quote: 'Baptism is treated here at some length.',
+                  reference: 'Book I',
+                  sourceTitle: 'The Confessions',
+                )
+              : null,
         ),
       ),
     ));
@@ -368,6 +370,46 @@ void main() {
     expect((await storedThreads(tester)).single.skip(1), [
       "I couldn't find John 3:16 in Webster's Revision.",
       'It speaks of faith.',
+    ]);
+  });
+
+  testWidgets('words quoted with a passage that the Bible named hasn\'t got '
+      'bring no other Bible in', (tester) async {
+    await tester.runAsync(() async {
+      await corpus.execute('ALTER TABLE sources ADD COLUMN slug TEXT');
+      for (final (id, slug, title, chapter, content) in [
+        (970, 'the-holy-bible-king-james-version',
+            'The Holy Bible: King James Version', 'John 3',
+            '16. For God so loved the world, that he gave his only begotten Son.'),
+        (1103, 'the-septuagint-brenton-s-english-translation',
+            "The Septuagint (Brenton's English Translation)", 'Isaiah 7',
+            '14. Therefore the Lord himself shall give you a sign.'),
+      ]) {
+        await corpus
+            .insert('sources', {'id': id, 'slug': slug, 'title': title});
+        await corpus.insert('content_units', {
+          'id': id,
+          'source_id': id,
+          'sequence': 1,
+          'title': chapter,
+          'content': content,
+        });
+      }
+      await corpus.rawInsert(
+          'INSERT INTO content_fts(content_fts) VALUES (?)', ['rebuild']);
+    });
+    tokens.stream.listen(null); // tearDown's close() waits for a listener.
+    inference.useBackendForTesting(RetrievalOnlyBackend());
+    await show(tester, isPinned: false);
+    await ask(
+        tester,
+        'John 3:16 in the LXX; “For God so loved the world, that he gave his '
+        'only begotten Son.”');
+    await settle(tester);
+
+    expect((await storedThreads(tester)).single.skip(1), [
+      "I couldn't find John 3:16 in the Septuagint (Brenton's English "
+          'Translation). Try another passage, or another Bible.',
     ]);
   });
 
