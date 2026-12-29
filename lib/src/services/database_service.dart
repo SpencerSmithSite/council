@@ -11,6 +11,7 @@ import 'search/library_scope.dart';
 import 'search/semantic_search.dart';
 import 'search/search_spelling.dart';
 import 'search/spelling_index.dart';
+import 'psalm_numbering.dart';
 import 'packs/pack_service.dart';
 import 'scripture_reference.dart';
 import 'verse_numbers.dart';
@@ -665,6 +666,41 @@ class DatabaseService {
     return await _holdsUnits(named.authorSourceIds) ? named.authors : const [];
   }
 
+  /// The Bibles a question asks that are on the device, as a sentence names
+  /// them ("the Darby Translation"). It is answered from them in the same way.
+  Future<List<String>> biblesAnswering(String query) async =>
+      _biblesAmong((await recogniser).recognise(query).sourceIds);
+
+  static const String _bibleTitle = 'The Holy Bible: ';
+
+  /// Brenton's, which is a Bible though its title doesn't begin as theirs do.
+  static const String _septuagint = 'The Septuagint';
+
+  Future<List<String>> _biblesAmong(Set<int> sourceIds) async {
+    if (sourceIds.isEmpty) return const [];
+    final marks = List.filled(sourceIds.length, '?').join(',');
+    final rows = await database.rawQuery(
+        'SELECT title FROM sources WHERE id IN ($marks) '
+        'AND (substr(title, 1, ?) = ? OR substr(title, 1, ?) = ?) AND EXISTS '
+        '(SELECT 1 FROM content_units WHERE source_id = sources.id) '
+        'ORDER BY id',
+        [
+          ...sourceIds,
+          for (final start in const [_bibleTitle, _septuagint]) ...[
+            start.length,
+            start,
+          ],
+        ]);
+    return [for (final row in rows) _bibleNamed(row['title'] as String)];
+  }
+
+  static String _bibleNamed(String title) {
+    if (title.startsWith(_septuagint)) return 'the ${title.substring(4)}';
+    final name = title.substring(_bibleTitle.length);
+    // "Young's Literal Translation" has its article already.
+    return RegExp("^\\S+['\u2019]s ").hasMatch(name) ? name : 'the $name';
+  }
+
   /// Whether any of [sourceIds] has text on the device, whatever it says.
   Future<bool> _holdsUnits(Set<int> sourceIds) async {
     if (sourceIds.isEmpty) return false;
@@ -686,8 +722,8 @@ class DatabaseService {
   /// A scope the question names holds for every ranking alike, so that "what
   /// did Augustine say about baptism?" is answered from Augustine. The whole
   /// library answers only when none of them finds anything in it, and never in
-  /// place of an author the question named whose works are on the device: then
-  /// nothing found is the answer ([authorsAnswering]).
+  /// place of an author or a Bible the question named that is on the device:
+  /// then nothing found is the answer ([authorsAnswering], [biblesAnswering]).
   Future<List<Map<String, dynamic>>> searchForRAG(String query,
       {int limit = 5, LibraryScope? within}) async {
     // When a question names an author, work or tradition, that is a constraint
@@ -696,6 +732,10 @@ class DatabaseService {
     // and a question about the Council of Trent returns Carthage and Nicaea.
     final recognised = (await recogniser).recognise(query);
     final scope = within == null ? recognised : narrow(recognised, within);
+
+    // A passage asked of a Bible that hasn't got it is answered by saying so,
+    // not from the rest of that Bible or in another's words.
+    if (await _passageNotIn(query, recognised, within) != null) return const [];
 
     // Inside a scope, the words that named it are left out of the search:
     // the scope already says "Augustine", and as a search term inside his
@@ -736,7 +776,8 @@ class DatabaseService {
     // nothing for the question the whole library answers: a tradition none of
     // whose works is on the device, say. Not so a chosen one: an empty answer
     // from Calvin is the honest one when the reader asked for only Calvin, and
-    // as honest when they asked it by naming him.
+    // as honest when they asked it by naming him, or a Bible (Captain,
+    // 2026-12-25).
     final authorAnswers =
         within == null && await _holdsUnits(scope.authorSourceIds);
     if (scoped &&
@@ -744,7 +785,8 @@ class DatabaseService {
         ftsResults.isEmpty &&
         tagResults.isEmpty &&
         semanticUnits.isEmpty &&
-        !authorAnswers) {
+        !authorAnswers &&
+        (await _biblesAmong(scope.sourceIds)).isEmpty) {
       ftsResults = await search(query, limit: limit * 2);
       tagResults = await tagged(null);
       semanticUnits = await meaning(null);
@@ -826,7 +868,7 @@ class DatabaseService {
     // is a word in every chapter's title, and "8" is no term at all. The
     // chapters it names lead, each cut to the verses cited when it cites
     // some, and the rest follow in the order they were ranked.
-    final named = await _namedScripture(query, within);
+    final named = await _namedScripture(query, recognised.bibles, within);
     //
     // Unless the question also names an author ("What did Luther say about
     // Romans 8:1?"). Then the passages are the author's, all [limit] of them,
@@ -862,35 +904,281 @@ class DatabaseService {
   /// it is there to be read, and is not one of the author's.
   static const String askedAbout = 'asked_about';
 
-  /// The most passages of Scripture a question may put ahead of retrieval.
+  /// The most passages of Scripture a question may put ahead of retrieval,
+  /// each of them in every Bible it names.
   static const int maxNamedScripture = 3;
 
-  /// The KJV chapters [query] names ([ScriptureReference.findAll]), the
-  /// first [maxNamedScripture] distinct ones that exist, and inside [within]
-  /// when the reader chose one.
+  /// The chapters [query] names ([ScriptureReference.findAll]), the first
+  /// [maxNamedScripture] distinct ones that exist, in the Bibles it asks for
+  /// ([_biblesFor]).
   Future<List<ScripturePassage>> _namedScripture(
-      String query, LibraryScope? within) async {
+      String query, List<int> named, LibraryScope? within) async {
+    final references = ScriptureReference.findAll(query);
+    if (references.isEmpty) return const [];
+    final bibles = await _biblesFor(named, within);
+    final orKingJames = await _givesWay(named, within);
     final found = <ScripturePassage>[];
-    for (final reference in ScriptureReference.findAll(query)) {
-      if (found.length >= maxNamedScripture) break;
-      if (found.any((p) => p.reference.chapterTitle == reference.chapterTitle)) {
-        continue;
-      }
-      final passage = await scripturePassage(reference);
-      if (passage == null) continue;
-      if (within != null && !within.sourceIds.contains(passage.sourceId)) {
-        continue;
-      }
-      found.add(passage);
+    final chapters = <String>{};
+    for (final reference in references) {
+      if (chapters.length >= maxNamedScripture) break;
+      if (chapters.contains(reference.chapterTitle)) continue;
+      final passages = await _passagesIn(bibles, reference,
+          orKingJames: orKingJames);
+      if (passages.isEmpty) continue;
+      chapters.add(reference.chapterTitle);
+      final ids = {for (final p in found) p.unitId};
+      // Two psalms of one Bible can be one of another's.
+      found.addAll(passages.where((p) => ids.add(p.unitId)));
     }
     return found;
   }
 
-  /// [reference] in the bundled King James Version: its chapter's row, and
-  /// the lines of the verses it cites. Null when the corpus has no such
+  /// What [searchForRAG] puts first for [query].
+  @visibleForTesting
+  Future<List<ScripturePassage>> namedScripture(String query,
+          {LibraryScope? within}) async =>
+      _namedScripture(
+          query, (await recogniser).recognise(query).bibles, within);
+
+  /// What [query] asks a Bible for that it hasn't got: the passages, and the
+  /// Bibles on the device it names, as a sentence names them ("the Darby
+  /// Translation"). Null when one of them has one of the passages, or when
+  /// somebody else is asked about them.
+  Future<({List<String> passages, List<String> bibles})?> passageNotFound(
+          String query, {LibraryScope? within}) async =>
+      _passageNotIn(query, (await recogniser).recognise(query), within);
+
+  Future<({List<String> passages, List<String> bibles})?> _passageNotIn(
+      String query, RecognisedEntities named, LibraryScope? within) async {
+    if (named.bibles.isEmpty ||
+        named.traditionIds.isNotEmpty ||
+        !named.bibles.toSet().containsAll(named.sourceIds)) {
+      return null;
+    }
+    final references = ScriptureReference.findAll(query);
+    if (references.isEmpty) return null;
+    final here = await _onDevice(named.bibles, within);
+    if (here.isEmpty ||
+        (await _namedScripture(query, named.bibles, within)).isNotEmpty) {
+      return null;
+    }
+    return (
+      passages: {for (final r in references) r.display}.toList(),
+      bibles: [for (final b in here) EntityRecogniser.bibleName(b.title)],
+    );
+  }
+
+  /// What [query] asks for that some Bible it names hasn't got, whatever else
+  /// answers it: "John 3:16 and Romans 3:28 in Webster's Bible" where it has only
+  /// the one, or "Romans 3:28 in the King James and the Septuagint". Passages
+  /// that the same Bibles lack are together.
+  Future<List<({List<String> passages, List<String> bibles})>> passagesLacking(
+      String query, {LibraryScope? within}) async {
+    final references = ScriptureReference.findAll(query);
+    if (references.isEmpty) return const [];
+    final named = (await recogniser).recognise(query).bibles;
+    final here = await _onDevice(named, within);
+    if (here.isEmpty) return const [];
+    final isMixed = _isMixed(await _biblesFor(named, within));
+    final lacking = <({List<String> passages, List<String> bibles})>[];
+    final seen = <String>{};
+    for (final reference in references) {
+      if (!seen.add(reference.display)) continue;
+      final bibles = [
+        for (final b in here)
+          if ((await _passagesInOne(b.slug, reference, isMixed: isMixed)).isEmpty)
+            EntityRecogniser.bibleName(b.title),
+      ];
+      if (bibles.isEmpty) continue;
+      final same = lacking.where((l) => listEquals(l.bibles, bibles)).firstOrNull;
+      if (same != null) {
+        same.passages.add(reference.display);
+      } else {
+        lacking.add((passages: [reference.display], bibles: bibles));
+      }
+    }
+    return lacking;
+  }
+
+  /// The Bibles [named], inside [within] when the reader chose one, that have
+  /// text on the device.
+  Future<List<({String slug, String title})>> _onDevice(
+      List<int> named, LibraryScope? within) async {
+    final bibles = <({String slug, String title})>[];
+    for (final id in named) {
+      if (within != null && !within.sourceIds.contains(id)) continue;
+      final rows = await database.rawQuery(
+          'SELECT slug, title FROM sources WHERE id = ? AND EXISTS '
+          '(SELECT 1 FROM content_units WHERE source_id = sources.id)',
+          [id]);
+      for (final row in rows) {
+        bibles.add((slug: row['slug'] as String, title: row['title'] as String));
+      }
+    }
+    return bibles;
+  }
+
+  /// Whether a passage that isn't in the Bibles it is looked up in is taken from
+  /// the King James: where the question named none that is on the device, and
+  /// the reader didn't choose other works. One it named that hasn't got the
+  /// passage (the Septuagint has no Romans) is said not to (Captain,
+  /// 2026-12-26).
+  Future<bool> _givesWay(List<int> named, LibraryScope? within) async =>
+      within == null && (await _onDevice(named, within)).isEmpty;
+
+  /// The Bibles a passage is taken from, by slug: the ones the question
+  /// [named], or else the one the reader chose to keep to, or else the King
+  /// James. None where the reader chose works that hold no Bible.
+  Future<List<String>> _biblesFor(List<int> named, LibraryScope? within) async {
+    final chosen = within?.sourceIds;
+    final wanted = [
+      for (final id in named)
+        if (chosen == null || chosen.contains(id)) id,
+    ];
+    if (wanted.isEmpty && chosen == null) return const [kjvSourceSlug];
+    final ids = wanted.isEmpty ? chosen! : wanted;
+    final rows = await database.rawQuery(
+        'SELECT id, slug, title FROM sources '
+        'WHERE id IN (${List.filled(ids.length, '?').join(',')}) ORDER BY id',
+        ids);
+    final slugs = {
+      for (final row in rows)
+        if (EntityRecogniser.isBible(row['title'] as String?))
+          row['id'] as int: row['slug'] as String,
+    };
+    if (wanted.isEmpty) {
+      return slugs.containsValue(kjvSourceSlug)
+          ? const [kjvSourceSlug]
+          : slugs.values.take(1).toList();
+    }
+    return [
+      for (final id in wanted)
+        if (slugs[id] case final slug?) slug,
+    ];
+  }
+
+  /// [reference] in each of [bibles] that has it, as that Bible numbers it; or
+  /// where none of them does, in the King James if [orKingJames] ([_givesWay]).
+  Future<List<ScripturePassage>> _passagesIn(
+      List<String> bibles, ScriptureReference reference,
+      {required bool orKingJames}) async {
+    final isMixed = _isMixed(bibles);
+    final found = <ScripturePassage>[
+      for (final slug in bibles)
+        ...await _passagesInOne(slug, reference, isMixed: isMixed),
+    ];
+    if (found.isNotEmpty || !orKingJames) return found;
+    final passage = await scripturePassage(reference);
+    return [if (passage != null) passage];
+  }
+
+  /// Whether [bibles] number the Psalms differently from each other. Side by
+  /// side, they show the same psalm rather than the same number.
+  static bool _isMixed(List<String> bibles) =>
+      bibles.any(greekNumberedBibles.contains) &&
+      !bibles.every(greekNumberedBibles.contains);
+
+  /// [reference] in the Bible whose slug is [slug], beside others when
+  /// [isMixed] ([_isMixed]). Empty where it hasn't got it.
+  Future<List<ScripturePassage>> _passagesInOne(
+      String slug, ScriptureReference reference,
+      {required bool isMixed}) async {
+    if (isMixed && greekNumberedBibles.contains(slug)) {
+      return _greekPassages(reference, slug);
+    }
+    final passage = await scripturePassage(reference, slug);
+    return [if (passage != null) passage];
+  }
+
+  /// A King James [reference] in a Bible that numbers the Psalms as the Greek
+  /// does. Its verses come with the one before and the one after, because a
+  /// few psalms also divide their verses differently.
+  Future<List<ScripturePassage>> _greekPassages(
+      ScriptureReference reference, String slug) async {
+    final found = <ScripturePassage>[];
+    for (final psalm in GreekPsalm.of(reference)) {
+      final there = psalm.reference;
+      final row = await _chapter(slug, there.chapterTitle);
+      if (row == null) continue;
+      final content = row['content'] as String? ?? '';
+      final verses = there.versesInFirstChapter;
+      if (verses == null || there.book.name != 'Psalms') {
+        final passage = _passageOf(there, row);
+        if (passage != null) found.add(passage);
+        continue;
+      }
+      var shift = psalm.shift;
+      if (shift == null) {
+        final here = await _chapter(kjvSourceSlug, reference.chapterTitle);
+        shift = scriptureVerseCount(content) -
+            scriptureVerseCount(here?['content'] as String? ?? '');
+      }
+      final last = verses.last;
+      final lines = scriptureVerseLines(content, verses.first + shift - 1,
+          last == null ? null : last + shift + 1);
+      if (lines.isNotEmpty) {
+        found.add(ScripturePassage(there.shifted(shift), row, lines));
+      }
+    }
+    return found;
+  }
+
+  /// The passage [text] is, where all it holds is a Bible reference, with or
+  /// without a Bible to take it from: "Rom 3:28", "Romans 3:28 in the Geneva
+  /// Bible". What Search goes straight to, inside [within] when the reader
+  /// chose one.
+  Future<ScripturePassage?> searchedPassage(String text,
+      {LibraryScope? within}) async {
+    var reference = ScriptureReference.parse(text);
+    var named = const <int>[];
+    if (reference == null) {
+      if (ScriptureReference.findAll(text).isEmpty) return null;
+      final names = await recogniser;
+      final rest = names.withoutBible(text);
+      reference = rest == null ? null : ScriptureReference.parse(rest);
+      if (reference == null) return null;
+      named = names.recognise(text).bibles;
+    }
+    final bibles = await _biblesFor(named, within);
+    final found = await _passagesIn(bibles.take(1).toList(), reference,
+        orKingJames: await _givesWay(named, within));
+    return found.firstOrNull;
+  }
+
+  /// [reference], which the reader typed in [question], in the Bible it names or
+  /// the one chosen with [within], or else in the King James. Null when that is
+  /// a Bible on the device that hasn't got it. Works without a Bible are asked
+  /// about the King James's words.
+  Future<ScripturePassage?> passageToPin(
+      ScriptureReference reference, String question,
+      {LibraryScope? within}) async {
+    final named = (await recogniser).recognise(question).bibles;
+    final bibles = await _biblesFor(named, within);
+    // Of two that number it differently, the one whose number was typed.
+    for (final isGreek in [false, true]) {
+      for (final slug in bibles) {
+        if (greekNumberedBibles.contains(slug) != isGreek) continue;
+        final passage = await scripturePassage(reference, slug);
+        if (passage != null) return passage;
+      }
+    }
+    final keepsToBible = named.isEmpty && within != null && bibles.isNotEmpty;
+    return !keepsToBible && (await _onDevice(named, within)).isEmpty
+        ? await scripturePassage(reference)
+        : null;
+  }
+
+  /// [reference] in the Bible whose slug is [bible], the bundled King James
+  /// Version unless another is given: its chapter's row, and the lines of the
+  /// verses it cites. Null when that Bible isn't on the device or has no such
   /// chapter, or the chapter no such verse ("Romans 3:99").
-  Future<ScripturePassage?> scripturePassage(
-      ScriptureReference reference) async {
+  Future<ScripturePassage?> scripturePassage(ScriptureReference reference,
+      [String bible = kjvSourceSlug]) async {
+    final row = await _chapter(bible, reference.chapterTitle);
+    return row == null ? null : _passageOf(reference, row);
+  }
+
+  Future<Map<String, dynamic>?> _chapter(String bible, String title) async {
     final rows = await database.rawQuery('''
       SELECT $_contentUnitColumns
       FROM content_units cu
@@ -900,15 +1188,17 @@ class DatabaseService {
       WHERE s.slug = ? AND cu.title = ?
       ORDER BY cu.id
       LIMIT 1
-    ''', [kjvSourceSlug, reference.chapterTitle]);
-    if (rows.isEmpty) return null;
-    final row = rows.first;
+    ''', [bible, title]);
+    return rows.firstOrNull;
+  }
+
+  static ScripturePassage? _passageOf(
+      ScriptureReference reference, Map<String, dynamic> row) {
     final verses = reference.versesInFirstChapter;
     if (verses == null) return ScripturePassage(reference, row, null);
     final lines = scriptureVerseLines(
         row['content'] as String? ?? '', verses.first, verses.last);
-    if (lines.isEmpty) return null;
-    return ScripturePassage(reference, row, lines);
+    return lines.isEmpty ? null : ScripturePassage(reference, row, lines);
   }
 
   /// A chosen scope as recognised entities: its works, or just the ones the
