@@ -328,7 +328,7 @@ public final class UpdateService: Sendable {
 /// Not `URLSessionTransport`, which hands its body over a line at a time for
 /// the chat protocols: a disk image has a newline byte every few hundred
 /// bytes, so that would be hundreds of thousands of pieces. This hands over
-/// 256 KB at a time.
+/// Up to 256 KB at a time, with earlier progress for slow transfers.
 public struct UpdateDownloadTransport: HTTPTransport {
     private let session: URLSession
 
@@ -354,12 +354,16 @@ public struct UpdateDownloadTransport: HTTPTransport {
             let task = Task {
                 do {
                     let size = 256 * 1024
+                    let clock = ContinuousClock()
+                    var nextFlush = clock.now
                     var buffer = Data(capacity: size)
                     for try await byte in bytes {
                         buffer.append(byte)
-                        if buffer.count == size {
+                        let now = clock.now
+                        if buffer.count == size || now >= nextFlush {
                             continuation.yield(buffer)
                             buffer = Data(capacity: size)
+                            nextFlush = now + .seconds(1)
                         }
                     }
                     if !buffer.isEmpty { continuation.yield(buffer) }
