@@ -1117,7 +1117,7 @@ public struct EntityRecogniser: Sendable {
         let voices = self.voices(in: sentences)
         let named = NamedBible.allNamed(bibles, in: typed)
         let namings = self.namings(in: words, beside: named.flatMap { $0.spans })
-        let isAboutBible = NamedBible.isAskedAbout(typed, named.flatMap { $0.spans })
+        let about = NamedBible.askedAbout(typed, named.flatMap { $0.spans })
         // Those it says to leave out. Where that is every one it names, "not"
         // may only ask after them.
         let refusedWords = Self.refused(in: sentences)
@@ -1174,7 +1174,8 @@ public struct EntityRecogniser: Sendable {
             !named.contains { $0.spans.contains { $0.contains(at) } }
         }.map { typed.plain[$0] })
         var cited: [(start: Int, id: Int)] = []
-        for (bible, spans) in named where !isAboutBible {
+        for (bible, all) in named {
+            let spans = all.filter { !about.contains($0) }
             let kept = spans.filter(isKept)
             let answering = kept.filter { words[$0].allSatisfy(isVoice) }
             for span in spans where !kept.contains(span) || answering.contains(span) {

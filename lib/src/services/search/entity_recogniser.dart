@@ -496,25 +496,46 @@ class _Bible {
     'words', //
   };
 
-  /// Whether [question] is about a Bible and asks for nothing it says: "What is
-  /// the Geneva Bible?", "Who translated the Douay-Rheims?". [spans] is where it
-  /// names any. It is answered from what others say of it.
-  static bool isAskedAbout(_Typed question, List<_Span> spans) =>
-      !question.cites &&
-      !question.words.any(_rendering.contains) &&
-      spans.any((span) {
-        final word = question.word;
-        if (!EntityRecogniser._isPlain(word(span.end - 1)) ||
-            !question.breaks.contains(span.end) &&
-                _wordsOf.contains(word(span.end))) {
-          return false;
-        }
-        final link = word(span.start - 1) == 'the'
-            ? span.start - 2
-            : span.start - 1;
-        return _madeOf.contains(word(link)) ||
-            word(link) == 'of' && _historyOf.contains(word(link - 1));
-      });
+  /// Of [spans], where [question] names Bibles, those that it is about and asks
+  /// for nothing they say: "What is the Geneva Bible?", "Who translated the
+  /// Douay-Rheims?". They are answered from what others say of them. One it
+  /// asks as well is not among them: "What is the Geneva Bible, and what does
+  /// the King James say about grace?"
+  static Set<_Span> askedAbout(_Typed question, List<_Span> spans) {
+    final word = question.word;
+    bool isAsking(_Span span) =>
+        !EntityRecogniser._isPlain(word(span.end - 1)) ||
+        !question.breaks.contains(span.end) &&
+            _wordsOf.contains(word(span.end));
+    int link(_Span span) =>
+        word(span.start - 1) == 'the' ? span.start - 2 : span.start - 1;
+    if (question.cites) return const {};
+    // "Who translated the Geneva Bible, and what does it say about grace?"
+    for (final (at, said) in question.words.indexed) {
+      if (_rendering.contains(said) && !spans.any((span) => span.end == at)) {
+        return const {};
+      }
+    }
+    final about = {
+      for (final span in spans)
+        if (!isAsking(span) &&
+            (_madeOf.contains(word(link(span))) ||
+                word(link(span)) == 'of' &&
+                    _historyOf.contains(word(link(span) - 1))))
+          span,
+    };
+    if (about.isEmpty) return const {};
+    return {
+      ...about,
+      // "Is the Geneva Bible better than the King James?" is about both.
+      for (final span in spans)
+        if (!isAsking(span) &&
+            !const {'in', 'per', 'using', 'via'}.contains(word(link(span))) &&
+            !(word(link(span)) == 'to' &&
+                word(link(span) - 1) == 'according'))
+          span,
+    };
+  }
 
   /// Whether "not" before the Bible at [span] asks after it rather than leaving
   /// it out: "Is Noah not in the King James?" and "Why not the King James?", but
@@ -2730,7 +2751,7 @@ class EntityRecogniser {
     final bibles = _Bible.allNamedIn(_bibles, typed);
     final namings =
         _namingsBeside([for (final (_, spans) in bibles) ...spans], words);
-    final isAboutBible = _Bible.isAskedAbout(
+    final about = _Bible.askedAbout(
         typed, [for (final (_, spans) in bibles) ...spans]);
     // Those it says to leave out. Where that is every one it names, "not" may
     // only ask after them.
@@ -2797,8 +2818,11 @@ class EntityRecogniser {
           typed.plain[i],
     };
     final cited = <(int, int)>[];
-    for (final (bible, spans) in bibles) {
-      if (isAboutBible) break;
+    for (final (bible, named) in bibles) {
+      final spans = [
+        for (final span in named)
+          if (!about.contains(span)) span,
+      ];
       final kept = [
         for (final span in spans)
           if (isKept(span)) span,

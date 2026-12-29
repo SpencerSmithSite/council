@@ -430,19 +430,39 @@ struct NamedBible: Sendable {
         "account", "teaching", "text", "verse", "verses", "view", "word", "words",
     ])
 
-    /// Whether `question` is about a Bible and asks for nothing it says: "What
-    /// is the Geneva Bible?", "Who translated the Douay-Rheims?". `spans` is
-    /// where it names any. It is answered from what others say of it.
-    static func isAskedAbout(_ question: TypedQuestion, _ spans: [Range<Int>]) -> Bool {
-        if question.cites || question.words.contains(where: rendering.contains) { return false }
+    /// Of `spans`, where `question` names Bibles, those that it is about and
+    /// asks for nothing they say: "What is the Geneva Bible?", "Who translated
+    /// the Douay-Rheims?". They are answered from what others say of them. One
+    /// it asks as well is not among them: "What is the Geneva Bible, and what
+    /// does the King James say about grace?"
+    static func askedAbout(_ question: TypedQuestion, _ spans: [Range<Int>]) -> Set<Range<Int>> {
         func word(_ at: Int) -> String { question.word(at) }
-        return spans.contains { span in
+        func isAsking(_ span: Range<Int>) -> Bool {
             let end = span.upperBound
-            if !EntityRecogniser.isPlain(word(end - 1))
-                || !question.breaks.contains(end) && wordsOf.contains(word(end)) { return false }
-            let link = word(span.lowerBound - 1) == "the" ? span.lowerBound - 2 : span.lowerBound - 1
-            return madeOf.contains(word(link)) || word(link) == "of" && historyOf.contains(word(link - 1))
+            return !EntityRecogniser.isPlain(word(end - 1))
+                || !question.breaks.contains(end) && wordsOf.contains(word(end))
         }
+        func link(_ span: Range<Int>) -> Int {
+            word(span.lowerBound - 1) == "the" ? span.lowerBound - 2 : span.lowerBound - 1
+        }
+        if question.cites { return [] }
+        // "Who translated the Geneva Bible, and what does it say about grace?"
+        for (at, said) in question.words.enumerated()
+        where rendering.contains(said) && !spans.contains(where: { $0.upperBound == at }) { return [] }
+        let about = spans.filter {
+            let at = link($0)
+            return !isAsking($0)
+                && (madeOf.contains(word(at)) || word(at) == "of" && historyOf.contains(word(at - 1)))
+        }
+        if about.isEmpty { return [] }
+        // "Is the Geneva Bible better than the King James?" is about both.
+        let beside = spans.filter {
+            let at = link($0)
+            let asking: Set<String> = ["in", "per", "using", "via"]
+            return !isAsking($0) && !asking.contains(word(at))
+                && !(word(at) == "to" && word(at - 1) == "according")
+        }
+        return Set(about + beside)
     }
 
     /// Whether "not" before the Bible at `span` asks after it rather than leaving

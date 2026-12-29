@@ -2101,6 +2101,75 @@
    }
   },
   {
+   "query": "What is the Geneva Bible, and what does the King James say about grace?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "Geneva",
+     "Bible",
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What is the Geneva Bible, and is grace in the King James?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "Geneva",
+     "Bible",
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Who translated the Geneva Bible, and what does it say about grace?",
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "translated",
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "How is the Geneva Bible different from the King James?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Geneva",
+     "Bible",
+     "different",
+     "King",
+     "James"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
    "query": "Explain grace without using the King James",
    "expected": {
     "bibles": [],
