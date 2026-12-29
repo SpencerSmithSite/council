@@ -29,6 +29,14 @@
       ]
     },
     {
+      "type": "council",
+      "slug": "the-council-of-trent-session-22-on-the-sacrifice-of-the-mass",
+      "style": [
+        "greekPsalms",
+        "latin"
+      ]
+    },
+    {
       "type": "encyclical",
       "slug": "satis-cognitum",
       "style": [
@@ -7545,6 +7553,28 @@
           "kingJames": "Psalm 116:10–19",
           "references": [
             "Psalm 116:10–19"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "Trent's Session 22, by the Greek number: the King James's Psalm 110",
+      "style": [
+        "greekPsalms",
+        "latin"
+      ],
+      "text": "ever, according to the order of Melchisedech — Ps. cix. 4.",
+      "found": [
+        {
+          "at": [
+            47,
+            57
+          ],
+          "words": "Ps. cix. 4",
+          "label": "Psalm 109:4",
+          "kingJames": "Psalm 110:4",
+          "references": [
+            "Psalm 110:4"
           ]
         }
       ]
