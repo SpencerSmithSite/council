@@ -18,10 +18,12 @@ import gzip
 import hashlib
 import io
 import json
+import math
 import re
 import sqlite3
 import sys
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -1975,7 +1977,8 @@ def test_verse_numbers():
     print("\nverse_numbers, which King James verse a Bible's verse is")
     bibles = {b["slug"].removeprefix("the-holy-bible-"): b for b in verse_numbers.load()}
     kjv = verse_numbers.verses(verse_numbers.KJV_UNITS)
-    texts = {slug: verse_numbers.verses(b["units"]) for slug, b in bibles.items()}
+    texts = {slug: verse_numbers.own_verses(b) for slug, b in bibles.items()}
+    SEPTUAGINT = "the-septuagint-brenton-s-english-translation"
     for slug, bible in bibles.items():
         check(f"{slug}: every verse is one the King James has, and none is lost",
               verse_numbers.problems(bible, texts[slug], kjv), [])
@@ -1998,7 +2001,28 @@ def test_verse_numbers():
             ("geneva-bible-1599", "Job 40:10", "Behemoth", "Job 40:15", "behemoth"),
             ("geneva-bible-1599", "Daniel 4:30", "driuen from men", "Daniel 4:33", "driven from men"),
             ("geneva-bible-1599", "Haggai 2:8", "desire of all nations", "Haggai 2:7",
-             "desire of all nations")):
+             "desire of all nations"),
+            ("douay-rheims-challoner-revision", "Psalms 22:1", "The Lord ruleth me", "Psalms 23:1",
+             "The LORD is my shepherd"),
+            ("douay-rheims-challoner-revision", "Psalms 50:3", "Have mercy on me, O God", "Psalms 51:1",
+             "Have mercy upon me, O God"),
+            ("douay-rheims-challoner-revision", "Psalms 9:22", "hast thou retired afar off",
+             "Psalms 10:1", "Why standest thou afar off"),
+            ("douay-rheims-challoner-revision", "Psalms 113:9", "Not to us, O Lord", "Psalms 115:1",
+             "Not unto us, O LORD"),
+            ("douay-rheims-challoner-revision", "Psalms 115:1", "I have believed", "Psalms 116:10",
+             "I believed"),
+            ("douay-rheims-challoner-revision", "Psalms 147:1", "Praise the Lord, O Jerusalem",
+             "Psalms 147:12", "Praise the LORD, O Jerusalem"),
+            ("douay-rheims-challoner-revision", "Daniel 3:91", "Nabuchodonosor", "Daniel 3:24",
+             "Nebuchadnezzar"),
+            ("douay-rheims-challoner-revision", "Genesis 8:16", "Go out of the ark", "Genesis 8:16",
+             "Go forth of the ark"),
+            (SEPTUAGINT, "Psalms 22:1", "tends me as a shepherd", "Psalms 23:1",
+             "The LORD is my shepherd"),
+            (SEPTUAGINT, "Psalms 113:9", "Not to us, O Lord", "Psalms 115:1", "Not unto us, O LORD"),
+            (SEPTUAGINT, "Joel 3:1", "pour out of my Spirit", "Joel 2:28", "pour out my spirit"),
+            (SEPTUAGINT, "Jeremiah 38:31", "new covenant", "Jeremiah 31:31", "new covenant")):
         table = verse_numbers.rows(bibles[slug])
         key, other = verse_numbers.span(here)[0], verse_numbers.span(there)[0]
         check(f"{slug}: {here}", (words in texts[slug][key], theirs in kjv[other],
@@ -2013,7 +2037,7 @@ def test_verse_numbers():
           verse_numbers.problems(small, {k: "" for k in range(18039001, 18039005)},
                                  {k: "" for k in (18038039, 18038040, 18038041, 18039001, 18039002,
                                                   18039003)}),
-          ["absent is ['Job 39:3'], not []"])
+          ["absent should have ['Job 39:3'], and not []"])
     for bad in ("Job 39:1-3 = Job 38:39-40", "Jobe 1:1 = Job 1:2", "Job 1:3-2 = Job 1:2-1"):
         try:
             verse_numbers.rows({"slug": "x", "rows": [bad]})
@@ -2025,11 +2049,30 @@ def test_verse_numbers():
     # The comparison finds a difference by itself, and a wrong row.
     genesis = {k: v for k, v in kjv.items() if k // 1000 == 1018}
     weight = {s: 3.0 for v in genesis.values() for s in verse_numbers.stems(v)}
-    young = verse_numbers.by_chapter(texts["young-s-literal-translation"])[1018]
-    shared = verse_numbers.align(young, verse_numbers.by_chapter(genesis)[1018], weight)
+    young = {k: v for k, v in texts["young-s-literal-translation"].items() if k // 1000 == 1018}
+    shared = verse_numbers.align(list(young.items()), list(genesis.items()), weight)
     most = lambda verse: max((s, t) for (k, t), s in shared.items() if k == verse)[1]
     check("Young's Genesis 18 is a verse behind, then level",
           [most(v) % 1000 for v in (1018009, 1018012, 1018013, 1018015)], [9, 11, 12, 15])
+
+    # What the Greek Bibles need of the table: verses that the King James
+    # hasn't got, a psalm's title, and lines that are lettered.
+    table = verse_numbers.rows({"slug": "x", "rows": ["Psalms 50:1 = Psalms 51:0", "Psalms 50:2 = Psalms 51:0",
+                                                    "Daniel 3:24-90 = none"],
+                                "absent": []})
+    check("a title is verse 0, and a verse may be nowhere",
+          [verse_numbers.king_james(table, verse_numbers.span(v)[0])
+           for v in ("Psalms 50:1", "Psalms 50:2", "Daniel 3:24")], [[19051000], [19051000], []])
+    # A verse too many in a row is seen by itself: the comparison by runs can't.
+    seen = Counter(s for text in kjv.values() for s in set(verse_numbers.stems(text)))
+    size = lambda words: sum(math.log(len(kjv) / seen[s]) if s in seen else 9.0 for s in words)
+    extra = {"slug": "x", "rows": ["Psalms 22:1 = Psalms 23:1, Psalms 23:6"]}
+    check("a row with a verse too many is seen",
+          verse_numbers.thin(extra, {19022001: verse_numbers.stems("The Lord ruleth me: and I shall want nothing.")},
+                             {k: verse_numbers.stems(kjv[k]) for k in (19023001, 19023006)}, size),
+          ["Psalms 22:1 = Psalms 23:6"])
+    check("a lettered line is part of the verse before it",
+          "Then Joshua built an altar" in texts[SEPTUAGINT][verse_numbers.span("Joshua 9:2")[0]], True)
 
 
 def main():

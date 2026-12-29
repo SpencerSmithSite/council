@@ -27,6 +27,7 @@ private struct GoldenIndex: Decodable {
     struct Title: Decodable {
         let title: String?
         let verse: Int
+        let numbers: String?
         let key: [Int]?
         let display: String?
     }
@@ -78,7 +79,7 @@ private struct GoldenIndex: Decodable {
 @Suite struct ScriptureIndexGoldenTests {
     @Test func chapterTitlesBecomeVerseKeys() throws {
         for title in try GoldenIndex.load().titles {
-            let key = VerseKey(unitTitle: title.title, verse: title.verse)
+            let key = VerseKey(unitTitle: title.title, verse: title.verse, numbers: try numbers(title.numbers))
             #expect(key.map { [$0.book, $0.chapter, $0.verse] } == title.key, "\(title.title ?? "nil")")
             #expect(key?.display == title.display)
         }
@@ -201,7 +202,7 @@ private struct GoldenIndex: Decodable {
                 CREATE TABLE sources (id INTEGER PRIMARY KEY, slug TEXT);
                 INSERT INTO sources VALUES (1, 'the-holy-bible-king-james-version'),
                     (2, 'the-holy-bible-world-english-bible'),
-                    (3, 'the-holy-bible-douay-rheims-challoner-revision');
+                    (3, 'the-westminster-confession-of-faith');
                 """)
         }
         let library = Library(database: corpus)
