@@ -398,7 +398,8 @@ def test_king_james():
         check(f"the heading between the Testaments is left out, {name}",
               parsed == units, True)
 
-    for stray in ("* * * The Apocrypha", "End of this Project Gutenberg volume"):
+    for stray in ("* * * The Apocrypha", "End of this Project Gutenberg volume",
+                  "The Books called Apocrypha"):
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 ingest_kjv.parse(etext([stray]))

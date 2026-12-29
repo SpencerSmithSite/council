@@ -62,6 +62,16 @@ FURNITURE_RE = re.compile(
 # What the text is made of. Anything else in a verse is the e-text's own.
 VERSE_TEXT_RE = re.compile(r"[A-Za-z0-9 .,;:?!()\u2019'-]+")
 
+# Every verse ends in one of these but the six below, whose sentence runs on into
+# the next with nothing between. A heading that no rule here knows ends in a
+# word, so it can't pass for the end of the verse above it.
+VERSE_END_RE = re.compile(r"[.,;:?!)]$")
+OPEN_VERSES = {
+    ("Genesis 23", "17"), ("1 Chronicles 21", "11"),
+    ("2 Chronicles 30", "18"), ("Psalms 96", "12"), ("Psalms 98", "8"),
+    ("Colossians 1", "21"),
+}
+
 # Samuel and Kings each carry a two-line heading giving an older alternate
 # name, and the names collide across books: "The First Book of the Kings" is
 # both the subtitle of 1 Samuel and the title of 1 Kings.
@@ -271,7 +281,10 @@ def parse(text):
 
     for unit in units:
         for verse in unit["content"].split("\n"):
+            number = verse.split(".", 1)[0]
             if (not VERSE_TEXT_RE.fullmatch(verse)
+                    or not VERSE_END_RE.search(verse)
+                    and (unit["title"], number) not in OPEN_VERSES
                     or any(words in verse for words in NOT_SCRIPTURE)):
                 sys.exit(f"REFUSED: {unit['title']} has something that is not "
                          f"its text: {verse!r}")
