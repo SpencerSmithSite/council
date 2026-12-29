@@ -18,10 +18,12 @@ import gzip
 import hashlib
 import io
 import json
+import math
 import re
 import sqlite3
 import sys
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -1750,6 +1752,83 @@ def test_plain_bibles():
     check("enggnv: no markup left", re.findall(r"[\\|*]|(?<!\u2014) [,;:?!]|(?i:\baleph\b)", text), [])
 
 
+def test_bible_layout():
+    print("\nbuild_bible_layout")
+    import build_bible_layout as layout
+
+    # A paragraph, a verse that carries on, poetry inside a verse, a stanza
+    # break, and a footnote and Strong's numbers that aren't words.
+    usfm_text = (
+        "\\id RUT\n\\c 1\n\\p\n\\v 1 Now it came to \\f + \\ft Heb. was\\f*pass,\n"
+        "\\v 2 and he said,\n\\q1 \\w Glory|strong=\"H1\"\\w* to God,\n\\q2 and peace.\n"
+        "\\b\n\\q1\n\\v 3 Sing.\n\\p\n\\v 4 So they went.\n")
+    verses = layout.source_verses(usfm_text)[1]
+    content = "1. Now it came to pass,\n2. And he said, Glory to God, and peace.\n3. Sing.\n4. So they went."
+    check("breaks are found and placed", layout.chapter_breaks(verses, content),
+          ("1p 2.13q 2.27r 3+q 4p", 0))
+    check("and stand in the text", layout.faults(
+        {"chapters": {"Ruth 1": [layout.checksum(content), "1p 2.13q 2.27r 3+q 4p"]}}, {"Ruth 1": content}), [])
+
+    check("another spelling of the line's first word is found by the word before",
+          layout.place([("q", False, ["thou", "shewest"]), ("q", False, ["Hallelujah", "unto", "him"])],
+                       "thou shewest Alleluia unto him")[0], [(0, "q", False), (13, "q", False)])
+    check("a break whose words aren't ours is dropped and counted",
+          layout.place([("q", False, ["one", "two"]), ("q", False, ["nine", "ten"])], "one three four"),
+          ([(0, "q", False)], 1))
+    check("a break with a word of ours in the middle of it is dropped and counted",
+          layout.chapter_breaks(layout.source_verses(
+              "\\c 1\n\\q1\n\\v 1 First line.\n\\q2 That was the second line.\n")[1],
+              "1. First line. Indeed that was the second line."), ("1q", 1))
+    check("one with more words of ours than theirs where the line opens is dropped and counted",
+          layout.place([("q", False, ["one", "two"]), ("q", False, ["nine", "ten"])], "one two and more yet ten"),
+          ([(0, "q", False)], 1))
+    check("one where a word of ours stands for the line's last is kept",
+          layout.place([("q", False, ["he", "goeth"]), ("r", False, ["to", "rest"])], "he went to rest"),
+          ([(0, "q", False), (8, "r", False)], 0))
+    check("a psalm's title our text hasn't got gives way to its first line",
+          layout.place([("m", False, ["A", "Psalm", "of", "David."]), ("q", False, ["The", "LORD", "is"])],
+                       "The LORD is"), ([(0, "q", False)], 0))
+    # An acrostic psalm: the 1873 file sets the Hebrew letter in the verse and
+    # its name between the sections. Neither is in our King James.
+    acrostic = layout.source_verses(
+        "\\c 119\n\\qc ALEPH.\n\\q1\n\\v 8 (\u05d0) I will keep:\n\\q1 O forsake me not.\n"
+        "\\qc BETH.\n\\q1\n\\v 9 (\u05d1) Wherewithal shall\n\\q1 A young man\n")[119]
+    check("a section of Psalm 119 stands apart, and its missing heading isn't counted",
+          layout.chapter_breaks(acrostic, "8. I will keep: O forsake me not.\n9. Wherewithal shall a young man"),
+          ("8q 8.13q 9+q 9.18q", 0))
+    check("a section's heading that our text has takes the space",
+          layout.chapter_breaks(acrostic, "8. I will keep: O forsake me not. BETH.\n9. Wherewithal shall a young man"),
+          ("8q 8.13q 8.31+q 9q 9.18q", 0))
+    lettered = layout.source_verses("\\c 119\n\\q1 \\v 8 I will keep.\n\\qa \u05d1\n\\qa BETH\n\\q1 \\v 9 How can\n")[119]
+    check("so does a section the Berean's publisher heads with a letter",
+          layout.chapter_breaks(lettered, "8. I will keep.\n9. How can"), ("8q 9+q", 0))
+    titled = layout.source_verses(
+        "\\c 34\n\\d A Psalm of David.\n\\q1\n\\v 1 (\u05d0) I will bless\n\\q1 His praise\n")[34]
+    check("an acrostic psalm's first line is poetry when our text lacks its title",
+          layout.chapter_breaks(titled, "1. I will bless his praise"), ("1q 1.13q", 0))
+    check("offsets count UTF-16 units",
+          layout.place([("q", False, ["\U0001D11E", "a"]), ("q", False, ["b"])], "\U0001D11E a b")[0][1][0], 5)
+
+    every_verse = {"Ruth": {1: {n: [("p", False, ["x"])] for n in range(1, 9)}}}
+    check("an edition with every verse on a line of its own has no paragraphs",
+          layout.paragraphed(every_verse), False)
+    check("one that marks some has", layout.paragraphed(
+        {"Ruth": {1: {n: [("p" if n == 6 else None, False, ["x"])] for n in range(1, 9)}}}), True)
+
+    check("one that only opens its chapters has none", layout.paragraphed(
+        {"Ruth": {c: {n: [("p" if n == 1 else None, False, ["x"])] for n in range(1, 9)} for c in (1, 2)}}), False)
+    counted = layout.source_verses("\\c 2\n\\li1\n\\v 1 Of Gad.\n\\lf\n\\v 2 The total.\n")[2]
+    check("the line that closes a list starts afresh",
+          layout.chapter_breaks(counted, "1. Of Gad.\n2. The total."), ("1q 2m", 0))
+
+    wrong = layout.faults({"chapters": {
+        "Ruth 1": [layout.checksum(content), "2.5q 1p 9p x"], "Ruth 2": ["0", "1p"], "Ruth 3": ["0", "1p"]}},
+        {"Ruth 1": content, "Ruth 2": "1. Changed."})
+    check("the check finds what is wrong", len(wrong), 6)
+
+    check("the files in the app fit the text in it", layout.check(), 0)
+
+
 def test_scripture_index():
     print("\nbuild_scripture_index")
     books = json.loads(scripture_index.REFERENCES.read_text())["books"]
@@ -1976,7 +2055,8 @@ def test_verse_numbers():
     print("\nverse_numbers, which King James verse a Bible's verse is")
     bibles = {b["slug"].removeprefix("the-holy-bible-"): b for b in verse_numbers.load()}
     kjv = verse_numbers.verses(verse_numbers.KJV_UNITS)
-    texts = {slug: verse_numbers.verses(b["units"]) for slug, b in bibles.items()}
+    texts = {slug: verse_numbers.own_verses(b) for slug, b in bibles.items()}
+    SEPTUAGINT = "the-septuagint-brenton-s-english-translation"
     for slug, bible in bibles.items():
         check(f"{slug}: every verse is one the King James has, and none is lost",
               verse_numbers.problems(bible, texts[slug], kjv), [])
@@ -1999,7 +2079,28 @@ def test_verse_numbers():
             ("geneva-bible-1599", "Job 40:10", "Behemoth", "Job 40:15", "behemoth"),
             ("geneva-bible-1599", "Daniel 4:30", "driuen from men", "Daniel 4:33", "driven from men"),
             ("geneva-bible-1599", "Haggai 2:8", "desire of all nations", "Haggai 2:7",
-             "desire of all nations")):
+             "desire of all nations"),
+            ("douay-rheims-challoner-revision", "Psalms 22:1", "The Lord ruleth me", "Psalms 23:1",
+             "The LORD is my shepherd"),
+            ("douay-rheims-challoner-revision", "Psalms 50:3", "Have mercy on me, O God", "Psalms 51:1",
+             "Have mercy upon me, O God"),
+            ("douay-rheims-challoner-revision", "Psalms 9:22", "hast thou retired afar off",
+             "Psalms 10:1", "Why standest thou afar off"),
+            ("douay-rheims-challoner-revision", "Psalms 113:9", "Not to us, O Lord", "Psalms 115:1",
+             "Not unto us, O LORD"),
+            ("douay-rheims-challoner-revision", "Psalms 115:1", "I have believed", "Psalms 116:10",
+             "I believed"),
+            ("douay-rheims-challoner-revision", "Psalms 147:1", "Praise the Lord, O Jerusalem",
+             "Psalms 147:12", "Praise the LORD, O Jerusalem"),
+            ("douay-rheims-challoner-revision", "Daniel 3:91", "Nabuchodonosor", "Daniel 3:24",
+             "Nebuchadnezzar"),
+            ("douay-rheims-challoner-revision", "Genesis 8:16", "Go out of the ark", "Genesis 8:16",
+             "Go forth of the ark"),
+            (SEPTUAGINT, "Psalms 22:1", "tends me as a shepherd", "Psalms 23:1",
+             "The LORD is my shepherd"),
+            (SEPTUAGINT, "Psalms 113:9", "Not to us, O Lord", "Psalms 115:1", "Not unto us, O LORD"),
+            (SEPTUAGINT, "Joel 3:1", "pour out of my Spirit", "Joel 2:28", "pour out my spirit"),
+            (SEPTUAGINT, "Jeremiah 38:31", "new covenant", "Jeremiah 31:31", "new covenant")):
         table = verse_numbers.rows(bibles[slug])
         key, other = verse_numbers.span(here)[0], verse_numbers.span(there)[0]
         check(f"{slug}: {here}", (words in texts[slug][key], theirs in kjv[other],
@@ -2014,7 +2115,7 @@ def test_verse_numbers():
           verse_numbers.problems(small, {k: "" for k in range(18039001, 18039005)},
                                  {k: "" for k in (18038039, 18038040, 18038041, 18039001, 18039002,
                                                   18039003)}),
-          ["absent is ['Job 39:3'], not []"])
+          ["absent should have ['Job 39:3'], and not []"])
     for bad in ("Job 39:1-3 = Job 38:39-40", "Jobe 1:1 = Job 1:2", "Job 1:3-2 = Job 1:2-1"):
         try:
             verse_numbers.rows({"slug": "x", "rows": [bad]})
@@ -2026,11 +2127,30 @@ def test_verse_numbers():
     # The comparison finds a difference by itself, and a wrong row.
     genesis = {k: v for k, v in kjv.items() if k // 1000 == 1018}
     weight = {s: 3.0 for v in genesis.values() for s in verse_numbers.stems(v)}
-    young = verse_numbers.by_chapter(texts["young-s-literal-translation"])[1018]
-    shared = verse_numbers.align(young, verse_numbers.by_chapter(genesis)[1018], weight)
+    young = {k: v for k, v in texts["young-s-literal-translation"].items() if k // 1000 == 1018}
+    shared = verse_numbers.align(list(young.items()), list(genesis.items()), weight)
     most = lambda verse: max((s, t) for (k, t), s in shared.items() if k == verse)[1]
     check("Young's Genesis 18 is a verse behind, then level",
           [most(v) % 1000 for v in (1018009, 1018012, 1018013, 1018015)], [9, 11, 12, 15])
+
+    # What the Greek Bibles need of the table: verses that the King James
+    # hasn't got, a psalm's title, and lines that are lettered.
+    table = verse_numbers.rows({"slug": "x", "rows": ["Psalms 50:1 = Psalms 51:0", "Psalms 50:2 = Psalms 51:0",
+                                                    "Daniel 3:24-90 = none"],
+                                "absent": []})
+    check("a title is verse 0, and a verse may be nowhere",
+          [verse_numbers.king_james(table, verse_numbers.span(v)[0])
+           for v in ("Psalms 50:1", "Psalms 50:2", "Daniel 3:24")], [[19051000], [19051000], []])
+    # A verse too many in a row is seen by itself: the comparison by runs can't.
+    seen = Counter(s for text in kjv.values() for s in set(verse_numbers.stems(text)))
+    size = lambda words: sum(math.log(len(kjv) / seen[s]) if s in seen else 9.0 for s in words)
+    extra = {"slug": "x", "rows": ["Psalms 22:1 = Psalms 23:1, Psalms 23:6"]}
+    check("a row with a verse too many is seen",
+          verse_numbers.thin(extra, {19022001: verse_numbers.stems("The Lord ruleth me: and I shall want nothing.")},
+                             {k: verse_numbers.stems(kjv[k]) for k in (19023001, 19023006)}, size),
+          ["Psalms 22:1 = Psalms 23:6"])
+    check("a lettered line is part of the verse before it",
+          "Then Joshua built an altar" in texts[SEPTUAGINT][verse_numbers.span("Joshua 9:2")[0]], True)
 
 
 def proof_paragraph(content):
@@ -2279,7 +2399,7 @@ def main():
                  test_proof_lists, test_proof_texts, test_proof_checker,
                  test_westminster_1647,
                  test_eebo_formularies, test_loading_keeps_readers_ids,
-                 test_wesley_notes, test_catechism_explanations,
+                 test_wesley_notes, test_catechism_explanations, test_bible_layout,
                  test_daily_quotes, test_scripture_index, test_berean_bible,
                  test_plain_bibles, test_verse_numbers, test_trent,
                  test_gutenberg_library_parser,

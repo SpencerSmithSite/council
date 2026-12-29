@@ -70,6 +70,16 @@ DB_PATH = ROOT / "assets" / "theology.db"
 CORE_GZ = ROOT / "assets" / "theology.db.gz"
 CONFIG_PATH = ROOT / "tools" / "data" / "packs.json"
 CATALOGUE_PATH = ROOT / "assets" / "pack_catalogue.json"
+# Where the Fathers' dates come from: see `author_dates`.
+AUTHOR_DATES_PATH = ROOT / "tools" / "data" / "newadvent_manifest.json"
+# Council's own notes on the authors: see `author_descriptions`.
+AUTHOR_DESCRIPTIONS_PATH = (
+    ROOT / "tools" / "data" / "author_descriptions.json")
+# Credits the apps give no page, so they need no note. The apps' own list is
+# LibraryAuthor's.
+NOT_AUTHORS = {
+    "American Standard Version", "Anonymous", "Berean Standard Bible",
+    "Geneva Bible", "Miscellaneous", "World English Bible"}
 MIGRATIONS_PATH = ROOT / "assets" / "unit_id_migrations.json"
 LEDGER_PATH = ROOT / "tools" / "data" / "id_ledger.json"
 
@@ -399,13 +409,13 @@ def pack_catalogue(conn, source_ids):
     ]
     works = sorted(
         {
-            (title, author)
-            for title, author in conn.execute(
-                f"SELECT title, author FROM sources WHERE id IN ({marks})",
+            (source_id, title, author)
+            for source_id, title, author in conn.execute(
+                f"SELECT id, title, author FROM sources WHERE id IN ({marks})",
                 source_ids,
             )
         },
-        key=lambda work: work_sort_key(work[0]),
+        key=lambda work: (work_sort_key(work[1]), work[0]),
     )
     return {
         "authors": sorted(authors),
@@ -419,7 +429,12 @@ def pack_catalogue(conn, source_ids):
         # Only fragments carry it (`merge_catalogues` leaves it out): a
         # collection's works are its fragments' works, so storing them twice
         # would only make the bundled file larger.
-        "works": [{"title": title, "author": author} for title, author in works],
+        #
+        # The id is what tells an author's page whether the device already has
+        # a work: it outlasts a new title or credit, and a reader's copy of
+        # the fragment may date from before the work was added to it.
+        "works": [{"id": source_id, "title": title, "author": author}
+                  for source_id, title, author in works],
     }
 
 
@@ -429,6 +444,43 @@ def work_sort_key(title):
     text = re.sub(r"^(the|a|an)\s+", "", title.strip().lower())
     return [(0, int(part), "") if part.isdigit() else (1, 0, part)
             for part in re.split(r"(\d+)", text) if part]
+
+
+def author_dates(authors):
+    """When each of `authors` lived, for those whose own source prints it.
+
+    For the author pages. New Advent gives dates beside some of the Fathers
+    ("c. 265-c. 340", "d. c. 450"), and those are carried as printed: the
+    corpus's `authors` table has them as bare years, which drops every "c."
+    and files Vincent of Lerins' death as his birth. Nothing is added for an
+    author whose source gives none. A year looked up elsewhere would need a
+    source of its own before it could be shown as the library's.
+    """
+    printed = {}
+    for work in json.loads(AUTHOR_DATES_PATH.read_text(encoding="utf-8")):
+        dates = work.get("author_dates")
+        if not dates or work["author"] not in authors:
+            continue
+        if printed.setdefault(work["author"], dates) != dates:
+            raise SystemExit(f"{work['author']} has two sets of dates: "
+                             f"{printed[work['author']]} and {dates}")
+    return {author: re.sub(r"\s*-\s*", "\u2013", dates)
+            for author, dates in sorted(printed.items())}
+
+
+def author_descriptions(authors):
+    """Council's brief note on each of `authors`: who they were, and what was
+    special about them.
+
+    The one thing on an author's page that was written for Council, so the
+    apps label it as Council's. Captain asked for them, as the exception to
+    rule 5 in AGENTS.md. They go in the catalogue and nowhere else: they are
+    not library text, and Search and Ask never see them.
+    """
+    notes = json.loads(
+        AUTHOR_DESCRIPTIONS_PATH.read_text(encoding="utf-8"))["authors"]
+    return {author: note["text"] for author, note in sorted(notes.items())
+            if author in authors}
 
 
 def merge_catalogues(name, parts):
@@ -676,9 +728,11 @@ def check_id_space(conn, assignment=None):
         if same_ids and not same_text:
             rewritten.append(label(key, entry))
 
-    if assignment and not any("fragment" in entry for entry in was.values()):
-        print("  (the ledger records no fragments yet, so works that changed "
-              "fragment cannot be checked on this build)")
+    unrecorded = sum("fragment" not in entry for entry in was.values())
+    if assignment and unrecorded:
+        print(f"  (the ledger records no fragment for {unrecorded} of its "
+              f"{len(was)} works, so whether those changed fragment cannot be "
+              f"checked on this build)")
 
     # A table the previous build did not carry is no fault: an app that predates
     # it never names it in its merge, so it is not read. A table both builds
@@ -1010,6 +1064,14 @@ def main():
             if any(by_fragment.get(f) for f in c["fragments"])
         },
     }
+    authors = {author for part in catalogue["fragments"].values()
+               for author in part["authors"]}
+    catalogue["authorDates"] = author_dates(authors)
+    catalogue["authorDescriptions"] = author_descriptions(authors)
+    unnoted = authors - NOT_AUTHORS - set(catalogue["authorDescriptions"])
+    if unnoted:
+        print("No note in author_descriptions.json, so none on the page of: "
+              + ", ".join(sorted(unnoted)))
     with open(CATALOGUE_PATH, "w") as handle:
         json.dump(catalogue, handle, indent=2)
         handle.write("\n")

@@ -790,11 +790,12 @@ public actor Retrieval {
                                      within: LibraryScope?) async throws -> [PassageNotFound] {
         let here = try await onDevice(named, within: within)
         if here.isEmpty { return [] }
-        let isMixed = Self.isMixed(try await biblesFor(named, within: within))
+        let beside = try await biblesFor(named, within: within)
         var lacking: [PassageNotFound] = []
         var seen = Set<String>()
         var lookups: [ScriptureLookup] = []
         for reference in references where seen.insert(reference.display).inserted {
+            let isMixed = Self.isMixed(beside, for: reference)
             var bibles: [String] = []
             for bible in here {
                 let found = try await passages(of: reference, inOne: bible.slug, isMixed: isMixed, lookups: &lookups)
@@ -865,7 +866,7 @@ public actor Retrieval {
         of reference: ScriptureReference, in bibles: [String], orKingJames: Bool,
         lookups: inout [ScriptureLookup]
     ) async throws -> [ScripturePassage] {
-        let isMixed = Self.isMixed(bibles)
+        let isMixed = Self.isMixed(bibles, for: reference)
         var found: [ScripturePassage] = []
         for slug in bibles {
             found += try await passages(of: reference, inOne: slug, isMixed: isMixed, lookups: &lookups)
@@ -876,10 +877,15 @@ public actor Retrieval {
         return row.flatMap { Self.passage(reference, in: $0) }.map { [$0] } ?? []
     }
 
-    /// Whether `bibles` number the Psalms differently from each other. Side by
-    /// side, they show the same psalm rather than the same number.
-    private static func isMixed(_ bibles: [String]) -> Bool {
-        bibles.contains(where: GreekPsalm.bibles.contains) && !bibles.allSatisfy(GreekPsalm.bibles.contains)
+    /// Whether `bibles` can number `reference` differently from each other. Side
+    /// by side, they show the same words rather than the same number, and the
+    /// number is the King James's. The two that number the Psalms as the Greek
+    /// does agree on those, and not on Jeremiah.
+    private static func isMixed(_ bibles: [String], for reference: ScriptureReference) -> Bool {
+        guard bibles.contains(where: VerseNumbers.greekNumbered.contains) else { return false }
+        return reference.book.name == "Psalms"
+            ? !bibles.allSatisfy(VerseNumbers.greekNumbered.contains)
+            : bibles.count > 1
     }
 
     /// `reference` in the Bible whose slug is `slug`, beside others when
@@ -887,7 +893,7 @@ public actor Retrieval {
     private nonisolated func passages(
         of reference: ScriptureReference, inOne slug: String, isMixed: Bool, lookups: inout [ScriptureLookup]
     ) async throws -> [ScripturePassage] {
-        if isMixed, GreekPsalm.bibles.contains(slug) {
+        if isMixed, VerseNumbers.greekNumbered.contains(slug) {
             return try await greekPassages(of: reference, in: slug, lookups: &lookups)
         }
         let row = try await chapter(reference.chapterTitle, in: slug)
@@ -896,32 +902,18 @@ public actor Retrieval {
     }
 
     /// A King James `reference` in a Bible that numbers the Psalms as the Greek
-    /// does. Its verses come with the one before and the one after, because a few
-    /// psalms also divide their verses differently.
+    /// does: the verses that have its words, by the table that the verse sheet
+    /// uses, and one passage for each chapter they are in. Of a run of chapters,
+    /// the first `maxNamedScripture`.
     private nonisolated func greekPassages(
         of reference: ScriptureReference, in slug: String, lookups: inout [ScriptureLookup]
     ) async throws -> [ScripturePassage] {
         var found: [ScripturePassage] = []
-        for psalm in GreekPsalm.of(reference) {
-            let there = psalm.reference
+        let places = VerseNumbers(slug: slug)?.passagesHere(reference) ?? [reference]
+        for there in places.prefix(Self.maxNamedScripture) {
             let row = try await chapter(there.chapterTitle, in: slug)
             lookups.append(ScriptureLookup(title: there.chapterTitle, ids: row.map { [$0.id] } ?? []))
-            guard let row else { continue }
-            guard let verses = there.versesInFirstChapter, there.book.name == "Psalms" else {
-                if let passage = Self.passage(there, in: row) { found.append(passage) }
-                continue
-            }
-            var shift = psalm.shift ?? 0
-            if psalm.shift == nil {
-                let here = try await chapter(reference.chapterTitle, in: ScripturePassage.kjvSourceSlug)
-                shift = ScripturePassage.verseCount(in: row.content)
-                    - ScripturePassage.verseCount(in: here?.content ?? "")
-            }
-            let lines = ScripturePassage.verseLines(in: row.content, first: verses.first + shift - 1,
-                                                    last: verses.last.map { $0 + shift + 1 })
-            if !lines.isEmpty {
-                found.append(ScripturePassage(reference: there.shifted(by: shift), row: row, verseLines: lines))
-            }
+            if let row, let passage = Self.passage(there, in: row) { found.append(passage) }
         }
         return found
     }
@@ -957,7 +949,7 @@ public actor Retrieval {
         let named = try await recogniser().recognise(question).bibles
         let bibles = try await biblesFor(named, within: within)
         // Of two that number it differently, the one whose number was typed.
-        for slug in bibles.filter({ !GreekPsalm.bibles.contains($0) }) + bibles.filter(GreekPsalm.bibles.contains) {
+        for slug in bibles.filter({ !VerseNumbers.greekNumbered.contains($0) }) + bibles.filter(VerseNumbers.greekNumbered.contains) {
             if let passage = try await scripturePassage(reference, in: slug) { return passage }
         }
         if named.isEmpty, within != nil, !bibles.isEmpty { return nil }

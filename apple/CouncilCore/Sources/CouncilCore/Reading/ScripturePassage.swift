@@ -52,20 +52,23 @@ public struct ScripturePassage: Sendable, Hashable {
     /// conclude…"), joined by newlines. Empty when the chapter has none.
     ///
     /// A line's verse is the run of ASCII digits it starts with, after any
-    /// spaces or tabs, when a full stop follows, as Dart reads it.
-    public static func verseLines(in content: String, first: Int, last: Int?) -> String {
+    /// spaces or tabs, when a full stop follows, as Dart reads it. A line with a
+    /// letter, one of the Septuagint's extra verses ("2a. Then Joshua built…"),
+    /// isn't in what is cited, unless `lettered` asks for the lines after each
+    /// verse too.
+    public static func verseLines(in content: String, first: Int, last: Int?, lettered: Bool = false) -> String {
         // Split on "\n" alone, as Dart's `split('\n')` does: Swift's own line
         // splitting would also break at "\r\n" and U+2028.
-        content.components(separatedBy: "\n").filter { line in
-            guard let verse = verseNumber(line), verse >= first else { return false }
-            if let last, verse > last { return false }
-            return true
-        }.joined(separator: "\n")
-    }
-
-    /// How many numbered verses a chapter's `content` has.
-    static func verseCount(in content: String) -> Int {
-        content.components(separatedBy: "\n").count(where: { verseNumber($0) != nil })
+        var kept: [String] = []
+        var verse: Int?
+        for line in content.components(separatedBy: "\n") {
+            if line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { continue }
+            verse = verseNumber(line) ?? (lettered ? verse : nil)
+            guard let number = verse, number >= first else { continue }
+            if let last, number > last { continue }
+            kept.append(line)
+        }
+        return kept.joined(separator: "\n")
     }
 
     static func verseNumber(_ line: String) -> Int? {

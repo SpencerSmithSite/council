@@ -108,8 +108,19 @@ def tags_for(text, tag_ids):
 
 def not_held(conn, works):
     """`works` less those the corpus already has. Run a second time, this would
-    otherwise add every one of them again under new ids."""
+    otherwise add every one of them again under new ids.
+
+    Works are told apart by address and title together, since several can share an
+    address (Trent's decrees and its Session 22). The one exception is a work whose
+    title is corrected in `newadvent_credits.json`: the corpus may have it under
+    either of its two titles, depending on whether `correct_credits.py` has run."""
+    from ingest_newadvent import BASE, corrected_credits
+
     held = {tuple(row) for row in conn.execute("SELECT source_url, title FROM sources")}
+    for work_id, entry in corrected_credits().items():
+        titles = {(f"{BASE}{work_id}.htm", entry[key]["title"]) for key in ("was", "now")}
+        if titles & held:
+            held |= titles
     return [w for w in works if (w["url"], w["title"]) not in held]
 
 

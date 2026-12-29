@@ -9,6 +9,34 @@ nonisolated struct LoadedSection: Sendable {
     var highlights: [Highlight]
     /// False when they couldn't be read, which isn't the same as having none.
     var highlightsRead = true
+    /// Nil where the work's citations don't open.
+    var proofs: SectionProofs?
+}
+
+/// The Scripture a section cites, for `PassageText` to open.
+nonisolated struct SectionProofs: Sendable {
+    let style: ProofTextStyle
+    let texts: [ProofText]
+
+    /// Nil where its work's citations don't open, or where that can't be
+    /// read: the section still can.
+    @concurrent
+    static func read(_ unit: ContentUnitRow, in library: Library) async -> SectionProofs? {
+        await read([unit], in: library)[unit.id]
+    }
+
+    /// By unit id. How a work cites is asked once for all its sections here.
+    @concurrent
+    static func read(_ units: [ContentUnitRow], in library: Library) async -> [Int: SectionProofs] {
+        var out: [Int: SectionProofs] = [:]
+        for (work, sections) in Dictionary(grouping: units, by: \.sourceId) {
+            guard let work, let style = try? await library.proofTextStyle(source: work) else { continue }
+            for unit in sections {
+                out[unit.id] = SectionProofs(style: style, texts: ProofTexts.find(in: unit.content, style: style))
+            }
+        }
+        return out
+    }
 }
 
 /// The continuous reader's data: the work's running order, the sections
@@ -430,11 +458,13 @@ final class SourceReaderModel {
         // Anchored rather than read as stored: a corrected passage's text can
         // have moved out from under its highlights' offsets.
         let highlights = try? await annotations?.anchoredHighlights(for: passages)
+        let proofs = await SectionProofs.read(Array(rows.values), in: library)
         var out: [Int: LoadedSection] = [:]
         for (id, row) in rows {
             out[id] = LoadedSection(unit: row, passage: passages[id]?.passage ?? SegmentedPassage(row.content),
                                     highlights: highlights?[id] ?? [],
-                                    highlightsRead: highlights != nil || annotations == nil)
+                                    highlightsRead: highlights != nil || annotations == nil,
+                                    proofs: proofs[id])
         }
         return out
     }

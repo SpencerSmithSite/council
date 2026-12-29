@@ -77,6 +77,10 @@ private struct PassageActionsModifier: ViewModifier {
                 VerseSheet(study: study)
                     .councilSheet()
             }
+            .sheet(item: $selection.proof) { proof in
+                ProofTextSheet(proof: proof)
+                    .councilSheet()
+            }
             .sheet(item: $selection.editingNote) { note in
                 NoteSheet(noteID: note.id)
                     .councilTextScale()
@@ -223,6 +227,7 @@ private struct NoteSheet: View {
                     }
                 }
         }
+        .closesForWindowRequests()
         #if os(macOS)
         .frame(minWidth: 480, minHeight: 420)
         #endif

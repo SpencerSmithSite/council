@@ -95,6 +95,17 @@ research below, and the test for anything added from now on:
    scripture to any included tradition goes in, even where other traditions
    call it apocryphal.
 
+**A note on each author — Captain, 2026-12-27.** Issue 245 asked for a
+description of every author. Captain first approved ten for names that don't
+tell a reader who wrote the work, then asked for all of them: "brief
+descriptions for all authors. They don't have to be super in depth, but it
+should explain simply who the person was and what was
+significant/unique/special about them (if applicable)". Groups such as the
+Councils and the Liturgies have one too. The texts, and where each was checked,
+are in `tools/data/author_descriptions.json`. They are the one exception to
+rule 5 in `AGENTS.md` (primary text only), and are shown on the author's page
+as Council's, never in the library, Search or Ask.
+
 ## Read this first: two constraints that shape everything
 
 **Copyright is a real constraint and this document had been overstating it.**
@@ -248,6 +259,54 @@ Three defects produce it, and they are told apart differently:
 
 Run all three before and after any corpus change. `TODO.md` is the running
 ledger of what each has found; work still to do is in GitHub issues.
+
+### A wrong credit in the Ante-Nicene Fathers: Theodotus, 2026-12-28
+
+New Advent 0802, *Excerpts* by "Theodotus", is **Clement of Alexandria's
+*Eclogae propheticae***, his *Prophetic Eclogues*. Captain asked for the credit to
+be checked and corrected on 2026-12-27.
+
+**It is the same text.** The opening of each of the library's 13 passages was
+read beside the Greek in Otto Stählin's edition of Clement (*Clemens
+Alexandrinus*, vol. 3, 1909, pp. 137–155; archive.org
+`clemensalexandri17clemuoft`). All 13 are there, in the same order and under the
+same chapter numbers, I to LXIII. Both break off at the same word of chapter 63
+("nor forbearing…", ἀνεξίκακος), where Stählin notes that the Florence manuscript
+ends. He adds two short sayings (64 and 65) from other manuscripts, which this
+translation doesn't have.
+
+**Whose it is.** It is handed down and catalogued among Clement's works: by
+Stählin, by the Perseus catalogue (tlg0555.tlg005), and in the studies read here.
+The text itself says "our Pantænus used to say", and Pantaenus taught Clement.
+
+**Who put these notes together is debated,** and the credit doesn't settle it.
+Plátová, Černušková and Hušek set out the views in *Studia theologica* 23/2 (2021),
+pp. 49–61. Pierre Nautin argued in 1976 that a later copyist excerpted them from
+lost works of Clement; Le Boulluec and Osborn accepted that with reservations.
+Others, and the authors themselves, take them for Clement's own working notes. On
+either view the notes also hand on what older teachers said, so not every opinion in
+them is Clement's.
+
+**Against Clement** stands the notice of 1886 that the Ante-Nicene Fathers prints
+before it. It doubted him, thought of a Montanist, and could not say which of
+three or four men named Theodotus was meant. A survey of the Alexandrian teachers
+in *Verbum et Ecclesia* (article 1766) lists the work as Clement's, but in passing
+calls the "Extracts from the Prophets" probably by Theodotus. It gives no reason.
+
+**Where the name came from** is an inference. The Ante-Nicene Fathers heads this
+text "Excerpts of Theodotus; or, Selections from the Prophetic Scriptures". The
+*Excerpts of Theodotus* properly so called are another work, passages from the
+Valentinian Theodotus with Clement's comments, which stands just before this one in
+the Florence manuscript. That other work is not in the library.
+
+The title, *Excerpts (Eclogues)*, keeps the word by which readers know it and find
+it, and adds the name modern writers use, without "Prophetic" (Captain,
+2026-12-28). Ask can take two telling words of a title and its author as naming a
+work, if one is rare among titles, and *prophetic* is in no other title. "Did the church at Alexandria accept
+prophetic books?" would have been answered out of these 13 passages alone.
+*Selections from the Prophetic Scriptures* has the same fault. The price is that a
+Library search for "prophetic" doesn't list it. The correction is in
+`tools/data/newadvent_credits.json`.
 
 ## Archives
 
@@ -1248,6 +1307,17 @@ they are the edition's apparatus, not Scripture. Sixteen verses that the
 translation itself puts in its footnotes (Matthew 17:21 to Romans 16:24) are
 absent, as in the printed book.
 
+**Where the King James's paragraphs come from** (2026-12-24, issue 307). The
+bundled text is Project Gutenberg's, which marks no paragraphs and no lines of
+poetry. Both are taken from *The Cambridge Paragraph Bible of the Authorized
+English Version*, edited by F. H. A. Scrivener (Cambridge, 1873), whose purpose
+was to set that text in paragraphs and its poetry in lines. It is public domain
+(published 1873). Its file is ebible.org's `engkjvcpb`; read the licence page
+that `tools/build_bible_layout.py fetch` prints before using it. Only where its
+breaks fall is used: no word, spelling or italic of it is in the library. Every
+other Bible's breaks come from its own file, listed below or in
+`tools/ingest_usfm.py`.
+
 **Four more English Bibles**, ingested 2026-12-22 from ebible.org's USFM, whose
 licence page in each file says "Public Domain" (`tools/ingest_usfm.py <id>`):
 
@@ -1322,10 +1392,19 @@ Bibles' own words: no published table of verse numbers was used, so there is no
 other source or licence to credit. `tools/verse_numbers.py` compares every verse
 with the King James, and each row was then read against both texts. It covers the
 King James, Webster, American Standard, Berean Standard, World English, Young,
-Darby and the Geneva. A Bible added to the library needs its own entry there
-before the sheet is offered in it. The Douay-Rheims and Brenton's Septuagint have
-none yet: they number most of the Psalms another way, and more, and translate
-other texts, so the comparison leaves hundreds of their verses unsettled.
+Darby and the Geneva, and since 2026-12-27 the Douay-Rheims and Brenton's
+Septuagint. A Bible added to the library needs its own entry there before the
+sheet is offered in it.
+
+Those two number most of the Psalms the Greek way, count a psalm's title as a
+verse, and translate other texts, so their rows were made another way: every
+verse was compared with the King James and with the other Bibles that number as
+it does, and only where that didn't settle it was the place read. Some of their
+verses are in no King James verse, such as the song of the three young men in
+Daniel 3, and the sheet says so. It isn't offered in the books and chapters that
+the King James hasn't got (Tobit, Psalm 151, Esther 11 to 16), nor in Brenton's
+Daniel and Esther, which are named "Daniel (Greek)" and "Esther (Greek)" and
+haven't been matched.
 
 **Clementine Vulgate:** ebible.org's `latVUC` is a complete text (73 books), but
 it would be the library's first work that isn't in English. Search by meaning and

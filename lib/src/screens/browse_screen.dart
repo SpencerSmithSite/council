@@ -7,6 +7,8 @@ import 'package:provider/provider.dart';
 import '../services/packs/pack_catalogue.dart';
 import '../services/packs/pack_manifest.dart';
 import '../services/packs/pack_provider.dart';
+import '../services/search/library_author.dart';
+import 'author_screen.dart';
 
 /// Add and remove bodies of source material.
 ///
@@ -425,7 +427,7 @@ class _PackTile extends StatelessWidget {
                             size: 16, color: theme.colorScheme.onSurfaceVariant),
                       ],
                     ),
-                  _PackActions(pack: pack),
+                  PackActions(pack: pack),
                 ],
               ),
             ],
@@ -444,17 +446,18 @@ class _PackTile extends StatelessWidget {
   }
 }
 
-/// The one action that applies to [pack], on its card and on its page:
+/// The one action that applies to [pack], on its card, on its page and on the
+/// page of an author whose works it holds:
 ///   • busy      → an App Store-style progress ring, no button
 ///   • installed → Remove, and Update when newer text is offered
 ///   • costs bytes → Download
 ///   • already present via another pack (0 bytes) → nothing; the header
 ///     already reads "Already downloaded", and offering a download that would
 ///     fetch nothing was the bug.
-class _PackActions extends StatelessWidget {
+class PackActions extends StatelessWidget {
   final Collection pack;
 
-  const _PackActions({required this.pack});
+  const PackActions({super.key, required this.pack});
 
   @override
   Widget build(BuildContext context) {
@@ -607,7 +610,7 @@ class PackDetailScreen extends StatelessWidget {
                     overflowSpacing: 8,
                     children: [
                       Text(facts, style: muted),
-                      _PackActions(pack: pack),
+                      PackActions(pack: pack),
                     ],
                   ),
                 ),
@@ -625,11 +628,11 @@ class PackDetailScreen extends StatelessWidget {
                     // the confessions and decrees that have none. A pack that
                     // is all one group just says "Contents", since the author
                     // would only repeat the title.
-                    QuietLabel(
+                    _WorksHeading(
                       groups.length == 1
                           ? 'Contents'
                           : group.author ?? 'Church documents',
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                      author: groups.length == 1 ? null : group.author,
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -673,6 +676,35 @@ class PackDetailScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The heading over one author's works on a pack's page. The author's opens
+/// their own page, which lists what the other collections hold by them too.
+class _WorksHeading extends StatelessWidget {
+  final String text;
+
+  /// Null where the heading names nobody.
+  final String? author;
+
+  const _WorksHeading(this.text, {this.author});
+
+  @override
+  Widget build(BuildContext context) {
+    final name = LibraryAuthor.pageName(author);
+    final label = QuietLabel(
+      text,
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+      trailing: name == null
+          ? null
+          : Icon(AppIcons.chevronRight,
+              size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
+    );
+    if (name == null) return label;
+    return Semantics(
+      button: true,
+      child: InkWell(onTap: () => openAuthor(context, name), child: label),
     );
   }
 }
