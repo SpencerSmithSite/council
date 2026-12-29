@@ -135,7 +135,8 @@ class LocalModelCatalogue {
           debugPrint('Kept local model list unreadable, fetching again: $e');
         }
       }
-      final checked = DateTime.tryParse(stored?['checked'] as String? ?? '');
+      final timestamp = stored?['checked'];
+      final checked = timestamp is String ? DateTime.tryParse(timestamp) : null;
       if (!force &&
           checked != null &&
           DateTime.now().difference(checked) < checkInterval) {
