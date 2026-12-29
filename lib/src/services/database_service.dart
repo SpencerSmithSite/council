@@ -666,6 +666,41 @@ class DatabaseService {
     return await _holdsUnits(named.authorSourceIds) ? named.authors : const [];
   }
 
+  /// The Bibles a question asks that are on the device, as a sentence names
+  /// them ("the Darby Translation"). It is answered from them in the same way.
+  Future<List<String>> biblesAnswering(String query) async =>
+      _biblesAmong((await recogniser).recognise(query).sourceIds);
+
+  static const String _bibleTitle = 'The Holy Bible: ';
+
+  /// Brenton's, which is a Bible though its title doesn't begin as theirs do.
+  static const String _septuagint = 'The Septuagint';
+
+  Future<List<String>> _biblesAmong(Set<int> sourceIds) async {
+    if (sourceIds.isEmpty) return const [];
+    final marks = List.filled(sourceIds.length, '?').join(',');
+    final rows = await database.rawQuery(
+        'SELECT title FROM sources WHERE id IN ($marks) '
+        'AND (substr(title, 1, ?) = ? OR substr(title, 1, ?) = ?) AND EXISTS '
+        '(SELECT 1 FROM content_units WHERE source_id = sources.id) '
+        'ORDER BY id',
+        [
+          ...sourceIds,
+          for (final start in const [_bibleTitle, _septuagint]) ...[
+            start.length,
+            start,
+          ],
+        ]);
+    return [for (final row in rows) _bibleNamed(row['title'] as String)];
+  }
+
+  static String _bibleNamed(String title) {
+    if (title.startsWith(_septuagint)) return 'the ${title.substring(4)}';
+    final name = title.substring(_bibleTitle.length);
+    // "Young's Literal Translation" has its article already.
+    return RegExp("^\\S+['\u2019]s ").hasMatch(name) ? name : 'the $name';
+  }
+
   /// Whether any of [sourceIds] has text on the device, whatever it says.
   Future<bool> _holdsUnits(Set<int> sourceIds) async {
     if (sourceIds.isEmpty) return false;
@@ -687,8 +722,8 @@ class DatabaseService {
   /// A scope the question names holds for every ranking alike, so that "what
   /// did Augustine say about baptism?" is answered from Augustine. The whole
   /// library answers only when none of them finds anything in it, and never in
-  /// place of an author the question named whose works are on the device: then
-  /// nothing found is the answer ([authorsAnswering]).
+  /// place of an author or a Bible the question named that is on the device:
+  /// then nothing found is the answer ([authorsAnswering], [biblesAnswering]).
   Future<List<Map<String, dynamic>>> searchForRAG(String query,
       {int limit = 5, LibraryScope? within}) async {
     // When a question names an author, work or tradition, that is a constraint
@@ -741,7 +776,8 @@ class DatabaseService {
     // nothing for the question the whole library answers: a tradition none of
     // whose works is on the device, say. Not so a chosen one: an empty answer
     // from Calvin is the honest one when the reader asked for only Calvin, and
-    // as honest when they asked it by naming him.
+    // as honest when they asked it by naming him, or a Bible (Captain,
+    // 2026-12-25).
     final authorAnswers =
         within == null && await _holdsUnits(scope.authorSourceIds);
     if (scoped &&
@@ -749,7 +785,8 @@ class DatabaseService {
         ftsResults.isEmpty &&
         tagResults.isEmpty &&
         semanticUnits.isEmpty &&
-        !authorAnswers) {
+        !authorAnswers &&
+        (await _biblesAmong(scope.sourceIds)).isEmpty) {
       ftsResults = await search(query, limit: limit * 2);
       tagResults = await tagged(null);
       semanticUnits = await meaning(null);
