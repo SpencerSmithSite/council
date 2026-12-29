@@ -215,6 +215,30 @@ void main() {
       );
     });
 
+    test('cancelling an attempt that could reuse a staged file is respected',
+        () async {
+      final service = serviceOn(serving(manifestJson()));
+      final release = (await service.check())!;
+      final staged = await service.download(release);
+
+      final attempt = service.download(release);
+      service.cancel();
+      await expectLater(attempt, throwsA(isA<UpdateCancelled>()));
+      expect(await staged.exists(), isTrue);
+    });
+
+    test('cancelling at the final chunk discards the download', () async {
+      final service = serviceOn(serving(manifestJson()));
+      final release = (await service.check())!;
+      await expectLater(
+        service.download(release, onProgress: (received, _) {
+          if (received == installer.length) service.cancel();
+        }),
+        throwsA(isA<UpdateCancelled>()),
+      );
+      expect(await (await service.stagingDirectory()).list().isEmpty, isTrue);
+    });
+
     test('a cancelled download leaves nothing behind', () async {
       final service = serviceOn(serving(manifestJson()));
       final release = (await service.check())!;
