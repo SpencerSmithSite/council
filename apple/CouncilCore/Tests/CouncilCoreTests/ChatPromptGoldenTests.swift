@@ -154,7 +154,7 @@ enum GoldenPrompts {
 
     @Test(arguments: [
         (4000, 3, 1333), (4000, 6, 666), (0, 2, 400), (2399, 6, 400), (2400, 6, 400), (2406, 6, 401),
-        (12000, 6, 2000), (60000, 1, 8000), (60000, 7, 8000), (56000, 7, 8000), (55999, 7, 7999), (-5, 1, 400),
+        (12000, 6, 2000), (60000, 1, 8000), (60000, 7, 8000), (56000, 7, 8000), (55999, 7, 7999), (-5, 1, 400), (Int.min, 2, 400),
     ])
     func perPassageBudget(_ budget: Int, _ count: Int, _ expected: Int) {
         #expect(ChatPrompt.perPassageBudget(contextBudgetChars: budget, passageCount: count) == expected)
