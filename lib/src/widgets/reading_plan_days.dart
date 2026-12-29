@@ -4,6 +4,7 @@ import '../services/reading_plans.dart';
 import '../services/reading_widgets.dart';
 import '../theme/floating_controls.dart';
 import '../theme/quiet_widgets.dart';
+import 'plan_change.dart';
 
 /// Every day of a reading plan, each with its portion and a check box, so a
 /// day can be ticked or unticked in any order; and whether the plan goes by
@@ -83,7 +84,8 @@ class _ReadingPlanDaysScreenState extends State<ReadingPlanDaysScreen> {
   }
 
   Future<void> _change(Future<void> Function() change) async {
-    await change();
+    await keepPlanChange(
+        mounted ? ScaffoldMessenger.maybeOf(context) : null, change);
     await _load();
   }
 

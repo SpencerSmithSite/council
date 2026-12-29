@@ -146,7 +146,7 @@ class WidgetGoldenTest {
         return mapOf(
             "title" to reminder?.title, "body" to reminder?.body,
             "opening" to reminder?.opening?.let { listOf(it.planId, it.sourceId, it.section) },
-            "plans" to reminder?.plans,
+            "plans" to reminder?.parts?.map { listOf(it.planId, it.day, it.section, it.name) },
         ) + (case.text("shown")?.let { mapOf("stays" to ReadingReminder.staysShown(LocalDate.parse(it), on, zone, plans)) } ?: emptyMap())
     }
 

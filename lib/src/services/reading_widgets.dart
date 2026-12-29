@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'daily_catechism.dart';
 import 'daily_devotional.dart';
 import 'database_service.dart';
+import 'preference_writes.dart';
 import 'reading_plans.dart';
 import 'recent_reading.dart';
 import 'widget_link.dart';
@@ -118,9 +119,20 @@ class ReadingWidgets {
       // once both count.
       final value = change(prefs.getString(key));
       if (value == null) return false;
-      await prefs.setString(key, value);
+      await prefs.store((p) => p.setString(key, value));
       return true;
     }
+    try {
+      return await instance._editBesideWidgets(prefs, key, change);
+    } catch (_) {
+      // Whatever became of it, the pages show what is stored.
+      await instance._reload(prefs);
+      rethrow;
+    }
+  }
+
+  Future<bool> _editBesideWidgets(SharedPreferences prefs, String key,
+      String? Function(String? stored) change) async {
     var stored = prefs.getString(key);
     var refused = false;
     // Each refusal is a day marked on a widget, or a change made here, since
@@ -129,23 +141,16 @@ class ReadingWidgets {
     for (var tries = 0; tries < 100; tries++) {
       final value = change(stored);
       if (value == null) {
-        if (refused) await instance._reload(prefs);
+        if (refused) await _reload(prefs);
         return false;
       }
-      final Map<String, Object?>? answer;
-      try {
-        answer = await _channel.invokeMapMethod<String, Object?>(
-            'replace', {'key': key, 'expected': stored, 'value': value});
-      } catch (_) {
-        // Whatever became of it, the pages show what is stored.
-        await instance._reload(prefs);
-        rethrow;
-      }
+      final answer = await _channel.invokeMapMethod<String, Object?>(
+          'replace', {'key': key, 'expected': stored, 'value': value});
       if (answer == null) break;
       if (answer['replaced'] == true) {
         // The copy here is behind, and any page showing a day a widget marked
         // meanwhile is told of it.
-        await instance._reload(prefs, beside: refused ? null : (key, value));
+        await _reload(prefs, beside: refused ? null : (key, value));
         return true;
       }
       refused = true;

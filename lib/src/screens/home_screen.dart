@@ -19,6 +19,7 @@ import '../theme/floating_controls.dart';
 import '../theme/quiet_widgets.dart';
 import '../widgets/daily_devotional_section.dart';
 import '../widgets/reading_plan_days.dart';
+import '../widgets/plan_change.dart';
 import '../widgets/reading_plan_picker.dart';
 import '../widgets/reading_reminder_tiles.dart';
 import 'settings_screen.dart';
@@ -134,7 +135,8 @@ class HomeScreenState extends State<HomeScreen> {
   Future<void> _changePlans(
       Future<void> Function(ReadingPlanStore) change) async {
     final store = ReadingPlanStore();
-    await change(store);
+    await keepPlanChange(mounted ? ScaffoldMessenger.maybeOf(context) : null,
+        () => change(store));
     final plans = await store.load();
     // A plan just begun may be the first to follow the calendar, which isn't
     // read until one does.

@@ -18,6 +18,7 @@ import '../speech/read_aloud_player.dart';
 import '../speech/speech_voice.dart';
 import '../theme/floating_insets.dart';
 import '../theme/floating_controls.dart';
+import '../widgets/plan_change.dart';
 import '../widgets/verse_sheet.dart';
 
 /// Read a work straight through, one section at a time.
@@ -237,7 +238,8 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     final unitIndex = _indexOfUnit(sections);
     final asked = unitIndex ?? widget.initialIndex;
     final int start = asked ??
-        await _orElse<int>(() => _settings.getReadingPosition(widget.sourceId), 0);
+        await _orElse<int>(
+            () => _settings.getReadingPosition(widget.sourceId), 0);
     if (!mounted) return;
     await _open(start.clamp(0, sections.length - 1));
     final find = widget.initialFind;
@@ -402,7 +404,9 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
 
   Future<void> _markRead(ReadingPlan plan, int day) async {
     final store = ReadingPlanStore();
-    await store.markRead(plan.id, DateTime.now(), day: day);
+    final kept = await keepPlanChange(
+        mounted ? ScaffoldMessenger.maybeOf(context) : null,
+        () => store.markRead(plan.id, DateTime.now(), day: day));
     final plans = await store.load();
     if (!mounted) return;
     setState(() {
@@ -410,6 +414,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
         for (final p in plans)
           if (p.sourceId == widget.sourceId) p
       ];
+      if (!kept) return;
       _marked = (
         index: _index,
         plan: plan,

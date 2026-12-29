@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import 'package:council/src/services/reading_plans.dart';
 import 'package:council/src/services/reading_widgets.dart';
@@ -49,6 +53,34 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     ReadingWidgets.instance.changes.value++;
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a day that can’t be marked says so, and shows what is stored',
+      (tester) async {
+    await show(tester);
+    const channel = MethodChannel('site.spencersmith.council/widgets');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    ReadingWidgets.supportedInTest = true;
+    messenger.setMockMethodCallHandler(channel, (_) async {
+      // A widget has marked the first day, and nothing answers.
+      final plan = (await ReadingPlanStore().load()).single;
+      await SharedPreferencesStorePlatform.instance.setValue(
+          'String',
+          'flutter.${ReadingPlanStore.key}',
+          jsonEncode([
+            plan.copyWith(readDays: {0}).toJson()
+          ]));
+      return null;
+    });
+    addTearDown(() {
+      ReadingWidgets.supportedInTest = false;
+      messenger.setMockMethodCallHandler(channel, null);
+    });
+    await tester.tap(find.byTooltip('Mark read').at(2));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 25 days read'), findsOneWidget);
+    expect(find.textContaining('couldn’t be saved'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -317,26 +317,60 @@ void main() {
   });
 
   test('a reminder carries which plans it names', () {
-    ReadingReminder of(ReminderOpening? opening, List<String> plans) =>
+    ReadingReminder of(ReminderOpening? opening, List<ReminderPart> parts) =>
         ReadingReminder(
             when: DateTime(2026, 12, 17, 7),
             title: '',
             body: '',
             opening: opening,
-            plans: plans);
+            parts: parts);
+    const ReminderPart p =
+        (planId: 'p', day: 1, section: 3, name: 'Genesis 4–6');
+    const ReminderPart q = (planId: 'q', day: 0, section: 0, name: 'Psalms 1');
+    // PlanRemindersTest.kt reads these very words.
+    final several = of(null, [p, q]);
+    expect(
+        several.payload,
+        '{"plans":[{"planId":"p","day":1,"section":3,"name":"Genesis 4–6"},'
+        '{"planId":"q","day":0,"section":0,"name":"Psalms 1"}]}');
+    expect(several.group, '["p","q"]');
+    expect(ReadingReminder.plansIn(several.group), {'p', 'q'});
+    // A tap on it opens Home, and on one plan's opens its portion.
+    expect(ReminderOpening.fromPayload(several.payload), isNull);
     const opening = ReminderOpening(
         planId: 'p', sourceId: 970, title: 'The Holy Bible', section: 3);
-    expect(of(opening, ['p']).payload, opening.toPayload());
-    final several = of(null, ['p', 'q']).payload;
-    expect(several, '{"plans":["p","q"]}');
-    // And a tap on it opens Home.
-    expect(ReminderOpening.fromPayload(several), isNull);
+    final one = of(opening, [p]).payload;
+    expect(ReminderOpening.fromPayload(one)?.section, 3);
+    expect(jsonDecode(one)['plans'], hasLength(1));
+    // Set by a version that didn't say.
+    expect(ReadingReminder.plansIn(null), isNull);
+    expect(ReadingReminder.plansIn('plans'), isNull);
+  });
+
+  test('a shown reminder stays only for the plans it named', () {
+    final now = at(8);
+    final read = bible(done: 2, lastDone: now);
+    final other = ReadingPlan(
+        id: 'q',
+        name: 'Psalms',
+        sourceId: 971,
+        title: 'Psalms',
+        first: 0,
+        count: 10,
+        days: 5,
+        started: DateTime(2026, 12, 1));
+    bool stays(Set<String>? named) =>
+        ReadingReminderSchedule.staysShown(20261213, [read, other], now,
+            named: named);
+    expect(stays({read.id}), isFalse);
+    expect(stays({read.id, 'q'}), isTrue);
+    expect(stays(null), isTrue);
   });
 
   test('a tap’s payload carries the portion there and back', () {
     const opening = ReminderOpening(
         planId: '1', sourceId: 970, title: 'The Holy Bible', section: 3);
-    final back = ReminderOpening.fromPayload(opening.toPayload());
+    final back = ReminderOpening.fromPayload(jsonEncode(opening.toJson()));
     expect(back?.planId, '1');
     expect(back?.sourceId, 970);
     expect(back?.title, 'The Holy Bible');

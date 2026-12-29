@@ -187,7 +187,11 @@ void main() {
                 ? null
                 : [opening.planId, opening.sourceId, opening.section],
             expected['opening']);
-        expect(reminder?.plans, expected['plans']);
+        expect(
+            reminder?.parts
+                .map((p) => [p.planId, p.day, p.section, p.name])
+                .toList(),
+            expected['plans']);
         if (c['shown'] case final String shown) {
           expect(
               ReadingReminderSchedule.staysShown(

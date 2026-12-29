@@ -269,8 +269,6 @@ void main() {
       await expectLater(
           ReadingPlanStore().markRead('p', DateTime.now(), day: 1),
           throwsStateError);
-      messenger.setMockMethodCallHandler(channel, kotlin);
-      await widgets.catchUp();
       expect(await read(), {0});
       expect(await ReadingLogStore().load(), isEmpty);
     });
@@ -330,15 +328,17 @@ void main() {
       expect(await ReadingLogStore().load(), {'2026-12-01'});
     });
 
-    test('is kept when the widgets’ store doesn’t answer', () async {
+    test('is kept, and shown, when the widgets’ store doesn’t answer',
+        () async {
       await ReadingPlanStore().add(plan());
       await markOnWidget({0});
       messenger.setMockMethodCallHandler(channel, (_) async => null);
+      final before = widgets.changes.value;
       await expectLater(
           ReadingPlanStore().markRead('p', DateTime.now(), day: 1),
           throwsStateError);
-      await widgets.catchUp();
       expect(await read(), {0});
+      expect(widgets.changes.value, before + 1);
     });
 
     test('is not undone by the app’s next change', () async {
@@ -409,6 +409,29 @@ void main() {
       ReadingWidgets.instance.changes.value++;
       await settle(tester);
       expect(find.text('Mark as read'), findsNothing);
+    });
+
+    testWidgets('of the reader’s own that can’t be kept is not shown as kept',
+        (tester) async {
+      await ReadingPlanStore().add(plan());
+      await home(tester);
+      unawaited(key.currentState!.openWork(1, unitId: 1001));
+      await settle(tester);
+      const channel = MethodChannel('site.spencersmith.council/widgets');
+      ReadingWidgets.supportedInTest = true;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel, (_) async => throw PlatformException(code: 'gone'));
+      addTearDown(() {
+        ReadingWidgets.supportedInTest = false;
+        tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+      });
+      await tester.tap(find.text('Mark as read'));
+      await settle(tester);
+      expect(find.text('Mark as read'), findsOneWidget);
+      expect(find.text('Day 1 of 5 read'), findsNothing);
+      expect(find.textContaining('couldn’t be saved'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('on a work since removed stays on Home', (tester) async {
