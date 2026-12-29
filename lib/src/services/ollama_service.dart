@@ -8,6 +8,16 @@ import '../util/stream_lines.dart';
 import 'inference/inference_backend.dart' show InferenceException;
 
 class OllamaService {
+  /// The installed spelling for an exact model or its implicit latest tag.
+  static String? matchingModel(String name, List<String> installed) {
+    if (name.isEmpty) return null;
+    if (installed.contains(name)) return name;
+    // A registry port can contain a colon before the final slash.
+    if (name.split('/').last.contains(':')) return null;
+    final latest = '$name:latest';
+    return installed.contains(latest) ? latest : null;
+  }
+
   final String baseUrl;
   final String defaultModel;
 
