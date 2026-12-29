@@ -1,4 +1,6 @@
 import 'dart:convert';
+
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'preference_writes.dart';
@@ -157,6 +159,19 @@ class BookmarkService {
 }
 
 class Bookmark {
+  /// The condensed passage text for a bookmark.
+  static String previewText(String text) {
+    final cleaned = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    const limit = 100;
+    if (cleaned.length <= limit) return cleaned;
+    var length = 0;
+    for (final character in cleaned.characters) {
+      if (length + character.length > limit) break;
+      length += character.length;
+    }
+    return '${cleaned.substring(0, length)}...';
+  }
+
   final int contentId;
   final String title;
   final String source;

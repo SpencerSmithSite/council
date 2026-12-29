@@ -734,17 +734,6 @@ final class FindReveal {
     var geometry: ScrollGeometry?
 }
 
-/// The preview a bookmark carries: Flutter's `_getPreview`, whitespace
-/// collapsed and cut at 100 characters.
-enum BookmarkPreview {
-    static func text(_ content: String) -> String {
-        let cleaned = content.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        let units = Array(cleaned.utf16)
-        guard units.count > 100 else { return cleaned }
-        return String(decoding: units[0..<100], as: UTF16.self) + "..."
-    }
-}
-
 /// Keeps the words being read aloud on screen as they move down the page,
 /// until the reader scrolls away to read something else: then it lets them
 /// be, and picks up again when they press Listen.
