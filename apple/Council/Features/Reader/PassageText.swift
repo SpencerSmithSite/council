@@ -62,6 +62,8 @@ struct PassageText: View {
     /// Where `speaking` is, in this view's coordinates, each time it moves:
     /// the reader keeps it in view.
     var onSpeakingLayout: ((CGRect) -> Void)?
+    /// How the passage is set when it is a chapter of the Bible.
+    var page: BiblePage?
 
     @Environment(ReaderStyle.self) private var style
     @Environment(\.councilPalette) private var palette
@@ -80,7 +82,7 @@ struct PassageText: View {
         PassageRendering(passage: passage, proofs: proofs, highlights: highlights, selected: selected,
                          typography: style.typography, dynamicType: dynamicTypeSize,
                          dark: colorScheme == .dark, textColor: textColor, accent: accent,
-                         found: found, anchor: anchor, speaking: speaking)
+                         found: found, anchor: anchor, speaking: speaking, page: page)
     }
 
     /// Default draws with the system's own label colour, which follows
@@ -181,6 +183,12 @@ private struct PassageTextView: UIViewRepresentable {
                 let painted = NSMutableAttributedString(attributedString: layout.string)
                 proofPlaces = PassageGeometry.paintProofs(painted, ranges: layout.ranges, rendering: new)
                 PassageGeometry.paintBackgrounds(painted, ranges: layout.ranges, rendering: new)
+                if old?.page?.numeral != new.page?.numeral {
+                    // The corner the numeral stands in.
+                    view.textContainer.exclusionPaths = new.page?.numeral.map {
+                        [UIBezierPath(rect: CGRect(origin: .zero, size: $0.room))]
+                    } ?? []
+                }
                 view.attributedText = painted
                 view.invalidateAccessibility()
                 view.invalidateIntrinsicContentSize()
@@ -560,6 +568,12 @@ private struct PassageTextView: NSViewRepresentable {
                 let painted = NSMutableAttributedString(attributedString: layout.string)
                 proofPlaces = PassageGeometry.paintProofs(painted, ranges: layout.ranges, rendering: new)
                 PassageGeometry.paintBackgrounds(painted, ranges: layout.ranges, rendering: new)
+                if old?.page?.numeral != new.page?.numeral {
+                    // The corner the numeral stands in.
+                    view.textContainer?.exclusionPaths = new.page?.numeral.map {
+                        [NSBezierPath(rect: CGRect(origin: .zero, size: $0.room))]
+                    } ?? []
+                }
                 view.textStorage?.setAttributedString(painted)
                 view.invalidateAccessibility()
             } else if old != new, let layout, let storage = view.textStorage {

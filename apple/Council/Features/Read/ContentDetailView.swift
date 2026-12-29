@@ -37,6 +37,8 @@ struct ContentDetailView: View {
     /// Counts reads of the marks, so an older one can't undo a newer.
     @State private var marksRead = 0
     @State private var isBookmarked = false
+    /// Set where the passage is a chapter of the Bible.
+    @State private var page: BiblePage?
 
     var body: some View {
         content
@@ -162,7 +164,8 @@ struct ContentDetailView: View {
                         selection.include(index, in: source, highlights: section.highlights)
                         return selection.menu(store: model.annotations, ask: { router?.ask(about: $0) })
                     },
-                    copy: selection.copyCommand
+                    copy: selection.copyCommand,
+                    page: page
                 )
                 .padding(.vertical, QuietSpace.xs)
                 .quietListRow()
@@ -225,6 +228,7 @@ struct ContentDetailView: View {
                 return
             }
             let passage = await Self.segment(row.content)
+            let page = await Self.page(for: row, in: library)
             marksRead += 1
             let reading = marksRead
             let read = await anchoredHighlights(row.content, passage)
@@ -241,6 +245,7 @@ struct ContentDetailView: View {
                     highlights = shown.highlights
                 }
             }
+            self.page = page
             phase = .loaded(LoadedSection(unit: row, passage: passage, highlights: highlights), tags: found)
             // Marked or cleared while this was reading.
             if reading != marksRead { await reloadHighlights() }
@@ -250,6 +255,15 @@ struct ContentDetailView: View {
             if case .loaded = phase { return }
             phase = .failed
         }
+    }
+
+    /// How `unit` is set if it is a chapter of the Bible: as in the reader, but
+    /// with every verse's number, since no numeral opens it here.
+    private static func page(for unit: ContentUnitRow, in library: Library) async -> BiblePage? {
+        guard let sourceID = unit.sourceId, ChapterOpening(title: unit.title) != nil,
+              let slug = try? await library.bibleSlug(source: sourceID) else { return nil }
+        let layout = await BibleLayout.bundled(slug: slug)
+        return BiblePage(content: unit.content, layout: layout?.chapter(unit.title), numeral: nil)
     }
 
     private func reloadHighlights() async {

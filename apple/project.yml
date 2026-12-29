@@ -59,6 +59,13 @@ targets:
       - path: ../assets/scripture_index.db.gz
         group: Council/Resources/Shared
         buildPhase: resources
+      # Where each Bible's paragraphs and lines of poetry begin
+      # (tools/build_bible_layout.py), a file to a Bible. The folder as one
+      # reference, so a new Bible's file needs no change here.
+      - path: ../assets/layout
+        type: folder
+        group: Council/Resources/Shared
+        buildPhase: resources
       - path: ../assets/model/vocab.txt
         group: Council/Resources/Shared
         buildPhase: resources

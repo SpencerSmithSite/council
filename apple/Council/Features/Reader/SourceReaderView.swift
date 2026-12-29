@@ -46,6 +46,10 @@ struct SourceReaderView: View {
     @State private var foundInTitle: [Range<Int>] = []
     @State private var reveal = FindReveal()
     @State private var follow = SpeakingFollow()
+    /// Whether the work is a Bible, whose chapters are set as the pages of a
+    /// book, and where its paragraphs and lines of poetry begin.
+    @State private var isBible = false
+    @State private var bibleLayout: BibleLayout?
     /// Whether this is a Bible the verse sheet can answer for.
     @State private var verseNumbers: VerseNumbers?
     /// The reading plans through this work, so the last section of a day's
@@ -141,6 +145,10 @@ struct SourceReaderView: View {
             // and it waited on its spinner for good.
             .task(id: model.library != nil) {
                 guard let library = model.library else { return }
+                if let slug = try? await library.bibleSlug(source: sourceID) {
+                    bibleLayout = await BibleLayout.bundled(slug: slug)
+                    isBible = true
+                }
                 // Before the text is up: a verse picked first would be kept
                 // without its Bible, and offer no verse sheet.
                 verseNumbers = try? await library.verseNumbers(source: sourceID)
@@ -245,6 +253,9 @@ struct SourceReaderView: View {
                                   sourceTitle: title,
                                   bible: verseNumbers.map { .init(id: sourceID, title: title, numbers: $0) },
                                   selection: selection,
+                                  opening: isBible ? ChapterOpening(title: section.title) : nil,
+                                  setsPage: isBible && ChapterOpening(title: section.title) != nil,
+                                  layout: bibleLayout?.chapter(section.title),
                                   store: model.annotations,
                                   found: section.id == initialUnitID ? found : [],
                                   foundInTitle: section.id == initialUnitID ? foundInTitle : [],
@@ -525,6 +536,11 @@ private struct ReaderSection: View {
     let sourceTitle: String
     let bible: PassageSource.Bible?
     let selection: PassageSelection
+    /// The book and chapter, where the section is a chapter of the Bible.
+    let opening: ChapterOpening?
+    /// Whether the text is a Bible's, and where its breaks are if known.
+    let setsPage: Bool
+    let layout: ChapterLayout?
     let store: AnnotationStore?
     let found: [Range<Int>]
     let foundInTitle: [Range<Int>]
@@ -545,6 +561,7 @@ private struct ReaderSection: View {
     @Environment(ReaderStyle.self) private var style
     @Environment(\.councilPalette) private var palette
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var currentDynamicTypeSize
     // The system's own step: the reader applies its size itself.
     @Environment(\.councilSystemDynamicTypeSize) private var systemDynamicTypeSize
@@ -552,14 +569,30 @@ private struct ReaderSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if let title = header.title, !title.isEmpty {
+            let numeral = self.numeral
+            if let opening, numeral != nil {
+                // The numeral says which chapter, and is the heading; the
+                // book is named where it begins.
+                if opening.number == 1 {
+                    Text(opening.book)
+                        .font(style.typography.titleFont(dynamicTypeSize))
+                        .foregroundStyle(palette.text)
+                        .accessibilityHidden(true)
+                }
+            } else if let title = header.title, !title.isEmpty {
                 Text(FindMarks.attributed(title, marks: foundInTitle, dark: colorScheme == .dark))
                     .font(style.typography.titleFont(dynamicTypeSize))
                     .foregroundStyle(palette.text)
                     .accessibilityAddTraits(.isHeader)
             }
             if let loaded {
-                passage(loaded)
+                passage(loaded, numeral: numeral)
+                    // A psalm of one or two lines still clears its numeral.
+                    .frame(minHeight: numeral.map { $0.baseline + 8 }, alignment: .top)
+                    .overlay(alignment: .topLeading) {
+                        if let numeral, let opening { figures(numeral, opening) }
+                    }
+                    .accessibilityElement(children: .contain)
                 ForEach(planEnds) { end in
                     PlanEnd(plan: end.plan, day: end.day, done: nil) { onMarkRead(end) }
                 }
@@ -590,7 +623,34 @@ private struct ReaderSection: View {
         .padding(.bottom, 12)
     }
 
-    private func passage(_ loaded: LoadedSection) -> some View {
+    /// The chapter's number, let into the top of its text; nil where the
+    /// text is too large or the page too narrow for it, and the chapter's
+    /// name stands above instead.
+    private var numeral: DroppedNumeral? {
+        guard let opening, loaded?.passage.kind ?? .verse == .verse else { return nil }
+        let type = style.typography.chapterType(dynamicTypeSize, text: PlatformColor(palette.text),
+                                                accent: PlatformColor(palette.accent))
+        return DroppedNumeral(opening.number, beside: type, startsWithPoetry: layout?.startsWithPoetry ?? false,
+                              widest: sizeClass == .compact ? 120 : 170) {
+            ReaderTypography.displayFont($0)
+        }
+    }
+
+    private func figures(_ numeral: DroppedNumeral, _ opening: ChapterOpening) -> some View {
+        Text(verbatim: "\(numeral.number)")
+            .font(.custom("InstrumentSerif-Regular", fixedSize: numeral.size))
+            .foregroundStyle(palette.text)
+            // A search that matched the chapter's name.
+            .background(foundInTitle.isEmpty ? Color.clear : Color(FindMarks.colour(dark: colorScheme == .dark)))
+            .fixedSize()
+            .alignmentGuide(.top) { $0[.firstTextBaseline] - numeral.baseline }
+            .allowsHitTesting(false)
+            .accessibilityLabel("\(opening.book) \(opening.number)")
+            .accessibilityAddTraits(.isHeader)
+            .accessibilitySortPriority(1)
+    }
+
+    private func passage(_ loaded: LoadedSection, numeral: DroppedNumeral?) -> some View {
         let source = PassageSource(unitID: loaded.unit.id,
                                    unitTitle: loaded.unit.title ?? header.title,
                                    sourceTitle: loaded.unit.sourceTitle ?? sourceTitle,
@@ -616,7 +676,8 @@ private struct ReaderSection: View {
             onFoundLayout: found.isEmpty && anchor == nil ? nil : { reveal.mark = $0 },
             anchor: anchor,
             speaking: speaking,
-            onSpeakingLayout: speaking == nil ? nil : onSpeaking
+            onSpeakingLayout: speaking == nil ? nil : onSpeaking,
+            page: setsPage ? BiblePage(content: loaded.unit.content, layout: layout, numeral: numeral) : nil
         )
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { top in
             if !found.isEmpty || anchor != nil { reveal.textTop = top }

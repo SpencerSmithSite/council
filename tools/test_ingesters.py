@@ -1751,6 +1751,83 @@ def test_plain_bibles():
     check("enggnv: no markup left", re.findall(r"[\\|*]|(?<!\u2014) [,;:?!]|(?i:\baleph\b)", text), [])
 
 
+def test_bible_layout():
+    print("\nbuild_bible_layout")
+    import build_bible_layout as layout
+
+    # A paragraph, a verse that carries on, poetry inside a verse, a stanza
+    # break, and a footnote and Strong's numbers that aren't words.
+    usfm_text = (
+        "\\id RUT\n\\c 1\n\\p\n\\v 1 Now it came to \\f + \\ft Heb. was\\f*pass,\n"
+        "\\v 2 and he said,\n\\q1 \\w Glory|strong=\"H1\"\\w* to God,\n\\q2 and peace.\n"
+        "\\b\n\\q1\n\\v 3 Sing.\n\\p\n\\v 4 So they went.\n")
+    verses = layout.source_verses(usfm_text)[1]
+    content = "1. Now it came to pass,\n2. And he said, Glory to God, and peace.\n3. Sing.\n4. So they went."
+    check("breaks are found and placed", layout.chapter_breaks(verses, content),
+          ("1p 2.13q 2.27r 3+q 4p", 0))
+    check("and stand in the text", layout.faults(
+        {"chapters": {"Ruth 1": [layout.checksum(content), "1p 2.13q 2.27r 3+q 4p"]}}, {"Ruth 1": content}), [])
+
+    check("another spelling of the line's first word is found by the word before",
+          layout.place([("q", False, ["thou", "shewest"]), ("q", False, ["Hallelujah", "unto", "him"])],
+                       "thou shewest Alleluia unto him")[0], [(0, "q", False), (13, "q", False)])
+    check("a break whose words aren't ours is dropped and counted",
+          layout.place([("q", False, ["one", "two"]), ("q", False, ["nine", "ten"])], "one three four"),
+          ([(0, "q", False)], 1))
+    check("a break with a word of ours in the middle of it is dropped and counted",
+          layout.chapter_breaks(layout.source_verses(
+              "\\c 1\n\\q1\n\\v 1 First line.\n\\q2 That was the second line.\n")[1],
+              "1. First line. Indeed that was the second line."), ("1q", 1))
+    check("one with more words of ours than theirs where the line opens is dropped and counted",
+          layout.place([("q", False, ["one", "two"]), ("q", False, ["nine", "ten"])], "one two and more yet ten"),
+          ([(0, "q", False)], 1))
+    check("one where a word of ours stands for the line's last is kept",
+          layout.place([("q", False, ["he", "goeth"]), ("r", False, ["to", "rest"])], "he went to rest"),
+          ([(0, "q", False), (8, "r", False)], 0))
+    check("a psalm's title our text hasn't got gives way to its first line",
+          layout.place([("m", False, ["A", "Psalm", "of", "David."]), ("q", False, ["The", "LORD", "is"])],
+                       "The LORD is"), ([(0, "q", False)], 0))
+    # An acrostic psalm: the 1873 file sets the Hebrew letter in the verse and
+    # its name between the sections. Neither is in our King James.
+    acrostic = layout.source_verses(
+        "\\c 119\n\\qc ALEPH.\n\\q1\n\\v 8 (\u05d0) I will keep:\n\\q1 O forsake me not.\n"
+        "\\qc BETH.\n\\q1\n\\v 9 (\u05d1) Wherewithal shall\n\\q1 A young man\n")[119]
+    check("a section of Psalm 119 stands apart, and its missing heading isn't counted",
+          layout.chapter_breaks(acrostic, "8. I will keep: O forsake me not.\n9. Wherewithal shall a young man"),
+          ("8q 8.13q 9+q 9.18q", 0))
+    check("a section's heading that our text has takes the space",
+          layout.chapter_breaks(acrostic, "8. I will keep: O forsake me not. BETH.\n9. Wherewithal shall a young man"),
+          ("8q 8.13q 8.31+q 9q 9.18q", 0))
+    lettered = layout.source_verses("\\c 119\n\\q1 \\v 8 I will keep.\n\\qa \u05d1\n\\qa BETH\n\\q1 \\v 9 How can\n")[119]
+    check("so does a section the Berean's publisher heads with a letter",
+          layout.chapter_breaks(lettered, "8. I will keep.\n9. How can"), ("8q 9+q", 0))
+    titled = layout.source_verses(
+        "\\c 34\n\\d A Psalm of David.\n\\q1\n\\v 1 (\u05d0) I will bless\n\\q1 His praise\n")[34]
+    check("an acrostic psalm's first line is poetry when our text lacks its title",
+          layout.chapter_breaks(titled, "1. I will bless his praise"), ("1q 1.13q", 0))
+    check("offsets count UTF-16 units",
+          layout.place([("q", False, ["\U0001D11E", "a"]), ("q", False, ["b"])], "\U0001D11E a b")[0][1][0], 5)
+
+    every_verse = {"Ruth": {1: {n: [("p", False, ["x"])] for n in range(1, 9)}}}
+    check("an edition with every verse on a line of its own has no paragraphs",
+          layout.paragraphed(every_verse), False)
+    check("one that marks some has", layout.paragraphed(
+        {"Ruth": {1: {n: [("p" if n == 6 else None, False, ["x"])] for n in range(1, 9)}}}), True)
+
+    check("one that only opens its chapters has none", layout.paragraphed(
+        {"Ruth": {c: {n: [("p" if n == 1 else None, False, ["x"])] for n in range(1, 9)} for c in (1, 2)}}), False)
+    counted = layout.source_verses("\\c 2\n\\li1\n\\v 1 Of Gad.\n\\lf\n\\v 2 The total.\n")[2]
+    check("the line that closes a list starts afresh",
+          layout.chapter_breaks(counted, "1. Of Gad.\n2. The total."), ("1q 2m", 0))
+
+    wrong = layout.faults({"chapters": {
+        "Ruth 1": [layout.checksum(content), "2.5q 1p 9p x"], "Ruth 2": ["0", "1p"], "Ruth 3": ["0", "1p"]}},
+        {"Ruth 1": content, "Ruth 2": "1. Changed."})
+    check("the check finds what is wrong", len(wrong), 6)
+
+    check("the files in the app fit the text in it", layout.check(), 0)
+
+
 def test_scripture_index():
     print("\nbuild_scripture_index")
     books = json.loads(scripture_index.REFERENCES.read_text())["books"]
@@ -2084,7 +2161,7 @@ def main():
                  test_king_james,
                  test_anglican_catechism, test_baltimore_three, test_schaff_confessions,
                  test_eebo_formularies, test_loading_keeps_readers_ids,
-                 test_wesley_notes, test_catechism_explanations,
+                 test_wesley_notes, test_catechism_explanations, test_bible_layout,
                  test_daily_quotes, test_scripture_index, test_berean_bible,
                  test_plain_bibles, test_verse_numbers, test_trent,
                  test_gutenberg_library_parser,
