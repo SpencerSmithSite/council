@@ -67,7 +67,8 @@ extension ProofPassages on DatabaseService {
   /// The words of [proof], cited by a work of [style].
   Future<ProofPassage> proofPassage(
       ProofText proof, ProofTextStyle style) async {
-    final first = proof.references.first;
+    final first = proof.references.firstOrNull;
+    if (first == null) return const ProofPassage();
     final apocryphal = apocryphalBooks.any((b) => b.name == first.book.name);
     final latinFirst = apocryphaBibles.keys.toList().reversed;
     final slugs = !apocryphal
@@ -100,11 +101,15 @@ extension ProofPassages on DatabaseService {
     for (final title in titles) {
       final row = rows.where((r) => r['title'] == title).firstOrNull;
       if (row == null) continue;
-      final content = row['content'] as String? ?? '';
+      // Read whole, then cut: a verse's lettered lines ("7a.") go with it.
+      final verses = proofVerses(row['content'] as String? ?? '');
       final runs = [
         for (final (from, to) in _versesOf(references, title == titles.first,
             title == titles.last))
-          proofVerses(scriptureVerseLines(content, from, to)),
+          [
+            for (final v in verses)
+              if (v.number >= from && (to == null || v.number <= to)) v,
+          ],
       ];
       chapters.add(ProofChapter(
           title, row['id'] as int, [for (final r in runs) if (r.isNotEmpty) r]));

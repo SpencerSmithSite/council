@@ -275,6 +275,32 @@ public enum ProofTexts {
                       titleIsOneVerse.contains(psalm) ? -1 : titleIsTwoVerses.contains(psalm) ? -2 : 0)
         }
     }
+
+    /// The King James's words for the whole of the Greek `psalm`, or of
+    /// `psalm` to `last`. The Greek 9 and 113 are two psalms there, and the
+    /// Greek 114, 115, 146 and 147 are each half of one.
+    static func kingJamesWholePsalm(_ psalms: BibleBook, _ psalm: Int, to last: Int?) -> ScriptureReference {
+        let from: (psalm: Int, verse: Int?) = switch psalm {
+        case 115: (116, 10)
+        case 147: (147, 12)
+        default: (kingJamesPsalm(psalm, nil).psalm, nil)
+        }
+        let end = last ?? psalm
+        let to: (psalm: Int, verse: Int?) = switch end {
+        case 9: (10, nil)
+        case 113: (115, nil)
+        case 114: (116, 9)
+        case 146: (147, 11)
+        default: (kingJamesPsalm(end, nil).psalm, nil)
+        }
+        if from.psalm != to.psalm {
+            // From a second half to another psalm: from the whole of its first.
+            return ScriptureReference(book: psalms, chapter: from.psalm, endChapter: to.psalm, endVerse: to.verse)
+        }
+        if from.verse == nil, to.verse == nil { return ScriptureReference(book: psalms, chapter: from.psalm) }
+        return ScriptureReference(book: psalms, chapter: from.psalm, verse: from.verse ?? 1,
+                                  endVerse: to.verse ?? (from.psalm == 116 ? 19 : 20))
+    }
 }
 
 /// A run of verses: `last` is `first` for one alone.
@@ -599,7 +625,12 @@ private struct ProofReader {
         }
 
         let cited = written { ($0, $1) }
-        let references = style.greekPsalms && book.name == "Psalms" ? written(ProofTexts.kingJamesPsalm) : cited
+        var references = cited
+        if style.greekPsalms, book.name == "Psalms" {
+            references = runs.isEmpty
+                ? [ProofTexts.kingJamesWholePsalm(book, chapter, to: endChapter)]
+                : written(ProofTexts.kingJamesPsalm)
+        }
         var label = ProofTexts.display(of: cited)
         if let name = named.cited { label = name + String(label.dropFirst(book.name.count)) }
         found.append(ProofText(start: start, end: end, label: label, references: references))
@@ -660,7 +691,7 @@ private struct ProofReader {
         case "1", "I", "i", "1st", "First", "first": number = 1
         case "2", "II", "ii", "2nd", "Second", "second": number = 2
         case "3", "III", "iii", "3rd", "Third", "third": number = 3
-        case "4", "IV": number = 4
+        case "4", "IV", "iv": number = 4
         default: return nil
         }
         var j = end

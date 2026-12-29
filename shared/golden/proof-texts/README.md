@@ -31,7 +31,7 @@ read the diff.
 | `texts` | A passage and every citation in it. `at` is its place, `label` the reference as the work numbers it, `references` what it opens in the King James Version's numbers, and `kingJames` those written out where they differ from `label`. From the corpus unless `about` says what the case is for. `work` is a slug, whose `misprints` then count. |
 | `bibles`, `chapters` | A small library. |
 | `passages` | A citation, the Bibles on the device, and what is shown: the Bible, the chapter's unit and its verses, a list to each run. `bible` null: none there has the book. A chapter with no runs hasn't got the verse. |
-| `lines` | Lines of a chapter, and the verses read from them. A line with no whole number of its own ("4a.", as the Septuagint has) goes on with the verse before. |
+| `lines` | Lines of a chapter, and the verses read from them. A line with no whole number of its own ("4a.", as the Septuagint has) goes on with the verse before, and is shown wherever that verse is. |
 | `misprints` | Citations that print a wrong number, by the work's slug. Written from `proof_text_misprints.dart`; `ProofTextMisprints.swift` has to say the same. |
 
 ## The rules
@@ -74,4 +74,8 @@ plain text.
   changed. To add one, write it in both apps' lists as the work prints it, with
   enough of the words before it to tell it from one that is right, and rewrite
   the outputs.
+- A whole psalm by the Greek numbers opens the words it has there: the Greek 9
+  is the King James's 9 and 10, and the Greek 115 is its 116:10-19. A range that
+  begins with a second half ("Psalms 115-117") opens from the start of that
+  chapter.
 - A number that a scan has split ("1 6") makes no citation.

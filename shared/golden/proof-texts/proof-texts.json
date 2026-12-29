@@ -5261,6 +5261,146 @@
       ]
     },
     {
+      "about": "Whole psalms by the Greek numbers, where one is two of the King James's or half of one",
+      "style": [
+        "greekPsalms"
+      ],
+      "text": "Psalm 9; Psalm 113; Psalm 114; Psalm 115; Psalm 146; Psalm 147; Psalm 148; Psalms 114-115; Psalms 146-147; Psalms 112-114; Psalms 115-117",
+      "found": [
+        {
+          "at": [
+            0,
+            7
+          ],
+          "words": "Psalm 9",
+          "label": "Psalm 9",
+          "kingJames": "Psalms 9–10",
+          "references": [
+            "Psalms 9–10"
+          ]
+        },
+        {
+          "at": [
+            9,
+            18
+          ],
+          "words": "Psalm 113",
+          "label": "Psalm 113",
+          "kingJames": "Psalms 114–115",
+          "references": [
+            "Psalms 114–115"
+          ]
+        },
+        {
+          "at": [
+            20,
+            29
+          ],
+          "words": "Psalm 114",
+          "label": "Psalm 114",
+          "kingJames": "Psalm 116:1–9",
+          "references": [
+            "Psalm 116:1–9"
+          ]
+        },
+        {
+          "at": [
+            31,
+            40
+          ],
+          "words": "Psalm 115",
+          "label": "Psalm 115",
+          "kingJames": "Psalm 116:10–19",
+          "references": [
+            "Psalm 116:10–19"
+          ]
+        },
+        {
+          "at": [
+            42,
+            51
+          ],
+          "words": "Psalm 146",
+          "label": "Psalm 146",
+          "kingJames": "Psalm 147:1–11",
+          "references": [
+            "Psalm 147:1–11"
+          ]
+        },
+        {
+          "at": [
+            53,
+            62
+          ],
+          "words": "Psalm 147",
+          "label": "Psalm 147",
+          "kingJames": "Psalm 147:12–20",
+          "references": [
+            "Psalm 147:12–20"
+          ]
+        },
+        {
+          "at": [
+            64,
+            73
+          ],
+          "words": "Psalm 148",
+          "label": "Psalm 148",
+          "references": [
+            "Psalm 148"
+          ]
+        },
+        {
+          "at": [
+            75,
+            89
+          ],
+          "words": "Psalms 114-115",
+          "label": "Psalms 114–115",
+          "kingJames": "Psalm 116",
+          "references": [
+            "Psalm 116"
+          ]
+        },
+        {
+          "at": [
+            91,
+            105
+          ],
+          "words": "Psalms 146-147",
+          "label": "Psalms 146–147",
+          "kingJames": "Psalm 147",
+          "references": [
+            "Psalm 147"
+          ]
+        },
+        {
+          "at": [
+            107,
+            121
+          ],
+          "words": "Psalms 112-114",
+          "label": "Psalms 112–114",
+          "kingJames": "Psalms 113–116:9",
+          "references": [
+            "Psalms 113–116:9"
+          ]
+        },
+        {
+          "at": [
+            123,
+            137
+          ],
+          "words": "Psalms 115-117",
+          "label": "Psalms 115–117",
+          "kingJames": "Psalms 116–118",
+          "references": [
+            "Psalms 116–118"
+          ]
+        }
+      ]
+    },
+    {
       "about": "The Latin Bible's Kings",
       "style": [
         "latin"
@@ -5335,6 +5475,39 @@
           "label": "Sirach 19:1",
           "references": [
             "Sirach 19:1"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "The Latin Bible's Kings, numbered in small numerals",
+      "style": [
+        "latin"
+      ],
+      "text": "iv Kings ii. 11; iii Kings xvii. 1",
+      "found": [
+        {
+          "at": [
+            0,
+            15
+          ],
+          "words": "iv Kings ii. 11",
+          "label": "4 Kings 2:11",
+          "kingJames": "2 Kings 2:11",
+          "references": [
+            "2 Kings 2:11"
+          ]
+        },
+        {
+          "at": [
+            17,
+            34
+          ],
+          "words": "iii Kings xvii. 1",
+          "label": "3 Kings 17:1",
+          "kingJames": "1 Kings 17:1",
+          "references": [
+            "1 Kings 17:1"
           ]
         }
       ]
@@ -7321,8 +7494,9 @@
           ],
           "words": "Psalm 147",
           "label": "Psalm 147",
+          "kingJames": "Psalm 147:12–20",
           "references": [
-            "Psalm 147"
+            "Psalm 147:12–20"
           ]
         },
         {
@@ -7368,9 +7542,9 @@
           ],
           "words": "Psalm 115",
           "label": "Psalm 115",
-          "kingJames": "Psalm 116",
+          "kingJames": "Psalm 116:10–19",
           "references": [
-            "Psalm 116"
+            "Psalm 116:10–19"
           ]
         }
       ]
@@ -9363,6 +9537,12 @@
     },
     {
       "bible": "the-holy-bible-king-james-version",
+      "id": 24151,
+      "title": "Psalms 116",
+      "content": "1. I love the LORD, because he hath heard my voice and my supplications.\n9. I will walk before the LORD in the land of the living.\n10. I believed, therefore have I spoken: I was greatly afflicted:\n19. In the courts of the LORD’s house, in the midst of thee, O Jerusalem. Praise ye the LORD."
+    },
+    {
+      "bible": "the-holy-bible-king-james-version",
       "id": 24152,
       "title": "Psalms 117",
       "content": "1. O praise the LORD, all ye nations: praise him, all ye people.\n2. For his merciful kindness is great toward us: and the truth of the LORD endureth for ever. Praise ye the LORD."
@@ -9389,7 +9569,7 @@
       "bible": "the-septuagint-brenton-s-english-translation",
       "id": 30685,
       "title": "Tobit 4",
-      "content": "7. Give alms of thy substance; and when thou givest alms, let not thine eye be envious, neither turn thy face from any poor, and the face of God shall not be turned away from thee."
+      "content": "6. For if thou deal truly, thy doings shall prosperously succeed to thee, and to all them that live justly.\n7. Give alms of thy substance; and when thou givest alms, let not thine eye be envious, neither turn thy face from any poor, and the face of God shall not be turned away from thee.\n7a. If thou hast abundance, give alms accordingly: if thou have but a little, be not afraid to give according to that little:\n7b. for thou layest up a good treasure for thyself against the day of necessity.\n19. Bless the Lord thy God alway, and desire of him that thy ways may be directed, and that all thy paths and counsels may prosper: for every nation hath not counsel; but the Lord himself giveth all good things, and he humbleth whom he will, as he will; now therefore, my son, remember my commandments, neither let them be put out of thy mind."
     }
   ],
   "passages": [
@@ -9732,7 +9912,50 @@
           "unit": 30685,
           "runs": [
             [
-              "7 Give alms of thy substance; and when thou givest alms, let not thine eye be envious, neither turn thy face from any poor, and the face of God shall not be turned away from thee."
+              "7 Give alms of thy substance; and when thou givest alms, let not thine eye be envious, neither turn thy face from any poor, and the face of God shall not be turned away from thee. If thou hast abundance, give alms accordingly: if thou have but a little, be not afraid to give according to that little: for thou layest up a good treasure for thyself against the day of necessity."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "installed": [
+        "the-holy-bible-king-james-version",
+        "the-septuagint-brenton-s-english-translation"
+      ],
+      "style": [],
+      "text": "Tobit 4:6-8",
+      "bible": "The Septuagint (Brenton's English Translation)",
+      "chapters": [
+        {
+          "title": "Tobit 4",
+          "unit": 30685,
+          "runs": [
+            [
+              "6 For if thou deal truly, thy doings shall prosperously succeed to thee, and to all them that live justly.",
+              "7 Give alms of thy substance; and when thou givest alms, let not thine eye be envious, neither turn thy face from any poor, and the face of God shall not be turned away from thee. If thou hast abundance, give alms accordingly: if thou have but a little, be not afraid to give according to that little: for thou layest up a good treasure for thyself against the day of necessity."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "installed": [
+        "the-holy-bible-king-james-version"
+      ],
+      "style": [
+        "greekPsalms"
+      ],
+      "text": "Psalm 115",
+      "bible": "The Holy Bible: King James Version",
+      "chapters": [
+        {
+          "title": "Psalms 116",
+          "unit": 24151,
+          "runs": [
+            [
+              "10 I believed, therefore have I spoken: I was greatly afflicted:",
+              "19 In the courts of the LORD’s house, in the midst of thee, O Jerusalem. Praise ye the LORD."
             ]
           ]
         }

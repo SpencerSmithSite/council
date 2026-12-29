@@ -249,13 +249,15 @@ class _PassageReaderState extends State<PassageReader> {
 
   /// [segment] with its citations in the accent. Each opens its verse and is
   /// read out in full ("Romans 3:28" for "Rom. iii. 28"); the words between
-  /// select the segment, as everywhere.
+  /// select the segment, as everywhere. [said] holds the citations read out so
+  /// far on the page: one in two pieces, or two segments, is read out once.
   TextSpan _withProofs(PassageSegment segment, List<(int, int, int)> proofs,
       {required TextStyle style,
       required int from,
       required int to,
       required Paint spoken,
-      required Color accent}) {
+      required Color accent,
+      required Set<int> said}) {
     final text = segment.text;
     // Everywhere the style or the tap changes.
     final cuts = {
@@ -267,7 +269,6 @@ class _PassageReaderState extends State<PassageReader> {
       ..sort();
     // Where a screen reader is on, the commas between citations aren't stops.
     final reader = MediaQuery.accessibleNavigationOf(context);
-    final said = <int>{};
     final pieces = <InlineSpan>[];
     for (var n = 0; n + 1 < cuts.length; n++) {
       final (start, end) = (cuts[n], cuts[n + 1]);
@@ -281,11 +282,12 @@ class _PassageReaderState extends State<PassageReader> {
           .firstOrNull;
       if (index != null) {
         shown = shown.copyWith(color: accent);
+        final isFirst = said.add(index);
         pieces.add(TextSpan(
           text: words,
           style: shown,
-          recognizer: _proofRecognizers[index],
-          semanticsLabel: said.add(index) ? _proofs[index].label : '',
+          recognizer: reader && !isFirst ? null : _proofRecognizers[index],
+          semanticsLabel: isFirst ? _proofs[index].label : '',
         ));
         continue;
       }
@@ -667,6 +669,7 @@ class _PassageReaderState extends State<PassageReader> {
     _markedDisplay = null;
     var markStart = -1;
 
+    final said = <int>{};
     final spans = <InlineSpan>[];
     for (final segment in _passage.segments) {
       if (segment.index > 0) {
@@ -731,7 +734,8 @@ class _PassageReaderState extends State<PassageReader> {
             from: from,
             to: to,
             spoken: speakingPaint,
-            accent: theme.colorScheme.primary));
+            accent: theme.colorScheme.primary,
+            said: said));
       } else if (from >= 0 && to > from) {
         final spoken = style.copyWith(background: speakingPaint);
         // Three runs of one segment. A tap is handled by the run it lands

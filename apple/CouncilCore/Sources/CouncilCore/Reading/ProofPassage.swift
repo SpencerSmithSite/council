@@ -141,8 +141,10 @@ extension Library {
         guard let bible = rows.first?.bible else { return nil }
         let chapters = titles.compactMap { title -> ProofChapter? in
             guard let row = rows.first(where: { $0.title == title }) else { return nil }
+            // Read whole, then cut: a verse's lettered lines ("7a.") go with it.
+            let verses = ProofVerse.read(row.content)
             let runs = Self.verses(of: references, isFirst: title == titles.first, isLast: title == titles.last)
-                .map { ProofVerse.read(ScripturePassage.verseLines(in: row.content, first: $0.first, last: $0.last)) }
+                .map { run in verses.filter { $0.number >= run.first && $0.number <= run.last ?? .max } }
             return ProofChapter(title: title, unitID: row.id, runs: runs.filter { !$0.isEmpty })
         }
         return ProofPassage(bible: bible, chapters: chapters)

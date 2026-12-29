@@ -274,6 +274,35 @@ abstract final class ProofTexts {
                   : 0),
     };
   }
+
+  /// The King James's words for the whole of the Greek [psalm], or of [psalm]
+  /// to [last]. The Greek 9 and 113 are two psalms there, and the Greek 114,
+  /// 115, 146 and 147 are each half of one.
+  static ScriptureReference kingJamesWholePsalm(
+      BibleBook psalms, int psalm, int? last) {
+    final (chapter, verse) = switch (psalm) {
+      115 => (116, 10),
+      147 => (147, 12),
+      _ => (kingJamesPsalm(psalm, null).$1, null),
+    };
+    final (endChapter, endVerse) = switch (last ?? psalm) {
+      9 => (10, null),
+      113 => (115, null),
+      114 => (116, 9),
+      146 => (147, 11),
+      final end => (kingJamesPsalm(end, null).$1, null),
+    };
+    if (chapter != endChapter) {
+      // From a second half to another psalm: from the whole of its first.
+      return ScriptureReference(psalms, chapter,
+          endChapter: endChapter, endVerse: endVerse);
+    }
+    if (verse == null && endVerse == null) {
+      return ScriptureReference(psalms, chapter);
+    }
+    return ScriptureReference(psalms, chapter,
+        verse: verse ?? 1, endVerse: endVerse ?? (chapter == 116 ? 19 : 20));
+  }
 }
 
 /// A run of verses: [last] is [first] for one alone.
@@ -626,9 +655,11 @@ class _Reader {
     }
 
     final cited = written((c, v) => (c, v));
-    final references = style.greekPsalms && book.name == 'Psalms'
-        ? written(ProofTexts.kingJamesPsalm)
-        : cited;
+    final references = !style.greekPsalms || book.name != 'Psalms'
+        ? cited
+        : runs.isEmpty
+            ? [ProofTexts.kingJamesWholePsalm(book, chapter, endChapter)]
+            : written(ProofTexts.kingJamesPsalm);
     var label = ProofTexts.displayOf(cited);
     if (named.cited case final name?) {
       label = name + label.substring(book.name.length);
@@ -717,7 +748,7 @@ class _Reader {
       '1' || 'I' || 'i' || '1st' || 'First' || 'first' => 1,
       '2' || 'II' || 'ii' || '2nd' || 'Second' || 'second' => 2,
       '3' || 'III' || 'iii' || '3rd' || 'Third' || 'third' => 3,
-      '4' || 'IV' => 4,
+      '4' || 'IV' || 'iv' => 4,
       _ => null,
     };
     if (number == null) return null;

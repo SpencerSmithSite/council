@@ -155,6 +155,7 @@ void main() {
   }
 
   test('which works open their citations, and how they write them', () {
+    expect(list('styles'), isNotEmpty);
     for (final s in list('styles')) {
       expect(s.containsKey('style'), isTrue);
       expect(style(s), s);
@@ -162,6 +163,7 @@ void main() {
   });
 
   test('Greek psalms in the King James numbering', () {
+    expect(list('psalms'), isNotEmpty);
     for (final p in list('psalms')) {
       expect(p.containsKey('kingJames'), isTrue);
       expect(psalm(p), p);
@@ -169,6 +171,7 @@ void main() {
   });
 
   test('citations found', () {
+    expect(list('texts'), isNotEmpty);
     for (final t in list('texts')) {
       expect(t.containsKey('found'), isTrue);
       expect(text(t), t, reason: '${t['about']}: ${t['text']}');
@@ -176,6 +179,7 @@ void main() {
   });
 
   test('the words they open', () async {
+    expect(list('passages'), isNotEmpty);
     for (final p in list('passages')) {
       expect(p.containsKey('chapters'), isTrue);
       expect(await passage(p), p, reason: '${p['text']}');
@@ -183,6 +187,7 @@ void main() {
   });
 
   test('the verses in a chapter\'s lines', () {
+    expect(list('lines'), isNotEmpty);
     for (final l in list('lines')) {
       expect(l.containsKey('verses'), isTrue);
       expect(lines(l), l);

@@ -1,5 +1,6 @@
 import 'package:council/src/reader/passage_action_bar.dart';
 import 'package:council/src/reader/passage_reader.dart';
+import 'package:council/src/reader/passage_segments.dart';
 import 'package:council/src/screens/content_detail_screen.dart';
 import 'package:council/src/screens/source_reader_screen.dart';
 import 'package:council/src/services/database_service.dart';
@@ -345,8 +346,37 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a citation in two sentences is read out once, whole',
+      (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final semantics = tester.ensureSemantics();
+    // A long paragraph is cut at its sentences, and "Rom. XII" looks like the
+    // end of one.
+    final text = '${'We are members one of another. ' * 30}'
+        'Paul says so, Rom. XII. 3. By faith.';
+    await open(tester, content: text);
+    final proof = ProofTexts.find(text, const ProofTextStyle()).single;
+    expect(
+        segmentPassage(text)
+            .segments
+            .where((s) => s.overlaps(proof.start, proof.end)),
+        hasLength(2));
+    expect(find.semantics.byLabel('Romans 12:3'), findsOne);
+    expect(
+        find.semantics.byPredicate((node) =>
+            node.label.trim().isEmpty &&
+            node.getSemanticsData().hasAction(SemanticsAction.tap)),
+        findsNothing);
+    semantics.dispose();
+  });
+
   testWidgets('the work\'s own page opens them, and comes back to its place',
       (tester) async {
+    // The reader left the Bible at its second chapter, John 16.
+    SharedPreferences.setMockInitialValues({'reading_position_1': 1});
     await show(tester,
         const SourceReaderScreen(sourceId: 2, title: 'A Confession'));
     await tapWords(tester, 'Romans 3:28');
@@ -358,12 +388,8 @@ void main() {
     expect(find.textContaining('Where is boasting'), findsOneWidget);
 
     // The Bible's own place isn't moved by a look at one verse.
-    final places = await tester.runAsync(() => user.rawQuery(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%position%'"));
-    for (final t in places!) {
-      final rows = await tester.runAsync(() => user.query('${t['name']}'));
-      expect(rows!.where((r) => r['source_id'] == 1), isEmpty);
-    }
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt('reading_position_1'), 1);
 
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await settle(tester);
