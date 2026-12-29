@@ -728,9 +728,11 @@ def check_id_space(conn, assignment=None):
         if same_ids and not same_text:
             rewritten.append(label(key, entry))
 
-    if assignment and not any("fragment" in entry for entry in was.values()):
-        print("  (the ledger records no fragments yet, so works that changed "
-              "fragment cannot be checked on this build)")
+    unrecorded = sum("fragment" not in entry for entry in was.values())
+    if assignment and unrecorded:
+        print(f"  (the ledger records no fragment for {unrecorded} of its "
+              f"{len(was)} works, so whether those changed fragment cannot be "
+              f"checked on this build)")
 
     # A table the previous build did not carry is no fault: an app that predates
     # it never names it in its merge, so it is not read. A table both builds
