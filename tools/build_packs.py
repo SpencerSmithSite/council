@@ -106,7 +106,7 @@ EMBEDDING_MODEL = "all-MiniLM-L6-v2-int8-384"
 # Must match DatabaseService.corpusVersion. This governs the *bundled* database:
 # the app throws away its installed copy and unpacks the new one when this
 # changes. It ships inside the binary, so it can only ever change with a release.
-CORPUS_VERSION = 16
+CORPUS_VERSION = 17
 
 # What packs are actually gated on. See `read_ledger` below.
 #

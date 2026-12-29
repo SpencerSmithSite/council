@@ -10,7 +10,7 @@ public enum CorpusConstants {
     /// else. It can only change with a release, because the file it describes
     /// can only change with a release. Reinstalling discards any packs the
     /// reader downloaded, since they were merged into the file being replaced.
-    public static let corpusVersion = 16
+    public static let corpusVersion = 17
 
     /// Which assignment of row ids the bundled database belongs to. Packs are
     /// gated on this, not on the corpus version: a pack must never carry an id
