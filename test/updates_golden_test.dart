@@ -36,6 +36,10 @@ void main() {
   final fileNames = (golden['fileNames'] as List).cast<Map<String, dynamic>>();
   final manifests = (golden['manifests'] as List).cast<Map<String, dynamic>>();
 
+  test('syntactically invalid manifest is rejected', () {
+    expect(_manifest({'id': 'bad-json', 'json': '{invalid'})['result'], isNull);
+  });
+
   if (update) {
     test('rewrite $path', () {
       final fixture = <String, Object?>{
@@ -126,9 +130,9 @@ Map<String, Object?> _fileName(Map<String, dynamic> input) {
 Map<String, Object?> _manifest(Map<String, dynamic> input) {
   final body = input['json'] as String;
   Object? result;
-  final decoded = jsonDecode(body);
-  if (decoded is Map<String, dynamic>) {
-    try {
+  try {
+    final decoded = jsonDecode(body);
+    if (decoded is Map<String, dynamic>) {
       final m = ReleaseManifest.fromJson(decoded);
       final ids = m.platforms.keys.toList()..sort();
       result = {
@@ -139,9 +143,9 @@ Map<String, Object?> _manifest(Map<String, dynamic> input) {
           for (final id in ids) id: _release(m.platforms[id]!),
         },
       };
-    } catch (_) {
-      result = null;
     }
+  } catch (_) {
+    result = null;
   }
   return {'id': input['id'], 'json': body, 'result': result};
 }
