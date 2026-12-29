@@ -2010,7 +2010,42 @@ Sources that would feed these are in SOURCES.md, under *Candidate sources*.
 
 - **Tap a verse to see where the library cites it.** [#243](https://github.com/SpencerSmithSite/council/issues/243)
 
-- **Proof texts that open.** [#244](https://github.com/SpencerSmithSite/council/issues/244)
+- [x] **Proof texts that open.** [#244](https://github.com/SpencerSmithSite/council/issues/244)
+      A tap on a citation in a confession or a catechism opens the verse over
+      the page. **Done 2026-12-27** (both apps; `proof_texts.dart`,
+      `ProofTexts.swift`, `shared/golden/proof-texts`). The citations are read
+      out of the text as it is shown: nothing was added to the corpus and no
+      text changed, so notes and highlights keep their offsets. In corpus-v23
+      that is about 13,300 citations in some 50 works.
+      - **Wrong numbers stay plain** (2026-12-28). 259 citations print a number
+        that isn't the verse they quote, or a verse the chapter hasn't got, most
+        of them in Ridgley. They are listed in `proof_text_misprints.dart` and
+        `ProofTextMisprints.swift` and are no links. The printed words are left
+        as they are: correcting them would change the source.
+      - **Which works:** creeds, confessions, catechisms, councils, church
+        orders, disciplines, conference minutes, encyclicals, liturgies, rules,
+        and expositions of a creed or catechism. Not commentaries, sermons or
+        treatises, where nearly every line cites something and a tap is for
+        picking the line (`ProofTextStyle.sourceTypes`).
+      - **The words are the King James Version's**, which every install has and
+        whose numbers most of these works use. Trent, Dositheus, the Rule of
+        Benedict and Leo XIII cite the Psalms by the Greek numbers, which are
+        turned into the King James's. A book it hasn't got comes from the World
+        English Bible, Brenton or the Douay-Rheims, whichever is installed.
+      - **Different on each platform on purpose:** a paragraph that is all
+        citations has no plain words to tap, so on Android, Windows and Linux a
+        long press selects it; on iPhone, iPad and the Mac the menu a long press
+        or right-click opens already does. TalkBack goes to each citation as a
+        link; VoiceOver keeps one element to a paragraph and offers each
+        citation as an action on it.
+      - **Our text of these has lost its proofs, or never had them**, so there
+        is nothing to open until they are put back from an edition that prints
+        them: the Westminster Confession, Larger Catechism and Shorter
+        Catechism, the Heidelberg (four answers cite a verse in passing), the
+        Canons of Dort (partly), the Genevan Catechism, the Thirty-Nine and the
+        Irish Articles, the Scots Confession, the Savoy Declaration, the New
+        Hampshire Confession and the Baltimore Catechism Nos. 1 to 3. Not every
+        one was checked against a printed edition.
 
 - **Author pages.** [#245](https://github.com/SpencerSmithSite/council/issues/245)
 

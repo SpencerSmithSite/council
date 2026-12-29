@@ -49,6 +49,8 @@ enum FindMarks {
 /// new highlights only repaint backgrounds.
 struct PassageRendering: Equatable {
     var passage: SegmentedPassage
+    /// The Scripture cited in it that a tap opens, drawn in the accent.
+    var proofs: [ProofText] = []
     var highlights: [Highlight]
     var selected: Set<Int>
     var typography: ReaderTypography
@@ -202,11 +204,20 @@ struct PassageLayout {
 
     /// What VoiceOver says for a segment: "verse 4. In the beginning…" for a
     /// numbered one, as Flutter's `semanticsLabel`, and the words alone for
-    /// prose, where a segment has no name.
-    static func accessibilityLabel(_ segment: PassageSegment, in passage: SegmentedPassage) -> String {
-        guard let number = segment.number else { return segment.text }
-        return "\(passage.noun(1)) \(number). \(segment.text)"
+    /// prose, where a segment has no name. The Scripture it cites is said in
+    /// full, "Romans 3:28" for "Rom. iii. 28".
+    static func accessibilityLabel(_ segment: PassageSegment, in passage: SegmentedPassage,
+                                   proofs: [ProofText]) -> String {
+        let words = proofs.isEmpty ? segment.text : ProofTexts.spoken(segment, proofs: proofs)
+        guard let number = segment.number else { return words }
+        return "\(passage.noun(1)) \(number). \(words)"
     }
+}
+
+/// A citation, and where it is in the laid-out string.
+struct ProofPlace {
+    let proof: ProofText
+    let range: NSRange
 }
 
 // MARK: - TextKit 2 geometry
@@ -297,6 +308,21 @@ enum PassageGeometry {
             return true
         }
         return rects
+    }
+
+    /// Draws the Scripture `rendering`'s passage cites in the accent, and says
+    /// where each citation is in the laid-out string. One that a sentence's
+    /// end runs through ("Rom. XII. 3") is in two pieces.
+    static func paintProofs(_ string: NSMutableAttributedString, ranges: [NSRange],
+                            rendering: PassageRendering) -> [ProofPlace] {
+        rendering.proofs.flatMap { proof in
+            PassageLayout.displayRanges(ofContent: proof.start..<proof.end, passage: rendering.passage, ranges: ranges)
+                .filter { NSMaxRange($0) <= string.length }
+                .map { range -> ProofPlace in
+                    string.addAttribute(.foregroundColor, value: rendering.accent, range: range)
+                    return ProofPlace(proof: proof, range: range)
+                }
+        }
     }
 
     /// Paints `rendering`'s backgrounds (selection wash, highlights, the

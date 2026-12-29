@@ -32,6 +32,8 @@ struct ContentDetailView: View {
 
     @State private var phase: Phase = .loading
     @State private var selection = PassageSelection()
+    /// The Scripture it cites, where a tap opens it.
+    @State private var proofs: SectionProofs?
     /// Counts reads of the marks, so an older one can't undo a newer.
     @State private var marksRead = 0
     @State private var isBookmarked = false
@@ -148,11 +150,14 @@ struct ContentDetailView: View {
             Section {
                 PassageText(
                     passage: section.passage,
+                    proofs: proofs?.texts ?? [],
                     highlights: section.highlights,
                     selected: selection.indices(inUnit: unit.id),
                     onTap: { index in
                         selection.toggle(index, in: source, highlights: section.highlights)
                     },
+                    onProof: { selection.open($0, style: proofs?.style) },
+                    tapOpensProofs: selection.isEmpty,
                     menu: { index in
                         selection.include(index, in: source, highlights: section.highlights)
                         return selection.menu(store: model.annotations, ask: { router?.ask(about: $0) })
@@ -223,7 +228,9 @@ struct ContentDetailView: View {
             marksRead += 1
             let reading = marksRead
             let read = await anchoredHighlights(row.content, passage)
+            let cited = await SectionProofs.read(row, in: library)
             guard !Task.isCancelled else { return }
+            proofs = cited
             var highlights = read ?? []
             if case .loaded(let shown, _) = phase {
                 if shown.unit.content != row.content {
