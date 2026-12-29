@@ -14,8 +14,7 @@ class SystemSpeechEngine extends SpeechEngine {
 
   FlutterTts? _tts;
 
-  /// Bumped by [stop], so a line still choosing its voice and speed knows it
-  /// was stopped before it was ever said.
+  /// A line still choosing its voice and speed can be stopped or superseded.
   int _token = 0;
 
   static bool get isSupported =>
@@ -80,7 +79,7 @@ class SystemSpeechEngine extends SpeechEngine {
 
   @override
   Future<void> speak(String text, SpeechVoice voice, double rate) async {
-    final token = _token;
+    final token = ++_token;
     final tts = await _engine();
     if (token != _token) return;
     final parts = voice.id.substring(_prefix.length).split('|');
@@ -88,6 +87,7 @@ class SystemSpeechEngine extends SpeechEngine {
       'name': parts.first,
       'locale': parts.length > 1 ? parts[1] : voice.language,
     });
+    if (token != _token) return;
     // flutter_tts makes 0.5 every platform's natural pace.
     await tts.setSpeechRate((0.5 * rate).clamp(0.1, 1.0));
     if (token != _token) return;
