@@ -50,6 +50,7 @@ class WidgetReceiver : BroadcastReceiver() {
                 MARK -> {
                     val store = WidgetStore(context)
                     val marked = store.markRead(
+                        widgetId = intent.getIntExtra(WIDGET, AppWidgetManager.INVALID_APPWIDGET_ID),
                         planId = intent.getStringExtra(PLAN).orEmpty(),
                         day = intent.getIntExtra(DAY, -1),
                         revision = intent.getStringExtra(REVISION).orEmpty(),
@@ -67,6 +68,7 @@ class WidgetReceiver : BroadcastReceiver() {
         const val TURN = "site.spencersmith.council.widgets.TURN"
         private const val MARK = "site.spencersmith.council.widgets.MARK"
         private const val ANSWER = "site.spencersmith.council.widgets.ANSWER"
+        private const val WIDGET = "widget"
         private const val PLAN = "plan"
         private const val DAY = "day"
         private const val REVISION = "revision"
@@ -75,8 +77,9 @@ class WidgetReceiver : BroadcastReceiver() {
         fun intent(context: Context, action: String): Intent =
             Intent(context, WidgetReceiver::class.java).setAction(action)
 
-        fun intent(context: Context, tap: WidgetTap): Intent = when (tap) {
-            is WidgetTap.MarkRead -> intent(context, MARK)
+        /** [tap] on the widget [widgetId]. */
+        fun intent(context: Context, widgetId: Int, tap: WidgetTap): Intent = when (tap) {
+            is WidgetTap.MarkRead -> intent(context, MARK).putExtra(WIDGET, widgetId)
                 .putExtra(PLAN, tap.planId).putExtra(DAY, tap.day).putExtra(REVISION, tap.revision)
             is WidgetTap.ShowAnswer -> intent(context, ANSWER).putExtra(SHOWN, tap.shown)
             is WidgetTap.Open -> error("Opening the app is not done in place")

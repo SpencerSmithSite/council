@@ -12,7 +12,7 @@ Mac to the same answers for the same reading data.
 | `words` | The day's verse, catechism question, devotional and quotation |
 | `times` | When the widgets change by themselves: midnight, 5 AM and 5 PM, across clock changes too |
 | `links` | Where each tap opens the app |
-| `reminders` | What a day's reading-plan reminder says and opens, or `null` where nothing is left to read, and whether one already shown stays |
+| `reminders` | What a day's reading-plan reminder says, which plans it names and what it opens, or `null` where nothing is left to read, and whether one already shown stays |
 
 `books` (the King James Version's chapters) and `churchYears` are what the
 cases are worked out from. In each case everything but `expect` is the input.

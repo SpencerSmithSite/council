@@ -42,14 +42,24 @@ class PlanRemindersTest {
     private fun intent() = Intent(context, ScheduledNotificationReceiver::class.java)
 
     /** 7:00 on [day] December, as the plugin sets it. */
-    private fun remind(day: Int, body: String = "Today: Genesis 5–6") = JSONObject(mapOf(
-        "id" to 20261200 + day, "title" to "Genesis", "body" to body, "payload" to "{}",
+    private fun remind(day: Int, body: String = "Today: Genesis 5–6", payload: String? = named("p")) = JSONObject(mapOf(
+        "id" to 20261200 + day, "title" to "Genesis", "body" to body, "payload" to payload,
         "scheduledDateTime" to "2026-12-${day}T07:00:00", "timeZoneName" to "UTC", "icon" to "ic_stat_reading",
     )).also {
         val at = LocalDate.of(2026, 12, day).atTime(LocalTime.of(7, 0)).atZone(zone).toInstant().toEpochMilli()
         val alarm = PendingIntent.getBroadcast(context, it.getInt("id"), intent().putExtra(PlanReminders.DETAILS, it.toString()),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm)
+    }
+
+    /** As the app writes it: one plan's portion, or several plans' ids. */
+    private fun named(vararg plans: String): String = plans.singleOrNull()
+        ?.let { ReadingReminder.Opening(it, 970, "The Holy Bible", 4).payload() }
+        ?: JSONObject().put("plans", JSONArray(plans.toList())).toString()
+
+    /** The three days' reminders, set again by the app. */
+    private fun remindAgain(body: String, payload: String?) {
+        stored.edit().putString(PlanReminders.SCHEDULED, JSONArray((17..19).map { remind(it, body, payload) }).toString()).commit()
     }
 
     private fun show(id: Int) = shade.notify(id, Notification.Builder(context).setSmallIcon(android.R.drawable.ic_menu_agenda).build())
@@ -76,13 +86,13 @@ class PlanRemindersTest {
 
     private fun mark(id: String, day: Int) {
         val store = WidgetStore(context)
-        assertEquals(true, store.markRead(id, day, store.plans().first { it.id == id }.revision, now))
+        assertEquals(true, store.markRead(1, id, day, store.plans().first { it.id == id }.revision, now))
         ReadingWidgets.marked(context, store, now)
     }
 
-    private fun mirror(missing: List<Int> = emptyList()) {
+    private fun mirror() {
         app.edit().putString("flutter.widget_mirror", JSONObject(mapOf(
-            "sectionTitles" to mapOf("970" to (1..50).map { "Genesis $it" }), "missingSources" to missing)).toString()).commit()
+            "sectionTitles" to mapOf("970" to (1..50).map { "Genesis $it" }))).toString()).commit()
     }
 
     @Before
@@ -116,6 +126,7 @@ class PlanRemindersTest {
     @Test
     fun `with another plan still to read today's stays, and names only that`() {
         plans(plan("p", listOf(0, 1)), plan("q", emptyList(), first = 20))
+        remindAgain("Genesis 5–6 and Genesis 21–22", named("p", "q"))
         show(20261217)
         mark("p", 2)
         val set = set()
@@ -123,8 +134,9 @@ class PlanRemindersTest {
         assertEquals("Today: Genesis 21–22", set.getValue(17).getString("body"))
         assertEquals("Genesis 7–8 and Genesis 21–22", set.getValue(18).getString("body"))
         assertEquals("Today’s reading", set.getValue(18).getString("title"))
-        // Several plans' reminder opens Home, so it carries no portion.
-        assertEquals(false, set.getValue(18).has("payload"))
+        // Several plans' reminder opens Home, so it carries no portion, only their ids.
+        assertEquals("""{"plans":["p","q"]}""", set.getValue(18).getString("payload"))
+        assertEquals("q", JSONObject(set.getValue(17).getString("payload")).getString("planId"))
         assertEquals(1, shade.activeNotifications.size)
     }
 
@@ -158,7 +170,7 @@ class PlanRemindersTest {
     fun `a plan the app hasn't named the work of yet isn't dropped from a reminder`() {
         plans(plan("p", listOf(0, 1)), plan("q", emptyList(), source = 5))
         val both = "Genesis 5–6 and Chapter I. Of the Holy Scripture"
-        stored.edit().putString(PlanReminders.SCHEDULED, JSONArray((17..19).map { remind(it, both) }).toString()).commit()
+        remindAgain(both, named("p", "q"))
         mark("p", 2)
         assertEquals(setOf(17, 18, 19), set().keys)
         assertEquals(setOf(both), set().values.map { it.getString("body") }.toSet())
@@ -167,12 +179,38 @@ class PlanRemindersTest {
 
     @Test
     fun `a plan whose work isn't installed is left out, as the app leaves it out`() {
+        // The reminders the app set name only the plan it could.
         plans(plan("p", listOf(0, 1)), plan("q", emptyList(), source = 5))
-        mirror(missing = listOf(5))
         mark("p", 2)
         // Nothing the app could remind of is left today.
         assertEquals(setOf(18, 19), set().keys)
         assertEquals("Today: Genesis 7–8", set().getValue(18).getString("body"))
+    }
+
+    /** The app sets the reminders first and writes down what each work holds after. */
+    @Test
+    fun `a plan whose work has just been installed keeps its reminder`() {
+        plans(plan("p", listOf(0, 1)), plan("q", emptyList(), source = 5))
+        // As an older app wrote it, or this one a moment before the work came.
+        val old = JSONObject(app.getString("flutter.widget_mirror", null)!!).put("missingSources", JSONArray(listOf(5)))
+        app.edit().putString("flutter.widget_mirror", old.toString()).commit()
+        val body = "Today: Chapter I. Of the Holy Scripture"
+        remindAgain(body, named("q"))
+        mark("p", 2)
+        assertEquals(setOf(17, 18, 19), set().keys)
+        assertEquals(setOf(body), set().values.map { it.getString("body") }.toSet())
+        assertEquals(3, kept().size)
+    }
+
+    @Test
+    fun `a reminder that doesn't say which plans it names is taken to name every one due`() {
+        for (payload in listOf(null, "", "{}", "not JSON")) {
+            plans(plan("p", listOf(0, 1)), plan("q", emptyList(), first = 20))
+            remindAgain("Genesis 5–6 and Genesis 21–22", payload)
+            mark("p", 2)
+            assertEquals("Today: Genesis 21–22", set().getValue(17).getString("body"))
+            assertEquals("Genesis 7–8 and Genesis 21–22", set().getValue(18).getString("body"))
+        }
     }
 
     @Test

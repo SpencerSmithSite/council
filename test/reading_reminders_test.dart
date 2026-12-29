@@ -316,6 +316,23 @@ void main() {
     expect(ReadingReminderSchedule.list(['A', 'B', 'C']), 'A, B and C');
   });
 
+  test('a reminder carries which plans it names', () {
+    ReadingReminder of(ReminderOpening? opening, List<String> plans) =>
+        ReadingReminder(
+            when: DateTime(2026, 12, 17, 7),
+            title: '',
+            body: '',
+            opening: opening,
+            plans: plans);
+    const opening = ReminderOpening(
+        planId: 'p', sourceId: 970, title: 'The Holy Bible', section: 3);
+    expect(of(opening, ['p']).payload, opening.toPayload());
+    final several = of(null, ['p', 'q']).payload;
+    expect(several, '{"plans":["p","q"]}');
+    // And a tap on it opens Home.
+    expect(ReminderOpening.fromPayload(several), isNull);
+  });
+
   test('a tap’s payload carries the portion there and back', () {
     const opening = ReminderOpening(
         planId: '1', sourceId: 970, title: 'The Holy Bible', section: 3);

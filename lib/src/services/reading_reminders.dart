@@ -98,7 +98,8 @@ class ReminderOpening {
   }
 }
 
-/// One day's reminder: when it comes, what it says, and what a tap opens.
+/// One day's reminder: when it comes, what it says, which plans it is of, and
+/// what a tap opens.
 class ReadingReminder {
   /// The local time it comes.
   final DateTime when;
@@ -109,12 +110,22 @@ class ReadingReminder {
   /// a tap opens Home, which lists them all.
   final ReminderOpening? opening;
 
+  /// The ids of the plans it names. One due that day whose work isn't
+  /// installed isn't among them.
+  final List<String> plans;
+
   const ReadingReminder({
     required this.when,
     required this.title,
     required this.body,
     this.opening,
+    this.plans = const [],
   });
+
+  /// What the notification carries: the portion a tap opens, or only the plans
+  /// it names, which open Home. A widget that marks a day with the app closed
+  /// rewords the reminder from the plans (PlanReminders.kt).
+  String get payload => opening?.toPayload() ?? jsonEncode({'plans': plans});
 
   /// Unique per day (20261213), so the day's reminder can be replaced.
   int get id => when.year * 10000 + when.month * 100 + when.day;
@@ -185,12 +196,14 @@ class ReadingReminderSchedule {
             title: plan.title,
             section: section,
           ),
+          plans: [plan.id],
         ));
       } else {
         out.add(ReadingReminder(
           when: fire,
           title: 'Today’s reading',
           body: list([for (final (_, _, name) in due) name]),
+          plans: [for (final (plan, _, _) in due) plan.id],
         ));
       }
     }
@@ -469,7 +482,7 @@ class ReadingReminders {
           // Inexact: a reminder a few minutes late is fine, and exact alarms
           // need a permission the reader would have to grant.
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          payload: r.opening?.toPayload(),
+          payload: r.payload,
         );
       }
       // Last, so that failing to look can't leave none waiting.

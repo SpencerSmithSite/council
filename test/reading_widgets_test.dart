@@ -140,13 +140,10 @@ void main() {
       expect(reading['count'], 10);
     });
 
-    test('says which plan’s work isn’t installed', () async {
+    test('names no sections of a plan’s work that isn’t installed', () async {
       await ReadingPlanStore().add(plan());
-      expect((await mirror())['missingSources'], isEmpty);
       await corpus.delete('content_units', where: 'source_id = 1');
-      final m = await mirror();
-      expect(m['missingSources'], [1]);
-      expect(m['sectionTitles'], isEmpty);
+      expect((await mirror())['sectionTitles'], isEmpty);
     });
 
     test('says nothing of a library with nothing read', () async {
@@ -173,9 +170,26 @@ void main() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     final widgets = ReadingWidgets.instance;
 
+    /// Android's store, which the widgets write too: it takes the app's
+    /// change only over what the app worked it out from, one at a time, and
+    /// says what is stored.
+    var turn = Future<Object?>.value();
+    Future<Object?> kotlin(MethodCall call) => turn = turn.then((_) async {
+          if (call.method != 'replace') return null;
+          final {'key': String key, 'value': String value} =
+              call.arguments as Map;
+          final store = SharedPreferencesStorePlatform.instance;
+          final stored = (await store.getAll())['flutter.$key'];
+          if (stored != call.arguments['expected']) {
+            return {'replaced': false, 'stored': stored};
+          }
+          await store.setValue('String', 'flutter.$key', value);
+          return {'replaced': true, 'stored': value};
+        });
+
     setUp(() {
       ReadingWidgets.supportedInTest = true;
-      messenger.setMockMethodCallHandler(channel, (_) async => null);
+      messenger.setMockMethodCallHandler(channel, kotlin);
     });
 
     tearDown(() {
@@ -210,24 +224,8 @@ void main() {
       expect(widgets.changes.value, before + 1);
     });
 
-    /// Android's store, which the widgets write too: it takes the app's
-    /// change only over what the app worked it out from, one at a time.
-    var turn = Future<Object?>.value();
-    Future<Object?> kotlin(MethodCall call) => turn = turn.then((_) async {
-          if (call.method != 'replace') return null;
-          final {'key': String key, 'value': String value} =
-              call.arguments as Map;
-          final store = SharedPreferencesStorePlatform.instance;
-          if ((await store.getAll())['flutter.$key'] !=
-              call.arguments['expected']) {
-            return false;
-          }
-          return store.setValue('String', 'flutter.$key', value);
-        });
-
     test('before the app hears of it is kept by the app’s next change',
         () async {
-      messenger.setMockMethodCallHandler(channel, kotlin);
       await ReadingPlanStore().add(plan());
       await ReadingPlanStore().add(plan(id: 'q'));
       await widgets.initialise(db);
@@ -251,19 +249,48 @@ void main() {
       await widgets.initialise(db);
       var asked = 0;
       messenger.setMockMethodCallHandler(channel, (call) async {
-        // The widget gets in first, twice.
-        if (call.method == 'replace' && ++asked < 3) {
-          await markOnWidget({for (var d = 0; d < asked; d++) d});
+        // Widgets get in first, more often than the app once tried.
+        if (call.method == 'replace' && ++asked <= 20) {
+          await markOnWidget({asked.isEven ? 0 : 1, 2});
         }
         return kotlin(call);
       });
       await ReadingPlanStore().markRead('p', DateTime.now(), day: 4);
-      expect(await read(), {0, 1, 4});
+      expect(await read(), {0, 2, 4});
       expect(await ReadingLogStore().load(), hasLength(1));
     });
 
-    test('two changes the app makes at once both count', () async {
+    test('is kept when the app’s change is never taken', () async {
+      await ReadingPlanStore().add(plan());
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        await markOnWidget({0});
+        return {'replaced': false, 'stored': null};
+      });
+      await expectLater(
+          ReadingPlanStore().markRead('p', DateTime.now(), day: 1),
+          throwsStateError);
       messenger.setMockMethodCallHandler(channel, kotlin);
+      await widgets.catchUp();
+      expect(await read(), {0});
+      expect(await ReadingLogStore().load(), isEmpty);
+    });
+
+    test('logs nothing more if its plan is deleted first', () async {
+      await ReadingPlanStore().add(plan());
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.arguments case {'key': ReadingPlanStore.key}
+            when (await ReadingPlanStore().load()).isNotEmpty) {
+          await SharedPreferencesStorePlatform.instance
+              .setValue('String', 'flutter.${ReadingPlanStore.key}', '[]');
+        }
+        return kotlin(call);
+      });
+      await ReadingPlanStore().markRead('p', DateTime.now(), day: 0);
+      expect(await ReadingPlanStore().load(), isEmpty);
+      expect(await ReadingLogStore().load(), isEmpty);
+    });
+
+    test('two changes the app makes at once both count', () async {
       await ReadingPlanStore().add(plan());
       final now = DateTime.now();
       await Future.wait([
@@ -274,7 +301,6 @@ void main() {
     });
 
     test('logs its day beside those the app logs', () async {
-      messenger.setMockMethodCallHandler(channel, kotlin);
       await ReadingLogStore().record(DateTime(2026, 12, 1));
       await SharedPreferencesStorePlatform.instance.setValue('String',
           'flutter.${ReadingLogStore.key}', '["2026-12-01","2026-12-02"]');
@@ -284,14 +310,35 @@ void main() {
       expect(await ReadingLogStore().record(DateTime(2026, 12, 3)), isFalse);
     });
 
-    test('is not written over when the widgets’ store can’t be asked',
+    test('is kept, and shown, when the widgets’ store can’t be asked',
         () async {
-      messenger.setMockMethodCallHandler(
-          channel, (_) async => throw PlatformException(code: 'gone'));
+      await ReadingPlanStore().add(plan());
+      await ReadingLogStore().record(DateTime(2026, 12, 1));
+      messenger.setMockMethodCallHandler(channel, (_) async {
+        // The widget gets in as the app’s change fails.
+        await markOnWidget({0});
+        throw PlatformException(code: 'gone');
+      });
+      final before = widgets.changes.value;
+      await expectLater(
+          ReadingPlanStore().markRead('p', DateTime.now(), day: 1),
+          throwsA(isA<PlatformException>()));
+      expect(await read(), {0});
+      expect(widgets.changes.value, before + 1);
+      // Reading on in a work isn’t stopped by a day that can’t be logged.
+      expect(await ReadingLogStore().record(DateTime(2026, 12, 3)), isFalse);
+      expect(await ReadingLogStore().load(), {'2026-12-01'});
+    });
+
+    test('is kept when the widgets’ store doesn’t answer', () async {
       await ReadingPlanStore().add(plan());
       await markOnWidget({0});
-      await ReadingPlanStore().markRead('p', DateTime.now(), day: 1);
-      expect(await read(), {0, 1});
+      messenger.setMockMethodCallHandler(channel, (_) async => null);
+      await expectLater(
+          ReadingPlanStore().markRead('p', DateTime.now(), day: 1),
+          throwsStateError);
+      await widgets.catchUp();
+      expect(await read(), {0});
     });
 
     test('is not undone by the app’s next change', () async {

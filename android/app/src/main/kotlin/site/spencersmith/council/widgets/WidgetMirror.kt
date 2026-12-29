@@ -19,12 +19,7 @@ class WidgetMirror(
     val continueReading: ContinueReading? = null,
     /** Works the library holds, of those a widget may open. */
     val installedSources: Set<Int> = emptySet(),
-    /** The plans' works that the library doesn't hold. */
-    private val missingSources: Set<Int> = emptySet(),
 ) {
-    /** Whether the app has said what is in the work, or that it isn't there. */
-    fun knows(sourceId: Int): Boolean = sourceId in sectionTitles || sourceId in missingSources
-
     /** The work last open, and how far through it the open section is. */
     data class ContinueReading(
         val sourceId: Int,
@@ -51,7 +46,6 @@ class WidgetMirror(
                             it.opt("section") as? String, it.getInt("index"), it.getInt("count"))
                     },
                     installedSources = raw.ids("installedSources"),
-                    missingSources = raw.ids("missingSources"),
                 )
             } catch (_: JSONException) {
                 WidgetMirror()

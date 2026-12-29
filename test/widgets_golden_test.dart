@@ -187,6 +187,7 @@ void main() {
                 ? null
                 : [opening.planId, opening.sourceId, opening.section],
             expected['opening']);
+        expect(reminder?.plans, expected['plans']);
         if (c['shown'] case final String shown) {
           expect(
               ReadingReminderSchedule.staysShown(

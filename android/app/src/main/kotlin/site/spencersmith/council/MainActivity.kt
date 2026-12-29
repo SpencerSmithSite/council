@@ -107,13 +107,14 @@ class MainActivity : FlutterActivity() {
                     ReadingWidgets.run({ ReadingWidgets.drawAll(applicationContext) })
                     result.success(null)
                 }
-                "replace" -> result.success(
-                    WidgetStore(applicationContext).replace(
+                "replace" -> {
+                    val (replaced, stored) = WidgetStore(applicationContext).replace(
                         key = call.argument<String>("key")!!,
                         expected = call.argument<String>("expected"),
                         value = call.argument<String>("value")!!,
-                    ),
-                )
+                    )
+                    result.success(mapOf("replaced" to replaced, "stored" to stored))
+                }
                 "takeLink" -> {
                     result.success(link)
                     link = null

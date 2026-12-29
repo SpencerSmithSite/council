@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'reading_widgets.dart';
@@ -25,14 +26,21 @@ class ReadingLogStore {
     return decode(prefs.getString(key));
   }
 
-  /// Logs [now]'s day as read. Returns whether it was new.
+  /// Logs [now]'s day as read. Returns whether it was new. A day that can't be
+  /// logged is only missed: the reading it came of stands.
   Future<bool> record([DateTime? now]) async {
     final day = dayOf(now ?? DateTime.now());
     // The widgets log days too.
-    final added = await ReadingWidgets.edit(key, (stored) {
-      final days = decode(stored);
-      return days.add(day) ? jsonEncode(days.toList()..sort()) : null;
-    });
+    final bool added;
+    try {
+      added = await ReadingWidgets.edit(key, (stored) {
+        final days = decode(stored);
+        return days.add(day) ? jsonEncode(days.toList()..sort()) : null;
+      });
+    } catch (e) {
+      debugPrint('$day was not logged as read: $e');
+      return false;
+    }
     if (added) onChanged?.call();
     return added;
   }

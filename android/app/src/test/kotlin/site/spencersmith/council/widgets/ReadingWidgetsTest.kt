@@ -189,6 +189,36 @@ class ReadingWidgetsTest {
         assertNull(app.getString("flutter.reading_log", null))
     }
 
+    /** The first plan is finished, so the widget follows the second until the first is begun again. */
+    @Test
+    fun `a button for a plan the widget no longer follows marks nothing`() {
+        val done = plan(read = listOf(0, 1, 2, 3, 4)).put("id", "a")
+        store(done, plan(read = listOf(0, 1)))
+        val id = place(TodayWidget::class.java, 360, 180)
+        val button = spots(id).getValue("Mark today read")
+        store(plan(read = emptyList()).put("id", "a"), plan(read = listOf(0, 1)))
+        press(button)
+        assertEquals(listOf(emptySet(), setOf(0, 1)), plans().map { it.readDays })
+        assertNull(app.getString("flutter.reading_log", null))
+        // Drawn again, it marks the plan now followed.
+        press(spots(id).getValue("Mark today read"))
+        assertEquals(listOf(setOf(0), setOf(0, 1)), plans().map { it.readDays })
+    }
+
+    @Test
+    fun `a button from before another plan was chosen for its widget marks nothing, and another widget's still does`() {
+        store(plan(read = listOf(0, 1)), plan(read = emptyList()).put("id", "q"))
+        val one = place(TodayWidget::class.java, 360, 180)
+        val two = place(TodayWidget::class.java, 360, 180)
+        val old = spots(one).getValue("Mark today read")
+        val other = spots(two).getValue("Mark today read")
+        WidgetStore(context).choosePlan(one, "q")
+        press(old)
+        assertEquals(listOf(setOf(0, 1), emptySet()), plans().map { it.readDays })
+        press(other)
+        assertEquals(listOf(setOf(0, 1, 2), emptySet()), plans().map { it.readDays })
+    }
+
     /** Left on the Home screen, it does just what a new button there would. */
     @Test
     fun `at the reader's own pace a button from before midnight marks the portion still next`() {
@@ -197,12 +227,12 @@ class ReadingWidgetsTest {
         assertEquals(2, drawn.dayOn(tonight.toLocalDate(), tonight.zone))
         val after = tonight.plusMinutes(2)
         assertEquals(2, drawn.dayOn(after.toLocalDate(), after.zone))
-        assertTrue(WidgetStore(context).markRead("p", 2, drawn.revision, after))
+        assertTrue(WidgetStore(context).markRead(1, "p", 2, drawn.revision, after))
         assertEquals("[\"${after.toLocalDate()}\"]", app.getString("flutter.reading_log", null))
         // By the date its day has gone by.
         app.edit().remove("flutter.reading_log").commit()
         store(plan(read = listOf(0, 1)).put("dayOne", tonight.toLocalDate().minusDays(2).atStartOfDay(tonight.zone).toInstant().toEpochMilli()))
-        assertFalse(WidgetStore(context).markRead("p", 2, plans().single().revision, after))
+        assertFalse(WidgetStore(context).markRead(1, "p", 2, plans().single().revision, after))
         assertNull(app.getString("flutter.reading_log", null))
     }
 
@@ -210,16 +240,17 @@ class ReadingWidgetsTest {
     fun `the app's change is refused once a widget has marked a day, and is not lost`() {
         val store = WidgetStore(context)
         val known = app.getString("flutter.reading_plans", null)
-        assertTrue(store.markRead("p", 2, plans().single().revision, ZonedDateTime.now()))
+        assertTrue(store.markRead(1, "p", 2, plans().single().revision, ZonedDateTime.now()))
         val marked = app.getString("flutter.reading_plans", null)
-        assertFalse(store.replace("reading_plans", known, "[]"))
+        // Told what is there now, to work it out from.
+        assertEquals(WidgetStore.Replaced(false, marked), store.replace("reading_plans", known, "[]"))
         assertEquals(marked, app.getString("flutter.reading_plans", null))
-        assertTrue(store.replace("reading_plans", marked, "[]"))
+        assertEquals(WidgetStore.Replaced(true, "[]"), store.replace("reading_plans", marked, "[]"))
         assertEquals("[]", app.getString("flutter.reading_plans", null))
         // The first ever written, over nothing.
         app.edit().remove("flutter.reading_log").commit()
-        assertFalse(store.replace("reading_log", "[]", "[\"2026-12-17\"]"))
-        assertTrue(store.replace("reading_log", null, "[\"2026-12-17\"]"))
+        assertEquals(WidgetStore.Replaced(false, null), store.replace("reading_log", "[]", "[\"2026-12-17\"]"))
+        assertTrue(store.replace("reading_log", null, "[\"2026-12-17\"]").replaced)
         assertThrows(IllegalArgumentException::class.java) { store.replace("quiet_accent", null, "sage") }
     }
 
@@ -236,11 +267,11 @@ class ReadingWidgetsTest {
                     val known = this.app.getString("flutter.reading_plans", null)
                     val plan = ReadingPlan.decode(known).single()
                     val value = ReadingPlan.marking(known, "p", day, plan.revision, zone.toInstant())!!
-                } while (!WidgetStore(context).replace("reading_plans", known, value))
+                } while (!WidgetStore(context).replace("reading_plans", known, value).replaced)
             }
         }
         for (day in 0 until days / 2) {
-            while (!WidgetStore(context).markRead("p", day, plans().single().revision, zone)) Unit
+            while (!WidgetStore(context).markRead(1, "p", day, plans().single().revision, zone)) Unit
         }
         app.join()
         assertEquals((0 until days).toSet(), plans().single().readDays)
@@ -250,7 +281,7 @@ class ReadingWidgetsTest {
     fun `what the app stored beside a plan's progress is left as it was`() {
         store(plan(read = listOf(0)).put("later", "kept"), JSONObject(mapOf("not" to "a plan")))
         val drawn = plans().single()
-        assertTrue(WidgetStore(context).markRead("p", 1, drawn.revision, ZonedDateTime.now()))
+        assertTrue(WidgetStore(context).markRead(1, "p", 1, drawn.revision, ZonedDateTime.now()))
         val raw = JSONArray(app.getString("flutter.reading_plans", null))
         assertEquals("kept", raw.getJSONObject(0).getString("later"))
         assertEquals("a plan", raw.getJSONObject(1).getString("not"))

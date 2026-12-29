@@ -328,13 +328,19 @@ class ReadingPlanStore {
   /// newly marked logs today as a day read ([ReadingLogStore]).
   Future<void> markRead(String id, DateTime now, {int? day}) async {
     var newly = false;
-    await _update(id, (p) {
+    ReadingPlan marked(ReadingPlan p) {
       final d = day ?? p.nextUnread;
-      newly = false;
       if (d == null || d < 0 || d >= p.days) return p;
       newly = !p.isRead(d);
       return p
           .copyWith(readDays: {...p.readDays, d}, lastDone: now, lastDay: d);
+    }
+
+    await _edit((plans) {
+      // This is asked again if the plans have moved on, and by then the plan
+      // may have gone or its day been read.
+      newly = false;
+      return [for (final p in plans) p.id == id ? marked(p) : p];
     });
     if (newly) await ReadingLogStore().record(now);
   }

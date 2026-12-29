@@ -222,7 +222,7 @@ object ReadingWidgets {
      */
     private fun inPlace(context: Context, id: Int, index: Int, tap: WidgetTap): PendingIntent = PendingIntent.getBroadcast(
         context, 0,
-        WidgetReceiver.intent(context, tap).setData(Uri.parse("council-widget://$id/$index/${Uri.encode(tap.toString())}")),
+        WidgetReceiver.intent(context, id, tap).setData(Uri.parse("council-widget://$id/$index/${Uri.encode(tap.toString())}")),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 

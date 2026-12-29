@@ -67,16 +67,17 @@ class WidgetStore(context: Context) {
     val fonts: WidgetFonts get() = lists.fonts(context)
 
     /**
-     * Marks the day read and logs today, if the plan is as the button was
-     * drawn from and [day] is still the one to read. By the date, a button left
-     * on the Home screen over midnight marks nothing, since its day has gone by.
-     * At the reader's own pace the same portion is still next after midnight,
-     * and in a plan begun again before any of it was read, so the button does
-     * what a new one would.
+     * Marks the day read and logs today, for a button on [widgetId], if that
+     * widget would draw the same button now: it still follows [planId], the plan
+     * is as the button was drawn from, and [day] is still the one to read. So a
+     * button left from before another plan was chosen, begun again or finished
+     * marks nothing, nor, by the date, one from before midnight. At the
+     * reader's own pace the same portion is still next after midnight, and in a
+     * plan begun again before any of it was read, so there it still marks.
      */
-    fun markRead(planId: String, day: Int, revision: String, now: ZonedDateTime): Boolean = synchronized(LOCK) {
+    fun markRead(widgetId: Int, planId: String, day: Int, revision: String, now: ZonedDateTime): Boolean = synchronized(LOCK) {
         val stored = string(PLANS)
-        val plan = ReadingPlan.decode(stored).firstOrNull { it.id == planId }
+        val plan = follow(ReadingPlan.decode(stored), chosenPlan(widgetId))?.takeIf { it.id == planId }
         if (plan?.dayOn(now.toLocalDate(), now.zone) != day) return false
         val marked = ReadingPlan.marking(stored, planId, day, revision, Instant.from(now)) ?: return false
         val log = ReadingLog.decode(string(LOG)) + CalendarDay.number(now.toLocalDate())
@@ -86,17 +87,21 @@ class WidgetStore(context: Context) {
     /**
      * The app's change to the plans or the log: writes [value] only if what is
      * stored is still [expected], which the app worked it out from. Refused, the
-     * app reads again and works it out afresh, so neither side writes over a day
-     * the other has just marked.
+     * app is told what is stored and works it out afresh from that, so neither
+     * side writes over a day the other has just marked.
      */
-    fun replace(key: String, expected: String?, value: String): Boolean = synchronized(LOCK) {
+    fun replace(key: String, expected: String?, value: String): Replaced = synchronized(LOCK) {
         require(key == PLANS || key == LOG) { "$key is not shared with the widgets" }
-        if (string(key) != expected) return false
+        val stored = string(key)
+        if (stored != expected) return Replaced(false, stored)
         // In memory at once, for this side to read; on disk before the app is
         // put away. This is the main thread, so it doesn't wait for that.
         app.edit().putString("$PREFIX$key", value).apply()
-        true
+        Replaced(true, value)
     }
+
+    /** Whether [replace] wrote, and what is stored either way. */
+    data class Replaced(val replaced: Boolean, val stored: String?)
 
     /** Kept with its day, so tomorrow's question comes with its answer hidden. */
     fun showAnswer(shown: Boolean, now: ZonedDateTime) {
