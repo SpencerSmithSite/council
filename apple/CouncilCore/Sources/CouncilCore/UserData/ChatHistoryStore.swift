@@ -197,7 +197,7 @@ public struct ChatHistoryStore: Sendable {
     public func createConversation(title: String = untitled, passage: PinnedPassage? = nil) async throws
         -> Conversation
     {
-        let (stamp, now) = Self.now()
+        let (stamp, now) = DartDateTime.storageTimestamp()
         return try await queue.write { db in
             try db.execute(sql: """
                 INSERT INTO conversations (title, passage_unit_id, passage_quote, passage_reference,
@@ -231,7 +231,7 @@ public struct ChatHistoryStore: Sendable {
     @discardableResult
     public func addMessage(conversationId: Int, isUser: Bool, text: String, citations: [Citation] = [],
                            generated: Bool = false) async throws -> Int {
-        let (stamp, _) = Self.now()
+        let stamp = DartDateTime.string(from: Date())
         return try await queue.write { db in
             // An answer can finish after its conversation was deleted. Stored
             // then, it would be a row in no conversation, kept for good after
@@ -260,7 +260,7 @@ public struct ChatHistoryStore: Sendable {
     public func updateMessage(id: Int, text: String, citations: [Citation] = [], conversationId: Int? = nil)
         async throws
     {
-        let (stamp, _) = Self.now()
+        let stamp = DartDateTime.string(from: Date())
         try await queue.write { db in
             try db.execute(sql: "UPDATE conversation_messages SET text = ?, citations = ? WHERE id = ?",
                            arguments: [text, citations.isEmpty ? nil : Citation.jsonText(citations), id])
@@ -340,8 +340,4 @@ public struct ChatHistoryStore: Sendable {
         try db.execute(sql: "UPDATE conversations SET updated_at = ? WHERE id = ?", arguments: [stamp, conversationId])
     }
 
-    private static func now() -> (String, Date) {
-        let stamp = DartDateTime.string(from: Date())
-        return (stamp, DartDateTime.date(from: stamp) ?? Date())
-    }
 }
