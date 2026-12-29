@@ -1289,10 +1289,19 @@ Bibles' own words: no published table of verse numbers was used, so there is no
 other source or licence to credit. `tools/verse_numbers.py` compares every verse
 with the King James, and each row was then read against both texts. It covers the
 King James, Webster, American Standard, Berean Standard, World English, Young,
-Darby and the Geneva. A Bible added to the library needs its own entry there
-before the sheet is offered in it. The Douay-Rheims and Brenton's Septuagint have
-none yet: they number most of the Psalms another way, and more, and translate
-other texts, so the comparison leaves hundreds of their verses unsettled.
+Darby and the Geneva, and since 2026-12-27 the Douay-Rheims and Brenton's
+Septuagint. A Bible added to the library needs its own entry there before the
+sheet is offered in it.
+
+Those two number most of the Psalms the Greek way, count a psalm's title as a
+verse, and translate other texts, so their rows were made another way: every
+verse was compared with the King James and with the other Bibles that number as
+it does, and only where that didn't settle it was the place read. Some of their
+verses are in no King James verse, such as the song of the three young men in
+Daniel 3, and the sheet says so. It isn't offered in the books and chapters that
+the King James hasn't got (Tobit, Psalm 151, Esther 11 to 16), nor in Brenton's
+Daniel and Esther, which are named "Daniel (Greek)" and "Esther (Greek)" and
+haven't been matched.
 
 **Clementine Vulgate:** ebible.org's `latVUC` is a complete text (73 books), but
 it would be the library's first work that isn't in English. Search by meaning and

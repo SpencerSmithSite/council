@@ -524,7 +524,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                                   ? widget.initialVerses
                                   : null,
                               onStudyVerse:
-                                  _verseNumbers == null ? null : _studyVerse,
+                                  _verseKey(1) == null ? null : _studyVerse,
                               // Clear of the pager floating below. The
                               // selection toolbar is an overlay entry, so it
                               // measures from the true screen edge — hence the
@@ -567,8 +567,16 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     );
   }
 
+  /// The verse [number] of this chapter, or null where the verse sheet can't
+  /// answer: in Tobit, or in a work that isn't a Bible.
+  VerseKey? _verseKey(int number) {
+    final numbers = _verseNumbers;
+    if (numbers == null) return null;
+    return VerseKey.of(_current?['title'] as String?, number, numbers);
+  }
+
   Future<void> _studyVerse(int number, String words) async {
-    final verse = VerseKey.of(_current?['title'] as String?, number);
+    final verse = _verseKey(number);
     final numbers = _verseNumbers;
     if (verse == null || numbers == null) return;
     await showVerseSheet(

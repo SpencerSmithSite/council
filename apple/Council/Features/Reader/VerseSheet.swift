@@ -116,7 +116,11 @@ struct VerseSheet: View {
                     .foregroundStyle(palette.text)
                     .lineSpacing(4)
                 // The works below cite it by this number.
-                if let kingJames = study.bible.numbers.kingJamesDisplay(study.verse) {
+                if study.bible.numbers.toKingJames(study.verse).isEmpty {
+                    Text("Not in the King James Version")
+                        .font(.footnote)
+                        .foregroundStyle(palette.secondaryLabel)
+                } else if let kingJames = study.bible.numbers.kingJamesDisplay(study.verse) {
                     Text("\(kingJames) in the King James Version")
                         .font(.footnote)
                         .foregroundStyle(palette.secondaryLabel)
