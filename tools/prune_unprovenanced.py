@@ -63,6 +63,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
+from load_ccel import delete_source
+
 ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = ROOT / "assets" / "theology.db"
 
@@ -150,28 +152,6 @@ def unit_count(conn, source):
         "FROM content_units WHERE source_id = ?",
         (source,),
     ).fetchone()
-
-
-def delete_source(conn, source):
-    """Remove a source and everything hanging off it.
-
-    Order matters, and so does the FTS step. The index is external-content
-    FTS5 with no sync triggers: deleting the rows alone leaves it describing
-    text that is gone, and searches then return passages that cannot be opened.
-    """
-    conn.execute(
-        """DELETE FROM chunk_embeddings WHERE chunk_id IN (
-             SELECT c.id FROM content_chunks c
-             JOIN content_units u ON c.content_unit_id = u.id
-             WHERE u.source_id = ?)""", (source,))
-    conn.execute(
-        """DELETE FROM content_chunks WHERE content_unit_id IN (
-             SELECT id FROM content_units WHERE source_id = ?)""", (source,))
-    conn.execute(
-        """DELETE FROM content_tags WHERE content_unit_id IN (
-             SELECT id FROM content_units WHERE source_id = ?)""", (source,))
-    conn.execute("DELETE FROM content_units WHERE source_id = ?", (source,))
-    conn.execute("DELETE FROM sources WHERE id = ?", (source,))
 
 
 def main():

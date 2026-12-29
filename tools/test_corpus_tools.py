@@ -68,6 +68,57 @@ def units(*texts):
     return [{"title": f"Unit {i + 1}", "content": text} for i, text in enumerate(texts)]
 
 
+class CorpusPruningTests(unittest.TestCase):
+    def test_pruners_remove_all_derived_rows_for_deleted_sources(self):
+        cases = [
+            ("fix_legacy_metadata.py", "The City of God", "public domain"),
+            ("prune_bylined_sources.py", "A modern work (Sample Author)", "copyright"),
+            ("prune_unprovenanced.py", "Lumen Gentium", "copyright"),
+        ]
+        for script, title, license in cases:
+            with self.subTest(script=script), TemporaryDirectory() as directory:
+                db = Path(directory) / "corpus.db"
+                with sqlite3.connect(db) as conn:
+                    conn.executescript("""
+                        CREATE TABLE traditions(id INTEGER, name TEXT);
+                        CREATE TABLE sources(id INTEGER PRIMARY KEY, title TEXT,
+                            tradition_id INTEGER, source_url TEXT, author TEXT,
+                            date_composed TEXT, license TEXT);
+                        CREATE TABLE content_units(id INTEGER PRIMARY KEY, source_id INTEGER, content TEXT);
+                        CREATE TABLE content_tags(content_unit_id INTEGER);
+                        CREATE TABLE content_chunks(id INTEGER, content_unit_id INTEGER);
+                        CREATE TABLE chunk_embeddings(chunk_id INTEGER);
+                        CREATE TABLE search_embedding_inputs(chunk_id INTEGER);
+                        CREATE VIRTUAL TABLE content_fts USING fts5(
+                            content, content='content_units', content_rowid='id');
+                        INSERT INTO sources(id, title, source_url) VALUES (2, 'Kept', 'https://example.org');
+                        INSERT INTO content_units VALUES (10, 1, 'removedword'), (20, 2, 'keptword');
+                        INSERT INTO content_tags VALUES (10), (20);
+                        INSERT INTO content_chunks VALUES (100, 10), (200, 20);
+                        INSERT INTO chunk_embeddings VALUES (100), (200);
+                        INSERT INTO search_embedding_inputs VALUES (100), (200);
+                        INSERT INTO content_fts(content_fts) VALUES ('rebuild');
+                    """)
+                    conn.execute("INSERT INTO sources(id, title, license) VALUES (1, ?, ?)",
+                                 (title, license))
+                result = subprocess.run(
+                    [sys.executable, str(Path(__file__).with_name(script)), "--db", str(db), "--write"],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with sqlite3.connect(db) as conn:
+                    self.assertEqual(conn.execute("SELECT id FROM sources").fetchall(), [(2,)])
+                    self.assertEqual(conn.execute("SELECT id FROM content_units").fetchall(), [(20,)])
+                    self.assertEqual(conn.execute("SELECT content_unit_id FROM content_tags").fetchall(), [(20,)])
+                    self.assertEqual(conn.execute("SELECT id FROM content_chunks").fetchall(), [(200,)])
+                    for table in ("chunk_embeddings", "search_embedding_inputs"):
+                        self.assertEqual(conn.execute(f"SELECT chunk_id FROM {table}").fetchall(), [(200,)])
+                    self.assertEqual(
+                        conn.execute("SELECT rowid FROM content_fts WHERE content_fts MATCH 'removedword'").fetchall(),
+                        [],
+                    )
+
+
 class CorrectingInPlace(unittest.TestCase):
     """A reader's note is on a unit id: the id must keep its passage."""
 
