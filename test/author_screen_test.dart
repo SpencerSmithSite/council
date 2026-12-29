@@ -421,6 +421,34 @@ void main() {
           'Martin Luther');
     });
 
+    testWidgets('from a work the library records no author for',
+        (tester) async {
+      const title = "Luther's Small Catechism";
+      await tester.runAsync(
+          () => work(title, null, 2, 'We should fear and love God.'));
+      await show(tester, const ReadScreen());
+      await tester.enterText(find.byType(TextField), 'small catechism');
+      await tester.pump();
+      await tester.longPress(find.text(title));
+      await settle(tester);
+      expect(find.text('Search within Martin Luther'), findsOneWidget);
+      await tester.tap(find.text('Works by Martin Luther'));
+      await settle(tester);
+      expect(tester.widget<AuthorScreen>(find.byType(AuthorScreen)).author,
+          'Martin Luther');
+    });
+
+    testWidgets('from a passage of one', (tester) async {
+      const title = "Luther's Small Catechism";
+      await tester.runAsync(
+          () => work(title, null, 2, 'We should fear and love God.'));
+      await show(tester, ContentDetailScreen(contentId: idOf(title) * 10));
+      await tester.tap(find.text('Works by Martin Luther'));
+      await settle(tester);
+      expect(tester.widget<AuthorScreen>(find.byType(AuthorScreen)).author,
+          'Martin Luther');
+    });
+
     testWidgets('from a pack\'s page, over their works', (tester) async {
       final pack = packs.manifest!.collections
           .firstWhere((c) => c.id == 'tradition-holiness');

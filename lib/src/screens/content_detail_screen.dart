@@ -6,6 +6,7 @@ import '../reader/passage_reader.dart';
 import '../services/database_service.dart';
 import '../services/bookmark_service.dart';
 import '../services/search/library_author.dart';
+import '../services/search/library_scope.dart';
 import '../theme/floating_controls.dart';
 import 'author_screen.dart';
 import 'source_reader_screen.dart';
@@ -222,7 +223,9 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                   content['source_title'] as String?),
             ),
           ],
-          if (LibraryAuthor.pageName(content['source_author'] as String?)
+          if (LibraryAuthor.pageName(LibraryScope.writerOf(
+                  content['source_id'] as int?,
+                  content['source_author'] as String?))
               case final author?) ...[
             const SizedBox(height: 8),
             _WayOut(

@@ -141,7 +141,8 @@ struct ContentDetailView: View {
                     }
                     .quietListRow()
                 }
-                if let author = LibraryAuthor.pageName(unit.sourceAuthor) {
+                if let author = LibraryAuthor.pageName(LibraryScope.writer(of: unit.sourceId,
+                                                                      creditedTo: unit.sourceAuthor)) {
                     NavigationLink(value: ReadingRoute.author(author)) {
                         Label("Works by \(author)", systemImage: "person")
                             .foregroundStyle(palette.text)

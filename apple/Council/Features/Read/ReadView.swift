@@ -267,7 +267,7 @@ struct ReadView: View {
             pinButton(source.id, isPinned: isPinned)
             starButton(source.id, isStarred: isStarred)
             OpenInNewWindowButton(route: .source(id: source.id, title: source.title))
-            if let router, let author = LibraryAuthor.pageName(source.author) {
+            if let router, let author = LibraryAuthor.pageName(LibraryScope.writer(source)) {
                 Button("Works by \(author)", systemImage: "person") {
                     router.openInLibrary(.author(author))
                 }
@@ -283,7 +283,7 @@ struct ReadView: View {
     private func scopeButtons(_ source: ShelfSource) -> some View {
         if let router {
             let work = LibraryScope.work(source)
-            let author = work.author.flatMap { LibraryScope.author($0, in: sources ?? []) }
+            let author = LibraryScope.writer(source).flatMap { LibraryScope.author($0, in: sources ?? []) }
             Divider()
             Button("Search Within This Work", systemImage: "text.magnifyingglass") {
                 router.search(within: work)

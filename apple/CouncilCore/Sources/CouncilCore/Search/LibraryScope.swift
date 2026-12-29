@@ -117,13 +117,13 @@ public struct LibraryScope: Sendable, Hashable, Identifiable {
     /// Whose works `source` is among: the author it is credited to, or for a
     /// work with none recorded, who `uncredited` says wrote it. Nil for
     /// neither.
-    static func writer(_ source: ShelfSource) -> String? {
+    public static func writer(_ source: ShelfSource) -> String? {
         writer(of: source.id, creditedTo: source.author)
     }
 
     /// `writer(_:)`, for a work's id and the author it is credited to. A
     /// catalogue from before ids were recorded has none.
-    static func writer(of id: Int?, creditedTo author: String?) -> String? {
+    public static func writer(of id: Int?, creditedTo author: String?) -> String? {
         DartText.trimmed(author ?? "").isEmpty ? id.flatMap { uncredited[$0] } : authorName(author)
     }
 

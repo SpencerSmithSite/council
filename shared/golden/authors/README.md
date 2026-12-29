@@ -8,7 +8,8 @@ the same answers so that both apps list the same authors with the same works.
 - `catalogue.json`: **input.** A small catalogue in the shape of
   `assets/pack_catalogue.json`, written by hand. Its works are arranged to make
   the awkward cases and are not a record of what the library holds.
-- `authors.json`: the cases. `result` is **generated**; everything else is input.
+- `authors.json`: the cases. Each `result` and the `comment` at the top are
+  **generated**; everything else is input.
 
 | Kind | Input | Result |
 |---|---|---|

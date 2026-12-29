@@ -413,9 +413,10 @@ class ReadScreenState extends State<ReadScreen> {
   /// work or its author.
   Future<void> _offerScopes(Map<String, dynamic> source) async {
     final work = LibraryScope.work(source);
-    final author = work.author == null
+    final writer = LibraryScope.writer(source);
+    final author = writer == null
         ? null
-        : LibraryScope.forAuthor(work.author!, _sources ?? const []);
+        : LibraryScope.forAuthor(writer, _sources ?? const []);
     final onAsk = widget.onAskWithin;
     final choice = await showModalBottomSheet<(LibraryScope, bool)>(
       context: context,
@@ -433,7 +434,7 @@ class ReadScreenState extends State<ReadScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (LibraryAuthor.pageName(work.author) case final name?)
+              if (LibraryAuthor.pageName(writer) case final name?)
                 ListTile(
                   leading: Icon(AppIcons.scopeAuthor),
                   title: Text('Works by $name'),
