@@ -31,8 +31,11 @@ own to decide whether to unpack a fresh copy; it moves only when the bundled
 file changes, which means only with a release. The corpus **build** numbers
 that appear in prose below (v15, v16, v17) count rebuilds of the content and
 have never been the same sequence. `idSpace` is **5**, which is what actually
-decides whether published packs install into an app already in the field — see
-*Id space 2* below for why it moved when no id did.*
+decides whether published packs install into an app already in the field. It
+moved to 5 because corpus-v24 corrects the text of published works in place and
+moves one to Clement of Alexandria's pack; `DatabaseService.idSpace` gives the
+reason for each space, and *Id space 2* below tells how a space can move when no
+id does.*
 
 ---
 
