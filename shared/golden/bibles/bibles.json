@@ -2036,6 +2036,631 @@
    }
   },
   {
+   "query": "What is the Geneva Bible?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Geneva",
+     "Bible"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Who translated the Geneva Bible?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "translated",
+     "Geneva",
+     "Bible"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Tell me about the 1599 Geneva Bible.",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "1599",
+     "Geneva",
+     "Bible"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What is the history of the Douay-Rheims?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "history",
+     "Douay",
+     "Rheims"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Is the Geneva Bible better than the King James?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Geneva",
+     "Bible",
+     "better",
+     "King",
+     "James"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What is the Geneva Bible's view of grace?",
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "view",
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What is the King James word for love?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "word",
+     "love"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What does the Geneva Bible say about grace?",
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Is grace in the Geneva Bible?",
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What is the Geneva Bible, and what does the King James say about grace?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "Geneva",
+     "Bible",
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What is the Geneva Bible, and is grace in the King James?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "Geneva",
+     "Bible",
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Who translated the Geneva Bible, and what does it say about grace?",
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "translated",
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "How is the Geneva Bible different from the King James?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Geneva",
+     "Bible",
+     "different",
+     "King",
+     "James"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What is the Geneva Bible saying about grace?",
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "saying",
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What is the King James definition of charity?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "definition",
+     "charity"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What was the King James meaning of charity?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "meaning",
+     "charity"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What is the King James translation of charity?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "charity"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What are the King James passages on divorce?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "passages",
+     "divorce"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Is the King James clear on divorce?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "clear",
+     "divorce"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Tell me about the King James passages on divorce",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "passages",
+     "divorce"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What are the Geneva Bible and King James passages on divorce?",
+   "expected": {
+    "bibles": [
+     1804,
+     970
+    ],
+    "sourceIds": [
+     970,
+     1804
+    ],
+    "words": [
+     "passages",
+     "divorce"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Is the Geneva Bible better than the King James on divorce?",
+   "expected": {
+    "bibles": [
+     1804,
+     970
+    ],
+    "sourceIds": [
+     970,
+     1804
+    ],
+    "words": [
+     "better",
+     "divorce"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What is the Geneva Bible, and what does the King James teach about grace?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "Geneva",
+     "Bible",
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What is the Geneva Bible and what does the King James teach about grace?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "Geneva",
+     "Bible",
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Who translated the Geneva Bible? Explain grace from the King James.",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "translated",
+     "Geneva",
+     "Bible",
+     "Explain",
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Who translated the Geneva Bible, and what does it teach about grace?",
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "translated",
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "When was the King James first printed?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "King",
+     "James",
+     "first",
+     "printed"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Are the Geneva Bible and the King James the same?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Geneva",
+     "Bible",
+     "King",
+     "James",
+     "same"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What is justification, but not from the King James?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "justification"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What is grace and not from the King James",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What is grace? Not from the King James.",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Why is Enoch not in the King James Version?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "Enoch"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What books are not in the King James?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "books"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Explain grace without using the King James",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Explain",
+     "grace",
+     "using"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What do the Fathers say about grace, not the King James?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Fathers",
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Explain grace, not from the King James",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Explain",
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Romans 3:28, not the King James",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Is Noah not in the King James Version?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "Noah"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Why not the King James?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "King",
+     "James"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
    "query": "What does the Geneva Bible say in Romans 3:99?",
    "within": null,
    "expected": {
@@ -3653,6 +4278,11 @@
     "reference": "Isaiah 7:14",
     "verses": "14. Therefore the Lord himself shall give you a sign; behold, a virgin shall conceive in the womb, and shall bring forth a son, and thou shalt call his name Emmanuel."
    }
+  },
+  {
+   "question": "What does Romans 3:28 mean?",
+   "within": 1103,
+   "expected": null
   },
   {
    "question": "What does the KJV say in Romans 3:28?",

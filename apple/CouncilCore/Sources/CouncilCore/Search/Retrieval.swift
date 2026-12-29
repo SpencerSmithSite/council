@@ -436,8 +436,9 @@ public actor Retrieval {
     /// A scope the question names holds for every ranking alike, so that
     /// "what did Augustine say about baptism?" is answered from Augustine. The
     /// whole library answers only when none of them finds anything in it, and
-    /// never in place of an author the question named whose works are on the
-    /// device: then nothing found is the answer (`authorsAnswering`).
+    /// never in place of an author or a Bible the question named that is on the
+    /// device: then nothing found is the answer (`authorsAnswering`,
+    /// `biblesAnswering`).
     public func retrieve(_ query: String, limit: Int = 5, within: LibraryScope? = nil) async throws -> RAGRetrieval {
         // When a question names an author, work or tradition, that is a
         // constraint rather than another term to match. Without this, "what
@@ -508,10 +509,11 @@ public actor Retrieval {
         // tradition none of whose works is on the device, say. Not so a chosen
         // one: an empty answer from Calvin is the honest one when the reader
         // asked for only Calvin, and as honest when they asked it by naming
-        // him.
+        // him, or a Bible (Captain, 2026-12-25).
         let authorAnswers = try await holdsUnits(within == nil ? scope.authorSourceIds : [])
         if isScoped, within == nil, !authorAnswers,
-           ftsResults.isEmpty, tagResults.isEmpty, semanticUnits.isEmpty {
+           ftsResults.isEmpty, tagResults.isEmpty, semanticUnits.isEmpty,
+           try await bibles(among: scope.sourceIds).isEmpty {
             let unscoped = try await lexicalSearch(query, limit: limit * 2)
             lexicalCalls += unscoped.calls
             ftsResults = unscoped.rows
@@ -655,6 +657,36 @@ public actor Retrieval {
     public func authorsAnswering(_ query: String) async throws -> [String] {
         let named = try await recogniser().recognise(query)
         return try await holdsUnits(named.authorSourceIds) ? named.authors : []
+    }
+
+    /// The Bibles a question asks that are on the device, as a sentence names
+    /// them ("the Darby Translation"). It is answered from them in the same way.
+    public func biblesAnswering(_ query: String) async throws -> [String] {
+        try await bibles(among: recogniser().recognise(query).sourceIds)
+    }
+
+    private static let bibleTitle = "The Holy Bible: "
+    /// Brenton's, which is a Bible though its title doesn't begin as theirs do.
+    private static let septuagint = "The Septuagint"
+
+    private nonisolated func bibles(among sourceIds: [Int]) async throws -> [String] {
+        if sourceIds.isEmpty { return [] }
+        let titles = try await database.read { db in
+            try String.fetchAll(db, sql: """
+                SELECT title FROM sources WHERE id IN (\(Self.marks(sourceIds.count)))
+                AND (substr(title, 1, \(Self.bibleTitle.count)) = '\(Self.bibleTitle)'
+                    OR substr(title, 1, \(Self.septuagint.count)) = '\(Self.septuagint)')
+                AND EXISTS (SELECT 1 FROM content_units WHERE source_id = sources.id)
+                ORDER BY id
+                """, arguments: StatementArguments(sourceIds))
+        }
+        return titles.map { title in
+            if title.hasPrefix(Self.septuagint) { return "the \(title.dropFirst(4))" }
+            let name = String(title.dropFirst(Self.bibleTitle.count))
+            // "Young's Literal Translation" has its article already.
+            let first = name.prefix(while: { $0 != " " })
+            return first.hasSuffix("'s") || first.hasSuffix("\u{2019}s") ? name : "the \(name)"
+        }
     }
 
     /// Whether any of `sourceIds` has text on the device, whatever it says.
@@ -898,8 +930,9 @@ public actor Retrieval {
     }
 
     /// `reference`, which the reader typed in `question`, in the Bible it names or
-    /// the one chosen with `within`, or else in the King James. Nil when the
-    /// question names a Bible on the device that hasn't got it.
+    /// the one chosen with `within`, or else in the King James. Nil when that is
+    /// a Bible on the device that hasn't got it. Works without a Bible are asked
+    /// about the King James's words.
     public func passageToPin(_ reference: ScriptureReference, from question: String,
                              within: LibraryScope? = nil) async throws -> ScripturePassage? {
         let named = try await recogniser().recognise(question).bibles
@@ -908,6 +941,7 @@ public actor Retrieval {
         for slug in bibles.filter({ !VerseNumbers.greekNumbered.contains($0) }) + bibles.filter(VerseNumbers.greekNumbered.contains) {
             if let passage = try await scripturePassage(reference, in: slug) { return passage }
         }
+        if named.isEmpty, within != nil, !bibles.isEmpty { return nil }
         return try await onDevice(named, within: within).isEmpty ? scripturePassage(reference) : nil
     }
 

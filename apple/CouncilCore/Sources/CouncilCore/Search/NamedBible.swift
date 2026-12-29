@@ -409,6 +409,126 @@ struct NamedBible: Sendable {
         return isIn || question.cites && (hasThe || isOwner) && Self.following.contains(next)
     }
 
+    /// What is done to a Bible: "Who translated the Geneva Bible?"
+    private static let madeOf: Set<String> = [
+        "commissioned", "made", "printed", "produced", "published", "translated",
+        "wrote",
+    ]
+
+    /// What asks after a Bible where `told` or nothing follows its name: "What
+    /// is the Geneva Bible?", but not "What is the King James definition of
+    /// charity?"
+    private static let asked: Set<String> = ["about", "are", "is", "was", "were"]
+
+    /// What is told of a Bible: "Is the Geneva Bible older than…", but not "Is
+    /// the King James clear on divorce?"
+    private static let told: Set<String> = madeOf.union([
+        "a", "accurate", "an", "and", "based", "better", "different", "first",
+        "known", "newer", "older", "or", "reliable", "still", "the", "used",
+        "worse", "written",
+    ])
+
+    /// What a Bible has of its own, beside its words: "the history of the
+    /// Douay-Rheims".
+    private static let historyOf: Set<String> = [
+        "age", "author", "authors", "background", "date", "history", "making",
+        "origin", "origins", "publication", "story", "translation", "translator",
+        "translators",
+    ]
+
+    /// What after its name asks for its words: "what is the King James word for
+    /// love?".
+    private static let wordsOf: Set<String> = following.union([
+        "account", "teaching", "text", "verse", "verses", "view", "word", "words",
+    ])
+
+    /// Of `spans`, where `question` names Bibles, those that it is about and
+    /// asks for nothing they say: "What is the Geneva Bible?", "Who translated
+    /// the Douay-Rheims?". They are answered from what others say of them. One
+    /// it asks as well is not among them: "What is the Geneva Bible, and what
+    /// does the King James say about grace?"
+    static func askedAbout(_ question: TypedQuestion, _ spans: [Range<Int>]) -> Set<Range<Int>> {
+        if question.cites { return [] }
+        func word(_ at: Int) -> String { question.word(at) }
+        // "Who translated the Geneva Bible, and what does it teach about grace?"
+        for (at, said) in question.words.enumerated() {
+            if rendering.contains(said) && !spans.contains(where: { $0.upperBound == at }) { return [] }
+            if said == "does" && word(at + 1) == "it" { return [] }
+        }
+        func isLast(_ span: Range<Int>) -> Bool {
+            span.upperBound >= question.words.count || question.breaks.contains(span.upperBound)
+        }
+        func isAsking(_ span: Range<Int>) -> Bool {
+            !EntityRecogniser.isPlain(word(span.upperBound - 1))
+                || !isLast(span) && wordsOf.contains(word(span.upperBound))
+        }
+        func isTold(_ span: Range<Int>) -> Bool {
+            !isAsking(span) && (isLast(span) || told.contains(word(span.upperBound)))
+        }
+        func link(_ span: Range<Int>) -> Int {
+            word(span.lowerBound - 1) == "the" ? span.lowerBound - 2 : span.lowerBound - 1
+        }
+        func isAbout(_ span: Range<Int>) -> Bool {
+            let at = link(span)
+            if asked.contains(word(at)) { return isTold(span) }
+            return !isAsking(span)
+                && (madeOf.contains(word(at)) || word(at) == "of" && historyOf.contains(word(at - 1)))
+        }
+
+        var about: Set<Range<Int>> = []
+        // One and those set beside it are asked about together, or not at all:
+        // "Is the Geneva Bible better than the King James?"
+        var together: [Range<Int>] = []
+        var isTogether = false
+        let beside: Set<String> = ["than", "versus", "vs", "with"]
+        let inOrder = spans.sorted {
+            $0.lowerBound != $1.lowerBound ? $0.lowerBound < $1.lowerBound : $0.upperBound > $1.upperBound
+        }
+        for span in inOrder {
+            // The same name again, by the title and by the credits.
+            if let last = together.last, span.lowerBound < last.upperBound {
+                together.append(span)
+                continue
+            }
+            let at = link(span)
+            let isJoined = word(at) == "and" || word(at) == "or"
+            let isCompared = beside.contains(word(at))
+                || word(at) == "from" && word(at - 1) == "different"
+                || word(at) == "to" && word(at - 1) != "according"
+            if let last = together.last, isJoined || isCompared,
+               !question.breaks.contains(where: { $0 >= last.upperBound && $0 <= span.lowerBound }) {
+                together.append(span)
+                isTogether = isTogether && (isJoined ? isTold(span) : !isAsking(span))
+            } else {
+                if isTogether { about.formUnion(together) }
+                together = [span]
+                isTogether = isAbout(span)
+            }
+        }
+        if isTogether { about.formUnion(together) }
+        return about
+    }
+
+    /// Whether "not" before the Bible at `span` asks after it rather than leaving
+    /// it out: "Is Noah not in the King James?" and "Why not the King James?", but
+    /// not "Explain grace, not from the King James".
+    static func isAskedAfter(_ question: TypedQuestion, _ span: Range<Int>) -> Bool {
+        func word(_ at: Int) -> String { question.word(at) }
+        var not = span.lowerBound - 1
+        if word(not) == "the" { not -= 1 }
+        if word(not) == "not", word(not - 1) == "why" { return true }
+        if word(not) == "from" || word(not) == "in" { not -= 1 }
+        // "What is grace, but not from the King James?"
+        if word(not) != "not" || word(not - 1) == "and" || word(not - 1) == "but" { return false }
+        let asking: Set<String> = ["are", "is", "was", "were", "why"]
+        var at = not
+        while at > 0, !question.breaks.contains(at) {
+            if asking.contains(word(at - 1)) { return true }
+            at -= 1
+        }
+        return false
+    }
+
     /// Whether the Septuagint at `at` is what a passage of the New Testament is
     /// said to quote, and isn't asked for its own words: "Does Hebrews 1:6 quote
     /// Deuteronomy 32:43 from the Septuagint?", but not "What does the
