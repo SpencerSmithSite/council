@@ -67,6 +67,8 @@ public enum HybridRanker {
         proximityWeight: Double = 0.5,
         limit: Int? = nil
     ) -> [Int] {
+        if let limit, limit <= 0 { return [] }
+
         var scores: [Int: Double] = [:]
 
         func accumulate(_ ranking: [Int], _ weight: Double) {
