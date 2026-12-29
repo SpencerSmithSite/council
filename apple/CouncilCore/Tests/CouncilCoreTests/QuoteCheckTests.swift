@@ -74,6 +74,16 @@ struct QuoteCheckTests {
         #expect(QuoteCheck.match("grace alone", "by grace alone we").kind == .exact)
     }
 
+    @Test func matchingOnlyTheCheckedPrefixIsPartial() {
+        let prefix = Array(repeating: "word", count: QuoteCheck.maxWords).joined(separator: " ")
+        #expect(QuoteCheck.match(prefix, prefix).kind == .exact)
+        #expect(QuoteCheck.match(prefix + " missing ending", prefix).kind == .partial)
+    }
+
+    @Test func fourWordsCanBeNearWithOneMissing() {
+        #expect(QuoteCheck.match("thy kingdom come today", "thy kingdom come").kind == .near)
+    }
+
     @Test func nothingToMatch() {
         #expect(QuoteCheck.match("", Self.athanasius) == .nothing)
         #expect(QuoteCheck.match("made man", "") == .nothing)
@@ -174,9 +184,9 @@ struct QuoteCheckTests {
         #expect(partial.attributionNote(nil) == nil)
         #expect(partial.alsoNote == "Also in 1 other work.")
         let none = QuoteVerdict(kind: .none, quote: "x y")
-        #expect(none.headline() == "Not in your library")
-        #expect(none.headline(within: "John Owen") == "Not in John Owen")
-        #expect(none.explanation(within: "John Owen") == "Nothing in John Owen has these words.")
+        #expect(none.headline() == "No match found")
+        #expect(none.headline(within: "John Owen") == "No match found")
+        #expect(none.explanation(within: "John Owen") == "The search did not find these words in John Owen.")
         #expect(none.alsoNote == nil)
         #expect(none.attributionNote("John Calvin") == nil)
     }
