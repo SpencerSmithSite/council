@@ -24,14 +24,10 @@ public struct WidgetMirror: Codable, Sendable, Hashable {
     /// Spurgeon's devotionals, the quotes' works), so a tap goes to the
     /// reader only where there is something to read.
     public var installedSources: Set<Int>
-    /// The plans' works that aren't installed, to tell one of those from one
-    /// the widgets haven't been told of yet. Nil in a mirror written before
-    /// this was kept.
-    public var missingSources: Set<Int>?
 
     public init(accent: String? = nil, catechismChoice: String? = nil, devotionalChoice: String? = nil,
                 sectionTitles: [Int: [String]] = [:], sectionIDs: [Int: [Int]] = [:], continueReading: ContinueReading? = nil,
-                installedSources: Set<Int> = [], missingSources: Set<Int>? = nil) {
+                installedSources: Set<Int> = []) {
         self.accent = accent
         self.catechismChoice = catechismChoice
         self.devotionalChoice = devotionalChoice
@@ -39,7 +35,6 @@ public struct WidgetMirror: Codable, Sendable, Hashable {
         self.sectionIDs = sectionIDs
         self.continueReading = continueReading
         self.installedSources = installedSources
-        self.missingSources = missingSources
     }
 
     /// The work last open, and where.

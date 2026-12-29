@@ -233,14 +233,14 @@ import Testing
     /// The week's reminders as the app set them at 6:00 for `time`, and one
     /// that isn't the plans', then `after` as a widget's mark left the plans.
     private func marked(_ before: [ReadingPlan], _ after: [ReadingPlan], sections: [Int: [SectionHeader]]? = nil,
-                        missing: Set<Int> = [], delivered: Set<String> = []) async -> FakeReminderCentre {
+                        delivered: Set<String> = []) async -> FakeReminderCentre {
         let works = [970: genesis, 971: psalms]
         let centre = FakeReminderCentre(pending: ["something-else"], delivered: delivered)
         for reminder in ReadingReminderSchedule.reminders(plans: before, sections: works, minutes: 21 * 60 + 15,
                                                           now: at(6), calendar: calendar) {
             await centre.add(reminder)
         }
-        await ReadingReminderScheduler.correct(plans: after, sections: sections ?? works, missing: missing,
+        await ReadingReminderScheduler.correct(plans: after, sections: sections ?? works,
                                                now: at(9), calendar: calendar, in: centre)
         #expect(centre.pending.contains("something-else"))
         return centre
@@ -300,9 +300,38 @@ import Testing
         let marks = ([bible(), psalter()], [bible(done: 2, lastDone: at(9)), psalter()])
         let untold = await marked(marks.0, marks.1, sections: [970: genesis])
         #expect(bodies(untold) == Dictionary(uniqueKeysWithValues: (13...19).map { ($0, "Genesis 4–6 and Psalms 1–5") }))
-        // Known not to be installed, it is left out, as the app leaves it out.
-        let gone = await marked(marks.0, marks.1, sections: [970: genesis], missing: [971])
-        #expect(bodies(gone) == Dictionary(uniqueKeysWithValues: (14...19).map { ($0, "Today: Genesis 7–9") }))
+    }
+
+    /// The app sets no reminder of a plan whose work isn't installed, so a
+    /// reminder that doesn't name it isn't given it.
+    @Test func aPlanTheAppLeftOutStaysOut() async {
+        let centre = await marked([bible()], [bible(done: 2, lastDone: at(9)), psalter()])
+        #expect(bodies(centre) == Dictionary(uniqueKeysWithValues: (14...19).map { ($0, "Today: Genesis 7–9") }))
+    }
+
+    /// The app sets the reminders first and writes down what each work holds
+    /// after, so a work just installed may not be known to the widgets yet.
+    @Test func aPlanWhoseWorkHasJustBeenInstalledKeepsItsReminder() async {
+        let centre = await marked([psalter()], [bible(done: 2, lastDone: at(9)), psalter()],
+                                  sections: [970: genesis])
+        #expect(bodies(centre) == Dictionary(uniqueKeysWithValues: (13...19).map { ($0, "Today: Psalms 1–5") }))
+    }
+
+    @Test func aReminderSaysWhichPlansItNames() throws {
+        let works = [970: genesis, 971: psalms]
+        let one = try #require(ReadingReminderSchedule.reminders(
+            plans: [bible()], sections: works, minutes: 420, now: at(6), calendar: calendar).first)
+        let info = ReadingReminderScheduler.userInfo(of: one)
+        #expect(ReadingReminderScheduler.planIDs(from: info) == one.planIDs)
+        #expect(ReadingReminderScheduler.opening(from: info) == one.opening)
+        let several = try #require(ReadingReminderSchedule.reminders(
+            plans: [bible(), psalter()], sections: works, minutes: 420, now: at(6), calendar: calendar).first)
+        let both = ReadingReminderScheduler.userInfo(of: several)
+        #expect(ReadingReminderScheduler.planIDs(from: both) == [bible().id, psalter().id])
+        #expect(ReadingReminderScheduler.opening(from: both) == nil)
+        // As set before they said: one plan's portion does, several plans' didn't.
+        #expect(ReadingReminderScheduler.planIDs(from: [ReadingReminderScheduler.planKey: "1"]) == ["1"])
+        #expect(ReadingReminderScheduler.planIDs(from: [:]) == nil)
     }
 
     @Test func theWidgetsMirrorNamesAWorksSections() {
@@ -342,8 +371,8 @@ private final class FakeReminderCentre: ReminderCentre, @unchecked Sendable {
         self.delivered = delivered
     }
 
-    func pendingRequests() async -> [(identifier: String, fireDate: DateComponents?)] {
-        waiting.map { ($0.key, $0.value?.fireDate) }
+    func pendingRequests() async -> [(identifier: String, fireDate: DateComponents?, planIDs: [String]?)] {
+        waiting.map { ($0.key, $0.value?.fireDate, $0.value?.planIDs) }
     }
     func deliveredIdentifiers() async -> [String] { Array(delivered) }
     func removePending(_ identifiers: [String]) {
