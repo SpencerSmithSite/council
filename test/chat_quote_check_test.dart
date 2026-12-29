@@ -197,6 +197,11 @@ void main() {
     await tester.pump();
     await tester.tap(find.byIcon(AppIcons.send));
     await settle(tester);
+    // The search takes as long as the computer it is on, and closing a stream
+    // nobody listens to never ends.
+    for (var round = 0; round < 60 && !tokens.hasListener; round++) {
+      await settle(tester);
+    }
     tokens.add('It is from the Confessions [1].');
     await tokens.close();
     await settle(tester);

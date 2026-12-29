@@ -473,11 +473,24 @@ class _Bible {
             _following.contains(words[end]);
   }
 
-  /// What is done to a Bible, or thought of it: "Who translated the Geneva
-  /// Bible?"
+  /// What is done to a Bible: "Who translated the Geneva Bible?"
   static const _madeOf = {
-    'about', 'are', 'commissioned', 'is', 'made', 'printed', 'produced',
-    'published', 'translated', 'was', 'were', 'wrote', //
+    'commissioned', 'made', 'printed', 'produced', 'published', 'translated',
+    'wrote', //
+  };
+
+  /// What asks after a Bible where [_told] or nothing follows its name: "What
+  /// is the Geneva Bible?", but not "What is the King James definition of
+  /// charity?"
+  static const _asked = {'about', 'are', 'is', 'was', 'were'};
+
+  /// What is told of a Bible: "Is the Geneva Bible older than…", but not "Is
+  /// the King James clear on divorce?"
+  static const _told = {
+    ..._madeOf,
+    'a', 'accurate', 'an', 'and', 'based', 'better', 'different', 'first',
+    'known', 'newer', 'older', 'or', 'reliable', 'still', 'the', 'used',
+    'worse', 'written', //
   };
 
   /// What a Bible has of its own, beside its words: "the history of the
@@ -502,39 +515,70 @@ class _Bible {
   /// asks as well is not among them: "What is the Geneva Bible, and what does
   /// the King James say about grace?"
   static Set<_Span> askedAbout(_Typed question, List<_Span> spans) {
-    final word = question.word;
-    bool isAsking(_Span span) =>
-        !EntityRecogniser._isPlain(word(span.end - 1)) ||
-        !question.breaks.contains(span.end) &&
-            _wordsOf.contains(word(span.end));
-    int link(_Span span) =>
-        word(span.start - 1) == 'the' ? span.start - 2 : span.start - 1;
     if (question.cites) return const {};
-    // "Who translated the Geneva Bible, and what does it say about grace?"
+    final word = question.word;
+    // "Who translated the Geneva Bible, and what does it teach about grace?"
     for (final (at, said) in question.words.indexed) {
-      if (_rendering.contains(said) && !spans.any((span) => span.end == at)) {
+      if (_rendering.contains(said) && !spans.any((span) => span.end == at) ||
+          said == 'does' && word(at + 1) == 'it') {
         return const {};
       }
     }
-    final about = {
-      for (final span in spans)
-        if (!isAsking(span) &&
-            (_madeOf.contains(word(link(span))) ||
-                word(link(span)) == 'of' &&
-                    _historyOf.contains(word(link(span) - 1))))
-          span,
-    };
-    if (about.isEmpty) return const {};
-    return {
-      ...about,
-      // "Is the Geneva Bible better than the King James?" is about both.
-      for (final span in spans)
-        if (!isAsking(span) &&
-            !const {'in', 'per', 'using', 'via'}.contains(word(link(span))) &&
-            !(word(link(span)) == 'to' &&
-                word(link(span) - 1) == 'according'))
-          span,
-    };
+    bool isLast(_Span span) =>
+        span.end >= question.words.length ||
+        question.breaks.contains(span.end);
+    bool isAsking(_Span span) =>
+        !EntityRecogniser._isPlain(word(span.end - 1)) ||
+        !isLast(span) && _wordsOf.contains(word(span.end));
+    bool isTold(_Span span) =>
+        !isAsking(span) && (isLast(span) || _told.contains(word(span.end)));
+    int link(_Span span) =>
+        word(span.start - 1) == 'the' ? span.start - 2 : span.start - 1;
+    bool isAbout(_Span span) {
+      final at = link(span);
+      return _asked.contains(word(at)) && isTold(span) ||
+          !isAsking(span) &&
+              (_madeOf.contains(word(at)) ||
+                  word(at) == 'of' && _historyOf.contains(word(at - 1)));
+    }
+
+    final about = <_Span>{};
+    // One and those set beside it are asked about together, or not at all: "Is
+    // the Geneva Bible better than the King James?"
+    var together = <_Span>[];
+    var isTogether = false;
+    void close() {
+      if (isTogether) about.addAll(together);
+    }
+
+    final inOrder = [...spans]..sort((a, b) =>
+        a.start != b.start ? a.start - b.start : b.end - a.end);
+    for (final span in inOrder) {
+      // The same name again, by the title and by the credits.
+      if (together.isNotEmpty && span.start < together.last.end) {
+        together.add(span);
+        continue;
+      }
+      final at = link(span);
+      final isJoined = const {'and', 'or'}.contains(word(at));
+      final isBeside = together.isNotEmpty &&
+          !question.breaks.any((stop) =>
+              stop >= together.last.end && stop <= span.start) &&
+          (isJoined ||
+              const {'than', 'versus', 'vs', 'with'}.contains(word(at)) ||
+              word(at) == 'from' && word(at - 1) == 'different' ||
+              word(at) == 'to' && word(at - 1) != 'according');
+      if (isBeside) {
+        together.add(span);
+        isTogether &= isJoined ? isTold(span) : !isAsking(span);
+      } else {
+        close();
+        together = [span];
+        isTogether = isAbout(span);
+      }
+    }
+    close();
+    return about;
   }
 
   /// Whether "not" before the Bible at [span] asks after it rather than leaving
@@ -546,10 +590,16 @@ class _Bible {
     if (word(not) == 'the') not--;
     if (word(not) == 'not' && word(not - 1) == 'why') return true;
     if (const {'from', 'in'}.contains(word(not))) not--;
-    return word(not) == 'not' &&
-        !question.breaks.contains(not) &&
-        const {'are', 'is', 'was', 'were', 'why'}
-            .any(question.words.take(not).contains);
+    // "What is grace, but not from the King James?"
+    if (word(not) != 'not' || const {'and', 'but'}.contains(word(not - 1))) {
+      return false;
+    }
+    for (var at = not; at > 0 && !question.breaks.contains(at); at--) {
+      if (const {'are', 'is', 'was', 'were', 'why'}.contains(word(at - 1))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /// Whether the Septuagint at [at] is what a passage of the New Testament is
