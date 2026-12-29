@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_corpus  # noqa: E402
 import build_packs  # noqa: E402
 import correct_in_place  # noqa: E402
+import export_catalogue  # noqa: E402
 import gutenberg_structure  # noqa: E402
 import ingest_adventist_holiness  # noqa: E402
 import ingest_archive  # noqa: E402
@@ -49,6 +50,31 @@ SIN = ("How many things are necessary for thee to know? Three: the first, how gr
        "my sins and miseries are.")
 THANKS = ("Whence knowest thou thy misery? Out of the law of God, which Christ "
           "teaches us briefly in the Gospel.")
+
+
+class CatalogueExcerptTests(unittest.TestCase):
+    credits = (
+        "A sermon for the morning service\n"
+        "Presented at the parish church\n"
+        "Printed at the request of friends"
+    )
+
+    def test_skips_multiline_display_matter_before_quoting_the_work(self):
+        passage = (
+            "We remember these words because they teach us how to comfort our "
+            "neighbours when they have lost heart."
+        )
+        self.assertEqual(export_catalogue.excerpt([self.credits, passage]), passage)
+        self.assertIsNone(export_catalogue.excerpt([self.credits]))
+
+    def test_can_quote_verse_when_no_prose_paragraph_qualifies(self):
+        lines = [
+            "I walked beside the evening stream,",
+            "And listened to the fading light.",
+            "The reeds bent low against the shore,",
+            "Then rose again to greet the night.",
+        ]
+        self.assertEqual(export_catalogue.excerpt(["\n".join(lines)]), " ".join(lines))
 
 
 def ccel_export(title, creator, passage):

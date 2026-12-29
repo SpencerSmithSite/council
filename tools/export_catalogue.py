@@ -167,8 +167,7 @@ def excerpt(units):
     paragraph-wise pass finds no prose in the whole book and the card is left
     blank. Read whole, the unit is continuous text like anything else.
     """
-    return (_first_prose(_candidates(units), 80)
-            or _first_prose((re.sub(r"\s+", " ", u).strip() for u in units), 60))
+    return _first_prose(_candidates(units), 80) or _first_prose(units, 60, allow_verse=True)
 
 
 def _candidates(units):
@@ -181,13 +180,16 @@ def _candidates(units):
     for unit in units:
         collapsed = re.sub(r"\s+", " ", unit).strip()
         if len(collapsed) <= EXCERPT_CHARS:
-            yield collapsed
+            yield unit
         else:
             yield from re.split(r"\n\s*\n", unit)
 
 
-def _first_prose(candidates, floor=80):
+def _first_prose(candidates, floor=80, allow_verse=False):
     for paragraph in candidates:
+        preserve_lines = not allow_verse or not re.search(r"[.!?;:]", paragraph)
+        if preserve_lines and is_display_matter(paragraph.strip()):
+            continue
         paragraph = re.sub(r"\s+", " ", paragraph).strip()
         # Section anchors carried over from the source markup — "[Addr-1] The
         # reason of my humbly addressing…" is the author's sentence with an
