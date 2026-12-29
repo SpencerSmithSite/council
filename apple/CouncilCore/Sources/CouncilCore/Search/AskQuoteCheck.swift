@@ -59,7 +59,7 @@ public enum AskQuoteCheck {
               try await retrieval.passageNotFound(question, within: within) == nil else { return nil }
         let rows = try await retrieval.lexicalSearch(query, limit: lookupLimit, within: within).rows
         if try await retrieval.passagesLacking(question, within: within).isEmpty { return rows }
-        let named = try await retrieval.recogniser().recognise(question).bibles
+        let named = try await retrieval.biblesNamed(question)
         let kept = rows.filter { row in
             !EntityRecogniser.isBible(row.sourceTitle) || row.sourceId.map(named.contains) == true
         }

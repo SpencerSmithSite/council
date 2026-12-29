@@ -121,6 +121,7 @@ void main() {
             {
               'unit': id,
               'words': runs(cover.words),
+              'counted': runs(cover.counted),
               'start': cover.start,
               'end': cover.end,
             },
@@ -129,6 +130,10 @@ void main() {
         'own': words.own,
         'all': words.all,
         'names': named.labels,
+        'bibles': await db.biblesAnswering(question),
+        'absent': (await db.passageNotFound(question,
+                within: scope(c['within'])))
+            ?.passages,
         'ask': [
           for (final row in rows)
             {
@@ -147,11 +152,53 @@ void main() {
     });
   }
 
+  test('the letters are the ones the Apple app has', () {
+    // What `QuoteCheck.words` splits a text into, and how it folds them, for
+    // every character there is. The two apps' systems know different ones.
+    final file = File('shared/golden/pasted/letters.json');
+    final isWord = RegExp(r'[\p{L}\p{N}\p{M}]', unicode: true);
+    final small = <List<int>>[], words = <List<int>>[];
+    for (var code = 0; code <= 0x10FFFF; code++) {
+      if (code >= 0xD800 && code <= 0xDFFF) continue;
+      final letter = String.fromCharCode(code);
+      final by = letter.toLowerCase().runes.single - code;
+      if (by != 0) {
+        final last = small.lastOrNull;
+        final step = last == null ? 0 : code - last[1];
+        if (last != null &&
+            last[3] == by &&
+            (last[0] == last[1] ? step <= 2 : step == last[2])) {
+          last
+            ..[1] = code
+            ..[2] = step;
+        } else {
+          small.add([code, code, 1, by]);
+        }
+      }
+      if (isWord.hasMatch(letter)) {
+        if (words.isNotEmpty && words.last[1] == code - 1) {
+          words.last[1] = code;
+        } else {
+          words.add([code, code]);
+        }
+      }
+    }
+    final actual = {'small': small, 'words': words};
+    if (isUpdate) {
+      String lines(List<List<int>> ranges) => ranges.map(jsonEncode).join(',\n  ');
+      file.writeAsStringSync('{\n "small": [\n  ${lines(small)}\n ],\n'
+          ' "words": [\n  ${lines(words)}\n ]\n}\n');
+    } else {
+      expect(actual, jsonDecode(file.readAsStringSync()));
+    }
+  });
+
   test('the passages of a question are found as the whole library is searched',
       () async {
     // `chosen` compares every passage of the fixture. Ask compares only those
     // that hold one of the probes, and has to come to the same ones.
-    for (final c in all('cases').where((c) => c['within'] == null)) {
+    for (final c in all('cases').where((c) =>
+        c['within'] == null && c['expected']['absent'] == null)) {
       final rows = await db.searchForRAG(c['question'] as String, limit: 6);
       final chosen = (c['expected']['chosen'] as List).cast<int>();
       expect([for (final row in rows) row['id']], containsAll(chosen),

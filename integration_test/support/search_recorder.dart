@@ -182,6 +182,10 @@ class RecordedCall {
     if (sql.startsWith('SELECT 1 FROM content_units WHERE source_id IN')) {
       return 'holdsUnits';
     }
+    // Which of the works a question is kept to are Bibles: the same of a Bible.
+    if (sql.startsWith('SELECT title FROM sources WHERE id IN')) {
+      return 'bibleTitles';
+    }
     return 'other';
   }
 }

@@ -34,6 +34,7 @@ private struct GoldenPasted: Decodable {
         struct Cover: Decodable, Sendable, Equatable {
             let unit: Int
             let words: [[Int]]
+            let counted: [[Int]]
             let start: Int
             let end: Int
         }
@@ -52,6 +53,8 @@ private struct GoldenPasted: Decodable {
             let own: String
             let all: String
             let names: [String]
+            let bibles: [String]
+            let absent: [String]?
             let ask: [Row]
         }
 
@@ -131,7 +134,34 @@ private func runs(_ numbers: [Int]) -> [[Int]] {
     return found
 }
 
+/// Every letter's small one, and what makes a word, as Dart has them
+/// (shared/golden/pasted/letters.json).
+private struct GoldenLetters: Decodable {
+    let small: [[Int]]
+    let words: [[Int]]
+}
+
 @Suite struct PastedTextGoldenTests {
+    @Test func lettersAreDarts() throws {
+        let golden = try JSONDecoder().decode(
+            GoldenLetters.self, from: Data(contentsOf: Repo.golden("pasted/letters.json")))
+        var small: [Int: Int] = [:]
+        for range in golden.small {
+            for code in stride(from: range[0], through: range[1], by: range[2]) { small[code] = code + range[3] }
+        }
+        var words = Set<Int>()
+        for range in golden.words { words.formUnion(range[0]...range[1]) }
+        var differing: [String] = []
+        for code in 0...0x10FFFF {
+            guard let scalar = Unicode.Scalar(UInt32(code)) else { continue }
+            if Int(DartText.lowercased(scalar).value) != small[code] ?? code
+                || QuoteCheck.isWordScalar(scalar) != words.contains(code) {
+                differing.append(String(code, radix: 16))
+            }
+        }
+        #expect(differing.isEmpty, "\(differing.count): \(differing.prefix(40))")
+    }
+
     @Test func thePassageIsTold() async throws {
         let golden = try GoldenPasted.load()
         #expect(!golden.cases.isEmpty)
@@ -146,8 +176,8 @@ private func runs(_ numbers: [Int]) -> [[Int]] {
                 covers.append((id: unit.id, date: dates[unit.source] ?? nil, cover: cover))
             }
             #expect(covers.map {
-                GoldenPasted.Case.Cover(unit: $0.id, words: runs($0.cover.words), start: $0.cover.start,
-                                        end: $0.cover.end)
+                GoldenPasted.Case.Cover(unit: $0.id, words: runs($0.cover.words), counted: runs($0.cover.counted),
+                                        start: $0.cover.start, end: $0.cover.end)
             } == item.expected.covers, "\(item.why)")
 
             let chosen = PastedText.choose(covers)
@@ -171,6 +201,10 @@ private func runs(_ numbers: [Int]) -> [[Int]] {
                 GoldenPasted.Case.Row(unit: $0.id, askedAbout: $0.isAskedAbout, length: $0.content.utf16.count,
                                       head: String(decoding: Array($0.content.utf16.prefix(60)), as: UTF16.self))
             } == item.expected.ask, "\(item.why)")
+            let bibles = try await retrieval.biblesAnswering(item.question)
+            #expect(bibles == item.expected.bibles, "\(item.why)")
+            let absent = try await retrieval.passageNotFound(item.question, within: golden.scope(item.within))
+            #expect(absent?.passages == item.expected.absent, "\(item.why)")
         }
     }
 }

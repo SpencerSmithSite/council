@@ -9,6 +9,10 @@ import Foundation
 public struct PastedCover: Sendable, Hashable {
     /// Which words of the question it holds, by position, ascending.
     public let words: [Int]
+    /// Of those, the ones that say how much of the question it is: each at a
+    /// place of its own in the passage, and in the order they have there. A line
+    /// written out four times isn't a long passage.
+    public let counted: [Int]
     /// From the first of them to the last in the passage, as UTF-16 offsets
     /// into its content.
     public let start: Int
@@ -29,8 +33,8 @@ public struct PastedCover: Sendable, Hashable {
 /// pasted. Ask puts that passage first. What isn't in the library is told by its
 /// quote marks. Without them it can only be guessed at, from how much there is in
 /// one go that neither asks anything nor speaks of the reader, and so whatever is
-/// written there as a name still counts, and so does an author or a Bible however
-/// it is written.
+/// written there as a name still counts, and so does whoever or whatever is named
+/// as such, however it is written.
 public enum PastedText {
     /// The fewest words that are a passage and not a line. A question seldom has
     /// so many in the order that a work has them, unless they were taken from
@@ -62,17 +66,36 @@ public enum PastedText {
     typealias Word = (text: String, start: Int, end: Int)
 
     /// Runs of `runWords` words of `question`, one after the other, as FTS5
-    /// phrases. Evenly spread when there are more than `maxProbes`, and none for
-    /// a question shorter than `minWords`.
+    /// phrases, and none for a question shorter than `minWords`. There are at
+    /// most `maxProbes` different ones, evenly spread. Half of them are kept for
+    /// what is in quote marks, which would be missed among many words of other
+    /// things.
     public static func probes(_ question: String) -> [String] {
-        let words = QuoteCheck.words(in: question).map(\.text)
+        let words = QuoteCheck.words(in: question)
         if words.count < minWords { return [] }
-        let runs = words.count / runWords
-        let count = min(runs, maxProbes)
-        return OrderedSet((0..<count).map { i in
-            let from = i * runs / count * runWords
-            return "\"" + words[from..<(from + runWords)].joined(separator: " ") + "\""
-        }).elements
+        func runs(_ range: Range<Int>) -> [String] {
+            stride(from: range.lowerBound, through: range.upperBound - runWords, by: runWords).map { at in
+                "\"" + words[at..<(at + runWords)].map(\.text).joined(separator: " ") + "\""
+            }
+        }
+        var quoted = OrderedSet<String>()
+        var others = OrderedSet<String>()
+        var from = 0
+        for part in quotedWords(Array(question.utf16), words) {
+            others.insert(contentsOf: runs(from..<max(from, part.lowerBound)))
+            quoted.insert(contentsOf: runs(part.lowerBound..<(part.upperBound + 1)))
+            from = part.upperBound + 1
+        }
+        others.insert(contentsOf: runs(from..<words.count))
+        others.remove(contentsOf: quoted)
+
+        func spread(_ runs: [String], _ most: Int) -> [String] {
+            let count = min(runs.count, most)
+            return (0..<count).map { runs[$0 * runs.count / count] }
+        }
+        let half = maxProbes / 2
+        let first = spread(quoted.elements, half + max(0, half - others.count))
+        return first + spread(others.elements, maxProbes - first.count)
     }
 
     /// The words of `question` that `content` holds in runs of `runWords` or
@@ -118,14 +141,27 @@ public enum PastedText {
         let shift = shifts.min(by: { a, b in a.value == b.value ? a.key < b.key : a.value > b.value })!.key
         var first = Int.max
         var last = Int.min
+        var counted = Set<Int>()
+        // Which word of the question each place in the passage is taken by.
+        var taken: [Int: Int] = [:]
         for i in starts {
+            func distance(_ j: Int) -> Int { abs(j - i - shift) }
+            var nearest: Int?
             // A few words more or fewer than the question has.
-            for j in places[run(asked, i)] ?? [] where abs(j - i - shift) <= asked.count / 4 {
+            for j in places[run(asked, i)] ?? [] where distance(j) <= asked.count / 4 {
                 first = min(first, j)
                 last = max(last, j)
+                let isFree = (0..<runWords).allSatisfy { (taken[j + $0] ?? i + $0) == i + $0 }
+                if isFree, nearest.map({ distance(j) < distance($0) }) ?? true { nearest = j }
+            }
+            guard let nearest else { continue }
+            for k in 0..<runWords {
+                taken[nearest + k] = i + k
+                counted.insert(i + k)
             }
         }
-        return PastedCover(words: covered.sorted(), start: words[first].start, end: words[last + runWords - 1].end)
+        return PastedCover(words: covered.sorted(), counted: counted.sorted(),
+                           start: words[first].start, end: words[last + runWords - 1].end)
     }
 
     /// Which of `covers` hold what was pasted, best first: each has `minWords` or
@@ -140,7 +176,7 @@ public enum PastedText {
                 .filter { !chosen.contains($0.id) }
                 .map { passage in
                     (id: passage.id, words: passage.cover.words,
-                     adds: passage.cover.words.count(where: { !held.contains($0) }),
+                     adds: passage.cover.counted.count(where: { !held.contains($0) }),
                      year: QuoteCheck.yearOf(passage.date))
                 }
                 .filter { $0.adds >= minWords }
@@ -187,12 +223,7 @@ public enum PastedText {
                 last = at
             }
         }
-        for part in quoted(text) {
-            let inside = words.indices.filter {
-                words[$0].start >= part.lowerBound && words[$0].end <= part.upperBound
-            }
-            if inside.count >= minWords { mark(inside[0]...inside[inside.count - 1]) }
-        }
+        for part in quotedWords(text, words) { mark(part) }
         let all = without(question, text, words, isPasted)
 
         var stated: [Int] = []
@@ -229,18 +260,12 @@ public enum PastedText {
 
     /// Whom `words` name, as `ownWords` gave them.
     ///
-    /// Where the reader's own words name no author and no Bible, one named in
-    /// what only looks pasted is still who is asked: "luther wrote that… Was he
-    /// right?" Not a work or a tradition, which ordinary words are enough to
-    /// name.
+    /// An author or a Bible is named wherever they are in what wasn't certainly
+    /// pasted: "luther wrote that… Was he right?" A work or a tradition only in the
+    /// reader's own words, unless it is named as such, since ordinary words are
+    /// enough to seem to name one.
     static func named(_ recogniser: EntityRecogniser, _ words: Words) -> RecognisedEntities {
-        func namesOne(_ named: RecognisedEntities) -> Bool {
-            !named.authors.isEmpty || named.labels.contains { $0.hasPrefix("The Holy Bible: ") }
-        }
-        let own = recogniser.recognise(words.own)
-        if DartText.equal(words.own, words.all) || namesOne(own) { return own }
-        let all = recogniser.recognise(words.all)
-        return namesOne(all) ? all : own
+        recogniser.recognise(words.all, own: words.own)
     }
 
     /// `question` without the words that are pasted, `text` being its code units.
@@ -263,20 +288,59 @@ public enum PastedText {
         return String(decoding: left, as: UTF16.self)
     }
 
-    /// The parts of `text` in quote marks, as `QuoteCheck.quotations` pairs
-    /// them.
+    /// The first and last word of each part of `text` in quote marks that is long
+    /// enough to be a passage.
+    private static func quotedWords(_ text: [UInt16], _ words: [Word]) -> [ClosedRange<Int>] {
+        quoted(text).compactMap { part in
+            guard let first = words.firstIndex(where: { $0.start >= part.lowerBound }),
+                  let last = words.lastIndex(where: { $0.end <= part.upperBound }),
+                  last - first + 1 >= minWords else { return nil }
+            return first...last
+        }
+    }
+
+    /// The parts of `text` in quote marks: of a quotation with others in it, the
+    /// outer one. A mark is closed by one of its own kind, or by the next of any
+    /// kind when there is none.
     private static func quoted(_ text: [UInt16]) -> [Range<Int>] {
+        let marks = text.indices.filter { [0x22, 0x201C, 0x201D, 0x201E].contains(text[$0]) }
         var parts: [Range<Int>] = []
-        var open: Int?
-        for (i, unit) in text.enumerated() where [0x22, 0x201C, 0x201D, 0x201E].contains(unit) {
-            if let begun = open {
-                parts.append(begun..<i)
-                open = nil
-            } else {
-                open = i
-            }
+        var i = 0
+        while i + 1 < marks.count {
+            let close = closing(text, marks, i) ?? i + 1
+            parts.append(marks[i]..<marks[close])
+            i = close + 1
         }
         return parts
+    }
+
+    /// Which of `marks` closes the one numbered `open`.
+    private static func closing(_ text: [UInt16], _ marks: [Int], _ open: Int) -> Int? {
+        let kind = text[marks[open]]
+        var depth = 1
+        for i in marks.indices.dropFirst(open + 1) {
+            let at = marks[i]
+            let before = text[at - 1]
+            switch (kind, text[at]) {
+            case (0x22, 0x22):
+                let opens = at + 1 < text.count && [0x20, 0x0A, 0x28, 0x5B, 0x2014].contains(before)
+                    && ![0x20, 0x0A].contains(text[at + 1])
+                // Each paragraph of one quotation may open with a mark.
+                if !opens {
+                    depth -= 1
+                } else if before != 0x0A {
+                    depth += 1
+                }
+            case (0x201C, 0x201C):
+                if before != 0x0A { depth += 1 }
+            case (0x201C, 0x201D), (0x201D, 0x201D), (0x201E, 0x201C), (0x201E, 0x201D):
+                depth -= 1
+            default:
+                break
+            }
+            if depth == 0 { return i }
+        }
+        return nil
     }
 
     /// The first and last word of each sentence of `text`. A colon ends one, as

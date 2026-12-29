@@ -1141,9 +1141,64 @@ public struct EntityRecogniser: Sendable {
             options: .caseInsensitive)
     }()
 
+    /// How many words the whole of a title has when it is no ordinary phrase, as
+    /// "all of grace" may be.
+    private static let wholeTitle = 4
+
+    /// What comes between a title and what explains it: "The Institutes of the
+    /// Christian Religion (1559)".
+    private static let explaining: Set<Unicode.Scalar> = [":", ";", "(", "["]
+
+    /// The words of the traditions and works that a question names as such, "the
+    /// eastern orthodox tradition" and "the second helvetic confession", and not
+    /// of those whose words only stand here and there in it. `tokens` are the
+    /// telling ones of its `words`.
+    private func namedAsSuch(
+        _ sentences: [AskedSentence], _ words: [String], _ tokens: OrderedSet<String>
+    ) -> Set<String> {
+        var found = Set<String>()
+        for sentence in sentences {
+            for name in sentence.names {
+                let own = sentence.words[name.start..<name.end].map(Self.withoutPossessive)
+                if own.allSatisfy({ traditionTokens[$0] != nil || Self.ofTradition.contains($0) }) {
+                    found.formUnion(own)
+                }
+            }
+        }
+        let asked = words.map(Self.withoutPossessive)
+        for id in worksNamed(by: tokens.elements) {
+            let name = sourceNames[id]!
+            let title = Self.questionWords(name).map(Self.withoutPossessive)
+            // The whole of it, without its article and what explains it.
+            let first = ["a", "an", "the"].contains(title.first ?? "") ? 1 : 0
+            var whole = String.UnicodeScalarView()
+            whole.append(contentsOf: name.unicodeScalars.prefix { !Self.explaining.contains($0) })
+            let last = Self.questionWords(String(whole)).count
+            for at in asked.indices {
+                for from in title.indices {
+                    if at > 0, from > 0, asked[at - 1] == title[from - 1] { continue }
+                    var length = 0
+                    while at + length < asked.count, from + length < title.count,
+                          asked[at + length] == title[from + length] { length += 1 }
+                    if length < 2 { continue }
+                    let run = words[at..<(at + length)]
+                    let isWhole = last - first >= Self.wholeTitle && from <= first && from + length >= last
+                    if !isWhole, !run.contains(where: { Self.kindsOfWork.contains($0) }) { continue }
+                    let own = asTitled(run.joined(separator: " ")).elements
+                    if worksNamed(by: own).contains(id) { found.formUnion(own) }
+                }
+            }
+        }
+        return found
+    }
+
     /// Resolve whatever `query` names. Returns empty when it names nothing,
     /// which is the common case and must stay cheap.
-    public func recognise(_ query: String) -> RecognisedEntities {
+    ///
+    /// `own` is `query` without what may only be quoted in it (`PastedText`).
+    /// Outside it a tradition or a work has to be named as such, since enough
+    /// words of anything have most of some title among them.
+    public func recognise(_ query: String, own: String? = nil) -> RecognisedEntities {
         let tokens = asTitled(query)
         if tokens.isEmpty { return .none }
         let tokenSet = Set(tokens.elements)
@@ -1175,8 +1230,14 @@ public struct EntityRecogniser: Sendable {
 
         // A name given in full wins its words: "Eastern Catholic" is one
         // tradition, not Eastern Orthodox plus Catholic.
-        var unclaimed = tokens
-        for (id, phrase) in traditionPhrases where phrase.isSubset(of: tokenSet) && phrase.allSatisfy(isVoice) {
+        var titling = tokens
+        if let own, !DartText.equal(own, query) {
+            let counted = namedAsSuch(sentences, words, tokens).union(asTitled(own).elements)
+            titling = OrderedSet(tokens.filter { counted.contains($0) })
+        }
+        let titlingSet = Set(titling.elements)
+        var unclaimed = titling
+        for (id, phrase) in traditionPhrases where phrase.isSubset(of: titlingSet) && phrase.allSatisfy(isVoice) {
             unclaimed.remove(contentsOf: phrase)
             nameWords.formUnion(phrase)
             if traditionIds.insert(id) { labels.append(traditionNames[id]!) }
@@ -1260,7 +1321,7 @@ public struct EntityRecogniser: Sendable {
             }
         }
         ofEdition.subtract(others)
-        let namedWorks = worksNamed(by: tokens.filter { isVoice($0) && !ofEdition.contains($0) })
+        let namedWorks = worksNamed(by: titling.filter { isVoice($0) && !ofEdition.contains($0) })
 
         // Naming many works at once is naming a topic. An author scope is
         // exempt: it legitimately covers dozens of works.

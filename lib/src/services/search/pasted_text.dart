@@ -6,12 +6,18 @@ class PastedCover {
   /// Which words of the question it holds, by position, ascending.
   final List<int> words;
 
+  /// Of those, the ones that say how much of the question it is: each at a place
+  /// of its own in the passage, and in the order they have there. A line written
+  /// out four times isn't a long passage.
+  final List<int> counted;
+
   /// From the first of them to the last in the passage, as UTF-16 offsets
   /// into its content.
   final int start;
   final int end;
 
-  const PastedCover(this.words, {required this.start, required this.end});
+  const PastedCover(this.words, this.counted,
+      {required this.start, required this.end});
 }
 
 /// Tells a passage that a reader pasted into a question from what they ask
@@ -31,8 +37,8 @@ class PastedCover {
 /// pasted. Ask puts that passage first. What isn't in the library is told by
 /// its quote marks. Without them it can only be guessed at, from how much there
 /// is in one go that neither asks anything nor speaks of the reader, and so
-/// whatever is written there as a name still counts, and so does an author or a
-/// Bible however it is written.
+/// whatever is written there as a name still counts, and so does whoever or
+/// whatever is named as such, however it is written.
 ///
 /// The Apple app's `PastedText` (apple/CouncilCore/.../Search/PastedText.swift)
 /// has the same rules, held to the same answers by `shared/golden/pasted`.
@@ -67,17 +73,36 @@ class PastedText {
   static const int maxPassages = 3;
 
   /// Runs of [runWords] words of [question], one after the other, as FTS5
-  /// phrases. Evenly spread when there are more than [maxProbes], and none for
-  /// a question shorter than [minWords].
+  /// phrases, and none for a question shorter than [minWords]. There are at most
+  /// [maxProbes] different ones, evenly spread. Half of them are kept for what is
+  /// in quote marks, which would be missed among many words of other things.
   static List<String> probes(String question) {
-    final words = [for (final word in QuoteCheck.words(question)) word.$1];
+    final words = QuoteCheck.words(question);
     if (words.length < minWords) return const [];
-    final runs = words.length ~/ runWords;
-    final count = runs < maxProbes ? runs : maxProbes;
-    return {
-      for (var i = 0; i < count; i++)
-        '"${words.skip(i * runs ~/ count * runWords).take(runWords).join(' ')}"',
-    }.toList();
+    Set<String> runs(int from, int to) => {
+          for (var i = from; i + runWords <= to; i += runWords)
+            '"${[for (final word in words.sublist(i, i + runWords)) word.$1].join(' ')}"',
+        };
+    final quoted = <String>{}, others = <String>{};
+    var from = 0;
+    for (final (first, last) in _quotedWords(question, words)) {
+      others.addAll(runs(from, first));
+      quoted.addAll(runs(first, last + 1));
+      from = last + 1;
+    }
+    others.addAll(runs(from, words.length));
+    others.removeAll(quoted);
+
+    Iterable<String> spread(Set<String> runs, int most) {
+      final count = runs.length < most ? runs.length : most;
+      final all = runs.toList();
+      return [for (var i = 0; i < count; i++) all[i * all.length ~/ count]];
+    }
+
+    const half = maxProbes ~/ 2;
+    final spare = others.length < half ? half - others.length : 0;
+    final first = spread(quoted, quoted.isEmpty ? 0 : half + spare);
+    return [...first, ...spread(others, maxProbes - first.length)];
   }
 
   /// The words of [question] that [content] holds in runs of [runWords] or
@@ -126,16 +151,33 @@ class PastedText {
     final shift = shifts.entries.reduce((a, b) =>
         b.value > a.value || b.value == a.value && b.key < a.key ? b : a).key;
     int? first, last;
+    final counted = <int>{};
+    // Which word of the question each place in the passage is taken by.
+    final taken = <int, int>{};
     for (var i = 0; i + runWords <= asked.length; i++) {
+      int distance(int j) => (j - i - shift).abs();
+      int? nearest;
       for (final j in places[run(asked, i)] ?? const <int>[]) {
         // A few words more or fewer than the question has.
-        if ((j - i - shift).abs() > asked.length ~/ 4) continue;
+        if (distance(j) > asked.length ~/ 4) continue;
         if (first == null || j < first) first = j;
         if (last == null || j > last) last = j;
+        final isFree = [
+          for (var k = 0; k < runWords; k++) (taken[j + k] ?? i + k) == i + k,
+        ].every((free) => free);
+        if (isFree && (nearest == null || distance(j) < distance(nearest))) {
+          nearest = j;
+        }
+      }
+      if (nearest == null) continue;
+      for (var k = 0; k < runWords; k++) {
+        taken[nearest + k] = i + k;
+        counted.add(i + k);
       }
     }
     return PastedCover(
       covered.toList()..sort(),
+      counted.toList()..sort(),
       start: words[first!].$2,
       end: words[last! + runWords - 1].$3,
     );
@@ -154,7 +196,8 @@ class PastedText {
       var most = minWords - 1;
       for (final each in covers) {
         if (chosen.contains(each.id)) continue;
-        final adds = each.cover.words.where((at) => !held.contains(at)).length;
+        final adds =
+            each.cover.counted.where((at) => !held.contains(at)).length;
         if (adds < most || adds < minWords) continue;
         if (adds == most && best != null) {
           final year = QuoteCheck.yearOf(each.date);
@@ -193,12 +236,8 @@ class PastedText {
         last = at;
       }
     }
-    for (final (start, end) in _quoted(question)) {
-      final inside = [
-        for (var i = 0; i < words.length; i++)
-          if (words[i].$2 >= start && words[i].$3 <= end) i,
-      ];
-      if (inside.length >= minWords) mark(inside.first, inside.last);
+    for (final (first, last) in _quotedWords(question, words)) {
+      mark(first, last);
     }
     final all = _without(question, words, pasted);
 
@@ -243,21 +282,13 @@ class PastedText {
 
   /// Whom [words] name, as [ownWords] gave them.
   ///
-  /// Where the reader's own words name no author and no Bible, one named in what
-  /// only looks pasted is still who is asked: "luther wrote that… Was he right?"
-  /// Not a work or a tradition, which ordinary words are enough to name.
+  /// An author or a Bible is named wherever they are in what wasn't certainly
+  /// pasted: "luther wrote that… Was he right?" A work or a tradition only in the
+  /// reader's own words, unless it is named as such, since ordinary words are
+  /// enough to seem to name one.
   static RecognisedEntities named(
-      EntityRecogniser recogniser, ({String own, String all}) words) {
-    bool namesOne(RecognisedEntities named) =>
-        named.authors.isNotEmpty ||
-        named.labels.any((label) => label.startsWith(_bibleTitle));
-    final own = recogniser.recognise(words.own);
-    if (words.own == words.all || namesOne(own)) return own;
-    final all = recogniser.recognise(words.all);
-    return namesOne(all) ? all : own;
-  }
-
-  static const _bibleTitle = 'The Holy Bible: ';
+          EntityRecogniser recogniser, ({String own, String all}) words) =>
+      recogniser.recognise(words.all, own: words.own);
 
   /// [text] without the words that are [pasted].
   static String _without(
@@ -278,22 +309,65 @@ class PastedText {
     return left.toString();
   }
 
-  /// The parts of [text] in quote marks, as [QuoteCheck.quotations] pairs them.
+  /// The first and last word of each part of [text] in quote marks that is long
+  /// enough to be a passage.
+  static List<(int, int)> _quotedWords(
+      String text, List<(String, int, int)> words) {
+    final found = <(int, int)>[];
+    for (final (start, end) in _quoted(text)) {
+      final first = words.indexWhere((word) => word.$2 >= start);
+      final last = words.lastIndexWhere((word) => word.$3 <= end);
+      if (first >= 0 && last - first + 1 >= minWords) found.add((first, last));
+    }
+    return found;
+  }
+
+  /// The parts of [text] in quote marks: of a quotation with others in it, the
+  /// outer one. A mark is closed by one of its own kind, or by the next of any
+  /// kind when there is none.
   static List<(int, int)> _quoted(String text) {
+    final marks = [
+      for (var i = 0; i < text.length; i++)
+        if (const {0x22, 0x201C, 0x201D, 0x201E}.contains(text.codeUnitAt(i))) i,
+    ];
     final parts = <(int, int)>[];
-    int? open;
-    for (var i = 0; i < text.length; i++) {
-      if (!const {0x22, 0x201C, 0x201D, 0x201E}.contains(text.codeUnitAt(i))) {
-        continue;
-      }
-      if (open == null) {
-        open = i;
-      } else {
-        parts.add((open, i));
-        open = null;
-      }
+    for (var i = 0; i + 1 < marks.length; i++) {
+      final close = _closing(text, marks, i) ?? i + 1;
+      parts.add((marks[i], marks[close]));
+      i = close;
     }
     return parts;
+  }
+
+  /// Which of [marks] closes the one numbered [open].
+  static int? _closing(String text, List<int> marks, int open) {
+    final kind = text.codeUnitAt(marks[open]);
+    var depth = 1;
+    for (var i = open + 1; i < marks.length; i++) {
+      final at = marks[i];
+      final mark = text.codeUnitAt(at);
+      final before = text.codeUnitAt(at - 1);
+      switch (kind) {
+        case 0x22 when mark == 0x22:
+          final opens = at + 1 < text.length &&
+              const {0x20, 0x0A, 0x28, 0x5B, 0x2014}.contains(before) &&
+              !const {0x20, 0x0A}.contains(text.codeUnitAt(at + 1));
+          // Each paragraph of one quotation may open with a mark.
+          if (!opens) {
+            depth--;
+          } else if (before != 0x0A) {
+            depth++;
+          }
+        case 0x201C when mark == 0x201C:
+          if (before != 0x0A) depth++;
+        case 0x201C when mark == 0x201D:
+        case 0x201D when mark == 0x201D:
+        case 0x201E when mark == 0x201C || mark == 0x201D:
+          depth--;
+      }
+      if (depth == 0) return i;
+    }
+    return null;
   }
 
   /// The first and last word of each sentence of [text]. A colon ends one, as

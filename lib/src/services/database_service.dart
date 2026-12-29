@@ -666,15 +666,14 @@ class DatabaseService {
   /// The authors a question named who have works on the device, and so the only
   /// ones [searchForRAG] answers it from.
   Future<List<String>> authorsAnswering(String query) async {
-    final named =
-        PastedText.named(await recogniser, (await _pastedIn(query)).words);
+    final named = (await _pastedIn(query)).named;
     return await _holdsUnits(named.authorSourceIds) ? named.authors : const [];
   }
 
   /// The Bibles a question asks that are on the device, as a sentence names
   /// them ("the Darby Translation"). It is answered from them in the same way.
   Future<List<String>> biblesAnswering(String query) async =>
-      _biblesAmong((await recogniser).recognise(query).sourceIds);
+      _biblesAmong((await _pastedIn(query)).named.sourceIds);
 
   static const String _bibleTitle = 'The Holy Bible: ';
 
@@ -737,12 +736,14 @@ class DatabaseService {
     // and a question about the Council of Trent returns Carthage and Nicaea.
     // Only the reader's own words name anybody, not a passage they pasted.
     final pasted = await _pastedIn(query, within);
-    final recognised = PastedText.named(await recogniser, pasted.words);
+    final recognised = pasted.named;
     final scope = within == null ? recognised : narrow(recognised, within);
 
     // A passage asked of a Bible that hasn't got it is answered by saying so,
     // not from the rest of that Bible or in another's words.
-    if (await _passageNotIn(query, recognised, within) != null) return const [];
+    if (await _passageNotIn(pasted.asked, recognised, within) != null) {
+      return const [];
+    }
 
     // Inside a scope, the words that named it are left out of the search:
     // the scope already says "Augustine", and as a search term inside his
@@ -787,13 +788,16 @@ class DatabaseService {
     // 2026-12-25).
     final authorAnswers =
         within == null && await _holdsUnits(scope.authorSourceIds);
+    final bibles = within == null && scope.bibles.isNotEmpty
+        ? await _biblesAmong(scope.sourceIds)
+        : const <String>[];
     if (scoped &&
         within == null &&
         ftsResults.isEmpty &&
         tagResults.isEmpty &&
         semanticUnits.isEmpty &&
         !authorAnswers &&
-        (await _biblesAmong(scope.sourceIds)).isEmpty) {
+        bibles.isEmpty) {
       ftsResults = await search(query, limit: limit * 2);
       tagResults = await tagged(null);
       semanticUnits = await meaning(null);
@@ -875,17 +879,29 @@ class DatabaseService {
     // is a word in every chapter's title, and "8" is no term at all. The
     // chapters it names lead, each cut to the verses cited when it cites
     // some, and the rest follow in the order they were ranked.
-    final named = await _namedScripture(query, recognised.bibles, within);
     //
     // Unless the question also names an author ("What did Luther say about
     // Romans 8:1?"). Then the passages are the author's, all [limit] of them,
     // and the verse is what they are about: it comes as well as them and
     // marked [askedAbout], never in the place of one, and it is no answer when
     // there are none.
-    //
+    final references = ScriptureReference.findAll(pasted.asked);
+    final cited =
+        await _namedScripture(references, recognised.bibles, within);
     // A passage the reader pasted is what the question is about in the same way
-    // ([PastedText]), and leads them all, unless it is one of those chapters.
-    // One that is the named author's own is an answer from them.
+    // ([PastedText]), and comes next, ahead of those it cites itself. One that
+    // isn't by the author who is asked, or in the only Bibles that are, is
+    // marked as well.
+    final named = pasted.asked == query
+        ? cited
+        : await _namedScripture(
+            [...references, ...ScriptureReference.findAll(query)],
+            recognised.bibles,
+            within);
+    final keepsTo = authorAnswers ||
+        bibles.isNotEmpty &&
+            scope.traditionIds.isEmpty &&
+            scope.bibles.toSet().containsAll(scope.sourceIds);
     final namedIds = {for (final passage in named) passage.unitId};
     final quoted = [
       for (final passage in pasted.passages)
@@ -898,17 +914,26 @@ class DatabaseService {
           row,
     ];
     bool isTheirs(_PastedPassage passage) =>
-        scope.sourceIds.contains(passage.row['source_id']);
-    final theirs = [...quoted.where(isTheirs), ...others];
-    final ordered = authorAnswers
-        ? [
-            if (theirs.isNotEmpty) ...[
-              ...quoted.where((passage) => !isTheirs(passage)),
-              ...named,
-            ],
-            ...theirs.take(limit),
-          ]
-        : [...quoted, ...named, ...others].take(limit);
+        !keepsTo || scope.sourceIds.contains(passage.row['source_id']);
+    final about = quoted.where((passage) => !isTheirs(passage));
+    final theirs = quoted.where(isTheirs);
+    final citedInIt = named.skip(cited.length);
+    final answers = [
+      if (!authorAnswers) ...cited,
+      ...theirs,
+      if (!authorAnswers) ...citedInIt,
+      ...others,
+    ].take(limit);
+    final leading = authorAnswers ? 0 : cited.length;
+    final ordered = answers.isEmpty
+        ? const <Object>[]
+        : [
+            if (authorAnswers) ...cited,
+            ...answers.take(leading),
+            ...about,
+            if (authorAnswers) ...citedInIt,
+            ...answers.skip(leading),
+          ];
 
     // Replace each unit's full text with the chunk that best matches the
     // query. A unit can be 162 KB; handing the model its first N characters
@@ -925,19 +950,22 @@ class DatabaseService {
           {
             ...item.row,
             'content': item.excerpt,
-            if (authorAnswers && !isTheirs(item)) askedAbout: true,
+            if (!isTheirs(item)) askedAbout: true,
           }
         else if (item is Map<String, dynamic>)
           {...item, 'content': await _bestChunkText(item, query)},
     ];
   }
 
-  /// What [question] has pasted into it, and what is left of it to say whom it
-  /// asks ([PastedText]). [within] keeps the passages to the reader's choice,
-  /// though one outside it is still known for a pasted one.
+  /// What [question] has pasted into it, what it has [asked] besides, and whom
+  /// that names ([PastedText]): everything that says whom a question asks, or for
+  /// which passage of Scripture, goes by those. [within] keeps the passages to
+  /// the reader's choice, though one outside it is still known for a pasted
+  /// one.
   Future<
       ({
-        ({String own, String all}) words,
+        String asked,
+        RecognisedEntities named,
         List<_PastedPassage> passages,
       })> _pastedIn(String question, [LibraryScope? within]) async {
     final hits = <int, int>{};
@@ -978,14 +1006,20 @@ class DatabaseService {
                 cover: cover,
               ),
         ]);
+    final words = PastedText.ownWords(
+        question, [for (final id in choose((_) => true)) covers[id]!]);
     return (
-      words: PastedText.ownWords(
-          question, [for (final id in choose((_) => true)) covers[id]!]),
+      asked: words.all,
+      named: PastedText.named(await recogniser, words),
       passages: [
         for (final id in choose(isWithin)) _PastedPassage(rows[id]!, covers[id]!),
       ],
     );
   }
+
+  /// The Bibles [question] names, in its order.
+  Future<List<int>> biblesNamed(String question) async =>
+      (await _pastedIn(question)).named.bibles;
 
   static const String _pastedSql = '''
       SELECT cu.id, cu.source_id
@@ -996,21 +1030,22 @@ class DatabaseService {
       LIMIT 200
     ''';
 
-  /// Set on a passage that the question asks a named author about, one of
-  /// Scripture or one pasted into it: it is there to be read, and is not one of
-  /// the author's.
+  /// Set on a passage that the question asks a named author or Bible about, one
+  /// of Scripture or one pasted into it: it is there to be read, and is not one
+  /// of theirs.
   static const String askedAbout = 'asked_about';
 
   /// The most passages of Scripture a question may put ahead of retrieval,
   /// each of them in every Bible it names.
   static const int maxNamedScripture = 3;
 
-  /// The chapters [query] names ([ScriptureReference.findAll]), the first
+  /// The chapters of [references] ([ScriptureReference.findAll]), the first
   /// [maxNamedScripture] distinct ones that exist, in the Bibles it asks for
   /// ([_biblesFor]).
   Future<List<ScripturePassage>> _namedScripture(
-      String query, List<int> named, LibraryScope? within) async {
-    final references = ScriptureReference.findAll(query);
+      List<ScriptureReference> references,
+      List<int> named,
+      LibraryScope? within) async {
     if (references.isEmpty) return const [];
     final bibles = await _biblesFor(named, within);
     final orKingJames = await _givesWay(named, within);
@@ -1034,29 +1069,32 @@ class DatabaseService {
   @visibleForTesting
   Future<List<ScripturePassage>> namedScripture(String query,
           {LibraryScope? within}) async =>
-      _namedScripture(
-          query, (await recogniser).recognise(query).bibles, within);
+      _namedScripture(ScriptureReference.findAll(query),
+          (await _pastedIn(query, within)).named.bibles, within);
 
   /// What [query] asks a Bible for that it hasn't got: the passages, and the
   /// Bibles on the device it names, as a sentence names them ("the Darby
   /// Translation"). Null when one of them has one of the passages, or when
   /// somebody else is asked about them.
   Future<({List<String> passages, List<String> bibles})?> passageNotFound(
-          String query, {LibraryScope? within}) async =>
-      _passageNotIn(query, (await recogniser).recognise(query), within);
+      String query, {LibraryScope? within}) async {
+    final pasted = await _pastedIn(query, within);
+    return _passageNotIn(pasted.asked, pasted.named, within);
+  }
 
+  /// As [passageNotFound], for what the question has [asked].
   Future<({List<String> passages, List<String> bibles})?> _passageNotIn(
-      String query, RecognisedEntities named, LibraryScope? within) async {
+      String asked, RecognisedEntities named, LibraryScope? within) async {
     if (named.bibles.isEmpty ||
         named.traditionIds.isNotEmpty ||
         !named.bibles.toSet().containsAll(named.sourceIds)) {
       return null;
     }
-    final references = ScriptureReference.findAll(query);
+    final references = ScriptureReference.findAll(asked);
     if (references.isEmpty) return null;
     final here = await _onDevice(named.bibles, within);
     if (here.isEmpty ||
-        (await _namedScripture(query, named.bibles, within)).isNotEmpty) {
+        (await _namedScripture(references, named.bibles, within)).isNotEmpty) {
       return null;
     }
     return (
@@ -1071,9 +1109,10 @@ class DatabaseService {
   /// that the same Bibles lack are together.
   Future<List<({List<String> passages, List<String> bibles})>> passagesLacking(
       String query, {LibraryScope? within}) async {
-    final references = ScriptureReference.findAll(query);
-    if (references.isEmpty) return const [];
-    final named = (await recogniser).recognise(query).bibles;
+    if (ScriptureReference.findAll(query).isEmpty) return const [];
+    final pasted = await _pastedIn(query, within);
+    final references = ScriptureReference.findAll(pasted.asked);
+    final named = pasted.named.bibles;
     final here = await _onDevice(named, within);
     if (here.isEmpty) return const [];
     final isMixed = _isMixed(await _biblesFor(named, within));
@@ -1249,7 +1288,7 @@ class DatabaseService {
   Future<ScripturePassage?> passageToPin(
       ScriptureReference reference, String question,
       {LibraryScope? within}) async {
-    final named = (await recogniser).recognise(question).bibles;
+    final named = await biblesNamed(question);
     final bibles = await _biblesFor(named, within);
     // Of two that number it differently, the one whose number was typed.
     for (final isGreek in [false, true]) {

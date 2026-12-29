@@ -71,7 +71,7 @@ class AskQuoteCheck {
     if ((await library.passagesLacking(question, within: within)).isEmpty) {
       return rows;
     }
-    final named = (await library.recogniser).recognise(question).bibles;
+    final named = await library.biblesNamed(question);
     final kept = [
       for (final row in rows)
         if (!EntityRecogniser.isBible(row['source_title'] as String?) ||

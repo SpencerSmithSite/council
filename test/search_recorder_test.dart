@@ -52,10 +52,12 @@ void main() {
           'char_end INTEGER)',
       "INSERT INTO sources (id, title, author) VALUES "
           "(1, 'The Small Catechism', 'Martin Luther'), "
-          "(2, 'Confessions', 'Augustine of Hippo')",
+          "(2, 'Confessions', 'Augustine of Hippo'), "
+          "(3, 'The Holy Bible: King James Version', NULL)",
       "INSERT INTO content_units (id, source_id, sequence, title, content) "
           "VALUES (10, 1, 1, 'Creed', 'Grace is given freely.'), "
-          "(20, 2, 1, 'Book 1', 'Grace and more grace.')",
+          "(20, 2, 1, 'Book 1', 'Grace and more grace.'), "
+          "(30, 3, 1, 'Ephesians 2', 'By grace are ye saved.')",
       "INSERT INTO content_fts(content_fts) VALUES ('rebuild')",
     ]) {
       await corpus.execute(sql);
@@ -93,6 +95,13 @@ void main() {
         (stages['lexicalCalls'] as List)
             .map((c) => (c as Map<String, Object?>)['kind']),
         isNot(contains('holdsUnits')));
+  });
+
+  test('and one that names a Bible', () async {
+    final stages =
+        await record('What does the King James Bible say about grace?');
+    expect(calls.map((c) => c.kind), contains('bibleTitles'));
+    expect(stages['fused'], [30]);
   });
 
   test('and so is one whose author has nothing to say', () async {
