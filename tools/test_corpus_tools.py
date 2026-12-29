@@ -33,6 +33,7 @@ import ingest_adventist_holiness  # noqa: E402
 import ingest_archive  # noqa: E402
 import ingest_brethren  # noqa: E402
 import ingest_ccel  # noqa: E402
+import ingest_first_london  # noqa: E402
 import ingest_gutenberg  # noqa: E402
 import ingest_orthodox  # noqa: E402
 import ingest_reformation  # noqa: E402
@@ -1087,6 +1088,21 @@ class Packs(unittest.TestCase):
                 self.conn, {1: "f-rest", 2: "f-rest"})
         self.assertEqual((same, moved), (4, 5))
         self.assertEqual(ledger["sources"]["2"]["fragment"], "f-rest")
+
+
+class FirstLondonProofTests(unittest.TestCase):
+    def test_missing_inline_proof_is_rejected(self):
+        html = (
+            '<p class="main_body">I.</p>'
+            '<p class="main_body">' + 'A complete article of the confession. ' * 3 +
+            '<a>2</a></p>'
+            '<p class="main_body">NOTES <a>[1]</a> Romans 8:1</p>'
+        )
+        with mock.patch.object(ingest_first_london, "ARTICLES", 1):
+            with self.assertRaisesRegex(SystemExit, r"article I lacks proof notes \[2\]"):
+                ingest_first_london.parse_confession(html)
+            articles = ingest_first_london.parse_confession(html.replace("<a>2</a>", "<a>1</a>"))
+        self.assertEqual(articles[0]["proofs"], "Romans 8:1")
 
 
 if __name__ == "__main__":
