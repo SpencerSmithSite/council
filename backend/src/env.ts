@@ -54,7 +54,10 @@ export function reviewBuild(env: Env, now: number): string | null {
   const build = env.APPSTORE_REVIEW_BUILD?.trim();
   const until = env.APPSTORE_REVIEW_UNTIL?.trim() ?? "";
   if (!build || !/^\d{4}-\d{2}-\d{2}$/.test(until)) return null;
-  return now < Date.parse(`${until}T00:00:00Z`) + 24 * 60 * 60 * 1000 ? build : null;
+  const day = Date.parse(`${until}T00:00:00Z`);
+  // 30 February is read as 2 March, so the day has to come back as it was given.
+  if (Number.isNaN(day) || new Date(day).toISOString().slice(0, 10) !== until) return null;
+  return now < day + 24 * 60 * 60 * 1000 ? build : null;
 }
 
 export function list(value: string | undefined): string[] {

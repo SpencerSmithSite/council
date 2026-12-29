@@ -118,35 +118,49 @@ If a tester ever had the build, upload a new one.
 
 **Before you submit**, once the app sells plans (it doesn't yet):
 
-1. In App Store Connect, under TestFlight, make sure that no group has automatic
-   distribution turned on, or a build reaches its testers as soon as it is
-   uploaded. Make an internal group with only yourself in it.
-2. Upload a new build for the review, with a build number no tester has had (not
-   as "TestFlight Internal Only", which can't be submitted). Add it to your own
-   group and to no other.
-3. Bring the live database up to date: `npm run db:migrate:remote`.
-4. Turn the review on, with the build number and a last day about two weeks off:
+1. In App Store Connect, check that the Paid Apps Agreement is in effect and that
+   the plans are Ready for Review.
+   [Purchases don't work in review](https://developer.apple.com/help/app-review/before-submitting-for-review/configure-in-app-purchases/)
+   without the agreement.
+2. Close every way a build reaches testers by itself. Under TestFlight, no group
+   may have automatic distribution turned on. If Xcode Cloud or any other job
+   builds the app, none may hand builds to TestFlight groups after it finishes.
+   Make an internal group with only yourself in it.
+3. Upload a new build for the review, with a version and a build number that no
+   tester has had (not as "TestFlight Internal Only", which can't be submitted).
+   Both have to be new because Apple's documentation doesn't settle which of the
+   two an app transaction names. Add it to your own group and to no other. Until
+   the review is off, give testers nothing with that version or that build number.
+4. Bring the live database up to date: `npm run db:migrate:remote`.
+5. On the build's page in TestFlight, check that it lists no group but your own,
+   no individual testers, and no installs but yours. If anyone else has had it,
+   go back to step 3 with a new one. Then turn the review on, with the build
+   number and a last day about two weeks off:
 
    ```sh
    npm run deploy -- --var APPSTORE_REVIEW_BUILD:<build> --var APPSTORE_REVIEW_UNTIL:<YYYY-MM-DD>
    ```
 
-5. In App Store Connect, check that the build lists no group but your own and no
-   individual testers. Then try it as a reviewer would: run `npx wrangler tail`, install that build from
-   TestFlight, buy a plan and use it. If the purchase is refused, the log says
-   why ("Practice purchase refused while build …"). If it says that the purchase
-   came from a different build than the one you installed, Apple is naming builds
-   another way than expected: put exactly what it gives in
-   `APPSTORE_REVIEW_BUILD`, but only if no tester's build would give the same.
-6. Buy in a build that testers do have, too. It must be refused.
-7. Submit that same build, choosing to release it by hand. In the review notes,
+6. Try it as a reviewer would, on an iPhone and an iPad: run `npx wrangler tail`,
+   install that build from TestFlight, buy a plan, use it, let it renew and
+   restore it. Do it once with your own Apple Account and once with a
+   [Sandbox Apple Account](https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-sandbox),
+   since a reviewer's device may use either. If a purchase is refused, the log
+   says why ("Practice purchase refused while build …"):
+   - *it came from build "…"*, and that is the new version instead of the build
+     number: put exactly that in `APPSTORE_REVIEW_BUILD`.
+   - *the app transaction belongs to another Apple Account*, or *is not from
+     Sandbox*: don't submit. A reviewer could be refused the same way, so the
+     check has to change first.
+7. Buy in a build that testers do have, too. It must be refused.
+8. Submit that same build, choosing to release it by hand. In the review notes,
    say what each plan unlocks, how to reach the plans page, that Council Sync
    needs Sign in with Apple, and that practice purchases work in this build only.
 
 **While it is in review**, deploy only with the two `--var` settings: a plain
 deploy turns the review off and the reviewer's plan stops. If the review runs
-past the last day, run step 4 again with a later one. If the build is turned down
-and you send another, do steps 2 to 7 again with the new number.
+past the last day, run step 5 again with a later one. If the build is turned down
+and you send another, do steps 3 to 8 again with a new version and build number.
 
 **When it is approved**, before you release it or give the build to anyone, turn
 the review off:
