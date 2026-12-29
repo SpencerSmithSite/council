@@ -10,10 +10,12 @@ import '../services/database_service.dart';
 import '../services/packs/pack_provider.dart';
 import '../services/read_shelf_service.dart';
 import '../services/scripture_reference.dart';
+import '../services/search/library_author.dart';
 import '../services/search/library_scope.dart';
 import '../services/search/quote_check.dart';
 import '../widgets/library_scope_picker.dart';
 import '../widgets/quote_check_widgets.dart';
+import 'author_screen.dart';
 import 'content_detail_screen.dart';
 import 'browse_screen.dart';
 import 'source_reader_screen.dart';
@@ -31,10 +33,10 @@ class ReadScreen extends StatefulWidget {
   const ReadScreen({super.key, this.onAskWithin});
 
   @override
-  State<ReadScreen> createState() => _ReadScreenState();
+  State<ReadScreen> createState() => ReadScreenState();
 }
 
-class _ReadScreenState extends State<ReadScreen> {
+class ReadScreenState extends State<ReadScreen> {
   final _query = TextEditingController();
   final _shelf = ReadShelfService();
 
@@ -382,12 +384,32 @@ class _ReadScreenState extends State<ReadScreen> {
     }
   }
 
-  /// A shelf row's long press: search or ask within that work or its author.
+  /// Another screen's search ([SearchRequests]): [text] in the field, looked
+  /// for within [scope].
+  void searchWithin(LibraryScope scope, String text) {
+    _query.text = text;
+    setState(() => _scope = scope);
+    _search(text);
+  }
+
+  /// The authors whose name is being typed, on the shelf or not, so that a
+  /// writer can be reached by name even where none of their works is here.
+  List<String> get _namedAuthors {
+    final sources = _sources;
+    final catalogue = _packs?.catalogue;
+    if (sources == null || catalogue == null || _starredOnly) return const [];
+    return LibraryAuthor.matching(_query.text,
+        LibraryAuthor.names(shelf: sources, catalogue: catalogue));
+  }
+
+  /// A shelf row's long press: its author's page, or search or ask within that
+  /// work or its author.
   Future<void> _offerScopes(Map<String, dynamic> source) async {
     final work = LibraryScope.work(source);
-    final author = work.author == null
+    final writer = LibraryScope.writer(source);
+    final author = writer == null
         ? null
-        : LibraryScope.forAuthor(work.author!, _sources ?? const []);
+        : LibraryScope.forAuthor(writer, _sources ?? const []);
     final onAsk = widget.onAskWithin;
     final choice = await showModalBottomSheet<(LibraryScope, bool)>(
       context: context,
@@ -405,6 +427,15 @@ class _ReadScreenState extends State<ReadScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (LibraryAuthor.pageName(writer) case final name?)
+                ListTile(
+                  leading: Icon(AppIcons.scopeAuthor),
+                  title: Text('Works by $name'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    openAuthor(this.context, name);
+                  },
+                ),
               option(work, ask: false),
               if (onAsk != null) option(work, ask: true),
               if (author != null && author.workCount > 1) ...[
@@ -469,6 +500,7 @@ class _ReadScreenState extends State<ReadScreen> {
                 )
               : _Shelf(
                   sources: _filtered,
+                  authors: _namedAuthors,
                   onRefresh: _loadShelf,
                   filtered: _query.text.trim().isNotEmpty,
                   starredOnly: _starredOnly,
@@ -506,6 +538,9 @@ extension _Toggle<T> on Set<T> {
 /// top and each tradition section collapsible.
 class _Shelf extends StatelessWidget {
   final List<Map<String, dynamic>>? sources;
+
+  /// The authors whose name is in the search box, over the works.
+  final List<String> authors;
   final Future<void> Function() onRefresh;
 
   /// Narrowed by the search box.
@@ -533,6 +568,7 @@ class _Shelf extends StatelessWidget {
 
   const _Shelf({
     required this.sources,
+    this.authors = const [],
     required this.onRefresh,
     required this.pinned,
     required this.starred,
@@ -625,6 +661,7 @@ class _Shelf extends StatelessWidget {
         padding: EdgeInsets.only(bottom: floatingBottomInset(context)),
         children: [
           header,
+          if (authors.isNotEmpty) _AuthorRows(authors),
           Padding(
             padding: const EdgeInsets.fromLTRB(32, 48, 32, 12),
             child: Center(
@@ -687,6 +724,8 @@ class _Shelf extends StatelessWidget {
               sliver: SliverMainAxisGroup(slivers: [
                 SliverToBoxAdapter(child: header),
                 const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                if (authors.isNotEmpty)
+                  SliverToBoxAdapter(child: _AuthorRows(authors)),
                 // Always shown, even empty. Pinning is the shelf's main arrangement
                 // gesture and it is invisible: without a labelled place for pinned
                 // works to land, nothing on screen suggests the gesture exists.
@@ -820,6 +859,43 @@ class _Shelf extends StatelessWidget {
       onTogglePin: () => onTogglePin(id),
       onToggleStar: () => onToggleStar(id),
       onLongPress: onOfferScopes == null ? null : () => onOfferScopes!(source),
+    );
+  }
+}
+
+/// The authors being typed for, each a row that opens their page.
+class _AuthorRows extends StatelessWidget {
+  final List<String> authors;
+
+  const _AuthorRows(this.authors);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+      child: QuietCell(
+        child: Column(
+          children: [
+            for (final (index, name) in authors.indexed) ...[
+              if (index > 0)
+                Divider(
+                    height: 0.5,
+                    thickness: 0.5,
+                    indent: 16,
+                    color: theme.dividerColor),
+              ListTile(
+                leading: Icon(AppIcons.scopeAuthor,
+                    color: theme.colorScheme.onSurfaceVariant),
+                title: Text(name, style: quietWorkTitle(context)),
+                trailing: Icon(AppIcons.chevronRight,
+                    size: 18, color: theme.colorScheme.onSurfaceVariant),
+                onTap: () => openAuthor(context, name),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
