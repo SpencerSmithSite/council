@@ -374,7 +374,7 @@ final class AppModel {
         let run = reminderRun
         guard ReadingReminderSettings.isEnabled() else {
             reminderOutlook = .whenOff(plans: readingPlans.plans())
-            await ReadingReminderScheduler.replace(with: [], staysShown: { _ in false })
+            await ReadingReminderScheduler.replace(with: [], staysShown: { _, _ in false })
             return
         }
         // Before the library opens there are no portions to name; `start`
@@ -405,8 +405,10 @@ final class AppModel {
                                                           schedules: schedules)
         reminderOutlook = ReadingReminderOutlook(reminders: reminders, plans: plans,
                                                  installed: Set(sections.keys))
+        // The rest can't be reminded of, so they keep no reminder showing.
+        let installed = plans.filter { sections[$0.sourceID] != nil }
         await ReadingReminderScheduler.replace(with: reminders) {
-            ReadingReminderSchedule.staysShown($0, plans: plans)
+            ReadingReminderSchedule.staysShown($0, plans: installed, named: $1)
         }
     }
 
