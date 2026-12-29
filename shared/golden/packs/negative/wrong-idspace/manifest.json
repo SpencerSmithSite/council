@@ -1,6 +1,6 @@
 {
   "corpusVersion": 16,
-  "idSpace": 5,
+  "idSpace": 6,
   "embeddingModel": "all-MiniLM-L6-v2-int8-384",
   "fragments": [
     {
