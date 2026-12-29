@@ -241,19 +241,16 @@ def fetch():
                   flush=True)
         time.sleep(DELAY_SECONDS)
 
-    # The CCEL side is already on disk from the reformation run, which fetched
-    # every Owen export before refusing it. Say so rather than silently
-    # depending on it.
-    have = [w for w in WORK_IDS
-            if reformation.path_for(entry_for(w)).exists()]
-    print(f"\n{len(have)}/{len(WORK_IDS)} CCEL exports cached in "
-          f"{reformation.CACHE}")
-    if len(have) < len(WORK_IDS):
-        print("  run `python3 tools/ingest_reformation.py fetch` for the rest "
-              "— it fetches Owen even though it refuses him")
+    reformation.fetch([entry_for(work_id) for work_id in WORK_IDS])
 
 
 def parse():
+    missing = [work_id for work_id in WORK_IDS
+               if not reformation.path_for(entry_for(work_id)).is_file()]
+    if missing:
+        sys.exit("Missing Owen exports: " + ", ".join(missing)
+                 + ". Run ingest_owen.py fetch first. Existing units output kept.")
+
     # Segment everything first, with the rights gate held open, so that what
     # gets scored is the text as it will be stored rather than the file as it
     # was downloaded. A refusal in this loop is a parsing refusal and has
@@ -262,9 +259,6 @@ def parse():
     for work_id in WORK_IDS:
         entry = entry_for(work_id)
         path = reformation.path_for(entry)
-        if not path.exists():
-            skipped.append((work_id, "not fetched"))
-            continue
         text = path.read_bytes().decode("utf-8", errors="replace")
         record, why = parse_work_provisionally(entry, text)
         if record is None:
