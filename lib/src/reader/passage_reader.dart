@@ -8,8 +8,10 @@ import '../screens/chat_screen.dart';
 import '../screens/note_editor_screen.dart';
 import '../services/annotation_service.dart';
 import '../services/chat_history_service.dart';
+import '../services/proof_texts.dart';
 import '../theme/app_theme.dart';
 import '../theme/highlight_colours.dart';
+import '../widgets/proof_text_sheet.dart';
 import 'annotation_anchors.dart';
 import 'passage_action_bar.dart';
 import 'passage_segments.dart';
@@ -40,6 +42,10 @@ class PassageReader extends StatefulWidget {
   /// so the toolbar sits above it rather than on top of it.
   final double toolbarBottomInset;
 
+  /// How the work cites Scripture: its citations are then in the accent, and a
+  /// tap on one opens the verse. Null where they aren't to be tapped.
+  final ProofTextStyle? proofTexts;
+
   /// The words read-aloud is saying, as offsets into [content], marked in the
   /// accent and kept on screen as they move.
   final int? speakingStart;
@@ -62,6 +68,7 @@ class PassageReader extends StatefulWidget {
     this.sourceTitle,
     this.style,
     this.toolbarBottomInset = 24,
+    this.proofTexts,
     this.speakingStart,
     this.speakingEnd,
     this.markedVerses,
@@ -80,6 +87,10 @@ class _PassageReaderState extends State<PassageReader> {
   List<Highlight> _highlights = const [];
   int _highlightLoads = 0;
   final Set<int> _selected = {};
+
+  /// The Scripture cited here, and a recognizer for each.
+  List<ProofText> _proofs = const [];
+  List<TapGestureRecognizer> _proofRecognizers = const [];
 
   OverlayEntry? _toolbar;
 
@@ -141,12 +152,17 @@ class _PassageReaderState extends State<PassageReader> {
       _clearSelection();
       _parse();
       _loadHighlights();
+    } else if (oldWidget.proofTexts != widget.proofTexts) {
+      _findProofs();
     }
   }
 
   @override
   void dispose() {
     _removeToolbar();
+    for (final recognizer in _proofRecognizers) {
+      recognizer.dispose();
+    }
     for (final recognizer in _recognizers) {
       recognizer.dispose();
     }
@@ -164,7 +180,134 @@ class _PassageReaderState extends State<PassageReader> {
       for (final segment in _passage.segments)
         TapGestureRecognizer()..onTap = () => _toggle(segment.index),
     ];
+    _findProofs();
   }
+
+  void _findProofs() {
+    for (final recognizer in _proofRecognizers) {
+      recognizer.dispose();
+    }
+    final style = widget.proofTexts;
+    _proofs =
+        style == null ? const [] : ProofTexts.find(widget.content, style);
+    _proofRecognizers = [
+      for (final proof in _proofs)
+        TapGestureRecognizer()..onTap = () => _openProof(proof),
+    ];
+  }
+
+  /// Opens the verse. While something is selected a tap goes on selecting, as
+  /// it does on the words around: the toolbar is up, and the reader is
+  /// choosing a passage rather than looking one up.
+  void _openProof(ProofText proof) {
+    if (_selected.isNotEmpty) {
+      for (final segment in _passage.segments) {
+        if (segment.overlaps(proof.start, proof.end)) {
+          return _toggle(segment.index);
+        }
+      }
+    }
+    showProofTextSheet(context, proof: proof, style: widget.proofTexts!);
+  }
+
+  /// Selects the piece under a long press. A tap does it anywhere else; this is
+  /// for a paragraph that is all citations, like the proofs under an article.
+  void _selectAt(Offset position) {
+    final paragraph = _textKey.currentContext?.findRenderObject();
+    if (paragraph is! RenderParagraph) return;
+    final at = paragraph
+        .getPositionForOffset(paragraph.globalToLocal(position))
+        .offset;
+    var laidOut = 0;
+    for (final segment in _passage.segments) {
+      if (segment.index > 0) {
+        laidOut += _passage.kind == SegmentKind.verse ? 1 : 2;
+      }
+      if (segment.number != null) {
+        laidOut += '${segment.number}\u2009'.length;
+      }
+      laidOut += segment.text.length;
+      if (at <= laidOut) {
+        if (!_selected.contains(segment.index)) _toggle(segment.index);
+        return;
+      }
+    }
+  }
+
+  /// The citations in [segment], as (from, to) in its text, with the place of
+  /// each in [_proofs]. One that a sentence's end runs through ("Rom. |
+  /// XII. 3") is in both pieces.
+  List<(int, int, int)> _proofsIn(PassageSegment segment, int textStart) => [
+        for (final (i, proof) in _proofs.indexed)
+          if (proof.start < segment.end && proof.end > textStart)
+            (
+              (proof.start - textStart).clamp(0, segment.text.length),
+              (proof.end - textStart).clamp(0, segment.text.length),
+              i,
+            ),
+      ];
+
+  /// [segment] with its citations in the accent. Each opens its verse and is
+  /// read out in full ("Romans 3:28" for "Rom. iii. 28"); the words between
+  /// select the segment, as everywhere. [said] holds the citations read out so
+  /// far on the page: one in two pieces, or two segments, is read out once.
+  TextSpan _withProofs(PassageSegment segment, List<(int, int, int)> proofs,
+      {required TextStyle style,
+      required int from,
+      required int to,
+      required Paint spoken,
+      required Color accent,
+      required Set<int> said}) {
+    final text = segment.text;
+    // Everywhere the style or the tap changes.
+    final cuts = {
+      0,
+      text.length,
+      for (final (start, end, _) in proofs) ...[start, end],
+      if (from >= 0 && to > from) ...[from, to],
+    }.toList()
+      ..sort();
+    // Where a screen reader is on, the commas between citations aren't stops.
+    final reader = MediaQuery.accessibleNavigationOf(context);
+    final pieces = <InlineSpan>[];
+    for (var n = 0; n + 1 < cuts.length; n++) {
+      final (start, end) = (cuts[n], cuts[n + 1]);
+      final words = text.substring(start, end);
+      var shown = from >= 0 && start >= from && end <= to
+          ? style.copyWith(background: spoken)
+          : style;
+      final index = proofs
+          .where((p) => start >= p.$1 && end <= p.$2)
+          .map((p) => p.$3)
+          .firstOrNull;
+      if (index != null) {
+        shown = shown.copyWith(color: accent);
+        final isFirst = said.add(index);
+        pieces.add(TextSpan(
+          text: words,
+          style: shown,
+          recognizer: reader && !isFirst ? null : _proofRecognizers[index],
+          semanticsLabel: isFirst ? _proofs[index].label : '',
+        ));
+        continue;
+      }
+      final silent = !_hasWords.hasMatch(words);
+      pieces.add(TextSpan(
+        text: words,
+        style: shown,
+        recognizer:
+            reader && silent ? null : _recognizers[segment.index],
+        semanticsLabel: start == 0 && segment.number != null
+            ? '${_passage.noun(1)} ${segment.number}. $words'
+            : silent
+                ? ''
+                : null,
+      ));
+    }
+    return TextSpan(children: pieces);
+  }
+
+  static final _hasWords = RegExp(r'[\p{L}\p{N}]', unicode: true);
 
   Future<void> _loadHighlights() async {
     // The newest read wins: one begun before a mark was made or cleared must
@@ -526,6 +669,7 @@ class _PassageReaderState extends State<PassageReader> {
     _markedDisplay = null;
     var markStart = -1;
 
+    final said = <int>{};
     final spans = <InlineSpan>[];
     for (final segment in _passage.segments) {
       if (segment.index > 0) {
@@ -582,6 +726,17 @@ class _PassageReaderState extends State<PassageReader> {
       if (from >= 0 && to > from) {
         _speakingDisplay = TextSelection(
             baseOffset: laidOut + from, extentOffset: laidOut + to);
+      }
+      final proofs = _proofsIn(segment, textStart);
+      if (proofs.isNotEmpty) {
+        spans.add(_withProofs(segment, proofs,
+            style: style,
+            from: from,
+            to: to,
+            spoken: speakingPaint,
+            accent: theme.colorScheme.primary,
+            said: said));
+      } else if (from >= 0 && to > from) {
         final spoken = style.copyWith(background: speakingPaint);
         // Three runs of one segment. A tap is handled by the run it lands
         // on, so each carries the segment's recognizer; a verse's label goes
@@ -624,10 +779,18 @@ class _PassageReaderState extends State<PassageReader> {
       }
     }
 
-    return Text.rich(
+    final text = Text.rich(
       TextSpan(children: spans),
       key: _textKey,
       style: base,
+    );
+    if (_proofs.isEmpty) return text;
+    return GestureDetector(
+      // TalkBack's double-tap and hold is a long press at the spot it is on,
+      // so it reaches this without another action on the whole page.
+      excludeFromSemantics: true,
+      onLongPressStart: (press) => _selectAt(press.globalPosition),
+      child: text,
     );
   }
 

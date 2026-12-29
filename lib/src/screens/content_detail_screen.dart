@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../reader/passage_reader.dart';
 import '../services/database_service.dart';
+import '../services/proof_passages.dart';
+import '../services/proof_texts.dart';
 import '../services/bookmark_service.dart';
 import 'source_reader_screen.dart';
 
@@ -23,6 +25,9 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
   Map<String, dynamic>? _singleContent;
   List<Map<String, dynamic>>? _tags;
   bool _isLoading = true;
+
+  /// How the work cites Scripture, so that its proof texts open.
+  ProofTextStyle? _proofTexts;
 
   /// The library couldn't be read, which says nothing about the passage.
   bool _failed = false;
@@ -57,6 +62,7 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
       tags = content == null
           ? const []
           : await dbService.getTagsForContent(widget.contentId);
+      _proofTexts = await _citing(dbService, content?['source_id'] as int?);
     } catch (e) {
       debugPrint('[detail] could not read passage ${widget.contentId}: $e');
       if (mounted) {
@@ -85,6 +91,17 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
     _checkBookmarkStatus();
   }
   
+  /// Null where they don't, or where that can't be read: the passage can.
+  static Future<ProofTextStyle?> _citing(DatabaseService db, int? work) async {
+    if (work == null) return null;
+    try {
+      return await db.proofTextStyle(work);
+    } catch (e) {
+      debugPrint('[detail] the proof texts of $work do not open: $e');
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -229,6 +246,7 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
               child: PassageReader(
                 key: ValueKey(widget.contentId),
                 contentUnitId: widget.contentId,
+                proofTexts: _proofTexts,
                 content: text,
                 unitTitle: title.isNotEmpty ? title : null,
                 sourceTitle: content['source_title'] as String?,

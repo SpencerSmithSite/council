@@ -8,8 +8,9 @@ import AppKit
 
 /// A passage that can be marked up: tap a verse (or a paragraph, or a
 /// sentence of a long one) to select it, tap more to extend the selection;
-/// long-press or right-click for the actions. The native counterpart of
-/// Flutter's `PassageReader` (lib/src/reader/passage_reader.dart).
+/// long-press or right-click for the actions. Tap a proof text to read the
+/// verse. The native counterpart of Flutter's `PassageReader`
+/// (lib/src/reader/passage_reader.dart).
 ///
 /// A platform text view, `UITextView` / `NSTextView` on TextKit 2, wrapped for
 /// SwiftUI, rather than SwiftUI `Text`: `Text` can't say which character is
@@ -30,10 +31,17 @@ import AppKit
 /// the note editor) takes focus, ⌘C is that responder's as usual.
 struct PassageText: View {
     let passage: SegmentedPassage
+    /// The Scripture it cites (`ProofTexts`), drawn in the accent.
+    var proofs: [ProofText] = []
     var highlights: [Highlight] = []
     var selected: Set<Int> = []
     /// A tap landed on segment `index`.
     var onTap: (Int) -> Void = { _ in }
+    /// A tap landed on one of `proofs`, or VoiceOver was asked to open it.
+    var onProof: (ProofText) -> Void = { _ in }
+    /// False while the reader is choosing a passage: a tap on a citation then
+    /// selects its segment, like a tap on the words around it.
+    var tapOpensProofs = true
     /// A long-press or right-click landed on segment `index`: select it (if
     /// it isn't already) and return the actions, or nil for no menu.
     var menu: ((Int) -> PassageMenu?)?
@@ -64,12 +72,12 @@ struct PassageText: View {
     private var dynamicTypeSize: DynamicTypeSize { systemDynamicTypeSize ?? currentDynamicTypeSize }
 
     var body: some View {
-        PassageTextView(rendering: rendering, onTap: onTap, menu: menu, copy: copy, onFound: onFoundLayout,
-                        onSpeaking: onSpeakingLayout)
+        PassageTextView(rendering: rendering, onTap: onTap, onProof: onProof, tapOpensProofs: tapOpensProofs,
+                        menu: menu, copy: copy, onFound: onFoundLayout, onSpeaking: onSpeakingLayout)
     }
 
     private var rendering: PassageRendering {
-        PassageRendering(passage: passage, highlights: highlights, selected: selected,
+        PassageRendering(passage: passage, proofs: proofs, highlights: highlights, selected: selected,
                          typography: style.typography, dynamicType: dynamicTypeSize,
                          dark: colorScheme == .dark, textColor: textColor, accent: accent,
                          found: found, anchor: anchor, speaking: speaking)
@@ -98,6 +106,8 @@ struct PassageText: View {
 private struct PassageTextView: UIViewRepresentable {
     let rendering: PassageRendering
     let onTap: (Int) -> Void
+    let onProof: (ProofText) -> Void
+    let tapOpensProofs: Bool
     let menu: ((Int) -> PassageMenu?)?
     let copy: PassageCopyCommand?
     let onFound: ((CGRect) -> Void)?
@@ -128,6 +138,8 @@ private struct PassageTextView: UIViewRepresentable {
     func updateUIView(_ view: PassageUITextView, context: Context) {
         let coordinator = context.coordinator
         coordinator.onTap = onTap
+        coordinator.onProof = onProof
+        coordinator.tapOpensProofs = tapOpensProofs
         coordinator.menu = menu
         coordinator.copy = copy
         coordinator.onFound = onFound
@@ -144,6 +156,9 @@ private struct PassageTextView: UIViewRepresentable {
     final class Coordinator: NSObject, UIContextMenuInteractionDelegate {
         weak var view: PassageUITextView?
         var onTap: (Int) -> Void = { _ in }
+        var onProof: (ProofText) -> Void = { _ in }
+        var tapOpensProofs = true
+        private var proofPlaces: [ProofPlace] = []
         var menu: ((Int) -> PassageMenu?)?
         var copy: PassageCopyCommand?
         var onFound: ((CGRect) -> Void)?
@@ -159,11 +174,12 @@ private struct PassageTextView: UIViewRepresentable {
             guard let view else { return }
             let old = rendering
             rendering = new
-            if old?.metrics != new.metrics {
+            if old?.metrics != new.metrics || old?.proofs != new.proofs {
                 let layout = PassageLayout(new.metrics)
                 self.layout = layout
                 heights = [:]
                 let painted = NSMutableAttributedString(attributedString: layout.string)
+                proofPlaces = PassageGeometry.paintProofs(painted, ranges: layout.ranges, rendering: new)
                 PassageGeometry.paintBackgrounds(painted, ranges: layout.ranges, rendering: new)
                 view.attributedText = painted
                 view.invalidateAccessibility()
@@ -200,11 +216,37 @@ private struct PassageTextView: UIViewRepresentable {
 
         /// The segment under a point in the view's coordinates.
         func segment(at point: CGPoint) -> Int? {
-            guard let view, let layoutManager = view.textLayoutManager, let layout else { return nil }
+            guard let layout, let index = characterIndex(at: point) else { return nil }
+            return PassageGeometry.segment(at: index, in: layout.string)
+        }
+
+        /// The citation under a point, when a tap is to open it.
+        private func proof(at point: CGPoint) -> ProofText? {
+            guard tapOpensProofs, !proofPlaces.isEmpty, let index = characterIndex(at: point) else { return nil }
+            return proofPlaces.first { NSLocationInRange(index, $0.range) }?.proof
+        }
+
+        private func characterIndex(at point: CGPoint) -> Int? {
+            guard let view, let layoutManager = view.textLayoutManager else { return nil }
             let inContainer = CGPoint(x: point.x - view.textContainerInset.left,
                                       y: point.y - view.textContainerInset.top)
-            guard let index = PassageGeometry.characterIndex(at: inContainer, in: layoutManager) else { return nil }
-            return PassageGeometry.segment(at: index, in: layout.string)
+            return PassageGeometry.characterIndex(at: inContainer, in: layoutManager)
+        }
+
+        /// What a tap at `point` does: opens the citation there, or picks the
+        /// segment.
+        func tap(at point: CGPoint) {
+            if let proof = proof(at: point) {
+                onProof(proof)
+            } else if let index = segment(at: point) {
+                onTap(index)
+            }
+        }
+
+        /// The citations in a segment, once each.
+        func proofs(inSegment index: Int) -> [ProofText] {
+            guard let layout, layout.ranges.indices.contains(index) else { return [] }
+            return proofPlaces.filter { NSIntersectionRange($0.range, layout.ranges[index]).length > 0 }.map(\.proof)
         }
 
         /// A segment's line rectangles in the view's coordinates.
@@ -234,10 +276,11 @@ private struct PassageTextView: UIViewRepresentable {
         }
 
         @objc func tapped(_ recognizer: UITapGestureRecognizer) {
-            guard recognizer.state == .ended, let index = segment(at: recognizer.location(in: view)) else { return }
+            let point = recognizer.location(in: view)
+            guard recognizer.state == .ended, segment(at: point) != nil else { return }
             // Focus, for Edit ▸ Copy on an iPad with a keyboard.
             view?.becomeFirstResponder()
-            onTap(index)
+            tap(at: point)
         }
 
         // MARK: Context menu
@@ -400,7 +443,15 @@ final class PassageUITextView: UITextView {
             let element = SegmentAccessibilityElement(accessibilityContainer: self)
             element.index = segment.index
             element.onActivate = { [weak coordinator] in coordinator?.onTap(segment.index) }
-            element.accessibilityLabel = PassageLayout.accessibilityLabel(segment, in: passage)
+            let proofs = coordinator.proofs(inSegment: segment.index)
+            element.accessibilityLabel = PassageLayout.accessibilityLabel(segment, in: passage, proofs: proofs)
+            // A double-tap goes on selecting; each citation is an action.
+            element.accessibilityCustomActions = proofs.map { proof in
+                UIAccessibilityCustomAction(name: "Open \(proof.label)") { [weak coordinator] _ in
+                    coordinator?.onProof(proof)
+                    return true
+                }
+            }
             element.accessibilityHint = rendering.selected.contains(segment.index)
                 ? "Double-tap to deselect." : "Double-tap to select."
             element.accessibilityTraits = rendering.selected.contains(segment.index)
@@ -436,6 +487,8 @@ private final class SegmentAccessibilityElement: UIAccessibilityElement {
 private struct PassageTextView: NSViewRepresentable {
     let rendering: PassageRendering
     let onTap: (Int) -> Void
+    let onProof: (ProofText) -> Void
+    let tapOpensProofs: Bool
     let menu: ((Int) -> PassageMenu?)?
     let copy: PassageCopyCommand?
     let onFound: ((CGRect) -> Void)?
@@ -466,6 +519,8 @@ private struct PassageTextView: NSViewRepresentable {
     func updateNSView(_ view: PassageNSTextView, context: Context) {
         let coordinator = context.coordinator
         coordinator.onTap = onTap
+        coordinator.onProof = onProof
+        coordinator.tapOpensProofs = tapOpensProofs
         coordinator.menu = menu
         coordinator.copy = copy
         coordinator.onFound = onFound
@@ -482,6 +537,9 @@ private struct PassageTextView: NSViewRepresentable {
     final class Coordinator: NSObject {
         weak var view: PassageNSTextView?
         var onTap: (Int) -> Void = { _ in }
+        var onProof: (ProofText) -> Void = { _ in }
+        var tapOpensProofs = true
+        private var proofPlaces: [ProofPlace] = []
         var menu: ((Int) -> PassageMenu?)?
         var copy: PassageCopyCommand?
         var onFound: ((CGRect) -> Void)?
@@ -495,11 +553,12 @@ private struct PassageTextView: NSViewRepresentable {
             guard let view else { return }
             let old = rendering
             rendering = new
-            if old?.metrics != new.metrics {
+            if old?.metrics != new.metrics || old?.proofs != new.proofs {
                 let layout = PassageLayout(new.metrics)
                 self.layout = layout
                 heights = [:]
                 let painted = NSMutableAttributedString(attributedString: layout.string)
+                proofPlaces = PassageGeometry.paintProofs(painted, ranges: layout.ranges, rendering: new)
                 PassageGeometry.paintBackgrounds(painted, ranges: layout.ranges, rendering: new)
                 view.textStorage?.setAttributedString(painted)
                 view.invalidateAccessibility()
@@ -540,11 +599,37 @@ private struct PassageTextView: NSViewRepresentable {
         }
 
         func segment(at point: CGPoint) -> Int? {
-            guard let view, let layoutManager = view.textLayoutManager, let layout else { return nil }
+            guard let layout, let index = characterIndex(at: point) else { return nil }
+            return PassageGeometry.segment(at: index, in: layout.string)
+        }
+
+        /// The citation under a point, when a tap is to open it.
+        private func proof(at point: CGPoint) -> ProofText? {
+            guard tapOpensProofs, !proofPlaces.isEmpty, let index = characterIndex(at: point) else { return nil }
+            return proofPlaces.first { NSLocationInRange(index, $0.range) }?.proof
+        }
+
+        private func characterIndex(at point: CGPoint) -> Int? {
+            guard let view, let layoutManager = view.textLayoutManager else { return nil }
             let origin = view.textContainerOrigin
             let inContainer = CGPoint(x: point.x - origin.x, y: point.y - origin.y)
-            guard let index = PassageGeometry.characterIndex(at: inContainer, in: layoutManager) else { return nil }
-            return PassageGeometry.segment(at: index, in: layout.string)
+            return PassageGeometry.characterIndex(at: inContainer, in: layoutManager)
+        }
+
+        /// What a tap at `point` does: opens the citation there, or picks the
+        /// segment.
+        func tap(at point: CGPoint) {
+            if let proof = proof(at: point) {
+                onProof(proof)
+            } else if let index = segment(at: point) {
+                onTap(index)
+            }
+        }
+
+        /// The citations in a segment, once each.
+        func proofs(inSegment index: Int) -> [ProofText] {
+            guard let layout, layout.ranges.indices.contains(index) else { return [] }
+            return proofPlaces.filter { NSIntersectionRange($0.range, layout.ranges[index]).length > 0 }.map(\.proof)
         }
 
         /// Tells the screen where the first search mark landed, once per
@@ -655,8 +740,7 @@ final class PassageNSTextView: NSTextView {
         // Focus, for Edit ▸ Copy.
         window?.makeFirstResponder(self)
         let point = convert(event.locationInWindow, from: nil)
-        guard let coordinator, let index = coordinator.segment(at: point) else { return }
-        coordinator.onTap(index)
+        coordinator?.tap(at: point)
     }
 
     // MARK: Copy
@@ -746,7 +830,15 @@ final class PassageNSTextView: NSTextView {
             element.onPress = { [weak coordinator] in coordinator?.onTap(segment.index) }
             element.setAccessibilityParent(self)
             element.setAccessibilityRole(.staticText)
-            element.setAccessibilityLabel(PassageLayout.accessibilityLabel(segment, in: passage))
+            let proofs = coordinator.proofs(inSegment: segment.index)
+            element.setAccessibilityLabel(PassageLayout.accessibilityLabel(segment, in: passage, proofs: proofs))
+            // A press goes on selecting; each citation is an action.
+            element.setAccessibilityCustomActions(proofs.map { proof in
+                NSAccessibilityCustomAction(name: "Open \(proof.label)") { [weak coordinator] in
+                    coordinator?.onProof(proof)
+                    return true
+                }
+            })
             element.setAccessibilitySelected(rendering.selected.contains(segment.index))
             element.frame = { [weak self] in self?.screenFrame(ofSegment: segment.index) ?? .zero }
             return element

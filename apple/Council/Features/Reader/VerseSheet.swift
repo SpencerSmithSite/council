@@ -312,3 +312,203 @@ private struct WorkRow: View {
         [work.author, work.best.unitTitle].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
+
+/// The verses a proof text cites, over the page it was tapped on: the
+/// reference, the words, and the Bible they are from. Closing it returns to
+/// the page where it was left. Read in Context opens the chapter inside the
+/// sheet, as a work opens in `VerseSheet`. The native counterpart of
+/// lib/src/widgets/proof_text_sheet.dart.
+struct ProofTextSheet: View {
+    let proof: PassageSelection.OpenProof
+
+    private enum Phase {
+        case loading
+        case loaded(ProofPassage)
+        case failed
+    }
+
+    @Environment(AppModel.self) private var model
+    @Environment(WindowRouter.self) private var router: WindowRouter?
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.councilPalette) private var palette
+    @State private var phase: Phase = .loading
+    @State private var path = NavigationPath()
+    /// As in `VerseSheet`: the window's to carry out, once this has closed.
+    @State private var requests = WindowRouter()
+    #if os(iOS)
+    @State private var detent: PresentationDetent = .medium
+    #endif
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            list
+                .navigationTitle(proof.text.label)
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { closeItem }
+                #endif
+                .councilGlassPage(isFullHeight: isFullHeight)
+                .readingDestinations()
+        }
+        #if os(macOS)
+        .toolbar { closeItem }
+        #endif
+        .environment(requests)
+        .environment(\.isLookUp, true)
+        .onChange(of: requests.pendingAsk) { _, request in
+            guard let request else { return }
+            requests.pendingAsk = nil
+            dismiss()
+            router?.pendingAsk = request
+        }
+        // Again when a pack changes: it may bring the Bible that has the book.
+        .task(id: model.contentRevision) { await load() }
+        #if os(macOS)
+        .frame(minWidth: 480, minHeight: 420)
+        #else
+        .presentationDetents([.medium, .large], selection: $detent)
+        .onChange(of: path.isEmpty) { _, empty in
+            if !empty { detent = .large }
+        }
+        #endif
+    }
+
+    private var isFullHeight: Bool {
+        #if os(iOS)
+        detent == .large
+        #else
+        false
+        #endif
+    }
+
+    private var closeItem: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Close", systemImage: "xmark", role: .close) { dismiss() }
+                #if os(macOS)
+                .buttonStyle(.glass)
+                #endif
+        }
+    }
+
+    private func load() async {
+        guard let library = model.library else {
+            phase = .failed
+            return
+        }
+        do {
+            let passage = try await library.proofPassage(proof.text, style: proof.style)
+            guard !Task.isCancelled else { return }
+            phase = .loaded(passage)
+        } catch {
+            if !Task.isCancelled { phase = .failed }
+        }
+    }
+
+    private var list: some View {
+        List {
+            switch phase {
+            case .loading:
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            case .failed:
+                note("Council couldn’t look this verse up.")
+            case .loaded(let passage):
+                if let bible = passage.bible {
+                    words(passage, bible: bible)
+                    context(passage, bible: bible)
+                } else {
+                    note(ProofPassage.noBible(for: proof.text))
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func words(_ passage: ProofPassage, bible: ProofPassage.Bible) -> some View {
+        Section {
+            if passage.hasWords {
+                ForEach(passage.chapters) { chapter in
+                    VStack(alignment: .leading, spacing: QuietSpace.s) {
+                        if passage.chapters.count > 1 {
+                            QuietLabel(verbatim: chapter.title)
+                        }
+                        ForEach(chapter.runs, id: \.self) { run in
+                            Text(numbered(run, isAlone: isOneVerse(passage)))
+                                .font(.councilReading())
+                                .foregroundStyle(palette.text)
+                                .lineSpacing(4)
+                                .accessibilityLabel(spoken(run, isAlone: isOneVerse(passage)))
+                        }
+                    }
+                    .padding(.vertical, QuietSpace.xs)
+                    .quietListRow()
+                }
+            } else {
+                note("\(bible.title) has no \(proof.text.display). The number may be a misprint in this work.")
+            }
+        } header: {
+            if proof.text.display != proof.text.label {
+                Text("\(proof.text.display) in the King James Version")
+                    .font(.quietMeta)
+                    .foregroundStyle(palette.secondaryLabel)
+                    .quietListHeader()
+            }
+        } footer: {
+            if passage.hasWords {
+                Text(bible.title)
+                    .font(.quietMeta)
+                    .foregroundStyle(palette.secondaryLabel)
+                    .quietListHeader()
+            }
+        }
+    }
+
+    /// The verses marked in their chapter.
+    @ViewBuilder
+    private func context(_ passage: ProofPassage, bible: ProofPassage.Bible) -> some View {
+        if let chapter = passage.chapters.first {
+            NavigationLink(value: ReadingRoute.source(
+                id: bible.id, title: bible.title, unitID: chapter.unitID,
+                find: passage.hasWords ? proof.text.references.first.flatMap { SearchHits(reference: $0) } : nil)) {
+                Label("Read in Context", systemImage: "book.pages")
+                    .foregroundStyle(palette.text)
+            }
+            .quietListRow()
+        }
+    }
+
+    private func note(_ message: String) -> some View {
+        Text(message)
+            .font(.quietSecondary)
+            .foregroundStyle(palette.secondaryLabel)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+
+    private func isOneVerse(_ passage: ProofPassage) -> Bool {
+        passage.chapters.flatMap(\.runs).joined().count == 1
+    }
+
+    /// A run of verses, each after its number where there is more than one to
+    /// tell apart.
+    private func numbered(_ run: [ProofVerse], isAlone: Bool) -> AttributedString {
+        var out = AttributedString()
+        for verse in run {
+            if !out.characters.isEmpty { out += AttributedString(" ") }
+            if !isAlone {
+                var number = AttributedString("\(verse.number)\u{202F}")
+                number.font = Font.quietMeta.bold()
+                number.foregroundColor = palette.accent
+                out += number
+            }
+            out += AttributedString(verse.text)
+        }
+        return out
+    }
+
+    private func spoken(_ run: [ProofVerse], isAlone: Bool) -> String {
+        run.map { isAlone ? $0.text : "verse \($0.number). \($0.text)" }.joined(separator: " ")
+    }
+}

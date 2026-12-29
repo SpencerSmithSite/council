@@ -599,11 +599,14 @@ private struct ReaderSection: View {
                                    bible: bible)
         return PassageText(
             passage: loaded.passage,
+            proofs: loaded.proofs?.texts ?? [],
             highlights: loaded.highlights,
             selected: selection.indices(inUnit: loaded.unit.id),
             onTap: { index in
                 selection.toggle(index, in: source, highlights: loaded.highlights)
             },
+            onProof: { selection.open($0, style: loaded.proofs?.style) },
+            tapOpensProofs: selection.isEmpty,
             menu: { index in
                 selection.include(index, in: source, highlights: loaded.highlights)
                 return selection.menu(store: store, ask: { router?.ask(about: $0) })
