@@ -268,17 +268,23 @@ fi
 
 # Mounted as MacUpdateInstaller mounts it, then the same checks it makes on
 # the one app it finds there.
-mount="$out/mnt"
-mkdir -p "$mount"
+# Its own new folder, so whatever is mounted there is this run's image.
+mount="$(mktemp -d "$out/mnt.XXXXXX")"
 # Asked before each eject, so diskutil is never given a folder that is only a
-# folder on this Mac's own disk. Mounted, it is on another device than $out.
-mounted() { [[ "$(stat -f %d "$mount")" != "$(stat -f %d "$out")" ]]; }
+# folder on this Mac's own disk. Mounted, it is on another device than $out;
+# a folder that can't be looked up counts as not mounted.
+mounted() {
+  local here parent
+  here="$(stat -f %d "$mount")" && parent="$(stat -f %d "$out")" && [[ "$here" != "$parent" ]]
+}
 eject_dmg() {
   if mounted; then diskutil eject "$mount" >/dev/null 2>&1 || true; fi
   if mounted; then diskutil eject force "$mount" >/dev/null; fi
 }
-logged "$out/attach.log" diskutil image attach --readOnly --nobrowse --mountPoint "$mount" "$dmg"
+# Set before the attach, which can mount the image and still fail or be
+# interrupted. Left mounted, it would stop the next run clearing $out.
 trap 'eject_dmg || true' EXIT
+logged "$out/attach.log" diskutil image attach --readOnly --nobrowse --mountPoint "$mount" "$dmg"
 found=()
 for entry in "$mount"/*.app; do
   [[ -d "$entry" && ! -L "$entry" ]] || continue
