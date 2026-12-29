@@ -118,9 +118,11 @@ Your notes, highlights and bookmarks are kept.
 
 - **The Council of Trent reads as the printed book does.** About 250 words that
   were missing from Session 24 are back, and so is "all" in "He died for all"
-  (Session 6). Split and misread words are mended, page headings are gone from the
+  (Session 6). Session 22, on the Sacrifice of the Mass, was missing and is now in
+  the library. Split and misread words are mended, page headings are gone from the
   middle of sentences, and the footnotes follow each passage, with the words they
-  belong to.
+  belong to. A few passages that weren't the Council's own words are gone; a note
+  or highlight on one is kept, under *Unplaced* in Notes.
 
 - **Collection buttons fit on iPhone.** Update and Remove no longer squeeze
   onto the line beside a collection's works count, where "Remove" broke as
