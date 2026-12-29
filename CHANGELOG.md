@@ -80,6 +80,11 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   highlight or note goes back to the verse it was made on, even when that verse
   was corrected at both ends or another verse of the chapter reads the same.
 
+- **Highlights keep to what you marked.** When a library text is corrected and a
+  footnote moves out of a paragraph, your highlight stays on the paragraph and
+  covers only that. A highlight with a gap in it no longer grows or moves when
+  you open the passage again.
+
 - **The Council of Trent reads as the printed book does.** About 250 words that
   were missing from Session 24 are back, and so is "all" in "He died for all"
   (Session 6). Split and misread words are mended, page headings are gone from the
@@ -95,6 +100,30 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 - **The reader names the right chapter on the Mac.** Opening a
   work far from its beginning could leave another chapter's name in the title
   bar and save that as your place: Romans 3 could reopen at 1 Corinthians 11.
+
+- **Search in Collections is in plain sight.** On iPhone and iPad the search
+  field now shows as soon as you open Collections. Before, it could stay
+  hidden until you pulled the page down.
+
+- **About this verse finds the right commentaries in every Bible it is offered
+  in.** Some Bibles divide a few chapters differently: in the World English
+  Bible, the closing praise of Romans is 14:24-26 instead of 16:25-27. Council
+  now matches such verses by their words, tells you the King James's number,
+  and gives related verses in the numbers of the Bible you are reading. It is
+  offered in Young's Literal Translation, Darby and the Geneva Bible too.
+
+- **The reading plan reminder says what it is for, and when it has nothing to
+  send.** It is now called the Reading Plan Reminder everywhere, and says so
+  when there is no plan to remind you of: before, it could be turned on
+  without one and never came. It also says when the next one comes if it isn't
+  today. A reminder you've been shown also stays until you mark the day read,
+  where opening Council used to clear it (iPhone, iPad, Mac, Android).
+
+- **The reader's page stays put when you scroll up.** Text further up is ready
+  sooner, and the page barely moves when it arrives (iPhone, iPad and Mac).
+
+- **VoiceOver's outline sits on the verse being read** in the Mac app's
+  reader.
 
 ## [2026.12.21+15] - 2026-12-21
 

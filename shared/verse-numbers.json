@@ -1,0 +1,192 @@
+{
+  "comment": "Where a Bible's verse numbers hold other words than the King James Version's. The source for lib/src/services/verse_numbers.g.dart and the Apple app's VerseNumbers.g.swift: after an edit run python3 tools/verse_numbers.py, then --audit. How to read it is in that file.",
+  "bibles": [
+    {
+      "slug": "the-holy-bible-king-james-version",
+      "units": "kjv_units.json",
+      "rows": [],
+      "absent": [],
+      "read": {}
+    },
+    {
+      "slug": "the-holy-bible-webster-s-revision",
+      "units": "engwebster_units.json",
+      "rows": [],
+      "absent": [],
+      "read": {}
+    },
+    {
+      "slug": "the-holy-bible-american-standard-version",
+      "units": "eng_asv_units.json",
+      "rows": [
+        "Acts 15:18 = Acts 15:17-18",
+        "Philippians 1:16 = Philippians 1:17",
+        "Philippians 1:17 = Philippians 1:16",
+        "1 John 5:7 = 1 John 5:6"
+      ],
+      "absent": [
+        "Matthew 17:21", "Matthew 18:11", "Matthew 23:14", "Mark 7:16", "Mark 9:44", "Mark 9:46",
+        "Mark 11:26", "Mark 15:28", "Luke 17:36", "Luke 23:17", "John 5:4", "Acts 8:37", "Acts 15:34",
+        "Acts 24:7", "Acts 28:29", "Romans 16:24", "1 John 5:7"
+      ],
+      "read": {
+        "Leviticus 6:1": "Only the opening formula (\"the word of the LORD came\", \"spake unto Moses\") is shared",
+        "Numbers 27:23": "Only the opening formula (\"the word of the LORD came\", \"spake unto Moses\") is shared",
+        "Zechariah 2:1": "\"I lifted up mine eyes\" opens both visions",
+        "Acts 15:18": "\"known ... from of old\" is 15:18, in the wording of older manuscripts"
+      }
+    },
+    {
+      "slug": "the-holy-bible-berean-standard-bible",
+      "units": "bsb_units.json",
+      "rows": [
+        "Luke 6:18 = Luke 6:17-18",
+        "Acts 3:20 = Acts 3:19-20",
+        "Philippians 1:16 = Philippians 1:17",
+        "Philippians 1:17 = Philippians 1:16",
+        "Hebrews 7:20 = Hebrews 7:20-21"
+      ],
+      "absent": [
+        "Matthew 17:21", "Matthew 18:11", "Matthew 23:14", "Mark 7:16", "Mark 9:44", "Mark 9:46",
+        "Mark 11:26", "Mark 15:28", "Luke 17:36", "Luke 23:17", "John 5:4", "Acts 8:37", "Acts 15:34",
+        "Acts 24:7", "Acts 28:29", "Romans 16:24"
+      ],
+      "read": {
+        "Exodus 13:1": "Only the opening formula (\"the word of the LORD came\", \"spake unto Moses\") is shared",
+        "Numbers 2:1": "Only the opening formula (\"the word of the LORD came\", \"spake unto Moses\") is shared",
+        "2 Chronicles 35:27": "\"written in the book of the kings\" is said of two kings",
+        "Hebrews 7:20": "\"none of this happened without an oath\" is 7:20"
+      }
+    },
+    {
+      "slug": "the-holy-bible-world-english-bible",
+      "units": "eng_web_units.json",
+      "rows": [
+        "Matthew 23:13 = Matthew 23:14",
+        "Matthew 23:14 = Matthew 23:13",
+        "Romans 14:24-26 = Romans 16:25-27"
+      ],
+      "absent": ["Luke 17:36", "Acts 8:37", "Acts 15:34", "Acts 24:7"],
+      "read": {
+        "Isaiah 3:19": "A list of ornaments, named differently; the list keeps its order"
+      }
+    },
+    {
+      "slug": "the-holy-bible-young-s-literal-translation",
+      "units": "engylt_units.json",
+      "rows": [
+        "Genesis 8:15 = Genesis 8:15-16",
+        "Genesis 8:16 = Genesis 8:17",
+        "Genesis 18:11 = Genesis 18:10",
+        "Genesis 18:12 = Genesis 18:11",
+        "Genesis 18:13 = Genesis 18:12",
+        "Genesis 18:14 = Genesis 18:13-14",
+        "1 Chronicles 27:21 = 1 Chronicles 27:21-22",
+        "Psalms 73:1 = Psalms 73:1-2",
+        "Psalms 73:2 = Psalms 73:2-3",
+        "Psalms 73:3 = Psalms 73:3-4",
+        "Song of Solomon 1:17 = Song of Solomon 1:17, Song of Solomon 2:1",
+        "Song of Solomon 2:1 = Song of Solomon 2:2",
+        "Song of Solomon 8:13 = Song of Solomon 8:13-14",
+        "Ezekiel 2:1 = Ezekiel 1:28, Ezekiel 2:1",
+        "Hosea 13:9 = Hosea 13:8",
+        "Hosea 13:10 = Hosea 13:9-10",
+        "Zechariah 7:6 = Zechariah 7:5-6",
+        "John 7:53 = John 7:53, John 8:1",
+        "John 8:1 = John 8:2",
+        "Ephesians 6:3 = Ephesians 6:2-3"
+      ],
+      "absent": [],
+      "read": {
+        "Genesis 18:14": "It also has \"Why is this? Sarah hath laughed\", which is 18:13 and nowhere else",
+        "Leviticus 6:1": "Only the opening formula (\"the word of the LORD came\", \"spake unto Moses\") is shared",
+        "Numbers 31:44": "Numbers of the spoil; 36,000 of the herd is 31:44",
+        "Psalms 46:11": "Only the God of Jacob and Selah are shared",
+        "Psalms 73:3": "\"The peace of the wicked I see\" is 73:3",
+        "Proverbs 5:1": "\"My son, attend, incline thine ear\" opens both",
+        "Jeremiah 2:1": "Only the opening formula (\"the word of the LORD came\", \"spake unto Moses\") is shared",
+        "John 7:53": "\"each one went on to his house\" is 7:53"
+      }
+    },
+    {
+      "slug": "the-holy-bible-darby-translation",
+      "units": "engDBY_units.json",
+      "rows": [
+        "Philippians 1:16 = Philippians 1:17",
+        "Philippians 1:17 = Philippians 1:16"
+      ],
+      "absent": ["Matthew 23:14", "Acts 8:37", "Acts 15:34"],
+      "read": {
+        "Zechariah 2:1": "\"I lifted up mine eyes\" opens both visions"
+      }
+    },
+    {
+      "slug": "the-holy-bible-geneva-bible-1599",
+      "units": "enggnv_units.json",
+      "rows": [
+        "Numbers 13:1 = Numbers 12:16",
+        "Numbers 13:2-34 = Numbers 13:1-33",
+        "Numbers 30:1 = Numbers 29:40",
+        "Numbers 30:2-17 = Numbers 30:1-16",
+        "1 Samuel 20:43 = 1 Samuel 20:42",
+        "1 Samuel 24:1 = 1 Samuel 23:29",
+        "1 Samuel 24:2-23 = 1 Samuel 24:1-22",
+        "2 Samuel 1:26 = 2 Samuel 1:26-27",
+        "Esther 2:22 = Esther 2:22-23",
+        "Job 6:29 = Job 6:29-30",
+        "Job 39:1-3 = Job 38:39-41",
+        "Job 39:4-33 = Job 39:1-30",
+        "Job 39:34-38 = Job 40:1-5",
+        "Job 40:1-19 = Job 40:6-24",
+        "Job 40:20-28 = Job 41:1-9",
+        "Job 41:1-25 = Job 41:10-34",
+        "Psalms 13:5 = Psalms 13:5-6",
+        "Psalms 72:19 = Psalms 72:19-20",
+        "Proverbs 8:33 = Proverbs 8:33-34",
+        "Proverbs 8:34-35 = Proverbs 8:35-36",
+        "Ecclesiastes 4:17 = Ecclesiastes 5:1",
+        "Ecclesiastes 5:1-19 = Ecclesiastes 5:2-20",
+        "Ecclesiastes 7:1-2 = Ecclesiastes 6:11-12",
+        "Ecclesiastes 7:3-31 = Ecclesiastes 7:1-29",
+        "Song of Solomon 1:1-16 = Song of Solomon 1:2-17",
+        "Song of Solomon 5:17 = Song of Solomon 6:1",
+        "Song of Solomon 6:1-12 = Song of Solomon 6:2-13",
+        "Isaiah 52:14 = Isaiah 52:14-15",
+        "Jeremiah 4:4 = Jeremiah 4:3-4",
+        "Jeremiah 49:38 = Jeremiah 49:38-39",
+        "Ezekiel 1:29 = Ezekiel 1:28",
+        "Ezekiel 20:48 = Ezekiel 20:48-49",
+        "Daniel 3:31-33 = Daniel 4:1-3",
+        "Daniel 4:1-34 = Daniel 4:4-37",
+        "Hosea 14:1 = Hosea 13:16",
+        "Hosea 14:2-10 = Hosea 14:1-9",
+        "Haggai 2:1 = Haggai 1:15",
+        "Haggai 2:2-24 = Haggai 2:1-23",
+        "Luke 15:31 = Luke 15:31-32",
+        "Romans 1:30 = Romans 1:30-31",
+        "Romans 1:31 = Romans 1:32",
+        "2 Corinthians 5:15 = 2 Corinthians 5:14-15",
+        "2 Corinthians 8:13 = 2 Corinthians 8:13-14",
+        "2 Corinthians 13:12 = 2 Corinthians 13:12-13",
+        "2 Corinthians 13:13 = 2 Corinthians 13:14",
+        "Galatians 1:21 = Galatians 1:21-22",
+        "Galatians 1:22-23 = Galatians 1:23-24",
+        "Hebrews 13:6 = Hebrews 13:5",
+        "Hebrews 13:7 = Hebrews 13:6",
+        "Hebrews 13:8 = Hebrews 13:7-8",
+        "2 John 1:11 = 2 John 1:11-12",
+        "2 John 1:12 = 2 John 1:13",
+        "Revelation 12:18 = Revelation 13:1"
+      ],
+      "absent": ["Song of Solomon 1:1"],
+      "read": {
+        "Leviticus 6:1": "Only the opening formula (\"the word of the LORD came\", \"spake unto Moses\") is shared",
+        "Job 6:29": "\"Is there iniquitie in my tongue\" is 6:30",
+        "Job 40:1": "The LORD answers Job twice; out of the whirlwind is 40:6",
+        "Psalms 72:19": "\"HERE END THE prayers of Dauid\" is 72:20",
+        "2 Corinthians 8:13": "\"Neither is it that other men should be eased\" is 8:13",
+        "Revelation 2:29": "\"He that hath an eare\" ends every letter"
+      }
+    }
+  ]
+}

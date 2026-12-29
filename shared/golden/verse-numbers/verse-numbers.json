@@ -1,0 +1,1029 @@
+{
+  "comment": "Inputs by hand; `kingJames`, `display`, `here` and `offered` written by test/verse_numbers_golden_test.dart (--dart-define=UPDATE_GOLDENS=true) from lib/src/services/verse_numbers.dart. Checked by that test and by apple/CouncilCore VerseNumbersGoldenTests. See README.md beside this file.",
+  "bibles": [
+    {
+      "slug": "the-holy-bible-king-james-version",
+      "offered": true
+    },
+    {
+      "slug": "the-holy-bible-american-standard-version",
+      "offered": true
+    },
+    {
+      "slug": "the-holy-bible-berean-standard-bible",
+      "offered": true
+    },
+    {
+      "slug": "the-holy-bible-world-english-bible",
+      "offered": true
+    },
+    {
+      "slug": "the-holy-bible-young-s-literal-translation",
+      "offered": true
+    },
+    {
+      "slug": "the-holy-bible-darby-translation",
+      "offered": true
+    },
+    {
+      "slug": "the-holy-bible-webster-s-revision",
+      "offered": true
+    },
+    {
+      "slug": "the-holy-bible-geneva-bible-1599",
+      "offered": true
+    },
+    {
+      "slug": "the-holy-bible-douay-rheims-challoner-revision",
+      "offered": false
+    },
+    {
+      "slug": "the-septuagint-brenton-s-english-translation",
+      "offered": false
+    },
+    {
+      "slug": "the-westminster-confession-of-faith",
+      "offered": false
+    }
+  ],
+  "verses": [
+    {
+      "bible": "the-holy-bible-king-james-version",
+      "verse": [
+        45,
+        3,
+        28
+      ],
+      "kingJames": [
+        [
+          45,
+          3,
+          28
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-holy-bible-webster-s-revision",
+      "verse": [
+        45,
+        3,
+        28
+      ],
+      "kingJames": [
+        [
+          45,
+          3,
+          28
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-holy-bible-american-standard-version",
+      "verse": [
+        50,
+        1,
+        16
+      ],
+      "kingJames": [
+        [
+          50,
+          1,
+          17
+        ]
+      ],
+      "display": "Philippians 1:17"
+    },
+    {
+      "bible": "the-holy-bible-american-standard-version",
+      "verse": [
+        50,
+        1,
+        17
+      ],
+      "kingJames": [
+        [
+          50,
+          1,
+          16
+        ]
+      ],
+      "display": "Philippians 1:16"
+    },
+    {
+      "bible": "the-holy-bible-american-standard-version",
+      "verse": [
+        50,
+        1,
+        18
+      ],
+      "kingJames": [
+        [
+          50,
+          1,
+          18
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-holy-bible-american-standard-version",
+      "verse": [
+        62,
+        5,
+        6
+      ],
+      "kingJames": [
+        [
+          62,
+          5,
+          6
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-holy-bible-american-standard-version",
+      "verse": [
+        62,
+        5,
+        7
+      ],
+      "kingJames": [
+        [
+          62,
+          5,
+          6
+        ]
+      ],
+      "display": "1 John 5:6"
+    },
+    {
+      "bible": "the-holy-bible-american-standard-version",
+      "verse": [
+        62,
+        5,
+        8
+      ],
+      "kingJames": [
+        [
+          62,
+          5,
+          8
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-holy-bible-american-standard-version",
+      "verse": [
+        44,
+        15,
+        18
+      ],
+      "kingJames": [
+        [
+          44,
+          15,
+          17
+        ],
+        [
+          44,
+          15,
+          18
+        ]
+      ],
+      "display": "Acts 15:17–18"
+    },
+    {
+      "bible": "the-holy-bible-berean-standard-bible",
+      "verse": [
+        50,
+        1,
+        17
+      ],
+      "kingJames": [
+        [
+          50,
+          1,
+          16
+        ]
+      ],
+      "display": "Philippians 1:16"
+    },
+    {
+      "bible": "the-holy-bible-berean-standard-bible",
+      "verse": [
+        44,
+        3,
+        20
+      ],
+      "kingJames": [
+        [
+          44,
+          3,
+          19
+        ],
+        [
+          44,
+          3,
+          20
+        ]
+      ],
+      "display": "Acts 3:19–20"
+    },
+    {
+      "bible": "the-holy-bible-darby-translation",
+      "verse": [
+        50,
+        1,
+        16
+      ],
+      "kingJames": [
+        [
+          50,
+          1,
+          17
+        ]
+      ],
+      "display": "Philippians 1:17"
+    },
+    {
+      "bible": "the-holy-bible-world-english-bible",
+      "verse": [
+        40,
+        23,
+        13
+      ],
+      "kingJames": [
+        [
+          40,
+          23,
+          14
+        ]
+      ],
+      "display": "Matthew 23:14"
+    },
+    {
+      "bible": "the-holy-bible-world-english-bible",
+      "verse": [
+        45,
+        14,
+        23
+      ],
+      "kingJames": [
+        [
+          45,
+          14,
+          23
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-holy-bible-world-english-bible",
+      "verse": [
+        45,
+        14,
+        24
+      ],
+      "kingJames": [
+        [
+          45,
+          16,
+          25
+        ]
+      ],
+      "display": "Romans 16:25"
+    },
+    {
+      "bible": "the-holy-bible-world-english-bible",
+      "verse": [
+        45,
+        14,
+        26
+      ],
+      "kingJames": [
+        [
+          45,
+          16,
+          27
+        ]
+      ],
+      "display": "Romans 16:27"
+    },
+    {
+      "bible": "the-holy-bible-world-english-bible",
+      "verse": [
+        45,
+        15,
+        1
+      ],
+      "kingJames": [
+        [
+          45,
+          15,
+          1
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-holy-bible-world-english-bible",
+      "verse": [
+        45,
+        16,
+        24
+      ],
+      "kingJames": [
+        [
+          45,
+          16,
+          24
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-holy-bible-young-s-literal-translation",
+      "verse": [
+        1,
+        8,
+        14
+      ],
+      "kingJames": [
+        [
+          1,
+          8,
+          14
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-holy-bible-young-s-literal-translation",
+      "verse": [
+        1,
+        8,
+        15
+      ],
+      "kingJames": [
+        [
+          1,
+          8,
+          15
+        ],
+        [
+          1,
+          8,
+          16
+        ]
+      ],
+      "display": "Genesis 8:15–16"
+    },
+    {
+      "bible": "the-holy-bible-young-s-literal-translation",
+      "verse": [
+        1,
+        8,
+        16
+      ],
+      "kingJames": [
+        [
+          1,
+          8,
+          17
+        ]
+      ],
+      "display": "Genesis 8:17"
+    },
+    {
+      "bible": "the-holy-bible-young-s-literal-translation",
+      "verse": [
+        1,
+        8,
+        17
+      ],
+      "kingJames": [
+        [
+          1,
+          8,
+          17
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-holy-bible-young-s-literal-translation",
+      "verse": [
+        43,
+        7,
+        53
+      ],
+      "kingJames": [
+        [
+          43,
+          7,
+          53
+        ],
+        [
+          43,
+          8,
+          1
+        ]
+      ],
+      "display": "John 7:53 and John 8:1"
+    },
+    {
+      "bible": "the-holy-bible-young-s-literal-translation",
+      "verse": [
+        43,
+        8,
+        1
+      ],
+      "kingJames": [
+        [
+          43,
+          8,
+          2
+        ]
+      ],
+      "display": "John 8:2"
+    },
+    {
+      "bible": "the-holy-bible-young-s-literal-translation",
+      "verse": [
+        22,
+        1,
+        17
+      ],
+      "kingJames": [
+        [
+          22,
+          1,
+          17
+        ],
+        [
+          22,
+          2,
+          1
+        ]
+      ],
+      "display": "Song of Solomon 1:17 and Song of Solomon 2:1"
+    },
+    {
+      "bible": "the-holy-bible-young-s-literal-translation",
+      "verse": [
+        22,
+        2,
+        1
+      ],
+      "kingJames": [
+        [
+          22,
+          2,
+          2
+        ]
+      ],
+      "display": "Song of Solomon 2:2"
+    },
+    {
+      "bible": "the-holy-bible-young-s-literal-translation",
+      "verse": [
+        26,
+        2,
+        1
+      ],
+      "kingJames": [
+        [
+          26,
+          1,
+          28
+        ],
+        [
+          26,
+          2,
+          1
+        ]
+      ],
+      "display": "Ezekiel 1:28 and Ezekiel 2:1"
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "verse": [
+        18,
+        39,
+        3
+      ],
+      "kingJames": [
+        [
+          18,
+          38,
+          41
+        ]
+      ],
+      "display": "Job 38:41"
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "verse": [
+        18,
+        39,
+        4
+      ],
+      "kingJames": [
+        [
+          18,
+          39,
+          1
+        ]
+      ],
+      "display": "Job 39:1"
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "verse": [
+        18,
+        40,
+        10
+      ],
+      "kingJames": [
+        [
+          18,
+          40,
+          15
+        ]
+      ],
+      "display": "Job 40:15"
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "verse": [
+        18,
+        41,
+        25
+      ],
+      "kingJames": [
+        [
+          18,
+          41,
+          34
+        ]
+      ],
+      "display": "Job 41:34"
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "verse": [
+        18,
+        42,
+        1
+      ],
+      "kingJames": [
+        [
+          18,
+          42,
+          1
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "verse": [
+        4,
+        13,
+        34
+      ],
+      "kingJames": [
+        [
+          4,
+          13,
+          33
+        ]
+      ],
+      "display": "Numbers 13:33"
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "verse": [
+        63,
+        1,
+        11
+      ],
+      "kingJames": [
+        [
+          63,
+          1,
+          11
+        ],
+        [
+          63,
+          1,
+          12
+        ]
+      ],
+      "display": "2 John 11–12"
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "verse": [
+        66,
+        12,
+        18
+      ],
+      "kingJames": [
+        [
+          66,
+          13,
+          1
+        ]
+      ],
+      "display": "Revelation 13:1"
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "verse": [
+        66,
+        13,
+        1
+      ],
+      "kingJames": [
+        [
+          66,
+          13,
+          1
+        ]
+      ],
+      "display": null
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "verse": [
+        27,
+        3,
+        31
+      ],
+      "kingJames": [
+        [
+          27,
+          4,
+          1
+        ]
+      ],
+      "display": "Daniel 4:1"
+    }
+  ],
+  "kingJames": [
+    {
+      "bible": "the-holy-bible-king-james-version",
+      "verse": [
+        45,
+        3,
+        28
+      ],
+      "here": [
+        [
+          45,
+          3,
+          28
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-american-standard-version",
+      "verse": [
+        50,
+        1,
+        16
+      ],
+      "here": [
+        [
+          50,
+          1,
+          17
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-american-standard-version",
+      "verse": [
+        62,
+        5,
+        6
+      ],
+      "here": [
+        [
+          62,
+          5,
+          6
+        ],
+        [
+          62,
+          5,
+          7
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-american-standard-version",
+      "verse": [
+        62,
+        5,
+        7
+      ],
+      "here": []
+    },
+    {
+      "bible": "the-holy-bible-world-english-bible",
+      "verse": [
+        45,
+        16,
+        25
+      ],
+      "here": [
+        [
+          45,
+          14,
+          24
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-world-english-bible",
+      "verse": [
+        45,
+        14,
+        23
+      ],
+      "here": [
+        [
+          45,
+          14,
+          23
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-young-s-literal-translation",
+      "verse": [
+        1,
+        8,
+        16
+      ],
+      "here": [
+        [
+          1,
+          8,
+          15
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-young-s-literal-translation",
+      "verse": [
+        1,
+        8,
+        17
+      ],
+      "here": [
+        [
+          1,
+          8,
+          16
+        ],
+        [
+          1,
+          8,
+          17
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-young-s-literal-translation",
+      "verse": [
+        43,
+        8,
+        2
+      ],
+      "here": [
+        [
+          43,
+          8,
+          1
+        ],
+        [
+          43,
+          8,
+          2
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-young-s-literal-translation",
+      "verse": [
+        26,
+        1,
+        28
+      ],
+      "here": [
+        [
+          26,
+          1,
+          28
+        ],
+        [
+          26,
+          2,
+          1
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "verse": [
+        18,
+        40,
+        15
+      ],
+      "here": [
+        [
+          18,
+          40,
+          10
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "verse": [
+        18,
+        38,
+        41
+      ],
+      "here": [
+        [
+          18,
+          39,
+          3
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "verse": [
+        22,
+        1,
+        1
+      ],
+      "here": []
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "verse": [
+        66,
+        13,
+        1
+      ],
+      "here": [
+        [
+          66,
+          12,
+          18
+        ],
+        [
+          66,
+          13,
+          1
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "verse": [
+        47,
+        13,
+        14
+      ],
+      "here": [
+        [
+          47,
+          13,
+          13
+        ]
+      ]
+    },
+    {
+      "bible": "the-holy-bible-american-standard-version",
+      "verse": [
+        40,
+        18,
+        11
+      ],
+      "here": []
+    }
+  ],
+  "references": [
+    {
+      "bible": "the-holy-bible-king-james-version",
+      "reference": "Romans 3:21-4:2",
+      "here": "Romans 3:21–4:2"
+    },
+    {
+      "bible": "the-holy-bible-american-standard-version",
+      "reference": "Philippians 1:16",
+      "here": "Philippians 1:17"
+    },
+    {
+      "bible": "the-holy-bible-american-standard-version",
+      "reference": "Philippians 1:15-17",
+      "here": "Philippians 1:15–17"
+    },
+    {
+      "bible": "the-holy-bible-american-standard-version",
+      "reference": "1 John 5:7-8",
+      "here": "1 John 5:8"
+    },
+    {
+      "bible": "the-holy-bible-world-english-bible",
+      "reference": "Romans 16:25-27",
+      "here": "Romans 14:24–26"
+    },
+    {
+      "bible": "the-holy-bible-world-english-bible",
+      "reference": "Romans 16:20-27",
+      "here": "Romans 16:20–24"
+    },
+    {
+      "bible": "the-holy-bible-world-english-bible",
+      "reference": "Matthew 23:13",
+      "here": "Matthew 23:14"
+    },
+    {
+      "bible": "the-holy-bible-young-s-literal-translation",
+      "reference": "Genesis 8:16-17",
+      "here": "Genesis 8:15–17"
+    },
+    {
+      "bible": "the-holy-bible-young-s-literal-translation",
+      "reference": "Song of Solomon 2:1",
+      "here": "Song of Solomon 1:17"
+    },
+    {
+      "bible": "the-holy-bible-young-s-literal-translation",
+      "reference": "John 7:53-8:11",
+      "here": "John 7:53–8:11"
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "reference": "Job 40:15-24",
+      "here": "Job 40:10–19"
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "reference": "Job 41:8-12",
+      "here": "Job 40:27–41:3"
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "reference": "Numbers 12:15-16",
+      "here": "Numbers 12:15–13:1"
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "reference": "Daniel 3:28-4:3",
+      "here": "Daniel 3:28–33"
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "reference": "Daniel 4:1-3",
+      "here": "Daniel 3:31–33"
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "reference": "Song of Solomon 1:1",
+      "here": null
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "reference": "Song of Solomon 1:1-2",
+      "here": "Song of Solomon 1:1"
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "reference": "2 John 12-13",
+      "here": "2 John 11–12"
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "reference": "Romans 3:28",
+      "here": "Romans 3:28"
+    },
+    {
+      "bible": "the-holy-bible-geneva-bible-1599",
+      "reference": "Job 40",
+      "here": "Job 40"
+    }
+  ]
+}

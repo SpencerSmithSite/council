@@ -13,8 +13,10 @@ Each case here is one that was actually got wrong, and the comment says how.
     python3 tools/test_ingesters.py
 """
 
+import contextlib
 import gzip
 import hashlib
+import io
 import json
 import re
 import sqlite3
@@ -32,6 +34,7 @@ import html_text  # noqa: E402
 import ingest_catechisms as catechisms  # noqa: E402
 import ingest_ccel as ccel  # noqa: E402
 import ingest_gutenberg_library as library  # noqa: E402
+import ingest_kjv  # noqa: E402
 import load_ccel  # noqa: E402
 import ingest_reformation as reformation  # noqa: E402
 import ingest_orthodox as orthodox  # noqa: E402
@@ -39,6 +42,7 @@ import ingest_treasury as treasury  # noqa: E402
 import ingest_trent  # noqa: E402
 import ingest_usfm as usfm  # noqa: E402
 import ingest_wesley_notes as wesley_notes  # noqa: E402
+import verse_numbers  # noqa: E402
 
 FAILURES = []
 
@@ -357,6 +361,56 @@ def test_ledger_keys():
     conn.close()
 
 
+def test_king_james():
+    """The King James is its verses: nothing of the e-text around them."""
+    print("King James")
+    units = json.loads(ingest_kjv.UNITS.read_text(encoding="utf-8"))[0]["units"]
+    last = {unit["title"]: unit["content"].split("\n")[-1] for unit in units}
+    check("Malachi ends where its last verse does",
+          last["Malachi 4"][-29:], "smite the earth with a curse.")
+
+    # The e-text as Gutenberg sets it, from the verses themselves.
+    names = {short: name for name, short in ingest_kjv.SHORT_NAMES.items()}
+
+    def etext(between):
+        lines, book = [f"{ingest_kjv.START} 10 ***", "", *names.values(), ""], None
+        for unit in units:
+            title, chapter = unit["title"].rsplit(" ", 1)
+            if title != book:
+                if title == "Matthew":
+                    lines += between
+                lines += ["", names[title], ""]
+                if title == "1 Samuel":
+                    lines += [ingest_kjv.ALTERNATE_MARKER, "",
+                              "The First Book of the Kings", ""]
+                book = title
+            for verse in unit["content"].split("\n"):
+                number, words = verse.split(". ", 1)
+                lines.append(f"{chapter}:{number} {words}")
+        return "\n".join([*lines, "", f"{ingest_kjv.END} 10 ***"])
+
+    for name, between in {
+            "as it is": ["***", "", "The New Testament of the King James Bible"],
+            "on one line": ["*** The New Testament of the King James Bible"],
+            "worded as the first one is": [
+                "The New Testament of the King James Version of the Bible"]}.items():
+        with contextlib.redirect_stdout(io.StringIO()):
+            parsed = ingest_kjv.parse(etext(between))
+        check(f"the heading between the Testaments is left out, {name}",
+              parsed == units, True)
+
+    for stray in ("* * * The Apocrypha", "End of this Project Gutenberg volume",
+                  "The Books called Apocrypha"):
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                ingest_kjv.parse(etext([stray]))
+            refused = ""
+        except SystemExit as stopped:
+            refused = str(stopped)
+        check(f"anything else there is refused: {stray}",
+              refused[:18], "REFUSED: Malachi 4")
+
+
 def test_pack_assignment():
     """A series by many hands goes to its own pack by title, ahead of authors.
 
@@ -402,7 +456,8 @@ def test_pack_assignment():
         if c["kind"] == "commentary"]
     check("each commentary series is its own collection",
           [c["fragments"] for c in commentaries],
-          [["f-expositors-bible"], ["f-maclaren-expositions"]])
+          [["f-expositors-bible"], ["f-maclaren-expositions"], ["f-clarke"],
+           ["f-keil-delitzsch"]])
     check("Bible Reference is a collection of its own",
           [(c["kind"], c["fragments"]) for c in json.loads(
               (ROOT / "tools" / "data" / "packs.json").read_text())["collections"]
@@ -953,6 +1008,159 @@ Updated editions will replace the previous one.
 """
 
 
+def test_wikisource_commentaries():
+    """Clarke, and Keil and Delitzsch: what the machine-made text needs undone."""
+    import ingest_clarke
+    import ingest_keil_delitzsch as keil
+    import wikisource_commentary as wiki
+
+    # Letters typed again backwards after a Hebrew word, and words that only
+    # look like it.
+    heb = "\u05ea\u05e7\u05e8\u05d0"
+    check("a mirrored copy goes", [wiki.unmirror(t) for t in (
+        f"or to regard {heb} drager ot , the reading",
+        f"seed yielding herb ({heb}( breh ), and",
+        f"the example of {heb} for {heb}",
+        f"root {heb} to hollow",
+        f"The word {heb}, stock")], [
+        f"or to regard {heb}, the reading",
+        f"seed yielding herb ({heb}), and",
+        f"the example of {heb} for {heb}",
+        f"root {heb} to hollow",
+        f"The word {heb}, stock"])
+
+    verses = {"zec": {2: 13}, "gen": {4: 26}}
+    check("a verse beyond the King James's count", [
+        wiki.mend_references(t, verses) for t in ("Zec 2:1-13 :14", "Gen 4:1-5 :14")],
+        ["Zec 2:14", "Gen 4:1-5 :14"])
+    check("names the apps can link", wiki.written("1Co 2:3; Sol 1:2; Act 5; Phi 1:1"),
+          "1 Cor 2:3; Song 1:2; Act 5; Phil 1:1")
+    known = {a for b in json.loads((ROOT / "shared" / "golden" / "references" /
+                                    "references.json").read_text())["books"] for a in b["aliases"]}
+    check("every one of them", [n for n in wiki.WRITTEN.values()
+                                if n.lstrip("123 ").lower() not in known], [])
+    check("wiki markup", wiki.tidy(wiki.unwiki(
+        "''So'' [[Bible (King James)/Genesis|Gen 1:1]]The <!-- a note\n-->{{sc|Lord}}<br>said\n"
+        "{|\n|-\n! A !! B\n|-\n| style=\"x\"|1 || 2\n|}\nthen.")),
+        "So Gen 1:1 The Lord\n\nsaid\n\nA | B\n\n1 | 2\n\nthen.")
+    try:
+        wiki.unwiki("{{brand new|x}}")
+        check("a template nobody has looked at", "read", "refused")
+    except SystemExit as stop:
+        check("a template nobody has looked at", str(stop)[:8], "REFUSED:")
+
+    long = "\n\n".join(["A sentence of words. " * 100] * 9)
+    units = wiki.cut([("Gen 1", "One."), ("Gen 1", "Two."), ("Gen 2", long)])
+    check("neighbours of one title are one unit, and long ones are cut",
+          [u["title"] for u in units],
+          ["Gen 1", "Gen 2 (1 of 3)", "Gen 2 (2 of 3)", "Gen 2 (3 of 3)"])
+    check("no unit is over the limit", max(len(u["content"]) for u in units) <= 9000, True)
+
+    words = "in the beginning god created the heaven and the earth " * 6
+    scan = set(wiki.triples(words))
+    unit = {"title": "Gen 1:1", "content": words}
+    check("a section the scan has", wiki.corroborate([unit], scan, 0.3, "x")[0][0], 1.0)
+    try:
+        wiki.corroborate([unit], set(), 0.3, "x")
+        check("a section the scan lacks", "taken", "refused")
+    except SystemExit as stop:
+        check("a section the scan lacks", str(stop)[:8], "REFUSED:")
+
+    # Keil and Delitzsch: the headings give the passages.
+    text = keil.corrected("Genesis", """=Chap. 4=
+==Verses 1-8==
+Cain. ####
+
+==verses
+9-10== Gen 4:9 The curse.
+
+Gen 4:17 The line of Cain.
+
+Vers. 20-22. The sons of Lamech.
+=Chap. 5=
+==The Generations of Adam - Genesis 5==
+Text.
+==Verse 1==
+===From Adam to Noah===
+More.""")
+    found = keil.reach("Genesis", keil.sections("Genesis", text), {4: 26, 5: 32})
+    check("sections and their passages", [(t, p) for t, p, _ in found], [
+        ("Genesis 4:1-8", (4, 1, 8)), ("Genesis 4:9-17", (4, 9, 17)),
+        ("Genesis 4:20-22", (4, 20, 22)), ("Genesis 5: The Generations of Adam", None),
+        ("Genesis 5:1: From Adam to Noah", (5, 1, 1))])
+    check("a lost word is shown as lost", found[0][2], "Cain. [\u2026]")
+    check("a heading that names its own passage",
+          [keil.without_passage(n) for n in (
+              "Usury - Nehemiah 5", "Ishmael. Chap. xxv. 12-18",
+              "Psalm 18 according to the Text of 2 Samuel 22")],
+          [("Usury", "5"), ("Ishmael", None),
+           ("Psalm 18 according to the Text of 2 Samuel 22", None)])
+    try:
+        keil.corrected("Genesis", "=Chap. 1=\nNothing to mend.")
+        check("a correction whose words are gone", "built", "refused")
+    except SystemExit as stop:
+        check("a correction whose words are gone", str(stop)[:8], "REFUSED:")
+    check("a reference said twice", [keil.DOUBLED.sub("", t) for t in (
+        "Pro 12:20 20 Deceit is", "Psa 2:5-6 Psa 2:5 is", "Gen 10:7 Descendants", "Psa 3:1\n\nThe")],
+        ["20 Deceit is", "Psa 2:5 is", "Gen 10:7 Descendants", "The"])
+    check("halves of tags", wiki.tidy(keil.clean("on 2 Sam 6, <, non tam; lies. nowiki/>Job", {})),
+          "on 2 Sam 6, non tam; lies. Job")
+    notes = []
+    body = keil.numbered_notes("A book.[1] More.[2] [1] See Herzog. [2] See Gesenius.", notes)
+    check("notes typed at the end", keil.with_notes(body, notes),
+          "A book. More.\n\nNotes\n\nA book \u2014 See Herzog.\n\nA book. More \u2014 See Gesenius.")
+
+    # Clarke: a verse to a comment, and the comments in order.
+    page = """=Preface to the Book of Haggai=
+<br> Of the prophet.
+=Chapter 1=
+==Introduction==
+<br> Short.
+==Verse 2==
+<br> Two - <ref>[[Bible (King James)/Haggai|Hag 1:1]]</ref>, and See Clarke's note on <ref>[[x|Gen 1:3]]</ref>.
+==Verse 1==
+<br> One.
+<br> Still one.
+=Chapter 2=
+==Verses 3-4==
+<br> Last."""
+    plain = ingest_clarke.plain(page, verses)
+    check("Clarke's units", ingest_clarke.sections("Haggai", plain, {1: 15, 2: 23}), [
+        ("Haggai: Introduction", "Of the prophet."),
+        ("Haggai 1:1-2", "Short.\n\nVerse 1. One.\n\nStill one.\n\n"
+                         "Verse 2. Two - Hag 1:1, and See the note on Gen 1:3."),
+        ("Haggai 2:3-4", "Verses 3-4. Last.")])
+    check("the e-text's own words go", ingest_clarke.plain(
+        "See <ref>[[x|Gen 1:3]]</ref> (note); see Clarke on [[x|Gen 1:4]] (note). More in "
+        "Clarke's note on [[x|Lev 6:23]] (note). See Dr. S. Clarke's Sermons.", verses),
+        "See Gen 1:3; see on Gen 1:4. More in the note on Lev 6:23. See Dr. S. Clarke's Sermons.")
+    # Wikisource's page for Joshua is Judges over again.
+    judges = "[[x|Jdg 1:1]] [[x|Jdg 2:3]] [[x|Jos 1:1]]"
+    check("the book a page is on", [ingest_clarke.own_book(judges, b) for b in ("Jos", "Jdg")],
+          [False, True])
+    for wrong, name in ((page.replace("=Chapter 2=", "=Chapter 3="), "a chapter missing"),
+                        (page.replace("Verses 3-4", "Verse 24"), "a verse beyond the chapter")):
+        try:
+            ingest_clarke.sections("Haggai", ingest_clarke.plain(wrong, verses), {1: 15, 2: 23})
+            check(name, "taken", "refused")
+        except SystemExit as stop:
+            check(name, str(stop)[:8], "REFUSED:")
+
+    # Both name works the packs and the verse index file by title.
+    titles = [f"{keil.SERIES}: {w[0]}" for w in keil.WORKS] + \
+             [f"{ingest_clarke.SERIES}: {v[0]}" for v in ingest_clarke.VOLUMES]
+    counts = json.loads(wiki.COUNTS.read_text(encoding="utf-8"))
+    check("the counts are of these works", sorted(t for c in counts.values() for t in c),
+          sorted(titles))
+    check("no book left out but Joshua",
+          [b for b, _ in wiki.BOOKS if b not in
+           {b for _, first, last, _ in ingest_clarke.VOLUMES
+            for b in ingest_clarke.books_of(first, last)}], ["Joshua"])
+    check("the whole Old Testament",
+          sorted(b for *_, books in keil.WORKS for b, _ in books if b),
+          sorted(b for b, _ in wiki.BOOKS[:39]))
+
+
 def test_gutenberg_library_parser():
     """A volunteer's mark at the start of a line once took the paragraph with
     it, and a note belongs at the end of the unit that calls it."""
@@ -1479,7 +1687,7 @@ def test_plain_bibles():
           [1, "not a verse: '2. '", "not a verse: '3.'", "not a verse: 'Written from Rome'"])
 
     text, gaps, others = bible_gaps("enggnv_units.json")
-    # It divides some chapters elsewhere, so the verse sheet is not offered in it.
+    # It divides some chapters elsewhere: see test_verse_numbers.
     check("the verse numbers the Geneva hasn't", gaps, GENEVA_WITHOUT)
     check("the verse numbers only the Geneva has", others, GENEVA_BESIDES)
     check("the Geneva's space in Psalm 75",
@@ -1763,19 +1971,82 @@ def test_trent():
             check(f"a correction whose words are {name}", str(stop)[:8], "REFUSED:")
 
 
+def test_verse_numbers():
+    print("\nverse_numbers, which King James verse a Bible's verse is")
+    bibles = {b["slug"].removeprefix("the-holy-bible-"): b for b in verse_numbers.load()}
+    kjv = verse_numbers.verses(verse_numbers.KJV_UNITS)
+    texts = {slug: verse_numbers.verses(b["units"]) for slug, b in bibles.items()}
+    for slug, bible in bibles.items():
+        check(f"{slug}: every verse is one the King James has, and none is lost",
+              verse_numbers.problems(bible, texts[slug], kjv), [])
+
+    # Read off the page rather than from the table: words, where they are, and
+    # the King James verse that has them.
+    for slug, here, words, there, theirs in (
+            ("american-standard-version", "Philippians 1:16", "the one do it of love",
+             "Philippians 1:17", "But the other of love"),
+            ("berean-standard-bible", "Philippians 1:17", "out of selfish ambition",
+             "Philippians 1:16", "preach Christ of contention"),
+            ("world-english-bible", "Romans 14:24", "who is able to establish you",
+             "Romans 16:25", "of power to stablish you"),
+            ("world-english-bible", "Matthew 23:13", "devour widows\u2019 houses",
+             "Matthew 23:14", "devour widows\u2019 houses"),
+            ("young-s-literal-translation", "Genesis 18:13", "Sarah laugheth in her heart",
+             "Genesis 18:12", "Sarah laughed within herself"),
+            ("darby-translation", "Philippians 1:16", "These indeed out of love",
+             "Philippians 1:17", "But the other of love"),
+            ("geneva-bible-1599", "Job 40:10", "Behemoth", "Job 40:15", "behemoth"),
+            ("geneva-bible-1599", "Daniel 4:30", "driuen from men", "Daniel 4:33", "driven from men"),
+            ("geneva-bible-1599", "Haggai 2:8", "desire of all nations", "Haggai 2:7",
+             "desire of all nations")):
+        table = verse_numbers.rows(bibles[slug])
+        key, other = verse_numbers.span(here)[0], verse_numbers.span(there)[0]
+        check(f"{slug}: {here}", (words in texts[slug][key], theirs in kjv[other],
+                                  verse_numbers.king_james(table, key)), (True, True, [other]))
+
+    small = {"slug": "x", "rows": ["Job 39:1-3 = Job 38:39-41", "Job 39:4 = Job 39:1, Job 39:2"],
+             "absent": []}
+    check("a run, and a verse that is two", verse_numbers.rows(small),
+          [(18039001, 18039003, 18038039), (18039004, 18039004, 18039001),
+           (18039004, 18039004, 18039002)])
+    check("a verse lost by a row is seen",
+          verse_numbers.problems(small, {k: "" for k in range(18039001, 18039005)},
+                                 {k: "" for k in (18038039, 18038040, 18038041, 18039001, 18039002,
+                                                  18039003)}),
+          ["absent is ['Job 39:3'], not []"])
+    for bad in ("Job 39:1-3 = Job 38:39-40", "Jobe 1:1 = Job 1:2", "Job 1:3-2 = Job 1:2-1"):
+        try:
+            verse_numbers.rows({"slug": "x", "rows": [bad]})
+            refused = False
+        except verse_numbers.TableError:
+            refused = True
+        check(f"refuses {bad}", refused, True)
+
+    # The comparison finds a difference by itself, and a wrong row.
+    genesis = {k: v for k, v in kjv.items() if k // 1000 == 1018}
+    weight = {s: 3.0 for v in genesis.values() for s in verse_numbers.stems(v)}
+    young = verse_numbers.by_chapter(texts["young-s-literal-translation"])[1018]
+    shared = verse_numbers.align(young, verse_numbers.by_chapter(genesis)[1018], weight)
+    most = lambda verse: max((s, t) for (k, t), s in shared.items() if k == verse)[1]
+    check("Young's Genesis 18 is a verse behind, then level",
+          [most(v) % 1000 for v in (1018009, 1018012, 1018013, 1018015)], [9, 11, 12, 15])
+
+
 def main():
     for test in (test_creators, test_public_domain, test_display_matter,
                  test_titles, test_containment, test_reference_apparatus,
                  test_front_matter, test_psalm_pages,
                  test_ledger_keys, test_ledger_shape, test_pack_assignment, test_unit_id_migration_build, test_inline_tags,
                  test_ccel_footnote_lines, test_web_edition_leftovers,
+                 test_king_james,
                  test_anglican_catechism, test_baltimore_three, test_schaff_confessions,
                  test_eebo_formularies, test_loading_keeps_readers_ids,
                  test_wesley_notes, test_catechism_explanations,
                  test_daily_quotes, test_scripture_index, test_berean_bible,
-                 test_plain_bibles, test_trent,
+                 test_plain_bibles, test_verse_numbers, test_trent,
                  test_gutenberg_library_parser,
-                 test_gutenberg_library_leftovers, test_gutenberg_library_units):
+                 test_gutenberg_library_leftovers, test_gutenberg_library_units,
+                 test_wikisource_commentaries):
         test()
 
     print()

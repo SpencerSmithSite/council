@@ -150,6 +150,19 @@ class ChatPrompt {
     required this.citations,
   });
 
+  /// The question named [authors], or [bibles] as a sentence names them ("the
+  /// Darby Translation"), which are here, and nothing of theirs answers it.
+  /// Nothing else is offered in their place.
+  static String noResultsFrom(List<String> authors, List<String> bibles) {
+    final places = [
+      if (authors.isNotEmpty) "by ${authors.join(' or ')}",
+      if (bibles.isNotEmpty) "in ${bibles.join(' or ')}",
+    ];
+    return "I couldn't find anything ${places.join(' or ')} for that. Try "
+        'different wording, or ask again without the name to search the whole '
+        'library.';
+  }
+
   /// Built once. The prompt is a constant string, and the chat screen used to
   /// construct a whole OllamaService per question to read it.
   static final String systemPrompt = OllamaService().buildSystemPrompt();
@@ -165,6 +178,24 @@ class ChatPrompt {
         if (pinned != null) pinnedAsPassage(pinned),
         ...retrieved,
       ];
+
+  /// The question asks [bibles], as a sentence names them ("the Darby
+  /// Translation"), for [passages] that none of them has. No other Bible's
+  /// words are shown in their place.
+  static String passageNotFound(List<String> passages, List<String> bibles) =>
+      "I couldn't find ${passages.join(' or ')} in ${bibles.join(' or ')}. "
+      'Try another passage, or another Bible.';
+
+  /// Said ahead of an answer that doesn't cover everything asked for: which
+  /// passages which of the Bibles named hasn't got
+  /// ([DatabaseService.passagesLacking]).
+  static String passagesLacking(
+          List<({List<String> passages, List<String> bibles})> lacking) =>
+      [
+        for (final l in lacking)
+          "I couldn't find ${l.passages.join(' or ')} in "
+              "${l.bibles.join(' or ')}.",
+      ].join(' ');
 
   /// The selected passage shaped like a retrieved one, so it can travel
   /// through the same prompt-building and citation code as everything else.
