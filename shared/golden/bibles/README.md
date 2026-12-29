@@ -18,7 +18,8 @@ Swift side is `NamedBible`, `PsalmNumbering` and the same functions of
 | `pin` | A question being typed, and the passage that its first reference pins. |
 
 A passage is its `unit`, the `reference` as its own Bible numbers it, and the
-`verses` it is cut to (`null` for a whole chapter).
+`verses` it is cut to (`null` where the whole of the unit is shown, which here may
+be only a few verses of its chapter).
 
 To add a case, write its `query` (or `text`, or `question`) and `within`. Then let
 the Flutter side write every `expected`, and read the diff:

@@ -1964,6 +1964,234 @@
    }
   },
   {
+   "query": "What is the Geneva Bible?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Geneva",
+     "Bible"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Who translated the Geneva Bible?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "translated",
+     "Geneva",
+     "Bible"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Tell me about the 1599 Geneva Bible.",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "1599",
+     "Geneva",
+     "Bible"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What is the history of the Douay-Rheims?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "history",
+     "Douay",
+     "Rheims"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Is the Geneva Bible better than the King James?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Geneva",
+     "Bible",
+     "better",
+     "King",
+     "James"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What is the Geneva Bible's view of grace?",
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "view",
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What is the King James word for love?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "word",
+     "love"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What does the Geneva Bible say about grace?",
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Is grace in the Geneva Bible?",
+   "expected": {
+    "bibles": [
+     1804
+    ],
+    "sourceIds": [
+     1804
+    ],
+    "words": [
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Explain grace without using the King James",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Explain",
+     "grace",
+     "using"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What do the Fathers say about grace, not the King James?",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Fathers",
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Explain grace, not from the King James",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Explain",
+     "grace"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Romans 3:28, not the King James",
+   "expected": {
+    "bibles": [],
+    "sourceIds": [],
+    "words": [
+     "Romans"
+    ],
+    "passages": [
+     {
+      "unit": 1001,
+      "reference": "Romans 3:28",
+      "verses": "28. Therefore we conclude that a man is justified by faith without the deeds of the law."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Is Noah not in the King James Version?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "Noah"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Why not the King James?",
+   "expected": {
+    "bibles": [
+     970
+    ],
+    "sourceIds": [
+     970
+    ],
+    "words": [
+     "King",
+     "James"
+    ],
+    "passages": [],
+    "lacking": ""
+   }
+  },
+  {
    "query": "What does the Geneva Bible say in Romans 3:99?",
    "within": null,
    "expected": {
@@ -3253,6 +3481,11 @@
     "reference": "Isaiah 7:14",
     "verses": "14. Therefore the Lord himself shall give you a sign; behold, a virgin shall conceive in the womb, and shall bring forth a son, and thou shalt call his name Emmanuel."
    }
+  },
+  {
+   "question": "What does Romans 3:28 mean?",
+   "within": 1103,
+   "expected": null
   },
   {
    "question": "What does the KJV say in Romans 3:28?",

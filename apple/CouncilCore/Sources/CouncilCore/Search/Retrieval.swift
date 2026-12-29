@@ -906,8 +906,9 @@ public actor Retrieval {
     }
 
     /// `reference`, which the reader typed in `question`, in the Bible it names or
-    /// the one chosen with `within`, or else in the King James. Nil when the
-    /// question names a Bible on the device that hasn't got it.
+    /// the one chosen with `within`, or else in the King James. Nil when that is
+    /// a Bible on the device that hasn't got it. Works without a Bible are asked
+    /// about the King James's words.
     public func passageToPin(_ reference: ScriptureReference, from question: String,
                              within: LibraryScope? = nil) async throws -> ScripturePassage? {
         let named = try await recogniser().recognise(question).bibles
@@ -916,6 +917,7 @@ public actor Retrieval {
         for slug in bibles.filter({ !GreekPsalm.bibles.contains($0) }) + bibles.filter(GreekPsalm.bibles.contains) {
             if let passage = try await scripturePassage(reference, in: slug) { return passage }
         }
+        if named.isEmpty, within != nil, !bibles.isEmpty { return nil }
         return try await onDevice(named, within: within).isEmpty ? scripturePassage(reference) : nil
     }
 

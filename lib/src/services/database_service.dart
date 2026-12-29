@@ -1109,8 +1109,9 @@ class DatabaseService {
   }
 
   /// [reference], which the reader typed in [question], in the Bible it names or
-  /// the one chosen with [within], or else in the King James. Null when the
-  /// question names a Bible on the device that hasn't got it.
+  /// the one chosen with [within], or else in the King James. Null when that is
+  /// a Bible on the device that hasn't got it. Works without a Bible are asked
+  /// about the King James's words.
   Future<ScripturePassage?> passageToPin(
       ScriptureReference reference, String question,
       {LibraryScope? within}) async {
@@ -1124,7 +1125,8 @@ class DatabaseService {
         if (passage != null) return passage;
       }
     }
-    return (await _onDevice(named, within)).isEmpty
+    final keepsToBible = named.isEmpty && within != null && bibles.isNotEmpty;
+    return !keepsToBible && (await _onDevice(named, within)).isEmpty
         ? await scripturePassage(reference)
         : null;
   }

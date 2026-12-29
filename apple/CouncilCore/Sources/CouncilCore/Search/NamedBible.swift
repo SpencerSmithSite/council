@@ -409,6 +409,56 @@ struct NamedBible: Sendable {
         return isIn || question.cites && (hasThe || isOwner) && Self.following.contains(next)
     }
 
+    /// What is done to a Bible, or thought of it: "Who translated the Geneva
+    /// Bible?"
+    private static let madeOf: Set<String> = [
+        "about", "are", "commissioned", "is", "made", "printed", "produced",
+        "published", "translated", "was", "were", "wrote",
+    ]
+
+    /// What a Bible has of its own, beside its words: "the history of the
+    /// Douay-Rheims".
+    private static let historyOf: Set<String> = [
+        "age", "author", "authors", "background", "date", "history", "making",
+        "origin", "origins", "publication", "story", "translation", "translator",
+        "translators",
+    ]
+
+    /// What after its name asks for its words: "what is the King James word for
+    /// love?".
+    private static let wordsOf: Set<String> = following.union([
+        "account", "teaching", "text", "verse", "verses", "view", "word", "words",
+    ])
+
+    /// Whether `question` is about a Bible and asks for nothing it says: "What
+    /// is the Geneva Bible?", "Who translated the Douay-Rheims?". `spans` is
+    /// where it names any. It is answered from what others say of it.
+    static func isAskedAbout(_ question: TypedQuestion, _ spans: [Range<Int>]) -> Bool {
+        if question.cites || question.words.contains(where: rendering.contains) { return false }
+        func word(_ at: Int) -> String { question.word(at) }
+        return spans.contains { span in
+            let end = span.upperBound
+            if !EntityRecogniser.isPlain(word(end - 1))
+                || !question.breaks.contains(end) && wordsOf.contains(word(end)) { return false }
+            let link = word(span.lowerBound - 1) == "the" ? span.lowerBound - 2 : span.lowerBound - 1
+            return madeOf.contains(word(link)) || word(link) == "of" && historyOf.contains(word(link - 1))
+        }
+    }
+
+    /// Whether "not" before the Bible at `span` asks after it rather than leaving
+    /// it out: "Is Noah not in the King James?" and "Why not the King James?", but
+    /// not "Explain grace, not from the King James".
+    static func isAskedAfter(_ question: TypedQuestion, _ span: Range<Int>) -> Bool {
+        func word(_ at: Int) -> String { question.word(at) }
+        var not = span.lowerBound - 1
+        if word(not) == "the" { not -= 1 }
+        if word(not) == "not", word(not - 1) == "why" { return true }
+        if word(not) == "from" || word(not) == "in" { not -= 1 }
+        let asking: Set<String> = ["are", "is", "was", "were", "why"]
+        return word(not) == "not" && !question.breaks.contains(not)
+            && question.words[..<not].contains(where: asking.contains)
+    }
+
     /// Whether the Septuagint at `at` is what a passage of the New Testament is
     /// said to quote, and isn't asked for its own words: "Does Hebrews 1:6 quote
     /// Deuteronomy 32:43 from the Septuagint?", but not "What does the

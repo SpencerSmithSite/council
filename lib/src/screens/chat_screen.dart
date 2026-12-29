@@ -252,22 +252,32 @@ class ChatScreenState extends State<ChatScreen> {
   /// answer is then about that text first. The question stays in the
   /// composer, unsent.
   Future<void> _pinReference(ScriptureReference reference) async {
-    final passage = await _databaseService
-        .passageToPin(reference, _messageController.text, within: _scope);
+    void say(String message) =>
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(message),
+          duration: const Duration(seconds: 2),
+        ));
+    final ScripturePassage? passage;
+    try {
+      passage = await _databaseService
+          .passageToPin(reference, _messageController.text, within: _scope);
+    } catch (e) {
+      debugPrint('[chat] could not look up ${reference.display}: $e');
+      if (mounted) say("Couldn't look up ${reference.display}. Try again.");
+      return;
+    }
     if (!mounted) return;
-    if (passage == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text("Couldn't find ${reference.display}."),
-        duration: const Duration(seconds: 2),
-      ));
+    final found = passage;
+    if (found == null) {
+      say("Couldn't find ${reference.display}.");
       return;
     }
     setState(() {
       _passage = PinnedPassage(
-        contentUnitId: passage.unitId,
-        quote: passage.quote(),
+        contentUnitId: found.unitId,
+        quote: found.quote(),
         reference: reference.display,
-        sourceTitle: passage.sourceTitle,
+        sourceTitle: found.sourceTitle,
       );
     });
   }

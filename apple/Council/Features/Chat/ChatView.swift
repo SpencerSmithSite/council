@@ -52,6 +52,8 @@ struct ChatView: View {
     @State private var following = true
     /// A passage the reader asked to pin that couldn't be found.
     @State private var unpinnable: ScriptureReference?
+    /// And one that couldn't be looked up.
+    @State private var unread: ScriptureReference?
     @State private var userScrolling = false
     /// The transcript's scroll offset, kept so the view can be held where it
     /// is when an answer's sources unfold at its end (see `transcript`).
@@ -118,6 +120,12 @@ struct ChatView: View {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text("Try another passage, or another Bible.")
+            }
+            .alert("Couldn’t Look Up \(unread?.display ?? "")", isPresented: Binding(
+                get: { unread != nil }, set: { if !$0 { unread = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Try again in a moment.")
             }
             .alert("This Conversation Couldn’t Be Opened", isPresented: Bindable(session).openFailed) {
                 Button("OK", role: .cancel) {}
@@ -367,7 +375,10 @@ struct ChatView: View {
             let passage: ScripturePassage?
             do {
                 passage = try await retrieval.passageToPin(reference, from: question, within: within)
-            } catch { return }
+            } catch {
+                unread = reference
+                return
+            }
             guard let found = passage else {
                 unpinnable = reference
                 return

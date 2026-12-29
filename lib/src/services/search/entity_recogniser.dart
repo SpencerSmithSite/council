@@ -473,6 +473,64 @@ class _Bible {
             _following.contains(words[end]);
   }
 
+  /// What is done to a Bible, or thought of it: "Who translated the Geneva
+  /// Bible?"
+  static const _madeOf = {
+    'about', 'are', 'commissioned', 'is', 'made', 'printed', 'produced',
+    'published', 'translated', 'was', 'were', 'wrote', //
+  };
+
+  /// What a Bible has of its own, beside its words: "the history of the
+  /// Douay-Rheims".
+  static const _historyOf = {
+    'age', 'author', 'authors', 'background', 'date', 'history', 'making',
+    'origin', 'origins', 'publication', 'story', 'translation', 'translator',
+    'translators', //
+  };
+
+  /// What after its name asks for its words: "what is the King James word for
+  /// love?".
+  static const _wordsOf = {
+    ..._following,
+    'account', 'teaching', 'text', 'verse', 'verses', 'view', 'word',
+    'words', //
+  };
+
+  /// Whether [question] is about a Bible and asks for nothing it says: "What is
+  /// the Geneva Bible?", "Who translated the Douay-Rheims?". [spans] is where it
+  /// names any. It is answered from what others say of it.
+  static bool isAskedAbout(_Typed question, List<_Span> spans) =>
+      !question.cites &&
+      !question.words.any(_rendering.contains) &&
+      spans.any((span) {
+        final word = question.word;
+        if (!EntityRecogniser._isPlain(word(span.end - 1)) ||
+            !question.breaks.contains(span.end) &&
+                _wordsOf.contains(word(span.end))) {
+          return false;
+        }
+        final link = word(span.start - 1) == 'the'
+            ? span.start - 2
+            : span.start - 1;
+        return _madeOf.contains(word(link)) ||
+            word(link) == 'of' && _historyOf.contains(word(link - 1));
+      });
+
+  /// Whether "not" before the Bible at [span] asks after it rather than leaving
+  /// it out: "Is Noah not in the King James?" and "Why not the King James?", but
+  /// not "Explain grace, not from the King James".
+  static bool isAskedAfter(_Typed question, _Span span) {
+    final word = question.word;
+    var not = span.start - 1;
+    if (word(not) == 'the') not--;
+    if (word(not) == 'not' && word(not - 1) == 'why') return true;
+    if (const {'from', 'in'}.contains(word(not))) not--;
+    return word(not) == 'not' &&
+        !question.breaks.contains(not) &&
+        const {'are', 'is', 'was', 'were', 'why'}
+            .any(question.words.take(not).contains);
+  }
+
   /// Whether the Septuagint at [at] is what a passage of the New Testament is
   /// said to quote, and isn't asked for its own words: "Does Hebrews 1:6 quote
   /// Deuteronomy 32:43 from the Septuagint?", but not "What does the Septuagint
@@ -2672,12 +2730,17 @@ class EntityRecogniser {
     final bibles = _Bible.allNamedIn(_bibles, typed);
     final namings =
         _namingsBeside([for (final (_, spans) in bibles) ...spans], words);
-    // Those it says to leave out, where it names another to take instead.
+    final isAboutBible = _Bible.isAskedAbout(
+        typed, [for (final (_, spans) in bibles) ...spans]);
+    // Those it says to leave out. Where that is every one it names, "not" may
+    // only ask after them.
     final refusedWords = _refused(sentences);
     bool isRefused(_Span span) => [
           for (var at = span.start; at < span.end; at++) at,
         ].any(refusedWords.contains);
     final refusesAll = bibles.every((named) => named.$2.every(isRefused));
+    bool isKept(_Span span) =>
+        !isRefused(span) || refusesAll && _Bible.isAskedAfter(typed, span);
     bool isVoice(String token) => voices == null || voices.contains(token);
 
     // A name given in full wins its words: "Eastern Catholic" is one
@@ -2735,9 +2798,10 @@ class EntityRecogniser {
     };
     final cited = <(int, int)>[];
     for (final (bible, spans) in bibles) {
+      if (isAboutBible) break;
       final kept = [
         for (final span in spans)
-          if (refusesAll || !isRefused(span)) span,
+          if (isKept(span)) span,
       ];
       final answering = [
         for (final span in kept)

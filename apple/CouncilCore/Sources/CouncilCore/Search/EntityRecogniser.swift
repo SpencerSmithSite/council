@@ -1117,10 +1117,15 @@ public struct EntityRecogniser: Sendable {
         let voices = self.voices(in: sentences)
         let named = NamedBible.allNamed(bibles, in: typed)
         let namings = self.namings(in: words, beside: named.flatMap { $0.spans })
-        // Those it says to leave out, where it names another to take instead.
+        let isAboutBible = NamedBible.isAskedAbout(typed, named.flatMap { $0.spans })
+        // Those it says to leave out. Where that is every one it names, "not"
+        // may only ask after them.
         let refusedWords = Self.refused(in: sentences)
         func isRefused(_ span: Range<Int>) -> Bool { span.contains { refusedWords.contains($0) } }
         let refusesAll = named.allSatisfy { $0.spans.allSatisfy(isRefused) }
+        func isKept(_ span: Range<Int>) -> Bool {
+            !isRefused(span) || refusesAll && NamedBible.isAskedAfter(typed, span)
+        }
         func isVoice(_ token: String) -> Bool { voices?.contains(token) ?? true }
 
         // A name given in full wins its words: "Eastern Catholic" is one
@@ -1169,8 +1174,8 @@ public struct EntityRecogniser: Sendable {
             !named.contains { $0.spans.contains { $0.contains(at) } }
         }.map { typed.plain[$0] })
         var cited: [(start: Int, id: Int)] = []
-        for (bible, spans) in named {
-            let kept = spans.filter { refusesAll || !isRefused($0) }
+        for (bible, spans) in named where !isAboutBible {
+            let kept = spans.filter(isKept)
             let answering = kept.filter { words[$0].allSatisfy(isVoice) }
             for span in spans where !kept.contains(span) || answering.contains(span) {
                 for at in span where !outside.contains(typed.plain[at]) {
