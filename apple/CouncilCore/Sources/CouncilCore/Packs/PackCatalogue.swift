@@ -534,14 +534,18 @@ public struct PackCatalogue: Sendable {
                 // the suggestion is worth acting on rather than technically
                 // correct. On a tie the earlier pack in the catalogue wins, as
                 // Dart's `reduce` with `>=` keeps it.
-                var best: (id: String, contents: PackContents)?
+                var bestID: String?
+                var bestCount = 0
                 for candidate in orderedPacks where !available(candidate.contents) {
-                    if let current = best, (current.contents.tags[tag] ?? 0) >= (candidate.contents.tags[tag] ?? 0) {
-                        continue
+                    let added = Set(candidate.contents.fragments).reduce(0) { count, id in
+                        count + (installedFragments.contains(id) ? 0 : (fragments[id]?.tags[tag] ?? 0))
                     }
-                    best = candidate
+                    if added > bestCount {
+                        bestID = candidate.id
+                        bestCount = added
+                    }
                 }
-                if best?.id != packID { continue }
+                if bestID != packID { continue }
 
                 suggestions.append(PackSuggestion(
                     packID: packID,

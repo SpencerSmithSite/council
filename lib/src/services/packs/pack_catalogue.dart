@@ -488,11 +488,21 @@ class PackCatalogue {
 
         // Named on the collection that would close most of the gap, so the
         // suggestion is worth acting on rather than technically correct.
-        final best = packs.entries
-            .where((e) => !available(e.value))
-            .reduce((a, b) =>
-                (a.value.tags[tag] ?? 0) >= (b.value.tags[tag] ?? 0) ? a : b);
-        if (best.key != entry.key) continue;
+        String? bestId;
+        var bestCount = 0;
+        for (final candidate in packs.entries.where((e) => !available(e.value))) {
+          final added = candidate.value.fragments.toSet().fold(0, (count, id) {
+            return count +
+                (installedFragments.contains(id)
+                    ? 0
+                    : (fragments[id]?.tags[tag] ?? 0));
+          });
+          if (added > bestCount) {
+            bestId = candidate.key;
+            bestCount = added;
+          }
+        }
+        if (bestId != entry.key) continue;
 
         suggestions.add(PackSuggestion(
           packId: entry.key,
