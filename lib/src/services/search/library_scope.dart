@@ -69,8 +69,7 @@ class LibraryScope {
     final name = author.trim();
     final ids = [
       for (final source in shelf)
-        if (authorName(source['author'] as String?) == name)
-          source['id'] as int,
+        if (writer(source) == name) source['id'] as int,
     ];
     return ids.isEmpty
         ? null
@@ -87,7 +86,7 @@ class LibraryScope {
   static List<LibraryScope> authors(List<Map<String, dynamic>> shelf) {
     final ids = <String, List<int>>{};
     for (final source in shelf) {
-      final name = authorName(source['author'] as String?);
+      final name = writer(source);
       if (name == null) continue;
       (ids[name] ??= []).add(source['id'] as int);
     }
@@ -132,6 +131,46 @@ class LibraryScope {
     return name.toLowerCase().contains(needle) ||
         (author ?? '').toLowerCase().contains(needle);
   }
+
+  /// Whose works [source] (`id`, `author`) is among: the author it is
+  /// credited to, or for a work with none recorded, who [uncredited] says
+  /// wrote it. Null for neither.
+  static String? writer(Map<String, dynamic> source) =>
+      writerOf(source['id'] as int?, source['author'] as String?);
+
+  /// [writer], for a work's id and the author it is credited to.
+  static String? writerOf(int? id, String? author) =>
+      (author ?? '').trim().isEmpty
+          ? uncredited[id]
+          : authorName(author);
+
+  /// Works the corpus records no author for, by `sources.id`, and the author
+  /// who wrote them. Without this an author's page, and a search kept to them,
+  /// would leave out works the library has: Luther's own Small Catechism.
+  ///
+  /// Only for authors with a page already: nobody who wrote the others with
+  /// none recorded (the Belgic Confession, the Heidelberg Catechism) has one.
+  /// The work itself still shows no author where it is listed.
+  ///
+  /// By id, which outlasts a new title: a reader's copy of a pack can be older
+  /// or newer than the app, and by title a work retitled between the two would
+  /// be on nobody's page.
+  ///
+  /// The Swift app has the same table; `shared/golden/authors` holds them
+  /// together, and the tests fail if a work here is no longer in the library
+  /// without an author.
+  static const uncredited = <int, String>{
+    965: 'Martin Luther', // Luther's Small Catechism
+    964: 'Martin Luther', // The Smalcald Articles
+    978: 'Westminster Assembly', // The Westminster Confession of Faith
+    968: 'Westminster Assembly', // The Westminster Larger Catechism
+    967: 'Westminster Assembly', // The Westminster Shorter Catechism
+    969: 'Church of England', // The Thirty-Nine Articles of Religion
+    1450: 'Congregational Churches in England', // The Savoy Declaration: Platform of Discipline
+    979: 'John Knox', // The Scots Confession
+    966: 'Councils', // The Canons and Decrees of the Council of Trent
+    1559: 'Councils', // The Decrees of the Vatican Council
+  };
 
   /// A shelf author worth scoping to: trimmed, and not a placeholder.
   static String? authorName(String? author) {

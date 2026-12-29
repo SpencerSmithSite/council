@@ -95,6 +95,17 @@ research below, and the test for anything added from now on:
    scripture to any included tradition goes in, even where other traditions
    call it apocryphal.
 
+**A note on each author — Captain, 2026-12-27.** Issue 245 asked for a
+description of every author. Captain first approved ten for names that don't
+tell a reader who wrote the work, then asked for all of them: "brief
+descriptions for all authors. They don't have to be super in depth, but it
+should explain simply who the person was and what was
+significant/unique/special about them (if applicable)". Groups such as the
+Councils and the Liturgies have one too. The texts, and where each was checked,
+are in `tools/data/author_descriptions.json`. They are the one exception to
+rule 5 in `AGENTS.md` (primary text only), and are shown on the author's page
+as Council's, never in the library, Search or Ask.
+
 ## Read this first: two constraints that shape everything
 
 **Copyright is a real constraint and this document had been overstating it.**

@@ -25,7 +25,6 @@ struct VerseSheet: View {
     private static let shown = 4
 
     @Environment(AppModel.self) private var model
-    @Environment(WindowRouter.self) private var router: WindowRouter?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.councilPalette) private var palette
     @State private var phase: Phase = .loading
@@ -34,9 +33,6 @@ struct VerseSheet: View {
     /// The works whose other places are unfolded, by source id.
     @State private var unfolded: Set<Int> = []
     @State private var path = NavigationPath()
-    /// Requests made from inside the sheet (a work's Ask). They are the
-    /// window's to carry out, but behind this sheet: it closes first.
-    @State private var requests = WindowRouter()
     #if os(iOS)
     @State private var detent: PresentationDetent = .medium
     #endif
@@ -57,14 +53,8 @@ struct VerseSheet: View {
         // work opened from the sheet too.
         .toolbar { closeItem }
         #endif
-        .environment(requests)
+        .closesForWindowRequests()
         .environment(\.isLookUp, true)
-        .onChange(of: requests.pendingAsk) { _, request in
-            guard let request else { return }
-            requests.pendingAsk = nil
-            dismiss()
-            router?.pendingAsk = request
-        }
         // Again when a pack changes: its works may have joined the library.
         .task(id: model.contentRevision) { await load() }
         #if os(macOS)

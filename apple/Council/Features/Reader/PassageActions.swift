@@ -227,6 +227,7 @@ private struct NoteSheet: View {
                     }
                 }
         }
+        .closesForWindowRequests()
         #if os(macOS)
         .frame(minWidth: 480, minHeight: 420)
         #endif
