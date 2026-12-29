@@ -1000,6 +1000,41 @@ class Loading(unittest.TestCase):
         conn.close()
 
 
+class LinuxPackaging(unittest.TestCase):
+    def test_package_declares_libsecret_and_cleans_staging(self):
+        script = Path(__file__).resolve().parents[1] / "linux/packaging/build_packages.sh"
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            for file in (
+                "build/linux/x64/release/bundle/council",
+                "linux/packaging/site.spencersmith.council.desktop",
+                "assets/icon/icon.png",
+            ):
+                path = root / file
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            tmp = root / "staging"
+            tmp.mkdir()
+            for name, code in {
+                "dpkg-deb": 'cp "$3/DEBIAN/control" control && touch "$4"',
+                "curl": 'printf "%s\\n" "#!/bin/sh" \'touch "$3"\' > "$3"',
+            }.items():
+                tool = bin_dir / name
+                tool.write_text("#!/bin/sh\n" + code + "\n")
+                tool.chmod(0o755)
+            result = subprocess.run(
+                ["bash", str(script), "2026.12.28"], cwd=root,
+                env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}",
+                     "TMPDIR": str(tmp)},
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertRegex((root / "control").read_text(), r"(?m)^Depends:.*\blibsecret-1-0\b")
+            self.assertEqual(list(tmp.iterdir()), [])
+
+
 class Packs(unittest.TestCase):
     def setUp(self):
         self.conn = sqlite3.connect(":memory:")
