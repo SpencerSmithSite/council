@@ -9502,6 +9502,50 @@
       "work": "the-book-of-common-prayer-1662",
       "text": "For the Epistle. Isai. 43.1.\n\nWHo is this that cometh from Edom",
       "found": []
+    },
+    {
+      "about": "Trent's Session 22 prints Hebrews 9:5 for 9:15, 4:6 for 4:16, and Ephesians 1:5 for 5:5",
+      "style": [
+        "greekPsalms",
+        "latin"
+      ],
+      "work": "the-council-of-trent-session-22-on-the-sacrifice-of-the-mass",
+      "text": "means of His death — Heb. ix. 5.\n\nin commemoration of Me — Luke xxii. 19.\n\ngrace in seasonable aid — Heb. iv. 6.\n\na serving of idols — Ephes. i. 5.",
+      "found": [
+        {
+          "at": [
+            59,
+            72
+          ],
+          "words": "Luke xxii. 19",
+          "label": "Luke 22:19",
+          "references": [
+            "Luke 22:19"
+          ]
+        }
+      ]
+    },
+    {
+      "about": "Trent prints eleven wrong numbers in its notes, and 1 Cor. vi. 9 rightly elsewhere",
+      "style": [
+        "greekPsalms",
+        "latin"
+      ],
+      "work": "the-canons-and-decrees-of-the-council-of-trent",
+      "text": "we must be saved — Acts iv. 2.\n\nsins are forgiven thee — Matth. ii. 5.\n\none as He wills — 1 Cor. xii. 2.\n\nwhich worketh by charity — Ephes. v. 6.\n\nby faith and freely — Rom. iii. 4.\n\nfruits worthy of penance — Matth. iii. 2.\n\ncovetous, drunkards, railers, extortioners — 1 Cor. vi. 9, 10.\n\nto die no more — 1 Cor. vi. 9.\n\nbaptism putting on Christ — Gal. iii. 23.\n\nthe day of wrath — Rom. ii. 4.\n\nall pastors, all doctors — Ephes. vi. 11, 12.\n\nof the Holy Ghost — 1 Cor. iii. 6.",
+      "found": [
+        {
+          "at": [
+            271,
+            287
+          ],
+          "words": "1 Cor. vi. 9, 10",
+          "label": "1 Corinthians 6:9–10",
+          "references": [
+            "1 Corinthians 6:9–10"
+          ]
+        }
+      ]
     }
   ],
   "bibles": [
@@ -10327,12 +10371,28 @@
       "Psal. 40.19"
     ],
     "the-canons-and-decrees-of-the-council-of-trent": [
-      "Rom. v. 23"
+      "Rom. v. 23",
+      "Acts iv. 2",
+      "Matth. ii. 5",
+      "1 Cor. xii. 2",
+      "Ephes. v. 6",
+      "Rom. iii. 4",
+      "Matth. iii. 2",
+      "die no more — 1 Cor. vi. 9",
+      "Gal. iii. 23",
+      "Rom. ii. 4",
+      "Ephes. vi. 11, 12",
+      "1 Cor. iii. 6"
     ],
     "the-confession-of-dositheus": [
       "1 Corinthians 2:24",
       "1 Corinthians 2:25",
       "1 Corinthians 13:28"
+    ],
+    "the-council-of-trent-session-22-on-the-sacrifice-of-the-mass": [
+      "Heb. ix. 5",
+      "Heb. iv. 6",
+      "Ephes. i. 5"
     ],
     "the-first-london-baptist-confession-of-faith": [
       "Isa. 44:67",
