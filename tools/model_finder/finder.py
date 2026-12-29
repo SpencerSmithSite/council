@@ -22,7 +22,7 @@ The rules, in config.json:
   grounded-answer test as that model while being clearly smaller, or by
   scoring `betterBy` more at about the same size.
 - LiteRT-LM builds are listed in the report, not proposed, until the Flutter
-  app's engine is updated (`runtimes.litertlm.autoPropose`).
+  app's engine is updated and model loading is tested.
 
 Standard library only, so it runs on any runner.
 """

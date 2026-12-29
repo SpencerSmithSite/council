@@ -22,7 +22,7 @@ def verses(title, a, b):
         if m and a <= int(m.group(1)) <= b: out.append(line)
     assert out, (title, a, b)
     return {"content": "\n".join(out), "source_title": f"{title}:{a}-{b}" if a != b else f"{title}:{a}",
-            "source_author": None, "tradition": None, "label_book": title}
+            "source_author": None, "tradition": None}
 items = [
  ("john-3-love", "Why did God send his Son, according to these passages?",
    [("John 3",14,21),("Romans 5",6,11)], {"all":[["loved the world","love"],["everlasting life","eternal life","not perish","saved"]]}),
@@ -54,6 +54,5 @@ items = [
 out = []
 for id, q, srcs, checks in items:
     passages = [verses(*s) for s in srcs]
-    for p in passages: p.pop("label_book")
     out.append({"id": id, "question": q, "passages": passages, "checks": checks})
 json.dump({"comment": "Council's grounded-answer test for local models. Real passages from the bundled KJV (assets/theology.db.gz); built by tools/model_finder/build_eval_set.py.", "items": out}, sys.stdout, indent=1, ensure_ascii=False)
