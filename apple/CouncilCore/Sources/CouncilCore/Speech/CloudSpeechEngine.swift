@@ -321,10 +321,12 @@ public final class CloudSpeechEngine: SpeechEngine {
     // MARK: - SpeechEngine
 
     public func voices() async -> [SpeechVoice] {
+        let revision = keysRevision
         let secrets = secrets
         let keys = await Task.detached {
             Dictionary(uniqueKeysWithValues: CloudVoiceProvider.allCases.map { ($0, Self.key(for: $0, in: secrets)) })
         }.value
+        guard revision == keysRevision, !Task.isCancelled else { return [] }
         var all: [SpeechVoice] = []
         for provider in CloudVoiceProvider.allCases {
             guard let key = keys[provider], !key.isEmpty else { continue }
@@ -333,6 +335,7 @@ public final class CloudSpeechEngine: SpeechEngine {
                 continue
             }
             let (voices, complete) = await list(provider, key: key)
+            guard revision == keysRevision, !Task.isCancelled else { return [] }
             // A list that couldn't be fetched is asked for again next time.
             if complete { listed[provider] = voices }
             all += voices
