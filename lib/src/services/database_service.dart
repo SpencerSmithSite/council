@@ -89,8 +89,11 @@ class DatabaseService {
   /// (`tools/correct_in_place.py`): the ids kept their meaning, so readers'
   /// annotations stay put, but their text changed under them. Space 4 is the
   /// same kind of change: misprints corrected in the five catechisms
-  /// (`tools/apply_errata.py`).
-  static const int idSpace = 4;
+  /// (`tools/apply_errata.py`). Space 5 is that again: the text of 37
+  /// published works, the Geneva Bible and Malachi 4 corrected in place, 30
+  /// passages that weren't the works' own gone, and one work moved to Clement
+  /// of Alexandria's pack.
+  static const int idSpace = 5;
 
   /// The embedding model this build encodes queries with.
   ///

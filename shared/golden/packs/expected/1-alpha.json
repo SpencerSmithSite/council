@@ -101,7 +101,7 @@
     "installed_collections": {
       "columns": ["id", "name", "corpus_version"],
       "rows": [
-        ["golden-alpha", "Golden Author Alpha", 4]
+        ["golden-alpha", "Golden Author Alpha", 5]
       ]
     },
     "collection_fragments": {
