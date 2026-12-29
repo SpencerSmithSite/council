@@ -43,5 +43,7 @@ void main() {
     expect(units({98, 99}), [99, 98]);
     expect(units(const {}), isEmpty);
     expect(units(null), hasLength(10));
+    expect(index.search(question, limit: 0), isEmpty);
+    expect(index.search(question, limit: -1), isEmpty);
   });
 }
