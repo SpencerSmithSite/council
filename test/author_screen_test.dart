@@ -220,12 +220,16 @@ void main() {
       await work("Luther's Small Catechism", null, 2, 'We should fear God.');
       await work('The Smalcald Articles', ' ', 2, 'Christ alone is the Lamb.');
       await work('The Augsburg Confession', null, 2, 'Our churches teach.');
+      // A copy of the pack from before or after a new title.
+      await corpus.update('sources', {'title': '\tThe Small Catechism\n'},
+          where: 'id = ?', whereArgs: [idOf("Luther's Small Catechism")]);
     });
     await show(tester, const AuthorScreen(author: 'Martin Luther'),
         size: const Size(420, 4000));
 
     expect(find.textContaining('3 on your shelf'), findsOneWidget);
-    expect(find.text("Luther's Small Catechism"), findsOneWidget);
+    expect(find.textContaining('The Small Catechism'), findsOneWidget);
+    expect(find.text("Luther's Small Catechism"), findsNothing);
     expect(find.text('The Smalcald Articles'), findsOneWidget);
     expect(find.text('The Augsburg Confession'), findsNothing);
     await tester.runAsync(() async {

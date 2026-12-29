@@ -78,7 +78,7 @@ public struct LibraryAuthor: Sendable, Equatable {
         for id in catalogue.fragments.keys.sorted() {
             let titles = catalogue.fragments[id]!.works
                 .filter {
-                    LibraryScope.writer(of: $0.title, creditedTo: $0.author) == name
+                    LibraryScope.writer(of: $0.id, creditedTo: $0.author) == name
                         && !($0.id.map(onDevice.contains) ?? false)
                         && !replaced.contains($0.title)
                 }
@@ -100,7 +100,7 @@ public struct LibraryAuthor: Sendable, Equatable {
         var credited = shelf.compactMap { LibraryScope.writer($0) }
         for fragment in catalogue.fragments.values {
             credited += fragment.authors
-            credited += fragment.works.compactMap { LibraryScope.writer(of: $0.title, creditedTo: $0.author) }
+            credited += fragment.works.compactMap { LibraryScope.writer(of: $0.id, creditedTo: $0.author) }
         }
         return Set(credited.compactMap(pageName)).sorted {
             LibraryScope.precedes((LibraryScope.sortKey($0), $0), (LibraryScope.sortKey($1), $1))

@@ -35,7 +35,7 @@ void main() {
   final results = <String, Object? Function(Map<String, dynamic>)>{
     'pageNames': (c) => LibraryAuthor.pageName(c['author'] as String?),
     'writers': (c) =>
-        LibraryScope.writerOf(c['title'] as String, c['author'] as String?),
+        LibraryScope.writerOf(c['id'] as int?, c['author'] as String?),
     'names': (c) => LibraryAuthor.names(shelf: shelf(c), catalogue: catalogue),
     'matching': (c) => LibraryAuthor.matching(
         c['query'] as String, (c['names'] as List?)?.cast<String>() ?? everyone),
@@ -86,7 +86,7 @@ void main() {
   for (final kind in results.keys) {
     group(kind, () {
       for (final c in cases(kind)) {
-        test('${c['id'] ?? c['query'] ?? c['title'] ?? c['author']}', () {
+        test('${c['title'] ?? c['id'] ?? c['query'] ?? c['author']}', () {
           expect(c.containsKey('result'), isTrue,
               reason: 'no result; regenerate with '
                   '--dart-define=UPDATE_GOLDENS=true');
@@ -114,7 +114,7 @@ void main() {
           {
             for (final fragment in shipped.fragments.values)
               for (final work in fragment.works)
-                if (LibraryScope.writerOf(work.title, work.author) == name)
+                if (LibraryScope.writerOf(work.id, work.author) == name)
                   work.title,
           }.toList()
             ..sort(),
@@ -123,7 +123,7 @@ void main() {
         for (final group in author.elsewhere) {
           final held = {
             for (final work in shipped.worksIn(group.packId!))
-              if (LibraryScope.writerOf(work.title, work.author) == name)
+              if (LibraryScope.writerOf(work.id, work.author) == name)
                 work.title,
           };
           expect(held, containsAll(group.titles), reason: name);
@@ -135,11 +135,17 @@ void main() {
       final unrecorded = {
         for (final fragment in shipped.fragments.values)
           for (final work in fragment.works)
-            if ((work.author ?? '').isEmpty) work.title,
+            if ((work.author ?? '').isEmpty) work.id,
       };
-      // A title that has since been changed, or given its author, would leave
-      // its line in the table doing nothing.
+      // A work that has since gone, or been given its author, would leave its
+      // line in the table doing nothing.
       expect(unrecorded, containsAll(LibraryScope.uncredited.keys));
+      // A work new to the library with none recorded needs a decision: a line
+      // in the table, or a case under `writers` saying it is on no page.
+      expect({
+        for (final c in cases('writers'))
+          if (c['author'] == null) c['id'],
+      }, containsAll(unrecorded));
       final credited = {
         for (final fragment in shipped.fragments.values) ...fragment.authors,
       };

@@ -1162,9 +1162,9 @@ class DatabaseService {
   Future<List<Map<String, dynamic>>> worksBy(String author) {
     final name = author.trim();
     final uncredited = [
-      for (final MapEntry(key: title, value: writer)
+      for (final MapEntry(key: id, value: writer)
           in LibraryScope.uncredited.entries)
-        if (writer == name) title,
+        if (writer == name) id,
     ];
     return database.rawQuery('''
         SELECT s.id, s.title, s.author, s.date_composed,
@@ -1175,8 +1175,7 @@ class DatabaseService {
         JOIN content_units cu ON cu.source_id = s.id
         WHERE TRIM(s.author) = ?
            OR (TRIM(COALESCE(s.author, '')) = ''
-               AND TRIM(s.title) IN
-                   (${List.filled(uncredited.length, '?').join(', ')}))
+               AND s.id IN (${List.filled(uncredited.length, '?').join(', ')}))
         GROUP BY s.id
       ''', [name, ...uncredited]);
   }

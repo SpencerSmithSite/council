@@ -132,40 +132,44 @@ class LibraryScope {
         (author ?? '').toLowerCase().contains(needle);
   }
 
-  /// Whose works [source] (`title`, `author`) is among: the author it is
+  /// Whose works [source] (`id`, `author`) is among: the author it is
   /// credited to, or for a work with none recorded, who [uncredited] says
   /// wrote it. Null for neither.
   static String? writer(Map<String, dynamic> source) =>
-      writerOf(source['title'] as String?, source['author'] as String?);
+      writerOf(source['id'] as int?, source['author'] as String?);
 
-  /// [writer], for a title and the author it is credited to.
-  static String? writerOf(String? title, String? author) =>
+  /// [writer], for a work's id and the author it is credited to.
+  static String? writerOf(int? id, String? author) =>
       (author ?? '').trim().isEmpty
-          ? uncredited[(title ?? '').trim()]
+          ? uncredited[id]
           : authorName(author);
 
-  /// Works the corpus records no author for, by title, and the author who
-  /// wrote them. Without this an author's page, and a search kept to them,
+  /// Works the corpus records no author for, by `sources.id`, and the author
+  /// who wrote them. Without this an author's page, and a search kept to them,
   /// would leave out works the library has: Luther's own Small Catechism.
   ///
   /// Only for authors with a page already: nobody who wrote the others with
   /// none recorded (the Belgic Confession, the Heidelberg Catechism) has one.
   /// The work itself still shows no author where it is listed.
   ///
+  /// By id, which outlasts a new title: a reader's copy of a pack can be older
+  /// or newer than the app, and by title a work retitled between the two would
+  /// be on nobody's page.
+  ///
   /// The Swift app has the same table; `shared/golden/authors` holds them
-  /// together, and the tests fail if a title here is no longer in the library
+  /// together, and the tests fail if a work here is no longer in the library
   /// without an author.
-  static const uncredited = <String, String>{
-    "Luther's Small Catechism": 'Martin Luther',
-    'The Smalcald Articles': 'Martin Luther',
-    'The Westminster Confession of Faith': 'Westminster Assembly',
-    'The Westminster Larger Catechism': 'Westminster Assembly',
-    'The Westminster Shorter Catechism': 'Westminster Assembly',
-    'The Thirty-Nine Articles of Religion': 'Church of England',
-    'The Savoy Declaration: Platform of Discipline': 'Congregational Churches in England',
-    'The Scots Confession': 'John Knox',
-    'The Canons and Decrees of the Council of Trent': 'Councils',
-    'The Decrees of the Vatican Council': 'Councils',
+  static const uncredited = <int, String>{
+    965: 'Martin Luther', // Luther's Small Catechism
+    964: 'Martin Luther', // The Smalcald Articles
+    978: 'Westminster Assembly', // The Westminster Confession of Faith
+    968: 'Westminster Assembly', // The Westminster Larger Catechism
+    967: 'Westminster Assembly', // The Westminster Shorter Catechism
+    969: 'Church of England', // The Thirty-Nine Articles of Religion
+    1450: 'Congregational Churches in England', // The Savoy Declaration: Platform of Discipline
+    979: 'John Knox', // The Scots Confession
+    966: 'Councils', // The Canons and Decrees of the Council of Trent
+    1559: 'Councils', // The Decrees of the Vatican Council
   };
 
   /// A shelf author worth scoping to: trimmed, and not a placeholder.

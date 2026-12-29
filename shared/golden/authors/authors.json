@@ -52,147 +52,188 @@
  ],
  "writers": [
   {
+   "id": 1451,
    "title": "Articles of Religion of the Reformed Episcopal Church",
    "author": null,
    "result": null
   },
   {
+   "id": 965,
    "title": "Luther's Small Catechism",
    "author": null,
    "result": "Martin Luther"
   },
   {
+   "id": 963,
    "title": "The Apology of the Augsburg Confession",
    "author": null,
    "result": null
   },
   {
+   "id": 962,
    "title": "The Augsburg Confession",
    "author": null,
    "result": null
   },
   {
+   "id": 961,
    "title": "The Belgic Confession",
    "author": null,
    "result": null
   },
   {
+   "id": 1596,
    "title": "The Book of Doctrines",
    "author": null,
    "result": null
   },
   {
+   "id": 966,
    "title": "The Canons and Decrees of the Council of Trent",
    "author": null,
    "result": "Councils"
   },
   {
+   "id": 960,
    "title": "The Canons of Dordt",
    "author": null,
    "result": null
   },
   {
+   "id": 1592,
    "title": "The Declaration of Utrecht",
    "author": null,
    "result": null
   },
   {
+   "id": 1559,
    "title": "The Decrees of the Vatican Council",
    "author": null,
    "result": "Councils"
   },
   {
+   "id": 1595,
    "title": "The Discipline of the Pentecostal Holiness Church",
    "author": null,
    "result": null
   },
   {
+   "id": 1549,
    "title": "The Dordrecht Confession of Faith",
    "author": null,
    "result": null
   },
   {
+   "id": 984,
    "title": "The First London Baptist Confession of Faith",
    "author": null,
    "result": null
   },
   {
+   "id": 959,
    "title": "The Heidelberg Catechism",
    "author": null,
    "result": null
   },
   {
+   "id": 1450,
    "title": "The Savoy Declaration: Platform of Discipline",
    "author": null,
    "result": "Congregational Churches in England"
   },
   {
+   "id": 979,
    "title": "The Scots Confession",
    "author": null,
    "result": "John Knox"
   },
   {
+   "id": 976,
    "title": "The Second London Baptist Confession of Faith",
    "author": null,
    "result": null
   },
   {
+   "id": 964,
    "title": "The Smalcald Articles",
    "author": null,
    "result": "Martin Luther"
   },
   {
+   "id": 969,
    "title": "The Thirty-Nine Articles of Religion",
    "author": null,
    "result": "Church of England"
   },
   {
+   "id": 978,
    "title": "The Westminster Confession of Faith",
    "author": null,
    "result": "Westminster Assembly"
   },
   {
+   "id": 968,
    "title": "The Westminster Larger Catechism",
    "author": null,
    "result": "Westminster Assembly"
   },
   {
+   "id": 967,
    "title": "The Westminster Shorter Catechism",
    "author": null,
    "result": "Westminster Assembly"
   },
   {
+   "id": 965,
    "title": "Luther's Small Catechism",
    "author": "",
    "result": "Martin Luther"
   },
   {
-   "title": " The Scots Confession ",
+   "id": 979,
+   "title": "The Scots Confession",
    "author": "  ",
    "result": "John Knox"
   },
   {
+   "id": 965,
    "title": "Luther's Small Catechism",
    "author": "Miscellaneous",
    "result": null
   },
   {
+   "id": 979,
    "title": "The Scots Confession",
    "author": "Someone Else",
    "result": "Someone Else"
   },
   {
+   "id": 1281,
    "title": "The Large Catechism",
    "author": " Martin Luther ",
    "result": "Martin Luther"
   },
   {
+   "id": 965,
+   "title": "The Small Catechism",
+   "author": null,
+   "result": "Martin Luther"
+  },
+  {
+   "id": 979,
    "title": "",
+   "author": null,
+   "result": "John Knox"
+  },
+  {
+   "id": 900,
+   "title": "The Scots Confession",
    "author": null,
    "result": null
   },
   {
-   "title": "the scots confession",
+   "id": null,
+   "title": "The Scots Confession",
    "author": null,
    "result": null
   }
@@ -298,13 +339,13 @@
    "id": "a work with no author recorded",
    "shelf": [
     {
-     "id": 77,
+     "id": 969,
      "title": "The Thirty-Nine Articles of Religion",
      "author": null,
      "tradition": "Anglican"
     },
     {
-     "id": 78,
+     "id": 1592,
      "title": "The Declaration of Utrecht",
      "author": null,
      "tradition": "Old Catholic"
@@ -1119,19 +1160,19 @@
    "author": "Westminster Assembly",
    "shelf": [
     {
-     "id": 70,
+     "id": 978,
      "title": "The Westminster Confession of Faith",
      "author": null,
      "tradition": "Reformed"
     },
     {
-     "id": 71,
+     "id": 961,
      "title": "The Belgic Confession",
      "author": null,
      "tradition": "Reformed"
     },
     {
-     "id": 72,
+     "id": 968,
      "title": "The Westminster Larger Catechism",
      "author": "",
      "tradition": "Reformed"
@@ -1146,12 +1187,12 @@
     ],
     "workCount": 4,
     "shelf": [
-     70,
-     72
+     978,
+     968
     ],
     "scope": [
-     70,
-     72
+     978,
+     968
     ],
     "elsewhere": [
      {
@@ -1169,7 +1210,7 @@
    "author": "John Knox",
    "shelf": [
     {
-     "id": 73,
+     "id": 979,
      "title": "The Scots Confession",
      "author": null,
      "tradition": "Reformed"
@@ -1184,10 +1225,10 @@
     ],
     "workCount": 1,
     "shelf": [
-     73
+     979
     ],
     "scope": [
-     73
+     979
     ],
     "elsewhere": []
    }
@@ -1203,13 +1244,13 @@
      "tradition": "Lutheran"
     },
     {
-     "id": 75,
+     "id": 965,
      "title": "Luther's Small Catechism",
      "author": null,
      "tradition": "Lutheran"
     },
     {
-     "id": 76,
+     "id": 962,
      "title": "The Augsburg Confession",
      "author": null,
      "tradition": "Lutheran"
@@ -1225,11 +1266,11 @@
     "workCount": 2,
     "shelf": [
      74,
-     75
+     965
     ],
     "scope": [
      74,
-     75
+     965
     ],
     "elsewhere": []
    }
@@ -1274,6 +1315,86 @@
      "title": "A Commonitory",
      "author": "Someone New",
      "tradition": "Ecumenical"
+    }
+   ],
+   "result": null
+  },
+  {
+   "id": "a work with no author recorded, retitled since",
+   "author": "Martin Luther",
+   "shelf": [
+    {
+     "id": 74,
+     "title": "The Large Catechism",
+     "author": "Martin Luther",
+     "tradition": "Lutheran"
+    },
+    {
+     "id": 965,
+     "title": "The Small Catechism",
+     "author": null,
+     "tradition": "Lutheran"
+    }
+   ],
+   "result": {
+    "name": "Martin Luther",
+    "dates": null,
+    "description": null,
+    "traditions": [
+     "Lutheran"
+    ],
+    "workCount": 2,
+    "shelf": [
+     74,
+     965
+    ],
+    "scope": [
+     74,
+     965
+    ],
+    "elsewhere": []
+   }
+  },
+  {
+   "id": "another work under the title of one with no author recorded",
+   "author": "John Knox",
+   "shelf": [
+    {
+     "id": 900,
+     "title": "The Scots Confession",
+     "author": null,
+     "tradition": "Reformed"
+    }
+   ],
+   "result": {
+    "name": "John Knox",
+    "dates": null,
+    "description": null,
+    "traditions": [
+     "Reformed"
+    ],
+    "workCount": 1,
+    "shelf": [],
+    "scope": null,
+    "elsewhere": [
+     {
+      "pack": "confessions",
+      "titles": [
+       "The Scots Confession"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "a work since credited to somebody else",
+   "author": "John Knox",
+   "shelf": [
+    {
+     "id": 979,
+     "title": "The Scots Confession",
+     "author": "Someone Else",
+     "tradition": "Reformed"
     }
    ],
    "result": null

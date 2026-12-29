@@ -92,15 +92,18 @@ private func fixture() throws -> DatabaseQueue {
         }
         let sources = [
             source(1, "The Large Catechism", "Martin Luther"),
-            source(2, "Luther's Small Catechism", nil),
-            source(3, "The Scots Confession", ""),
-            source(4, "The Belgic Confession", nil),
-            source(5, "The Westminster Confession of Faith", "Miscellaneous"),
+            // Retitled since: it is known by its id.
+            source(965, "The Small Catechism", nil),
+            source(979, "The Scots Confession", ""),
+            source(961, "The Belgic Confession", nil),
+            // Another work with the title of one of Luther's.
+            source(4, "The Smalcald Articles", nil),
+            source(978, "The Westminster Confession of Faith", "Miscellaneous"),
         ]
         let authors = LibraryScope.authors(in: sources)
         #expect(authors.map(\.name) == ["John Knox", "Martin Luther"])
         let luther = try #require(LibraryScope.author("Martin Luther", in: sources))
-        #expect(luther.sourceIds == [1, 2])
+        #expect(luther.sourceIds == [1, 965])
         #expect(luther.refreshed(in: sources) == luther)
         // Listed by itself, the work still says no author.
         #expect(LibraryScope.work(sources[1]).author == nil)

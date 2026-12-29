@@ -107,7 +107,7 @@ class LibraryAuthor {
     for (final id in catalogue.fragments.keys.toList()..sort()) {
       final titles = [
         for (final work in catalogue.fragments[id]!.works)
-          if (LibraryScope.writerOf(work.title, work.author) == name &&
+          if (LibraryScope.writerOf(work.id, work.author) == name &&
               !onDevice.contains(work.id) &&
               !replaced.contains(work.title))
             work.title,
@@ -136,7 +136,7 @@ class LibraryAuthor {
       for (final fragment in catalogue.fragments.values) ...[
         ...fragment.authors,
         for (final work in fragment.works)
-          LibraryScope.writerOf(work.title, work.author),
+          LibraryScope.writerOf(work.id, work.author),
       ],
     ];
     return credited.map(pageName).nonNulls.toSet().toList()

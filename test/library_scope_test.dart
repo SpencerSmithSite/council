@@ -155,19 +155,23 @@ void main() {
     test('an author has the works the library records no author for', () {
       final sources = [
         {'id': 1, 'title': 'The Large Catechism', 'author': 'Martin Luther'},
-        {'id': 2, 'title': "Luther's Small Catechism", 'author': null},
-        {'id': 3, 'title': 'The Scots Confession', 'author': ''},
-        {'id': 4, 'title': 'The Belgic Confession', 'author': null},
+        // Retitled since: it is known by its id.
+        {'id': 965, 'title': 'The Small Catechism', 'author': null},
+        {'id': 979, 'title': 'The Scots Confession', 'author': ''},
+        {'id': 961, 'title': 'The Belgic Confession', 'author': null},
+        // Another work with the title of one of Luther's.
+        {'id': 4, 'title': 'The Smalcald Articles', 'author': null},
         {
-          'id': 5,
+          'id': 978,
           'title': 'The Westminster Confession of Faith',
           'author': 'Miscellaneous'
         },
       ];
       final authors = LibraryScope.authors(sources);
       expect(authors.map((a) => a.name), ['John Knox', 'Martin Luther']);
-      expect(authors.last.sourceIds, [1, 2]);
-      expect(LibraryScope.forAuthor('Martin Luther', sources)!.sourceIds, [1, 2]);
+      expect(authors.last.sourceIds, [1, 965]);
+      expect(LibraryScope.forAuthor('Martin Luther', sources)!.sourceIds,
+          [1, 965]);
       expect(authors.last.refreshed(sources), authors.last);
       // Listed by itself, the work still says no author.
       expect(LibraryScope.work(sources[1]).author, isNull);

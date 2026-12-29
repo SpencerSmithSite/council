@@ -118,36 +118,41 @@ public struct LibraryScope: Sendable, Hashable, Identifiable {
     /// work with none recorded, who `uncredited` says wrote it. Nil for
     /// neither.
     static func writer(_ source: ShelfSource) -> String? {
-        writer(of: source.title, creditedTo: source.author)
+        writer(of: source.id, creditedTo: source.author)
     }
 
-    /// `writer(_:)`, for a title and the author it is credited to.
-    static func writer(of title: String, creditedTo author: String?) -> String? {
-        DartText.trimmed(author ?? "").isEmpty ? uncredited[DartText.trimmed(title)] : authorName(author)
+    /// `writer(_:)`, for a work's id and the author it is credited to. A
+    /// catalogue from before ids were recorded has none.
+    static func writer(of id: Int?, creditedTo author: String?) -> String? {
+        DartText.trimmed(author ?? "").isEmpty ? id.flatMap { uncredited[$0] } : authorName(author)
     }
 
-    /// Works the corpus records no author for, by title, and the author who
-    /// wrote them. Without this an author's page, and a search kept to them,
+    /// Works the corpus records no author for, by `sources.id`, and the author
+    /// who wrote them. Without this an author's page, and a search kept to them,
     /// would leave out works the library has: Luther's own Small Catechism.
     ///
     /// Only for authors with a page already: nobody who wrote the others with
     /// none recorded (the Belgic Confession, the Heidelberg Catechism) has one.
     /// The work itself still shows no author where it is listed.
     ///
+    /// By id, which outlasts a new title: a reader's copy of a pack can be
+    /// older or newer than the app, and by title a work retitled between the
+    /// two would be on nobody's page.
+    ///
     /// The Flutter app has the same table; `shared/golden/authors` holds them
-    /// together, and the tests fail if a title here is no longer in the
+    /// together, and the tests fail if a work here is no longer in the
     /// library without an author.
-    static let uncredited: [String: String] = [
-        "Luther's Small Catechism": "Martin Luther",
-        "The Smalcald Articles": "Martin Luther",
-        "The Westminster Confession of Faith": "Westminster Assembly",
-        "The Westminster Larger Catechism": "Westminster Assembly",
-        "The Westminster Shorter Catechism": "Westminster Assembly",
-        "The Thirty-Nine Articles of Religion": "Church of England",
-        "The Savoy Declaration: Platform of Discipline": "Congregational Churches in England",
-        "The Scots Confession": "John Knox",
-        "The Canons and Decrees of the Council of Trent": "Councils",
-        "The Decrees of the Vatican Council": "Councils",
+    static let uncredited: [Int: String] = [
+        965: "Martin Luther", // Luther's Small Catechism
+        964: "Martin Luther", // The Smalcald Articles
+        978: "Westminster Assembly", // The Westminster Confession of Faith
+        968: "Westminster Assembly", // The Westminster Larger Catechism
+        967: "Westminster Assembly", // The Westminster Shorter Catechism
+        969: "Church of England", // The Thirty-Nine Articles of Religion
+        1450: "Congregational Churches in England", // The Savoy Declaration: Platform of Discipline
+        979: "John Knox", // The Scots Confession
+        966: "Councils", // The Canons and Decrees of the Council of Trent
+        1559: "Councils", // The Decrees of the Vatican Council
     ]
 
     /// A shelf author worth scoping to: trimmed, and not a placeholder.
