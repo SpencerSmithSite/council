@@ -260,6 +260,54 @@ Three defects produce it, and they are told apart differently:
 Run all three before and after any corpus change. `TODO.md` is the running
 ledger of what each has found; work still to do is in GitHub issues.
 
+### A wrong credit in the Ante-Nicene Fathers: Theodotus, 2026-12-28
+
+New Advent 0802, *Excerpts* by "Theodotus", is **Clement of Alexandria's
+*Eclogae propheticae***, his *Prophetic Eclogues*. Captain asked for the credit to
+be checked and corrected on 2026-12-27.
+
+**It is the same text.** The opening of each of the library's 13 passages was
+read beside the Greek in Otto Stählin's edition of Clement (*Clemens
+Alexandrinus*, vol. 3, 1909, pp. 137–155; archive.org
+`clemensalexandri17clemuoft`). All 13 are there, in the same order and under the
+same chapter numbers, I to LXIII. Both break off at the same word of chapter 63
+("nor forbearing…", ἀνεξίκακος), where Stählin notes that the Florence manuscript
+ends. He adds two short sayings (64 and 65) from other manuscripts, which this
+translation doesn't have.
+
+**Whose it is.** It is handed down and catalogued among Clement's works: by
+Stählin, by the Perseus catalogue (tlg0555.tlg005), and in the studies read here.
+The text itself says "our Pantænus used to say", and Pantaenus taught Clement.
+
+**Who put these notes together is debated,** and the credit doesn't settle it.
+Plátová, Černušková and Hušek set out the views in *Studia theologica* 23/2 (2021),
+pp. 49–61. Pierre Nautin argued in 1976 that a later copyist excerpted them from
+lost works of Clement; Le Boulluec and Osborn accepted that with reservations.
+Others, and the authors themselves, take them for Clement's own working notes. On
+either view the notes also hand on what older teachers said, so not every opinion in
+them is Clement's.
+
+**Against Clement** stands the notice of 1886 that the Ante-Nicene Fathers prints
+before it. It doubted him, thought of a Montanist, and could not say which of
+three or four men named Theodotus was meant. A survey of the Alexandrian teachers
+in *Verbum et Ecclesia* (article 1766) lists the work as Clement's, but in passing
+calls the "Extracts from the Prophets" probably by Theodotus. It gives no reason.
+
+**Where the name came from** is an inference. The Ante-Nicene Fathers heads this
+text "Excerpts of Theodotus; or, Selections from the Prophetic Scriptures". The
+*Excerpts of Theodotus* properly so called are another work, passages from the
+Valentinian Theodotus with Clement's comments, which stands just before this one in
+the Florence manuscript. That other work is not in the library.
+
+The title, *Excerpts (Eclogues)*, keeps the word by which readers know it and find
+it, and adds the name modern writers use, without "Prophetic" (Captain,
+2026-12-28). Ask can take two telling words of a title and its author as naming a
+work, if one is rare among titles, and *prophetic* is in no other title. "Did the church at Alexandria accept
+prophetic books?" would have been answered out of these 13 passages alone.
+*Selections from the Prophetic Scriptures* has the same fault. The price is that a
+Library search for "prophetic" doesn't list it. The correction is in
+`tools/data/newadvent_credits.json`.
+
 ## Archives
 
 Checked on 2026-07-22 by request:

@@ -27,7 +27,9 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_corpus  # noqa: E402
 import build_packs  # noqa: E402
+import correct_credits  # noqa: E402
 import correct_in_place  # noqa: E402
+import ingest_newadvent  # noqa: E402
 import gutenberg_structure  # noqa: E402
 import ingest_adventist_holiness  # noqa: E402
 import ingest_archive  # noqa: E402
@@ -998,6 +1000,133 @@ class Loading(unittest.TestCase):
         works = [{"url": "u", "title": "Creed"}, {"url": "u", "title": "Canons"}]
         self.assertEqual(build_corpus.not_held(conn, works), works[1:])
         conn.close()
+
+    def test_a_work_under_a_corrected_title_is_not_added_again(self):
+        entry = ingest_newadvent.corrected_credits()["0802"]
+        url = f"{ingest_newadvent.BASE}0802.htm"
+        works = [{"url": url, "title": entry[key]["title"]} for key in ("was", "now")]
+        for held in works:
+            conn = sqlite3.connect(":memory:")
+            conn.execute("CREATE TABLE sources(source_url TEXT, title TEXT)")
+            self.assertEqual(build_corpus.not_held(conn, works), works)
+            conn.execute("INSERT INTO sources VALUES (:url, :title)", held)
+            self.assertEqual(build_corpus.not_held(conn, works), [])
+            other = [{"url": url, "title": "Another work"}, {"url": "v", "title": "Excerpts"}]
+            self.assertEqual(build_corpus.not_held(conn, other), other)
+            conn.close()
+
+    def test_another_work_at_a_held_address_is_added_on_its_own(self):
+        """Trent's Session 22 came later, alone, and from the decrees' address."""
+        conn = sqlite3.connect(":memory:")
+        conn.execute("CREATE TABLE sources(source_url TEXT, title TEXT)")
+        conn.execute("INSERT INTO sources VALUES ('u', 'The Canons and Decrees')")
+        works = [{"url": "u", "title": "Session 22"}]
+        self.assertEqual(build_corpus.not_held(conn, works), works)
+        conn.close()
+
+
+class Credits(unittest.TestCase):
+    """A work's title and author put right, and nothing else about it."""
+
+    URL = "https://www.newadvent.org/fathers/0802.htm"
+
+    def setUp(self):
+        self.entry = ingest_newadvent.corrected_credits()["0802"]
+        self.conn = sqlite3.connect(":memory:")
+        self.addCleanup(self.conn.close)
+        self.conn.execute("CREATE TABLE sources(id INTEGER PRIMARY KEY, title TEXT, "
+                          "slug TEXT, author TEXT, source_url TEXT)")
+        self.conn.execute("INSERT INTO sources VALUES (876, 'Excerpts', "
+                          "'excerpts-theodotus', 'Theodotus', ?)", (self.URL,))
+
+    def plan(self):
+        return correct_credits.plan(self.conn, {"0802": self.entry})
+
+    def test_the_manifest_keeps_what_new_advent_prints(self):
+        printed = {w["id"]: w for w in json.loads(
+            ingest_newadvent.MANIFEST.read_text(encoding="utf-8"))}
+        for work_id, entry in ingest_newadvent.corrected_credits().items():
+            self.assertEqual({key: printed[work_id][key] for key in entry["was"]},
+                             entry["was"])
+            self.assertEqual(entry["was"].keys(), entry["now"].keys())
+
+    def test_the_units_file_has_the_corrected_credit_and_the_old_unit_titles(self):
+        works = {w["work_id"]: w for w in json.loads(
+            ingest_newadvent.UNITS.read_text(encoding="utf-8"))}
+        for work_id, entry in ingest_newadvent.corrected_credits().items():
+            self.assertEqual({key: works[work_id][key] for key in entry["now"]},
+                             entry["now"])
+        self.assertEqual([u["title"] for u in works["0802"]["units"]],
+                         [f"Excerpts \u2014 {n}" for n in range(1, 14)])
+
+    def test_a_parse_corrects_the_credit_and_leaves_the_units(self):
+        record = {"work_id": "0802", **self.entry["was"], "url": self.URL,
+                  "units": [{"number": 1, "title": "Excerpts \u2014 1", "content": "I."}]}
+        fixed = ingest_newadvent.with_corrected_credit(record, {"0802": self.entry})
+        self.assertEqual(fixed, {**record, **self.entry["now"]})
+        other = {**record, "work_id": "0803"}
+        self.assertIs(ingest_newadvent.with_corrected_credit(other, {"0802": self.entry}),
+                      other)
+
+    def test_a_parse_stops_when_new_advent_says_something_else(self):
+        record = {"work_id": "0802", "title": "Eclogues", "author": "Clement", "units": []}
+        with self.assertRaises(SystemExit):
+            ingest_newadvent.with_corrected_credit(record, {"0802": self.entry})
+
+    def test_the_corpus_is_corrected_once_and_in_two_columns(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "corpus.db"
+            self.conn.commit()
+            copy = sqlite3.connect(path)
+            self.conn.backup(copy)
+            copy.close()
+
+            def run(*args):
+                with mock.patch.object(sys, "argv", ["x", "--db", str(path), *args]), \
+                        mock.patch("builtins.print"):
+                    correct_credits.main()
+                conn = sqlite3.connect(path)
+                rows = conn.execute("SELECT * FROM sources").fetchall()
+                conn.close()
+                return rows
+
+            before = self.conn.execute("SELECT * FROM sources").fetchall()
+            now = self.entry["now"]
+            after = [(876, now["title"], "excerpts-theodotus", now["author"], self.URL)]
+            self.assertEqual(run(), before)
+            self.assertEqual(run("--write"), after)
+            self.assertEqual(run("--write"), after)
+
+    def test_a_credit_it_does_not_expect_is_left_alone(self):
+        self.conn.execute("UPDATE sources SET author = 'Someone else'")
+        changes, problems = self.plan()
+        self.assertEqual((changes, len(problems)), ([], 1))
+        self.conn.execute("DELETE FROM sources")
+        changes, problems = self.plan()
+        self.assertEqual((changes, len(problems)), ([], 1))
+
+    def test_the_work_moves_pack_and_the_ledger_knows_from_where(self):
+        """The Clement pack takes it by its author. A reader who holds the other
+        pack would be given the same rows twice, so the ledger has to say where
+        the work was for the build to raise the id space."""
+        fragments, collections, _ = build_packs.load_config()
+        self.conn.execute("CREATE TABLE traditions(id INTEGER PRIMARY KEY, slug TEXT)")
+        self.conn.execute("INSERT INTO traditions VALUES (10, 'early-church')")
+        self.conn.execute("ALTER TABLE sources ADD COLUMN tradition_id INTEGER DEFAULT 10")
+        was = build_packs.assign_sources(self.conn, fragments)[876]
+        self.conn.execute("UPDATE sources SET author = ?", (self.entry["now"]["author"],))
+        now = build_packs.assign_sources(self.conn, fragments)[876]
+        self.assertEqual((was, now), ("f-fathers-rest", "f-clement-alexandria"))
+        # The id space is raised by the build that moves the work, which records
+        # the new pack in the same write. The new one without it would hide the
+        # move from that build.
+        ledger = json.loads(build_packs.LEDGER_PATH.read_text())
+        self.assertEqual(ledger["sources"]["876"].get("fragment"),
+                         was if ledger["idSpace"] < 5 else now)
+        # Whoever has the old pack has the new one too, so nobody loses the work.
+        for collection in collections:
+            if was in collection["fragments"]:
+                self.assertIn(now, collection["fragments"], collection["id"])
 
 
 class AuthorDates(unittest.TestCase):

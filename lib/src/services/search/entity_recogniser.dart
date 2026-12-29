@@ -1867,6 +1867,12 @@ class EntityRecogniser {
   static const _minTokensNamingWork = 2;
   static const _minTitleFraction = 0.6;
 
+  /// Words of titles that a request uses for what it wants, whoever wrote it.
+  /// However rare among titles, one identifies none: "Can you give excerpts
+  /// from Clement of Rome?" had "excerpts" and "Clement" of the *Excerpts
+  /// (Eclogues)* of Clement of Alexandria. It still counts towards the title.
+  static const _askedFor = {'excerpts'};
+
   /// A token appearing in at most this many works is distinctive enough that
   /// matching it, *alongside at least one other token*, names the work even if
   /// the title is long.
@@ -2804,7 +2810,7 @@ class EntityRecogniser {
     for (final token in tokens) {
       final candidates = _sourceTokens[token];
       if (candidates == null) continue;
-      if (candidates.length <= _distinctiveWorkThreshold) {
+      if (candidates.length <= _distinctiveWorkThreshold && !_askedFor.contains(token)) {
         withDistinctive.addAll(candidates);
       }
       final isTelling = !_ofQuestions.contains(token);
