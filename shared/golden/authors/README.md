@@ -35,4 +35,5 @@ Never edit a result by hand. The Apple side reads the same files in
 work it credits to an author with a page is on that page, in a collection that
 holds it, every work in the table of those with no author recorded is still in
 the library without one, and every work the library records no author for is
-among `writers`, so a new one fails until somebody decides whose it is.
+among `writers`: a new one fails until somebody adds a case for it, saying whose
+page it is on or that it is on none.
