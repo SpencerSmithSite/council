@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_corpus  # noqa: E402
 import build_packs  # noqa: E402
 import correct_in_place  # noqa: E402
+import fix_author_names  # noqa: E402
 import gutenberg_structure  # noqa: E402
 import ingest_adventist_holiness  # noqa: E402
 import ingest_archive  # noqa: E402
@@ -66,6 +67,15 @@ def rows(*texts):
 
 def units(*texts):
     return [{"title": f"Unit {i + 1}", "content": text} for i, text in enumerate(texts)]
+
+
+class AuthorSlugs(unittest.TestCase):
+    def test_full_surname_wins_over_initial_and_partial_first_name(self):
+        self.assertEqual(fix_author_names.rebuild_from_slug("J. John Johnson", "johnson"),
+                         "J. John Johnson")
+
+    def test_initials_alone_do_not_supply_a_surname(self):
+        self.assertIsNone(fix_author_names.rebuild_from_slug("J. H.", "johnson"))
 
 
 class CorrectingInPlace(unittest.TestCase):

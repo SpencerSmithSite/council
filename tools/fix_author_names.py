@@ -126,8 +126,11 @@ def rebuild_from_slug(author, slug):
     if not words:
         return None
 
-    index = next(
-        (i for i, w in enumerate(words) if fold(w).strip(".") in fold(slug)),
+    folded_slug = fold(slug)
+    candidates = [(i, fold(word).strip(".")) for i, word in enumerate(words)]
+    exact = [i for i, word in candidates if len(word) > 1 and word == folded_slug]
+    index = exact[0] if exact else next(
+        (i for i, word in candidates if len(word) > 1 and word in folded_slug),
         None,
     )
     if index is None:
