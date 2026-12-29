@@ -1,4 +1,6 @@
 import '../database_service.dart';
+import 'entity_recogniser.dart';
+import 'library_scope.dart';
 import 'quote_check.dart';
 
 /// "Is this quote real?" and the Exact / Close labels, for Ask.
@@ -45,6 +47,41 @@ class AskQuoteCheck {
     if (!QuoteCheck.isQuoted(question)) return null;
     final quotes = QuoteCheck.quotations(question);
     return quotes.isEmpty ? null : '"${quotes.first}"';
+  }
+
+  /// Search's answer to [question]'s quotation, for [plan]: null when it puts
+  /// nothing in quote marks.
+  ///
+  /// Null as well when the question names a Bible that hasn't got the passage it
+  /// cites and nothing else is asked for: the same words found in another Bible
+  /// are not what it says there. Where the Bible lacks only one of them, or an
+  /// author is asked too, the quotation may still be found, but not in a Bible
+  /// that the question doesn't name; and when it is only there, nothing is said
+  /// of it, rather than that the library hasn't got it.
+  static Future<List<Map<String, dynamic>>?> lookup(
+      DatabaseService library, String question,
+      {LibraryScope? within}) async {
+    final query = lookupQuery(question);
+    if (query == null ||
+        await library.passageNotFound(question, within: within) != null) {
+      return null;
+    }
+    final rows =
+        await library.search(query, limit: lookupLimit, within: within);
+    if ((await library.passagesLacking(question, within: within)).isEmpty) {
+      return rows;
+    }
+    final named = (await library.recogniser).recognise(question).bibles;
+    final kept = [
+      for (final row in rows)
+        if (!EntityRecogniser.isBible(row['source_title'] as String?) ||
+            named.contains(row['source_id']))
+          row,
+    ];
+    if (kept.length == rows.length) return rows;
+    final judged =
+        QuoteCheck.judge(question, [for (final row in kept) _content(row)]);
+    return judged.index == null ? null : kept;
   }
 
   static bool _isAskedAbout(Map<String, dynamic> row) =>

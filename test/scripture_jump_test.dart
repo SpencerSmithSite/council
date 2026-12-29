@@ -218,6 +218,154 @@ void main() {
       });
     });
 
+    group('of a named Bible', () {
+      setUp(() async {
+        await corpus.insert('sources', {
+          'id': 1803,
+          'slug': 'the-holy-bible-webster-s-revision',
+          'title': "The Holy Bible: Webster's Revision",
+          'author': 'Noah Webster',
+          'tradition_id': 1,
+        });
+        for (final (id, source, title, content) in [
+          (301, 1803, 'Romans 3', '28. Therefore we conclude, that a man.'),
+          (302, 1803, 'Genesis 6', '8. But Noah found grace.'),
+          (303, 1803, 'Genesis 1', '1. In the beginning.'),
+          (104, 970, 'Genesis 6', '8. But Noah found grace. Noah was just.'),
+        ]) {
+          await corpus.insert('content_units', {
+            'id': id,
+            'source_id': source,
+            'sequence': id,
+            'title': title,
+            'unit_type': 'chapter',
+            'content': content,
+          });
+        }
+        await corpus
+            .execute("INSERT INTO content_fts(content_fts) VALUES('rebuild')");
+      });
+
+      test('the passage is that Bible\'s', () async {
+        final rows = await db
+            .searchForRAG("What does Webster's Bible say in Romans 3:28?");
+        expect(ids(rows).first, 301);
+        expect(ids(rows), isNot(contains(102)));
+      });
+
+      group('that hasn\'t got it', () {
+        const question = "What does Webster's Bible say in John 3:16?";
+
+        setUp(() async {
+          // Words of the question, in the Bible it names and in the King James.
+          for (final (id, source, title, content) in [
+            (305, 1803, 'Genesis 7', '1. And John. 16. John 3.'),
+            (105, 970, 'John 3', '16. For God so loved the world.'),
+          ]) {
+            await corpus.insert('content_units', {
+              'id': id,
+              'source_id': source,
+              'sequence': id,
+              'title': title,
+              'unit_type': 'chapter',
+              'content': content,
+            });
+          }
+          await corpus
+              .execute("INSERT INTO content_fts(content_fts) VALUES('rebuild')");
+        });
+
+        test('nothing else is shown, and Ask can say so', () async {
+          expect(await db.searchForRAG(question), isEmpty);
+          final absent = await db.passageNotFound(question);
+          expect(absent!.passages, ['John 3:16']);
+          expect(absent.bibles, ["Webster's Revision"]);
+          expect(ChatPrompt.passageNotFound(absent.passages, absent.bibles),
+              "I couldn't find John 3:16 in Webster's Revision. Try another passage, or another Bible.");
+          expect(ChatPrompt.passageNotFound(['John 3:16', 'Acts 2'], ['the Darby Translation', 'the Septuagint']),
+              "I couldn't find John 3:16 or Acts 2 in the Darby Translation or the Septuagint. "
+              'Try another passage, or another Bible.');
+        });
+
+        test('one it has is still shown', () async {
+          const both = "What does Webster's Bible say in John 3:16 and Romans 3:28?";
+          final rows = ids(await db.searchForRAG(both));
+          expect(rows.first, 301);
+          expect(rows, isNot(contains(105)));
+          expect(await db.passageNotFound(both), isNull);
+        });
+
+        test('the other Bible named still answers', () async {
+          const two = "Compare John 3:16 in the King James and Webster's Bible";
+          expect(ids(await db.searchForRAG(two)).first, 105);
+          expect(await db.passageNotFound(two), isNull);
+        });
+
+        test('an author asked about it still answers', () async {
+          const asked =
+              "What did Calvin say about grace and John 3:16 in Webster's Bible?";
+          expect(ids(await db.searchForRAG(asked)), [201]);
+          expect(await db.passageNotFound(asked), isNull);
+        });
+
+        test('words found in another Bible are not shown for it', () async {
+          const words = '“For God so loved the world”';
+          Future<int?> held(String question) async {
+            final rows = await AskQuoteCheck.lookup(db, question);
+            return rows == null ? null : ids(rows).first;
+          }
+
+          expect(await held("John 3:16 in Webster's Bible; $words"), isNull);
+          expect(
+              await held("John 3:16 and Romans 3:28 in Webster's Bible; $words"),
+              isNull);
+          // Where that Bible, or none, is named, it is.
+          expect(
+              await held("John 3:16, King James and Webster's Bible; $words"),
+              105);
+          expect(await held('Is $words in John 3:16?'), 105);
+          // And an author's are still found.
+          await corpus.update('content_units',
+              {'content': 'Grace. For God so loved the world, he says.'},
+              where: 'id = 201');
+          await corpus
+              .execute("INSERT INTO content_fts(content_fts) VALUES('rebuild')");
+          expect(
+              await held('What did Calvin say about $words in '
+                  "John 3:16 in Webster's Bible?"),
+              201);
+        });
+
+        test('the King James answers for a Bible not on the device', () async {
+          await corpus.delete('content_units', where: 'source_id = 1803');
+          expect(ids(await db.searchForRAG(question)).first, 105);
+          expect(await db.passageNotFound(question), isNull);
+        });
+      });
+
+      test('two are set side by side', () async {
+        final rows = await db.searchForRAG(
+            "Compare Romans 3:28 in the King James and Webster's Bible");
+        expect(ids(rows).take(2), [102, 301]);
+      });
+
+      test('the answer comes from it, on what was asked', () async {
+        for (final question in [
+          "Is Noah in Webster's Bible?",
+          'Is Noah in Webster\u2019s Bible?',
+        ]) {
+          expect(ids(await db.searchForRAG(question)), [302], reason: question);
+        }
+      });
+
+      test('a verse asked of an author is taken from it', () async {
+        final rows = await db.searchForRAG(
+            "What did Calvin say about grace and Romans 3:28 in Webster's Bible?");
+        expect(ids(rows), [301, 201]);
+        expect(rows.first[DatabaseService.askedAbout], isTrue);
+      });
+    });
+
     test('kept to one author, Scripture outside it is not added', () async {
       final calvin = LibraryScope.work({
         'id': 5,
