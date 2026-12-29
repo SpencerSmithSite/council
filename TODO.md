@@ -2057,9 +2057,10 @@ Sources that would feed these are in SOURCES.md, under *Candidate sources*.
         citation as an action on it.
       - **Our text of these has lost its proofs, or never had them**, so there
         is nothing to open until they are put back from an edition that prints
-        them: the Westminster Confession, Larger Catechism and Shorter
-        Catechism, the Heidelberg (four answers cite a verse in passing), the
-        Canons of Dort (partly), the Genevan Catechism, the Thirty-Nine and the
+        them: the Westminster Confession of 1690, ~~Larger Catechism and Shorter
+        Catechism, the Heidelberg (four answers cite a verse in passing)~~
+        (built 2026-12-28, with the Confession of 1647 beside the older one, and
+        not yet published), the Canons of Dort (partly), the Genevan Catechism, the Thirty-Nine and the
         Irish Articles, the Scots Confession, the Savoy Declaration, the New
         Hampshire Confession and the Baltimore Catechism Nos. 1 to 3. Not every
         one was checked against a printed edition.
