@@ -105,15 +105,28 @@ class VerseNumbers {
 
   /// Everywhere this Bible has the King James's [reference], in order, each
   /// place within one chapter: Psalm 116:8-12 is 114:8-9 and 115:1-3 in the
-  /// Greek numbering, and the whole psalm is those two.
+  /// Greek numbering, and the whole psalm is those two. A whole chapter isn't
+  /// also the one that has less than a fifth of its verses: the Douay-Rheims's
+  /// Judges 18 has one of Judges 19. A reference that the King James hasn't got
+  /// is this Bible's own number: the Douay-Rheims's Daniel 3:52.
   List<ScriptureReference> passagesHere(ScriptureReference reference) {
-    final here = _versesHere(reference);
+    final book =
+        bibleBooks.indexWhere((b) => b.name == reference.book.name) + 1;
+    if ((reference.verse ?? 1) > _kingJamesLength(book, reference.chapter)) {
+      return [reference];
+    }
     if (reference.verse == null) {
       return [
-        for (final chapter in {for (final k in here) k ~/ 1000 % 1000})
+        for (final chapter in {
+          for (var c = reference.chapter;
+              c <= (reference.endChapter ?? reference.chapter);
+              c++)
+            ..._chaptersHere(ScriptureReference(reference.book, c)),
+        })
           ScriptureReference(reference.book, chapter),
       ];
     }
+    final here = _versesHere(reference);
     final found = <ScriptureReference>[];
     final left = {...here};
     while (left.isNotEmpty) {
@@ -122,6 +135,16 @@ class VerseNumbers {
       found.add(_within(reference.book, from, to));
     }
     return found;
+  }
+
+  /// The chapters of this Bible with a fifth or more of the King James's
+  /// [chapter], in its order.
+  List<int> _chaptersHere(ScriptureReference chapter) {
+    final here = [for (final k in _versesHere(chapter)) k ~/ 1000 % 1000];
+    return [
+      for (final c in {...here})
+        if (here.where((h) => h == c).length * 5 >= here.length) c,
+    ];
   }
 
   static ScriptureReference _within(BibleBook book, int from, int to,

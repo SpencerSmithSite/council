@@ -941,11 +941,12 @@ class DatabaseService {
     final named = (await recogniser).recognise(query).bibles;
     final here = await _onDevice(named, within);
     if (here.isEmpty) return const [];
-    final isMixed = _isMixed(await _biblesFor(named, within));
+    final beside = await _biblesFor(named, within);
     final lacking = <({List<String> passages, List<String> bibles})>[];
     final seen = <String>{};
     for (final reference in references) {
       if (!seen.add(reference.display)) continue;
+      final isMixed = _isMixed(beside, reference);
       final bibles = [
         for (final b in here)
           if ((await _passagesInOne(b.slug, reference, isMixed: isMixed)).isEmpty)
@@ -1024,7 +1025,7 @@ class DatabaseService {
   Future<List<ScripturePassage>> _passagesIn(
       List<String> bibles, ScriptureReference reference,
       {required bool orKingJames}) async {
-    final isMixed = _isMixed(bibles);
+    final isMixed = _isMixed(bibles, reference);
     final found = <ScripturePassage>[
       for (final slug in bibles)
         ...await _passagesInOne(slug, reference, isMixed: isMixed),
@@ -1034,11 +1035,15 @@ class DatabaseService {
     return [if (passage != null) passage];
   }
 
-  /// Whether [bibles] number the Psalms differently from each other. Side by
-  /// side, they show the same psalm rather than the same number.
-  static bool _isMixed(List<String> bibles) =>
+  /// Whether [bibles] can number [reference] differently from each other. Side by
+  /// side, they show the same words rather than the same number, and the number
+  /// is the King James's. The two that number the Psalms as the Greek does agree
+  /// on those, and not on Jeremiah.
+  static bool _isMixed(List<String> bibles, ScriptureReference reference) =>
       bibles.any(greekNumberedBibles.contains) &&
-      !bibles.every(greekNumberedBibles.contains);
+      (reference.book.name == 'Psalms'
+          ? !bibles.every(greekNumberedBibles.contains)
+          : bibles.length > 1);
 
   /// [reference] in the Bible whose slug is [slug], beside others when
   /// [isMixed] ([_isMixed]). Empty where it hasn't got it.
@@ -1054,14 +1059,13 @@ class DatabaseService {
 
   /// A King James [reference] in a Bible that numbers the Psalms as the Greek
   /// does: the verses that have its words, by the table that the verse sheet
-  /// uses, and one passage for each psalm they are in. Of a run of psalms, the
-  /// first [maxNamedScripture].
+  /// uses, and one passage for each chapter they are in. Of a run of chapters,
+  /// the first [maxNamedScripture].
   Future<List<ScripturePassage>> _greekPassages(
       ScriptureReference reference, String slug) async {
-    final numbers =
-        reference.book.name == 'Psalms' ? VerseNumbers.of(slug) : null;
     final found = <ScripturePassage>[];
-    final places = numbers?.passagesHere(reference) ?? [reference];
+    final places =
+        VerseNumbers.of(slug)?.passagesHere(reference) ?? [reference];
     for (final there in places.take(maxNamedScripture)) {
       final row = await _chapter(slug, there.chapterTitle);
       final passage = row == null ? null : _passageOf(there, row);

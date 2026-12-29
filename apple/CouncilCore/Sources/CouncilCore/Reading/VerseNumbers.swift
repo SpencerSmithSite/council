@@ -102,20 +102,40 @@ public struct VerseNumbers: Sendable, Hashable {
 
     /// Everywhere this Bible has the King James's `reference`, in order, each
     /// place within one chapter: Psalm 116:8-12 is 114:8-9 and 115:1-3 in the
-    /// Greek numbering, and the whole psalm is those two.
+    /// Greek numbering, and the whole psalm is those two. A whole chapter isn't
+    /// also the one that has less than a fifth of its verses: the
+    /// Douay-Rheims's Judges 18 has one of Judges 19. A reference that the King
+    /// James hasn't got is this Bible's own number: the Douay-Rheims's Daniel
+    /// 3:52.
     func passagesHere(_ reference: ScriptureReference) -> [ScriptureReference] {
-        let here = versesHere(reference)
+        let book = (BibleBook.all.firstIndex { $0.name == reference.book.name } ?? -1) + 1
+        if (reference.verse ?? 1) > Self.kingJamesLength(book: book, chapter: reference.chapter) { return [reference] }
         if reference.verse == nil {
             var chapters: [Int] = []
-            for key in here where !chapters.contains(key / 1000 % 1000) { chapters.append(key / 1000 % 1000) }
+            for chapter in reference.chapter...max(reference.endChapter ?? reference.chapter, reference.chapter) {
+                let whole = ScriptureReference(book: reference.book, chapter: chapter)
+                for here in chaptersHere(whole) where !chapters.contains(here) { chapters.append(here) }
+            }
             return chapters.map { ScriptureReference(book: reference.book, chapter: $0) }
         }
+        let here = versesHere(reference)
         let all = Set(here)
         var runs: [ClosedRange<Int>] = []
         for key in here where !runs.contains(where: { $0.contains(key) }) {
             runs.append(run(around: key, in: all))
         }
         return runs.map { Self.within(reference.book, $0) }
+    }
+
+    /// The chapters of this Bible with a fifth or more of the King James's
+    /// `chapter`, in its order.
+    private func chaptersHere(_ chapter: ScriptureReference) -> [Int] {
+        var verses: [Int] = []
+        for key in versesHere(chapter) where !verses.contains(key) { verses.append(key) }
+        let here = verses.map { $0 / 1000 % 1000 }
+        var chapters: [Int] = []
+        for number in here where !chapters.contains(number) { chapters.append(number) }
+        return chapters.filter { number in here.filter { $0 == number }.count * 5 >= here.count }
     }
 
     private static func within(_ book: BibleBook, _ run: ClosedRange<Int>) -> ScriptureReference {

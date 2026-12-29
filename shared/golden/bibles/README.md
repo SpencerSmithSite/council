@@ -28,4 +28,4 @@ UPDATE_BIBLES_GOLDEN=1 flutter test test/bibles_golden_test.dart
 ```
 
 Both tests also ask every question with a curly apostrophe, which has to give the
-same answer.
+same `expected`, passages and all.

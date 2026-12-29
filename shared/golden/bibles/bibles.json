@@ -240,7 +240,7 @@
    "id": 1028,
    "source": 1102,
    "title": "Job 40",
-   "content": "20. Canst thou draw out the leviathan with a hook, or canst thou tie his tongue with a cord?\n21. Canst thou put a ring in his nose, or bore through his jaw with a buckle?"
+   "content": "15. To him the mountains bring forth grass: there all the beasts of the field shall play.\n20. Canst thou draw out the leviathan with a hook, or canst thou tie his tongue with a cord?\n21. Canst thou put a ring in his nose, or bore through his jaw with a buckle?"
   },
   {
    "id": 1029,
@@ -283,6 +283,42 @@
    "source": 1103,
    "title": "Joshua 9",
    "content": "2. they came all together at the same time to make war against Joshua and Israel.\n2a. Then Joshua built an altar to the Lord God of Israel in mount Gæbal,\n2b. as Moses the servant of the Lord commanded the children of Israel, as it is written in the law of Moses, an altar of unhewn stones, on which iron had not been lifted up; and he offered there whole-burnt-offerings to the Lord, and a peace-offering."
+  },
+  {
+   "id": 1036,
+   "source": 970,
+   "title": "Jeremiah 31",
+   "content": "31. Behold, the days come, saith the LORD, that I will make a new covenant with the house of Israel, and with the house of Judah:\n32. Not according to the covenant that I made with their fathers in the day that I took them by the hand to bring them out of the land of Egypt; which my covenant they brake, although I was an husband unto them, saith the LORD:"
+  },
+  {
+   "id": 1037,
+   "source": 1102,
+   "title": "Jeremiah 31",
+   "content": "31. Behold the days shall come, saith the Lord, and I will make a new covenant with the house of Israel, and with the house of Juda:\n32. Not according to the covenant which I made with their fathers, in the day that I took them by the hand to bring them out of the land of Egypt: the covenant which they made void, and I had dominion over them, saith the Lord."
+  },
+  {
+   "id": 1038,
+   "source": 1103,
+   "title": "Jeremiah 31",
+   "content": "31. Therefore howl ye for Moab on all sides; cry out against the shorn men in a gloomy place. I will weep for thee,\n32. O vine of Aserema, as with the weeping of Jazer: thy branches are gone over the sea, they reached the cities of Jazer: destruction has come upon thy fruits, and upon thy grape-gatherers."
+  },
+  {
+   "id": 1039,
+   "source": 1103,
+   "title": "Jeremiah 38",
+   "content": "31. Behold, the days come, saith the Lord, when I will make a new covenant with the house of Israel, and with the house of Juda:\n32. not according to the covenant which I made with their fathers in the day when I took hold of their hand to bring them out of the land of Egypt; for they abode not in my covenant, and I disregarded them, saith the Lord."
+  },
+  {
+   "id": 1040,
+   "source": 970,
+   "title": "Daniel 3",
+   "content": "24. Then Nebuchadnezzar the king was astonied, and rose up in haste, and spake, and said unto his counsellors, Did not we cast three men bound into the midst of the fire? They answered and said unto the king, True, O king.\n25. He answered and said, Lo, I see four men loose, walking in the midst of the fire, and they have no hurt; and the form of the fourth is like the Son of God."
+  },
+  {
+   "id": 1041,
+   "source": 1102,
+   "title": "Daniel 3",
+   "content": "24. And they walked in the midst of the flame, praising God and blessing the Lord.\n52. Blessed art thou, O Lord the God of our fathers: and worthy to be praised, and glorified, and exalted above all for ever: and blessed is the holy name of thy glory: and worthy to be praised, and exalted above all in all ages.\n91. Then Nabuchodonosor the king was astonished, and rose up in haste, and said to his nobles: Did we not cast three men bound into the midst of the fire? They answered the king, and said: True, O king."
   },
   {
    "id": 1,
@@ -1263,8 +1299,8 @@
      },
      {
       "unit": 1028,
-      "reference": "Job 40:20",
-      "verses": "20. Canst thou draw out the leviathan with a hook, or canst thou tie his tongue with a cord?"
+      "reference": "Job 40:15",
+      "verses": "15. To him the mountains bring forth grass: there all the beasts of the field shall play."
      }
     ],
     "lacking": ""
@@ -3218,6 +3254,148 @@
      }
     ],
     "lacking": ""
+   }
+  },
+  {
+   "query": "Compare Jeremiah 31:31 in the King James and the Septuagint",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970,
+     1103
+    ],
+    "sourceIds": [
+     970,
+     1103
+    ],
+    "words": [
+     "Compare",
+     "Jeremiah"
+    ],
+    "passages": [
+     {
+      "unit": 1036,
+      "reference": "Jeremiah 31:31",
+      "verses": "31. Behold, the days come, saith the LORD, that I will make a new covenant with the house of Israel, and with the house of Judah:"
+     },
+     {
+      "unit": 1039,
+      "reference": "Jeremiah 38:31",
+      "verses": "31. Behold, the days come, saith the Lord, when I will make a new covenant with the house of Israel, and with the house of Juda:"
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Compare Jeremiah 31:31 in the Douay-Rheims and the Septuagint",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1102,
+     1103
+    ],
+    "sourceIds": [
+     1102,
+     1103
+    ],
+    "words": [
+     "Compare",
+     "Jeremiah"
+    ],
+    "passages": [
+     {
+      "unit": 1037,
+      "reference": "Jeremiah 31:31",
+      "verses": "31. Behold the days shall come, saith the Lord, and I will make a new covenant with the house of Israel, and with the house of Juda:"
+     },
+     {
+      "unit": 1039,
+      "reference": "Jeremiah 38:31",
+      "verses": "31. Behold, the days come, saith the Lord, when I will make a new covenant with the house of Israel, and with the house of Juda:"
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "What does Jeremiah 31:31 say in the Septuagint?",
+   "within": null,
+   "expected": {
+    "bibles": [
+     1103
+    ],
+    "sourceIds": [
+     1103
+    ],
+    "words": [
+     "Jeremiah"
+    ],
+    "passages": [
+     {
+      "unit": 1038,
+      "reference": "Jeremiah 31:31",
+      "verses": "31. Therefore howl ye for Moab on all sides; cry out against the shorn men in a gloomy place. I will weep for thee,"
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Compare Daniel 3:24 in the King James and the Douay-Rheims",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970,
+     1102
+    ],
+    "sourceIds": [
+     970,
+     1102
+    ],
+    "words": [
+     "Compare",
+     "Daniel"
+    ],
+    "passages": [
+     {
+      "unit": 1040,
+      "reference": "Daniel 3:24",
+      "verses": "24. Then Nebuchadnezzar the king was astonied, and rose up in haste, and spake, and said unto his counsellors, Did not we cast three men bound into the midst of the fire? They answered and said unto the king, True, O king."
+     },
+     {
+      "unit": 1041,
+      "reference": "Daniel 3:91",
+      "verses": "91. Then Nabuchodonosor the king was astonished, and rose up in haste, and said to his nobles: Did we not cast three men bound into the midst of the fire? They answered the king, and said: True, O king."
+     }
+    ],
+    "lacking": ""
+   }
+  },
+  {
+   "query": "Compare Daniel 3:52 in the King James and the Douay-Rheims",
+   "within": null,
+   "expected": {
+    "bibles": [
+     970,
+     1102
+    ],
+    "sourceIds": [
+     970,
+     1102
+    ],
+    "words": [
+     "Compare",
+     "Daniel"
+    ],
+    "passages": [
+     {
+      "unit": 1041,
+      "reference": "Daniel 3:52",
+      "verses": "52. Blessed art thou, O Lord the God of our fathers: and worthy to be praised, and glorified, and exalted above all for ever: and blessed is the holy name of thy glory: and worthy to be praised, and exalted above all in all ages."
+     }
+    ],
+    "lacking": "I couldn't find Daniel 3:52 in the King James Version."
    }
   }
  ],

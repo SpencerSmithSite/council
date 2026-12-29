@@ -17,7 +17,7 @@ Bibles are source slugs.
 | `bibles` | Whether the verse sheet is `offered` in a work: only in a Bible whose every verse has been matched. |
 | `verses` | A Bible's verse, the `kingJames` verses it is, and how the sheet's second line writes them (`display`, null where the number is the same). |
 | `kingJames` | A King James verse, and the Bible's verses that have its words (`here`), none where it hasn't got them. |
-| `references` | A King James reference as it is written, where the Bible has it (`here`, or null), and every place in it that has any of it, chapter by chapter (`passages`). |
+| `references` | A King James reference as it is written, where the Bible has it (`here`, or null), and every place in it that has any of it, chapter by chapter (`passages`). A whole chapter isn't in `passages` also as one that has less than a fifth of its verses, and a reference that the King James hasn't got is there under its own number. |
 
 The rules the fixture shows:
 

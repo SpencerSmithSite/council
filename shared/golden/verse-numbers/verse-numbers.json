@@ -2755,7 +2755,9 @@
       "bible": "the-holy-bible-douay-rheims-challoner-revision",
       "reference": "Romans 3:99",
       "here": null,
-      "passages": []
+      "passages": [
+        "Romans 3:99"
+      ]
     },
     {
       "bible": "the-septuagint-brenton-s-english-translation",
@@ -2830,6 +2832,68 @@
       "passages": [
         "Joshua 9:2"
       ]
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "reference": "Judges 19",
+      "here": "Judges 19",
+      "passages": [
+        "Judges 19"
+      ]
+    },
+    {
+      "bible": "the-holy-bible-douay-rheims-challoner-revision",
+      "reference": "Daniel 3:52",
+      "here": null,
+      "passages": [
+        "Daniel 3:52"
+      ]
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Jeremiah 31",
+      "here": "Jeremiah 31",
+      "passages": [
+        "Jeremiah 38"
+      ]
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Exodus 36",
+      "here": "Exodus 36",
+      "passages": [
+        "Exodus 36",
+        "Exodus 37"
+      ]
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Joel 2",
+      "here": "Joel 2",
+      "passages": [
+        "Joel 2"
+      ]
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Numbers 16-17",
+      "here": "Numbers 16–17",
+      "passages": [
+        "Numbers 16",
+        "Numbers 17"
+      ]
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Daniel 3:24",
+      "here": null,
+      "passages": []
+    },
+    {
+      "bible": "the-septuagint-brenton-s-english-translation",
+      "reference": "Romans 3:28",
+      "here": null,
+      "passages": []
     }
   ]
 }
