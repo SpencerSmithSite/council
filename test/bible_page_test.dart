@@ -325,6 +325,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('very large text still parts its paragraphs', (tester) async {
+    await open(tester, 'ruth-1', textScale: 3);
+    final column = tester.widget<Column>(find
+        .ancestor(of: find.byType(Padding), matching: find.byType(Column))
+        .first);
+    final above = [
+      for (final child in column.children)
+        ((child as Padding).padding as EdgeInsets).top
+    ];
+    expect(above, hasLength(3));
+    expect(above.first, 0);
+    expect(above.skip(1), everyElement(greaterThan(0)));
+  });
+
   testWidgets('the opening is one heading, in the margin when there is room',
       (tester) async {
     final handle = tester.ensureSemantics();

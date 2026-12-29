@@ -250,7 +250,8 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                 content: text,
                 unitTitle: title.isNotEmpty ? title : null,
                 sourceTitle: content['source_title'] as String?,
-                biblePage: _isBible,
+                // A chapter only: 1 Enoch's have no book's name or number.
+                biblePage: _isBible && ChapterOpening.of(title as String?) != null,
                 layout: _layout?.chapter(title as String?),
                 style: Theme.of(context)
                     .textTheme

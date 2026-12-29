@@ -1723,6 +1723,9 @@ def test_bible_layout():
           layout.chapter_breaks(layout.source_verses(
               "\\c 1\n\\q1\n\\v 1 First line.\n\\q2 That was the second line.\n")[1],
               "1. First line. Indeed that was the second line."), ("1q", 1))
+    check("one with more words of ours than theirs where the line opens is dropped and counted",
+          layout.place([("q", False, ["one", "two"]), ("q", False, ["nine", "ten"])], "one two and more yet ten"),
+          ([(0, "q", False)], 1))
     check("one where a word of ours stands for the line's last is kept",
           layout.place([("q", False, ["he", "goeth"]), ("r", False, ["to", "rest"])], "he went to rest"),
           ([(0, "q", False), (8, "r", False)], 0))

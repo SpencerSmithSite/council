@@ -34,7 +34,8 @@ Berean Bible's publisher adds are left out of its text too (`ingest_usfm.py`).
     python3 tools/build_bible_layout.py check                # files against the text
 
 `build` reads the text from `assets/theology.db`, or from the bundled core when
-that isn't there, which holds the King James alone.
+that isn't there, which holds the King James alone. `check` reads the same, and
+the other Bibles' text from `tools/data/*_units.json` where that hasn't got it.
 
 The format, one file per Bible at `assets/layout/<source slug>.json`:
 
@@ -211,11 +212,16 @@ def place(pieces, text):
         # The word that opens the line, or failing that the one that closed the
         # line before, has to be the same word in both. Where both are and our
         # text has more words between them, nothing says which line those are
-        # in, so the break is left out.
+        # in, so the break is left out. The same goes for a line whose own first
+        # word isn't ours, where our text has more words than theirs before the
+        # two agree again: some of them may belong to the line before.
         at = matched.get(index)
         after = matched[index - 1] + 1 if index - 1 in matched else None
         if at is None:
             at = after
+            again = next((i for i in range(index, len(theirs)) if i in matched), len(theirs))
+            if at is not None and matched.get(again, len(own)) - at > again - index:
+                at = None
         elif after is not None and after != at:
             at = None
         if at is None or not 0 < at < len(own) or (out and offsets[at] <= out[-1][0]):
@@ -305,6 +311,17 @@ def stored_chapters(db, slug):
     return dict(db.execute(
         "SELECT cu.title, cu.content FROM content_units cu JOIN sources s ON s.id = cu.source_id "
         "WHERE s.slug = ? ORDER BY cu.sequence", (slug,)))
+
+
+def units_chapters(slug):
+    """{title: content} of an edition's units file, which the repository carries
+    for the Bibles that the bundled core doesn't."""
+    for ebible_id, meta in usfm.EDITIONS.items():
+        path = ROOT / "tools" / "data" / f"{ebible_id.replace('-', '_')}_units.json"
+        if slugify(meta["title"], set()) == slug and path.exists():
+            return {unit["title"]: unit["content"]
+                    for source in json.loads(path.read_text(encoding="utf-8")) for unit in source["units"]}
+    return {}
 
 
 def encode(document):
@@ -398,9 +415,11 @@ def check():
         db = open_text(temporary)
         for path in sorted(OUT.glob("*.json")):
             document = json.loads(path.read_text(encoding="utf-8"))
-            chapters = stored_chapters(db, document["slug"])
+            # Every file is held to a text: one that can't be is a fault.
+            chapters = stored_chapters(db, document["slug"]) or units_chapters(document["slug"])
             if not chapters:
-                print(f"  skip  {path.name}: not in this library")
+                print(f"  FAIL  {path.name}: no text here to check it against")
+                bad += 1
                 continue
             found = faults(document, chapters)
             bad += len(found)

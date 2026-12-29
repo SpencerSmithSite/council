@@ -113,7 +113,7 @@ public struct PageBlock: Sendable, Hashable {
     /// One break as the file writes it: `4.62+q` is a line of poetry with a
     /// space above it, 62 units into verse 4. (Dart's
     /// `^(\d+)(?:\.(\d+))?(\+?)([pmqrs])$`.)
-    private struct Break {
+    fileprivate struct Break {
         let verse: Int
         let at: Int
         let gap: Bool
@@ -156,8 +156,8 @@ public struct ChapterLayout: Sendable, Hashable {
 
     /// Whether the chapter's first words are a line of poetry.
     public var startsWithPoetry: Bool {
-        guard let kind = breaks.prefix(while: { $0 != " " }).last else { return false }
-        return BlockKind(rawValue: String(kind))?.isPoetry ?? false
+        guard let first = PageBlock.Break(breaks.prefix(while: { $0 != " " })) else { return false }
+        return first.verse == 1 && first.at == 0 && first.kind.isPoetry
     }
 
     /// FNV-1a, 32 bits, over `text`'s UTF-16 code units, in hex.

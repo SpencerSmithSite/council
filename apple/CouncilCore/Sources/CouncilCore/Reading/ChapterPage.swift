@@ -88,6 +88,7 @@ public struct ChapterPage {
         let out = NSMutableAttributedString()
         var ranges = [NSRange](repeating: NSRange(location: 0, length: 0), count: passage.segments.count)
         var before: (block: PageBlock, style: NSParagraphStyle)?
+        let firstVerse = passage.segments.first { $0.number != nil }?.index
 
         for block in blocks {
             let hung = block.kind.isPoetry && !type.isLarge
@@ -106,7 +107,9 @@ public struct ChapterPage {
             if let previous = before?.block {
                 if block.gap || previous.kind.isPoetry != block.kind.isPoetry {
                     style.paragraphSpacingBefore = em * Self.stanzaGap
-                } else if block.kind.isPoetry, block.pieces[0].opens {
+                } else if block.kind.isPoetry && block.pieces[0].opens
+                            // In place of the indent, which large text gives up.
+                            || type.isLarge && block.kind == .paragraph {
                     style.paragraphSpacingBefore = em * Self.verseGap
                 }
                 if block.kind == .paragraph, !previous.kind.isPoetry, !type.isLarge {
@@ -146,7 +149,7 @@ public struct ChapterPage {
                 }
 
                 if piece.opens { ranges[segment.index].location = out.length }
-                let hasNumber = !(hasNumeral && segment.index == 0 && segment.number == 1)
+                let hasNumber = !(hasNumeral && segment.index == firstVerse && segment.number == 1)
                 if piece.opens, hasNumber, let number = segment.number {
                     var figures = words
                     figures[.font] = type.number

@@ -1153,7 +1153,9 @@ it always needs a release regardless — bump `DatabaseService.corpusVersion`.
 **Then the Bibles' layout**, `assets/layout/`, after a new Bible or a
 correction to one: where its paragraphs and lines of poetry begin, a file to a
 Bible, shipped inside the apps like the verse index. It is read out of the
-edition's own USFM and matched to the text, and changes nothing in the text:
+edition's own USFM (for the King James, whose source marks none, out of the
+Cambridge Paragraph Bible's) and matched to the text, and changes nothing in
+the text:
 
 ```bash
 python3 tools/build_bible_layout.py build           # report
@@ -2296,7 +2298,8 @@ was shown three designs on 2026-12-24 and chose one for each: "Dropped numeral
 for apple devices, open chapter for android, windows and linux". This is
 deliberately platform-specific, so don't bring the two into line. Everything
 else about the page is the same in both: which paragraphs and lines a chapter
-falls into, held there by `shared/golden/layout`, and the measures.
+falls into, which both read from `assets/layout/` (`shared/golden/layout` tests
+that they read it alike), and the measures.
 
 - Breaks are kept beside the text, in `assets/layout/`, never in it, so unit
   text, ids, highlights and notes are untouched (`tools/build_bible_layout.py`).

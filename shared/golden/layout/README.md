@@ -6,8 +6,9 @@ blocks both apps cut them into: paragraphs and lines of poetry (issue 307).
 - **Written by** `test/bible_layout_golden_test.dart`, from
   `lib/src/reader/bible_layout.dart`:
   `flutter test test/bible_layout_golden_test.dart --dart-define=UPDATE_GOLDENS=true`.
-  The inputs in the file (`content`, `check`, `breaks`, `title`, `text`) are kept
-  as they are; everything else is rewritten. Add a case by adding its inputs.
+  The inputs in the file (`id`, `why`, `content`, `check`, `breaks`, `title`,
+  `text`) are kept as they are; everything else is rewritten. Add a case by
+  adding its inputs: a chapter needs `id`, `why`, `content`, `check` and `breaks`.
 - **Checked by** the same test, and by `BibleLayoutGoldenTests` in
   `apple/CouncilCore`.
 

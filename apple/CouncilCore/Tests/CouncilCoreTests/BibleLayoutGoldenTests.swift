@@ -113,8 +113,9 @@ struct BibleLayoutGoldenTests {
 
 @Suite("Bible layout files")
 struct BibleLayoutFileTests {
-    /// Every layout the app carries reads, and starts no line where the
-    /// format can't say.
+    /// Every layout the app carries reads. Whether each is right for its
+    /// Bible's text is checked by `tools/build_bible_layout.py check`, which
+    /// tools/test_ingesters.py runs.
     @Test func bundledFilesRead() throws {
         let folder = Repo.asset("layout")
         let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
@@ -128,6 +129,12 @@ struct BibleLayoutFileTests {
         #expect(kingJames.chapter("Psalms 23")?.startsWithPoetry == true)
         #expect(kingJames.chapter("Ruth 1")?.startsWithPoetry == false)
         #expect(kingJames.chapter("Hezekiah 1") == nil)
+    }
+
+    /// Poetry that begins later in the chapter isn't what it opens with.
+    @Test(arguments: [("1q 2q", true), ("1+r", true), ("2q", false), ("1.12q", false), ("1p 2q", false), ("", false)])
+    func startsWithPoetry(_ breaks: String, _ want: Bool) {
+        #expect(ChapterLayout(check: "", breaks: breaks).startsWithPoetry == want)
     }
 
     @Test func anotherFormatIsNone() {

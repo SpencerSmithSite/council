@@ -254,7 +254,7 @@ struct SourceReaderView: View {
                                   bible: verseNumbers.map { .init(id: sourceID, title: title, numbers: $0) },
                                   selection: selection,
                                   opening: isBible ? ChapterOpening(title: section.title) : nil,
-                                  setsPage: isBible,
+                                  setsPage: isBible && ChapterOpening(title: section.title) != nil,
                                   layout: bibleLayout?.chapter(section.title),
                                   store: model.annotations,
                                   found: section.id == initialUnitID ? found : [],
@@ -627,7 +627,7 @@ private struct ReaderSection: View {
     /// text is too large or the page too narrow for it, and the chapter's
     /// name stands above instead.
     private var numeral: DroppedNumeral? {
-        guard let opening else { return nil }
+        guard let opening, loaded?.passage.kind ?? .verse == .verse else { return nil }
         let type = style.typography.chapterType(dynamicTypeSize, text: PlatformColor(palette.text),
                                                 accent: PlatformColor(palette.accent))
         return DroppedNumeral(opening.number, beside: type, startsWithPoetry: layout?.startsWithPoetry ?? false,

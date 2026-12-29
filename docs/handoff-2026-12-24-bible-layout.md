@@ -9,10 +9,17 @@ World English, American Standard, Berean, Darby, Douay-Rheims and Brenton's
 Septuagint. Young's, Webster's and the Geneva mark nothing inside a chapter, so
 they have no file, and each chapter runs on as one paragraph.
 
-**Still to run once (28 December).** The review of pull request 343 found that a
-break was placed without being counted where our text has a word of its own
-between the two lines. Such a break is now left out and counted. The seven files
-were built before that, and the sources are only on the Mac:
+**Built again on 29 December**, after the review of pull request 343 found that
+a break was placed without being counted where our text has a word of its own
+between the two lines. Such a break is now left out and counted. Six went, in
+five verses of the King James and the World English; the other five files came
+out the same. The counts of breaks not placed are now 17 for the King James
+(15 of them the notes that close Acts and the epistles, which our text hasn't
+got), 4 for the World English, 55 for Brenton and none for the rest.
+
+**To run again when a Bible's text is corrected.** Malachi 4 loses a heading of
+the e-text's (pull request 346) when the bundled library is next built, and the
+King James's file has to be built from that text in the same change:
 
 ```bash
 python3 tools/build_bible_layout.py build --write
@@ -20,9 +27,9 @@ python3 tools/build_bible_layout.py check
 git diff --stat assets/layout/
 ```
 
-No difference means nothing was misplaced, and there is nothing to commit. If
-breaks have gone, they were the uncertain ones: commit the files, and give the
-new "breaks not placed" counts in the pull request.
+A rebuild that changes nothing shows only that the files are the ones the tool
+makes. That the breaks are right rests on the report, on `check`, and on the
+chapters read against the printed page, below.
 
 What follows is how the files were first built, for the next Bible or the next
 correction to one.
@@ -31,8 +38,8 @@ correction to one.
 
 From a checkout of the branch, not the main working copy, with the Bibles'
 cached downloads (`.cache/bibles/*_usfm.zip`) and `assets/theology.db` in
-place. Copy or link them in from wherever the last corpus was built. Nothing
-here writes to either.
+place. Copy or link them in from wherever the last corpus was built. `build` and
+`check` only read them. `fetch` adds the 1873 Bible to the cache.
 
 ```bash
 python3 tools/build_bible_layout.py fetch
@@ -83,6 +90,6 @@ whole, so new files in it need no `xcodegen`.
   read in the iPhone simulator at the usual text size. Nobody has seen it on a
   device. Look at Ruth 1, Psalm 23, Psalm 117 and Psalm 119 on an iPhone, at the
   usual text size and at the largest, and with VoiceOver on.
-- The Mac's build of the seven files: Codex built 70 chapters again from the
-  sources on 28 December and all came out the same. That was before the change to
-  the tool described above.
+- The seven files: Codex built 70 chapters again from the sources on 28 December
+  and all came out the same. That was before the change to the tool described
+  above, after which all seven were built again whole.

@@ -253,7 +253,7 @@ struct ContentDetailView: View {
     /// How `unit` is set if it is a chapter of the Bible: as in the reader, but
     /// with every verse's number, since no numeral opens it here.
     private static func page(for unit: ContentUnitRow, in library: Library) async -> BiblePage? {
-        guard let sourceID = unit.sourceId,
+        guard let sourceID = unit.sourceId, ChapterOpening(title: unit.title) != nil,
               let slug = try? await library.bibleSlug(source: sourceID) else { return nil }
         let layout = await BibleLayout.bundled(slug: slug)
         return BiblePage(content: unit.content, layout: layout?.chapter(unit.title), numeral: nil)

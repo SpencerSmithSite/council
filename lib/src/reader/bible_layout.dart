@@ -125,14 +125,14 @@ class BibleLayout {
   static final Map<String, Future<BibleLayout?>> _open = {};
 
   /// The layout of the Bible whose source slug is [slug], or null when the app
-  /// has none for it. Such a Bible reads as one paragraph to a chapter.
-  static Future<BibleLayout?> load(String slug, {AssetBundle? bundle}) =>
-      _open[slug] ??= _load(slug, bundle ?? rootBundle);
+  /// has none for it. Such a Bible reads as one paragraph to a chapter. Kept
+  /// once read.
+  static Future<BibleLayout?> load(String slug) => _open[slug] ??= _load(slug);
 
-  static Future<BibleLayout?> _load(String slug, AssetBundle bundle) async {
+  static Future<BibleLayout?> _load(String slug) async {
     try {
       final json =
-          await bundle.loadString('assets/layout/$slug.json', cache: false);
+          await rootBundle.loadString('assets/layout/$slug.json', cache: false);
       return parse(json);
     } catch (e) {
       debugPrint('No layout for $slug: $e');

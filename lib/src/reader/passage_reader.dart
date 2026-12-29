@@ -690,7 +690,9 @@ class _PassageReaderState extends State<PassageReader> {
           ? 0.0
           : block.gap || previous.kind.isPoetry != poetry
               ? _stanzaGap
-              : poetry && block.pieces.first.opens
+              : poetry && block.pieces.first.opens ||
+                      // In place of the indent, which large text gives up.
+                      large && block.kind == BlockKind.paragraph
                   ? _verseGap
                   : 0.0;
       final indented = block.kind == BlockKind.paragraph &&

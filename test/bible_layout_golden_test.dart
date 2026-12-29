@@ -73,7 +73,9 @@ void main() {
     }
   });
 
-  test('the bundled files are of this format and for the text they name', () {
+  // Whether each is right for its Bible's text is checked by
+  // `tools/build_bible_layout.py check`, which tools/test_ingesters.py runs.
+  test('the bundled files are of the format the app reads', () {
     final files = Directory('assets/layout').listSync().whereType<File>();
     expect(files, isNotEmpty);
     for (final file in files) {
