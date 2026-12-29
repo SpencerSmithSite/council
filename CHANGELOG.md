@@ -7,7 +7,38 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 ## [Unreleased]
 
+## [2026.12.29+16] - 2026-12-29
+
+**After this update, download your collections again** from the Library.
+Corrected texts replace the ones you have, so the old downloads are cleared.
+Your notes, highlights and bookmarks are kept.
+
 ### New
+
+- **The Bible is set like a book.** Chapters now have paragraphs, and psalms
+  and other poetry are set in lines, as in a printed Bible. Each chapter opens
+  with its number: let into the first lines on iPhone, iPad and Mac, and
+  standing above the text on Android, Windows and Linux. Your highlights, notes
+  and bookmarks stay on the same words.
+
+- **A page for each author.** Every work the library holds by one writer, in
+  one place: those on your shelf, and those you haven't downloaded with the
+  collection that has them, a few words on who they were, and a search of just
+  their works. Type an author's name in the Library, touch and hold a work, or
+  tap the author on a collection's page.
+
+- **Proof texts open.** Tap a Scripture reference in a confession, catechism,
+  council or other official text and the verse opens over the page. "Read in
+  context" takes you to the chapter, and closing it leaves you where you were.
+
+- **Ask quotes the Bible you name.** "What does the Geneva Bible say in Romans
+  3:28?" is now shown the Geneva's verse, not the King James's, and "Compare
+  Psalm 23 in the King James and the Douay-Rheims" shows both, each numbered as
+  its own Bible has it. Keep Ask or Search to one Bible and the verses you type
+  come from it. In Search, "Romans 3:28 Geneva" or "John 3:16 ASV" goes
+  straight to the verse. If the Bible you name hasn't got the passage, Ask says
+  so. And a question that only mentions the Bible ("Who was the first king in
+  the Bible?") is no longer taken for one about the King James.
 
 - **See what the library says about a verse.** Select one verse of the King
   James, World English, American Standard, Berean Standard or Webster's Bible
@@ -112,6 +143,12 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
   and gives related verses in the numbers of the Bible you are reading. It is
   offered in Young's Literal Translation, Darby and the Geneva Bible too.
 
+- **About this verse works in the Douay-Rheims and the Septuagint.** These
+  Bibles number most of the Psalms differently, so Psalm 22 in them is Psalm 23
+  in the King James. Council now matches every verse by its words, shows the
+  commentaries and related verses that belong to it, and tells you the King
+  James's number.
+
 - **The reading plan reminder says what it is for, and when it has nothing to
   send.** It is now called the Reading Plan Reminder everywhere, and says so
   when there is no plan to remind you of: before, it could be turned on
@@ -124,6 +161,27 @@ Versions are the release date (`YYYY.M.D`) plus a build counter. Entries below
 
 - **VoiceOver's outline sits on the verse being read** in the Mac app's
   reader.
+
+- **Ask isn't sidetracked by a title.** "Who was the rich young ruler?" is no
+  longer answered from one book that has "rich" in its title, and a question
+  about where a teaching came from ("Can Calvin's teaching on election be
+  traced to Augustine?") hears from both.
+
+- **Ask says when the Bible you name has nothing on a subject,** and no longer
+  answers from other works in its place.
+
+- **A downloaded AI model is checked again if its file changes.** (Android,
+  Windows and Linux)
+
+- **Clearing a note never takes another window's words.** (iPhone, iPad and
+  Mac)
+
+- **Clement of Alexandria gets a work back.** The *Excerpts* listed under
+  Theodotus are Clement's *Eclogues*, and now stand with his other works. Your
+  notes and highlights in them stay where they are.
+
+- **Malachi ends where it should.** The King James no longer closes Malachi 4
+  with a heading from the e-text it was taken from.
 
 ## [2026.12.21+15] - 2026-12-21
 
