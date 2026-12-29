@@ -1854,6 +1854,38 @@ class EntityRecogniser {
     'peter', 'samuel', 'stephen', 'syrian',
   };
 
+  /// The Westminster Confession, which the library has in two editions that say
+  /// the same section by section: as the Scottish Parliament ratified it, and
+  /// the Assembly's own text with its Scripture proofs. With each, the words of
+  /// a question that ask for that one, its years as the library shows them
+  /// among them.
+  static const _editions = [
+    (
+      title: 'The Westminster Confession of Faith',
+      asked: {'1646', '1690'},
+    ),
+    (
+      title: 'The Westminster Confession with Proofs',
+      asked: {'1647', 'proof', 'proofs', 'prooftexts'},
+    ),
+  ];
+
+  /// Whose name "Westminster" is as well, and whose other works a question that
+  /// asks for one edition of the Confession does not.
+  static const _assembly = 'Westminster Assembly';
+
+  /// Which section of the Westminster Confession a passage is, "11.1" in either
+  /// edition, or null where it is of another work.
+  static String? confessionSection(String? sourceTitle, String? title) =>
+      _editions.any((edition) => edition.title == sourceTitle)
+          ? RegExp(r'^\d+\.\d+(?=\. )').stringMatch(title ?? '')
+          : null;
+
+  /// Whether [named] asks for the Westminster Confession in both editions, to
+  /// set them side by side.
+  bool comparesEditions(RecognisedEntities named) => _editions.every((edition) =>
+      named.sourceIds.any((id) => _sourceNames[id] == edition.title));
+
   /// How much of a work's title a question must use before it counts as
   /// naming that work.
   ///
@@ -3004,6 +3036,36 @@ class EntityRecogniser {
         words.any((word) => word == token || _plain(word) == token);
     final namedWorks = _worksNamedBy(
         tokens.where((token) => isVoice(token) && !isOfEdition(token)));
+
+    // The Westminster Confession is answered from one edition: the one the
+    // question asks for, and then not from the Assembly's other works, or else
+    // the first. Both only where it asks for both.
+    final editions = [
+      for (final edition in _editions)
+        namedWorks.where((id) => _sourceNames[id] == edition.title).firstOrNull,
+    ];
+    if (editions.every((id) => id != null)) {
+      final saysWithout = words.contains('without');
+      final asked = [
+        for (final edition in _editions)
+          {
+            for (final word in words)
+              if (isVoice(word) &&
+                  edition.asked.contains(word) &&
+                  // "The Westminster Confession without the proofs".
+                  !(saysWithout && word.startsWith('proof')))
+                word,
+          },
+      ];
+      final asksForOne = asked.any((words) => words.isNotEmpty);
+      for (final (i, id) in editions.indexed) {
+        if (asksForOne ? asked[i].isEmpty : i > 0) namedWorks.remove(id);
+        nameWords.addAll(asked[i]);
+      }
+      if (asksForOne && labels.remove(_assembly)) {
+        sourceIds.removeAll(_authorSources[_assembly]!);
+      }
+    }
 
     // Naming many works at once is naming a topic. An author scope is exempt:
     // it legitimately covers dozens of works.

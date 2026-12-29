@@ -49,11 +49,18 @@ SECTION = 'id="iv.xvii.ii-p0.1"'
 # (Edinburgh, archive.org confessionoffait00chur_0) prints and quotes there.
 # "1 James" is put right on its face.
 CORRECTIONS = [
-    ("4.2", "Gen. ii. 27", "Gen. i. 27", "Genesis 2 has 25 verses"),
+    ("2.2", "Job xxii. 2, 23", "Job xxii. 2, 3",
+     "is it gain to him, that thou makest thy ways perfect?"),
+    ("4.2", "Gen. ii. 27", "Gen. ii. 17", "Genesis 2 has 25 verses; it is the "
+     "command not to eat of the tree"),
     ("7.6", "Gal. ii. 17", "Col. ii. 17", "a shadow of things to come"),
     ("8.1", "2 Tim. ii. 5", "1 Tim. ii. 5", "one mediator"),
     ("17.3", "Isa. xxxvi. 17", "Isa. lxiii. 17", "hardened our heart"),
     ("18.4", "Jer. lii. 40", "Jer. xxxii. 40", "Jeremiah 52 has 34 verses"),
+    ("19.6", "Lev. xxvi. 1, 10, 14", "Lev. xxvi. 1-14",
+     "\"to the 14th verse\" there: the blessings, and then the curses"),
+    ("20.2", "; Psa. v. l.", ".",
+     "no Psalm is cited there; it is Galatians 5:1, given already, again"),
     ("22.2", "Ezra x. 25", "Ezra x. 5", "made ... all Israel to swear"),
     ("5.4", "1 James i. 13", "James i. 13", "there is one Epistle of James"),
     ("23.4", "Tit. i. 3", "Tit. iii. 1", "be subject to principalities"),
@@ -84,8 +91,14 @@ READINGS = [
     ("19.4", "with vers. 38, 39", "with v. 38, 39"),
     ("20.4", "2 John v. 10, 11", "2 John 10, 11"),
     ("22.6", "Psa. 1. 14", "Psa. l. 14"),
+    ("31.2", "chaps. xxix., xxx.", "xxix.; xxx."),
     ("30.3", "1 Cor. xi. 27 to the end", "1 Cor. xi. 27-34"),
 ]
+
+# Proofs CCEL's file hangs on the Latin alone, and the footnote of the English
+# they come before. The words "to do that which is good and well-pleasing to
+# God" have no mark in the English column, and theirs are these.
+FROM_LATIN = {"1263": "1264"}
 
 # The books of Scripture stand in two columns in 1.2, and the XML gives them a
 # line at a time, straight across. Set in the order they are to be read; the
@@ -143,6 +156,14 @@ def english(xml):
         if text:
             cells.append(text)
     return cells, notes
+
+
+def latin_note(xml, number):
+    """A footnote's words, wherever in the table it stands."""
+    note = re.search(rf'<note n="{number}".*?</note>', xml, re.S)
+    if not note:
+        sys.exit(f"REFUSED: footnote {number} isn't there")
+    return spaced(re.sub(r"<[^>]*>", "", note[0]))
 
 
 def sections(cells):
@@ -209,6 +230,9 @@ def parse_xml(xml):
         found = []
         for number in re.findall(r"⟦(\d+)⟧", text):
             try:
+                if number in FROM_LATIN:
+                    found += citations(
+                        latin_note(xml, FROM_LATIN[number]), name, used)
                 found += citations(notes[number][0], name, used)
             except scripture_refs.Unread as problem:
                 sys.exit(f"REFUSED: {name}, note {number}: {problem}")

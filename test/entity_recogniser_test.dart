@@ -93,6 +93,107 @@ void main() {
     });
   });
 
+  group('the two editions of the Westminster Confession', () {
+    const ratified = 978, withProofs = 1698, directory = 1629;
+    final rows = [
+      {'id': 967, 'title': 'The Westminster Shorter Catechism', 'author': null},
+      {'id': 968, 'title': 'The Westminster Larger Catechism', 'author': null},
+      {'id': ratified, 'title': 'The Westminster Confession of Faith', 'author': null},
+      {
+        'id': directory,
+        'title': 'The Directory for the Public Worship of God',
+        'author': 'Westminster Assembly',
+      },
+      {
+        'id': withProofs,
+        'title': 'The Westminster Confession with Proofs',
+        'author': null,
+      },
+      {'id': 16, 'title': 'Institutes of the Christian Religion', 'author': 'John Calvin'},
+    ];
+    final library = EntityRecogniser.build(sources: rows, traditions: const []);
+
+    test('the one a question asks for answers it, and nothing beside it', () {
+      for (final question in [
+        'What does the Westminster Confession with Proofs say about justification?',
+        'What does the 1647 Westminster Confession say about baptism?',
+        'What does the Westminster Confession of 1647 say about baptism?',
+        'What proofs does the Westminster Confession give for the Trinity?',
+      ]) {
+        final found = library.recognise(question);
+        expect(found.sourceIds, {withProofs}, reason: question);
+        expect(found.labels, ['The Westminster Confession with Proofs'],
+            reason: question);
+        // What named the edition is not searched for inside it.
+        expect(DatabaseService.scopedTerms(question, found),
+            isNot(contains(anyOf('proofs', '1647'))),
+            reason: question);
+      }
+      for (final question in [
+        'What does the 1690 Westminster Confession say about baptism?',
+        'What does the 1646 Westminster Confession say about baptism?',
+        'What does the Westminster Confession without the proofs say about baptism?',
+      ]) {
+        expect(library.recognise(question).sourceIds,
+            isNot(contains(withProofs)),
+            reason: question);
+        expect(library.recognise(question).sourceIds, contains(ratified),
+            reason: question);
+      }
+      expect(
+          library
+              .recognise('What does the 1690 Westminster Confession say?')
+              .sourceIds,
+          {ratified});
+    });
+
+    test('the first answers a question that asks for neither', () {
+      final found = library
+          .recognise('What does the Westminster Confession say about baptism?');
+      expect(found.sourceIds, contains(ratified));
+      expect(found.sourceIds, isNot(contains(withProofs)));
+      expect(library.comparesEditions(found), isFalse);
+    });
+
+    test('both answer a question that asks for both', () {
+      final found = library.recognise(
+          'Compare the 1647 Westminster Confession with the 1690 Westminster Confession');
+      expect(found.sourceIds, {ratified, withProofs});
+      expect(library.comparesEditions(found), isTrue);
+    });
+
+    test('with one of them on the device nothing changes', () {
+      final older = EntityRecogniser.build(
+          sources: rows.where((row) => row['id'] != withProofs).toList(),
+          traditions: const []);
+      expect(
+          older
+              .recognise(
+                  'What does the 1647 Westminster Confession say about baptism?')
+              .sourceIds,
+          {ratified, directory});
+    });
+
+    test('a section is the same section in either', () {
+      const titles = [
+        'The Westminster Confession of Faith',
+        'The Westminster Confession with Proofs',
+      ];
+      for (final title in titles) {
+        expect(
+            EntityRecogniser.confessionSection(
+                title, '33.1. Of the last Judgement'),
+            '33.1');
+        expect(EntityRecogniser.confessionSection(title, 'Preface'), isNull);
+        expect(EntityRecogniser.confessionSection(title, null), isNull);
+      }
+      expect(
+          EntityRecogniser.confessionSection(
+              'The Belgic Confession', '33.1. Of the last Judgement'),
+          isNull);
+    });
+  });
+
   group('works', () {
     test('recognises a work named in full', () {
       final result = recogniser.recognise('What topics were covered at the Council of Trent?');

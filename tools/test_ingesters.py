@@ -2061,6 +2061,20 @@ def test_proof_lists():
             refused.append(text)
     check("what can't be read for certain is refused", refused,
           ["Rom. ii. 14, compared", "xiii. 14", "1 James i. 13", "l Pet. i. 3"])
+    # Each of these once read as a verse that is there and isn't meant.
+    unsure = ("1 Cor. 13:4, 5 Romans 8:1", "John 3 16", "Rom. iiv. 1",
+              "Psa. v. l.", "Rom. viii 28", "Rom. 5:12 1 Cor. 5:1", "Heb. viii. ix. x.")
+    refused = []
+    for text in unsure:
+        try:
+            scripture_refs.parse(text)
+        except scripture_refs.Unread:
+            refused.append(text)
+    check("nor is a list run together, or a numeral that isn't one", refused,
+          list(unsure))
+    check("a chapter of a book whose name is also a word is given its verses",
+          read("Job xxxviii.; xxxix.; Mark xiv.; Gen. i."),
+          "Job 38:1-41; Job 39:1-30; Mark 14:1-72; Gen. 1.")
     check("a verse that isn't there is found",
           scripture_refs.missing(("Mark", 4, ((41, 42),))), [("Mark", 4, 42)])
     check("only a paragraph that is all proofs is taken off",
@@ -2088,7 +2102,7 @@ def test_proof_texts():
           without)
     check("citations", {t: sum(len(p) for p in f.values() if p)
                         for t, f in found.items()},
-          {"The Heidelberg Catechism": 1106,
+          {"The Heidelberg Catechism": 1107,
            "The Westminster Shorter Catechism": 398,
            "The Westminster Larger Catechism": 2340})
     check("every verse is in the King James Version",
@@ -2098,6 +2112,19 @@ def test_proof_texts():
           [n for t, name in (("The Westminster Shorter Catechism", "shorter"),
                              ("The Westminster Larger Catechism", "larger"))
            for n, p in found[t].items() if (p or []) != lists[name].get(n, [])], [])
+    heidelberg = {n: scripture_refs.proofs(p or [])
+                  for n, p in found["The Heidelberg Catechism"].items()}
+    check("a second citation that lost its chapter has it again",
+          "John 14:16; John 16:7" in heidelberg[49], True)
+    check("the verses numbered as on the Continent are the King James's",
+          [(n, v) for n, v in ((25, "2 Cor. 13:14"), (26, "Ps. 55:22"), (31, "Ps. 45:7"),
+                               (103, "Ps. 40:9, 10; Ps. 68:26"), (117, "Ps. 34:18"),
+                               (125, "Ps. 55:22; Ps. 62:10"))
+           if v not in heidelberg[n]], [])
+    check("no whole chapter is left that the apps would show as plain words",
+          [(t, n) for t, f in found.items() for n, p in f.items()
+           for book, _, verses in p or [] if book in scripture_refs.SPELT_OUT and not verses],
+          [])
     check("the first of each", [f[1][0] for f in found.values()],
           [("Romans", 14, ((7, 7), (8, 8))), ("1 Corinthians", 10, ((31, 31),)),
            ("Romans", 11, ((36, 36),))])
@@ -2125,6 +2152,68 @@ def test_proof_texts():
           True)
 
 
+def test_proof_checker():
+    """A proof is held to the question it is printed under: moved to the next
+    one, or left out, it is found."""
+    import ingest_westminster_proofs as proofs
+    bible = proofs.Verses()
+
+    def printed(place):
+        return " ".join(bible.words[place]).capitalize()
+
+    def page(rows, lost=()):
+        """What a scan gives of a page, with the numbers it lost left out."""
+        return " ".join(
+            ("" if number in lost else f"{number}. a ") + " ".join(
+                f"{head} {verse}. {printed((book, chapter, verse))}."
+                for head, book, chapter, verse in cited)
+            for number, cited in rows)
+    rows = [
+        (17, [("Rom. v.", "Romans", 5, 12)]),
+        (18, [("Rom. v.", "Romans", 5, 19), ("Eph. ii.", "Ephesians", 2, 1),
+              ("James i.", "James", 1, 14), ("Matt. xv.", "Matthew", 15, 19)]),
+        (19, [("Gen. iii.", "Genesis", 3, 8), ("Eph. ii.", "Ephesians", 2, 2)]),
+        (20, [("Eph. i.", "Ephesians", 1, 4)]),
+    ]
+    scans = {
+        "1827": page(rows, lost=(19,)),
+        "1855": page(rows, lost=(18,)),
+        "1860": page(rows).replace("Matt. xv. 19", "Matt. xv. 10"),
+    }
+    read = {scan: proofs.headings(text, bible) for scan, text in scans.items()}
+    lists = [[scripture_refs.parse(f"{head} {verse}")[0]
+              for head, _, _, verse in cited] for _, cited in rows]
+
+    def found(lists):
+        numbers = [number for number, _ in rows]
+        _, left, sure = proofs.placed(list(zip(numbers, lists)), read)
+        return ([(numbers[i], scripture_refs.written(c)) for i, cited in enumerate(lists)
+                 for c in cited if (i, c) not in sure],
+                [(numbers[i], place) for i, place in left])
+    check("a list as it is printed passes", found(lists), ([], []))
+    matthew = ("Matthew", 15, 19)
+    moved = [list(cited) for cited in lists]
+    moved[2].insert(0, moved[1].pop())
+    check("the last proof of 18 set first under 19 is found",
+          found(moved)[0], [(19, "Matt. 15:19")])
+    moved = [list(cited) for cited in lists]
+    moved[1].append(moved[2].pop(0))
+    check("and the first of 19 set last under 18", found(moved)[0], [(18, "Gen. 3:8")])
+    dropped = [list(cited) for cited in lists]
+    dropped[1].pop()
+    check("a proof left out is found", found(dropped), ([], [(18, matthew)]))
+    added = [list(cited) for cited in lists]
+    added[2].append(("Genesis", 3, ((17, 17),)))
+    check("and one that is printed nowhere", found(added)[0], [(19, "Gen. 3:17")])
+    check("each verse of a passage is looked for by itself",
+          proofs.apart(("Genesis", 3, ((6, 6), (12, 13)))),
+          [("Genesis", 3, ((v, v),)) for v in (6, 12, 13)])
+    check("a passage is read to where the page says it ends",
+          [[h[1][2] for h in proofs.headings(text, bible)] for text in
+           ("Matt. vi. 9-13.", "Ps. lxxvii. 10 to the end.", "Lev. xviii. from Verse 1 to 3.")],
+          [[9, 9, 10, 11, 12, 13], [10, *range(10, 21)], [None, 1, 2, 3]])
+
+
 def test_westminster_1647():
     """The Confession of 1647 is a work of its own: whole, with its proofs, and
     nothing of the American revision or the Latin beside it."""
@@ -2141,8 +2230,16 @@ def test_westminster_1647():
     check("every section has proofs, and every verse exists",
           [k for k, p in proofs.items()
            if not p or any(scripture_refs.missing(c) for c in p)], [])
-    check("citations", sum(map(len, proofs.values())), 1581)
-    check("a misprint is put right", ("Genesis", 1, ((27, 27),)) in proofs["4.2."], True)
+    check("citations", sum(map(len, proofs.values())), 1582)
+    check("a misprint is put right",
+          [proof in proofs[where] for where, proof in (
+              ("4.2.", ("Genesis", 2, ((17, 17),))), ("2.2.", ("Job", 22, ((2, 2), (3, 3)))),
+              ("19.6.", ("Leviticus", 26, ((1, 14),))))], [True] * 3)
+    check("two whole psalms aren't read out of a stray Galatians 5:1",
+          [c for c in proofs["20.2."] if c[0] == "Psalms"], [])
+    check("proofs that hang on the Latin alone come over",
+          [("Ecclesiastes", 7, ((29, 29),)) in proofs["9.2."],
+           ("Genesis", 1, ((26, 26),)) in proofs["9.2."]], [True, True])
     text = {u["title"].split(" ")[0]: scripture_refs.without_proofs(u["content"])
             for u in units}
     check("no footnote marks, brackets or Latin",
@@ -2179,7 +2276,8 @@ def main():
                  test_ccel_footnote_lines, test_web_edition_leftovers,
                  test_king_james,
                  test_anglican_catechism, test_baltimore_three, test_schaff_confessions,
-                 test_proof_lists, test_proof_texts, test_westminster_1647,
+                 test_proof_lists, test_proof_texts, test_proof_checker,
+                 test_westminster_1647,
                  test_eebo_formularies, test_loading_keeps_readers_ids,
                  test_wesley_notes, test_catechism_explanations,
                  test_daily_quotes, test_scripture_index, test_berean_bible,

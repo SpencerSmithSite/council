@@ -91,14 +91,34 @@ WORKS = [
 ]
 
 
-# Slips in the Heidelberg's proofs, by note number. Two name verses that don't
-# exist. The right readings are those of the Dutch church book that prints the
-# same proofs (De berijmde Psalmen, 1898, ed. Rutgers, Bavinck and Kuyper;
-# archive.org deberijmdepsalme00gere).
+# Slips in the Heidelberg's proofs, and one list that has to be put another way
+# to be read for certain, by note number. Two name verses that don't
+# exist, and one has lost the chapter before its last verse. The right readings
+# are those of the Dutch church book that prints the same proofs (De berijmde
+# Psalmen, 1898, ed. Rutgers, Bavinck and Kuyper; archive.org
+# deberijmdepsalme00gere).
 PROOF_ERRATA = {
+    73: ("Gen. 1, 2; Job 33:4; Job 38, 39;",            # Q26: no slip, but
+         "Gen. 1; Gen. 2; Job 33:4; Job 38; Job 39;"),  # chapters, in full
     94: ("1 John 1:7, 16", "1 John 1:7"),               # Q30
     108: ("Matt. 24:34", "Matt. 25:34"),                # Q32
+    152: ("John 14:16, 7", "John 14:16; John 16:7"),    # Q49
     178: ("Mic. 7:19, 23-25", "Mic. 7:19; Rom. 7:23-25"),  # Q56
+}
+
+# Verses left as the Reformed churches of the Continent count them, a psalm's
+# title being its first verse. The rest of the list, and every Bible a citation
+# opens in here, counts as the King James Version does ("Ps. 55:22" under
+# question 28 is the same verse as "Ps. 55:23" under 26). Each was read there.
+PROOF_ERRATA |= {
+    72: ("2 Cor. 13:13", "2 Cor. 13:14"),               # Q25, the grace
+    76: ("Ps. 55:23", "Ps. 55:22"),                     # Q26, cast thy burden
+    95: ("Ps. 45:8", "Ps. 45:7"),                       # Q31, hath anointed thee
+    292: ("Ps. 40:10, 11; Ps. 68:27",                   # Q103, in the great
+          "Ps. 40:9, 10; Ps. 68:26"),                   # congregation
+    349: ("Ps. 34:19", "Ps. 34:18"),                    # Q117, a contrite spirit
+    372: ("Ps. 55:23; Ps. 62:11",                       # Q125, cast thy burden,
+          "Ps. 55:22; Ps. 62:10"),                      # and trust not in riches
 }
 
 

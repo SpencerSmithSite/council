@@ -565,7 +565,18 @@ public actor Retrieval {
             proximity: proximityRows.map(\.id),
             limit: limit * 4
         )
-        let combined = fused.compactMap { byId[$0] }
+
+        // The Westminster Confession is in the library twice, with its
+        // Scripture proofs and without. A section of it takes one place in the
+        // answer, in whichever edition ranked first, unless the question
+        // compares the two.
+        let comparesEditions = try await recogniser().comparesEditions(recognised)
+        var sections = Set<String>()
+        let combined = fused.compactMap { byId[$0] }.filter { row in
+            guard !comparesEditions, let section = EntityRecogniser.confessionSection(
+                sourceTitle: row.sourceTitle, title: row.title) else { return true }
+            return sections.insert(section).inserted
+        }
 
         // Spread the results across sources and traditions before truncating.
         // Relevance order alone fills every slot from whichever tradition the

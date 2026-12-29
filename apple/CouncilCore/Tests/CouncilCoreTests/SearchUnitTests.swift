@@ -1513,6 +1513,64 @@ struct EntityRecogniserTests {
         #expect(Set(found.traditionIds) == traditions)
     }
 
+    /// The two editions of the Westminster Confession, 978 and 1698, and the
+    /// other works of the Assembly.
+    static let westminster: [EntityRecogniser.SourceRow] = [
+        .init(id: 967, title: "The Westminster Shorter Catechism", author: nil),
+        .init(id: 968, title: "The Westminster Larger Catechism", author: nil),
+        .init(id: 978, title: "The Westminster Confession of Faith", author: nil),
+        .init(id: 1629, title: "The Directory for the Public Worship of God", author: "Westminster Assembly"),
+        .init(id: 1698, title: "The Westminster Confession with Proofs", author: nil),
+        .init(id: 16, title: "Institutes of the Christian Religion", author: "John Calvin"),
+    ]
+
+    @Test(arguments: [
+        ("What does the Westminster Confession with Proofs say about justification?", [1698]),
+        ("What does the 1647 Westminster Confession say about baptism?", [1698]),
+        ("What does the Westminster Confession of 1647 say about baptism?", [1698]),
+        ("What proofs does the Westminster Confession give for the Trinity?", [1698]),
+        ("What does the 1690 Westminster Confession say?", [978]),
+        ("Compare the 1647 Westminster Confession with the 1690 Westminster Confession", [978, 1698]),
+    ] as [(String, Set<Int>)])
+    func theEditionOfTheConfessionAQuestionAsksForAnswersIt(question: String, sources: Set<Int>) {
+        let library = EntityRecogniser(sources: Self.westminster, traditions: [])
+        let found = library.recognise(question)
+        #expect(Set(found.sourceIds) == sources)
+        #expect(found.labels.count == sources.count)
+        #expect(library.comparesEditions(found) == (sources.count == 2))
+        // What named the edition is not searched for inside it.
+        let terms = QueryShaping.scopedTerms(question, named: found)
+        #expect(!terms.contains("proofs") && !terms.contains("1647"))
+    }
+
+    @Test func theFirstEditionOfTheConfessionAnswersAQuestionThatAsksForNeither() {
+        let library = EntityRecogniser(sources: Self.westminster, traditions: [])
+        for question in [
+            "What does the Westminster Confession say about baptism?",
+            "What does the 1646 Westminster Confession say about baptism?",
+            "What does the Westminster Confession without the proofs say about baptism?",
+        ] {
+            let found = library.recognise(question)
+            #expect(found.sourceIds.contains(978))
+            #expect(!found.sourceIds.contains(1698))
+        }
+        // With one of them on the device nothing changes.
+        let older = EntityRecogniser(sources: Self.westminster.filter { $0.id != 1698 }, traditions: [])
+        #expect(Set(older.recognise("What does the 1647 Westminster Confession say about baptism?").sourceIds)
+            == [978, 1629])
+    }
+
+    @Test func aSectionOfTheConfessionIsTheSameInEitherEdition() {
+        for title in ["The Westminster Confession of Faith", "The Westminster Confession with Proofs"] {
+            #expect(EntityRecogniser.confessionSection(
+                sourceTitle: title, title: "33.1. Of the last Judgement") == "33.1")
+            #expect(EntityRecogniser.confessionSection(sourceTitle: title, title: "Preface") == nil)
+            #expect(EntityRecogniser.confessionSection(sourceTitle: title, title: nil) == nil)
+        }
+        #expect(EntityRecogniser.confessionSection(
+            sourceTitle: "The Belgic Confession", title: "33.1. Of the last Judgement") == nil)
+    }
+
     @Test func aNameThatIsAlsoAPoliteWordIsStillAName() {
         let shelf = EntityRecogniser(
             sources: [

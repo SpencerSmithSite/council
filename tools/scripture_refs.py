@@ -13,7 +13,8 @@ a citation read wrongly sends a reader to the wrong verse. `check` asks the King
 James Version whether each verse exists.
 
 A citation is a (book, chapter, verses) tuple: `verses` holds (first, last)
-runs, and is empty for a whole chapter.
+runs, and is empty for a whole chapter. A whole chapter is written "Ps. 51", but
+"Job 38:1-41" (see SPELT_OUT).
 """
 
 import json
@@ -63,6 +64,9 @@ _BOOKS = [
     ("Revelation", "Rev.", "rev revel"),
 ]
 SHORT = {name: short for name, short, _ in _BOOKS}
+# Names that are words or people as well. The readers take "Job 38" for a book
+# and chapter only where a verse follows, so a whole chapter is given its verses.
+SPELT_OUT = {"Job", "Mark"}
 ONE_CHAPTER = {"Obadiah", "Philemon", "2 John", "3 John", "Jude"}
 
 
@@ -103,6 +107,21 @@ def number(text):
     return total
 
 
+def _chapter(text):
+    """A chapter's number, refusing a numeral nobody writes: "iiv" is a scan's
+    or a typist's slip, and there is no telling of what."""
+    if text.isdigit():
+        return int(text)
+    left, proper = number(text), ""
+    for value, letters in ((100, "c"), (90, "xc"), (50, "l"), (40, "xl"),
+                           (10, "x"), (9, "ix"), (5, "v"), (4, "iv"), (1, "i")):
+        while left >= value:
+            proper, left = proper + letters, left - value
+    if proper != text.lower():
+        raise Unread(f"{text!r} is no numeral")
+    return number(text)
+
+
 def _runs(text):
     runs = []
     for part in re.findall(_RUN, text):
@@ -136,7 +155,7 @@ def parse(text):
             raise Unread(f"no chapter at {text[at:at + 30]!r} in {text!r}")
         verses = _VERSES.match(text, chapter.end())
         if verses:
-            found.append((book, number(chapter[1]), _runs(verses[1])))
+            found.append((book, _chapter(chapter[1]), _runs(verses[1])))
             at = verses.end()
         elif book in ONE_CHAPTER:       # "Jude 6, 7": verses of its one chapter
             verses = re.compile(r"%s(?:\s*,\s*%s)*" % (_RUN, _RUN)).match(text, at)
@@ -145,10 +164,15 @@ def parse(text):
             found.append((book, 1, _runs(verses[0])))
             at = verses.end()
         else:
-            found.append((book, number(chapter[1]), ()))
+            found.append((book, _chapter(chapter[1]), ()))
             at = chapter.end()
         glue = _GLUE.match(text, at)
-        if glue.end() == at and at < len(text):
+        between = glue[0]
+        # A comma or a space won't do after a whole chapter: "John 3 16" and
+        # "Eph. i, 4" have lost the stop that made a verse of the next number.
+        parted = (re.search(r"[;a-z&]", between, re.I) if not found[-1][2]
+                  else between.strip())
+        if at < len(text) and glue.end() < len(text) and not parted:
             raise Unread(f"unread {text[at:at + 30]!r} in {text!r}")
         at = glue.end()
     return found
@@ -161,6 +185,9 @@ def merged(citations):
 
 def written(citation):
     book, chapter, verses = citation
+    if not verses and book in SPELT_OUT:
+        last = max(v for b, c, v in king_james() if (b, c) == (book, chapter))
+        verses = ((1, last),)
     listed = ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in verses)
     if book in ONE_CHAPTER and verses:
         return f"{SHORT[book]} {listed}"
