@@ -2017,9 +2017,9 @@
     },
     {
       "id": "kjv-malachi-4",
-      "why": "Ends in the stray Gutenberg marker '*** The New Testament of the King James Bible' inside verse 6.",
+      "why": "The end of the Old Testament. Until 2026-12-25 a heading of the e-text's stood inside verse 6.",
       "unitTitle": "Malachi 4",
-      "content": "1. For, behold, the day cometh, that shall burn as an oven; and all the proud, yea, and all that do wickedly, shall be stubble: and the day that cometh shall burn them up, saith the LORD of hosts, that it shall leave them neither root nor branch.\n2. But unto you that fear my name shall the Sun of righteousness arise with healing in his wings; and ye shall go forth, and grow up as calves of the stall.\n3. And ye shall tread down the wicked; for they shall be ashes under the soles of your feet in the day that I shall do this, saith the LORD of hosts.\n4. Remember ye the law of Moses my servant, which I commanded unto him in Horeb for all Israel, with the statutes and judgments.\n5. Behold, I will send you Elijah the prophet before the coming of the great and dreadful day of the LORD:\n6. And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse. *** The New Testament of the King James Bible",
+      "content": "1. For, behold, the day cometh, that shall burn as an oven; and all the proud, yea, and all that do wickedly, shall be stubble: and the day that cometh shall burn them up, saith the LORD of hosts, that it shall leave them neither root nor branch.\n2. But unto you that fear my name shall the Sun of righteousness arise with healing in his wings; and ye shall go forth, and grow up as calves of the stall.\n3. And ye shall tread down the wicked; for they shall be ashes under the soles of your feet in the day that I shall do this, saith the LORD of hosts.\n4. Remember ye the law of Moses my servant, which I commanded unto him in Horeb for all Israel, with the statutes and judgments.\n5. Behold, I will send you Elijah the prophet before the coming of the great and dreadful day of the LORD:\n6. And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse.",
       "kind": "verse",
       "nouns": ["verses", "verse", "verses"],
       "segments": [
@@ -2028,7 +2028,7 @@
         [2, 404, 553, "And ye shall tread down the wicked; for they shall be ashes under the soles of your feet in the day that I shall do this, saith the LORD of hosts.", 3],
         [3, 554, 682, "Remember ye the law of Moses my servant, which I commanded unto him in Horeb for all Israel, with the statutes and judgments.", 4],
         [4, 683, 789, "Behold, I will send you Elijah the prophet before the coming of the great and dreadful day of the LORD:", 5],
-        [5, 790, 992, "And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse. *** The New Testament of the King James Bible", 6]
+        [5, 790, 946, "And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse.", 6]
       ],
       "selections": [
         {
@@ -2044,7 +2044,7 @@
         {
           "selected": [5],
           "reference": "Malachi 4:6",
-          "quote": "And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse. *** The New Testament of the King James Bible"
+          "quote": "And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse."
         },
         {
           "selected": [0, 1],
@@ -2069,12 +2069,12 @@
         {
           "selected": [0, 2, 3, 5],
           "reference": "Malachi 4:1, 3, 4, 6",
-          "quote": "For, behold, the day cometh, that shall burn as an oven; and all the proud, yea, and all that do wickedly, shall be stubble: and the day that cometh shall burn them up, saith the LORD of hosts, that it shall leave them neither root nor branch. … And ye shall tread down the wicked; for they shall be ashes under the soles of your feet in the day that I shall do this, saith the LORD of hosts. Remember ye the law of Moses my servant, which I commanded unto him in Horeb for all Israel, with the statutes and judgments. … And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse. *** The New Testament of the King James Bible"
+          "quote": "For, behold, the day cometh, that shall burn as an oven; and all the proud, yea, and all that do wickedly, shall be stubble: and the day that cometh shall burn them up, saith the LORD of hosts, that it shall leave them neither root nor branch. … And ye shall tread down the wicked; for they shall be ashes under the soles of your feet in the day that I shall do this, saith the LORD of hosts. Remember ye the law of Moses my servant, which I commanded unto him in Horeb for all Israel, with the statutes and judgments. … And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse."
         },
         {
           "selected": [4, 5],
           "reference": "Malachi 4:5, 6",
-          "quote": "Behold, I will send you Elijah the prophet before the coming of the great and dreadful day of the LORD: And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse. *** The New Testament of the King James Bible"
+          "quote": "Behold, I will send you Elijah the prophet before the coming of the great and dreadful day of the LORD: And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse."
         },
         {
           "selected": [1, 1],
@@ -2084,12 +2084,12 @@
         {
           "selected": [0, 5],
           "reference": "Malachi 4:1, 6",
-          "quote": "For, behold, the day cometh, that shall burn as an oven; and all the proud, yea, and all that do wickedly, shall be stubble: and the day that cometh shall burn them up, saith the LORD of hosts, that it shall leave them neither root nor branch. … And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse. *** The New Testament of the King James Bible"
+          "quote": "For, behold, the day cometh, that shall burn as an oven; and all the proud, yea, and all that do wickedly, shall be stubble: and the day that cometh shall burn them up, saith the LORD of hosts, that it shall leave them neither root nor branch. … And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse."
         },
         {
           "selected": [0, 1, 2, 3, 4, 5],
           "reference": "Malachi 4:1–6",
-          "quote": "For, behold, the day cometh, that shall burn as an oven; and all the proud, yea, and all that do wickedly, shall be stubble: and the day that cometh shall burn them up, saith the LORD of hosts, that it shall leave them neither root nor branch. But unto you that fear my name shall the Sun of righteousness arise with healing in his wings; and ye shall go forth, and grow up as calves of the stall. And ye shall tread down the wicked; for they shall be ashes under the soles of your feet in the day that I shall do this, saith the LORD of hosts. Remember ye the law of Moses my servant, which I commanded unto him in Horeb for all Israel, with the statutes and judgments. Behold, I will send you Elijah the prophet before the coming of the great and dreadful day of the LORD: And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse. *** The New Testament of the King James Bible"
+          "quote": "For, behold, the day cometh, that shall burn as an oven; and all the proud, yea, and all that do wickedly, shall be stubble: and the day that cometh shall burn them up, saith the LORD of hosts, that it shall leave them neither root nor branch. But unto you that fear my name shall the Sun of righteousness arise with healing in his wings; and ye shall go forth, and grow up as calves of the stall. And ye shall tread down the wicked; for they shall be ashes under the soles of your feet in the day that I shall do this, saith the LORD of hosts. Remember ye the law of Moses my servant, which I commanded unto him in Horeb for all Israel, with the statutes and judgments. Behold, I will send you Elijah the prophet before the coming of the great and dreadful day of the LORD: And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers, lest I come and smite the earth with a curse."
         }
       ]
     },
